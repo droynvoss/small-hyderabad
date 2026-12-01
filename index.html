@@ -4,13 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f7f2e9" />
-    <meta name="description" content="Explore Hyderabad inside the Outer Ring Road in an interactive isometric map with illustrated landmarks, trains, and live aircraft." />
-    <meta property="og:title" content="Small Hyderabad" />
-    <meta property="og:description" content="Explore Hyderabad from Hussain Sagar to the Outer Ring Road in a hand-built isometric map." />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Small Hyderabad" />
     <link rel="icon" href="/mascot.png" type="image/png" />
-    <title>Small Hyderabad — Interactive Isometric Map</title>
+    <link rel="license" href="/license.txt" />
+    <title>Small Hyderabad | Interactive Isometric Map</title>
+    <script>
+      if(matchMedia('(prefers-reduced-motion: no-preference)').matches){
+        const key='small-hyderabad/opening-v3';
+        let seen=false;
+        try{seen=localStorage.getItem(key)==='seen';}catch{}
+        if('%DEV%'==='true'||!seen)document.documentElement.dataset.opening=key;
+      }
+    </script>
+    <link rel="preload" as="image" href="/src/opening-sky.webp" type="image/webp" fetchpriority="high" />
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <main id="app" aria-label="Small Hyderabad">
@@ -110,7 +116,17 @@
         </nav>
       </footer>
 
-      <div id="loading" class="loading-screen" role="status"><div class="loading-content"><img src="/mascot.png" width="60" height="60" alt="" /><p id="loading-message">Loading Hyderabad…</p><button id="retry" class="primary-button" type="button" hidden>Try again</button></div></div>
+      <div id="loading" class="loading-screen">
+        <div class="loading-content">
+          <div class="loading-brand">
+            <img class="loading-gecko" src="/mascot.png" width="96" height="96" alt="" />
+            <img class="opening-wordmark" src="/src/opening-wordmark.svg" width="678" height="68" alt="Small Hyderabad" />
+          </div>
+          <p id="loading-error" role="alert"></p>
+          <button id="retry" class="primary-button" type="button" hidden>Try again</button>
+        </div>
+        <button class="opening-skip" type="button">Skip intro</button>
+      </div>
       <div id="toast" class="toast" role="status" hidden></div>
       <div id="context-warning" class="context-warning surface" role="alert" hidden>The city’s graphics paused. If it doesn’t recover, reload this page.</div>
 
@@ -137,6 +153,7 @@
           <form method="dialog"><button class="icon-button" aria-label="Close about"><span data-icon="x"></span></button></form>
         </div>
         <div class="about-intro">
+          <p id="about-description">{{SITE_DESCRIPTION}}</p>
           <p>Made by <a href="https://droynvoss.com/" target="_blank" rel="noopener noreferrer">Droyn Voss</a> with GPT 6.2 Sol and Astra.</p>
           <p>Landmark façades use real imagery as a modeling reference. Some easter eggs mark places the creator has visited.</p>
         </div>
@@ -151,6 +168,10 @@
             <p>Aircraft positions from <a href="https://flyitalyadsb.com/data/api/" target="_blank" rel="noopener noreferrer">FlyItalyADSB</a>, <a href="https://www.adsb.lol/docs/open-data/api" target="_blank" rel="noopener noreferrer">adsb.lol</a> and <a href="https://adsb.fi/" target="_blank" rel="noopener noreferrer">adsb.fi</a>. Flight routes may use <a href="https://airlabs.co/" target="_blank" rel="noopener noreferrer">AirLabs</a>.</p>
           </div>
         </details>
+        <footer class="about-footer">
+          <p><a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel Web Analytics</a> counts anonymous page views without logging personal data.</p>
+          <a href="https://github.com/droynvoss/small-hyderabad" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </footer>
       </dialog>
 
       <dialog id="share-dialog" class="share-dialog surface" aria-labelledby="share-title">

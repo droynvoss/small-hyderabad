@@ -396,8 +396,10 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     const positions=isHussain?hussain:feature.line?channels:areas;
     if(feature.line)strip(flat,feature.p,waterwayWidth(feature),0,{maxSegment:7,omitAt:insideLake});
     else if(feature.p.length>=3)polygon(flat,feature.p,0,feature.holes);
+    const zooWater=feature.n==='Singos Tank'||feature.n==='Mir Alam Tank';
+    const lift=zooWater?.055:feature.line?-.04:-.02;
     for(let i=0;i<flat.length;i+=9){
-      drape(positions,[flat[i],flat[i+2]],[flat[i+3],flat[i+5]],[flat[i+6],flat[i+8]],feature.line?-.04:-.02);
+      drape(positions,[flat[i],flat[i+2]],[flat[i+3],flat[i+5]],[flat[i+6],flat[i+8]],lift);
     }
   }
   for(const [name,points,color,materialOverride] of [

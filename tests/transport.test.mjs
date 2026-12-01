@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parseAirLabsRoute } from '../api/flight-route.mjs';
-import { flightRefreshSeconds, parseFlightSnapshot, parseFlightTrace } from '../api/live-flights.mjs';
+import { flightRefreshSeconds, parseAirLabsSnapshot, parseFlightSnapshot, parseFlightTrace } from '../api/live-flights.mjs';
 import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight } from '../src/flight-motion.ts';
 import { unproject } from '../src/geo.mjs';
 import { assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
@@ -103,7 +103,7 @@ test('a departing or arriving Metro trip does not move existing trips to other r
   assert.equal(slots[1].epochSeconds, 86400);
 });
 
-test('the live endpoint shares a fast feed response and falls back when the source has no local fixes', async context => {
+test('concurrent clients share one request per feed and receive one marker per aircraft', async context => {
   const saved = Object.fromEntries(['ADSB_FI_ENABLED','ADSB_LOL_API_KEY'].map(key=>[key,process.env[key]]));
   delete process.env.ADSB_LOL_API_KEY;
   process.env.ADSB_FI_ENABLED='true';
@@ -120,15 +120,15 @@ test('the live endpoint shares a fast feed response and falls back when the sour
   }));
   const fast = await import('../api/live-flights.mjs?test=fast');
   const [first, second] = await Promise.all([fast.GET(), fast.GET()]);
-  assert.equal((await first.json()).source,'adsb.fi');
+  assert.equal((await first.json()).flights.length,1);
   assert.equal((await second.json()).refreshSeconds,12);
-  assert.equal(fetch.mock.callCount(),1);
+  assert.equal(fetch.mock.callCount(),2);
   fastHasFix=false;
   const fallback = await import('../api/live-flights.mjs?test=fallback');
   const result=await (await fallback.GET()).json();
   assert.equal(result.source,'adsb.lol');
   assert.equal(result.flights.length,1);
-  assert.equal(fetch.mock.callCount(),3);
+  assert.equal(fetch.mock.callCount(),4);
 });
 
 test('successive fresh fixes provide a course for a moving aircraft with missing heading', () => {
@@ -195,6 +195,8 @@ test('stale positions stop extrapolating and then fade out',()=>{
   assert.equal(flightOpacity(track,observation+42_000),1);
   assert.ok(flightOpacity(track,observation+57_000)<flightOpacity(track,observation+50_000));
   assert.equal(flightOpacity(track,observation+60_000),0);
+  assert.ok(flightOpacity(track,observation+95_000,true)>0);
+  assert.equal(flightOpacity(track,observation+210_000,true),0);
   const parked=observeFlight({...track.report,ground:true,speedKnots:0},undefined,[],540);
   assert.equal(flightOpacity(parked,observation+30_000),1);
   assert.equal(flightOpacity(parked,observation+95_000),0);
@@ -202,10 +204,11 @@ test('stale positions stop extrapolating and then fade out',()=>{
 
 test('an empty primary feed does not replace a usable cached fallback fix', async context=>{
   let now=1_800_000_000_000;
+  let reported=true;
   context.mock.method(Date,'now',()=>now);
   context.mock.method(globalThis,'fetch',async url=>Response.json({
     now,
-    ac:new URL(url).hostname==='api.adsb.lol'
+    ac:reported&&new URL(url).hostname==='api.adsb.lol'
       ? [{hex:'a00022',lat:17.31,lon:78.457,alt_baro:5500,gs:210,track:90,seen_pos:2}]
       : [],
   }));
@@ -222,7 +225,14 @@ test('an empty primary feed does not replace a usable cached fallback fix', asyn
   assert.equal(retained.source,'adsb.lol');
   assert.equal(retained.flights[0].observedAt,first.flights[0].observedAt);
   now+=25_000;
-  assert.deepEqual((await (await endpoint.GET()).json()).flights,[]);
+  const aged=await (await endpoint.GET()).json();
+  assert.equal(aged.state,'waiting');
+  assert.equal(aged.flights[0].observedAt,first.flights[0].observedAt);
+  reported=false;
+  now+=153_000;
+  const empty=await (await endpoint.GET()).json();
+  assert.equal(empty.state,'quiet');
+  assert.deepEqual(empty.flights,[]);
 });
 
 function restoreFlightEnv(saved) {
@@ -256,10 +266,14 @@ test('adsb.lol refreshes faster with quota available and slows when it reaches t
   remaining=100;
   const next=await endpoint.GET();
   assert.equal(requests,2);
-  assert.equal(next.headers.get('X-Flight-Refresh-In'),'50');
-  const {flights}=await next.json();
+  assert.equal(next.headers.get('X-Flight-Refresh-In'),'12');
+  const {flights,sourceInterval}=await next.json();
+  assert.equal(sourceInterval,50);
   assert.ok(flights[0].observedAt>snapshot.flights[0].observedAt);
   assert.equal(flights[0].history[0][4],snapshot.flights[0].observedAt);
+  now+=13_000;
+  await endpoint.GET();
+  assert.equal(requests,2);
 });
 
 test('the live endpoint passes over stale fast-feed positions', async context=>{
@@ -304,7 +318,7 @@ test('current route lookups match the flight and withhold stale or cancelled res
   assert.equal(parseAirLabsRoute({response:flight},'IGO112',now+10*3600_000),undefined);
 });
 
-test('the public endpoint uses adsb.lol by default and accepts a keyed FlyItaly primary',async context=>{
+test('keyed FlyItaly adds private callsign data and validated selected-aircraft traces',async context=>{
   const saved=new Map(['VERCEL','ADSB_FI_ENABLED','ADSB_LOL_API_KEY','FLYITALY_ADSB_API_KEY'].map(k=>[k,process.env[k]]));
   process.env.VERCEL='1';
   delete process.env.ADSB_FI_ENABLED;
@@ -313,9 +327,10 @@ test('the public endpoint uses adsb.lol by default and accepts a keyed FlyItaly 
   context.after(()=>{
     for(const [key,value] of saved)if(value===undefined)delete process.env[key];else process.env[key]=value;
   });
+  const now=Date.now();
   const fetch=context.mock.method(globalThis,'fetch',async url=>new URL(url).pathname.includes('/history/')
     ? Response.json({timestamp:Math.floor(Date.now()/1000)-20,trace:[[0,17.43,78.44,3800]]})
-    : Response.json({now:Date.now(),ac:[{hex:'800020',lat:17.43,lon:78.46,seen_pos:1,alt_baro:4100}]}));
+    : Response.json({now,ac:[{hex:'800020',lat:17.43,lon:78.46,seen_pos:1,alt_baro:4100}]}));
   const keyless=await import('../api/live-flights.mjs?test=public');
   assert.equal((await (await keyless.GET()).json()).source,'adsb.lol');
   process.env.FLYITALY_ADSB_API_KEY='test-key';
@@ -329,11 +344,46 @@ test('the public endpoint uses adsb.lol by default and accepts a keyed FlyItaly 
   assert.ok(!JSON.stringify(body).includes('test-key'));
   const trace=hex=>supported.GET(new Request('http://localhost/api/live-flights?track='+hex));
   assert.deepEqual((await (await trace('800021')).json()).history,[]);
-  assert.equal(fetch.mock.callCount(),2);
+  assert.equal(fetch.mock.callCount(),3);
   const [left,right]=await Promise.all([trace('800020'),trace('800020')]);
   assert.equal((await left.json()).history.length,1);
   assert.equal((await right.json()).history[0][0],78.44);
-  assert.equal(fetch.mock.callCount(),3);
+  assert.equal(fetch.mock.callCount(),4);
+});
+
+test('a partial coverage outage is waiting, even if another provider reports an empty sky',async context=>{
+  const saved={...process.env};
+  process.env.FLYITALY_ADSB_API_KEY='test-key';
+  process.env.ADSB_FI_ENABLED='false';
+  delete process.env.AIRLABS_POSITION_INTERVAL_SECONDS;
+  context.after(()=>{
+    restoreFlightEnv(saved);
+    if(saved.AIRLABS_POSITION_INTERVAL_SECONDS!==undefined)process.env.AIRLABS_POSITION_INTERVAL_SECONDS=saved.AIRLABS_POSITION_INTERVAL_SECONDS;
+  });
+  context.mock.method(globalThis,'fetch',async url=>new URL(url).hostname==='api.adsb.lol'
+    ? new Response(null,{status:429,headers:{'Retry-After':'600'}})
+    : Response.json({now:Date.now(),ac:[]}));
+  const endpoint=await import('../api/live-flights.mjs?test=partial-outage');
+  const response=await endpoint.GET();
+  const snapshot=await response.json();
+  assert.equal(snapshot.state,'waiting');
+  assert.equal(snapshot.flights.length,0);
+  assert.ok(snapshot.refreshSeconds<=12);
+  assert.ok(snapshot.serverTime>=snapshot.observedAt);
+});
+
+test('AirLabs backup uses position timestamps and units and ignores scheduled or landed rows',()=>{
+  const now=1_800_000_000_000;
+  const flight={hex:'800022',lat:17.35,lng:78.44,alt:3700,dir:180,speed:370.4,updated:(now-3200)/1000,
+    status:'en-route',flight_icao:'IGO202',flight_iata:'6E202',dep_iata:'BLR',arr_iata:'HYD',aircraft_icao:'A20N'};
+  const snapshot=parseAirLabsSnapshot({response:[
+    flight,{...flight,hex:'800023',status:'landed'},{...flight,hex:'800024',updated:(now-65_000)/1000},
+  ]},now);
+  assert.equal(snapshot.flights.length,1);
+  assert.equal(snapshot.flights[0].observedAt,now-3200);
+  assert.equal(snapshot.flights[0].altitudeMeters,3700);
+  assert.ok(Math.abs(snapshot.flights[0].speedKnots-200)<.001);
+  assert.equal(snapshot.flights[0].route.destination.code,'HYD');
 });
 
 test('historical breadcrumbs retain only recent observed points near Hyderabad',()=>{

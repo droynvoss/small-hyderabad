@@ -6,7 +6,7 @@ import { smoothRoad } from './road-layout.mjs';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 
-type TerminalKey=Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>;
+export type TerminalKey=Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>|'ecil-area:depot';
 export type BusRoute={bay:MapPoint;turn:number;exit:MapPoint[];offset:number;livery:number};
 export type BusActivity=ReturnType<typeof createBusActivity>;
 
@@ -28,6 +28,17 @@ const mgbsExit:MapPoint[]=[
 ];
 export const movingJbsBays=[5,10];
 export const movingMgbsBays=[0,3];
+export const kushaigudaBays:MapPoint[]=[
+  [1071.64,-699.18],[1072.21,-699.74],[1072.78,-700.30],[1073.35,-700.86],
+  [1073.92,-701.42],[1074.49,-701.98],[1075.06,-702.54],
+];
+export const kushaigudaBayHeading=-2.24;
+export const movingKushaigudaBays=[1,5];
+const kushaigudaExit:MapPoint[]=[
+  [1069.19,-702.95],[1068.06,-704.02],[1066.78,-705.07],[1065.51,-706.23],
+  [1064.02,-707.24],[1062.87,-707.03],[1062.04,-706.05],[1059.34,-702.48],
+  [1056.03,-697.37],[1053.54,-693.59],[1051.55,-691.69],
+];
 const departureRoutes:Record<TerminalKey,BusRoute[]>={
   'bus:jbs':movingJbsBays.map((i,index)=>({
     bay:at([352.38,-475.99],jbsTurn,-5+i*.725,2.98),
@@ -41,6 +52,11 @@ const departureRoutes:Record<TerminalKey,BusRoute[]>={
       exit:index?[[195.96,304.25],...mgbsExit]:[[194.26,302.87],...mgbsExit],
       offset:index*34,livery:index?3:1};
   }),
+  'ecil-area:depot':movingKushaigudaBays.map((i,index)=>({
+    bay:kushaigudaBays[i],turn:kushaigudaBayHeading,
+    exit:[...(index?[[1073.67,-702.96],[1072.64,-703.39]] as MapPoint[]:[[1070.88,-701.04]] as MapPoint[]),...kushaigudaExit],
+    offset:index?34:14,livery:index?0:1,
+  })),
 };
 
 function busPath(route:BusRoute) {

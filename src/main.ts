@@ -1,18 +1,22 @@
 import { normalizePlaceName as normalize, rankPlaceResults } from './place-search.mjs';
-import './style.css';
 import { mountIcons } from './ui-icons';
 import { hyderabadClock, hyderabadLight } from './hyderabad-time.mjs';
 import type { City, TimeMode, TransportFocus } from './city';
 import type { Region, BuildingManifest, Road } from './region';
 import { airportLabel, type FlightRoute } from './flight-route';
+import { primeNearbyFlights } from './flight-reader';
 import type { AircraftSelection } from './live-transport';
 import type { TransitData } from './transit-data';
 import { places, neighbourhoods, nearbyStationLandmarks, stationPlace, type Place } from './places';
 import { unproject } from './geo.mjs';
 import { encodeView, decodeView } from './view-state.mjs';
+import { mapOpening } from './opening';
 
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 mountIcons();
+if(import.meta.env.PROD&&/^(www\.)?smallhyd\.com$|\.vercel\.app$/.test(location.hostname)){
+  void import('@vercel/analytics').then(({inject})=>inject({mode:'production'},import.meta.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG));
+}
 
 type LightingPreference = TimeMode | 'auto';
 let lighting:LightingPreference='auto';
@@ -22,6 +26,7 @@ let saveTimer:ReturnType<typeof setTimeout>;
 let toastTimer:ReturnType<typeof setTimeout>;
 const compass=$('compass');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const opening=mapOpening($('loading'));
 const modeButtons=document.querySelectorAll<HTMLButtonElement>('button[data-mode]');
 
 function updateLighting(syncCity=false) {
@@ -63,6 +68,7 @@ function saveView() {
   orientCompass();
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{
+    if(opening.active)return;
     const view=currentView();
     if(view)history.replaceState(null,'','#'+encodeView(view));
   },350);
@@ -165,8 +171,8 @@ function showAircraft(flight:AircraftSelection) {
   const aircraft=[flight.airline,flight.aircraftType].filter(Boolean).join(' · ');
   const motion=[flight.altitudeMeters!==undefined?`${Math.round(flight.altitudeMeters).toLocaleString('en-IN')} m MSL`:undefined,
     flight.speedKnots!==undefined?`${Math.round(flight.speedKnots)} kt`:undefined].filter(Boolean).join(' · ');
-  const age=Math.max(0,Math.round((Date.now()-flight.observedAt)/1000));
-  const status=flight.held?'Waiting for a new ADS-B fix'
+  const age=flight.ageSeconds;
+  const status=flight.lastKnown?(flight.estimated?'Last estimated position':'Last reported position'):flight.held?'Waiting for a new ADS-B report'
     :flight.interpolated?'Between ADS-B reports':flight.estimated?'Short position estimate':'ADS-B position';
   const details=[flight.phase,motion,status,`Last report ${age<60?`${age}s`:`${Math.floor(age/60)}m`} ago`].filter(Boolean).join(' · ');
   if(inspectedFlight!==flight.id||!detailDialog.open){
@@ -338,7 +344,7 @@ function setFocus(mode:TransportFocus,frame=false) {
   city?.setTransportFocus(mode,frame);
   if(!city||!frame||mode==='city')return;
   closeSearch();
-  if(mode==='aircraft')city.overview();
+  if(mode==='aircraft')city.frameAircraft();
   else if(mode==='rail')city.frameRail();
   else city.frameMetro();
 }
@@ -364,6 +370,7 @@ async function share() {
 $('share').addEventListener('click',share);
 $('copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($<HTMLInputElement>('share-link').value);shareDialog.close();toast('Link copied.');}catch{$<HTMLInputElement>('share-link').select();toast('Use Ctrl+C or your device’s Copy command.');}});
 window.addEventListener('keydown',e=>{
+  if(opening.active)return;
   const target=e.target as HTMLElement;
   if(e.defaultPrevented||about.open||shareDialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='Escape'){
@@ -395,18 +402,23 @@ function restoreView(view:NonNullable<ReturnType<typeof decodeView>>) {
   setFocus(view.focus??'city');
   city.restore(view);restoreLayers(view.layers);
 }
-window.addEventListener('hashchange',()=>{const view=decodeView(location.hash);if(view)restoreView(view);});
+window.addEventListener('hashchange',()=>{
+  const view=decodeView(location.hash);
+  if(view){opening.skip();restoreView(view);}
+});
 
 let starting=false;
 async function start() {
-  if(starting)return;starting=true;$('retry').hidden=true;$('loading-message').textContent='Loading Hyderabad…';
+  if(starting)return;starting=true;$('retry').hidden=true;$('loading-error').textContent='';
   try {
+    const openingView=decodeView(location.hash);
+    if(openingView?.focus==='aircraft'||(!openingView?.focus&&openingView?.layers?.flights!==false))
+      primeNearbyFlights();
     const load=async <T>(name:string):Promise<T>=>{
       const response=await fetch(`${import.meta.env.BASE_URL}data/${name}.json`,{signal:AbortSignal.timeout(45000)});
       if(!response.ok)throw new Error(`${name}: ${response.status}`);
       return response.json();
     };
-    const metro=import('./live-transport').then(module=>module.loadMetroTimetable()).catch(()=>undefined);
     const [data,transit,{City},terrain,surveys,drivable]=await Promise.all([
       load<Region>('region'),load<TransitData>('transit'),
       import('./city'),
@@ -419,20 +431,12 @@ async function start() {
     city=readyCity;
     updateLighting(true);
     orientCompass();
-    void metro.then(timetable=>{
-      if(city!==readyCity)return;
-      readyCity.setMetroTimetable(timetable);
-      if(timetable){
-        $('transport-detail').textContent='Metro follows the published timetable, with a demo outside service hours. MMTS, cars and boats are simulated.';
-        $('transport-credits').textContent='Aircraft positions show the age of their latest ADS-B report. Contains data provided by Hyderabad Metro Rail Ltd. Metro positions are estimated from the timetable. MMTS, road vehicles, and boats are simulated.';
-      }
-    });
     city.onPlaceSelect=selectPlace;
     city.onAircraftSelect=showAircraft;
     city.onAircraftUpdate=flight=>{
       if(!detailDialog.open||!inspectedFlight)return;
       if(flight?.id===inspectedFlight)showAircraft(flight);
-      else if(!flight)$('map-detail-text').textContent='Position report expired. Waiting for a new ADS-B fix.';
+      else if(!flight)$('map-detail-text').textContent='No recent position report for this aircraft.';
     };
     $<HTMLButtonElement>('shuffle').disabled=false;
     buildSearchIndex(transit);
@@ -448,12 +452,22 @@ async function start() {
     $('earth-credits').textContent=terrain.hasData?`Relief is shown at ${terrain.relief}× vertical scale. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.`:'';
     $('transport-detail').textContent='Road traffic, MMTS trains and lake boats are simulated.';
     $('transport-credits').textContent='Aircraft show the age of their latest ADS-B report. MMTS trains, road vehicles and boats are simulated.';
-    requestAnimationFrame(()=>{$('loading').classList.add('loaded');setTimeout(()=>$('loading').hidden=true,500);});
+    const introView=opening.active&&!view?.focus?readyCity.prepareIntroduction():undefined;
+    requestAnimationFrame(()=>{
+      void opening.reveal(introView);
+      void import('./live-transport').then(module=>module.loadMetroTimetable()).then(timetable=>{
+        if(!timetable||city!==readyCity)return;
+        readyCity.setMetroTimetable(timetable);
+        $('transport-detail').textContent='Metro follows the published timetable, with a demo outside service hours. MMTS, cars and boats are simulated.';
+        $('transport-credits').textContent='Aircraft positions show the age of their latest ADS-B report. Contains data provided by Hyderabad Metro Rail Ltd. Metro positions are estimated from the timetable. MMTS, road vehicles, and boats are simulated.';
+      }).catch(()=>undefined);
+    });
   }catch(error) {
     console.error('Small Hyderabad could not start:',error);
+    opening.skip();
     city?.dispose();city=undefined;
     const noGraphics=String(error).includes('WebGL');
-    $('loading-message').textContent=noGraphics?'This city needs WebGL graphics. Enable hardware acceleration or try another browser.':'The city couldn’t load. Check your connection and try again.';
+    $('loading-error').textContent=noGraphics?'This city needs WebGL graphics. Enable hardware acceleration or try another browser.':'The city couldn’t load. Check your connection and try again.';
     $('retry').hidden=false;
   }finally{starting=false;}
 }

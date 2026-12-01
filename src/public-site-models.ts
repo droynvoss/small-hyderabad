@@ -2,7 +2,9 @@ import { pointInPolygon, seededRandom } from './geo.mjs';
 import { exterior, frame, middle, oval, type Ring, type SiteArt, type Point3 } from './site-model-kit';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
-import { createZooActivity, zooHabitats, zooRailCurve, zooStation } from './zoo-activity';
+import { createZooActivity, zooRailCurve, zooSafariCurve } from './zoo-activity';
+import { buildZooEnclosures, buildZooEntrance, buildZooPerimeter, buildZooVisitorDetails, zooBoundary } from './zoo-enclosures';
+import { zooExhibits, zooHabitats, zooStation } from './zoo-layout';
 
 const pale='#ddd4bd', glass='#617d83';
 
@@ -142,59 +144,54 @@ function *zooTrack(art:SiteArt) {
   const [x,z]=zooStation;
   pavilion(art,x+1.18,z+.4,2.65,.91,-Math.PI*.44,'#9c6e56');
   art.path([[x+.54,z-1.43],[x+.79,z+1.53]],.70,.148,'#c3b394');
+  art.lamp(x+.83,z-.64,art.floor(x+.83,z-.64)+.58);
+  art.lamp(x+.91,z+1.40,art.floor(x+.91,z+1.40)+.58);
   return samples.filter((_,i)=>i%3===0);
 }
 
 function *zoo(art:SiteArt,geo:SiteSurvey) {
   const border=geo.grounds![0],water=geo.water![0],random=seededRandom(910262);
   for(const [index,trail] of geo.paths!.entries()){
-    const main=index===3||index===18||index===28;
-    art.path(trail,main?.62:.35,.158,main?'#b0a58f':'#baae92');
-    if(main)art.path(trail,.37,.184,'#cabda1');
+    const main=[0,1,2,3,18,23,24,25,27,28,30].includes(index);
+    const safari=index>=4&&index<=8;
+    if(main)art.path(trail,.96,.131,'#aaa28b');
+    art.path(trail,main?.77:safari?.60:.46,.162,main?'#d1c4a7':safari?'#af9b7c':'#c4b496');
     yield;
   }
   const railPath=yield* zooTrack(art);
-  const attractions:MapPoint[]=[
-    [-145.0,604.2],[-161.85,596.2],[-157.39,608.07],[-171.0,644.13],
-  ];
-  for(const [i,h] of zooHabitats.entries()){
-    const [hx,hz]=h.at;
-    const ring=oval(hx,hz,h.rx,h.rz,25,h.angle).map(([x,z],j):MapPoint=>[
-      hx+(x-hx)*(1+.1*Math.sin(j*1.7)),hz+(z-hz)*(1+.11*Math.sin(j*.93+1)),
-    ]);
-    art.grade(ring,.089,['#a5aa7c','#a1aa7d','#96a17b','#a7a77b','#b8ae87','#a7ae7e'][i%6]);
-    railFence(art,[...ring,ring[0]],'#7e8573',1.7,i===4?.43:.36);
-    const [x,z]=ring[6];pavilion(art,x,z,1.56,1.0,.4);
-    const px=hx-h.rx*.61,pz=hz+h.rz*.50;
-    art.grade(oval(px,pz,h.rx*.28,h.rz*.22,16,.43),.128,'#c4b598');
-    art.grade(oval(px,pz,h.rx*.22,h.rz*.15,16,.43),.143,'#829d99');
-    for(let j=0;j<5;j++){
-      const a=j/5*Math.PI*2,[u,v]=[hx+Math.cos(a)*h.rx*.76,hz+Math.sin(a)*h.rz*.73];
-      if(j%2===0)art.tree(u,v,1.3+(j%3)*.45,'#7a8f64');
-      else art.rock(u,v,.33+j*.07,.23,art.floor(u,v),'#aaa08b',j);
-    }
-    yield;
-  }
-  for(let i=0,planted=0;i<2250&&planted<510;i++){
+  const safariPath=zooSafariCurve(geo.paths!).getSpacedPoints(230);
+  const safariRoad=(x:number,z:number,reach:number)=>safariPath.some(p=>(p.x-x)**2+(p.z-z)**2<reach**2);
+  art.path(safariPath.map(p=>[p.x,p.z]),.56,.166,'#af9b7c');
+  const plaza=middle(exterior(geo.paths![0]));
+  const play:MapPoint=[-157.39,608.07],dinosaurSite=zooExhibits['dinosaur-park'][1];
+  const jubilee:MapPoint=[-148.79,602.46];
+  const attractions=[[-140.52,604.45],plaza,play,jubilee,...Object.values(zooExhibits).map(p=>p[1])];
+  const enclosureRings=zooHabitats.map(zooBoundary);
+  yield* buildZooEnclosures(art,safariRoad);
+  buildZooEntrance(art);
+  yield* buildZooPerimeter(art,border);
+  yield* buildZooVisitorDetails(art,geo.paths!,water);
+  for(let i=0,planted=0;i<3250&&planted<730;i++){
     const x=-301+random()*168,z=555+random()*105;
     if(!pointInPolygon(x,z,border)||pointInPolygon(x,z,water))continue;
     if(Math.cos(x*.18+z*.21)+Math.sin(z*.19-x*.13)<-.63)continue;
-    if(zooHabitats.some(p=>Math.hypot((x-p.at[0])/p.rx,(z-p.at[1])/p.rz)<1.20))continue;
+    if(enclosureRings.some(ring=>pointInPolygon(x,z,ring)))continue;
     if(railPath.some(p=>(p.x-x)**2+(p.z-z)**2<1.10))continue;
-    if(attractions.some(([a,b])=>Math.hypot(x-a,z-b)<4))continue;
+    if(safariRoad(x,z,1.1))continue;
+    if(attractions.some(([a,b])=>Math.hypot(x-a,z-b)<2.85))continue;
     if(geo.paths!.some(p=>p.some(([sx,sz])=>(sx-x)**2+(sz-z)**2<2.5)))continue;
     if(x>-163&&z>591&&z<611)continue;
-    art.tree(x,z,1.1+random()*1.48,['#647f58','#6e875d','#758d66','#86996f'][planted%4],planted%21===0);
+    art.tree(x,z,1.2+random()*1.55,['#647f58','#6e875d','#758d66','#86996f'][planted%4],planted%21===0);
+    if(planted%3===0)art.rock(x+.19,z+.16,.28,.38,art.floor(x+.19,z+.16),'#7a9066',planted);
     if(++planted%12===0)yield;
   }
-  const plaza:MapPoint=[-161.85,595.65];
   const fyPlaza=art.floor(...plaza);
   art.grade(oval(...plaza,1.45,1.10,20),.16,'#c3b496');
   art.cylinder(...plaza,.63,.15,fyPlaza+.14,'#bfad92',24);
   art.cylinder(...plaza,.53,.035,fyPlaza+.29,'#769b9c',24);
   art.cylinder(...plaza,.083,.18,fyPlaza+.28,'#c7bba0',10);
   art.dome(...plaza,.126,.17,fyPlaza+.47,'#b8d7d1',false);
-  const [dx,dz]=attractions[3],dy=art.floor(dx,dz);
+  const [dx,dz]=dinosaurSite,dy=art.floor(dx,dz);
   art.grade(oval(dx,dz,1.75,1.1,24,.22),.12,'#bda980');
   const dinosaur='#84936b';
   art.rock(dx,dz,.42,.22,dy+.28,dinosaur,.34);
@@ -204,24 +201,21 @@ function *zoo(art:SiteArt,geo:SiteSurvey) {
   for(const u of [-.19,.17])for(const v of [-.11,.11]){
     art.cylinder(dx+u,dz+v,.061,.33,dy,dinosaur,6);
   }
-  const [playX,playZ]=attractions[2],playY=art.floor(playX,playZ);
+  const [playX,playZ]=play,playY=art.floor(playX,playZ);
   art.grade(oval(playX,playZ,1.35,.86,18),.133,'#b9a27b');
   art.box(playX,playZ,.54,.48,.11,playY+.50,'#b9694f');
   art.beam([playX+.21,playY+.51,playZ],[playX+.91,playY+.08,playZ],.154,'#c69d54');
   for(const u of [-.22,.22])for(const v of [-.18,.18]){
     art.box(playX+u,playZ+v,.046,.046,.60,playY,'#8a9d83');
   }
-  for(const [x,z] of [[-153.3,603.2],[-171.2,600.8],[-179,601.1],[-194.2,610.4],[-220.4,607.7]]){
+  for(const [x,z] of [[-153.3,603.2],[-171.2,600.8],[-179,601.1],[-194.2,610.4],[-210.3,609.2]]){
     const y=art.floor(x,z);
     art.box(x,z,.34,.09,.10,y+.12,'#8c7961',.30);
     art.box(x,z,.35,.038,.12,y+.20,'#998464',.30);
     art.cylinder(x-.12,z,.038,.13,y,'#7b796c',6);
     art.cylinder(x+.12,z,.038,.13,y,'#7b796c',6);
   }
-  const gx=-138.05,gz=604.85,gy=art.floor(gx,gz);
-  pavilion(art,gx-.57,gz+.84,2.5,1.15,-Math.PI*.46,'#7b968b');
-  const angle=-Math.PI*.45,rx=.73;
-  const [cx,cz]:MapPoint=[gx-1.36,gz-.58];
+  const [cx,cz]=jubilee,angle=-Math.PI*.45,rx=.73;
   const fy=art.floor(cx,cz);
   art.box(cx,cz,2.01,1.05,.16,fy,'#9daba1',angle);
   const point=(a:number):Point3=>[cx+Math.cos(a)*rx*Math.cos(angle),fy+.89+Math.sin(a)*rx,cz-Math.cos(a)*rx*Math.sin(angle)];
@@ -232,16 +226,7 @@ function *zoo(art:SiteArt,geo:SiteSurvey) {
     art.beam([cx,fy+.62+(j%3)*.10,cz],[cx+dx,fy+1.22-(j%4)*.064,cz+dz],.032,'#9da99f');
     art.rock(cx+dx,cz+dz,.094,.067,fy+1.17-(j%4)*.064,'#b9c5b7',a);
   }
-  for(const v of [-.55,.55])art.lamp(gx,gz+v,gy+.79);
-  const ax=-160.2,az=595.7,ay=art.floor(ax,az);
-  const aviary=oval(ax,az,1.05,.76,16,.09);
-  art.prism(aviary,ay-.04,.12,'#b4a88b');
-  railFence(art,[...aviary,aviary[0]],'#768b7f',.38,.59);
-  for(let n=0;n<8;n++){
-    const [x,z]=aviary[n*2];
-    art.beam([x,ay+.59,z],[ax+(x-ax)*.54,ay+.98,az+(z-az)*.54],.023,'#7a8e81');
-    art.beam([ax+(x-ax)*.54,ay+.98,az+(z-az)*.54],[ax,ay+1.10,az],.023,'#7a8e81');
-  }
+  for(const v of [-.55,.55])art.uplight(cx,cz+v,2.65,8);
   for(const [x,z] of [[-158.1,608],[-168,642.6],[-194,597.4],[-244.2,596]])pavilion(art,x,z,1.37,.88,.33);
 }
 

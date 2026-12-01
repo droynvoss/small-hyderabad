@@ -3,11 +3,12 @@ import type { FlightRoute } from './flight-route';
 import type { MapPoint } from './transit-data';
 
 export type FlightFix = [lon:number, lat:number, altitude:number|null, ground:boolean, time:number];
+export type FlightSource='adsb.lol'|'adsb.fi'|'flyitalyadsb'|'airlabs';
 export type Flight = {
   id:string; lat:number; lon:number; ground:boolean; callsign:string|null;
   aircraftType:string|null; altitudeMeters:number|null; heading:number|null;
   speedKnots:number|null; verticalRateFpm?:number|null; observedAt:number;
-  route?:FlightRoute; history?:FlightFix[];
+  route?:FlightRoute; history?:FlightFix[]; source?:FlightSource;
 };
 export type FlightPhase = 'Cruise'|'Climbing'|'Descending'|'Final approach'|'Landing roll'|'Taking off'|'Runway movement'|'Taxiing'|'Parked'|'On the ground';
 export type FlightAirfield = {runways:{p:MapPoint[];width:number}[];taxiways:MapPoint[][];aprons:MapPoint[][]};
@@ -15,7 +16,9 @@ export const WORLD_SPEED_PER_KNOT=.0514444;
 const M_PER_FOOT=.3048;
 const AIRPORT_REACH=1150;
 const TAU=Math.PI*2;
-const MAX_GAP=54;
+const MAX_GAP=75;
+export const FLIGHT_LAST_KNOWN_MS=210_000;
+export const FLIGHT_FRESH_MS=42_000;
 
 type SurfaceSegment={origin:MapPoint;dx:number;dz:number;length:number};
 type Runway=SurfaceSegment&{halfWidth:number};
@@ -53,7 +56,8 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
   const dx=previous?position[0]-previous[0]:0,dz=previous?position[1]-previous[1]:0;
   const measured=interval>=1&&interval<=MAX_GAP?Math.hypot(dx,dz)/interval/WORLD_SPEED_PER_KNOT:0;
   const courseFromFixes=measured>=(report.ground?2.5:30)&&measured<=(report.ground?215:790);
-  const speed=report.speedKnots??(courseFromFixes?measured:0);
+  const hasSpeed=report.speedKnots!==null&&(report.ground||report.speedKnots>=20);
+  const speed=hasSpeed?report.speedKnots!:(courseFromFixes?measured:0);
   const heading=report.heading===null
     ?courseFromFixes?Math.atan2(dx,-dz):undefined
     :(report.heading/360)*TAU;
@@ -95,7 +99,7 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
       ?groundCourse.length-relative(position,groundCourse).along:relative(position,groundCourse).along)-.08):0;
   const horizon=heading===undefined||speed<2.5?0:report.ground
     ?groundCourse?Math.min(6,distanceToEnd/(speed*WORLD_SPEED_PER_KNOT)):0
-    :onApproach?9:17;
+    :onApproach?13:height<750?20:height<1600?34:55;
   return {report,position,course,phase,horizon,height,speed};
 }
 
@@ -140,11 +144,13 @@ export function flightPoseBetween(previous:FlightTrack,current:FlightTrack,at:nu
     estimated:true,interpolated:true,held:false,time:at};
 }
 
-export function flightOpacity(track:FlightTrack,at:number) {
+export function flightOpacity(track:FlightTrack,at:number,retainLastKnown=false) {
   const age=Math.max(0,(at-track.report.observedAt)/1000);
   const stationaryGround=track.report.ground&&track.speed<2.5;
   const until=stationaryGround?78:60;
   const t=clamp((until-age)/7,0,1);
-  return t*t*(3-2*t);
+  const recent=t*t*(3-2*t);
+  const reserve=retainLastKnown ? .40*clamp((FLIGHT_LAST_KNOWN_MS/1000-age)/22,0,1) : 0;
+  return Math.max(recent,reserve);
 }
 

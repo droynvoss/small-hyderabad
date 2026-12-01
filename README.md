@@ -3,7 +3,7 @@
 [![Three.js](https://img.shields.io/badge/Three.js-3D-17191b?style=for-the-badge&logo=threedotjs)](https://threejs.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-22.12%2B-32684e?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Vercel](https://img.shields.io/badge/Vercel-ready-17191b?style=for-the-badge&logo=vercel)](https://vercel.com/docs/frameworks/frontend/vite)
-[![License](https://img.shields.io/badge/License-MIT-926239?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![License](https://img.shields.io/badge/License-GPLv3-926239?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
 An interactive isometric map of Hyderabad. Start at Hussain Sagar, search for a building or station, or roll the dice to explore. Zoom in for hand-built landmark models, street-level detail, and night lighting.
 
@@ -18,23 +18,24 @@ npm ci
 npm run dev
 ```
 
-Use `npm test` for the checks and `npm run build` followed by `npm run preview` to inspect the production bundle.
+The intro replays on each development reload. Use `npm test` for the checks and `npm run build` followed by `npm run preview` to inspect the production bundle.
 
 ## Deploy on Vercel
 
 Import the GitHub repository as a Vite project. The included configuration builds to `dist` and deploys the aircraft position and route functions under `/api`. The map data is bundled with the repository.
 
-Set `SITE_URL` to the site’s HTTPS origin if you want to override Vercel’s production domain. The build uses that origin for canonical links, the social preview image, and the sitemap.
+The build uses [smallhyd.com](https://smallhyd.com) for canonical links, the social preview image, and the sitemap. Set `SITE_URL` to override the origin. Enable Web Analytics in your Vercel project to count page views on the hosted site.
 
 ### Aircraft data
 
-The map draws recent observations with bounded motion between reports. Airport surface movement depends on receiver coverage. Select an aircraft to see its recent track and any available route.
+The map combines recent aircraft reports by identity and estimates motion for short gaps. Last-known aircraft are labelled while the feed reconnects. Airport surface movement depends on receiver coverage. Select an aircraft to see its recent track and any available route.
 
 | Optional server environment variable | What it enables |
 | --- | --- |
-| `FLYITALY_ADSB_API_KEY` | More frequent snapshots and recent callsign routes. [Get a FlyItaly ADS-B key](https://flyitalyadsb.com/data/api/#get-an-api-key) |
+| `FLYITALY_ADSB_API_KEY` | Supplemental position reports and recent callsign routes. [Get a FlyItaly ADS-B key](https://flyitalyadsb.com/data/api/#get-an-api-key) |
 | `AIRLABS_API_KEY` | Origin and destination for the current callsign when available. [AirLabs flight API](https://airlabs.co/docs/flight) |
-| `ADSB_LOL_API_KEY` and `ADSB_LOL_REQUESTS_PER_DAY` | A token and its assigned quota for faster adsb.lol fallback updates. [adsb.lol API](https://www.adsb.lol/docs/open-data/api) |
+| `AIRLABS_POSITION_INTERVAL_SECONDS` | Optional position backup using the AirLabs key. Leave unset unless your plan supports this polling interval. [AirLabs position API](https://airlabs.co/docs/flights) |
+| `ADSB_LOL_API_KEY` and `ADSB_LOL_REQUESTS_PER_DAY` | A token and its assigned daily quota for steadier adsb.lol updates. [adsb.lol API](https://www.adsb.lol/docs/open-data/api) |
 
 Copy `.env.example` to `.env.local` for local keys. On Vercel, enter them in the project’s Environment Variables settings. Keep keys on the server. The map works without keys through the public adsb.lol feed. adsb.fi is available for personal, noncommercial use through `ADSB_FI_ENABLED=true`. [adsb.fi](https://adsb.fi/)
 
@@ -48,6 +49,8 @@ Copy `.env.example` to `.env.local` for local keys. On Vercel, enter them in the
 - Landmark architecture is illustrated. Published references include civic and heritage drawings, ground and aerial photographs, and mapped geometry. [Bansilalpet Stepwell restoration](https://kshetraconsultants.in/project/bansilalpet-stepwell/) · [Durgam Cheruvu bridge](https://www.lntecc.com/our-businesses/transportation-infrastructure/) · [Hyderabad district tourism](https://hyderabad.telangana.gov.in/tourist-places/)
 - Inter is distributed under the SIL Open Font License. Phosphor icons are distributed under the MIT License. [Inter licence](public/licenses/inter/LICENSE) · [Phosphor licence](public/licenses/phosphor/LICENSE)
 
-The application code and original artwork use the [MIT License](LICENSE). Third-party datasets, fonts, and dependencies retain their own licences.
+## License
+
+Copyright © 2026 Small Hyderabad contributors. The application code and original artwork are available under the [GNU General Public License version 3](LICENSE) (GPL-3.0-only), without warranty. Third-party datasets, fonts, and dependencies retain their own licences.
 
 Inspired by [Tiny SFO](https://tinysfo.com/), [Small SF](https://smallsf.com/), and [Isometric SF](https://isometricsf.com/).

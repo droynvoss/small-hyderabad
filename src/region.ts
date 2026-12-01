@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { unpackGzip } from './map-data.mjs';
 
 export type MapPolygon = {p:number[][]; holes?:number[][][]; n?:string; k?:string; line?:boolean; y?:number};
 export type Road = MapPolygon & {k:string;pavement?:number;mergeAt?:[number,number];centerline?:Road};
@@ -109,7 +110,7 @@ export class RegionTiles {
     const fetchTile=async <R>(name:string,gzip:boolean)=>{
       const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}`,{signal:this.abort.signal,priority:'low'});
       if(!response.ok)throw new Error(`Map tile ${key}: ${response.status}`);
-      return readTile<R>(response,gzip);
+      return (gzip?await unpackGzip(response):response).json() as Promise<R>;
     };
     const [base,survey]=await Promise.all([
       this.legacyTiles.has(key)?fetchTile<Tile>('tiles',this.region.meta.tileFormat==='gzip'):Promise.resolve({roads:[],parks:[],buildings:[]}),
@@ -180,16 +181,6 @@ export class RegionTiles {
     for(const entry of this.cache)if(entry.object)disposeTile(entry.object);
     this.root.clear();
   }
-}
-
-async function readTile<R>(response:Response,gzip:boolean):Promise<R> {
-  if(!gzip)return response.json();
-  // The same file works on static servers that supply Content-Encoding and those that don't.
-  const data=await response.arrayBuffer();
-  const head=new Uint8Array(data,0,Math.min(data.byteLength,2));
-  if(head[0]!==0x1f||head[1]!==0x8b)return new Response(data).json();
-  const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return new Response(stream).json();
 }
 
 function distance(entry:TileEntry,target:T.Vector3,size:number) {

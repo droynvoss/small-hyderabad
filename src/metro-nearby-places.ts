@@ -60,7 +60,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'irrum-manzil':['errum-manzil-palace','premia-mall-irrum-manzil'],
   'khairatabad':['institution-of-engineers-khairatabad'],
   'lakdi-ka-pul':['lutheran-church-lakdikapul','niloufer-lakdikapul'],
-  'assembly':['telangana-legislative-assembly','telangana-state-museum'],
+  'assembly':['telangana-legislative-assembly','telangana-state-museum','lal-bahadur-shastri-stadium'],
   'nampally':['rail-hyderabad-deccan-nampally','haj-house-nampally'],
   'gandhi-bhavan':['moazzam-jahi-market'],
   'osmania-medical-college':['osmania-medical-college','koti-bus-terminal'],

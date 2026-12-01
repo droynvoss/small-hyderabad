@@ -1,4 +1,4 @@
-import { createBusActivity, movingJbsBays, movingMgbsBays } from './bus-activity';
+import { createBusActivity, movingJbsBays, movingMgbsBays, type TerminalKey } from './bus-activity';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import type { BusSiteKey } from './bus-places';
@@ -18,7 +18,7 @@ const liveries=[
   {base:'#e2ded0',skirt:'#57856f',band:'#7aabb0',roof:'#e9e4d4'},
 ];
 
-function bus(art:SiteArt,x:number,z:number,turn:number,type:number,base=art.floor(x,z)+.112) {
+export function bus(art:SiteArt,x:number,z:number,turn:number,type:number,base=art.floor(x,z)+.112) {
   const q=yard(art,x,z,turn),y=base,l=liveries[type%liveries.length];
   q.box(0,0,1.10,.255,.210,y+.048,l.base);
   q.box(.005,0,1.08,.260,.058,y+.061,l.skirt);
@@ -376,7 +376,7 @@ function* aditya(art:SiteArt) {
   yield;
 }
 
-export function createTerminalBuses(key:'bus:jbs'|'bus:mgbs',terrain:TerrainField,coverage:SiteCoverage) {
+export function createTerminalBuses(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage) {
   return createBusActivity(key,terrain,coverage,(art,type)=>bus(art,0,0,0,type,0));
 }
 

@@ -6,6 +6,7 @@ import { siteMetadata } from './scripts/site-metadata.mjs';
 const flightEnvKeys = [
   'FLYITALY_ADSB_API_KEY',
   'AIRLABS_API_KEY',
+  'AIRLABS_POSITION_INTERVAL_SECONDS',
   'ADSB_FI_ENABLED',
   'ADSB_LOL_API_KEY',
   'ADSB_LOL_REQUESTS_PER_DAY',
@@ -39,11 +40,15 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    define: {
+      'import.meta.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG': JSON.stringify(env.VERCEL_OBSERVABILITY_CLIENT_CONFIG ?? ''),
+    },
     build: {
       rollupOptions: {
         output: {
           manualChunks(id) {
             if (id.endsWith('/three/build/three.core.js')) return 'three-core';
+            if (id.endsWith('/src/city-site-places.ts')) return 'map-site-catalog';
             if (id.endsWith('/src/places.ts')) return 'map-places';
           },
         },

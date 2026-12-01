@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { elevationSamples, unpackGzip } from './map-data.mjs';
 
 type GroundOpening = {center:[number,number];angle:number;length:number;width:number;coverage:{value:number}};
 
@@ -12,6 +13,7 @@ interface TerrainMetadata {
   elevationOffsetMeters:number;
   elevationUnitMeters:number;
   demUrl:string;
+  demEncoding?:'delta-gzip';
   demSource:string;
 }
 
@@ -44,10 +46,9 @@ export class TerrainField {
     this.surfaceSize=surfaceSegments+1;
     this.surfaceElevations=new Float32Array(this.surfaceSize*this.surfaceSize);
     if(!meta||!raw)return;
-    if(raw.byteLength!==this.elevations.length*2)throw new Error('Terrain grid size does not match metadata.');
-    const data=new DataView(raw);
+    const samples=elevationSamples(raw,this.columns,this.rows,meta.demEncoding);
     for(let i=0;i<this.elevations.length;i++){
-      const elevation=meta.elevationOffsetMeters+meta.elevationUnitMeters*data.getUint16(i*2,true);
+      const elevation=meta.elevationOffsetMeters+meta.elevationUnitMeters*samples[i];
       this.elevations[i]=(elevation-this.datumMetres)*this.relief/10;
     }
     const [west,north,east,south]=this.bounds;
@@ -175,7 +176,8 @@ export async function loadTerrain() {
     if(!Number.isInteger(meta.width)||meta.width<2||meta.width>4096||!Number.isInteger(meta.height)||meta.height<2||meta.height>4096||!meta.demUrl)throw new Error('Invalid terrain metadata.');
     const grid=await fetch(dataUrl(meta.demUrl),{signal:AbortSignal.timeout(12000)});
     if(!grid.ok)throw new Error(`Terrain grid: ${grid.status}`);
-    return new TerrainField(meta,await grid.arrayBuffer());
+    const data=meta.demEncoding==='delta-gzip'?await unpackGzip(grid):grid;
+    return new TerrainField(meta,await data.arrayBuffer());
   }catch(error) {
     console.warn('Measured elevation is unavailable.',error);
     return new TerrainField();

@@ -7,6 +7,7 @@ import { metroStationNotes } from './metro-station-data';
 import { placeFacts } from './place-facts';
 import { secunderabadOverview } from './secunderabad-sites';
 import { oldCityOverview } from './old-city-places';
+import { zooPlaces } from './zoo-layout';
 export type Place = {
   id: string; name: string; local?: string; category: string; lon: number; lat: number;
   description: string; fact: string; span: number; model?: string; lift?: number; aliases?: string[]; angle?:number; polar?:number;
@@ -46,19 +47,7 @@ const mappedPlaces: Place[] = [
   {id:'mecca-masjid',name:'Mecca Masjid',category:'Old City',lon:78.47320537,lat:17.36038798,span:44,lift:17,model:'masjid',description:'',fact:''},
   {id:'inorbit-mall',name:'Inorbit Mall',category:'Madhapur',lon:78.38670269,lat:17.43407271,span:48,description:'',fact:''},
   {id:'durgam-bridge',name:'Durgam Cheruvu Bridge',category:'Cable-stayed bridge',lon:78.3900939,lat:17.43176067,span:60,lift:12,model:'bridge',description:'',fact:'Two pylons and 52 stays support the concrete deck. Its main span is 233.85 metres.'},
-  ...[
-    {id:'zoo-toy-train', name:'Zoo Toy Train', x:-160.9,z:600.2, span:29,
-      fact:'The miniature railway starts near the central fountain and makes a loop through the visitor area.', aliases:['Nehru Zoo train','Toy train station','Zoo miniature railway']},
-    {id:'zoo-elephant-odyssey', name:'Elephant Odyssey', x:-225.1,z:645.3, span:25,
-      fact:'The elephant habitat is on the lakeside, near the southern turn of the zoo railway.', aliases:['Elephant Park','Zoo elephants']},
-    {id:'zoo-lion-safari', name:'Lion Safari', x:-274.21,z:577.06, span:30,
-      fact:'The lion safari is at the western end of the zoo complex.', aliases:['Nehru Zoo lions','Zoo Safari Park']},
-    {id:'zoo-giraffe',name:'Giraffe Enclosure',x:-183.8,z:577.3,span:23,
-      fact:'Giraffes are in the Deer Land area described in the zoo’s visitor map.',aliases:['Zoo giraffes','Deer Land']},
-  ].map(({x,z,...exhibit})=>{
-    const [lon,lat]=unproject(x,z);
-    return {...exhibit,category:'Nehru Zoo',description:'',lon,lat};
-  }),
+  ...zooPlaces,
   {id:'mahindra-ecole-centrale',name:'École Centrale Main Building',category:'Mahindra University · Academic building',
     lon:ecoleLon,lat:ecoleLat,span:20,lift:1.85,angle:ecoleCentraleEntrance.angle,polar:1.14,description:'',
     fact:'The red-brick engineering building’s track-facing entrance has a triangular pediment, two white columns and a wide staircase.',
@@ -157,7 +146,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'hyderabad-botanical-garden':['sarath-city-capital-mall','streets-of-korea-dlf'],
   'sarath-city-capital-mall':['hyderabad-botanical-garden','ikea-hyderabad'],
   'mir-alam-tank':['nehru-zoological-park','zoo-lion-safari'],
-  'nehru-zoological-park':['mir-alam-tank','zoo-toy-train'],
+  'nehru-zoological-park':['zoo-toy-train','zoo-lion-safari','zoo-elephant-odyssey','zoo-aviary','zoo-primates','zoo-singos-tank'],
   'lasthouse-by-the-lake':['durgam-cheruvu','durgam-bridge'],
   'raymonds-tomb':['judges-colony-haveli','mehboob-mansion'],
   'judges-colony-haveli':['raymonds-tomb','mehboob-mansion'],

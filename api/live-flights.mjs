@@ -5,14 +5,17 @@ const providers = {
     attribution:'https://adsb.fi/' },
   'adsb.lol': { url:'https://api.adsb.lol/v2/point/17.36/78.47/40',
     attribution:'https://www.adsb.lol/', license:'https://opendatacommons.org/licenses/odbl/1-0/' },
+  airlabs: { url:'https://airlabs.co/api/v9/flights?bbox=16.65,77.74,18.07,79.2', attribution:'https://airlabs.co/' },
 };
 const PUBLIC_REQUESTS_PER_DAY = 500;
 const ACTIVE_REFRESH_SECONDS = 12;
 const REQUEST_RESERVE = 100;
 const MAX_POSITION_AGE_SECONDS = 60;
-const FRESH_MS = 27_000;
-const RETRY_SECONDS = 45;
-const flightsBySource = new Map();
+const FRESH_MS = 42_000;
+const LAST_KNOWN_MS = 210_000;
+const RETRY_SECONDS = 18;
+const observations = new Map();
+const history = new Map();
 const sourceCache = new Map();
 const traceCache = new Map();
 const traceRequests = new Map();
@@ -75,7 +78,7 @@ export function parseFlightSnapshot(payload, now = Date.now(), source = 'adsb.lo
     const callsign = identifier(row.flight, /^[a-z\d-]{1,10}$/i)?.toUpperCase() ?? null;
     const route = source === 'flyitalyadsb' ? usualRoute(row.route, callsign) : undefined;
     const flight = {
-      id, lat, lon, ground, callsign, observedAt,
+      id, lat, lon, ground, callsign, observedAt, source,
       aircraftType: identifier(row.t, /^[a-z\d]{2,5}$/i)?.toUpperCase() ?? null,
       altitudeMeters: altitudeFeet === null ? null : Math.round(altitudeFeet * 0.3048),
       heading: boundedNumber(row.track, 0, 360) ?? boundedNumber(row.true_heading, 0, 360) ?? boundedNumber(row.calc_track, 0, 360),
@@ -85,17 +88,40 @@ export function parseFlightSnapshot(payload, now = Date.now(), source = 'adsb.lo
     };
     if (!flights.has(id) || flights.get(id).observedAt < observedAt) flights.set(id, flight);
   }
-  return { source, observedAt: Math.min(now, feedTime), flights: [...flights.values()] };
+  return { source, observedAt: Math.min(now, feedTime), flights: [...flights.values()], hasRows:payload.ac.length>0 };
 }
 
-function addRecentFixes(snapshot, now) {
-  let history = flightsBySource.get(snapshot.source);
-  if (!history) flightsBySource.set(snapshot.source, history = new Map());
+export function parseAirLabsSnapshot(payload, now = Date.now()) {
+  if (!Array.isArray(payload?.response)) throw Error('Unexpected AirLabs response');
+  const routes = new Map();
+  const rows = payload.response.flatMap(row => {
+    if (!row || row.status !== 'en-route' || !boundedNumber(row.alt,1,19_800)) return [];
+    const id = identifier(row.hex,/^[a-f\d]{6}$/i)?.toLowerCase();
+    if (!id || !boundedNumber(row.updated,now/1000-60,now/1000+5)) return [];
+    const origin = identifier(row.dep_iata ?? row.dep_icao,/^[A-Z]{3,4}$/);
+    const destination = identifier(row.arr_iata ?? row.arr_icao,/^[A-Z]{3,4}$/);
+    const number = identifier(row.flight_iata ?? row.flight_icao,/^[A-Z\d-]{1,10}$/);
+    if (origin && destination && origin !== destination) routes.set(id,{
+      source:'AirLabs', kind:'current', ...(number && { number }),
+      origin:{code:origin}, destination:{code:destination},
+    });
+    return [{
+      hex:id, lat:row.lat, lon:row.lng, alt_geom:row.alt/.3048,
+      seen_pos:Math.max(0,(now-row.updated*1000)/1000), flight:row.flight_icao,
+      t:row.aircraft_icao, track:row.dir, gs:isNumber(row.speed)?row.speed/1.852:null,
+    }];
+  });
+  const snapshot = parseFlightSnapshot({ now, ac:rows },now,'airlabs');
+  return { ...snapshot, hasRows:payload.response.length>0,
+    flights:snapshot.flights.map(flight => ({ ...flight, route:routes.get(flight.id) })) };
+}
+
+function addRecentFixes(flights, now) {
   const cutoff = now - 360_000;
   for (const [id, points] of history) {
     if (points.at(-1)[4] < cutoff) history.delete(id);
   }
-  for (const flight of snapshot.flights) {
+  for (const flight of flights) {
     const points = history.get(flight.id) ?? [];
     const previous = points.filter(point => point[4] >= cutoff && point[4] < flight.observedAt).slice(-11);
     if (previous.length) flight.history = previous;
@@ -129,12 +155,16 @@ function reportAge(flight, now) {
 async function acquireSource(source, interval, key) {
   const saved = sourceCache.get(source);
   if (saved?.expiresAt > Date.now()) return saved;
-  const { url } = providers[source];
+  let { url } = providers[source];
   const headers = { Accept:'application/json' };
-  if (key) headers['x-api-key'] = key;
+  if (source === 'airlabs') {
+    const query = new URL(url);
+    query.searchParams.set('api_key',key);
+    url = query.toString();
+  } else if (key) headers['x-api-key'] = key;
   let body, status, retryAfter;
   try {
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(3000) });
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(2300) });
     if (response.status === 429) {
       retryAfter = retrySeconds(response.headers.get('Retry-After'), Math.max(RETRY_SECONDS, interval));
       status = 429;
@@ -142,20 +172,39 @@ async function acquireSource(source, interval, key) {
     } else if (!response.ok) {
       throw Error('ADS-B unavailable');
     } else {
-      const now = Date.now();
-      body = parseFlightSnapshot(await response.json(), now, source);
-      addRecentFixes(body, now);
+      const data = await response.json();
+      body = source === 'airlabs' ? parseAirLabsSnapshot(data) : parseFlightSnapshot(data,Date.now(),source);
       if (source === 'adsb.lol') interval = activeRefreshSeconds(response.headers, interval);
+      else if (!body.flights.length) interval = Math.max(24,interval);
       status = 200;
     }
   } catch {
-    retryAfter = Math.max(RETRY_SECONDS, interval);
+    retryAfter = source === 'airlabs' ? Math.max(RETRY_SECONDS, interval) : RETRY_SECONDS;
     status = 503;
     body = { source, unavailable:'upstream' };
   }
   const result = { body, status, expiresAt: Date.now() + (retryAfter ?? interval) * 1000, interval };
   sourceCache.set(source, result);
   return result;
+}
+
+function mergeObservation(existing, next) {
+  if (!existing) return next;
+  const nextIsNewer = next.observedAt > existing.observedAt;
+  let [newer, older] = nextIsNewer ? [next,existing] : [existing,next];
+  const gap = (newer.observedAt - older.observedAt)/1000;
+  const horizontal = Math.hypot((newer.lon-older.lon)*10620,(newer.lat-older.lat)*11132);
+  if (newer.source !== older.source && gap < 42 && horizontal > 8+gap*(newer.ground&&older.ground?13:44)) {
+    [newer,older] = [older,newer];
+  }
+  const near = gap<45;
+  const sameFlight = !newer.callsign || !older.callsign || newer.callsign === older.callsign;
+  return {
+    ...newer,
+    callsign:newer.callsign ?? (near ? older.callsign : null),
+    aircraftType:newer.aircraftType ?? older.aircraftType,
+    ...(sameFlight && older.route && !newer.route && { route:older.route }),
+  };
 }
 
 async function acquire() {
@@ -169,19 +218,44 @@ async function acquire() {
     ...(fiEnabled && lolInterval > providers['adsb.fi'].interval ? [['adsb.fi', providers['adsb.fi'].interval]] : []),
     ['adsb.lol', lolInterval, lolKey],
   ];
-  const results = [];
-  for (const [source, interval, key] of sources) {
-    const result = await acquireSource(source, interval, key);
-    results.push(result);
-    const now = Date.now();
-    if (result.body.flights?.some(flight => reportAge(flight, now) < FRESH_MS)) break;
+  const results = await Promise.all(sources.map(args => acquireSource(...args)));
+  let now = Date.now();
+  const freshCount = result => result.body.flights?.filter(flight => reportAge(flight,now)<FRESH_MS).length ?? 0;
+  const backupInterval = Number(process.env.AIRLABS_POSITION_INTERVAL_SECONDS);
+  const backupKey = process.env.AIRLABS_API_KEY;
+  if (backupKey && Number.isFinite(backupInterval) && backupInterval >= 15 && !results.some(freshCount)) {
+    results.push(await acquireSource('airlabs',Math.floor(backupInterval),backupKey));
+    now = Date.now();
   }
-  const now = Date.now();
-  const withReports = age => results.find(result => result.body.flights?.some(flight => reportAge(flight, now) < age));
-  const preferred = withReports(FRESH_MS) ?? withReports(MAX_POSITION_AGE_SECONDS * 1000)
-    ?? results.find(result => result.status === 200) ?? results[0];
+  const completed = results.filter(result => result.status === 200);
+  const updates = new Map();
+  for (const { body } of completed) {
+    for (const flight of body.flights) updates.set(flight.id,mergeObservation(updates.get(flight.id),flight));
+  }
+  for (const [id,flight] of updates) {
+    if (reportAge(flight,now)>MAX_POSITION_AGE_SECONDS*1000) continue;
+    observations.set(id,mergeObservation(observations.get(id),flight));
+  }
+  for (const [id,flight] of observations) {
+    if (reportAge(flight,now)>LAST_KNOWN_MS) observations.delete(id);
+  }
+  addRecentFixes([...observations.values()],now);
+  // Attribute the snapshot to the provider contributing the most fresh fixes.
+  const contributions = new Map();
+  for (const flight of observations.values()) {
+    if (reportAge(flight,now)<FRESH_MS) contributions.set(flight.source,(contributions.get(flight.source)??0)+1);
+  }
+  const count = result => contributions.get(result.body.source)??0;
+  const preferred = results.reduce((best,result) => count(result)>count(best) ? result : best,completed[0] ?? results[0]);
   const expiresAt = Math.min(...results.map(result => result.expiresAt));
-  return { ...preferred, expiresAt };
+  const observedAt = Math.max(0,...completed.map(result => result.body.observedAt));
+  const quiet = completed.length === results.length &&
+    completed.every(({body}) => now-body.observedAt<24_000 && !body.hasRows);
+  return {
+    body:{source:preferred.body.source, observedAt, quiet},
+    status:completed.length||observations.size ? 200 : preferred.status,
+    interval:preferred.interval, expiresAt,
+  };
 }
 
 export function parseFlightTrace(payload, now = Date.now()) {
@@ -226,7 +300,7 @@ async function selectedTrace(hex) {
   };
   const key = process.env.FLYITALY_ADSB_API_KEY;
   const now = Date.now();
-  const flight = cached?.body.source === 'flyitalyadsb' && cached.body.flights?.find(row => row.id === hex);
+  const flight = sourceCache.get('flyitalyadsb')?.body.flights?.find(row => row.id === hex);
   if (!key || !flight || now - flight.observedAt > FRESH_MS) return Response.json({ history:[] }, { headers });
   const entry = traceCache.get(hex);
   if (entry?.until > now) return Response.json({ history:entry.history }, { headers });
@@ -248,27 +322,38 @@ export async function GET(request) {
   if (params?.size && (params.size !== 1 || !track || !/^[a-f\d]{6}$/.test(track))) {
     return Response.json({ history:[] }, { status:400, headers:{ 'Cache-Control':'no-store' } });
   }
+  if (track) return selectedTrace(track);
   if (!cached || cached.expiresAt <= Date.now()) {
     inFlight ??= acquire().then(result => { cached = result; }).finally(() => { inFlight = undefined; });
     await inFlight;
   }
-  if (track) return selectedTrace(track);
   const { body, status, expiresAt, interval } = cached;
-  const remaining = Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000));
-  const { attribution, license } = providers[body.source];
+  const now = Date.now();
+  const remaining = Math.max(1, Math.ceil((expiresAt - now) / 1000));
+  const flights = [...observations.values()].filter(flight => reportAge(flight,now)<=LAST_KNOWN_MS);
+  const live = flights.some(flight => reportAge(flight,now)<FRESH_MS);
+  const state = live ? 'live' : body.quiet && now-body.observedAt<24_000 ? 'quiet' : 'waiting';
+  const sources = new Set([body.source,...flights.map(flight => flight.source)]);
+  const links = [...sources].flatMap(source => {
+    const { attribution, license } = providers[source];
+    return [`<${attribution}>; rel="attribution"`,...(license ? [`<${license}>; rel="license"`] : [])];
+  });
+  const shared = Math.min(remaining,live ? 12 : 6);
   const headers = {
-    'Cache-Control': status === 200 ? 'public, max-age=0' : 'no-store',
-    'Vercel-CDN-Cache-Control': `public, s-maxage=${remaining}`,
+    'Cache-Control': 'no-store',
+    'Vercel-CDN-Cache-Control': status === 200
+      ? `public, s-maxage=${shared}${live ? ', stale-while-revalidate=4' : ''}`
+      : 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    Link: `<${attribution}>; rel="attribution"` + (license ? `, <${license}>; rel="license"` : ''),
+    Link: [...new Set(links)].join(', '),
   };
   if (status === 200) {
-    headers['X-Flight-Refresh-In'] = String(remaining);
-    const now = Date.now();
-    const flights = body.flights.filter(flight => reportAge(flight, now) <= MAX_POSITION_AGE_SECONDS * 1000);
-    return Response.json({ ...body, flights, refreshSeconds:remaining, sourceInterval:interval }, { status, headers });
+    headers['X-Flight-Refresh-In'] = String(shared);
+    const { source, observedAt } = body;
+    return Response.json({ source, sources:[...sources], observedAt, serverTime:now, state, flights,
+      refreshSeconds:shared, sourceInterval:interval }, { status, headers });
   }
-  headers['Retry-After'] = String(remaining);
-  return Response.json(body, { status, headers });
+  headers['Retry-After'] = String(Math.min(remaining,ACTIVE_REFRESH_SECONDS));
+  return Response.json({ source:body.source, unavailable:status===429 ? 'rate-limit' : 'upstream' }, { status, headers });
 }
 

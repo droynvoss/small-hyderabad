@@ -31,13 +31,15 @@ function boundaryMask(boundary:number[][],bounds:Bounds) {
 
 export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
   const [west,north,east,south]=terrainBounds;
-  const margin=6900;
+  const maskMargin=6900,margin=19000;
   const bounds:Bounds=[west-margin,north-margin,east+margin,south+margin];
   const surface=new T.PlaneGeometry(bounds[2]-bounds[0],bounds[3]-bounds[1]);
   surface.rotateX(-Math.PI/2);
   surface.translate((west+east)/2,CLOUD_HEIGHT,(north+south)/2);
-  const mask=boundaryMask(boundary,bounds);
-  const seconds={value:0},detail={value:0};
+  const mask=boundaryMask(boundary,[west-maskMargin,north-maskMargin,east+maskMargin,south+maskMargin]);
+  const maskSize={value:new T.Vector2(east-west+maskMargin*2,south-north+maskMargin*2)};
+  const seconds={value:0},detail={value:0},arrival={value:1};
+  const sweepAxis={value:new T.Vector2(1,0)};
   const color={value:new T.Color('#edf3f5')};
   const sky={value:new T.Color('#dbe6ec')};
   const groundCenter={value:new T.Vector2((west+east)/2,(north+south)/2)};
@@ -48,18 +50,23 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
   const gaze=new T.Vector3(),head=new T.Vector2(),tail=new T.Vector2(),direction=new T.Vector2();
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
-    uniforms:{mask:{value:mask},seconds,detail,cloudColor:color,skyColor:sky,groundCenter,groundSize,holes,wakes,holeCount},
+    uniforms:{mask:{value:mask},maskSize,seconds,detail,arrival,sweepAxis,cloudColor:color,skyColor:sky,groundCenter,groundSize,holes,wakes,holeCount},
     vertexShader:`
+      uniform vec2 maskSize;
+      uniform vec2 groundCenter;
       varying vec2 vUv;
       varying vec2 vWorld;
       void main(){
-        vUv=uv;vWorld=position.xz;
+        vWorld=position.xz;
+        vUv=vec2(.5)+(vWorld-groundCenter)*vec2(1.0,-1.0)/maskSize;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
       }`,
     fragmentShader:`
       uniform sampler2D mask;
       uniform float seconds;
       uniform float detail;
+      uniform float arrival;
+      uniform vec2 sweepAxis;
       uniform vec3 cloudColor;
       uniform vec3 skyColor;
       uniform vec2 groundCenter;
@@ -85,7 +92,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
       }
       void main(){
         float outside=texture2D(mask,vUv).r;
-        if(outside<.16)discard;
+        if(outside<.16&&arrival>=1.0)discard;
         vec2 p=vWorld*.006+vec2(seconds*.003,seconds*.0016);
         float billows=cloud(p*.43+vec2(76.4,19.8));
         float body=cloud(p)*.72+billows*.28;
@@ -97,6 +104,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
         float threshold=mix(.82,.26,smoothstep(.16,.86,outside));
         float alpha=smoothstep(threshold-.075,threshold+.16,body);
         alpha=max(alpha,smoothstep(.67,1.0,outside)*.97);
+        alpha*=step(.16,outside);
         vec2 groundRoom=groundSize-abs(vWorld-groundCenter);
         vec2 beyondGround=max(vec2(180.0)-groundRoom,vec2(0.0));
         float distanceFromGround=max(beyondGround.x,beyondGround.y);
@@ -143,6 +151,25 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
         vec3 cavity=mix(skyColor,skyColor*vec3(.77,.86,.95),.73);
         shade=mix(shade,cavity,hollow/(max(.08,density)+hollow));
         alpha=clamp(density+hollow+rollingBank*.10,0.0,1.0);
+        if(arrival<1.0){
+          vec2 offset=vWorld-groundCenter;
+          vec2 bank=vec2(dot(offset,sweepAxis),dot(offset,vec2(-sweepAxis.y,sweepAxis.x)))*.00046;
+          float sweep=smoothstep(.08,.86,arrival);
+          float across=bank.x+sin(bank.y*2.1-.35)*.29;
+          float left=cloud(vec2((bank.x+sweep*2.1)*3.3,bank.y*5.8)+vec2(43.7,18.6));
+          float right=cloud(vec2((bank.x-sweep*2.6)*3.6,bank.y*5.0)+vec2(8.8,32.7));
+          float lobeL=-across+(left-.48)*.94;
+          float lobeR=across+(right-.48)*.95-.16;
+          float edge=mix(-.36,1.45,sweep);
+          float bankL=smoothstep(edge-.17,edge+.26,lobeL);
+          float bankR=smoothstep(edge-.19,edge+.27,lobeR);
+          float canopy=max(bankL,bankR)*(1.0-smoothstep(.78,1.0,arrival));
+          float bankLight=mix(left,right,bankR/max(.001,bankL+bankR));
+          float veil=canopy*mix(.76,.99,smoothstep(.22,.74,bankLight));
+          vec3 mist=mix(skyColor,cloudColor,.74)*mix(.76,1.14,smoothstep(.19,.78,bankLight));
+          alpha+=veil*(1.0-alpha);
+          shade=mix(shade,mist,veil/max(.001,alpha));
+        }
         if(alpha<.012)discard;
         gl_FragColor=vec4(shade,alpha);
         #include <colorspace_fragment>
@@ -151,7 +178,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
   const mesh=new T.Mesh(surface,material);
   mesh.name='Clouds around Hyderabad';mesh.renderOrder=12;
   function projectOnCloud(point:T.Vector3,result:T.Vector2) {
-    const distance=(CLOUD_HEIGHT-point.y)/gaze.y;
+    const distance=(CLOUD_HEIGHT+mesh.position.y-point.y)/gaze.y;
     return result.set(point.x+gaze.x*distance,point.z+gaze.z*distance);
   }
   function followAircraft(camera:T.Camera, sample:(visit:FlightVisitor)=>void){
@@ -177,5 +204,10 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
       return holeCount.value<FLIGHT_HOLES;
     });
   }
-  return {mesh,seconds,detail,color,sky,followAircraft,dispose:()=>mask.dispose()};
+  function setArrival(progress:number,heading?:number){
+    if(heading!==undefined)sweepAxis.value.set(Math.cos(heading),-Math.sin(heading));
+    arrival.value=progress;
+    mesh.position.y=240*(1-T.MathUtils.smoothstep(progress,.07,.90));
+  }
+  return {mesh,seconds,detail,color,sky,followAircraft,setArrival,dispose:()=>mask.dispose()};
 }

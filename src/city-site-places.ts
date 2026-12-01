@@ -26,11 +26,18 @@ import { venueSites, type VenueKey } from './venue-places';
 
 import { busSites, type BusSiteKey } from './bus-places';
 import { metroNearbySites, type MetroNearbyKey } from './metro-nearby-places';
+import { requestedLandmarks, type RequestedLandmarkKey } from './requested-landmark-places';
+import { banjaraLandmarks, type BanjaraLandmarkKey } from './banjara-landmark-places';
+import { gvkSurroundsSites, type GvkSurroundsKey } from './gvk-surrounds-places';
+import { nanakramgudaSurroundsSites, type NanakramgudaSurroundsKey } from './nanakramguda-surrounds-places';
+import { ecilAreaSites, type EcilAreaKey } from './ecil-area-places';
+import { sainikpuriEducationSites, type SainikpuriEducationKey } from './sainikpuri-education-places';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey;
+  |BanjaraLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -106,9 +113,29 @@ export const citySites: CitySite[] = [
   {
     key:'zoo',id:'nehru-zoological-park',name:'Nehru Zoological Park',category:'Bahadurpura · Zoo',
     center:[-209,603],pin:[-165,599],span:158,angle:.67,lift:2.6,radius:105,
-    fact:'Follow the moving toy train past the visitor gardens. Search for Elephant Odyssey, the Giraffe Enclosure, or Lion Safari to see the animated animals up close.',
+    fact:'The miniature railway loops past the visitor gardens. Near Singos Tank, a caged safari bus heads into the western lion enclosure.',
     aliases:['Nehru Zoo','Hyderabad Zoo','Zoo Park','Mir Alam Tank Zoo'],
-    footprintIds:[],
+    footprintIds:[
+      'e00434d6-fa4a-47ab-b304-4720bbff0a1b',
+      '870ab8c5-2431-422b-a1a7-573279cc2431',
+      '9b8db1fb-bf02-45e6-8715-7be6261f3b66',
+      '1bd4b960-cb24-4e43-90b8-cd2d4d3ca44a',
+      '42b97045-e354-45de-9380-038246cb0bf7',
+      '5bab4a71-550a-4435-9aa0-ec72a2a80dc6',
+      '66c8498d-8591-47cf-b93d-61693a97ddf0',
+      '87b078d4-ab0c-4f09-891e-adf2789c2694',
+      '336b14be-535c-42fa-abf1-6357807a9441',
+      '907d9074-5e38-41f1-8450-99225adf72ae',
+      '08fab64d-a022-455b-ad33-7ad789f978d5',
+      'aa7f59b4-a850-4f77-b5ce-cec5691e7c03',
+      '7b26221c-6ce7-47bc-8c0d-2d968aa14875',
+      'f66f7ed0-59e7-4d1d-9cd7-13dcff21c077',
+      'dd096c9f-a018-4da6-adc8-b9d97374d63a',
+      '942993f7-9d89-4838-a89e-24240ba0bae8',
+      '0875871f-1696-4127-93da-632709e9b2a4',
+      '4d4402f1-17d6-451b-b11e-b4e8d7238495',
+      'ec000a97-59e7-4963-af1b-d0068f8d08ed',
+    ],
   },
   {
     key:'iskcon',id:'iskcon-secunderabad',name:'ISKCON Secunderabad',category:'St John’s Road · Temple',
@@ -283,7 +310,13 @@ export const citySites: CitySite[] = [
   ...savedPlaceSites,
   ...venueSites,
   ...busSites,
-  ...metroNearbySites,
+  ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'),
+  ...requestedLandmarks,
+  ...banjaraLandmarks,
+  ...gvkSurroundsSites,
+  ...nanakramgudaSurroundsSites,
+  ...ecilAreaSites,
+  ...sainikpuriEducationSites,
 ];
 
 export const citySiteById = new Map(citySites.map(site=>[site.id,site]));

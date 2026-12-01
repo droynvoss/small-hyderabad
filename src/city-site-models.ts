@@ -15,6 +15,7 @@ import type { TerrainField } from './terrain';
 import type { SiteCoverage } from './site-detail-fade';
 import type { createTerminalBuses } from './bus-models';
 import type { createZooActivity } from './zoo-activity';
+import type { createWonderlaActivity } from './wonderla-activity';
 
 type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite)=>Generator>>;
 const olderSites=new Set<CitySiteKey>(['bhooja','tombs','fort','palace','museum','zoo','iskcon','stadium','parade','club']);
@@ -28,6 +29,7 @@ const lakesideAndCityKeys=new Set(lakesideAndCitySites.map(site=>site.key));
 type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurvey>>;
   createTerminalBuses?:typeof createTerminalBuses;
   createZooActivity?:typeof createZooActivity;
+  createWonderlaActivity?:typeof createWonderlaActivity;
   createWorkyardActivity?:typeof createWorkyardActivity;
   createInfrastructureActivity?:typeof createInfrastructureActivity;};
 let originalModels:Promise<SiteModels>|undefined, newerModels:Promise<SiteModels>|undefined, campusModels:Promise<SiteModels>|undefined;
@@ -45,6 +47,12 @@ let kotiAbidsModels:Promise<SiteModels>|undefined;
 let nizampetModels:Promise<SiteModels>|undefined;
 let industrialLandmarkModels:Promise<SiteModels>|undefined;
 let infrastructureModels:Promise<SiteModels>|undefined;
+let requestedModels:Promise<SiteModels>|undefined;
+let banjaraModels:Promise<SiteModels>|undefined;
+let gvkModels:Promise<SiteModels>|undefined;
+let nanakramgudaModels:Promise<SiteModels>|undefined;
+let ecilModels:Promise<SiteModels>|undefined;
+let sainikpuriEducationModels:Promise<SiteModels>|undefined;
 let workyardModels:Promise<SiteModels>|undefined;
 let kukatpallyLandmarkModels:Promise<SiteModels>|undefined;
 let kukatpallyModels:Promise<SiteModels>|undefined;
@@ -102,6 +110,24 @@ async function loadDistrictHeritageModels():Promise<SiteModels> {
 }
 
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('ecil-area:'))return ecilModels??=import('./ecil-area-models')
+    .then<SiteModels>(({ecilAreaBuilders,createTerminalBuses})=>({builders:ecilAreaBuilders,createTerminalBuses}))
+    .catch(error=>{ecilModels=undefined;throw error;});
+  if(key.startsWith('sainikpuri-education:'))return sainikpuriEducationModels??=import('./sainikpuri-education-models')
+    .then<SiteModels>(({sainikpuriEducationBuilders})=>({builders:sainikpuriEducationBuilders}))
+    .catch(error=>{sainikpuriEducationModels=undefined;throw error;});
+  if(key.startsWith('banjara-landmark:'))return banjaraModels??=import('./banjara-landmark-models')
+    .then<SiteModels>(({banjaraLandmarkBuilders})=>({builders:banjaraLandmarkBuilders}))
+    .catch(error=>{banjaraModels=undefined;throw error;});
+  if(key.startsWith('gvk-surrounds:'))return gvkModels??=import('./gvk-surrounds-models')
+    .then<SiteModels>(({gvkSurroundsBuilders})=>({builders:gvkSurroundsBuilders}))
+    .catch(error=>{gvkModels=undefined;throw error;});
+  if(key.startsWith('nanakramguda:'))return nanakramgudaModels??=import('./nanakramguda-surrounds-models')
+    .then<SiteModels>(({nanakramgudaSurroundsBuilders})=>({builders:nanakramgudaSurroundsBuilders}))
+    .catch(error=>{nanakramgudaModels=undefined;throw error;});
+  if(key.startsWith('requested-landmark:'))return requestedModels??=import('./requested-landmark-models')
+    .then<SiteModels>(({requestedLandmarkBuilders,createWonderlaActivity})=>({builders:requestedLandmarkBuilders,createWonderlaActivity}))
+    .catch(error=>{requestedModels=undefined;throw error;});
   if(key.startsWith('metro-nearby:'))return metroNearbyModels??=import('./metro-nearby-models')
     .then<SiteModels>(({metroNearbyBuilders})=>({builders:metroNearbyBuilders}))
     .catch(error=>{metroNearbyModels=undefined;throw error;});
@@ -198,12 +224,17 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       }
     }
     const model=art.finish(coverage);
-    if(site.key==='zoo'&&models.createZooActivity){
-      const activity=models.createZooActivity(site.center,art.floor,coverage);
+    if(site.key==='zoo'&&models.createZooActivity&&survey.paths){
+      const activity=models.createZooActivity(site.center,art.floor,coverage,survey.paths);
       model.userData.zooActivity=activity;
       model.add(activity.group);
     }
-    if((site.key==='bus:jbs'||site.key==='bus:mgbs')&&models.createTerminalBuses){
+    if(site.key==='requested-landmark:wonderla'&&models.createWonderlaActivity){
+      const activity=models.createWonderlaActivity(art.floor,coverage);
+      model.userData.wonderlaActivity=activity;
+      model.add(activity.group);
+    }
+    if((site.key==='bus:jbs'||site.key==='bus:mgbs'||site.key==='ecil-area:depot')&&models.createTerminalBuses){
       const activity=models.createTerminalBuses(site.key,terrain,coverage);
       activity.group.position.set(-site.center[0],0,-site.center[1]);
       model.userData.busActivity=activity;

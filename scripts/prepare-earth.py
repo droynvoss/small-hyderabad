@@ -8,6 +8,7 @@ Install numpy, rasterio and pillow, then run from the project root:
 """
 
 import argparse
+import gzip
 import json
 from pathlib import Path
 
@@ -30,7 +31,7 @@ SATELLITE_WIDTH = 4096
 SATELLITE_HEIGHT = round(SATELLITE_WIDTH * (Z_MAX - Z_MIN) / (X_MAX - X_MIN))
 DEM_OFFSET_METRES = 300
 DEM_UNIT_METRES = 0.1
-DEM_NAME = 'terrain-elevation.bin'
+DEM_NAME = 'terrain-elevation.delta.gz'
 SATELLITE_NAME = 'terrain-satellite.webp'
 DEM_CREDIT = (
     'produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus '
@@ -70,7 +71,13 @@ def write_dem(path, destination):
     quantized = np.rint((elevation - DEM_OFFSET_METRES) / DEM_UNIT_METRES)
     if quantized.min() < 0 or quantized.max() > 65535:
         raise ValueError('DEM is outside the elevation encoding range.')
-    (destination / DEM_NAME).write_bytes(quantized.astype('<u2').tobytes())
+    samples = quantized.astype('int32')
+    padded = np.pad(samples, ((1, 0), (1, 0)))
+    delta = samples - padded[1:, :-1] - padded[:-1, 1:] + padded[:-1, :-1]
+    delta = ((delta + 32768) & 65535) - 32768
+    zigzag = (delta << 1) ^ (delta >> 31)
+    packed = (zigzag & 255).astype('uint8').tobytes() + (zigzag >> 8).astype('uint8').tobytes()
+    (destination / DEM_NAME).write_bytes(gzip.compress(packed, mtime=0))
     return float(elevation.min()), float(elevation.max())
 
 
@@ -122,6 +129,7 @@ def main():
         'minElevationMeters': round(min_elevation, 1),
         'maxElevationMeters': round(max_elevation, 1),
         'demUrl': DEM_NAME,
+        'demEncoding': 'delta-gzip',
         'demSource': 'Copernicus GLO-30 / WorldDEM-30',
         'demAttribution': DEM_CREDIT,
         'demAcquisitionPeriod': '2011–2015',
