@@ -140,10 +140,10 @@ export function flightPoseBetween(previous:FlightTrack,current:FlightTrack,at:nu
     estimated:true,interpolated:true,held:false,time:at};
 }
 
-export function flightOpacity(track:FlightTrack,at:number,reduced=false) {
+export function flightOpacity(track:FlightTrack,at:number) {
   const age=Math.max(0,(at-track.report.observedAt)/1000);
   const stationaryGround=track.report.ground&&track.speed<2.5;
-  const until=reduced||stationaryGround?78:Math.max(26,track.horizon+19);
+  const until=stationaryGround?78:60;
   const t=clamp((until-age)/7,0,1);
   return t*t*(3-2*t);
 }

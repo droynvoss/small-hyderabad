@@ -23,9 +23,8 @@
   --edge-start: max(18px, env(safe-area-inset-left, 0px));
   --edge-end: max(18px, env(safe-area-inset-right, 0px));
   --edge-bottom: max(12px, env(safe-area-inset-bottom, 0px));
-  --controls-bottom: var(--edge-bottom);
-  --controls-height: 28px;
-  --dock-bottom: calc(var(--controls-bottom) + var(--controls-height) + 6px);
+  --dock-bottom: calc(var(--edge-bottom) + 25px);
+  --top-control-size: 46px;
   --info-width: 21rem;
   --tool-width: 144px;
   --control-size: 42px;
@@ -57,12 +56,12 @@ h3 { font-size: 15px; }
 .city-canvas { cursor: grab; touch-action: none; }
 .city-canvas:active { cursor: grabbing; }
 .map-labels { pointer-events: none; overflow: hidden; }
-.search-dock { position: absolute; inset: var(--edge-top) auto auto var(--edge-start); z-index: 31; display: flex; gap: 8px; width: min(var(--info-width), 46vw); }
+.search-dock { position: absolute; inset: var(--edge-top) auto auto var(--edge-start); z-index: 31; display: flex; gap: 8px; width: min(25rem, calc(100vw - 400px)); }
 .search-area { flex: 1; min-width: 0; }
 .mascot-button { width: 46px; height: 46px; border-radius: 12px; }
 .mascot-button img { width: 33px; height: 33px; object-fit: contain; }
 .mascot-button:active { background: var(--selected); }
-.search-box { height: 46px; padding: 0 12px; display: flex; gap: 9px; align-items: center; }
+.search-box { height: var(--top-control-size); padding: 0 12px; display: flex; gap: 9px; align-items: center; }
 .search-box > [data-icon] { color: var(--muted); }
 .search-box:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .search-box input { width: 100%; min-width: 0; border: 0; outline: 0; background: none; font-size: 14px; }
@@ -79,12 +78,12 @@ kbd { color: var(--ink); font: 11px Inter, system-ui, sans-serif; background: va
 .search-result strong { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-result small { display: block; color: var(--muted); margin-top: 2px; }
 .empty-search { padding: 14px 11px; color: var(--muted); }
-.top-actions { position: absolute; top: var(--edge-top); right: var(--edge-end); z-index: 20; display: flex; gap: 8px; align-items: center; }
-.time-switch { height: 46px; padding: 3px; display: flex; align-items: center; gap: 2px; }
+.top-actions { position: absolute; top: var(--edge-top); right: var(--edge-end); z-index: 26; display: flex; gap: 8px; align-items: center; }
+.time-switch { height: var(--top-control-size); padding: 3px; display: flex; align-items: center; gap: 2px; }
 .time-switch button { min-width: 38px; height: 40px; padding: 0 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 5px; }
 .time-switch button[aria-pressed=true], #layers-button[aria-expanded=true] { color: var(--accent); background: var(--selected); }
 .auto-label { font-size: 12px; font-weight: 600; }
-.share-button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 46px; padding: 0 13px; font-size: 13px; font-weight: 600; }
+.share-button { display: flex; align-items: center; justify-content: center; gap: 7px; height: var(--top-control-size); padding: 0 13px; font-size: 13px; font-weight: 600; }
 .camera-controls { position: absolute; z-index: 20; top: calc(var(--edge-top) + 61px); right: var(--edge-end); padding: 3px; display: grid; }
 .camera-controls button + button { border-top: 1px solid var(--rule); }
 .bottom-dock { position: absolute; z-index: 22; bottom: var(--dock-bottom); left: 50%; translate: -50%; display: flex; align-items: stretch; padding: 3px; gap: 3px; }
@@ -101,17 +100,15 @@ kbd { color: var(--ink); font: 11px Inter, system-ui, sans-serif; background: va
 .disclosure-summary:active { background: var(--selected); }
 .disclosure-caret { width: 12px; height: 12px; margin-inline-start: auto; color: var(--muted); }
 .disclosure[open] > .disclosure-summary .disclosure-caret { rotate: 180deg; }
-.controls-help { position: absolute; z-index: 33; bottom: var(--controls-bottom); left: 50%; translate: -50%; }
-.controls-help .disclosure-summary { min-height: var(--controls-height); padding: 0 9px; gap: 6px; font-size: 12px; }
+.controls-help { position: relative; }
+.controls-help .disclosure-summary { display: grid; place-items: center; width: var(--top-control-size); height: var(--top-control-size); border-radius: 12px; }
 .controls-help .disclosure-summary:hover { background: var(--hover); }
 .controls-help[open] .disclosure-summary,
 .controls-help .disclosure-summary:active { background: var(--selected); color: var(--accent); }
-.controls-help .disclosure-summary > [data-icon]:first-child { width: 15px; height: 15px; }
 .controls-panel {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + var(--control-size) + 18px);
-  translate: -50%;
+  top: calc(100% + 8px);
+  right: 0;
   width: min(280px, calc(100dvw - 24px));
   max-height: 48dvh;
   overflow: auto;
@@ -255,10 +252,9 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
   .loading-screen { transition: none; }
 }
 @media (pointer: coarse) {
-  :root { --control-size: 44px; --controls-height: 36px; }
+  :root { --control-size: 44px; --top-control-size: 50px; }
   .time-switch button { min-width: 44px; height: 44px; }
-  .time-switch { height: 50px; }
-  .search-box, .mascot-button, .share-button { height: 50px; }
+  .mascot-button { height: var(--top-control-size); }
 }
 @media (max-width: 900px) {
   :root { --info-width: 19rem; --tool-width: 134px; }
@@ -318,7 +314,6 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
     --edge-start: max(10px, env(safe-area-inset-left, 0px));
     --edge-end: max(10px, env(safe-area-inset-right, 0px));
     --edge-bottom: max(8px, env(safe-area-inset-bottom, 0px));
-    --controls-bottom: calc(var(--edge-bottom) + 26px);
     --info-width: min(20rem, calc(100dvw - var(--edge-start) - var(--edge-end) - 54px));
   }
   .search-dock { width: auto; right: var(--edge-end); gap: 6px; }
@@ -341,6 +336,7 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
   .map-detail { bottom: calc(var(--dock-bottom) + 88px); max-height: max(100px, calc(100dvh - var(--dock-bottom) - 194px)); }
 }
 @media (max-width: 355px) {
+  .auto-label { display: none; }
   .transport-picker label { min-width: 44px; padding-inline: 5px; gap: 0; justify-content: center; }
   .transport-picker label [data-icon] { display: none; }
 }

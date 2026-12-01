@@ -30,7 +30,7 @@ export async function loadMetroTimetable(): Promise<MetroTimetable | undefined> 
 
 type FlightSnapshot = {
   source:'adsb.lol'|'adsb.fi'|'flyitalyadsb';
-  observedAt:number; flights:Flight[]; refreshSeconds?:number; sourceInterval?:number;
+  observedAt:number; flights:Flight[]; refreshSeconds?:number;
 };
 export type AircraftSelection = {
   id: string; callsign?: string; aircraftType?: string; airline?: string;
@@ -56,6 +56,7 @@ type FlightMarker = {
 
 const REQUEST_INTERVAL_MS = 174_000;
 const STALE_MS = 80_000;
+const PLAYBACK_DELAY_MS = 2_000;
 const MAX_TRAIL_POINTS = 32;
 const TRAIL_AGE_MS = 360_000;
 const flightSourceNames={ 'adsb.lol':'adsb.lol', 'adsb.fi':'adsb.fi', flyitalyadsb:'FlyItalyADSB' };
@@ -98,7 +99,6 @@ export class LiveFlights {
   private euler = new THREE.Euler(0,0,0,'YXZ');
   private readonly trackAreas:ReturnType<typeof flightTrackArea>[];
   private selectedAircraft?: string;
-  private playbackDelay=2_000;
   private source:FlightSnapshot['source']='adsb.lol';
   private readonly trailBuffer=new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS*3),3).setUsage(THREE.DynamicDrawUsage);
   private readonly selectedTrail=new THREE.Line(new THREE.BufferGeometry(),
@@ -243,14 +243,17 @@ export class LiveFlights {
     const scale = THREE.MathUtils.clamp(visibleSpan/(this.focused?112:138),.90,86);
     const seconds = THREE.MathUtils.clamp(dtSeconds,0,.1);
     const decay = reduced?1:1-Math.exp(-11.5*seconds);
-    const playback=now-this.playbackDelay;
-    for (const marker of this.markers.values()) {
+    const playback=now-PLAYBACK_DELAY_MS;
+    for (const [id,marker] of this.markers) {
       const {aircraft,model,track} = marker;
-      const opacity=flightOpacity(track,now,reduced);
-      const visible=opacity>.012;
-      if(model.visible!==visible)this.options.onChange?.();
-      model.visible=visible;
-      if (!model.visible) continue;
+      const opacity=flightOpacity(track,now);
+      if(opacity<=.012){
+        this.remove(marker);
+        this.markers.delete(id);
+        this.options.onChange?.();
+        continue;
+      }
+      model.visible=true;
       const pose=reduced?flightPose(track,aircraft.observedAt):this.poseAt(marker,playback);
       marker.pose=pose;
       const previousOpacity=marker.opacity;
@@ -433,7 +436,7 @@ export class LiveFlights {
     try {
       const url=new URL('api/live-flights',new URL(import.meta.env.BASE_URL,location.origin));
       const response = await fetch(url, {
-        signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(12_000)]),
         headers: { Accept: 'application/json' },
       });
       if (request.signal.aborted) return;
@@ -469,17 +472,7 @@ export class LiveFlights {
   private setSnapshot(snapshot: FlightSnapshot) {
     this.snapshotTime=Math.max(snapshot.observedAt,this.snapshotTime);
     this.source=snapshot.source;
-    this.playbackDelay=snapshot.sourceInterval&&snapshot.sourceInterval<=25
-      ? Math.min(17_000,snapshot.sourceInterval*1000+2300) : 1000;
-    this.group.visible=this.enabled;
     this.options.onChange?.();
-    const upcoming = new Set(snapshot.flights.map(flight => flight.id));
-    for (const [id, marker] of this.markers) {
-      const grace=Math.min(STALE_MS,Math.max(28_000,(snapshot.refreshSeconds??174)*1150));
-      if (upcoming.has(id)||snapshot.observedAt-marker.aircraft.observedAt<grace) continue;
-      this.markers.delete(id);
-      this.remove(marker);
-    }
     for (const aircraft of snapshot.flights) {
       const marker = this.markers.get(aircraft.id);
       if (marker) this.updateMarker(marker,aircraft);
@@ -581,19 +574,18 @@ export class LiveFlights {
 
   private updateStatus(now: number) {
     if (!this.enabled) return;
-    const age = Math.max(0, Math.floor((now - this.snapshotTime) / 1000));
+    const recent = [...this.markers.values()].filter(marker => flightOpacity(marker.track,now)>.012);
+    const reportTime=recent.reduce((latest,marker)=>Math.max(latest,marker.aircraft.observedAt),0);
+    const age = Math.max(0, Math.floor((now - (reportTime||this.snapshotTime)) / 1000));
     const stale = now - this.snapshotTime > STALE_MS;
-    const visible=Boolean(this.snapshotTime)&&!stale;
-    if(this.group.visible!==visible)this.options.onChange?.();
-    this.group.visible=visible;
-    const recent = [...this.markers.values()].filter(marker => marker.positioned?marker.model.visible:now-marker.aircraft.observedAt<22_000);
-    const estimates = recent.some(marker => marker.estimated&&now-marker.aircraft.observedAt>12_000) ? ' · estimates' : '';
+    const estimates = recent.length&&recent.every(marker=>marker.held) ? ' · last known'
+      : recent.some(marker => marker.estimated&&now-marker.aircraft.observedAt>12_000) ? ' · estimates' : '';
     if (this.unavailable) {
-      this.setStatus(this.group.visible ? `${this.unavailable} · last update ${formatAge(age)}${estimates}` : this.unavailable);
+      this.setStatus(recent.length ? `${this.unavailable} · last update ${formatAge(age)}${estimates}` : this.unavailable);
       return;
     }
     if (!this.snapshotTime) this.setStatus('Checking ADS-B…');
-    else if (stale) this.setStatus('ADS-B observations expired');
+    else if (stale&&!recent.length) this.setStatus('ADS-B observations expired');
     else if (!recent.length) this.setStatus(`ADS-B · no nearby reports · ${flightSourceNames[this.source]}`);
     else this.setStatus(`ADS-B · ${recent.length} aircraft · ${formatAge(age)}${estimates}`);
   }

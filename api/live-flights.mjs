@@ -7,6 +7,8 @@ const providers = {
     attribution:'https://www.adsb.lol/', license:'https://opendatacommons.org/licenses/odbl/1-0/' },
 };
 const PUBLIC_REQUESTS_PER_DAY = 500;
+const ACTIVE_REFRESH_SECONDS = 12;
+const REQUEST_RESERVE = 100;
 const MAX_POSITION_AGE_SECONDS = 60;
 const FRESH_MS = 27_000;
 const RETRY_SECONDS = 45;
@@ -111,6 +113,19 @@ function retrySeconds(value, fallback) {
   return Number.isFinite(until) ? Math.max(1, Math.ceil((until - Date.now()) / 1000)) : fallback;
 }
 
+function activeRefreshSeconds(headers, fallback) {
+  const remaining = Number(headers.get('X-RateLimit-Remaining') ?? NaN);
+  const reset = Number(headers.get('X-RateLimit-Reset'));
+  if (!Number.isFinite(remaining) || remaining < 0 || !(reset > 0 && reset <= 86_400)) return fallback;
+  const active = Math.min(ACTIVE_REFRESH_SECONDS, fallback);
+  if (remaining > REQUEST_RESERVE) return active;
+  return Math.max(active, Math.ceil(reset / Math.max(1, remaining)));
+}
+
+function reportAge(flight, now) {
+  return now - flight.observedAt;
+}
+
 async function acquireSource(source, interval, key) {
   const saved = sourceCache.get(source);
   if (saved?.expiresAt > Date.now()) return saved;
@@ -130,6 +145,7 @@ async function acquireSource(source, interval, key) {
       const now = Date.now();
       body = parseFlightSnapshot(await response.json(), now, source);
       addRecentFixes(body, now);
+      if (source === 'adsb.lol') interval = activeRefreshSeconds(response.headers, interval);
       status = 200;
     }
   } catch {
@@ -157,11 +173,13 @@ async function acquire() {
   for (const [source, interval, key] of sources) {
     const result = await acquireSource(source, interval, key);
     results.push(result);
-    if (result.body.flights?.some(flight => Date.now() - flight.observedAt < FRESH_MS)) break;
+    const now = Date.now();
+    if (result.body.flights?.some(flight => reportAge(flight, now) < FRESH_MS)) break;
   }
-  const best = results.find(result => result.body.flights?.some(flight => Date.now() - flight.observedAt < FRESH_MS))
-    ?? results.find(result => result.status === 200);
-  const preferred = best ?? results[0];
+  const now = Date.now();
+  const withReports = age => results.find(result => result.body.flights?.some(flight => reportAge(flight, now) < age));
+  const preferred = withReports(FRESH_MS) ?? withReports(MAX_POSITION_AGE_SECONDS * 1000)
+    ?? results.find(result => result.status === 200) ?? results[0];
   const expiresAt = Math.min(...results.map(result => result.expiresAt));
   return { ...preferred, expiresAt };
 }
@@ -246,7 +264,9 @@ export async function GET(request) {
   };
   if (status === 200) {
     headers['X-Flight-Refresh-In'] = String(remaining);
-    return Response.json({ ...body, refreshSeconds:remaining, sourceInterval:interval }, { status, headers });
+    const now = Date.now();
+    const flights = body.flights.filter(flight => reportAge(flight, now) <= MAX_POSITION_AGE_SECONDS * 1000);
+    return Response.json({ ...body, flights, refreshSeconds:remaining, sourceInterval:interval }, { status, headers });
   }
   headers['Retry-After'] = String(remaining);
   return Response.json(body, { status, headers });

@@ -4,7 +4,6 @@ import buildings from '@phosphor-icons/core/regular/buildings.svg?raw';
 import car from '@phosphor-icons/core/regular/car.svg?raw';
 import caretDown from '@phosphor-icons/core/regular/caret-down.svg?raw';
 import caretRight from '@phosphor-icons/core/regular/caret-right.svg?raw';
-import caretUp from '@phosphor-icons/core/regular/caret-up.svg?raw';
 import clock from '@phosphor-icons/core/regular/clock.svg?raw';
 import database from '@phosphor-icons/core/regular/database.svg?raw';
 import keyboard from '@phosphor-icons/core/regular/keyboard.svg?raw';
@@ -40,7 +39,6 @@ const regular={
   car,
   'caret-down':caretDown,
   'caret-right':caretRight,
-  'caret-up':caretUp,
   clock,
   database,
   keyboard,

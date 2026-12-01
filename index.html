@@ -39,6 +39,17 @@
           <button type="button" data-mode="night" aria-label="Night" aria-pressed="false" title="Night"><span data-icon="moon-stars"></span></button>
         </div>
         <button id="share" class="share-button surface" type="button" aria-label="Share this view" title="Copy a link to this view (S)"><span data-icon="share-network"></span><span class="share-label">Share</span></button>
+        <details id="controls-help" class="disclosure controls-help">
+          <summary class="disclosure-summary surface" aria-label="Map controls" title="Map controls"><span data-icon="keyboard"></span></summary>
+          <div class="controls-panel surface">
+            <dl>
+              <dt>Pan</dt><dd>Drag or use the arrow keys</dd>
+              <dt>Zoom</dt><dd>Scroll, pinch, or press <kbd>+</kbd> / <kbd>−</kbd></dd>
+              <dt>Rotate</dt><dd>Right-drag, twist, or press <kbd>R</kbd></dd>
+              <dt>Share</dt><dd>Select Share or press <kbd>S</kbd></dd>
+            </dl>
+          </div>
+        </details>
       </nav>
 
       <nav class="camera-controls surface" aria-label="Map zoom">
@@ -89,18 +100,6 @@
           </span></span>
         </button>
       </div>
-
-      <details id="controls-help" class="disclosure controls-help">
-        <summary class="disclosure-summary surface"><span data-icon="keyboard"></span>Controls<span class="disclosure-caret" data-icon="caret-up"></span></summary>
-        <div class="controls-panel surface">
-          <dl>
-            <dt>Pan</dt><dd>Drag or use the arrow keys</dd>
-            <dt>Zoom</dt><dd>Scroll, pinch, or press <kbd>+</kbd> / <kbd>−</kbd></dd>
-            <dt>Rotate</dt><dd>Right-drag, twist, or press <kbd>R</kbd></dd>
-            <dt>Share</dt><dd>Select Share or press <kbd>S</kbd></dd>
-          </dl>
-        </div>
-      </details>
 
       <footer class="map-footer">
         <div class="city-status"><span id="flight-status" class="surface transport-status" hidden></span><span id="metro-status" class="surface transport-status" role="status" hidden></span></div>

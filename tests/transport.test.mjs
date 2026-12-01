@@ -192,12 +192,74 @@ test('stale positions stop extrapolating and then fade out',()=>{
   const held=flightPose(track,observation+40_000);
   assert.equal(held.x,flightPose(track,observation+30_000).x);
   assert.ok(held.held);
-  assert.ok(flightOpacity(track,observation+34_000)<flightOpacity(track,observation+25_000));
-  assert.equal(flightOpacity(track,observation+42_000),0);
-  assert.equal(flightOpacity(track,observation+42_000,true),1);
+  assert.equal(flightOpacity(track,observation+42_000),1);
+  assert.ok(flightOpacity(track,observation+57_000)<flightOpacity(track,observation+50_000));
+  assert.equal(flightOpacity(track,observation+60_000),0);
   const parked=observeFlight({...track.report,ground:true,speedKnots:0},undefined,[],540);
   assert.equal(flightOpacity(parked,observation+30_000),1);
   assert.equal(flightOpacity(parked,observation+95_000),0);
+});
+
+test('an empty primary feed does not replace a usable cached fallback fix', async context=>{
+  let now=1_800_000_000_000;
+  context.mock.method(Date,'now',()=>now);
+  context.mock.method(globalThis,'fetch',async url=>Response.json({
+    now,
+    ac:new URL(url).hostname==='api.adsb.lol'
+      ? [{hex:'a00022',lat:17.31,lon:78.457,alt_baro:5500,gs:210,track:90,seen_pos:2}]
+      : [],
+  }));
+  const saved={...process.env};
+  process.env.FLYITALY_ADSB_API_KEY='test-key';
+  process.env.ADSB_FI_ENABLED='false';
+  delete process.env.ADSB_LOL_API_KEY;
+  context.after(()=>restoreFlightEnv(saved));
+  const endpoint=await import('../api/live-flights.mjs?test=retained-fallback');
+  const first=await (await endpoint.GET()).json();
+  assert.equal(first.source,'adsb.lol');
+  now+=36_000;
+  const retained=await (await endpoint.GET()).json();
+  assert.equal(retained.source,'adsb.lol');
+  assert.equal(retained.flights[0].observedAt,first.flights[0].observedAt);
+  now+=25_000;
+  assert.deepEqual((await (await endpoint.GET()).json()).flights,[]);
+});
+
+function restoreFlightEnv(saved) {
+  for(const key of ['FLYITALY_ADSB_API_KEY','ADSB_FI_ENABLED','ADSB_LOL_API_KEY']){
+    if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];
+  }
+}
+
+test('adsb.lol refreshes faster with quota available and slows when it reaches the reserve', async context=>{
+  const saved={...process.env};
+  delete process.env.FLYITALY_ADSB_API_KEY;
+  process.env.ADSB_FI_ENABLED='false';
+  delete process.env.ADSB_LOL_API_KEY;
+  context.after(()=>restoreFlightEnv(saved));
+  let now=1_800_000_000_000,remaining=450,requests=0;
+  context.mock.method(Date,'now',()=>now);
+  context.mock.method(globalThis,'fetch',async ()=>{
+    requests++;
+    return Response.json({
+      now, ac:[{hex:'a00022',lat:17.31,lon:78.457+requests*.001,alt_baro:5500,gs:210,track:90,seen_pos:2}],
+    },{headers:{'X-RateLimit-Remaining':String(remaining),'X-RateLimit-Reset':'5000'}});
+  });
+  const endpoint=await import('../api/live-flights.mjs?test=active-refresh');
+  const first=await endpoint.GET();
+  assert.equal(first.headers.get('X-Flight-Refresh-In'),'12');
+  const snapshot=await first.json();
+  now+=11_000;
+  await endpoint.GET();
+  assert.equal(requests,1);
+  now+=1000;
+  remaining=100;
+  const next=await endpoint.GET();
+  assert.equal(requests,2);
+  assert.equal(next.headers.get('X-Flight-Refresh-In'),'50');
+  const {flights}=await next.json();
+  assert.ok(flights[0].observedAt>snapshot.flights[0].observedAt);
+  assert.equal(flights[0].history[0][4],snapshot.flights[0].observedAt);
 });
 
 test('the live endpoint passes over stale fast-feed positions', async context=>{

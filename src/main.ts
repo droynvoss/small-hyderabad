@@ -166,7 +166,7 @@ function showAircraft(flight:AircraftSelection) {
   const motion=[flight.altitudeMeters!==undefined?`${Math.round(flight.altitudeMeters).toLocaleString('en-IN')} m MSL`:undefined,
     flight.speedKnots!==undefined?`${Math.round(flight.speedKnots)} kt`:undefined].filter(Boolean).join(' · ');
   const age=Math.max(0,Math.round((Date.now()-flight.observedAt)/1000));
-  const status=flight.held?'Last reported position'
+  const status=flight.held?'Waiting for a new ADS-B fix'
     :flight.interpolated?'Between ADS-B reports':flight.estimated?'Short position estimate':'ADS-B position';
   const details=[flight.phase,motion,status,`Last report ${age<60?`${age}s`:`${Math.floor(age/60)}m`} ago`].filter(Boolean).join(' · ');
   if(inspectedFlight!==flight.id||!detailDialog.open){
@@ -238,7 +238,7 @@ const search=$<HTMLInputElement>('search');
 function closeSearch() {$('search-results').hidden=true;search.setAttribute('aria-expanded','false');}
 function renderSearch() {
   const q=normalize(search.value.trim()),container=$('search-results');container.replaceChildren();
-  $('clear-search').hidden=!q;search.closest('.search-box')!.querySelector('kbd')!.hidden=!!q;
+  $('clear-search').hidden=!search.value;
   const coordinates=search.value.trim().match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
   const results=q?rankPlaceResults(searchIndex,q)
     :searchIndex.filter(p=>p.place).slice(0,5);
@@ -256,7 +256,7 @@ function renderSearch() {
     button.addEventListener('keydown',event=>{
       if(event.key==='ArrowDown'){event.preventDefault();(button.nextElementSibling as HTMLElement|null)?.focus();}
       if(event.key==='ArrowUp'){event.preventDefault();const p=button.previousElementSibling as HTMLElement|null;p?p.focus():search.focus();}
-      if(event.key==='Escape'){closeSearch();search.focus();}
+      if(event.key==='Escape'){event.preventDefault();search.focus();closeSearch();}
     });container.append(button);
   }
   container.hidden=false;search.setAttribute('aria-expanded','true');mountIcons(container);
