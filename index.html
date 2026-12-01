@@ -7,6 +7,30 @@
     <link rel="icon" href="/mascot.png" type="image/png" />
     <link rel="license" href="/license.txt" />
     <title>Small Hyderabad | Interactive Isometric Map</title>
+    <style>
+      body { margin: 0; }
+      .loading-screen { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; --opening-sky: #f8f5ed; }
+      [data-time=sunset] .loading-screen { --opening-sky: #ffdfbc; }
+      [data-time=night] .loading-screen { --opening-sky: #657991; }
+      .loading-screen::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: url('/src/opening-sky.webp') center / cover no-repeat, var(--opening-sky);
+        background-blend-mode: multiply;
+      }
+      .loading-content { text-align: center; color: var(--ink, #2c2a35); width: min(580px, 87vw); line-height: 1.55; }
+      .loading-brand { display: grid; justify-items: center; gap: clamp(10px, 2vw, 18px); margin-bottom: 10px; }
+      .loading-gecko { width: clamp(61px, 10vw, 96px); height: auto; }
+      .opening-wordmark {
+        display: block;
+        width: 100%;
+        height: auto;
+        filter: drop-shadow(0 1px 4px #fff3db96) drop-shadow(0 3px 7px #2f241670);
+      }
+      .opening-skip { display: none; }
+    </style>
     <script>
       if(matchMedia('(prefers-reduced-motion: no-preference)').matches){
         const key='small-hyderabad/opening-v3';
