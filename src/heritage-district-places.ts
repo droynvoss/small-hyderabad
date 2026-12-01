@@ -1,0 +1,117 @@
+import type { CitySite } from './city-site-places';
+import type { Building } from './region';
+import type { MapPoint } from './transit-data';
+import type { Ring } from './site-model-kit';
+import raw from './heritage-district-survey.json';
+import { commissionerateCenter, commissionerateVolumes } from './commissionerate-layout';
+
+export type DistrictHeritageKey='police'|'spanish'|'residency'|'highcourt'|'paigah'|'market'|'mary'|'joseph'|'statemuseum'|'birla'|'ambedkar';
+type MappedKey=Exclude<DistrictHeritageKey,'police'|'ambedkar'>;
+type Plan={id:string;p:Ring};
+export const heritagePlans=raw as unknown as Record<MappedKey,Plan[]> & {grounds:Record<'birla'|'paigah'|'highcourt',Ring>};
+
+export const ambedkarMeasurements={figure:38.10/10,plinth:15.24/10,diameter:52.4256/10};
+const statueAt:MapPoint=[26.33,-92.40];
+const commissionerateShapes=commissionerateVolumes.map(({outline,height,floors},i)=>({
+  id:'commissionerate-massing-'+i,p:outline,h:height,levels:floors,facadeColor:'#527b88',facadeMaterial:'glass',
+}));
+
+function ovalOutline([x,z]:MapPoint,rx:number,rz=rx,count=24):Ring {
+  return Array.from({length:count},(_,i)=>{
+    const a=i/count*Math.PI*2;
+    return [x+rx*Math.cos(a),z+rz*Math.sin(a)];
+  });
+}
+
+const pm=[
+  ...commissionerateShapes,
+  {id:'ambedkar-massing-base',p:ovalOutline(statueAt,ambedkarMeasurements.diameter/2),h:ambedkarMeasurements.plinth,facadeColor:'#c1ad8e'},
+  {id:'ambedkar-massing-statue',p:ovalOutline(statueAt,.37,.29,10),h:ambedkarMeasurements.plinth+ambedkarMeasurements.figure,facadeColor:'#8f7454'},
+];
+export const heritageMassing:{tilePoint:MapPoint;building:Building}[]=pm.map(building=>({
+  tilePoint:building.p[0],building:{...building,p:[...building.p,building.p[0]]},
+}));
+
+export const supersededHeritageFootprints=new Set([
+  'a3b1e758-d349-4261-b49b-68125ea932c6','242b2d55-ff71-4028-a1a3-5ddd67a12582','f32954b4-9d5b-4ede-a483-83c2f04f6e02',
+  'dff00f32-5b08-423b-aae5-60eb52f7478d','b8609b0b-fe7d-4b37-911a-5c8de1e23cf4','d6af6ec7-659e-4b72-8d6f-84b916222bd0',
+  'b65fae0b-2b0b-4098-a0af-22d8476d838f','23f45ec2-32f3-4c3e-9e47-bdced0a7af4a','940527e3-a7a7-4c6d-b932-a1c1fa4b5bcf',
+  'b01eae2a-d4ca-4d70-8f48-7e244200ae40',
+  '3d0cbbb6-f99c-4b96-a47a-fd54872bfe97','ae856b45-02b7-4e93-a850-d84938fd8db4','4465dcfb-c6a3-4fac-ae4f-55bd4e09bbe3',
+]);
+
+const mapped=(key:MappedKey,footprintHeights:number[],site:Omit<CitySite,'key'|'footprintIds'|'footprintHeights'>):CitySite=>({
+  ...site,key,footprintIds:heritagePlans[key].map(plan=>plan.id),footprintHeights,
+});
+
+export const districtHeritageSites:CitySite[]=[
+  {
+    key:'police',id:'hyderabad-city-police-commissionerate',name:'Hyderabad City Police Commissionerate',category:'Banjara Hills · Civic architecture',
+    center:commissionerateCenter,angle:.46,span:26,lift:8.7,radius:13,clearTrees:[-403.4,-113.4,-391.25,-99.68],
+    aliases:['Telangana Integrated Command and Control Centre','TGICCC','TSPICCC','Hyderabad Police Headquarters','Police Command Centre'],
+    fact:'Tower A houses the Hyderabad City Police Commissionerate. A cobalt-clad portal frames the teal glass towers and the open atrium of the Banjara Hills complex.',
+    footprintIds:commissionerateShapes.map(shape=>shape.id),
+  },
+  mapped('spanish',[.83,.39],{
+    id:'spanish-mosque',name:'Spanish Mosque',category:'Begumpet · Mosque',center:[80.27,-431.64],
+    pin:[80.4,-431.1],angle:1.93,span:17.8,lift:1.93,radius:6,clearTrees:[78.15,-433.3,84.5,-429.0],
+    aliases:['Begumpet Mosque','Jamia Masjid Hyderabad','Jama Masjid Aiwan-e-Begumpet','Masjid Iqbal-ud-Daula','Mosque of the Moors'],
+    fact:'The Begumpet mosque was completed in 1906. Moorish horseshoe arches sit below pointed octagonal spires and a perforated central tower.',
+  }),
+  mapped('residency',[1.47],{
+    id:'british-residency-koti',name:'British Residency',category:'Koti · Heritage',
+    center:[232.82,237.75],angle:-2.61,span:24,lift:2.32,radius:9,clearTrees:[226.1,230.7,240.7,241.2],
+    aliases:['Koti Residency','Koti British Residency','Osmania University College for Women','Kirkpatrick Residency','Koti Women’s College'],
+    fact:'The former Residency was restored and reopened in 2023. Six Corinthian columns frame the north portico above a broad stair with stone lions.',
+  }),
+  mapped('highcourt',[2.12,1.08,1.08,.66],{
+    id:'telangana-high-court',name:'High Court of Telangana',category:'Musi riverfront · Heritage',
+    center:[75.10,399.28],angle:-2.62,span:28,lift:3.91,radius:12,clearTrees:[67.5,394.9,82.6,404.8],
+    aliases:['Telangana High Court','High Court for the State of Telangana','Hyderabad High Court','Nayapul High Court'],
+    fact:'The historic High Court stands on the south bank of the Musi. Pink stone domes, arched galleries and corner turrets mark the long riverside façade.',
+  }),
+  mapped('paigah',heritagePlans.paigah.map(x=>x.p.length>=7?.68:.47),{
+    id:'paigah-tombs',name:'Paigah Tombs',category:'Phisal Banda · Heritage',
+    center:[414.18,675.65],angle:.45,span:25,lift:1.15,radius:11,clearTrees:[408.9,670.6,418.6,680.2],
+    aliases:['Paigah Tombs Santosh Nagar','Maqbara Shams Al Umara','Paigah Necropolis'],
+    fact:'The Paigah family’s tombs occupy adjoining courtyards. Their lime-stucco screens use geometric and floral patterns that vary from one enclosure to the next.',
+  }),
+  mapped('market',[.88,.57],{
+    id:'moazzam-jahi-market',name:'Moazzam Jahi Market',category:'Abids · Market',
+    center:[106.95,227.92],pin:[107.03,232.45],angle:.31,span:22,lift:2.17,radius:9,clearTrees:[100.9,223.5,112.45,233.50],
+    aliases:['Mozamjahi Market','Mojamjahi Market','MJ Market','Moazam Jahi Market'],
+    fact:'Granite arcades wrap a triangular market court. The four-faced clock tower overlooks the junction toward Jambagh.',
+  }),
+  mapped('mary',[1.03],{
+    id:'st-marys-basilica-secunderabad',name:'St. Mary’s Basilica',category:'Secunderabad · Church',
+    center:[395.22,-414.36],angle:.32,span:18,lift:2.47,radius:6,clearTrees:[392.9,-417.9,396.95,-410.8],
+    detailSpan:[127,184],
+    aliases:["St Mary's Basilica","Saint Mary's Basilica Secunderabad",'Basilica of Our Lady of the Assumption','St Marys Church Secunderabad'],
+    fact:'The Secunderabad basilica was completed in 1850. Its pointed openings, buttresses and central Gothic tower distinguish it from the surrounding streets.',
+  }),
+  mapped('joseph',[.97],{
+    id:'st-josephs-cathedral-gunfoundry',name:'St. Joseph’s Cathedral',category:'Gunfoundry · Cathedral',
+    center:[131.72,102.79],angle:.39,span:17.8,lift:2.26,radius:5,clearTrees:[130.08,101.0,133.35,105.2],
+    aliases:["St Joseph's Cathedral","St. Joseph's Cathedral",'Saint Joseph Cathedral Hyderabad','Gunfoundry Cathedral'],
+    fact:'The mother church of the Archdiocese of Hyderabad is recognizable by its pink front, paired bell towers, and clock.',
+  }),
+  mapped('statemuseum',[1.15,.50,.50],{
+    id:'telangana-state-museum',name:'Telangana State Museum',category:'Public Gardens · Museum',
+    center:[55.87,64.30],angle:-1.49,span:19,lift:2.14,radius:7,clearTrees:[51.2,60.0,59.0,68.5],
+    aliases:['Telangana State Archaeology Museum','AP State Archaeology Museum','State Museum Public Gardens','Hyderabad Museum Public Gardens'],
+    fact:'The archaeology museum in the Public Gardens has a scalloped entrance, projecting eaves, and two domed pavilions. Its collections include sculpture, bronzes and an Egyptian mummy.',
+  }),
+  mapped('birla',[1.07,.38,.4,.29,.35,.47,.41],{
+    id:'birla-mandir',name:'Birla Mandir',category:'Kala Pahad · Temple',center:[43.74,-12.92],pin:[43.33,-13.45],
+    angle:1.69,span:21,lift:1.69,radius:10,clearTrees:[39.18,-16.95,48.40,-7.93],
+    aliases:['Birla Temple','Birla Balaji Temple','Naubat Pahad Temple','Kala Pahad'],
+    fact:'White marble terraces rise up Kala Pahad to the Venkateswara shrine. The 28-foot Rajagopuram and 42-foot sanctum combine South Indian and Odishan styles.',
+  }),
+  {
+    key:'ambedkar',id:'ambedkar',name:'Ambedkar statue',category:'Hussain Sagar · Monument',center:statueAt,
+    angle:2.70,span:24,lift:5.47,radius:13,clearTrees:[21.5,-100.6,31.06,-88],
+    aliases:['BR Ambedkar Statue','B R Ambedkar statue','Dr. B. R. Ambedkar Statue','125-foot Ambedkar statue','Ambedkar monument'],
+    fact:'The 125-foot bronze figure stands on a 50-foot circular pedestal inspired by the Indian Parliament. It was unveiled on 14 April 2023.',
+    footprintIds:['ambedkar-massing-base','ambedkar-massing-statue'],
+  },
+];

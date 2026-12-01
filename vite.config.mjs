@@ -1,0 +1,61 @@
+import { defineConfig, loadEnv } from 'vite';
+import { GET as getFlightRoute } from './api/flight-route.mjs';
+import { GET as getLiveFlights } from './api/live-flights.mjs';
+import { siteMetadata } from './scripts/site-metadata.mjs';
+
+const flightEnvKeys = [
+  'FLYITALY_ADSB_API_KEY',
+  'AIRLABS_API_KEY',
+  'ADSB_FI_ENABLED',
+  'ADSB_LOL_API_KEY',
+  'ADSB_LOL_REQUESTS_PER_DAY',
+];
+
+function addFlightEndpoints(server) {
+  for (const [path, handle] of [['/api/live-flights', getLiveFlights], ['/api/flight-route', getFlightRoute]]) {
+    server.middlewares.use(path, async (request, response, next) => {
+      if (request.method !== 'GET') {
+        response.writeHead(405, { Allow: 'GET' });
+        response.end();
+        return;
+      }
+      try {
+        const upstream = await handle(new Request(new URL(request.url ?? '/', 'http://localhost')));
+        response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
+        response.end(await upstream.text());
+      } catch (error) {
+        next(error);
+      }
+    });
+  }
+}
+
+export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  if (command === 'serve') {
+    for (const key of flightEnvKeys) {
+      if (process.env[key] === undefined && env[key] !== undefined) process.env[key] = env[key];
+    }
+  }
+
+  return {
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.endsWith('/three/build/three.core.js')) return 'three-core';
+            if (id.endsWith('/src/places.ts')) return 'map-places';
+          },
+        },
+      },
+    },
+    plugins: [
+      siteMetadata(env),
+      {
+        name: 'hyderabad-local-flight-endpoints',
+        configureServer: addFlightEndpoints,
+        configurePreviewServer: addFlightEndpoints,
+      },
+    ],
+  };
+});

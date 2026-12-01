@@ -1,0 +1,43 @@
+/** @typedef {{id:string, span:number, radius:number, lift:number, fact:string, importance?:number, labelSpan?:number, detailSpan?:[number,number]}} Site */
+
+/** @param {Site} site */
+export function siteImportance(site) {
+  if(site.importance!==undefined)return site.importance;
+  if(!site.fact)return 0;
+  const size=Math.max(site.radius,site.lift*1.5);
+  return size>=26?3:size>=10?2:1;
+}
+
+/** @param {Site} site @param {number} distance @param {number} span @param {number} far @param {string} selected */
+export function siteBuildPriority(site,distance,span,far,selected) {
+  const size=Math.min(site.radius+site.lift,35);
+  return (site.id===selected?1000:0)+(span<far?100:0)+siteImportance(site)*8+size*.04
+    -Math.max(0,distance)/Math.max(16,span);
+}
+
+/** @param {Site} site */
+export function siteLabelSpan(site) {
+  const tier=Math.max(0,Math.min(5,Math.round(siteImportance(site))));
+  const globalLimit=[120,210,360,670,1100,1700][tier];
+  return Math.min(globalLimit,site.labelSpan??Math.max(82,site.span*2.7+site.radius*5+site.lift*4));
+}
+
+/** @param {Site} site */
+export function siteDetailSpans(site) {
+  if(site.detailSpan)return site.detailSpan;
+  const size=Math.max(site.radius,site.lift*1.5);
+  const rank=siteImportance(site);
+  const full=Math.max(24,site.span*.94+size*.72+rank*5);
+  return [full,Math.max(full+36,site.span*1.9+size*1.5+rank*18)];
+}
+
+export function zoomTier(span) {
+  return span>=1200?2:span>=300?1:0;
+}
+
+/** @param {{priority:boolean,regionRank?:number}} label */
+export function labelOrder({priority,regionRank:rank=0},tier) {
+  if(tier===2)return priority?rank*10:38+rank*5;
+  if(tier===1)return priority?10+rank*12:13+rank*4;
+  return priority?19+rank*10:rank;
+}

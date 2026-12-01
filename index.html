@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-time="day" data-focus="city">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f2e9" />
+    <meta name="description" content="Explore Hyderabad inside the Outer Ring Road in an interactive isometric map with illustrated landmarks, trains, and live aircraft." />
+    <meta property="og:title" content="Small Hyderabad" />
+    <meta property="og:description" content="Explore Hyderabad from Hussain Sagar to the Outer Ring Road in a hand-built isometric map." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Small Hyderabad" />
+    <link rel="icon" href="/mascot.png" type="image/png" />
+    <title>Small Hyderabad — Interactive Isometric Map</title>
+  </head>
+  <body>
+    <main id="app" aria-label="Small Hyderabad">
+      <h1 class="visually-hidden">Small Hyderabad</h1>
+      <div id="map"></div>
+
+      <div class="search-dock">
+        <button id="about-button" class="icon-button mascot-button surface" type="button" aria-label="About Small Hyderabad" title="About Small Hyderabad">
+          <img src="/mascot.png" width="32" height="32" alt="" />
+        </button>
+        <search class="search-area" aria-label="Find a place">
+          <div class="search-box surface">
+            <span data-icon="magnifying-glass"></span>
+            <input id="search" type="search" placeholder="Search Hyderabad" aria-label="Search landmarks, stations, and streets" aria-controls="search-results" aria-expanded="false" autocomplete="off" spellcheck="false" />
+            <button id="clear-search" class="icon-button" type="button" aria-label="Clear search" hidden><span data-icon="x"></span></button>
+          </div>
+          <div id="search-results" class="surface search-results" hidden></div>
+        </search>
+      </div>
+
+      <nav class="top-actions" aria-label="City settings">
+        <div class="time-switch surface" role="group" aria-label="Map lighting">
+          <button type="button" data-mode="auto" aria-label="Follow Hyderabad time" aria-pressed="true" title="Follow Hyderabad time"><span data-icon="clock"></span><span class="auto-label">Auto</span></button>
+          <button type="button" data-mode="day" aria-label="Daylight" aria-pressed="false" title="Daylight"><span data-icon="sun"></span></button>
+          <button type="button" data-mode="sunset" aria-label="Sunset" aria-pressed="false" title="Sunset"><span data-icon="sun-horizon"></span></button>
+          <button type="button" data-mode="night" aria-label="Night" aria-pressed="false" title="Night"><span data-icon="moon-stars"></span></button>
+        </div>
+        <button id="share" class="share-button surface" type="button" aria-label="Share this view" title="Copy a link to this view (S)"><span data-icon="share-network"></span><span class="share-label">Share</span></button>
+      </nav>
+
+      <nav class="camera-controls surface" aria-label="Map zoom">
+        <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in (+)"><span data-icon="plus"></span></button>
+        <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out (−)"><span data-icon="minus"></span></button>
+      </nav>
+
+      <div class="map-tools">
+        <div class="tool-row surface" role="group" aria-label="View controls">
+          <button id="layers-button" class="icon-button" type="button" aria-label="Map layers" aria-controls="layers-panel" aria-expanded="false" title="Map layers"><span data-icon="stack"></span></button>
+          <button id="rotate" class="icon-button" type="button" aria-label="Rotate the city" title="Rotate 45° (R)"><span data-icon="arrow-clockwise"></span></button>
+          <button id="compass" class="icon-button compass" type="button" aria-label="Point the map north" title="Point north">
+            <span class="compass-n" aria-hidden="true">N</span>
+            <span class="compass-dial" aria-hidden="true"><span class="compass-needle"></span></span>
+          </button>
+        </div>
+        <div id="layers-panel" class="layers-panel surface" hidden>
+          <h2>Map layers</h2>
+          <label><span><span data-icon="map-pin"></span>Place names</span><input type="checkbox" data-layer="labels" checked /></label>
+          <label><span><span data-icon="car"></span>Street traffic</span><input type="checkbox" data-layer="traffic" checked /></label>
+          <label><span><span data-icon="sailboat"></span>Lake boats</span><input type="checkbox" data-layer="boats" checked /></label>
+          <label><span><span data-icon="train"></span>Trains</span><input id="layer-trains" type="checkbox" data-layer="trains" checked /></label>
+          <label><span><span data-icon="train-regional"></span>Stations</span><input type="checkbox" data-layer="stations" checked /></label>
+          <label><span><span data-icon="airplane-tilt"></span>Aircraft</span><input type="checkbox" data-layer="flights" checked /></label>
+          <label><span><span data-icon="tree"></span>Illustrated trees</span><input type="checkbox" data-layer="trees" checked /></label>
+          <p id="transport-detail"></p>
+        </div>
+        <div class="minimap-frame surface" aria-hidden="true"><canvas id="minimap"></canvas></div>
+        <div class="scale"><span></span><span id="scale-label">500 m</span></div>
+      </div>
+
+      <div class="bottom-dock surface">
+        <fieldset class="transport-picker">
+          <legend class="visually-hidden">Transport focus</legend>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-city" value="city" checked /><label for="focus-city"><span data-icon="buildings"></span>City</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-aircraft" value="aircraft" /><label for="focus-aircraft"><span data-icon="airplane-tilt"></span>Aircraft</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-metro" value="metro" /><label for="focus-metro"><span data-icon="tram"></span>Metro</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-rail" value="rail" /><label for="focus-rail"><span data-icon="train"></span>Railway</label>
+        </fieldset>
+        <button id="shuffle" class="icon-button shuffle-button" type="button" aria-label="Shuffle map" title="Shuffle map" disabled>
+          <span class="die-scene" aria-hidden="true"><span class="die">
+            <span class="die-face die-front"><b></b><b></b></span>
+            <span class="die-face die-back"><b></b><b></b><b></b><b></b><b></b></span>
+            <span class="die-face die-right"><b></b><b></b><b></b></span>
+            <span class="die-face die-left"><b></b><b></b><b></b><b></b></span>
+            <span class="die-face die-top"><b></b></span>
+            <span class="die-face die-bottom"><b></b><b></b><b></b><b></b><b></b><b></b></span>
+          </span></span>
+        </button>
+      </div>
+
+      <details id="controls-help" class="disclosure controls-help">
+        <summary class="disclosure-summary surface"><span data-icon="keyboard"></span>Controls<span class="disclosure-caret" data-icon="caret-up"></span></summary>
+        <div class="controls-panel surface">
+          <dl>
+            <dt>Pan</dt><dd>Drag or use the arrow keys</dd>
+            <dt>Zoom</dt><dd>Scroll, pinch, or press <kbd>+</kbd> / <kbd>−</kbd></dd>
+            <dt>Rotate</dt><dd>Right-drag, twist, or press <kbd>R</kbd></dd>
+            <dt>Share</dt><dd>Select Share or press <kbd>S</kbd></dd>
+          </dl>
+        </div>
+      </details>
+
+      <footer class="map-footer">
+        <div class="city-status"><span id="flight-status" class="surface transport-status" hidden></span><span id="metro-status" class="surface transport-status" role="status" hidden></span></div>
+        <nav class="credits" aria-label="Map data credits">
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM</a>
+          <a id="overture-credit" href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener noreferrer" hidden>Overture</a>
+          <a id="earth-credit" href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener noreferrer" hidden>Copernicus</a>
+        </nav>
+      </footer>
+
+      <div id="loading" class="loading-screen" role="status"><div class="loading-content"><img src="/mascot.png" width="60" height="60" alt="" /><p id="loading-message">Loading Hyderabad…</p><button id="retry" class="primary-button" type="button" hidden>Try again</button></div></div>
+      <div id="toast" class="toast" role="status" hidden></div>
+      <div id="context-warning" class="context-warning surface" role="alert" hidden>The city’s graphics paused. If it doesn’t recover, reload this page.</div>
+
+      <dialog id="map-detail" class="map-detail surface" aria-labelledby="map-detail-title" closedby="closerequest">
+        <div class="panel-heading">
+          <h2 id="map-detail-title" tabindex="-1"></h2>
+          <form method="dialog"><button class="icon-button" aria-label="Close details" autofocus><span data-icon="x"></span></button></form>
+        </div>
+        <p id="map-detail-type" hidden></p>
+        <p id="map-detail-text" hidden></p>
+        <section id="flight-route-panel" aria-label="Flight route" hidden>
+          <p id="flight-route-loading">Looking up the flight route…</p>
+          <div id="flight-route-result" role="status" aria-atomic="true">
+            <p id="flight-route-endpoints" hidden></p>
+            <p id="flight-route-summary" hidden></p>
+          </div>
+        </section>
+        <nav id="map-detail-nearby" aria-label="Nearby landmarks" hidden></nav>
+      </dialog>
+
+      <dialog id="about-dialog" class="about-dialog surface" aria-labelledby="about-title">
+        <div class="panel-heading">
+          <div class="about-brand"><img src="/mascot.png" width="52" height="52" alt="Gecko mascot" /><h2 id="about-title">Small Hyderabad</h2></div>
+          <form method="dialog"><button class="icon-button" aria-label="Close about"><span data-icon="x"></span></button></form>
+        </div>
+        <div class="about-intro">
+          <p>Made by <a href="https://droynvoss.com/" target="_blank" rel="noopener noreferrer">Droyn Voss</a> with GPT 6.2 Sol and Astra.</p>
+          <p>Landmark façades use real imagery as a modeling reference. Some easter eggs mark places the creator has visited.</p>
+        </div>
+        <details class="disclosure">
+          <summary class="disclosure-summary"><span data-icon="database"></span>Map data and credits<span class="disclosure-caret" data-icon="caret-down"></span></summary>
+          <div>
+            <p>Roads, rail and land cover © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</p>
+            <p id="data-stats" class="data-stats"></p>
+            <p id="building-credits"></p>
+            <p id="earth-credits"></p>
+            <p id="transport-credits"></p>
+            <p>Aircraft positions from <a href="https://flyitalyadsb.com/data/api/" target="_blank" rel="noopener noreferrer">FlyItalyADSB</a>, <a href="https://www.adsb.lol/docs/open-data/api" target="_blank" rel="noopener noreferrer">adsb.lol</a> and <a href="https://adsb.fi/" target="_blank" rel="noopener noreferrer">adsb.fi</a>. Flight routes may use <a href="https://airlabs.co/" target="_blank" rel="noopener noreferrer">AirLabs</a>.</p>
+          </div>
+        </details>
+      </dialog>
+
+      <dialog id="share-dialog" class="share-dialog surface" aria-labelledby="share-title">
+        <div class="panel-heading"><h2 id="share-title">Share this view</h2><form method="dialog"><button class="icon-button" aria-label="Close share"><span data-icon="x"></span></button></form></div>
+        <input id="share-link" aria-label="Link to this view" readonly />
+        <button id="copy-link" class="primary-button" type="button">Copy link</button>
+      </dialog>
+    </main>
+    <noscript><div class="noscript">Small Hyderabad needs JavaScript to render the city. Enable it and reload to explore Hussain Sagar.</div></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+

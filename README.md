@@ -1,0 +1,53 @@
+# ![Small Hyderabad](.github/readme-banner.jpg)
+
+[![Three.js](https://img.shields.io/badge/Three.js-3D-17191b?style=for-the-badge&logo=threedotjs)](https://threejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.12%2B-32684e?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Vercel](https://img.shields.io/badge/Vercel-ready-17191b?style=for-the-badge&logo=vercel)](https://vercel.com/docs/frameworks/frontend/vite)
+[![License](https://img.shields.io/badge/License-MIT-926239?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
+
+An interactive isometric map of Hyderabad. Start at Hussain Sagar, search for a building or station, or roll the dice to explore. Zoom in for hand-built landmark models, street-level detail, and night lighting.
+
+Drag to pan, scroll or pinch to zoom, and right-drag or use the rotate button to change the view. **City**, **Aircraft**, **Metro**, and **Railway** focus the map on different activity. Lighting follows Hyderabad local time by default and also has manual presets. Share links preserve the view and its settings.
+
+## Run locally
+
+Use Node.js 22.12 or newer.
+
+```sh
+npm ci
+npm run dev
+```
+
+Use `npm test` for the checks and `npm run build` followed by `npm run preview` to inspect the production bundle.
+
+## Deploy on Vercel
+
+Import the GitHub repository as a Vite project. The included configuration builds to `dist` and deploys the aircraft position and route functions under `/api`. The map data is bundled with the repository.
+
+Set `SITE_URL` to the site’s HTTPS origin if you want to override Vercel’s production domain. The build uses that origin for canonical links, the social preview image, and the sitemap.
+
+### Aircraft data
+
+The map draws recent observations with bounded motion between reports. Airport surface movement depends on receiver coverage. Select an aircraft to see its recent track and any available route.
+
+| Optional server environment variable | What it enables |
+| --- | --- |
+| `FLYITALY_ADSB_API_KEY` | More frequent snapshots and recent callsign routes. [Get a FlyItaly ADS-B key](https://flyitalyadsb.com/data/api/#get-an-api-key) |
+| `AIRLABS_API_KEY` | Origin and destination for the current callsign when available. [AirLabs flight API](https://airlabs.co/docs/flight) |
+| `ADSB_LOL_API_KEY` and `ADSB_LOL_REQUESTS_PER_DAY` | A token and its assigned quota for faster adsb.lol fallback updates. [adsb.lol API](https://www.adsb.lol/docs/open-data/api) |
+
+Copy `.env.example` to `.env.local` for local keys. On Vercel, enter them in the project’s Environment Variables settings. Keep keys on the server. The map works without keys through the public adsb.lol feed. adsb.fi is available for personal, noncommercial use through `ADSB_FI_ENABLED=true`. [adsb.fi](https://adsb.fi/)
+
+## Data and credits
+
+- Roads, rails, land cover, and the ORR are © OpenStreetMap contributors under ODbL 1.0. [OpenStreetMap copyright](https://www.openstreetmap.org/copyright) · [Geofabrik extract](https://download.geofabrik.de/asia/india/southern-zone.html) · [ORR relation](https://www.openstreetmap.org/relation/5634923)
+- Overture Maps supplies building footprints with inputs from Google Open Buildings, Microsoft ML Buildings, and OpenStreetMap. Google Research’s Open Buildings 2.5D supplies additional estimated heights. Overture and modelled height data use ODbL 1.0. The dataset manifests record versions and coverage. [Overture attribution](https://docs.overturemaps.org/attribution/) · [Open Buildings 2.5D](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1)
+- Terrain was produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved. [Copernicus DEM licensing](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM#Licensing)
+- Contains data provided by Hyderabad Metro Rail Ltd. Metro positions are estimated from the published timetable. Railway, road traffic, and boat movement are simulated. [HMRL open data](https://hmrl.co.in/open-data/)
+- Aircraft feeds are provided by FlyItaly ADS-B (CC BY-SA 4.0), adsb.lol (ODbL 1.0), adsb.fi, and AirLabs where configured. [FlyItaly ADS-B](https://flyitalyadsb.com/data/api/) · [adsb.lol](https://www.adsb.lol/docs/open-data/api) · [adsb.fi](https://adsb.fi/) · [AirLabs](https://airlabs.co/)
+- Landmark architecture is illustrated. Published references include civic and heritage drawings, ground and aerial photographs, and mapped geometry. [Bansilalpet Stepwell restoration](https://kshetraconsultants.in/project/bansilalpet-stepwell/) · [Durgam Cheruvu bridge](https://www.lntecc.com/our-businesses/transportation-infrastructure/) · [Hyderabad district tourism](https://hyderabad.telangana.gov.in/tourist-places/)
+- Inter is distributed under the SIL Open Font License. Phosphor icons are distributed under the MIT License. [Inter licence](public/licenses/inter/LICENSE) · [Phosphor licence](public/licenses/phosphor/LICENSE)
+
+The application code and original artwork use the [MIT License](LICENSE). Third-party datasets, fonts, and dependencies retain their own licences.
+
+Inspired by [Tiny SFO](https://tinysfo.com/), [Small SF](https://smallsf.com/), and [Isometric SF](https://isometricsf.com/).

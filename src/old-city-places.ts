@@ -1,0 +1,44 @@
+import type { CitySite } from './city-site-places';
+import type { MapPoint } from './transit-data';
+import index from './old-city-landmark-index.json';
+
+type Landmark = keyof typeof index|'gulzar'|'laad';
+type Block = '0'|'1'|'2'|'3'|'4'|'5'|'6';
+export type OldCityKey = `old-city:${Landmark|Block}`;
+
+export const oldCityOverview={center:[68,496] as MapPoint,span:104,angle:.32};
+
+const places: [Landmark,string,string,MapPoint,number,number,number,string,string[]][]=[
+  ['laad','laad-bazaar','Laad Bazaar',[88.5,480.2],35,.29,.38,
+    'Lacquer bangle makers display their work along the lane that runs west from Charminar.',
+    ['Laad Bazar','Lad Bazaar','Choodi Bazaar','Bangle Bazaar']],
+  ['chowk','mahboob-chowk-clock-tower','Mahboob Chowk Clock Tower',[62.8,480.02],21,.84,1.68,
+    'Asman Jah commissioned the clock tower in 1892. Its four clock faces overlook the market and Jama Masjid.',
+    ['Mahbub Chowk Clock Tower','Chowk Clock Tower','Murghi Chowk']],
+  ['gulzar','gulzar-houz','Gulzar Houz',[106.19,462.53],18,.54,.25,
+    'The fountain sits at the intersection of four Qutb Shahi ceremonial arches north of Charminar.',
+    ['Gulzar Hauz','Gulzar Houz fountain','Char Kaman junction']],
+  ['kaman','charminar-kaman','Charminar Kaman',[104.55,473.45],16,.34,1.76,
+    'The southernmost of the four arches frames the old processional route from Gulzar Houz to Charminar.',
+    ['Char Kaman','Charminar Kamān']],
+  ['nizamia','nizamia-unani-hospital','Nizamia General Hospital',[103.7,496.95],23,1.18,1.62,
+    'The historic government hospital and college beside Charminar teach and practise Unani medicine.',
+    ['Nizamia Government General Hospital','Unani Hospital','Government Nizamia Tibbi College']],
+  ['devdi','khursheed-jah-devdi','Khursheed Jah Devdi',[14.07,524.29],25,.34,1.30,
+    'The Paigah palace in Shah Gunj faces a long forecourt. Its Corinthian portico and broad stairs were restored in 2026.',
+    ['Khurshid Jah Baradari','Khursheed Jah Baradari','Khursheed Jah Palace','Khurshid Jah Devdi']],
+  ['farasha','farasha-cafe','Farasha Café',[95.54,483.9],13,.34,.66,
+    'This Irani café sits on the Laad Bazaar side of Charminar, a few doors from Nimrah.',
+    ['Farasha Cafe','Farasha Cafe and Bakery']],
+];
+
+export const oldCitySites=places.map(([key,id,name,center,span,angle,lift,fact,aliases]):CitySite=>{
+  const parts=key==='gulzar'||key==='laad'?[]:index[key];
+  return {
+    key:`old-city:${key}`,id,name,center,span,angle,lift,fact,aliases,category:'Old City',
+    radius:key==='devdi'?15:key==='nizamia'?10:6,
+    detailSpan:[108,166],
+    clearTrees:key==='devdi'?[11,515,18,525]:key==='gulzar'?[104.8,461.3,107.55,463.85]:undefined,
+    footprintIds:parts.map(part=>part.id),footprintHeights:parts.map(part=>part.h),
+  };
+});

@@ -1,0 +1,193 @@
+import { heritagePlans as plans } from './heritage-district-places';
+import { edgeFacing, equipment, poleLight, roofEdge, walls } from './hitec-facade';
+import { archedWing, clock, doorOn, flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
+import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
+
+const sandstone='#ad8c7d',cream='#e1d4bd',rim='#c4af94';
+
+export function* buildResidency(art:SiteArt) {
+  const outline=plans.residency[0].p, s=yard(art,232.70,236.82,Math.PI-.045),y=s.grade(0,0);
+  art.prism(outline,y-.16,.96,'#c7b89f','#b3a08c');
+  const villa=s.rectangle(0,-.34,3.60,2.53);
+  archedWing(art,villa,y,.1+1.33,'#d6ccb7','#eee0c8',2);
+  gable(art,s,0,-.33,3.70,2.63,y+1.47,.28,'#a18b76','#917d6d',.63);
+  const rear=s.rectangle(0,-2.00,1.66,.75);
+  archedWing(art,rear,y,.86,'#c9baa2','#e7d9bd',1);
+  for(const [side,face] of walls(art,outline).entries()){
+    if(face.length<.37)continue;
+    const bays=Math.ceil(face.length/.68);
+    for(let i=0;i<bays;i++)doorOn(art,face,(i+.5)/bays,y+.16,Math.min(.31,face.length/bays*.52),.45,
+      '#ded0b9','#65675c','round',i===0&&side%9===2);
+    face.ledge(0,1,y+.67,y+.73,.052,'#d8c9ac');
+    if(side%5===0)yield;
+  }
+  s.box(0,1.54,2.88,1.32,.17,y+.012,'#baa88f');
+  for(let col=0;col<6;col++){
+    const u=-1.18+col*.472,v=1.94;
+    const [x,z]=s.at(u,v);
+    flutedColumn(art,x,z,y+.18,1.01,.077,'#e2d7bd','#f0e3c8');
+    for(let i=0;i<7;i++){
+      const a=i*Math.PI*2/7,dx=.077*Math.cos(a),dz=.077*Math.sin(a);
+      art.beam([x+dx,y+.291,z+dz],[x+dx*.82,y+1.036,z+dz*.82],.007,'#cdbfa6');
+    }
+    art.ellipsoid(x,z,y+1.132,.095,.027,.087,'#cfc0a0');
+  }
+  s.box(0,1.66,2.82,.78,.15,y+1.19,'#e5d9bf');
+  gable(art,s,0,1.64,2.92,.96,y+1.34,.43,'#e9ddc4','#d7cab1',.04);
+  const ped=(u:number,v:number,h:number)=>s.point(u,v,h);
+  art.surface([ped(-1.43,2.132,y+1.34),ped(1.43,2.132,y+1.34),ped(0,2.132,y+1.77)],'#e8ddc5');
+  art.beam(ped(-1.43,2.142,y+1.35),ped(0,2.142,y+1.78),.047,'#f3e7cf');
+  art.beam(ped(0,2.142,y+1.78),ped(1.43,2.142,y+1.35),.047,'#f3e7cf');
+  art.ellipsoid(...s.at(0,2.145),y+1.487,.127,.07,.026,'#bdaa8b',s.angle);
+  wideSteps(art,s,0,3.45,2.50,.23,1.19,y-.07,'#c6b79e',11);
+  for(const u of [-1.46,1.46]){
+    const [x,z]=s.at(u,3.07);
+    s.box(u,3.05,.31,.45,.13,y+.005,'#cdbda5');
+    art.ellipsoid(x,z,y+.19,.12,.072,.19,'#9f947d',s.angle);
+    art.ellipsoid(...s.at(u,3.20),y+.25,.072,.076,.078,'#a99c84');
+    art.uplight(...s.at(u*.81,2.76),4,13);
+  }
+  art.path([s.at(0,3.52),s.at(0,6.28)],1.48,.049,'#baa98e');
+  for(const u of [-2.32,2.30])art.tree(...s.at(u,3.58),1.18,'#778967',true);
+  yield;
+}
+
+export function* buildHighCourt(art:SiteArt) {
+  const s=yard(art,75.04,399.28,-.23),y=s.grade(0,0);
+  const [main,...aux]=plans.highcourt;
+  archedWing(art,main.p,y,2.07,'#a58c81','#cbb6a0',3);
+  for(const [i,part] of aux.entries()){
+    const [x,z]=middle(part.p);
+    archedWing(art,part.p,art.floor(x,z),i===2?.95:1.18,'#a89184','#c7b5a0',2);
+    yield;
+  }
+  const clay='#a86b62',deep='#876359';
+  // The river-facing central dome is larger than the pair behind the main block.
+  const domes:[number,number,number,number,number][]=[
+    [0,-1.58,.548,.90,2.16],[-.77,1.18,.322,.58,2.09],[.75,1.19,.322,.58,2.09],
+    [-4.68,-1.53,.246,.42,2.05],[-3.70,-1.51,.202,.36,2.08],[3.85,-1.54,.229,.43,2.05],
+    [4.84,-1.58,.245,.45,2.05],[-4.61,2.35,.23,.44,1.99],[-3.68,2.24,.189,.36,1.95],
+    [3.85,2.37,.209,.43,2.02],[4.82,2.34,.231,.42,2.02],
+  ];
+  for(const [u,v,rise,h,under] of domes){
+    const [x,z]=s.at(u,v),base=y+under;
+    art.cylinder(x,z,rise*.92,.19,base,'#c3ab9b',12);
+    art.cylinder(x,z,rise*1.12,.066,base+.19,'#b19280',16);
+    art.dome(x,z,rise,h,base+.245,clay);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,b=a+.044;
+      art.beam([x+Math.cos(a)*rise*.83,base+.26+h*.10,z+Math.sin(a)*rise*.83],
+        [x+Math.cos(b)*rise*.55,base+.26+h*.76,z+Math.sin(b)*rise*.55],.019,deep);
+    }
+    art.cylinder(x,z,rise*.093,.13,base+.24+h,'#8d7560',8,rise*.033);
+    yield;
+  }
+  const portico=s.rectangle(0,-1.87,2.07,.63);
+  art.prism(portico,y+.02,2.29,'#a78e84','#bea898');
+  const front=edgeFacing(walls(art,portico),-.20,-1);
+  for(const [t,w,h] of [[.24,.42,1.01],[.50,.60,1.35],[.76,.42,1.01]]){
+    doorOn(art,front,t,y+.10,w,h,'#d0bba8','#68685d','pointed');
+    doorOn(art,front,t,y+1.53,w*.61,.47,'#ceb9a5','#706e60');
+  }
+  art.path([s.at(0,-2.22),s.at(0,-5.0)],1.08,.056,'#ad9c88');
+  for(const u of [-3.45,-1.08,1.14,3.56]){
+    art.uplight(...s.at(u,-2.58),5.1,17);
+  }
+  art.glow(...s.at(.12,-2.24),y+2.36,3.05,11);
+  for(const u of [-2.8,2.92])for(const v of [-3.90,3.15]){
+    art.tree(...s.at(u,v),1.20,'#748661',true);
+  }
+  yield;
+}
+
+export function* buildMarket(art:SiteArt) {
+  const [main,north]=plans.market;
+  const s=yard(art,106.90,227.14,.026),y=s.grade(0,0);
+  const colors=['#928b83','#9b9186','#a29789'];
+  art.grade([[101.28,227.15],[106.79,233.36],[111.83,227.64],[110.16,224.70],[104.35,223.9]],.040,'#b0a591');
+  for(const [p,part] of [main,north].entries()){
+    const h=p?.58:.82;
+    art.prism(part.p,y-.1,h+.1,colors[p],'#a89988');
+    const faces=walls(art,part.p);
+    for(const [index,face] of faces.entries()){
+      if(face.length<.24)continue;
+      face.ledge(0,1,y+h-.077,y+h-.022,.041,'#b3a693');
+      const bays=Math.max(1,Math.floor(face.length/.37));
+      for(let i=0;i<bays;i++){
+        const w=Math.min(.24,face.length/bays*.74),t=(i+.5)/bays;
+        doorOn(art,face,t,y+.045,w,h*.65,'#b7a28b','#544d43','pointed',(i+index)%7===2);
+        if(w<.13)continue;
+        face.ledge(t-.022,t+.022,y+h-.02,y+h+.085,.018,'#a59783');
+      }
+      if(index%5===0)yield;
+    }
+  }
+  const [cx,cz]=s.at(.10,5.32);
+  const tower=oval(cx,cz,.36,.36,8,Math.PI/8),tt=art.floor(cx,cz);
+  art.prism(tower,tt-.09,1.54,'#9e9182','#a59887');
+  for(const [j,face] of walls(art,tower).entries()){
+    face.ledge(0,1,tt+.86,tt+.93,.046,'#b7a891');
+    face.ledge(0,1,tt+1.43,tt+1.51,.041,'#b0a18a');
+    if(j%2===0)clock(art,face,.5,tt+1.22,.115);
+    else doorOn(art,face,.5,tt+1.06,.108,.25,'#bcad96','#5b554c');
+  }
+  art.cylinder(cx,cz,.40,.085,tt+1.43,'#b0a18d',12,.38);
+  art.dome(cx,cz,.324,.337,tt+1.516,'#a29687');
+  art.cylinder(cx,cz,.040,.125,tt+1.83,'#a49a86',8,.016);
+  for(const [x,z] of [[102.05,227.0],[111.53,226.84],[105.55,231.69],[108.77,231.29],[107.0,225.35]]){
+    art.uplight(x,z,3.35,10.5);
+  }
+  // Striped stalls remain inside the open central court.
+  for(let i=0;i<6;i++){
+    const u=-1.34+i*.51,v=.35+Math.abs(i-2.5)*.10;
+    const floor=s.grade(u,v);
+    s.box(u,v,.39,.27,.104,floor,'#8c7e69');
+    for(let stripe=0;stripe<5;stripe++){
+      s.box(u+(stripe-2)*.073,v,.072,.34,.022,floor+.235,
+        stripe%2===0?(i%2?'#846f62':'#728784'):'#c2ae8a');
+    }
+    for(const side of [-1,1])s.box(u+side*.16,v,.024,.027,.24,floor,'#8e8875');
+  }
+  yield;
+}
+
+export function* buildStateMuseum(art:SiteArt) {
+  const [main,...sides]=plans.statemuseum;
+  const s=yard(art,56.37,64.29,Math.PI/2-.14),y=s.grade(0,0);
+  archedWing(art,main.p,y,1.14,'#d8d4c6','#eee5d1',2);
+  for(const side of sides){
+    archedWing(art,side.p,y-.03,.53,'#d7cdbb','#e8dcc5',1);
+    yield;
+  }
+  const entrance=s.rectangle(-.13,.78,1.02,.81);
+  art.prism(entrance,y-.05,1.50,'#e4ddcb','#d6cdb9');
+  const front=edgeFacing(walls(art,entrance),-1,.08);
+  doorOn(art,front,.50,y+.128,.77,.86,'#eee4cc','#5d655c','scallop');
+  doorOn(art,front,.5,y+1.045,.37,.32,'#f0e6d1','#a69c88','round');
+  front.ledge(.02,.98,y+1.42,y+1.50,.096,'#e9dfc9');
+  wideSteps(art,s,-.13,1.63,1.02,.17,.49,y-.04,'#c8beaa',5);
+  for(const u of [-2.30,2.22]){
+    const at=s.at(u,.35);
+    s.box(u,.35,1.0,.88,1.26,y-.02,'#e3dccb');
+    s.box(u,.35,1.09,.97,.087,y+1.20,'#cec1ab');
+    const [x,z]=at;
+    art.cylinder(x,z,.367,.21,y+1.28,'#e4d9c4',16);
+    art.dome(x,z,.391,.48,y+1.46,'#d9cfbd');
+    art.cylinder(x,z,.047,.13,y+1.93,'#ae9d83',8,.019);
+    for(const dv of [-1,1]){
+      const [px,pz]=s.at(u+dv*.511,.425);
+      art.arch(px,pz,y+.39,.37,.54,s.angle+dv*Math.PI/2,'#a79c89',true);
+    }
+    art.uplight(...s.at(u,.99),3.8,12.8);
+  }
+  art.grade(s.rectangle(-.15,2.41,4.30,2.65),.047,'#b3a990');
+  for(const u of [-1.54,1.28]){
+    const [x,z]=s.at(u,2.32),g=art.floor(x,z);
+    s.box(u,2.33,.60,.42,.065,g,'#9f927a');
+    art.taperedRod(s.point(u,2.29,g+.15),s.point(u,2.79,g+.19),.061,.047,'#6c7061');
+    for(const sign of [-1,1])art.ellipsoid(x,z+sign*.13,g+.104,.095,.105,.039,'#8a8070',s.angle);
+    poleLight(art,...s.at(u,3.20),.54);
+  }
+  art.uplight(...s.at(0,1.70),3.65,14);
+  yield;
+}

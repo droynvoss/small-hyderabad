@@ -1,0 +1,619 @@
+import * as THREE from 'three';
+import { airlineLivery, paintAircraft } from './aircraft-livery';
+import { project } from './geo.mjs';
+import { aircraftTypeName, createObservedAircraft, type ObservedAircraft } from './observed-aircraft';
+import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
+import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight,
+  type Flight, type FlightAirfield, type FlightPhase, type FlightTrack } from './flight-motion';
+import type { FlightRoute } from './flight-route';
+
+export type MetroStopTime = [arrival: number, departure: number, distance: number];
+export type MetroTrip = { start: number; stops: MetroStopTime[] };
+export type MetroDirection = { direction: 1 | -1; byService: Record<string, MetroTrip[]> };
+export type MetroService = { start: string; end: string; days: number[]; added?: string[]; removed?: string[] };
+export type MetroTimetable = {
+  meta: { source: string; published: string; validFrom: string; validTo: string };
+  services: Record<string, MetroService>;
+  routes: Record<string, MetroDirection[]>;
+};
+
+export async function loadMetroTimetable(): Promise<MetroTimetable | undefined> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}data/metro-timetable.json`, { signal: AbortSignal.timeout(15_000) });
+    if (!response.ok) return;
+    const data: MetroTimetable = await response.json();
+    if (typeof data.meta?.validFrom === 'string' && data.services && data.routes) return data;
+  } catch {
+    // Metro mode can still show a demonstration if the timetable is unavailable.
+  }
+}
+
+type FlightSnapshot = {
+  source:'adsb.lol'|'adsb.fi'|'flyitalyadsb';
+  observedAt:number; flights:Flight[]; refreshSeconds?:number; sourceInterval?:number;
+};
+export type AircraftSelection = {
+  id: string; callsign?: string; aircraftType?: string; airline?: string;
+  speedKnots?: number; altitudeMeters?: number; ground: boolean;
+  observedAt:number; displayTime:number; estimated:boolean; interpolated:boolean; held:boolean;
+  position:THREE.Vector3; phase:FlightPhase; route?:FlightRoute;
+};
+type FlightOptions = {
+  elevationAt: (x:number, z:number) => number;
+  elevationMetres: (x:number,z:number) => number;
+  airfields:FlightAirfield[];
+  onStatus?: (text: string) => void;
+  onChange?: () => void;
+  onSelect?: (aircraft: AircraftSelection) => void;
+  labelRoot: HTMLElement;
+};
+type FlightMarker = {
+  aircraft:Flight; track:FlightTrack; model:ObservedAircraft; label:HTMLButtonElement;
+  positioned:boolean; estimated:boolean; held:boolean; wake:number; trail:THREE.Vector3;
+  flashOffset:number; opacity:number; fixes:FlightTrack[];
+  pose?:ReturnType<typeof flightPose>;
+};
+
+const REQUEST_INTERVAL_MS = 174_000;
+const STALE_MS = 80_000;
+const MAX_TRAIL_POINTS = 32;
+const TRAIL_AGE_MS = 360_000;
+const flightSourceNames={ 'adsb.lol':'adsb.lol', 'adsb.fi':'adsb.fi', flyitalyadsb:'FlyItalyADSB' };
+
+function isSnapshot(data: unknown): data is FlightSnapshot {
+  if (!data || typeof data !== 'object' || !('source' in data) || (data.source !== 'adsb.lol' && data.source !== 'adsb.fi' && data.source !== 'flyitalyadsb')) return false;
+  if (!('observedAt' in data) || typeof data.observedAt !== 'number' || !Number.isFinite(data.observedAt)) return false;
+  if (!('flights' in data) || !Array.isArray(data.flights)) return false;
+  return data.flights.every(flight => flight && typeof flight.id === 'string' &&
+    Number.isFinite(flight.lat) && Number.isFinite(flight.lon) && Number.isFinite(flight.observedAt));
+}
+
+function formatAge(seconds: number) {
+  if (seconds < 60) return `${seconds}s ago`;
+  return `${Math.floor(seconds / 60)}m ago`;
+}
+
+function gearDown(track:FlightTrack) {
+  return track.report.ground||((track.phase==='Final approach'||track.phase==='Taking off')&&track.height<350);
+}
+
+export class LiveFlights {
+  readonly group = new THREE.Group();
+  private markers = new Map<string, FlightMarker>();
+  private enabled = false;
+  private focused = false;
+  private lighting:AircraftLightMode='day';
+  private poll?: ReturnType<typeof setTimeout>;
+  private request?: AbortController;
+  private traceRequest?: AbortController;
+  private snapshotTime = 0;
+  private lastLabel = '';
+  private lastStatusTime = 0;
+  private nextFetchAt = 0;
+  private refreshInterval = REQUEST_INTERVAL_MS;
+  private unavailable = '';
+  private position = new THREE.Vector3();
+  private heading = new THREE.Vector3();
+  private orientation = new THREE.Quaternion();
+  private euler = new THREE.Euler(0,0,0,'YXZ');
+  private readonly trackAreas:ReturnType<typeof flightTrackArea>[];
+  private selectedAircraft?: string;
+  private playbackDelay=2_000;
+  private source:FlightSnapshot['source']='adsb.lol';
+  private readonly trailBuffer=new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS*3),3).setUsage(THREE.DynamicDrawUsage);
+  private readonly selectedTrail=new THREE.Line(new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color:'#3b6c87', transparent:true, opacity:.53, depthWrite:false }));
+  moving = false;
+
+  constructor(private readonly options: FlightOptions) {
+    this.trackAreas=options.airfields.map(flightTrackArea);
+    this.group.name = 'Observed ADS-B aircraft';
+    this.group.visible = false;
+    this.selectedTrail.geometry.setAttribute('position',this.trailBuffer);
+    this.selectedTrail.frustumCulled=false;
+    this.selectedTrail.visible=false;
+    this.selectedTrail.renderOrder=11;
+    this.group.add(this.selectedTrail);
+    document.addEventListener('visibilitychange', this.visibilityChanged);
+  }
+
+  setEnabled(enabled: boolean) {
+    if (this.enabled === enabled) return;
+    this.enabled = enabled;
+    this.group.visible = enabled;
+    this.options.labelRoot.hidden = !enabled;
+    if (!enabled) {
+      this.stopPolling();
+      this.setStatus('');
+      return;
+    }
+    this.updateStatus(Date.now());
+    this.options.onChange?.();
+    this.maybePoll();
+  }
+
+  setFocus(focused: boolean) {
+    this.focused = focused;
+    if(focused)this.refreshIfDue();
+  }
+
+  setLighting(mode:AircraftLightMode) {
+    if(mode===this.lighting)return;
+    this.lighting=mode;
+    this.selectedTrail.material.color.set(mode==='night'?'#9ab9dc':'#3b6c87');
+    const now=Date.now();
+    for(const {model,track,flashOffset} of this.markers.values()){
+      setAircraftLighting(model.lights,mode,track.phase,now,flashOffset);
+    }
+    this.options.onChange?.();
+  }
+
+  getAircraft(id: string): AircraftSelection | undefined {
+    const marker = this.markers.get(id);
+    if (!this.enabled || !this.group.visible || !marker?.positioned || !marker.model.visible) return;
+    const {aircraft, model, estimated, held, pose} = marker;
+    const airline = airlineLivery(aircraft.callsign)?.airline;
+    return {
+      id, ground:pose?.ground??aircraft.ground, observedAt:aircraft.observedAt, displayTime:pose?.time??aircraft.observedAt,
+      estimated, interpolated:pose?.interpolated??false, held, position:model.position.clone(), phase:pose?.phase??marker.track.phase,
+      ...(aircraft.route ? {route:aircraft.route} : {}),
+      ...(aircraft.callsign ? {callsign:aircraft.callsign} : {}),
+      ...(aircraft.aircraftType ? {aircraftType:aircraftTypeName(aircraft.aircraftType)} : {}),
+      ...(airline ? {airline} : {}),
+      ...(aircraft.speedKnots != null ? {speedKnots:aircraft.speedKnots} : {}),
+      ...(aircraft.altitudeMeters != null ? {altitudeMeters:aircraft.altitudeMeters} : {}),
+    };
+  }
+
+  shuffleAircraft() {
+    const candidates=[...this.markers.keys()].filter(id=>{
+      const flight=this.getAircraft(id);
+      return flight&&!flight.held&&!flight.ground&&flight.id!==this.selectedAircraft;
+    });
+    const id=candidates[Math.floor(Math.random()*candidates.length)];
+    return id!==undefined&&this.selectAircraft(id);
+  }
+
+  selectAircraft(id: string) {
+    const aircraft = this.getAircraft(id);
+    if (!aircraft) return false;
+    this.setSelectedAircraft(id);
+    this.options.onSelect?.(aircraft);
+    return true;
+  }
+
+  setSelectedAircraft(id?: string) {
+    if(id===this.selectedAircraft)return;
+    this.traceRequest?.abort();
+    if (this.selectedAircraft) this.markers.get(this.selectedAircraft)?.label.setAttribute('aria-pressed','false');
+    this.selectedAircraft = id;
+    this.selectedTrail.visible=false;
+    if(id){
+      this.markers.get(id)?.label.setAttribute('aria-pressed','true');
+      this.refreshIfDue();
+      void this.loadSelectedTrace(id);
+    }
+  }
+
+  private async loadSelectedTrace(id:string) {
+    if(this.source!=='flyitalyadsb'||!/^[a-f\d]{6}$/.test(id)||document.hidden)return;
+    const request=new AbortController();
+    this.traceRequest=request;
+    try {
+      const url=new URL('api/live-flights',new URL(import.meta.env.BASE_URL,location.origin));
+      url.searchParams.set('track',id);
+      const response=await fetch(url,{signal:AbortSignal.any([request.signal,AbortSignal.timeout(5000)])});
+      if(!response.ok)return;
+      const {history}=await response.json() as Pick<Flight,'history'>;
+      const marker=this.markers.get(id);
+      if(request.signal.aborted||id!==this.selectedAircraft||!marker||!Array.isArray(history)||!history.length)return;
+      const known=new Map(marker.fixes.map(fix=>[fix.report.observedAt,fix]));
+      for(const fix of this.initialFixes({...marker.aircraft,history})){
+        if(!known.has(fix.report.observedAt))known.set(fix.report.observedAt,fix);
+      }
+      marker.fixes=[...known.values()].sort((a,b)=>a.report.observedAt-b.report.observedAt).slice(-MAX_TRAIL_POINTS+1);
+      this.options.onChange?.();
+    }catch{}finally{
+      if(this.traceRequest===request)this.traceRequest=undefined;
+    }
+  }
+
+  pick(camera:THREE.Camera,x:number,y:number,width:number,height:number,radius:number) {
+    if(!this.group.visible)return;
+    let closest:string|undefined,best=radius*radius;
+    for(const [id,{model,positioned}] of this.markers){
+      if(!positioned||!model.visible)continue;
+      this.position.copy(model.position).project(camera);
+      if(Math.abs(this.position.z)>1)continue;
+      const dx=(this.position.x*.5+.5)*width-x,dy=(.5-this.position.y*.5)*height-y;
+      const distance=dx*dx+dy*dy;
+      if(distance<=best){best=distance;closest=id;}
+    }
+    return closest;
+  }
+
+  update(dtSeconds:number,visibleSpan:number,now=Date.now(),reduced=false) {
+    this.moving=false;
+    if (!this.enabled) return;
+    if (now - this.lastStatusTime > 950) {
+      this.lastStatusTime = now;
+      this.updateStatus(now);
+    }
+    if (!this.snapshotTime) return;
+    const scale = THREE.MathUtils.clamp(visibleSpan/(this.focused?112:138),.90,86);
+    const seconds = THREE.MathUtils.clamp(dtSeconds,0,.1);
+    const decay = reduced?1:1-Math.exp(-11.5*seconds);
+    const playback=now-this.playbackDelay;
+    for (const marker of this.markers.values()) {
+      const {aircraft,model,track} = marker;
+      const opacity=flightOpacity(track,now,reduced);
+      const visible=opacity>.012;
+      if(model.visible!==visible)this.options.onChange?.();
+      model.visible=visible;
+      if (!model.visible) continue;
+      const pose=reduced?flightPose(track,aircraft.observedAt):this.poseAt(marker,playback);
+      marker.pose=pose;
+      const previousOpacity=marker.opacity;
+      marker.opacity=opacity;
+      model.material.opacity=opacity;
+      const ground=this.options.elevationAt(pose.x,pose.z);
+      const reference=this.options.elevationAt(track.position[0],track.position[1]);
+      const airborneMix=THREE.MathUtils.smoothstep(pose.agl,8,190);
+      const modelScale=THREE.MathUtils.lerp(Math.min(scale,2.6),scale,airborneMix);
+      const pavement=pose.phase==='Landing roll'||pose.phase==='Runway movement'?.12:pose.phase==='Taxiing'?.075:.043;
+      const gearClearance=-(model.geometry.boundingBox?.min.y??-.29)*modelScale+pavement;
+      const near=ground+gearClearance+pose.agl/10;
+      const aloft=Math.max(ground+.31,(pose.interpolated?ground:reference)+.31+pose.agl/10);
+      const altitude=THREE.MathUtils.lerp(near,aloft,airborneMix);
+      this.position.set(pose.x,altitude,pose.z);
+      this.euler.set(-pose.pitch,Math.atan2(pose.dx,pose.dz),0,'YXZ');
+      this.orientation.setFromEuler(this.euler);
+      const positioned=marker.positioned;
+      const gap=model.position.distanceToSquared(this.position);
+      if (marker.positioned && seconds && !reduced && gap < 16_000) {
+        model.position.lerp(this.position, decay);
+        model.quaternion.slerp(this.orientation,decay);
+      } else {
+        model.position.copy(this.position);
+        model.quaternion.copy(this.orientation);
+        marker.positioned = true;
+      }
+      marker.estimated = pose.estimated || (!reduced&&model.position.distanceToSquared(this.position) > .012);
+      marker.held=Boolean(seconds)&&pose.held;
+      const wake=pose.ground?0:pose.moving?1:0;
+      if(!positioned||!seconds||gap>=16_000)marker.trail.copy(model.position);
+      else marker.trail.lerp(model.position,1-Math.exp(-seconds*1.64));
+      marker.wake+= (wake-marker.wake)*(seconds?1-Math.exp(-seconds*2.8):1);
+      this.moving ||= Boolean(seconds)&&(pose.moving||gap>.002||Math.abs(previousOpacity-opacity)>.001);
+      model.scale.setScalar(modelScale);
+      setAircraftLighting(model.lights,this.lighting,pose.phase,now,marker.flashOffset);
+      model.lights.material.uniforms.brightness.value*=opacity;
+      model.lights.material.uniforms.haloStrength.value*=opacity;
+      this.moving ||= Boolean(seconds)&&this.selectedAircraft===aircraft.id
+        &&model.lights.material.uniforms.pulse.value>0;
+    }
+    this.updateTrail();
+  }
+
+  private poseAt({track,fixes}:FlightMarker,time:number) {
+    let next:FlightTrack|undefined;
+    for(let i=fixes.length-1;i>=0;i--){
+      const fix=fixes[i];
+      if(fix.report.observedAt<=time) {
+        return next ? flightPoseBetween(fix,next,time)??flightPose(track,track.report.observedAt) : flightPose(fix,time);
+      }
+      next=fix;
+    }
+    const first=fixes[0]??track;
+    return flightPose(first,first.report.observedAt);
+  }
+
+  private updateTrail() {
+    const marker=this.selectedAircraft?this.markers.get(this.selectedAircraft):undefined;
+    const {selectedTrail:line,trailBuffer:points}=this;
+    if(!marker?.pose||!marker.model.visible||!this.group.visible){
+      line.visible=false;
+      return;
+    }
+    const after=marker.pose.time;
+    let index=0,prior:FlightTrack|undefined;
+    for(const fix of marker.fixes){
+      if(fix.report.observedAt>after)break;
+      if(prior){
+        const elapsed=(fix.report.observedAt-prior.report.observedAt)/1000;
+        const distance=Math.hypot(fix.position[0]-prior.position[0],fix.position[1]-prior.position[1]);
+        if(elapsed<=0||elapsed>92||distance/elapsed>43)index=0;
+      }
+      if(fix.report.observedAt>=after-TRAIL_AGE_MS&&index<MAX_TRAIL_POINTS-1){
+        const [x,z]=fix.position;
+        points.setXYZ(index++,x,this.options.elevationAt(x,z)+fix.height/10+.24,z);
+      }
+      prior=fix;
+    }
+    if(!index){line.visible=false;return;}
+    const previous=prior&&marker.pose.time-prior.report.observedAt;
+    if(previous!==undefined&&previous<=22_000&&(!marker.pose.estimated||marker.pose.interpolated)){
+      const {x,y,z}=marker.model.position;
+      points.setXYZ(index++,x,y+.04,z);
+    }
+    line.geometry.setDrawRange(0,index);
+    line.visible=index>=2;
+    line.material.opacity=marker.opacity*(this.lighting==='night'?.62:.53);
+    points.needsUpdate=true;
+  }
+
+  positionLabels(camera: THREE.Camera, width: number, height: number) {
+    if (!this.enabled) return;
+    const used: {x:number; y:number; w:number}[] = [];
+    const markers = [...this.markers.values()].sort((a,b) =>
+      Number(b.aircraft.id === this.selectedAircraft) - Number(a.aircraft.id === this.selectedAircraft));
+    for (const { aircraft, model, label, positioned } of markers) {
+      this.position.copy(model.position).project(camera);
+      const x = (this.position.x * .5 + .5) * width;
+      const y = (.5 - this.position.y * .5) * height;
+      const w = label.textContent!.length * 6.7 + 18;
+      const dockWidth = Math.min(440,width-24);
+      const overDock = y > height - 92 && Math.abs(x - width / 2) < (dockWidth + w) / 2;
+      const overMinimap = width > 680 && y > height - 246 && x > width - 150 - w / 2;
+      const marker=this.markers.get(aircraft.id)!;
+      const fits = this.group.visible && positioned && model.visible && marker.opacity>.16 && this.position.z > -1 && this.position.z < 1 &&
+        x > -8 && x < width + 8 && y > -8 && y < height + 8;
+      const selected=aircraft.id===this.selectedAircraft;
+      const full = (this.focused||selected||document.activeElement===label) && x>w/2+5 && x<width-w/2-5 &&
+        y>88&&y<height-28&&!overDock&&!overMinimap&&
+        !used.some(other=>Math.abs(other.x-x)<(other.w+w)/2+4&&Math.abs(other.y-y)<25);
+      label.hidden = !fits;
+      if (!label.hidden) {
+        label.classList.toggle('flight-compact',!full);
+        label.style.opacity=String(Math.round(marker.opacity*20)/20);
+        label.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+        if(full)used.push({x,y,w});
+      }
+    }
+  }
+
+  sampleVisibleAircraft(camera:THREE.Camera,visit:(position:THREE.Vector3,trail:THREE.Vector3,
+    heading:THREE.Vector3,scale:number,wake:number)=>boolean|void) {
+    if(!this.group.visible)return;
+    const selected=this.selectedAircraft&&this.markers.get(this.selectedAircraft);
+    const markers=selected?[selected,...[...this.markers.values()].filter(marker=>marker!==selected)]:this.markers.values();
+    for(const {model,wake,trail,opacity,pose} of markers){
+      if(pose?.ground||!model.visible||opacity<.09)continue;
+      this.position.copy(model.position).project(camera);
+      if(Math.abs(this.position.x)>1.10||Math.abs(this.position.y)>1.10||Math.abs(this.position.z)>1)continue;
+      this.heading.set(0,0,1).applyQuaternion(model.quaternion);
+      const halfSpan=(model.geometry.boundingBox?.max.x??1.9)*model.scale.x;
+      if(visit(model.position,trail,this.heading,halfSpan,wake*opacity)===false)break;
+    }
+  }
+
+  dispose() {
+    this.setEnabled(false);
+    document.removeEventListener('visibilitychange', this.visibilityChanged);
+    for (const marker of this.markers.values()) this.remove(marker);
+    this.markers.clear();
+    this.group.remove(this.selectedTrail);
+    this.selectedTrail.geometry.dispose();
+    this.selectedTrail.material.dispose();
+  }
+
+  private visibilityChanged = () => {
+    if (document.hidden) this.stopPolling();
+    else this.maybePoll();
+  };
+
+  private stopPolling() {
+    clearTimeout(this.poll);
+    this.poll = undefined;
+    this.request?.abort();
+    this.traceRequest?.abort();
+    this.request = undefined;
+  }
+
+  private maybePoll() {
+    if (!this.enabled || document.hidden || this.request || this.poll) return;
+    const delay = Math.max(0, this.nextFetchAt - Date.now());
+    if (!delay) void this.refresh();
+    else this.poll = setTimeout(() => {
+      this.poll = undefined;
+      this.maybePoll();
+    }, Math.min(delay, 2_147_480_000));
+  }
+
+  private refreshIfDue() {
+    if(!this.enabled||document.hidden||this.request)return;
+    if(Date.now()<this.nextFetchAt)return;
+    clearTimeout(this.poll);this.poll=undefined;
+    this.maybePoll();
+  }
+  private async refresh() {
+    const request = new AbortController();
+    this.request = request;
+    let retryDelay = this.refreshInterval;
+    try {
+      const url=new URL('api/live-flights',new URL(import.meta.env.BASE_URL,location.origin));
+      const response = await fetch(url, {
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(10_000)]),
+        headers: { Accept: 'application/json' },
+      });
+      if (request.signal.aborted) return;
+      if (!response.ok) {
+        const retryAfter = Number(response.headers.get('Retry-After'));
+        if (Number.isFinite(retryAfter) && retryAfter>0) retryDelay = retryAfter * 1000;
+        throw Error(response.status === 429 ? 'ADS-B rate limited' : 'ADS-B unavailable');
+      }
+      const data: unknown = await response.json();
+      if (request.signal.aborted) return;
+      if (!isSnapshot(data)) throw Error('ADS-B unavailable');
+      this.unavailable = '';
+      this.setSnapshot(data);
+      const interval=typeof data.refreshSeconds==='number'?data.refreshSeconds*1000:REQUEST_INTERVAL_MS;
+      this.refreshInterval=interval;
+      const header=response.headers.get('X-Flight-Refresh-In');
+      const remaining=header!==null?Number(header)*1000:interval-Math.max(0,Date.now()-data.observedAt);
+      const edgeAge=Number(response.headers.get('Age'))*1000;
+      retryDelay=Math.max(1_500,Number.isFinite(remaining)?remaining-edgeAge+250:interval);
+    } catch (error) {
+      if (!request.signal.aborted) this.unavailable = error instanceof Error && error.message === 'ADS-B rate limited'
+        ? 'ADS-B rate limited' : 'ADS-B unavailable';
+    } finally {
+      if (this.request === request) {
+        this.request = undefined;
+        this.nextFetchAt = Date.now() + retryDelay;
+        this.updateStatus(Date.now());
+        this.maybePoll();
+      }
+    }
+  }
+
+  private setSnapshot(snapshot: FlightSnapshot) {
+    this.snapshotTime=Math.max(snapshot.observedAt,this.snapshotTime);
+    this.source=snapshot.source;
+    this.playbackDelay=snapshot.sourceInterval&&snapshot.sourceInterval<=25
+      ? Math.min(17_000,snapshot.sourceInterval*1000+2300) : 1000;
+    this.group.visible=this.enabled;
+    this.options.onChange?.();
+    const upcoming = new Set(snapshot.flights.map(flight => flight.id));
+    for (const [id, marker] of this.markers) {
+      const grace=Math.min(STALE_MS,Math.max(28_000,(snapshot.refreshSeconds??174)*1150));
+      if (upcoming.has(id)||snapshot.observedAt-marker.aircraft.observedAt<grace) continue;
+      this.markers.delete(id);
+      this.remove(marker);
+    }
+    for (const aircraft of snapshot.flights) {
+      const marker = this.markers.get(aircraft.id);
+      if (marker) this.updateMarker(marker,aircraft);
+      else {
+        const fixes=this.initialFixes(aircraft);
+        const track=fixes.at(-1)!;
+        const flashOffset=(Number.parseInt(aircraft.id.slice(-3),16)||0)%91/47;
+        const model=this.createModel(aircraft,track,flashOffset);
+        const label = document.createElement('button');
+        label.type = 'button';
+        label.className = 'flight-pin';
+        label.hidden = true;
+        label.setAttribute('aria-pressed',String(aircraft.id === this.selectedAircraft));
+        this.nameLabel(label,aircraft);
+        label.addEventListener('click',() => this.selectAircraft(aircraft.id));
+        this.options.labelRoot.append(label);
+        this.group.add(model);
+        this.markers.set(aircraft.id, {aircraft,track,model,label,flashOffset,fixes,
+          positioned:false,estimated:false,held:false,wake:0,opacity:0,trail:new THREE.Vector3()});
+      }
+    }
+  }
+
+  private nameLabel(label: HTMLButtonElement, aircraft: Flight) {
+    const name = aircraft.callsign || aircraft.aircraftType || 'Aircraft';
+    const airline = airlineLivery(aircraft.callsign)?.airline;
+    const text=label.firstElementChild??label.appendChild(document.createElement('span'));
+    text.textContent = name;
+    label.setAttribute('aria-label',`Focus ${name}${airline ? `, ${airline}` : ''}`);
+    label.title = airline ? `${airline} · ${name}` : name;
+  }
+
+  private createModel(aircraft:Flight,track:FlightTrack,flashOffset:number) {
+    const model = createObservedAircraft(aircraft.aircraftType,gearDown(track));
+    paintAircraft(model.geometry,aircraft.callsign);
+    model.geometry.computeBoundingBox();
+    model.name = aircraft.callsign || 'Observed aircraft';
+    const appearance=model.material as THREE.Material;
+    appearance.transparent=true;
+    model.renderOrder=13;
+    model.visible = false;
+    setAircraftLighting(model.lights,this.lighting,track.phase,Date.now(),flashOffset);
+    return model;
+  }
+
+  private updateMarker(marker: FlightMarker, incoming: Flight) {
+    const prior = marker.aircraft;
+    if (prior.observedAt > incoming.observedAt) return;
+    const aircraft={...incoming, aircraftType:incoming.aircraftType??prior.aircraftType,
+      route:incoming.route??(incoming.callsign===prior.callsign?prior.route:undefined)};
+    const changedType = aircraft.aircraftType !== prior.aircraftType;
+    const changedPaint = airlineLivery(prior.callsign) !== airlineLivery(aircraft.callsign);
+    const track=aircraft.observedAt>prior.observedAt?this.trackAircraft(aircraft,prior):marker.track;
+    if(track!==marker.track){
+      marker.fixes.push(track);
+      if(marker.fixes.length>=MAX_TRAIL_POINTS)marker.fixes.shift();
+    }
+    if (changedType || changedPaint || gearDown(track)!==gearDown(marker.track)) {
+      const model=this.createModel(aircraft,track,marker.flashOffset);
+      model.position.copy(marker.model.position);
+      model.quaternion.copy(marker.model.quaternion);
+      model.scale.copy(marker.model.scale);
+      model.visible = marker.model.visible;
+      this.removeModel(marker.model);
+      this.group.add(model);
+      marker.model = model;
+    }
+    if (aircraft.callsign !== prior.callsign || changedType) {
+      marker.model.name = aircraft.callsign || 'Observed aircraft';
+      this.nameLabel(marker.label,aircraft);
+    }
+    marker.track=track;
+    marker.aircraft = aircraft;
+  }
+
+  private initialFixes(aircraft:Flight) {
+    const fixes:FlightTrack[]=[];
+    for(const fix of Array.isArray(aircraft.history)?aircraft.history:[]){
+      if(!Array.isArray(fix)||fix.length!==5)continue;
+      const [lon,lat,altitudeMeters,ground,observedAt]=fix;
+      const last=fixes.at(-1)?.report;
+      if(!Number.isFinite(lon)||!Number.isFinite(lat)||!Number.isFinite(observedAt)||typeof ground!=='boolean'||
+        (altitudeMeters!==null&&!Number.isFinite(altitudeMeters))||observedAt>=aircraft.observedAt||
+        observedAt<=Math.max(aircraft.observedAt-TRAIL_AGE_MS,last?.observedAt??0))continue;
+      fixes.push(this.trackAircraft({
+        ...aircraft,lon,lat,altitudeMeters,ground,observedAt,heading:null,speedKnots:null,verticalRateFpm:null,
+        history:undefined,
+      },last));
+      if(fixes.length===MAX_TRAIL_POINTS-2)break;
+    }
+    fixes.push(this.trackAircraft(aircraft,fixes.at(-1)?.report));
+    return fixes;
+  }
+
+  private trackAircraft(aircraft:Flight,prior?:Flight) {
+    const [x,z]=project(aircraft.lon,aircraft.lat);
+    return observeFlight(aircraft,prior,this.trackAreas,this.options.elevationMetres(x,z));
+  }
+
+  private updateStatus(now: number) {
+    if (!this.enabled) return;
+    const age = Math.max(0, Math.floor((now - this.snapshotTime) / 1000));
+    const stale = now - this.snapshotTime > STALE_MS;
+    const visible=Boolean(this.snapshotTime)&&!stale;
+    if(this.group.visible!==visible)this.options.onChange?.();
+    this.group.visible=visible;
+    const recent = [...this.markers.values()].filter(marker => marker.positioned?marker.model.visible:now-marker.aircraft.observedAt<22_000);
+    const estimates = recent.some(marker => marker.estimated&&now-marker.aircraft.observedAt>12_000) ? ' · estimates' : '';
+    if (this.unavailable) {
+      this.setStatus(this.group.visible ? `${this.unavailable} · last update ${formatAge(age)}${estimates}` : this.unavailable);
+      return;
+    }
+    if (!this.snapshotTime) this.setStatus('Checking ADS-B…');
+    else if (stale) this.setStatus('ADS-B observations expired');
+    else if (!recent.length) this.setStatus(`ADS-B · no nearby reports · ${flightSourceNames[this.source]}`);
+    else this.setStatus(`ADS-B · ${recent.length} aircraft · ${formatAge(age)}${estimates}`);
+  }
+
+  private setStatus(label: string) {
+    if (label === this.lastLabel) return;
+    this.lastLabel = label;
+    this.options.onStatus?.(label);
+  }
+
+  private remove({model, label}: FlightMarker) {
+    label.remove();
+    this.removeModel(model);
+  }
+
+  private removeModel(model: ObservedAircraft) {
+    this.group.remove(model);
+    model.geometry.dispose();
+    model.material.dispose();
+    model.lights.geometry.dispose();
+    model.lights.material.dispose();
+  }
+}

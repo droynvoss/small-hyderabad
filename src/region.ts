@@ -1,0 +1,209 @@
+import * as T from 'three';
+
+export type MapPolygon = {p:number[][]; holes?:number[][][]; n?:string; k?:string; line?:boolean; y?:number};
+export type Road = MapPolygon & {k:string;pavement?:number;mergeAt?:[number,number];centerline?:Road};
+export type Building = MapPolygon & {h:number; estimatedHeight?:number; levels?:number; id?:string; s?:number; facadeColor?:string; roofColor?:string; facadeMaterial?:string; roofMaterial?:string; roofShape?:string};
+export type Tile = {roads:Road[]; parks:MapPolygon[]; buildings:Building[]};
+export type Region = Tile & {
+  meta: {source:string; license:string; fetched:string; tileSize:number; tiles:string[]; tileFormat?:'gzip'; bounds:[number,number,number,number]; buildingCount:number; detailBuildingCount?:number; streetSegments:number};
+  water:MapPolygon[]; rail:MapPolygon[]; boundary:number[][]; orr:number[][][]; urban:[number,number,number][];
+  places:{n:string;p:number[];k:string}[];
+};
+
+const TILE_DISTANCE=1040;
+const CLOSE_DISTANCE=635;
+const GEOMETRY_TIME_MS=6;
+const CACHE_SIZE=24;
+export type BuildingManifest={release:string; tileSize:number; tiles:string[]; footprints:number; withHeight:number; withLevels?:number; withEstimatedHeight?:number; sources:string[]; sourceCounts:Record<string,number>};
+type TileEntry={key:string; x:number; z:number; object?:T.Group; detail?:T.Group; data?:Tile;
+  requested?:boolean; attempts?:number; retryAt?:number; used:number};
+type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void>; detail:boolean};
+
+export class RegionTiles {
+  readonly root=new T.Group();
+  private cache:TileEntry[];
+  private readonly byKey=new Map<string,TileEntry>();
+  private wanted=new Set<TileEntry>();
+  private work?:TileWork;
+  private active=0;
+  private stamp=0;
+  private shape='';
+  private closed=false;
+  private abort=new AbortController();
+  private mountTimer:number|undefined;
+  private queue:TileEntry[]=[];
+  private cameraFrustum=new T.Frustum();
+  private matrix=new T.Matrix4();
+  private bounds=new T.Box3();
+  private detailed=false;
+  private readonly legacyTiles:Set<string>;
+  private readonly surveyTiles:Set<string>;
+  constructor(private region:Region,private build:(data:Tile,key:string,group:T.Group,detail:boolean)=>Generator<void>,
+    private changed:()=>void,manifest?:BuildingManifest) {
+    this.legacyTiles=new Set(region.meta.tiles);
+    this.surveyTiles=new Set(manifest?.tileSize===region.meta.tileSize?manifest.tiles:[]);
+    const keys=new Set([...this.legacyTiles,...this.surveyTiles]);
+    this.cache=[...keys].map(key=>{
+      const [x,z]=key.split('_').map(Number);
+      const entry={key,x:x*region.meta.tileSize,z:z*region.meta.tileSize,used:0};
+      this.byKey.set(key,entry);
+      return entry;
+    });
+  }
+  at(x:number,z:number) {
+    const size=this.region.meta.tileSize;
+    return this.byKey.get(Math.floor(x/size)+'_'+Math.floor(z/size));
+  }
+  update(camera:T.OrthographicCamera,target:T.Vector3,span:number) {
+    this.root.visible=span<TILE_DISTANCE;
+    this.detailed=span<CLOSE_DISTANCE;
+    if(!this.root.visible){this.wanted.clear();this.queue=[];this.shape='';return;}
+    const size=this.region.meta.tileSize;
+    const scale=[target.x,target.z,span,T.MathUtils.radToDeg(camera.rotation.y),T.MathUtils.radToDeg(camera.rotation.x),camera.right/camera.top];
+    const q=(this.detailed?'close:':'wide:')+scale.map((v,i)=>Math.round(v/(i<2?18:i===2?20:i<5?5:.05))).join(':');
+    if(q===this.shape)return;
+    this.shape=q;this.stamp++;
+    this.cameraFrustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const pad=24;
+    const nearby=this.cache.filter(entry=>{
+      this.bounds.min.set(entry.x-pad,-26,entry.z-pad);
+      this.bounds.max.set(entry.x+size+pad,60,entry.z+size+pad);
+      return this.cameraFrustum.intersectsBox(this.bounds);
+    }).sort((a,b)=>distance(a,target,size)-distance(b,target,size)).slice(0,44);
+    this.wanted=new Set(nearby);
+    this.queue=nearby.filter(entry=>!entry.object&&!entry.data&&!entry.requested&&(!entry.retryAt||entry.retryAt<Date.now()));
+    for(const entry of this.cache) {
+      if(!entry.object)continue;
+      const requested=this.wanted.has(entry);
+      entry.object.visible=requested;
+      if(requested)entry.used=this.stamp;
+    }
+    this.startFetches();
+    this.scheduleMount();
+  }
+  private startFetches() {
+    if(this.closed)return;
+    while(this.active<5&&this.queue.length) {
+      const entry=this.queue.shift()!;
+      if(entry.requested||!this.wanted.has(entry))continue;
+      entry.requested=true;this.active++;
+      this.load(entry.key)
+        .then(data=>{
+          if(this.closed)return;
+          entry.requested=false;
+          if(this.wanted.has(entry)){entry.data=data;entry.used=this.stamp;this.scheduleMount();}
+        })
+        .catch(()=>{
+          entry.requested=false;
+          if(this.closed)return;
+          entry.attempts=(entry.attempts??0)+1;
+          entry.retryAt=Date.now()+2500;
+          if(entry.attempts<2)window.setTimeout(()=>{
+            if(!this.closed&&this.wanted.has(entry)&&!entry.requested&&!entry.object){this.queue.push(entry);this.startFetches();}
+          },2500);
+        })
+        .finally(()=>{this.active--;this.startFetches();});
+    }
+  }
+  private async load(key:string):Promise<Tile> {
+    const fetchTile=async <R>(name:string,gzip:boolean)=>{
+      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}`,{signal:this.abort.signal,priority:'low'});
+      if(!response.ok)throw new Error(`Map tile ${key}: ${response.status}`);
+      return readTile<R>(response,gzip);
+    };
+    const [base,survey]=await Promise.all([
+      this.legacyTiles.has(key)?fetchTile<Tile>('tiles',this.region.meta.tileFormat==='gzip'):Promise.resolve({roads:[],parks:[],buildings:[]}),
+      this.surveyTiles.has(key)?fetchTile<{buildings:Building[]}>('buildings',true).catch(()=>undefined):Promise.resolve(undefined),
+    ]);
+    if(survey)base.buildings=survey.buildings;
+    return base;
+  }
+  private nextWork() {
+    for(const entry of this.wanted)if(entry.data&&!entry.object)return {entry,detail:false};
+    if(this.detailed)for(const entry of this.wanted)if(entry.data&&!entry.detail)return {entry,detail:true};
+    return undefined;
+  }
+  private stopWork() {
+    if(!this.work)return;
+    this.work.steps.return(undefined);
+    disposeTile(this.work.group);
+    this.work=undefined;
+  }
+  private scheduleMount() {
+    if(this.mountTimer!==undefined||this.closed||(!this.work&&!this.nextWork()))return;
+    // Geometry can advance between draws on slow GPUs. Keep the tasks short
+    // enough that input and animation still get regular main-thread time.
+    this.mountTimer=window.setTimeout(()=>{
+      this.mountTimer=undefined;
+      const end=performance.now()+GEOMETRY_TIME_MS;
+      let mounted=false;
+      do {
+        if(this.work&&(!this.wanted.has(this.work.entry)||(this.work.detail&&!this.detailed)))this.stopWork();
+        if(!this.work){
+          const next=this.nextWork();
+          if(!next)break;
+          const {entry,detail}=next;
+          const group=new T.Group();
+          this.work={entry,detail,group,steps:this.build(entry.data!,entry.key,group,detail)};
+        }
+        const {entry,detail,group,steps}=this.work;
+        if(!steps.next().done)continue;
+        this.work=undefined;
+        entry.used=this.stamp;
+        if(detail){
+          entry.detail=group;
+          entry.object!.add(group);
+          entry.data=undefined;
+        }else{
+          entry.object=group;
+          this.root.add(group);
+        }
+        this.changed();
+        mounted=true;
+      }while(performance.now()<end);
+      if(mounted){
+        const stale=this.cache.filter(entry=>(entry.object||entry.data)&&!this.wanted.has(entry)).sort((a,b)=>b.used-a.used);
+        for(const entry of stale.slice(CACHE_SIZE)) {
+          if(entry.object){
+            this.root.remove(entry.object);
+            disposeTile(entry.object);
+          }
+          entry.object=undefined;entry.detail=undefined;entry.data=undefined;
+        }
+      }
+      this.scheduleMount();
+    },0);
+  }
+  dispose(){
+    this.closed=true;this.abort.abort();window.clearTimeout(this.mountTimer);this.queue=[];
+    this.stopWork();
+    for(const entry of this.cache)if(entry.object)disposeTile(entry.object);
+    this.root.clear();
+  }
+}
+
+async function readTile<R>(response:Response,gzip:boolean):Promise<R> {
+  if(!gzip)return response.json();
+  // The same file works on static servers that supply Content-Encoding and those that don't.
+  const data=await response.arrayBuffer();
+  const head=new Uint8Array(data,0,Math.min(data.byteLength,2));
+  if(head[0]!==0x1f||head[1]!==0x8b)return new Response(data).json();
+  const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).json();
+}
+
+function distance(entry:TileEntry,target:T.Vector3,size:number) {
+  return (entry.x+size*.5-target.x)**2+(entry.z+size*.5-target.z)**2;
+}
+
+function disposeTile(root:T.Group) {
+  root.traverse(object=>{
+    if(object instanceof T.Mesh||object instanceof T.Points){
+      object.geometry.dispose();
+      for(const material of Array.isArray(object.material)?object.material:[object.material]) {
+        material.dispose();
+      }
+      if(object instanceof T.InstancedMesh)object.dispose();
+    }
+  });
+}

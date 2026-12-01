@@ -1,0 +1,122 @@
+import type { MapPoint } from './transit-data';
+
+export type RailStationSite = {
+  id: string;
+  name: string;
+  pin: string;
+  origin: MapPoint;
+  heading: number;
+  focus: MapPoint;
+  angle: number;
+  span: number;
+  note: string;
+  footprintIds: string[];
+  forecourt?: [x:number,z:number,width:number,length:number];
+  aliases?: string[];
+};
+
+export const railStationSites: RailStationSite[] = [
+  {
+    id: 'rail-secunderabad-junction', name: 'Secunderabad Junction', pin: 'Secunderabad Junction',
+    origin: [403.087, -311.442], heading: 1.8281, focus: [1.2, -5], angle: 3.09, span: 64,
+    note: 'The south ground-floor arrivals and departures area and the Kazipet-end footbridge were completed during the 2026 rebuild. The upper terminals and air concourse were still under construction in November.',
+    footprintIds: ['a58f2926-6b3b-4b5b-868f-384f5f29c48a','3728e575-a239-433f-bdae-a08108e359be',
+      'cd8330f7-98ab-409d-afde-a030415e2b51','b50e9782-beca-4acd-b4b6-f5b66f923e51','3360f155-304a-4d6a-82a8-5dd0ae1a19f2',
+      '6e64c0be-ed3e-4d6a-b8f6-f51968cd7bbb','780725fa-c31f-4324-a5da-de708267c77c','6e39b3c8-56e7-4c3b-acae-720c0bed48e6',
+      'd8731840-9ecc-49f2-8134-b10d31669af2','60d063ff-225b-450e-99af-bd2f30efb34b','4d758528-bb28-457c-ad3b-3075645f103a',
+      'a142df0a-09a6-4b06-90d4-b334f7216f98','ffba2a89-30e2-4881-b738-017f4ab5c0e2','75687388-af62-4d5f-ad50-5d15583dd976'],
+    aliases: ['Secunderabad railway station','Secunderabad railway junction','SC railway station'],
+  },
+  {
+    id: 'rail-kacheguda', name: 'Kacheguda Railway Station', pin: 'Kacheguda',
+    origin: [376.398, 164.057], heading: 5.5672, focus: [-2, 13.9], angle: 4.33, span: 32,
+    note: 'A central clock tower, domed turrets and arched entrances distinguish the heritage station. The station also houses a rail museum.',
+    footprintIds: ['dcdd7d9d-0ff1-412c-9645-fe6dd8ab056d','bf6a002e-b97a-4433-8712-1e7a9d38d770',
+      '347e4276-07b7-4fd5-a07e-18ebe8325578','53d06b70-e21d-4eff-a411-56acb4902058','9c04ccb3-38a3-4068-af67-d8f134b08a85',
+      '432113dd-ac05-4a90-b6a6-82b8ae5409c3','58a2c78d-a0df-4e19-8b89-7abc6fde41cd','a371732a-f131-48f7-923e-deae6d7e6a8b'],
+    aliases: ['Kachiguda station','KCG railway station'],
+  },
+  {
+    id: 'rail-hyderabad-deccan-nampally', name: 'Hyderabad Deccan (Nampally)', pin: 'Hyderabad Deccan',
+    origin: [27.950, 130.866], heading: -.09322, focus: [-1.8, 8.1], angle: 1.03, span: 49,
+    note: 'Hyderabad Deccan is also known as Nampally. The model shows the surviving entrance wing and construction fencing documented during the rebuild.',
+    footprintIds: ['0e345b0c-5c9f-42ef-b1f1-96ca5f56f8fe','41d13fa0-f8f9-410f-80af-8d64fbe1f71b',
+      'adedd781-f3a2-4dc7-bb0e-7445021b9441','6bea3d4a-bbf7-49f6-a57b-1c3a76709cab','f7b78845-963e-4eb8-8e42-4dca2fe6da7f'],
+    aliases: ['Hyderabad Deccan Nampally','Nampally railway station','Hyderabad railway station','HYB station'],
+  },
+  {
+    id: 'rail-charlapalli', name: 'Charlapalli New Terminal', pin: 'Charlapalli New Terminal',
+    origin: [1500.060, -591.895], heading: 2.0556, focus: [-8.1, -.5], angle: .88, span: 45,
+    note: 'The terminal opened in 2025. The glazed entrance sits under a raised white roof between two rounded wings.',
+    footprintIds: ['104632a3-1569-4819-a95b-6c49fdacb75b','69bf2de9-7c32-4dc6-9fd5-61676db4f756',
+      '38744686-26f7-4c03-adeb-8248dcfdf8ac','1adab220-4e35-43c1-87b3-39a8d1f54797','c9f52011-0f1d-40c2-8002-982ffcab75a0',
+      '42146ad5-fadd-4541-9a61-043f59e59599','ba3d3311-3563-44e2-8568-724d23864ac6','14ce5912-516c-4156-8f41-84e99512de2a',
+      '0c0ea0c7-fd51-4c11-bcce-cbd4a11c9fea','84b856ba-ba95-435e-a557-6b0520bef086','968cbd49-3ef2-46d7-92f4-a49bc5db6d0a',
+      'e56e55e7-614e-4320-9ab3-0650aaba9c5b'],
+    forecourt: [-15.1,.3,7.4,20],
+    aliases: ['Cherlapalli railway station','Charlapally railway station','Cherlapally railway station','CHZ station'],
+  },
+  {
+    id: 'rail-begumpet', name: 'Begumpet Railway Station', pin: 'Begumpet',
+    origin: [-73.666, -374.047], heading: 1.3942, focus: [1.55, 13.4], angle: 2.57, span: 32,
+    note: 'A copper-toned portico and tall timber-colored fins frame the 2025 entrance. The new footbridge connects the two platforms.',
+    footprintIds: ['20b4dfec-9646-455f-b98a-caaaf05f63dc','b9e9c03d-7205-4582-aa01-0fd5112f465a','a1f13085-6d4b-4ceb-a51e-2d778dadacb0'],
+    forecourt: [3.9,15.98,4.3,7],
+    aliases: ['BMT station'],
+  },
+  {
+    id: 'rail-hitec-city', name: 'HITEC City Railway Station', pin: 'HITEC City',
+    origin: [-847.895, -720.147], heading: -2.76018, focus: [-1.38, 1.1], angle: 2.29, span: 31,
+    note: 'The July 2026 rebuild added a new entrance, broad steel-truss canopy and a footbridge with ramps and lifts. This is the MMTS stop.',
+    footprintIds: ['b14f1a0f-b584-447a-b606-da759f8a8882'],
+    aliases: ['Hi-Tech City railway station','Hitech City railway station','HITEC City MMTS','HTCY station'],
+  },
+  {
+    id: 'rail-lingampalli', name: 'Lingampalli Railway Station', pin: 'Lingampalli',
+    origin: [-1575.340, -865.490], heading: 2.0250, focus: [0, 5], angle: .86, span: 48,
+    note: 'A western MMTS terminus and an intercity stop. The forecourt, long platform shelters and footbridge reflect the station during redevelopment.',
+    footprintIds: ['f340204c-2b4a-48ed-924e-a097f78c2846','04944711-8789-4ddc-84ea-351884b1453e',
+      '0f662ce0-beff-4b57-af6c-844c8d9702f9','2d2f7ec8-ea88-49cb-b058-a32c51922bf6','136471c8-8799-4e14-8a7f-0240cf7f331b'],
+    aliases: ['Lingampally railway station','LPI station'],
+  },
+  {
+    id: 'rail-falaknuma', name: 'Falaknuma Railway Station', pin: 'Falaknuma',
+    origin: [105.261, 805.309], heading: 2.44653, focus: [0, 4.5], angle: 1.05, span: 42,
+    note: 'This southern MMTS stop has a low station building, long platform shelters and a footbridge over the tracks.',
+    footprintIds: ['79de5f4a-6015-4a3d-854f-1d07d1882bee','779f6ffb-65c5-4cac-b1de-465a569e8fbc',
+      '07d965fa-dd4d-472b-b51b-d97c2dfc1d5d','686cf99f-a55b-402b-b5d2-2bd3f46a72a0',
+      '2d944a54-5eb6-4e87-a349-a3fdef5de9ca','f81a9ba3-b77f-4977-82d4-938033aae54d','addc45fd-cfff-4235-8679-1c62e69a68b3',
+      'b26d445e-d0bf-4967-9b0b-b79e105c2741','88a725d9-9abf-4103-9b0d-ccc82ecce552'],
+    aliases: ['Falaknama railway station','FM station'],
+  },
+  {
+    id: 'rail-james-street', name: 'James Street Railway Station', pin: 'James Street',
+    origin: [231.787, -310.435], heading: 1.25630, focus: [.25, 4.2], angle: .17, span: 32,
+    note: 'White branching columns support the older platform canopy. A yellow nameboard and red-and-white platform edging mark the MMTS stop.',
+    footprintIds: ['73e53163-edba-4493-b908-68a3884f6a1b','3bca8525-2e79-4572-8e9b-93a314da9293'],
+    aliases: ['JET station'],
+  },
+  {
+    id: 'rail-bharath-nagar', name: 'Bharat Nagar Railway Station', pin: 'Bharat Nagar MMTS',
+    origin: [-388.95, -635.44], heading: 1.675, focus: [0, 1.3], angle: -.91, span: 27,
+    note: 'The MMTS stop has two platforms and a covered pedestrian bridge, a short walk from Bharat Nagar Metro.',
+    footprintIds: ['87ce0889-fee4-46bd-86e6-d8fa6e7e1a94'],
+    aliases: ['Bharath Nagar Railway Station','Bharat Nagar MMTS','BTNR station'],
+  },
+  {
+    id: 'rail-sanjeevaiah-park', name: 'Sanjeevaiah Park Railway Station', pin: 'Sanjeevaiah Park station',
+    origin: [121.055, -341.504], heading: 1.40490, focus: [.12, 3.2], angle: 2.24, span: 32,
+    note: 'Two platforms sit on the curve by Hussain Sagar’s north shore. The station nameboard uses “Sanjivaiah Park”.',
+    footprintIds: ['9746f6cb-1d4f-41fa-b678-aa066c8a7370','5f3d398a-1edd-4d4b-9815-6944fcbeec5b'],
+    aliases: ['Sanjivaiah Park railway station','Sanjeevaiah Park MMTS','SJVP station'],
+  },
+];
+
+export const railStationById = new Map(railStationSites.map(site => [site.id, site]));
+
+export function railStationPoint(site: RailStationSite, [x, z]: MapPoint): MapPoint {
+  const sin = Math.sin(site.heading);
+  const cos = Math.cos(site.heading);
+  return [site.origin[0] + x * cos + z * sin, site.origin[1] - x * sin + z * cos];
+}
+

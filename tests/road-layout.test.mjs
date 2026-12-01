@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { createRoadGrades, fitParallelRoads, pavementWidth, roadJunctions, smoothRoad, uniqueRoadEdges } from '../src/road-layout.mjs';
+import { alignHyderabadFlyovers, flyoverWidthAt, indexRoadMarkings, laneOffset, roadContinuation } from '../src/hyderabad-flyovers.mjs';
+import { RoadClearance } from '../src/road-clearance.ts';
+import { isCharminarPlazaRoad } from '../src/charminar-pedestrian.mjs';
+
+const readCenterlines=()=>JSON.parse(readFileSync(new URL('../public/data/road-centerlines.json',import.meta.url),'utf8'));
+
+test('road curves round bends within the mapped corridor and keep seam endpoints', () => {
+  const points=[[0,0],[4,0],[4,4]];
+  const shaped=smoothRoad(points,pavementWidth({k:'secondary'}));
+  assert.deepEqual(shaped[0],points[0]);
+  assert.deepEqual(shaped.at(-1),points.at(-1));
+  assert.ok(shaped.length>4);
+  assert.ok(shaped.every(([x,z])=>x>=0&&x<=4&&z>=0&&z<=4));
+  const tightest=Math.min(...shaped.map(([x,z])=>Math.hypot(4-x,z)));
+  assert.ok(tightest>0&&tightest<.4);
+});
+
+test('shared source segments are painted once and same-grade turns leave room in lane markings', () => {
+  const through={k:'primary',p:[[0,0],[6,0],[12,0]]};
+  const duplicate={k:'primary',p:[[12,0],[6,0],[6,1.5]]};
+  const overpass={k:'primary',y:1,p:[[12,0],[6,0],[0,0]]};
+  const edges=uniqueRoadEdges([through,duplicate,overpass]);
+  assert.deepEqual(edges,[through,{...duplicate,p:[[6,0],[6,1.5]]},overpass]);
+  const junction=roadJunctions(edges);
+  assert.ok(junction(6,.2,through));
+  assert.ok(!junction(6,.2,overpass));
+  assert.ok(!junction(1,0,through));
+});
+
+test('closely paired carriageways leave a median without narrowing a grade-separated road', () => {
+  const west={k:'primary',p:[[0,0],[12,0]]},east={k:'primary',p:[[12,.82],[0,.82]]};
+  const bridge={...east,y:1},crossing={k:'primary',p:[[6,-5],[6,5]]};
+  const width=fitParallelRoads([west,east,bridge,crossing]);
+  assert.ok(width(west)<.82&&width(west)>.70);
+  assert.equal(width(west),width(east));
+  assert.equal(width(bridge),pavementWidth(bridge));
+  assert.equal(width(crossing),pavementWidth(crossing));
+});
+
+test('bridge grade tapers toward a connected ramp while parallel roads retain their height', () => {
+  const raised={k:'secondary',y:1,p:[[0,0],[24,0]]};
+  const ground={k:'secondary',p:[[-10,0],[0,0]]};
+  const parallel={k:'secondary',y:1,p:[[0,1.1],[24,1.1]]};
+  const gravity=createRoadGrades([raised,ground,parallel]);
+  assert.equal(gravity(0,0,ground),0);
+  assert.equal(gravity(0,0,raised),0);
+  assert.ok(gravity(4,0,raised)>0&&gravity(4,0,raised)<.54);
+  assert.equal(gravity(12,0,raised),.54);
+  assert.equal(gravity(0,1.1,parallel),.54);
+});
+
+test('traffic clearance respects building walls, courtyards and elevated roadways', () => {
+  const p=[[0,0],[4,0],[4,4],[0,4],[0,0]];
+  const courtyard=[[1.5,1.5],[2.5,1.5],[2.5,2.5],[1.5,2.5],[1.5,1.5]];
+  const blockers=new RoadClearance([{p,holes:[courtyard],h:.6}],()=>0);
+  assert.equal(blockers.nearbyDistance(.1,.1,.12,1.5),0);
+  assert.equal(blockers.nearbyDistance(2,2,.12,1.5),.5);
+  assert.equal(blockers.nearbyDistance(4.5,1,.12,1.5),.5);
+  assert.equal(blockers.nearbyDistance(.1,.1,.95,1.5),1.5);
+});
+
+test('the shipped traffic network retains more mapped segments than the regional overview', () => {
+  const load=file=>JSON.parse(readFileSync(new URL('../public/data/'+file,import.meta.url),'utf8'));
+  const detailed=load('road-centerlines.json');
+  const overview=load('region.json').roads.filter(({k})=>!['runway','taxiway'].includes(k));
+  const count=roads=>roads.reduce((sum,{p})=>sum+p.length-1,0);
+  assert.ok(count(detailed)>count(overview)*1.8);
+  assert.ok(detailed.every(({p})=>p.length>=2&&p.every(point=>point.every(Number.isFinite))));
+  assert.ok(detailed.some(({y})=>y>0));
+});
+
+test('Charminar plaza excludes the restricted loop from traffic and keeps the approach streets', () => {
+  const roads=JSON.parse(readFileSync(new URL('../public/data/road-centerlines.json',import.meta.url),'utf8'));
+  const plaza=roads.filter(isCharminarPlazaRoad);
+  assert.equal(plaza.length,6);
+  assert.ok(plaza.some(road=>road.p.some(([x,z])=>x===105.72&&z===482.55)));
+  const approach=roads.find(road=>road.p[0][0]===103.39&&road.p.at(-1)[1]===500.48);
+  assert.ok(approach);
+  assert.equal(isCharminarPlazaRoad(approach),false);
+});
+
+test('the Greenlands entry ramp joins the correct direction of the flyover', () => {
+  const roads=alignHyderabadFlyovers(readCenterlines());
+  const ramp=roads.find(road=>road.mergeAt);
+  assert.ok(ramp);
+  const nose=ramp.p.at(-1),prior=ramp.p.at(-2);
+  const raised=roads.filter(road=>road.y===1&&road.k==='primary'&&road.p.some(point=>point.join()===nose.join()));
+  assert.equal(raised.length,2);
+  const join=roadContinuation(ramp,prior,nose,raised);
+  assert.ok(join&&!join.reverse);
+  assert.deepEqual(join.road.p[0],nose);
+  assert.deepEqual(join.road.p.at(-1),[-76,-407.14]);
+  assert.equal(laneOffset(ramp),0);
+  assert.ok(flyoverWidthAt(ramp,...nose)<.25);
+  assert.equal(flyoverWidthAt(ramp,...prior),1);
+  const grade=createRoadGrades(roads);
+  assert.equal(grade(...ramp.p[0],ramp),0);
+  assert.equal(grade(...nose,ramp),grade(...nose,join.road));
+});
+
+test('short HITEC ramp pieces preserve direction and connect beside the underpass', () => {
+  const roads=alignHyderabadFlyovers(readCenterlines());
+  const seam=[-865.37,-555.24];
+  const before=roads.find(road=>road.y&&road.p.at(-1).join()===seam.join());
+  const candidates=roads.filter(road=>[road.p[0],road.p.at(-1)].some(point=>point.join()===seam.join()));
+  const join=roadContinuation(before,before.p.at(-2),seam,candidates);
+  assert.ok(join);
+  assert.equal(join.road.p.length,2);
+  assert.equal(join.road.oneway,1);
+  assert.deepEqual(join.road.p.at(-1),[-862.02,-566.31]);
+  assert.ok(pavementWidth(before)<=.70);
+  assert.ok(pavementWidth(join.road)<=.70);
+});
+
+test('close road markings keep their connection to the rendered centerline on both sides of a tile', () => {
+  const line={k:'primary',y:1,p:[[-4,1],[0,2],[6,3]],oneway:1,pavement:.68};
+  const tiles=indexRoadMarkings([line],200);
+  assert.equal(tiles.get('-1_0')[0].centerline,line);
+  assert.equal(tiles.get('0_0')[0].centerline,line);
+  assert.deepEqual(tiles.get('-1_0')[0].p,[[-4,1],[0,2]]);
+  assert.deepEqual(tiles.get('0_0')[0].p,[[0,2],[6,3]]);
+});
+
+
+test('the Musi crossings share continuous deck heights across their roadway and approach ends', async () => {
+  const {bridgeDeck,bridgePoint,musiRoadDeck,puranaCrossings,nayaCrossings}=await import('../src/musi-bridges.ts');
+  const ground=(x,z)=>.014*x-.006*z;
+  for(const span of [...puranaCrossings,...nayaCrossings]){
+    let last=bridgeDeck(span,0,ground);
+    for(let i=1;i<=50;i++){
+      const t=i/50, [x,z]=bridgePoint(span,t,0),height=musiRoadDeck(x,z,span.kind,1,ground);
+      assert.ok(Math.abs(height-bridgeDeck(span,t,ground))<.001);
+      assert.ok(Math.abs(height-last)<.026);
+      last=height;
+    }
+    assert.ok(Math.abs(last-ground(...span.path.at(-1))-.137)<.0001);
+  }
+  assert.equal(musiRoadDeck(-74.4,408,'secondary',0,ground),undefined);
+  assert.equal(musiRoadDeck(20,391,'trunk',1,ground),undefined);
+});

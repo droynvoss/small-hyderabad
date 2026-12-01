@@ -1,0 +1,91 @@
+import type { CitySite } from './city-site-places';
+import type { Building } from './region';
+import type { Ring } from './site-model-kit';
+import type { MapPoint } from './transit-data';
+
+export type BusSiteKey='bus:mgbs'|'bus:jbs'|'bus:dilsukhnagar'|'bus:rathifile'|
+  'bus:gurdwara'|'bus:ganesh'|'bus:konark'|'bus:aditya';
+
+export const busOutlines={
+  mgbs:[[203.73,304.59],[199.36,301.22],[194.76,306.82],[200.83,311.97],[202.36,310.02],
+    [204.94,311.99],[205.4,311.38],[207.14,312.51],[210.52,308.16],[211.04,308.59],
+    [211.68,307.66],[212.2,307.93],[222.2,296.14],[221.89,294.52],[213.13,287.46],
+    [212.04,287.57],[210.41,286.17],[206.94,290.32],[205.09,288.91],[202.14,292.47],
+    [203.92,293.91],[201.78,296.48],[203.55,298.06],[208.41,292.08],[208.06,293.94],
+    [210.21,294.57],[209.49,296.22],[208.57,296.73],[206.74,299.92]],
+  jbs:[[346.63,-478.93],[357.87,-479.17],[358.65,-473.80],[346.99,-472.76]],
+  dilsukhnagar:[[640.03,400.89],[636.14,400.77],[636.09,402],[635.73,402.01],[635.72,402.63],
+    [639.79,402.73],[639.79,402.15],[640.01,402.11]],
+  rathifile:[[418.5,-330.13],[427.22,-332.43],[427.67,-331.48],[418.92,-329.17]],
+  gurdwara:[[156.26,287.4],[153.02,285.25],[152.48,286.14],[153.16,287.04],[155.47,288.59]],
+  ganesh:[[411.34,-328.57],[412.18,-328.70],[412.28,-326.98],[411.96,-326.38],[411.33,-326.51]],
+  konark:[[628.87,411.75],[628.12,411.74],[628.05,414.52],[628.98,414.63],[628.95,414.39],
+    [630.32,414.53],[630.3,414.76],[632.28,414.99],[632.31,414.75],[632.68,414.75],[632.77,411.78],
+    [632.4,411.79],[632.38,411.64],[628.87,411.59]],
+  aditya:[[-194.08,-354.81],[-198.6,-355.59],[-200.46,-346.86],[-195.74,-346.11]],
+} satisfies Record<string,Ring>;
+
+const surveyJbs='survey-jubilee-bus-station-roof', surveyRathifile='survey-rathifile-bus-platform';
+export const busSites:CitySite[]=[
+  {
+    key:'bus:mgbs',id:'mahatma-gandhi-bus-station',name:'Mahatma Gandhi Bus Station',category:'Imlibun · Intercity buses',
+    center:[208,300],span:62,angle:-.64,polar:.79,lift:1.3,radius:32,
+    importance:5,detailSpan:[113,230],labelSpan:650,clearTrees:[195,286,223,313],
+    fact:'MGBS occupies Imlibun on the Musi. It handles long-distance routes from Hyderabad and connects to the Red and Green metro lines at MGBS.',
+    aliases:['MGBS','Imlibun Bus Station','Imlibun','Central Bus Station'],
+    footprintIds:['0f43bc4d-51b4-4c64-b9fc-2bc2318f9abb'],footprintHeights:[.92],
+  },{
+    key:'bus:jbs',id:'jubilee-bus-station',name:'Jubilee Bus Station',category:'Picket · Intercity buses',
+    center:[352.6,-476.2],span:33,angle:-.73,polar:.83,lift:1.1,radius:18,
+    importance:4,detailSpan:[87,185],labelSpan:460,clearTrees:[345.1,-480,359.2,-472.3],
+    fact:'The Picket terminal serves northern Telangana routes. The Green Line’s JBS Parade Ground metro station is south of the bus terminal.',
+    aliases:['JBS Bus Terminal','JBS','Picket Bus Station','Jubilee Bus Stand'],
+    footprintIds:[surveyJbs],footprintHeights:[.62],
+  },{
+    key:'bus:dilsukhnagar',id:'dilsukhnagar-bus-station',name:'Dilsukhnagar Bus Station',category:'Dilsukhnagar · Bus station',
+    center:[639.25,397.8],pin:[638.18,402.2],span:25,angle:-.61,lift:.55,radius:12,
+    importance:3,detailSpan:[48,114],labelSpan:210,
+    fact:'The bus station and its depot sit north of the Hyderabad–Vijayawada highway. Dilsukhnagar Metro is a short walk to the east.',
+    aliases:['Dilsukh Nagar Bus Stand','Dilsukhnagar Depot','DSNR Bus Station'],
+    footprintIds:['f57dfd77-8acf-4b70-97bd-68b58ecaad9a','eba43737-9cd5-48fd-aebd-2b116b70150d'],footprintHeights:[.43,.36],
+  },{
+    key:'bus:rathifile',id:'rathifile-bus-station',name:'Rathifile Bus Station',category:'Secunderabad · City buses',
+    center:[422.85,-330.9],span:17,angle:.59,lift:.48,radius:7,
+    importance:3,detailSpan:[43,98],labelSpan:145,
+    fact:'Rathifile is a city bus interchange outside Secunderabad Junction, between the Ganesh Temple and the approach to St John’s Road.',
+    aliases:['Rathi File','Rathifile Bus Stand','Secunderabad Bus Station','Rethifile'],
+    footprintIds:[surveyRathifile],footprintHeights:[.36],
+  },{
+    key:'bus:gurdwara',id:'central-gurdwara-gowliguda',name:'Central Gurdwara Saheb',category:'Gowliguda · Gurdwara',
+    center:[154.42,286.77],span:13,angle:-2.55,lift:1.45,radius:5,importance:3,detailSpan:[36,88],labelSpan:120,
+    fact:'The Sikh place of worship is in Gowliguda Chaman, west of MGBS on the north side of the Musi.',
+    aliases:['Central Gurudwara Gowliguda','Gurudwara Saheb Gowliguda Chaman'],
+    footprintIds:['dd5be2c8-3267-4989-af31-904ceaa5fc02'],footprintHeights:[1.10],
+  },{
+    key:'bus:ganesh',id:'sri-ganesh-temple-secunderabad',name:'Sri Ganesh Temple',category:'Secunderabad Junction · Temple',
+    center:[411.78,-327.79],pin:[411.75,-328.81],span:13,angle:2.86,lift:1.45,radius:5,importance:3,detailSpan:[32,81],labelSpan:122,
+    fact:'The Ganesh temple stands beside the station approach, immediately west of Rathifile Bus Station.',
+    aliases:['Ganesh Temple Rathifile','Sri Ganesh Mandir Secunderabad'],
+    footprintIds:['429f607c-472c-4508-9f68-1a0add780773','4f72e91e-2a9a-48cf-86b0-b8af0efbe439'],
+    footprintHeights:[.52,1.30],
+  },{
+    key:'bus:konark',id:'konark-cinema-dilsukhnagar',name:'Konark Cinema',category:'Dilsukhnagar · Cinema',
+    center:[630.67,413.24],span:14,angle:1.35,lift:.90,radius:5,importance:2,detailSpan:[36,80],labelSpan:98,
+    fact:'Konark 70mm is a single-screen cinema in Sai Ram Nagar, south of the highway and within walking distance of the metro.',
+    aliases:['Konark Theatre','Konark 70mm','Asian Mukta A2 Konark'],
+    footprintIds:['b26fe59c-3133-44d8-a883-5963b90b83c2'],footprintHeights:[.95],
+  },{
+    key:'bus:aditya',id:'aditya-trade-centre',name:'Aditya Trade Centre',category:'Ameerpet · Offices and hotel',
+    center:[-197.24,-350.85],span:22,angle:-1.41,lift:2.9,radius:8,importance:4,detailSpan:[56,134],labelSpan:187,
+    fact:'The Ameerpet commercial complex on Satyam Theatre Road includes Aditya Park, Sarovar’s hotel.',
+    aliases:['Aditya Trade Center','Aditya Park Sarovar','Aditya Park Ameerpet'],
+    footprintIds:['4e9d330a-8f4d-47ce-a5dc-227f231cefe8'],footprintHeights:[4.65],
+  },
+];
+
+export const busMassing:{tilePoint:MapPoint;building:Building}[]=[
+  {tilePoint:[352.6,-476.2],building:{id:surveyJbs,p:busOutlines.jbs,h:.62,levels:1,k:'transportation',
+    n:'Jubilee Bus Station',facadeColor:'#b6aea0',roofColor:'#abb0ad'}},
+  {tilePoint:[422.85,-330.9],building:{id:surveyRathifile,p:busOutlines.rathifile,h:.36,levels:1,k:'transportation',
+    n:'Rathifile Bus Station',facadeColor:'#9e9b88',roofColor:'#9ea9ae'}},
+];

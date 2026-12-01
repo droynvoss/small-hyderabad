@@ -1,0 +1,117 @@
+import type { MetroService, MetroTimetable, MetroTrip } from './live-transport';
+
+const DAY_SECONDS = 86400;
+const IST_OFFSET_MS = 330 * 60_000;
+
+export type ActiveMetroTrip = { trip: MetroTrip; epochSeconds: number };
+export type ActiveMetro = Map<string, ActiveMetroTrip[]>;
+
+function serviceRuns(service: MetroService, date: string, day: number) {
+  if (service.removed?.includes(date)) return false;
+  return service.added?.includes(date) || (date >= service.start && date <= service.end && Boolean(service.days[day]));
+}
+
+function localMidnight(now: number) {
+  const local = new Date(now + IST_OFFSET_MS);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+}
+
+function serviceDateKey(date: Date) {
+  return date.toISOString().slice(0, 10).replaceAll('-', '');
+}
+
+export function metroKey(route: string, direction: number) {
+  return `${route}:${direction}`;
+}
+
+/** Keep a running trip in the same mesh slot until its own run ends. */
+export function assignMetroSlots(slots: (ActiveMetroTrip | undefined)[], active: readonly ActiveMetroTrip[]) {
+  const waiting = [...active];
+  for (const [index, current] of slots.entries()) {
+    if (!current) continue;
+    const match = waiting.findIndex(next => next.trip === current.trip && next.epochSeconds === current.epochSeconds);
+    if (match === -1) slots[index] = undefined;
+    else waiting.splice(match, 1);
+  }
+  for (const trip of waiting) {
+    const slot = slots.indexOf(undefined);
+    if (slot === -1) break;
+    slots[slot] = trip;
+  }
+}
+
+/** Find overlapping trips at the Hyderabad service day and on the preceding service day after midnight. */
+export function getActiveMetro(timetable: MetroTimetable, now: number): ActiveMetro | undefined {
+  const midnight = localMidnight(now);
+  const today = serviceDateKey(new Date(midnight));
+  if (today < timetable.meta.validFrom || today > timetable.meta.validTo) return;
+  const result: ActiveMetro = new Map();
+  for (const daysAgo of [0, 1]) {
+    const serviceDate = new Date(midnight - daysAgo * DAY_SECONDS * 1000);
+    const key = serviceDateKey(serviceDate);
+    const epochSeconds = (serviceDate.getTime() - IST_OFFSET_MS) / 1000;
+    const seconds = now / 1000 - epochSeconds;
+    const services = Object.entries(timetable.services).filter(([, service]) => serviceRuns(service, key, serviceDate.getUTCDay()));
+    for (const [route, directions] of Object.entries(timetable.routes)) {
+      for (const { direction, byService } of directions) {
+        const routeKey = metroKey(route, direction);
+        const active = result.get(routeKey) ?? [];
+        result.set(routeKey, active);
+        for (const [service] of services) {
+          for (const trip of byService[service] ?? []) {
+            if (trip.start > seconds) break;
+            if (seconds <= trip.start + trip.stops[trip.stops.length - 1][0]) active.push({ trip, epochSeconds });
+          }
+        }
+      }
+    }
+  }
+  return result;
+}
+
+/** Find the next published departure in Hyderabad local time, including overnight continuations. */
+export function getNextMetroDeparture(timetable: MetroTimetable, now: number) {
+  const midnight = localMidnight(now);
+  let earliest = Infinity;
+  for (let day = -1; day < 8; day++) {
+    const serviceDate = new Date(midnight + day * DAY_SECONDS * 1000);
+    const key = serviceDateKey(serviceDate);
+    if (key > timetable.meta.validTo || serviceDate.getTime() - IST_OFFSET_MS > earliest) break;
+    if (key < timetable.meta.validFrom) continue;
+    const epoch = serviceDate.getTime() - IST_OFFSET_MS;
+    const seconds = (now - epoch) / 1000;
+    const services = Object.entries(timetable.services).filter(([, service]) => serviceRuns(service, key, serviceDate.getUTCDay()));
+    for (const directions of Object.values(timetable.routes)) {
+      for (const { byService } of directions) {
+        for (const [service] of services) {
+          const departure = byService[service]?.find(({ start }) => start >= seconds)?.start;
+          if (departure !== undefined) earliest = Math.min(earliest, epoch + departure * 1000);
+        }
+      }
+    }
+  }
+  return Number.isFinite(earliest) ? earliest : undefined;
+}
+
+export function easedRailProgress(u: number) {
+  const blend = 0.16;
+  return u < blend ? u * u / (2 * blend * (1 - blend)) : u > 1 - blend ?
+    1 - (1 - u) ** 2 / (2 * blend * (1 - blend)) : (u - blend / 2) / (1 - blend);
+}
+
+export function scheduledDistance({ trip, epochSeconds }: ActiveMetroTrip, now: number) {
+  const seconds = now / 1000 - epochSeconds - trip.start;
+  const last = trip.stops[trip.stops.length - 1];
+  if (seconds <= 0) return trip.stops[0][2];
+  if (seconds >= last[0]) return last[2];
+  for (let i = 1; i < trip.stops.length; i++) {
+    const [arrival, departure, distance] = trip.stops[i];
+    const [, priorDeparture, priorDistance] = trip.stops[i - 1];
+    if (seconds < arrival) {
+      const progress = Math.max(0, (seconds - priorDeparture) / Math.max(1, arrival - priorDeparture));
+      return priorDistance + (distance - priorDistance) * easedRailProgress(progress);
+    }
+    if (seconds <= departure) return distance;
+  }
+  return last[2];
+}

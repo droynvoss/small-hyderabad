@@ -1,0 +1,16 @@
+{
+  "hitex":{"center":[-951.3,-732.82],"pin":[-945.89,-731.64],"buildings":[["c138390d-dcab-4b2f-a160-46d09a9f6a86",1.26],["4a91aea1-37c0-451f-8e8a-dd6d0a6fbb15",1.36],["ad79cbfd-32f5-4f01-b6e8-59e317849b4a",1.3],["6b568607-96f9-4a51-8788-c66a27db193e",1.72],["2258f7be-c40e-4355-94ba-1221bdea1300",0.64],["65c4bcca-5430-46b8-870e-52286a195616",0.32],["8efb1d98-ac7d-41a6-84bf-d311970be41c",0.31]]},
+  "vanGogh":{"center":[-955.83,-733],"pin":[-955.8,-732.9],"buildings":[]},
+  "hicc":{"center":[-967.05,-755.92],"pin":[-966.38,-757.74],"buildings":[["701da14c-76a7-4e21-9980-ff628e26d810",1.93]]},
+  "novotel":{"center":[-982.37,-752.12],"pin":[-980.74,-754.32],"buildings":[["c3c5a1b5-3fd1-4104-9ba6-9765301d3b77",2.58]]},
+  "sisterHitex":{"center":[-946.61,-706.04],"pin":[-946.49,-705.92],"buildings":[["580d631a-a886-432d-aecc-bf2d2c081402",1.47],["09dec4da-3f23-4db8-82a9-11d4315f9d31",0.51]]},
+  "sisterRoad4":{"center":[-253.66,-168.57],"pin":[-253.83,-168.37],"buildings":[["1ff8b930-267a-4dd2-8a78-8e887b746a1b",0.74]]},
+  "sisterRoad12":{"center":[-324.75,-73.15],"pin":[-325.02,-73.12],"buildings":[["2ea24149-2cdf-46a1-83fc-f3ebc814057f",1.25]]},
+  "sisterJubilee":{"center":[-551.65,-262.12],"pin":[-551.58,-262.55],"buildings":[["ffc2f788-fed6-4793-be7a-ff6700a48082",1.66]]},
+  "sisterKompally":{"center":[146.17,-1138.76],"pin":[147.02,-1138.99],"buildings":[["c7168d20-473e-4233-a78d-fddb64265f62",1.44],["7a892dac-c255-483e-96bb-cf97aad2817d",1.42]]},
+  "prismMall":{"center":[-1093.28,-416.27],"pin":[-1090.3,-416.36],"buildings":[["venue-prism-mall",2.68]]},
+  "cupSainikpuri":{"center":[924.22,-869.64],"pin":[923.94,-869.77],"buildings":[["a3decba4-a03a-40e4-962a-34745db10a45",0.86]]},
+  "cupSecunderabad":{"center":[341.52,-550.77],"pin":[341.1,-551.42],"buildings":[["d2146cab-6db8-46dc-9899-6ce147d9e80c",0.94]]},
+  "cupKompally":{"center":[146.68,-1428.44],"pin":[146.74,-1428.2],"buildings":[["9b8fe730-d060-4a88-aea7-b5927ae8853b",0.7]]},
+  "premiaMall":{"center":[-102.91,-178.43],"pin":[-101.55,-178.68],"buildings":[["23ab24d2-e7b4-4503-b4cd-d6e7f5e2ce5b",3.96]]}
+}

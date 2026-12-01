@@ -1,0 +1,17 @@
+{
+  "width": 1025,
+  "height": 1025,
+  "xMin": -2640,
+  "xMax": 2640,
+  "zMin": -2520,
+  "zMax": 2520,
+  "elevationOffsetMeters": 300,
+  "elevationUnitMeters": 0.1,
+  "minElevationMeters": 414.6,
+  "maxElevationMeters": 651.6,
+  "demUrl": "terrain-elevation.bin",
+  "demSource": "Copernicus GLO-30 / WorldDEM-30",
+  "demAttribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+  "demAcquisitionPeriod": "2011–2015",
+  "demNativeResolutionMeters": 30
+}

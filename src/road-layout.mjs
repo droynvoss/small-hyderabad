@@ -1,0 +1,189 @@
+const roadWidth={motorway:1.42,trunk:1.12,primary:1.08,secondary:.87,tertiary:.72,unclassified:.54,residential:.54,service:.41,footway:.18,cycleway:.24,path:.17};
+const kind=road=>road.k?.replace(/_link$/,'')??'residential';
+export const pavementWidth=road=>road.pavement??(roadWidth[kind(road)]??.54)*(road.k?.endsWith('_link')?.86:1);
+export const isMainRoad=road=>/^(motorway|trunk|primary|secondary|tertiary)$/.test(kind(road));
+
+/** A clipped map source can contain the same edge on two roads or in two tiles. */
+export function uniqueRoadEdges(roads) {
+  const seen=new Set(),result=[];
+  for(const road of roads){
+    const {p,k,y=0}=road;
+    let start=0;
+    for(let i=1;i<p.length;i++){
+      const a=key(p[i-1]),b=key(p[i]);
+      const id=k+':'+y+':'+(a<b?a+'>'+b:b+'>'+a);
+      if(a===b||seen.has(id)){
+        if(i-start>1)result.push({...road,p:p.slice(start,i)});
+        start=i;
+      }else seen.add(id);
+    }
+    if(!start&&p.length>1)result.push(road);
+    else if(p.length-start>1)result.push({...road,p:p.slice(start)});
+  }
+  return result;
+}
+
+/** Shared vertices keep painted dashes clear of at-grade turns and crossings. */
+export function roadJunctions(roads) {
+  const nodes=new Map(),junctions=new Map(),cellSize=2;
+  const cell=(x,z)=>Math.floor(x/cellSize)+','+Math.floor(z/cellSize);
+  for(const road of roads){
+    if(road.k==='path'||road.k==='cycleway'||road.k==='footway')continue;
+    for(let i=0;i<road.p.length;i++){
+      const point=road.p[i],id=grade(road)+':'+key(point);
+      let node=nodes.get(id);
+      if(!node)nodes.set(id,node={point,level:grade(road),branches:new Set(),width:0});
+      node.width=Math.max(node.width,pavementWidth(road));
+      if(i>0)node.branches.add(key(road.p[i-1]));
+      if(i+1<road.p.length)node.branches.add(key(road.p[i+1]));
+    }
+  }
+  for(const node of nodes.values()){
+    if(node.branches.size<3)continue;
+    const id=cell(...node.point),list=junctions.get(id);
+    if(list)list.push(node);else junctions.set(id,[node]);
+  }
+  return (x,z,road)=>{
+    const gx=Math.floor(x/cellSize),gz=Math.floor(z/cellSize);
+    for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+      for(const node of junctions.get((gx+dx)+','+(gz+dz))??[]){
+        if(node.level===grade(road)&&Math.hypot(x-node.point[0],z-node.point[1])<node.width*.65+.11)
+          return true;
+      }
+    }
+    return false;
+  };
+}
+
+/** Leave a visible median where the source has two long, closely spaced carriageways. */
+export function fitParallelRoads(roads) {
+  const index=new Map(),segments=new Map(),cellSize=3;
+  for(const road of roads){
+    if(!/^(motorway|trunk|primary|secondary)$/.test(road.k))continue;
+    const list=[];
+    segments.set(road,list);
+    for(let i=1;i<road.p.length;i++){
+      const [x,z]=road.p[i-1],[u,v]=road.p[i];
+      const length=Math.hypot(u-x,v-z);
+      if(length<.06)continue;
+      const count=Math.ceil(length/4),dx=(u-x)/length,dz=(v-z)/length,step=length/count;
+      for(let j=0;j<count;j++){
+        const ax=x+j*step*dx,az=z+j*step*dz,bx=ax+step*dx,bz=az+step*dz;
+        const edge={road,x:ax,z:az,dx,dz,length:step};
+        list.push(edge);
+        for(let a=Math.floor((Math.min(ax,bx)-1.5)/cellSize);a<=Math.floor((Math.max(ax,bx)+1.5)/cellSize);a++)
+        for(let b=Math.floor((Math.min(az,bz)-1.5)/cellSize);b<=Math.floor((Math.max(az,bz)+1.5)/cellSize);b++){
+          const id=a+','+b,bucket=index.get(id);
+          if(bucket)bucket.push(edge);else index.set(id,[edge]);
+        }
+      }
+    }
+  }
+  const widths=new WeakMap();
+  for(const [road,list] of segments){
+    const width=pavementWidth(road);
+    let matched=0,total=0,spacing=0;
+    for(const edge of list){
+      total+=edge.length;
+      const x=edge.x+edge.dx*edge.length*.5,z=edge.z+edge.dz*edge.length*.5;
+      let closest=width;
+      for(const other of index.get(Math.floor(x/cellSize)+','+Math.floor(z/cellSize))??[]){
+        if(other.road===road||other.road.k!==road.k||grade(other.road)!==grade(road))continue;
+        if(Math.abs(edge.dx*other.dx+edge.dz*other.dz)<.992)continue;
+        const ox=x-other.x,oz=z-other.z,along=ox*other.dx+oz*other.dz;
+        if(along<0||along>other.length)continue;
+        const distance=Math.abs(ox*other.dz-oz*other.dx);
+        if(distance>.24&&distance<closest)closest=distance;
+      }
+      if(closest<width){matched+=edge.length;spacing+=closest*edge.length;}
+    }
+    if(matched>=3&&matched>=total*.72)widths.set(road,Math.min(width,Math.max(width*.58,spacing/matched-.075)));
+  }
+  return road=>widths.get(road)??pavementWidth(road);
+}
+
+const key=([x,z])=>x.toFixed(2)+','+z.toFixed(2);
+const grade=road=>road.y??0;
+const smooth=(value,max)=>{
+  const t=Math.max(0,Math.min(1,value/max));
+  return t*t*(3-2*t);
+};
+
+/** Add bounded quadratic fillets while retaining the surveyed endpoints and their tangents. */
+export function smoothRoad(points,width) {
+  const clean=[];
+  for(const p of points)if(!clean.length||Math.hypot(p[0]-clean.at(-1)[0],p[1]-clean.at(-1)[1])>.002)clean.push(p);
+  if(clean.length<3)return clean;
+  const result=[clean[0]];
+  for(let i=1;i<clean.length-1;i++){
+    const [ax,az]=clean[i-1],[x,z]=clean[i],[bx,bz]=clean[i+1];
+    const al=Math.hypot(x-ax,z-az),bl=Math.hypot(bx-x,bz-z);
+    const ux=(x-ax)/al,uz=(z-az)/al,vx=(bx-x)/bl,vz=(bz-z)/bl;
+    const dot=ux*vx+uz*vz;
+    const trim=Math.min(al*.31,bl*.31,width*(.50+.70*(1-dot)));
+    if(dot>.9991||dot<-.75||trim<.048){result.push(clean[i]);continue;}
+    const sx=x-ux*trim,sz=z-uz*trim,ex=x+vx*trim,ez=z+vz*trim;
+    const steps=dot<.50?6:dot<.87?4:3;
+    for(let j=0;j<=steps;j++){
+      const t=j/steps,r=1-t;
+      result.push([r*r*sx+2*r*t*x+t*t*ex,r*r*sz+2*r*t*z+t*t*ez]);
+    }
+  }
+  result.push(clean.at(-1));
+  return result;
+}
+
+function outward(road,end){
+  const endIndex=end?road.p.length-1:0,[x,z]=road.p[endIndex];
+  const [u,v]=road.p[endIndex+(end?-1:1)];
+  const length=Math.hypot(u-x,v-z)||1;
+  return {x,z,dx:(u-x)/length,dz:(v-z)/length,road};
+}
+
+export function createRoadGrades(roads) {
+  const endpoints=new Map(),ramps=new Map(),byRoad=new WeakMap();
+  for(const road of roads)if(road.p.length>1)for(const end of [false,true]){
+    const item=outward(road,end),id=key([item.x,item.z]);
+    const branches=endpoints.get(id);
+    if(branches)branches.push(item);else endpoints.set(id,[item]);
+  }
+  const cellSize=12;
+  const cell=(x,z)=>Math.floor(x/cellSize)+','+Math.floor(z/cellSize);
+  for(const branches of endpoints.values())for(const branch of branches){
+    const level=grade(branch.road);
+    if(level<=0)continue;
+    const lower=branches.filter(other=>kind(other.road)===kind(branch.road)&&grade(other.road)===level-1&&
+      branch.dx*other.dx+branch.dz*other.dz<-.76);
+    if(lower.length!==1)continue;
+    const id=cell(branch.x,branch.z),list=ramps.get(id);
+    if(list)list.push(branch);else ramps.set(id,[branch]);
+  }
+
+  return (x,z,road)=>{
+    const level=grade(road);
+    if(level<=0)return 0;
+    let linked=byRoad.get(road);
+    if(!linked){
+      linked=[];
+      const visited=new Set();
+      for(const [u,v] of road.p){
+        const gx=Math.floor(u/cellSize),gz=Math.floor(v/cellSize);
+        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+          const id=(gx+i)+','+(gz+j);
+          if(visited.has(id))continue;visited.add(id);
+          for(const ref of ramps.get(id)??[]){
+            if(kind(ref.road)!==kind(road)||grade(ref.road)!==level)continue;
+            if(road.p.some(([a,b])=>{
+              const dx=a-ref.x,dz=b-ref.z,along=dx*ref.dx+dz*ref.dz;
+              return along>=-.1&&along<9.1&&Math.abs(dx*ref.dz-dz*ref.dx)<.32;
+            }))linked.push(ref);
+          }
+        }
+      }
+      byRoad.set(road,linked);
+    }
+    let value=level;
+    for(const ref of linked)value=Math.min(value,level-1+smooth(Math.hypot(x-ref.x,z-ref.z),8.4));
+    return value*.54;
+  };
+}

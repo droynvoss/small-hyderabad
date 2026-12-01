@@ -1,0 +1,461 @@
+import { normalizePlaceName as normalize, rankPlaceResults } from './place-search.mjs';
+import './style.css';
+import { mountIcons } from './ui-icons';
+import { hyderabadClock, hyderabadLight } from './hyderabad-time.mjs';
+import type { City, TimeMode, TransportFocus } from './city';
+import type { Region, BuildingManifest, Road } from './region';
+import { airportLabel, type FlightRoute } from './flight-route';
+import type { AircraftSelection } from './live-transport';
+import type { TransitData } from './transit-data';
+import { places, neighbourhoods, nearbyStationLandmarks, stationPlace, type Place } from './places';
+import { unproject } from './geo.mjs';
+import { encodeView, decodeView } from './view-state.mjs';
+
+const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
+mountIcons();
+
+type LightingPreference = TimeMode | 'auto';
+let lighting:LightingPreference='auto';
+let renderedLight:TimeMode|undefined;
+let city:City|undefined;
+let saveTimer:ReturnType<typeof setTimeout>;
+let toastTimer:ReturnType<typeof setTimeout>;
+const compass=$('compass');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const modeButtons=document.querySelectorAll<HTMLButtonElement>('button[data-mode]');
+
+function updateLighting(syncCity=false) {
+  const now=new Date(),mode=lighting==='auto'?hyderabadLight(now):lighting;
+  const auto=modeButtons[0];
+  auto.title='Follow Hyderabad time · '+hyderabadClock.format(now);
+  if(mode===renderedLight&&!syncCity)return;
+  renderedLight=mode;
+  document.documentElement.dataset.time=mode;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='night'?'#252e3e':mode==='sunset'?'#edc8b7':'#f7f2e9');
+  city?.setTime(mode);
+}
+
+function setTime(preference:LightingPreference) {
+  lighting=preference;
+  modeButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===lighting)));
+  updateLighting();
+}
+
+modeButtons.forEach(button=>button.addEventListener('click',()=>{
+  setTime(button.dataset.mode as LightingPreference);
+  saveView();
+}));
+updateLighting();
+setInterval(()=>{if(lighting==='auto'&&!document.hidden)updateLighting();},30_000);
+document.addEventListener('visibilitychange',()=>{if(lighting==='auto'&&!document.hidden)updateLighting();});
+
+function currentView() {
+  return city?{...city.getView(),time:lighting}:undefined;
+}
+function orientCompass() {
+  if(!city)return;
+  const {angle,polar}=city.getOrientation();
+  compass.style.setProperty('--camera-heading',angle.toFixed(4)+'rad');
+  compass.style.setProperty('--camera-polar',polar.toFixed(4)+'rad');
+}
+function toast(text:string) {$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3300);}
+function saveView() {
+  orientCompass();
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    const view=currentView();
+    if(view)history.replaceState(null,'','#'+encodeView(view));
+  },350);
+}
+const detailDialog=$<HTMLDialogElement>('map-detail');
+let inspectedFlight:string|undefined;
+const stationFocusById=new Map<string,'metro'|'rail'>();
+let routeRequest:AbortController|undefined;
+let routeKey='';
+let displayedRoute:FlightRoute|undefined;
+detailDialog.addEventListener('close',()=>{
+  if(detailDialog.open)return;
+  clearFlightRoute();
+  if(inspectedFlight)city?.releaseAircraft(true);
+  city?.releaseTrain();
+  inspectedFlight=undefined;
+});
+
+function showMapDetail(title:string,category:string,note:string,nearby:string[] = []) {
+  clearFlightRoute();
+  const heading=$('map-detail-title');
+  heading.textContent=title;
+  $('map-detail-type').textContent=category;
+  $('map-detail-type').hidden=!category;
+  $('map-detail-text').textContent=note;
+  $('map-detail-text').hidden=!note;
+  const shortcuts=$('map-detail-nearby');
+  const wasInShortcuts=shortcuts.contains(document.activeElement);
+  shortcuts.replaceChildren();
+  for(const id of nearby){
+    const place=searchIndex.find(result=>result.place?.id===id)?.place;
+    if(!place)continue;
+    const button=document.createElement('button');
+    button.type='button';
+    const label=document.createElement('span'),caret=document.createElement('span');
+    label.textContent=place.name;
+    caret.dataset.icon='caret-right';
+    button.append(label,caret);
+    button.addEventListener('click',()=>selectPlace(place));
+    shortcuts.append(button);
+  }
+  shortcuts.hidden=!shortcuts.childElementCount;
+  mountIcons(shortcuts);
+  if(!detailDialog.open)detailDialog.show();
+  if(wasInShortcuts)heading.focus({preventScroll:true});
+}
+
+function clearFlightRoute() {
+  routeRequest?.abort();
+  routeRequest=undefined;
+  routeKey='';
+  displayedRoute=undefined;
+  $('flight-route-panel').hidden=true;
+}
+
+function renderFlightRoute(route?:FlightRoute,message='Route unavailable for this flight.') {
+  const endpoints=$('flight-route-endpoints'),summary=$('flight-route-summary');
+  displayedRoute=route;
+  $('flight-route-loading').hidden=true;
+  endpoints.hidden=!route;
+  endpoints.textContent=route?airportLabel(route.origin)+' → '+airportLabel(route.destination):'';
+  summary.hidden=false;
+  summary.textContent=route
+    ? [route.number,route.kind==='usual'?'Recent callsign route':'Current flight route',route.source].filter(Boolean).join(' · ')
+    : message;
+}
+
+function showFlightRoute(flight:AircraftSelection) {
+  const callsign=flight.callsign,key=flight.id+'-'+(callsign??'');
+  if(routeKey===key){
+    if(!displayedRoute&&flight.route)renderFlightRoute(flight.route);
+    return;
+  }
+  clearFlightRoute();
+  routeKey=key;
+  $('flight-route-panel').hidden=false;
+  if(flight.route||!callsign)renderFlightRoute(flight.route);
+  else {
+    $('flight-route-endpoints').hidden=true;
+    $('flight-route-summary').hidden=true;
+    $('flight-route-loading').hidden=false;
+  }
+  if(!callsign)return;
+
+  const request=new AbortController();
+  routeRequest=request;
+  const url=new URL('api/flight-route',new URL(import.meta.env.BASE_URL,location.origin));
+  url.searchParams.set('callsign',callsign);
+  void fetch(url,{signal:AbortSignal.any([request.signal,AbortSignal.timeout(9_000)])})
+    .then(async response=>{
+      if(!response.ok)throw new Error('Flight route unavailable');
+      const {route}=await response.json() as {route:FlightRoute|null};
+      if(!request.signal.aborted&&(route||!displayedRoute))renderFlightRoute(route??undefined);
+    }).catch(()=>{
+      if(!request.signal.aborted&&!displayedRoute)renderFlightRoute(undefined,'Flight route look-up unavailable.');
+    });
+}
+function showAircraft(flight:AircraftSelection) {
+  const title=flight.callsign??flight.airline??'Aircraft';
+  const aircraft=[flight.airline,flight.aircraftType].filter(Boolean).join(' · ');
+  const motion=[flight.altitudeMeters!==undefined?`${Math.round(flight.altitudeMeters).toLocaleString('en-IN')} m MSL`:undefined,
+    flight.speedKnots!==undefined?`${Math.round(flight.speedKnots)} kt`:undefined].filter(Boolean).join(' · ');
+  const age=Math.max(0,Math.round((Date.now()-flight.observedAt)/1000));
+  const status=flight.held?'Last reported position'
+    :flight.interpolated?'Between ADS-B reports':flight.estimated?'Short position estimate':'ADS-B position';
+  const details=[flight.phase,motion,status,`Last report ${age<60?`${age}s`:`${Math.floor(age/60)}m`} ago`].filter(Boolean).join(' · ');
+  if(inspectedFlight!==flight.id||!detailDialog.open){
+    showMapDetail(title,aircraft,details);
+    inspectedFlight=flight.id;
+  }else{
+    $('map-detail-title').textContent=title;
+    $('map-detail-type').textContent=aircraft;
+    $('map-detail-type').hidden=!aircraft;
+    $('map-detail-text').textContent=details;
+  }
+  showFlightRoute(flight);
+}
+
+function selectPlace(place:Place,instant=false) {
+  inspectedFlight=undefined;
+  const current=document.documentElement.dataset.focus;
+  const stationMode=stationFocusById.get(place.id);
+  if(current==='aircraft')setFocus('city');
+  else if((current==='metro'||current==='rail')&&current!==stationMode)setFocus(stationMode??'city');
+  city?.focus(place,instant);
+  if(!instant&&(place.fact||nearbyStationLandmarks[place.id]?.length)){
+    showMapDetail(place.name,place.category,place.fact,nearbyStationLandmarks[place.id]);
+  }else if(detailDialog.open)detailDialog.close();
+  closeSearch();
+  saveView();
+}
+
+type Result={name:string;category:string;lon:number;lat:number;place?:Place;span:number};
+const searchIndex:Result[]=[
+  ...places.map(p=>({name:p.name,category:p.category,lon:p.lon,lat:p.lat,place:p,span:p.span})),
+  ...neighbourhoods.map(p=>({...p,category:'Neighbourhood',span:230})),
+];
+let indexRequest:Promise<void>|undefined;
+function buildSearchIndex(transit:TransitData) {
+  for(const station of transit.stations){
+    if(stationFocusById.has(station.id))continue;
+    stationFocusById.set(station.id,station.kind);
+    const p=stationPlace(station,transit.routes);
+    searchIndex.push({name:p.name,category:p.category,lon:p.lon,lat:p.lat,span:p.span,place:p});
+  }
+}
+function loadSearchIndex(){
+  indexRequest??=fetch(`${import.meta.env.BASE_URL}data/search.json`,{priority:'low'}).then(response=>{
+    if(!response.ok)throw new Error(`Search index: ${response.status}`);
+    return response.json() as Promise<[string,string,number,number][]>;
+  }).then(rows=>{
+    const seen=new Set(searchIndex.map(place=>`${normalize(place.name)}:${place.category}`));
+    const mappedNames=new Map<string,Result[]>();
+    for(const result of searchIndex){
+      if(!result.place)continue;
+      for(const label of [result.name,...(result.place.aliases??[])]){
+        const name=normalize(label), matches=mappedNames.get(name);
+        if(matches)matches.push(result);else mappedNames.set(name,[result]);
+      }
+    }
+    for(const [name,category,x,z] of rows){
+      const normalized=normalize(name),key=`${normalized}:${category}`;
+      if(seen.has(key))continue;
+      const [lon,lat]=unproject(x,z);
+      if(category==='Building'&&mappedNames.get(normalized)?.some(place=>Math.hypot(place.lon-lon,place.lat-lat)<.0006))continue;
+      seen.add(key);
+      searchIndex.push({name,category,lon,lat,span:category==='Neighbourhood'?310:140});
+    }
+    if(document.activeElement===search)renderSearch();
+  }).catch(()=>{indexRequest=undefined;});
+}
+const search=$<HTMLInputElement>('search');
+function closeSearch() {$('search-results').hidden=true;search.setAttribute('aria-expanded','false');}
+function renderSearch() {
+  const q=normalize(search.value.trim()),container=$('search-results');container.replaceChildren();
+  $('clear-search').hidden=!q;search.closest('.search-box')!.querySelector('kbd')!.hidden=!!q;
+  const coordinates=search.value.trim().match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
+  const results=q?rankPlaceResults(searchIndex,q)
+    :searchIndex.filter(p=>p.place).slice(0,5);
+  if(coordinates){const lat=Number(coordinates[1]),lon=Number(coordinates[2]);if(city?.contains(lon,lat))results.unshift({name:`${lat}, ${lon}`,category:'Coordinates',lat,lon,span:155});}
+  if(!results.length){const empty=document.createElement('p');empty.className='empty-search';empty.textContent='No places found.';container.append(empty);}
+  for(const result of results) {
+    const button=document.createElement('button');button.className='search-result';
+    const icon=document.createElement('span');icon.dataset.icon=/station/i.test(result.category)?'train':'map-pin';
+    const text=document.createElement('span'),name=document.createElement('strong'),category=document.createElement('small');name.textContent=result.name;category.textContent=result.category;text.append(name,category);button.append(icon,text);
+    button.addEventListener('click',()=>{
+      if(result.place)selectPlace(result.place);
+      else if(city)selectPlace({id:'search-result',name:result.name,category:result.category,lon:result.lon,lat:result.lat,span:result.span,description:'',fact:''});
+      search.value='';$('clear-search').hidden=true;search.blur();
+    });
+    button.addEventListener('keydown',event=>{
+      if(event.key==='ArrowDown'){event.preventDefault();(button.nextElementSibling as HTMLElement|null)?.focus();}
+      if(event.key==='ArrowUp'){event.preventDefault();const p=button.previousElementSibling as HTMLElement|null;p?p.focus():search.focus();}
+      if(event.key==='Escape'){closeSearch();search.focus();}
+    });container.append(button);
+  }
+  container.hidden=false;search.setAttribute('aria-expanded','true');mountIcons(container);
+}
+search.addEventListener('input',renderSearch);search.addEventListener('focus',()=>{loadSearchIndex();renderSearch();});
+search.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();$('search-results').querySelector<HTMLButtonElement>('button')?.focus();}
+  if(e.key==='Enter'){e.preventDefault();$('search-results').querySelector<HTMLButtonElement>('button')?.click();}
+  if(e.key==='Escape'){if(detailDialog.open)detailDialog.close();closeSearch();search.blur();}
+});
+$('clear-search').addEventListener('click',()=>{search.value='';renderSearch();search.focus();});
+const controlsHelp=$<HTMLDetailsElement>('controls-help');
+document.addEventListener('pointerdown',e=>{
+  const target=e.target as Element;
+  if(!target.closest('.search-area'))closeSearch();
+  if(!target.closest('.map-tools')){
+    $('layers-panel').hidden=true;
+    $('layers-button').setAttribute('aria-expanded','false');
+  }
+  if(!controlsHelp.contains(target))controlsHelp.open=false;
+});
+
+let previousShuffle='';
+$('shuffle').addEventListener('click',()=>{
+  if(!city)return;
+  const die=$('shuffle').querySelector<HTMLElement>('.die');
+  if(die&&!reducedMotion.matches){
+    for(const animation of die.getAnimations())animation.cancel();
+    die.animate([
+      {rotate:'1 1 0 0deg',translate:'0 0'},
+      {rotate:'1 1 0 180deg',translate:'0 -4px',offset:.48},
+      {rotate:'1 1 0 360deg',translate:'0 0'},
+    ],{duration:460,easing:'cubic-bezier(.2,.72,.23,1)'});
+  }
+  closeSearch();
+  const roll=Math.random();
+  if(roll<.17&&previousShuffle!=='aircraft'&&city.shuffleAircraft()){
+    previousShuffle='aircraft';
+    saveView();
+    return;
+  }
+  setFocus('city');
+  const kind=roll<.29?'metro':roll<.43?'rail':undefined;
+  if(kind&&previousShuffle!==kind&&$<HTMLInputElement>('layer-trains').checked){
+    const name=city.shuffleTrain(kind);
+    if(name){
+      inspectedFlight=undefined;
+      previousShuffle=kind;
+      showMapDetail(name,kind==='metro'?'Hyderabad Metro':'South Central Railway',
+        kind==='metro'?'Following a train on the Metro timetable.':'Following a simulated MMTS train.');
+      saveView();
+      return;
+    }
+  }
+  const place=city.nextShufflePlace(previousShuffle);
+  if(place){previousShuffle=place.id;selectPlace(place);}
+});
+
+$('zoom-in').addEventListener('click',()=>city?.zoom(1.35));
+$('zoom-out').addEventListener('click',()=>city?.zoom(1/1.35));
+const rotateMap=()=>city?.rotate();
+$('rotate').addEventListener('click',rotateMap);
+compass.addEventListener('click',()=>city?.north());
+$('layers-button').addEventListener('click',()=>{const open=$('layers-panel').hidden;$('layers-panel').hidden=!open;$('layers-button').setAttribute('aria-expanded',String(open));});
+document.querySelectorAll<HTMLInputElement>('[data-layer]').forEach(input=>input.addEventListener('change',()=>city?.setLayer(input.dataset.layer!,input.checked)));
+function setFocus(mode:TransportFocus,frame=false) {
+  const previous=document.documentElement.dataset.focus;
+  document.documentElement.dataset.focus=mode;
+  $<HTMLInputElement>(`focus-${mode}`).checked=true;
+  document.querySelectorAll<HTMLInputElement>('[data-layer]').forEach(input=>{
+    input.disabled=mode!=='city'&&['traffic','boats','trains','flights'].includes(input.dataset.layer!);
+  });
+  if(frame&&mode==='city')city?.releaseAircraft(true);
+  const stayingAtStation=(previous==='metro'||previous==='rail')&&mode==='city'&&!inspectedFlight;
+  if(frame&&detailDialog.open&&!stayingAtStation){
+    inspectedFlight=undefined;
+    detailDialog.close();
+  }
+  city?.setTransportFocus(mode,frame);
+  if(!city||!frame||mode==='city')return;
+  closeSearch();
+  if(mode==='aircraft')city.overview();
+  else if(mode==='rail')city.frameRail();
+  else city.frameMetro();
+}
+document.querySelectorAll<HTMLInputElement>('input[name="transport-focus"]').forEach(input=>{
+  input.addEventListener('click',()=>{
+    if(input.checked)setFocus(input.value as TransportFocus,true);
+  });
+  // Radio groups also change selection with the arrow keys.
+  input.addEventListener('change',()=>{
+    if(input.checked&&input.value!==document.documentElement.dataset.focus)
+      setFocus(input.value as TransportFocus,true);
+  });
+});
+const about=$<HTMLDialogElement>('about-dialog'),shareDialog=$<HTMLDialogElement>('share-dialog');
+$('about-button').addEventListener('click',()=>about.showModal());
+for(const d of [about,shareDialog])d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
+function shareURL() {const url=new URL(location.href),view=currentView();if(view)url.hash=encodeView(view);return url.href;}
+async function share() {
+  const link=shareURL();
+  try{await navigator.clipboard.writeText(link);toast('Link copied.');}
+  catch{$<HTMLInputElement>('share-link').value=link;shareDialog.showModal();$<HTMLInputElement>('share-link').select();}
+}
+$('share').addEventListener('click',share);
+$('copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($<HTMLInputElement>('share-link').value);shareDialog.close();toast('Link copied.');}catch{$<HTMLInputElement>('share-link').select();toast('Use Ctrl+C or your device’s Copy command.');}});
+window.addEventListener('keydown',e=>{
+  const target=e.target as HTMLElement;
+  if(e.defaultPrevented||about.open||shareDialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==='Escape'){
+    if(controlsHelp.open){controlsHelp.open=false;return;}
+    if(detailDialog.open)detailDialog.close();
+    closeSearch();
+    $('layers-panel').hidden=true;
+    $('layers-button').setAttribute('aria-expanded','false');
+    return;
+  }
+  if(target.matches('input,textarea,select')||(e.key===' '&&target.closest('button')))return;
+  if(!city)return;
+  const key=e.key.toLowerCase();
+  if(key==='+'||key==='='){e.preventDefault();city.zoom(1.2);}
+  if(key==='-'){e.preventDefault();city.zoom(1/1.2);}
+  if(key==='r')rotateMap();if(key==='s')void share();
+  if(key.startsWith('arrow')){e.preventDefault();city.pan(key==='arrowleft'?-1:key==='arrowright'?1:0,key==='arrowup'?-1:key==='arrowdown'?1:0);}
+});
+
+function restoreLayers(layers?:Record<string,boolean>) {
+  if(!layers)return;
+  for(const [layer,enabled]of Object.entries(layers)){
+    city?.setLayer(layer,enabled);const input=document.querySelector<HTMLInputElement>(`[data-layer="${layer}"]`);if(input)input.checked=enabled;
+  }
+}
+function restoreView(view:NonNullable<ReturnType<typeof decodeView>>) {
+  if(!city)return;
+  setTime(view.time as LightingPreference);
+  setFocus(view.focus??'city');
+  city.restore(view);restoreLayers(view.layers);
+}
+window.addEventListener('hashchange',()=>{const view=decodeView(location.hash);if(view)restoreView(view);});
+
+let starting=false;
+async function start() {
+  if(starting)return;starting=true;$('retry').hidden=true;$('loading-message').textContent='Loading Hyderabad…';
+  try {
+    const load=async <T>(name:string):Promise<T>=>{
+      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}.json`,{signal:AbortSignal.timeout(45000)});
+      if(!response.ok)throw new Error(`${name}: ${response.status}`);
+      return response.json();
+    };
+    const metro=import('./live-transport').then(module=>module.loadMetroTimetable()).catch(()=>undefined);
+    const [data,transit,{City},terrain,surveys,drivable]=await Promise.all([
+      load<Region>('region'),load<TransitData>('transit'),
+      import('./city'),
+      import('./terrain').then(module=>module.loadTerrain()),
+      load<BuildingManifest>('buildings/manifest').catch(()=>undefined),
+      load<Road[]>('road-centerlines').catch(()=>undefined),
+    ]);
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    const readyCity=new City($('map'),data,transit,terrain,surveys,undefined,saveView,drivable);
+    city=readyCity;
+    updateLighting(true);
+    orientCompass();
+    void metro.then(timetable=>{
+      if(city!==readyCity)return;
+      readyCity.setMetroTimetable(timetable);
+      if(timetable){
+        $('transport-detail').textContent='Metro follows the published timetable, with a demo outside service hours. MMTS, cars and boats are simulated.';
+        $('transport-credits').textContent='Aircraft positions show the age of their latest ADS-B report. Contains data provided by Hyderabad Metro Rail Ltd. Metro positions are estimated from the timetable. MMTS, road vehicles, and boats are simulated.';
+      }
+    });
+    city.onPlaceSelect=selectPlace;
+    city.onAircraftSelect=showAircraft;
+    city.onAircraftUpdate=flight=>{
+      if(!detailDialog.open||!inspectedFlight)return;
+      if(flight?.id===inspectedFlight)showAircraft(flight);
+      else if(!flight)$('map-detail-text').textContent='Position report expired. Waiting for a new ADS-B fix.';
+    };
+    $<HTMLButtonElement>('shuffle').disabled=false;
+    buildSearchIndex(transit);
+    const view=decodeView(location.hash);
+    if(view)restoreView(view);else selectPlace(places[0],true);
+    const stats=city.getStats();
+    $('data-stats').textContent=`${stats.buildings.toLocaleString('en-IN')} building records · ${surveys?`Overture ${surveys.release}`:'OpenStreetMap'} · ${transit.stations.length} stations`;
+    $('overture-credit').hidden=!surveys;
+    $('building-credits').textContent=surveys
+      ? `Footprints by Overture Maps Foundation, including Google Open Buildings, Microsoft ML Buildings and OpenStreetMap. Heights use published measurements or floor counts where available.${surveys.withEstimatedHeight? ` ${surveys.withEstimatedHeight.toLocaleString('en-IN')} heights are satellite-based estimates from Google Research Open Buildings 2.5D (June 2023).`:''} Footprints without height data use a low placeholder.`
+      : 'Footprints without height data use a low placeholder.';
+    $('earth-credit').hidden=!terrain.hasData;
+    $('earth-credits').textContent=terrain.hasData?`Relief is shown at ${terrain.relief}× vertical scale. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.`:'';
+    $('transport-detail').textContent='Road traffic, MMTS trains and lake boats are simulated.';
+    $('transport-credits').textContent='Aircraft show the age of their latest ADS-B report. MMTS trains, road vehicles and boats are simulated.';
+    requestAnimationFrame(()=>{$('loading').classList.add('loaded');setTimeout(()=>$('loading').hidden=true,500);});
+  }catch(error) {
+    console.error('Small Hyderabad could not start:',error);
+    city?.dispose();city=undefined;
+    const noGraphics=String(error).includes('WebGL');
+    $('loading-message').textContent=noGraphics?'This city needs WebGL graphics. Enable hardware acceleration or try another browser.':'The city couldn’t load. Check your connection and try again.';
+    $('retry').hidden=false;
+  }finally{starting=false;}
+}
+$('retry').addEventListener('click',start);
+void start();

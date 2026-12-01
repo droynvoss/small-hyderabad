@@ -1,0 +1,183 @@
+import * as T from 'three';
+
+type GroundOpening = {center:[number,number];angle:number;length:number;width:number;coverage:{value:number}};
+
+interface TerrainMetadata {
+  width:number;
+  height:number;
+  xMin:number;
+  xMax:number;
+  zMin:number;
+  zMax:number;
+  elevationOffsetMeters:number;
+  elevationUnitMeters:number;
+  demUrl:string;
+  demSource:string;
+}
+
+const ELEVATION_DATUM_METRES=540;
+const RELIEF=1.65;
+const GROUND_PATCHES=8;
+const PATCH_SEGMENTS=64;
+const dataUrl=(name:string)=>`${import.meta.env.BASE_URL}data/${name.replace(/^\/?(?:data\/)?/,'')}`;
+
+export class TerrainField {
+  readonly datumMetres=ELEVATION_DATUM_METRES;
+  readonly relief=RELIEF;
+  readonly bounds:[number,number,number,number];
+  readonly source:string;
+  readonly hasData:boolean;
+  private readonly columns:number;
+  private readonly rows:number;
+  private readonly surfaceSize:number;
+  private readonly surfaceElevations:Float32Array;
+  private elevations:Float32Array;
+
+  constructor(meta?:TerrainMetadata,raw?:ArrayBuffer) {
+    this.hasData=Boolean(meta&&raw);
+    this.bounds=meta?[meta.xMin,meta.zMin,meta.xMax,meta.zMax]:[-2640,-2520,2640,2520];
+    this.source=meta?.demSource??'';
+    this.columns=meta?.width??2;
+    this.rows=meta?.height??2;
+    this.elevations=new Float32Array(this.columns*this.rows);
+    const surfaceSegments=this.hasData?GROUND_PATCHES*PATCH_SEGMENTS:1;
+    this.surfaceSize=surfaceSegments+1;
+    this.surfaceElevations=new Float32Array(this.surfaceSize*this.surfaceSize);
+    if(!meta||!raw)return;
+    if(raw.byteLength!==this.elevations.length*2)throw new Error('Terrain grid size does not match metadata.');
+    const data=new DataView(raw);
+    for(let i=0;i<this.elevations.length;i++){
+      const elevation=meta.elevationOffsetMeters+meta.elevationUnitMeters*data.getUint16(i*2,true);
+      this.elevations[i]=(elevation-this.datumMetres)*this.relief/10;
+    }
+    const [west,north,east,south]=this.bounds;
+    for(let row=0;row<this.surfaceSize;row++){
+      const z=T.MathUtils.lerp(north,south,row/surfaceSegments);
+      for(let col=0;col<this.surfaceSize;col++){
+        const x=T.MathUtils.lerp(west,east,col/surfaceSegments);
+        this.surfaceElevations[row*this.surfaceSize+col]=this.sample(x,z);
+      }
+    }
+  }
+
+  sample(x:number,z:number) {
+    const [west,north,east,south]=this.bounds;
+    const u=T.MathUtils.clamp((x-west)/(east-west),0,1)*(this.columns-1);
+    const v=T.MathUtils.clamp((z-north)/(south-north),0,1)*(this.rows-1);
+    const i=Math.min(this.columns-2,Math.floor(u)),j=Math.min(this.rows-2,Math.floor(v));
+    const index=j*this.columns+i;
+    const top=T.MathUtils.lerp(this.elevations[index],this.elevations[index+1],u-i);
+    const bottom=T.MathUtils.lerp(this.elevations[index+this.columns],this.elevations[index+this.columns+1],u-i);
+    return T.MathUtils.lerp(top,bottom,v-j);
+  }
+
+  elevationMetres(x:number,z:number) {
+    return this.datumMetres+this.sample(x,z)*10/this.relief;
+  }
+
+  /** Interpolate the displayed ground triangles, before the offset that leaves room for overlays. */
+  sampleSurface(x:number,z:number) {
+    const [west,north,east,south]=this.bounds;
+    const segments=this.surfaceSize-1;
+    const u=T.MathUtils.clamp((x-west)/(east-west),0,1)*segments;
+    const v=T.MathUtils.clamp((z-north)/(south-north),0,1)*segments;
+    const i=Math.min(segments-1,Math.floor(u)),j=Math.min(segments-1,Math.floor(v));
+    const dx=u-i,dz=v-j,index=j*this.surfaceSize+i;
+    const a=this.surfaceElevations[index],b=this.surfaceElevations[index+1];
+    const c=this.surfaceElevations[index+this.surfaceSize],d=this.surfaceElevations[index+this.surfaceSize+1];
+    return dx+dz<=1?a+(b-a)*dx+(c-a)*dz:d+(c-d)*(1-dx)+(b-d)*(1-dz);
+  }
+
+  get surfaceSegments() {return this.surfaceSize-1;}
+
+  makeGround(painting:T.Texture,opening?:GroundOpening) {
+    const [west,north,east,south]=this.bounds;
+    const result=new T.Group();
+    result.name='Measured terrain';
+    const grid=this.hasData?PATCH_SEGMENTS:1;
+    const divisions=this.hasData?GROUND_PATCHES:1;
+    const width=(east-west)/divisions,depth=(south-north)/divisions;
+    const paper=new T.Color('#ffffff'),granite=new T.Color('#b5b1a7');
+    const shade=new T.Color();
+    const normal=new T.Vector3();
+    const material=new T.MeshStandardMaterial({map:painting,vertexColors:true,roughness:1});
+    const inset=opening?material.clone():material;
+    if(opening){
+      const {length,width,angle,coverage,center:[cx,cz]}=opening;
+      const c=Math.cos(angle).toFixed(8),s=Math.sin(angle).toFixed(8);
+      inset.customProgramCacheKey=()=>`terrain-opening-${cx}-${cz}-${angle}-${length}-${width}`;
+      inset.onBeforeCompile=shader=>{
+        shader.uniforms.openingCoverage=coverage;
+        shader.vertexShader=shader.vertexShader
+          .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;')
+          .replace('#include <begin_vertex>','#include <begin_vertex>\nterrainXZ = position.xz;');
+        shader.fragmentShader=shader.fragmentShader
+          .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;\nuniform float openingCoverage;')
+          .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+            vec2 delta = terrainXZ - vec2(${cx.toFixed(5)}, ${cz.toFixed(5)});
+            vec2 inset = mat2(${c}, -(${s}), ${s}, ${c}) * delta;
+            if (openingCoverage > 0.0 && all(lessThan(abs(inset), vec2(${(length/2).toFixed(5)}, ${(width/2).toFixed(5)})))) {
+              float threshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
+              if (threshold < openingCoverage) discard;
+            }`);
+      };
+    }
+    for(let row=0;row<divisions;row++)for(let col=0;col<divisions;col++){
+      const geometry=new T.PlaneGeometry(width,depth,grid,grid);
+      geometry.rotateX(-Math.PI/2);
+      geometry.translate(west+(col+.5)*width,0,north+(row+.5)*depth);
+      const vertices=geometry.getAttribute('position'),uv=geometry.getAttribute('uv'),normals=geometry.getAttribute('normal');
+      const colors:number[]=[];
+      for(let i=0;i<vertices.count;i++){
+        const x=vertices.getX(i),z=vertices.getZ(i);
+        const surfaceRow=row*grid+Math.floor(i/(grid+1)),surfaceCol=col*grid+i%(grid+1);
+        const y=this.surfaceElevations[surfaceRow*this.surfaceSize+surfaceCol];
+        vertices.setY(i,y-.36);
+        uv.setXY(i,(x-west)/(east-west),1-(z-north)/(south-north));
+        normal.set(this.sample(x-5,z)-this.sample(x+5,z),10,this.sample(x,z-5)-this.sample(x,z+5)).normalize();
+        normals.setXYZ(i,normal.x,normal.y,normal.z);
+        shade.copy(paper).lerp(granite,T.MathUtils.smoothstep(1-normal.y,.006,.14)*.64);
+        colors.push(shade.r,shade.g,shade.b);
+      }
+      geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      geometry.computeBoundingSphere();
+      const touches=opening&&Math.abs(opening.center[0]-(west+(col+.5)*width))<=width/2+opening.length
+        &&Math.abs(opening.center[1]-(north+(row+.5)*depth))<=depth/2+opening.length;
+      result.add(new T.Mesh(geometry,touches?inset:material));
+    }
+    return result;
+  }
+
+  // Map surface vertices use projected world X/Z, so the same sampler serves every layer.
+  drape(geometry:T.BufferGeometry,offset=0) {
+    if(!this.hasData)return;
+    const positions=geometry.getAttribute('position');
+    for(let i=0;i<positions.count;i++){
+      const x=positions.getX(i),z=positions.getZ(i);
+      positions.setY(i,positions.getY(i)+this.sample(x,z)+offset);
+    }
+    positions.needsUpdate=true;
+    geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  }
+
+  drapeSurfaces(group:T.Group,offset=0) {
+    group.traverse(object=>{
+      if(object instanceof T.Mesh&&!(object instanceof T.InstancedMesh))this.drape(object.geometry,offset);
+    });
+  }
+}
+
+export async function loadTerrain() {
+  try {
+    const result=await fetch(dataUrl('terrain.json'),{signal:AbortSignal.timeout(8000)});
+    if(!result.ok)throw new Error(`Terrain metadata: ${result.status}`);
+    const meta=await result.json() as TerrainMetadata;
+    if(!Number.isInteger(meta.width)||meta.width<2||meta.width>4096||!Number.isInteger(meta.height)||meta.height<2||meta.height>4096||!meta.demUrl)throw new Error('Invalid terrain metadata.');
+    const grid=await fetch(dataUrl(meta.demUrl),{signal:AbortSignal.timeout(12000)});
+    if(!grid.ok)throw new Error(`Terrain grid: ${grid.status}`);
+    return new TerrainField(meta,await grid.arrayBuffer());
+  }catch(error) {
+    console.warn('Measured elevation is unavailable.',error);
+    return new TerrainField();
+  }
+}

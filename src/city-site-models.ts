@@ -1,0 +1,235 @@
+import type { createInfrastructureActivity } from './infrastructure-activity';
+import type { Workyard } from './workyard-places';
+import type { createWorkyardActivity } from './workyard-activity';
+import type { SiteSurvey } from './heritage-site-models';
+import { SiteArt, setSiteNight } from './site-model-kit';
+import type { CitySite, CitySiteKey } from './city-site-places';
+import { campusAndAvenueSites } from './campus-site-places';
+import { skylineSites } from './skyline-site-places';
+import { hitecFillSites } from './hitec-fill-places';
+import { districtHeritageSites } from './heritage-district-places';
+import { westernAndStationSites } from './western-and-station-sites';
+import { lakesideAndCitySites } from './lakeside-and-city-sites';
+import { easternAndIsbSites } from './eastern-and-isb-sites';
+import type { TerrainField } from './terrain';
+import type { SiteCoverage } from './site-detail-fade';
+import type { createTerminalBuses } from './bus-models';
+import type { createZooActivity } from './zoo-activity';
+
+type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite)=>Generator>>;
+const olderSites=new Set<CitySiteKey>(['bhooja','tombs','fort','palace','museum','zoo','iskcon','stadium','parade','club']);
+const campusKeys=new Set(campusAndAvenueSites.map(site=>site.key));
+const skylineKeys=new Set(skylineSites.map(site=>site.key));
+const hitecFillKeys=new Set(hitecFillSites.map(site=>site.key));
+const districtHeritageKeys=new Set(districtHeritageSites.map(site=>site.key));
+const westernAndStationKeys=new Set(westernAndStationSites.map(site=>site.key));
+const easternAndIsbKeys=new Set(easternAndIsbSites.map(site=>site.key));
+const lakesideAndCityKeys=new Set(lakesideAndCitySites.map(site=>site.key));
+type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurvey>>;
+  createTerminalBuses?:typeof createTerminalBuses;
+  createZooActivity?:typeof createZooActivity;
+  createWorkyardActivity?:typeof createWorkyardActivity;
+  createInfrastructureActivity?:typeof createInfrastructureActivity;};
+let originalModels:Promise<SiteModels>|undefined, newerModels:Promise<SiteModels>|undefined, campusModels:Promise<SiteModels>|undefined;
+let skylineModels:Promise<SiteModels>|undefined;
+let hitecFillModels:Promise<SiteModels>|undefined;
+let districtHeritageModels:Promise<SiteModels>|undefined;
+let westernAndStationModels:Promise<SiteModels>|undefined;
+let easternAndIsbModels:Promise<SiteModels>|undefined;
+let lakesideAndCityModels:Promise<SiteModels>|undefined;
+let districtModels:Promise<SiteModels>|undefined;
+let secunderabadModels:Promise<SiteModels>|undefined;
+let oldCityModels:Promise<SiteModels>|undefined;
+let musiModels:Promise<SiteModels>|undefined;
+let kotiAbidsModels:Promise<SiteModels>|undefined;
+let nizampetModels:Promise<SiteModels>|undefined;
+let industrialLandmarkModels:Promise<SiteModels>|undefined;
+let infrastructureModels:Promise<SiteModels>|undefined;
+let workyardModels:Promise<SiteModels>|undefined;
+let kukatpallyLandmarkModels:Promise<SiteModels>|undefined;
+let kukatpallyModels:Promise<SiteModels>|undefined;
+let mahindraCampus:Promise<SiteModels>|undefined;
+let mahindraSurroundings:Promise<SiteModels>|undefined;
+let civicAndSchoolModels:Promise<SiteModels>|undefined;
+let savedPlaceModels:Promise<SiteModels>|undefined;
+let hitexModels:Promise<SiteModels>|undefined;
+let campusVenueModels:Promise<SiteModels>|undefined;
+let diningModels:Promise<SiteModels>|undefined;
+let busModels:Promise<SiteModels>|undefined;
+let metroNearbyModels:Promise<SiteModels>|undefined;
+
+async function loadOriginalModels():Promise<SiteModels> {
+  const [shapes,{heritageBuilders},{publicSiteBuilders,createZooActivity}]=await Promise.all([
+    import('./city-site-geometry.json'),import('./heritage-site-models'),import('./public-site-models'),
+  ]);
+  return {survey:shapes.default as unknown as SiteModels['survey'],builders:{...heritageBuilders,...publicSiteBuilders},createZooActivity};
+}
+
+async function loadNewerModels():Promise<SiteModels> {
+  const [shapes,{hotelSiteBuilders},{neighborhoodSiteBuilders}]=await Promise.all([
+    import('./city-landmark-survey.json'),import('./hotel-site-models'),import('./neighborhood-site-models'),
+  ]);
+  return {survey:shapes.default as unknown as SiteModels['survey'],builders:{...hotelSiteBuilders,...neighborhoodSiteBuilders}};
+}
+
+async function loadCampusModels():Promise<SiteModels> {
+  const [shapes,{campusBuilders}]=await Promise.all([
+    import('./campus-survey.json'),import('./campus-site-models'),
+  ]);
+  return {survey:shapes.default as unknown as SiteModels['survey'],builders:campusBuilders};
+}
+
+function yieldToBrowser() {
+  const scheduler=(globalThis as typeof globalThis & {scheduler?:{yield?:()=>Promise<void>}}).scheduler;
+  return scheduler?.yield
+    ? scheduler.yield()
+    : new Promise<void>(resolve=>setTimeout(resolve,0));
+}
+
+async function loadSkylineModels():Promise<SiteModels> {
+  const {skylineBuilders}=await import('./skyline-site-models');
+  return {builders:skylineBuilders};
+}
+
+async function loadHitecFillModels():Promise<SiteModels> {
+  const {hitecFillBuilders}=await import('./hitec-fill-models');
+  return {builders:hitecFillBuilders};
+}
+
+async function loadDistrictHeritageModels():Promise<SiteModels> {
+  const {districtHeritageBuilders}=await import('./heritage-district-models');
+  return {builders:districtHeritageBuilders};
+}
+
+function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('metro-nearby:'))return metroNearbyModels??=import('./metro-nearby-models')
+    .then<SiteModels>(({metroNearbyBuilders})=>({builders:metroNearbyBuilders}))
+    .catch(error=>{metroNearbyModels=undefined;throw error;});
+  if(key.startsWith('bus:'))return busModels??=import('./bus-models')
+    .then<SiteModels>(({busBuilders,createTerminalBuses})=>({builders:busBuilders,createTerminalBuses}))
+    .catch(error=>{busModels=undefined;throw error;});
+  if(key==='venue:hitex'||key==='venue:vanGogh')return hitexModels??=import('./hitex-model')
+    .then<SiteModels>(({hitexBuilders})=>({builders:hitexBuilders}))
+    .catch(error=>{hitexModels=undefined;throw error;});
+  if(key==='venue:hicc'||key==='venue:novotel'||key==='venue:hitexGrounds')return campusVenueModels??=import('./hitex-campus-model')
+    .then<SiteModels>(({campusVenueBuilders})=>({builders:campusVenueBuilders}))
+    .catch(error=>{campusVenueModels=undefined;throw error;});
+  if(key.startsWith('venue:'))return diningModels??=import('./dining-models')
+    .then<SiteModels>(({diningBuilders})=>({builders:diningBuilders}))
+    .catch(error=>{diningModels=undefined;throw error;});
+  if(key.startsWith('civic:'))return civicAndSchoolModels??=import('./civic-and-school-models')
+    .then<SiteModels>(({civicAndSchoolBuilders})=>({builders:civicAndSchoolBuilders}))
+    .catch(error=>{civicAndSchoolModels=undefined;throw error;});
+  if(key.startsWith('saved:'))return savedPlaceModels??=import('./saved-place-models')
+    .then<SiteModels>(({savedPlaceBuilders})=>({builders:savedPlaceBuilders}))
+    .catch(error=>{savedPlaceModels=undefined;throw error;});
+  if(key.startsWith('kukatpally-landmark:'))return kukatpallyLandmarkModels??=import('./kukatpally-landmark-models')
+    .then<SiteModels>(({kukatpallyLandmarkBuilders})=>({builders:kukatpallyLandmarkBuilders}))
+    .catch(error=>{kukatpallyLandmarkModels=undefined;throw error;});
+  if(key.startsWith('kukatpally:'))return kukatpallyModels??=import('./kukatpally-models')
+    .then<SiteModels>(({kukatpallyBuilders})=>({builders:kukatpallyBuilders}))
+    .catch(error=>{kukatpallyModels=undefined;throw error;});
+  if(key==='mahindra')return mahindraCampus??=import('./mahindra-campus-model')
+    .then<SiteModels>(({buildMahindraCampus})=>({builders:{mahindra:buildMahindraCampus}}))
+    .catch(error=>{mahindraCampus=undefined;throw error;});
+  if(key.startsWith('mahindra-surrounds-'))return mahindraSurroundings??=import('./mahindra-surrounds-models')
+    .then<SiteModels>(({mahindraSurroundBuilders})=>({builders:mahindraSurroundBuilders}))
+    .catch(error=>{mahindraSurroundings=undefined;throw error;});
+  if(key.startsWith('infra:'))return infrastructureModels??=Promise.all([import('./infrastructure-models'),import('./infrastructure-activity')])
+    .then<SiteModels>(([{infrastructureBuilders},{createInfrastructureActivity}])=>({builders:infrastructureBuilders,createInfrastructureActivity}))
+    .catch(error=>{infrastructureModels=undefined;throw error;});
+  if(key.startsWith('industrial:'))return industrialLandmarkModels??=import('./industrial-landmark-models')
+    .then<SiteModels>(({industrialLandmarkBuilders})=>({builders:industrialLandmarkBuilders}))
+    .catch(error=>{industrialLandmarkModels=undefined;throw error;});
+  if(key.startsWith('workyard:'))return workyardModels??=Promise.all([import('./workyard-models'),import('./workyard-activity')])
+    .then<SiteModels>(([{workyardBuilders},{createWorkyardActivity}])=>({builders:workyardBuilders,createWorkyardActivity}))
+    .catch(error=>{workyardModels=undefined;throw error;});
+  if(key.startsWith('nizampet:'))return nizampetModels??=import('./nizampet-models')
+    .then<SiteModels>(({nizampetBuilders})=>({builders:nizampetBuilders}))
+    .catch(error=>{nizampetModels=undefined;throw error;});
+  if(key.startsWith('koti-abids:'))return kotiAbidsModels??=import('./koti-abids-models')
+    .then<SiteModels>(({kotiAbidsBuilders})=>({builders:kotiAbidsBuilders}))
+    .catch(error=>{kotiAbidsModels=undefined;throw error;});
+  if(key.startsWith('musi:'))return musiModels??=import('./musi-models')
+    .then<SiteModels>(({musiBuilders})=>({builders:musiBuilders}))
+    .catch(error=>{musiModels=undefined;throw error;});
+  if(key.startsWith('old-city:'))return oldCityModels??=import('./old-city-models')
+    .then<SiteModels>(({oldCityBuilders})=>({builders:oldCityBuilders}))
+    .catch(error=>{oldCityModels=undefined;throw error;});
+  if(key.startsWith('secunderabad:')||key==='alfa')return secunderabadModels??=import('./secunderabad-models')
+    .then<SiteModels>(({secunderabadBuilders})=>({builders:secunderabadBuilders}))
+    .catch(error=>{secunderabadModels=undefined;throw error;});
+  if(key.startsWith('district:'))return districtModels??=import('./district-models')
+    .then<SiteModels>(({districtBuilders})=>({builders:districtBuilders}))
+    .catch(error=>{districtModels=undefined;throw error;});
+  if(easternAndIsbKeys.has(key))return easternAndIsbModels??=import('./eastern-and-isb-models')
+    .then<SiteModels>(({easternAndIsbBuilders})=>({builders:easternAndIsbBuilders}))
+    .catch(error=>{easternAndIsbModels=undefined;throw error;});
+  if(lakesideAndCityKeys.has(key))return lakesideAndCityModels??=import('./lakeside-and-city-models')
+    .then<SiteModels>(({lakesideAndCityBuilders})=>({builders:lakesideAndCityBuilders}))
+    .catch(error=>{lakesideAndCityModels=undefined;throw error;});
+  if(westernAndStationKeys.has(key))return westernAndStationModels??=import('./western-and-station-models')
+    .then<SiteModels>(({westernAndStationBuilders})=>({builders:westernAndStationBuilders}))
+    .catch(error=>{westernAndStationModels=undefined;throw error;});
+  if(districtHeritageKeys.has(key))return districtHeritageModels??=loadDistrictHeritageModels().catch(error=>{districtHeritageModels=undefined;throw error;});
+  if(hitecFillKeys.has(key))return hitecFillModels??=loadHitecFillModels().catch(error=>{hitecFillModels=undefined;throw error;});
+  if(campusKeys.has(key))return campusModels??=loadCampusModels().catch(error=>{campusModels=undefined;throw error;});
+  if(skylineKeys.has(key))return skylineModels??=loadSkylineModels().catch(error=>{skylineModels=undefined;throw error;});
+  if(olderSites.has(key))return originalModels??=loadOriginalModels().catch(error=>{originalModels=undefined;throw error;});
+  return newerModels??=loadNewerModels().catch(error=>{newerModels=undefined;throw error;});
+}
+
+export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1}) {
+  if(signal.aborted)return;
+  const models=await modelsFor(site.key);
+  if(signal.aborted)return;
+  const build=models.builders[site.key],survey=models.survey?models.survey[site.key]:{};
+  if(!build||!survey)throw new Error(`Missing artwork for ${site.id}`);
+  const art=new SiteArt(site,terrain);
+  try {
+    // Leave time for input and a repaint while assembling the prioritized site.
+    let deadline=performance.now()+9;
+    for(const _ of build(art,survey,site)){
+      if(signal.aborted)return;
+      if(performance.now()>=deadline){
+        await yieldToBrowser();
+        if(signal.aborted)return;
+        deadline=performance.now()+9;
+      }
+    }
+    const model=art.finish(coverage);
+    if(site.key==='zoo'&&models.createZooActivity){
+      const activity=models.createZooActivity(site.center,art.floor,coverage);
+      model.userData.zooActivity=activity;
+      model.add(activity.group);
+    }
+    if((site.key==='bus:jbs'||site.key==='bus:mgbs')&&models.createTerminalBuses){
+      const activity=models.createTerminalBuses(site.key,terrain,coverage);
+      activity.group.position.set(-site.center[0],0,-site.center[1]);
+      model.userData.busActivity=activity;
+      model.add(activity.group);
+    }
+    if(site.key.startsWith('workyard:')&&models.createWorkyardActivity){
+      const activity=models.createWorkyardActivity(site.key.slice('workyard:'.length) as Workyard,terrain);
+      if(activity){
+        activity.group.position.set(-site.center[0],0,-site.center[1]);
+        model.userData.workyardActivity=activity;
+        model.add(activity.group);
+      }
+    }
+    if(models.createInfrastructureActivity){
+      const activity=models.createInfrastructureActivity(site,terrain);
+      if(activity){
+        activity.group.position.set(-site.center[0],0,-site.center[1]);
+        model.userData.infrastructureActivity=activity;
+        model.add(activity.group);
+      }
+    }
+    return model;
+  } finally {
+    art.dispose();
+  }
+}
+
+export { setSiteNight };
+

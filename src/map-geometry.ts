@@ -1,0 +1,446 @@
+import * as T from 'three';
+import type { MapPolygon, Road } from './region';
+import { isMainRoad, pavementWidth, roadJunctions, smoothRoad, uniqueRoadEdges } from './road-layout.mjs';
+import { flyoverWidthAt } from './hyderabad-flyovers.mjs';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+import { pointInPolygon } from './geo.mjs';
+import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
+
+export function buffer(positions:number[], colors?:number[]) {
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  if(colors)geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  return geometry;
+}
+export function triangle(out:number[],a:number[],b:number[],c:number[],y:number) {
+  out.push(a[0],y,a[1],b[0],y,b[1],c[0],y,c[1]);
+}
+export function polygon(out:number[],p:number[][],y:number,holes:number[][][]=[]){
+  const clean=(ring:number[][])=>ring.filter((a,i)=>!i||((a[0]!==ring[i-1][0]||a[1]!==ring[i-1][1])&&(i!==ring.length-1||a[0]!==ring[0][0]||a[1]!==ring[0][1])));
+  const outer=clean(p);
+  if(outer.length<3)return;
+  if(outer.length===4&&!holes.length){
+    const [a,b,c,d]=outer;
+    const turn=(x:number[],y:number[],z:number[])=>(y[0]-x[0])*(z[1]-y[1])-(y[1]-x[1])*(z[0]-y[0]);
+    const direction=Math.sign(turn(a,b,c));
+    if(direction&&[turn(b,c,d),turn(c,d,a),turn(d,a,b)].every(next=>next*direction>0)){
+      if(direction>0){triangle(out,a,c,b,y);triangle(out,a,d,c,y);}
+      else{triangle(out,a,b,c,y);triangle(out,a,c,d,y);}
+      return;
+    }
+  }
+  const inner=holes.map(clean).filter(ring=>ring.length>=3);
+  const points=outer.concat(...inner);
+  const vectors=(ring:number[][])=>ring.map(a=>new T.Vector2(a[0],a[1]));
+  const indices=T.ShapeUtils.triangulateShape(vectors(outer),inner.map(vectors));
+  for(const [a,b,c] of indices)triangle(out,points[a],points[c],points[b],y);
+}
+type ElevationAt=(x:number,z:number)=>number;
+type StripOptions={elevationAt?:ElevationAt; maxSegment?:number; endPadding?:number; omitAt?:(x:number,z:number)=>boolean;
+  marks?:{length:number; spacing:number};widthAt?:(x:number,z:number)=>number};
+type StripStation={x:number;z:number;nx:number;nz:number};
+type StripFace=(left:number[],right:number[],nextLeft:number[],nextRight:number[])=>void;
+
+function stripStations(points:number[][],radius:number,padding:number):StripStation[] {
+  const unique=points.filter((point,index)=>index===0 || Math.hypot(point[0]-points[index-1][0],point[1]-points[index-1][1])>.001);
+  if(unique.length<2)return [];
+  const first=unique[0],last=unique.at(-1)!;
+  const closed=unique.length>3&&first[0]===last[0]&&first[1]===last[1];
+  const directions=unique.slice(1).map((point,index)=>{
+    const dx=point[0]-unique[index][0],dz=point[1]-unique[index][1];
+    const length=Math.hypot(dx,dz);
+    return {dx:dx/length,dz:dz/length,length};
+  });
+  return unique.map(([x,z],index)=>{
+    const next=directions[index]??directions[closed?0:directions.length-1];
+    const previous=directions[index-1]??(closed?directions.at(-1)!:next);
+    const nx=-previous.dz-next.dz,nz=previous.dx+next.dx;
+    const sum=Math.hypot(nx,nz);
+    const dot=previous.dx*next.dx+previous.dz*next.dz;
+    const miter=Math.min(1.65*radius,2*radius/Math.max(.01,sum));
+    const endpoint=!closed&&(index===0||index===unique.length-1);
+    const shift=endpoint?Math.min(next.length*.25,padding)*(index===0?-1:1):0;
+    // Bounded joins keep a sharp curve from spilling into the neighbouring lane.
+    return {x:x+next.dx*shift,z:z+next.dz*shift,
+      nx:dot>-.985?nx/sum*miter:-previous.dz*radius,
+      nz:dot>-.985?nz/sum*miter:previous.dx*radius};
+  });
+}
+
+function visitStrip(points:number[][],width:number,y:number,options:StripOptions,face:StripFace) {
+  const {elevationAt,maxSegment=Infinity,endPadding=0,omitAt,marks,widthAt}=options;
+  const stations=stripStations(points,width*.5,endPadding);
+  const totalLength=marks?stations.reduce((length,b,i)=>i?length+Math.hypot(b.x-stations[i-1].x,b.z-stations[i-1].z):0,0):0;
+  let travelled=0;
+  for(let index=1;index<stations.length;index++){
+    const a=stations[index-1],b=stations[index];
+    const length=Math.hypot(b.x-a.x,b.z-a.z);
+    if(length<.001)continue;
+    const at=(t:number,side:number)=>{
+      const centerX=T.MathUtils.lerp(a.x,b.x,t),centerZ=T.MathUtils.lerp(a.z,b.z,t);
+      const scale=side*(widthAt?.(centerX,centerZ)??1);
+      const x=centerX+scale*T.MathUtils.lerp(a.nx,b.nx,t);
+      const z=centerZ+scale*T.MathUtils.lerp(a.nz,b.nz,t);
+      return [x,y+(elevationAt?.(x,z)??0),z];
+    };
+    const emit=(from:number,to:number)=>face(at(from,1),at(from,-1),at(to,1),at(to,-1));
+    const hidden=(t:number)=>omitAt?.(T.MathUtils.lerp(a.x,b.x,t),T.MathUtils.lerp(a.z,b.z,t))??false;
+    const clip=(from:number,to:number,startHidden:boolean,endHidden:boolean)=>{
+      if(startHidden===endHidden){if(!startHidden)emit(from,to);return;}
+      let min=from,max=to;
+      for(let step=0;step<8;step++){
+        const middle=(min+max)*.5;
+        if(hidden(middle)===startHidden)min=middle;else max=middle;
+      }
+      const cut=(min+max)*.5;
+      if(startHidden)emit(cut,to);else emit(from,cut);
+    };
+    const drawPart=(from:number,to:number)=>{
+      if(!omitAt){emit(from,to);return;}
+      // Test the midpoint too when a replacement structure begins and ends in the same interval.
+      const middle=(from+to)*.5;
+      const startHidden=hidden(from),middleHidden=hidden(middle),endHidden=hidden(to);
+      if(startHidden===middleHidden&&middleHidden===endHidden){
+        if(!middleHidden)emit(from,to);
+      }else{
+        clip(from,middle,startHidden,middleHidden);clip(middle,to,middleHidden,endHidden);
+      }
+    };
+    if(marks){
+      const end=travelled+length;
+      const clearance=Math.min(.26,totalLength*.15);
+      for(let d=Math.floor(travelled/marks.spacing)*marks.spacing;d<end;d+=marks.spacing){
+        const from=Math.max(d,travelled,clearance),to=Math.min(d+marks.length,end,totalLength-clearance);
+        if(to-from>.015)drawPart((from-travelled)/length,(to-travelled)/length);
+      }
+    }else{
+      const count=Math.max(1,Math.ceil(length/maxSegment));
+      for(let part=0;part<count;part++)drawPart(part/count,(part+1)/count);
+    }
+    travelled+=length;
+  }
+}
+export function strip(out:number[],points:number[][],width:number,y:number,options:StripOptions={}) {
+  visitStrip(points,width,y,options,(left,right,nextLeft,nextRight)=>{
+    out.push(...left,...nextLeft,...nextRight,...left,...nextRight,...right);
+  });
+}
+export function flatMesh(out:number[],color:string,lit=true) {
+  const material=lit?new T.MeshStandardMaterial({color,roughness:1,side:T.DoubleSide}):new T.MeshBasicMaterial({color,side:T.DoubleSide});
+  return new T.Mesh(buffer(out),material);
+}
+
+const farmTones=['#828f76','#839278','#8d977f','#929e87'];
+export function landStyle(feature:MapPolygon):[string,number] {
+  const x=feature.p[0]?.[0]??0,z=feature.p[0]?.[1]??0;
+  const variant=Math.floor(Math.abs(x*77+z*41))%4;
+  switch(feature.k){
+    case 'residential':return ['#a4a9a5',.013];
+    case 'industrial':case 'commercial':return ['#9c9d99',.016];
+    case 'farmland':case 'orchard':return [farmTones[variant],.014];
+    case 'forest':case 'wood':return ['#617b63',.023];
+    case 'park':case 'garden':case 'nature_reserve':return ['#7f9476',.025];
+    case 'golf_course':case 'pitch':return ['#74936e',.026];
+    case 'aerodrome':return ['#8b9b82',.018];
+    case 'apron':return ['#8f9294',.035];
+    default:return ['#97a190',.019];
+  }
+}
+export function drawLand(features:MapPolygon[],parent:T.Group,override=0) {
+  const batches=new Map<string,number[]>();
+  for(const feature of features) {
+    const [color,level]=landStyle(feature);
+    if(!batches.has(color))batches.set(color,[]);
+    polygon(batches.get(color)!,feature.p,level+override,feature.holes);
+  }
+  for(const [color,points] of batches)if(points.length)parent.add(flatMesh(points,color));
+}
+
+const roadPaint:Record<string,{width:number;priority:number;color:string}>={
+  runway:{width:4.5,priority:4,color:'#737c82'},
+  taxiway:{width:1.65,priority:2,color:'#778084'},
+  motorway:{width:1.42,priority:4,color:'#6c747a'},
+  trunk:{width:1.12,priority:4,color:'#6c747a'},
+  primary:{width:1.08,priority:3,color:'#777f83'},
+  secondary:{width:.87,priority:3,color:'#848b8c'},
+  tertiary:{width:.72,priority:2,color:'#909796'},
+  residential:{width:.54,priority:1,color:'#a1a6a2'},
+  service:{width:.41,priority:1,color:'#a6aba5'},
+  footway:{width:.18,priority:0,color:'#acb1a6'},
+  cycleway:{width:.24,priority:0,color:'#9da99d'},
+  path:{width:.17,priority:0,color:'#a8aea0'},
+};
+
+export function roadSurfaceLift(road:{k?:string}) {
+  const kind=road.k?.replace(/_link$/,'')??'residential';
+  return .094+(roadPaint[kind]??roadPaint.residential).priority*.008;
+}
+
+export type RoadDetail={streets:SiteCoverage;paths:SiteCoverage;markings:SiteCoverage};
+const roadTints=new Map<string,T.Color>();
+
+export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefined,elevationAt?:ElevationAt,
+  cutForRoad?:(road:Road)=>StripOptions['omitAt'],
+  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth) {
+  const batches=new Map<string,{points:number[];indices:number[];colors:number[];color:string;bias:number;coverage?:SiteCoverage}>();
+  const junction=detail?roadJunctions(roads):undefined;
+  const add=(name:string,color:string,bias:number,road:Road,width:number,y:number,options:StripOptions,coverage?:SiteCoverage)=>{
+    const paint=detail?undefined:roadTints.get(color)??new T.Color(color);
+    if(paint&&!roadTints.has(color))roadTints.set(color,paint);
+    if(!detail&&name!=='shoulder'){name='pavement';bias=1;}
+    let batch=batches.get(name);
+    if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias,coverage});
+    const {points,indices,colors}=batch;
+    let previousLeft:number[]|undefined;
+    let previousRight:number[]|undefined;
+    visitStrip(road.p,width,y,options,(left,right,nextLeft,nextRight)=>{
+      const joined=previousLeft&&previousRight&&left[0]===previousLeft[0]&&left[2]===previousLeft[2]
+        &&right[0]===previousRight[0]&&right[2]===previousRight[2];
+      if(!joined){
+        points.push(...left,...right);
+        if(paint)colors.push(paint.r,paint.g,paint.b,paint.r,paint.g,paint.b);
+      }
+      const a=points.length/3-2;
+      points.push(...nextLeft,...nextRight);
+      if(paint)colors.push(paint.r,paint.g,paint.b,paint.r,paint.g,paint.b);
+      indices.push(a,a+2,a+3,a,a+3,a+1);
+      previousLeft=nextLeft;previousRight=nextRight;
+    });
+  };
+  const addFlyoverSides=(road:Road,width:number,options:StripOptions)=>{
+    const name='flyover fascia',color='#aeb1a5',tint=new T.Color(color);
+    let batch=batches.get(name);
+    if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias:6});
+    const {points,indices,colors}=batch;
+    const wall=(a:number[],b:number[],insideA:number[],insideB:number[])=>{
+      const high=(p:number[])=>p[1]-(elevationAt?.(p[0],p[2])??0)-.126;
+      const lift=(p:number[])=>T.MathUtils.smoothstep(high(p),.02,.18);
+      const start=lift(a),end=lift(b);
+      if(start+end<.02)return;
+      const upper=(p:number[],i:number[],factor:number)=>[p[0]+(i[0]-p[0])*.07,p[1]+factor*.093,p[2]+(i[2]-p[2])*.07];
+      const index=points.length/3;
+      points.push(a[0],a[1]-.119*start,a[2],b[0],b[1]-.119*end,b[2],
+        a[0],a[1]+.093*start,a[2],b[0],b[1]+.093*end,b[2],...upper(a,insideA,start),...upper(b,insideB,end));
+      for(let j=0;j<6;j++)colors.push(tint.r,tint.g,tint.b);
+      indices.push(index,index+1,index+3,index,index+3,index+2,
+        index+2,index+3,index+5,index+2,index+5,index+4);
+    };
+    visitStrip(road.p,width,roadSurfaceLift(road),options,(a,b,c,d)=>{
+      wall(a,c,b,d);
+      wall(b,d,a,c);
+    });
+  };
+  let visited=0;
+  for(const road of detail?uniqueRoadEdges(roads):roads){
+    const centerline=road.centerline??road;
+    if(detail&&++visited%64===0)yield;
+    const kind=road.k.replace(/_link$/,'');
+    const paint=roadPaint[kind]??roadPaint.residential;
+    const main=isMainRoad(road);
+    if(!detail&&!main)continue;
+    const grade=road.y??0;
+    const y=.055;
+    const width=roadWidth(centerline);
+    const pavedSquare=isCharminarPlazaRoad(road);
+    const path=paint.priority===0;
+    const surfaceY=roadSurfaceLift(road);
+    const sampleRoad:ElevationAt=(x,z)=>surfaceAt
+      ?surfaceAt(x,z,centerline)-surfaceY
+      :(elevationAt?.(x,z)??0)+grade*.54;
+    const shaped={...road,p:smoothRoad(road.p,pavementWidth(road))};
+    const bridge=road.y===1&&kind==='secondary';
+    const options:StripOptions={elevationAt:sampleRoad,maxSegment:bridge?1.4:detail?2.2:3.8,
+      endPadding:Math.min(.095,width*.14),widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):undefined,omitAt:cutForRoad?.(road)};
+    const raised=grade>0&&kind==='secondary';
+    // The primary network has one precise pavement at every zoom. Tiles add only
+    // side streets, paths and painted details to that same network.
+    if(!detail||!main){
+      const coverage=path?detail?.paths:detail?.streets;
+      if(!path&&!pavedSquare&&!(road.pavement&&road.y))add('shoulder','#b2b5ac',0,shaped,width+(detail?.102:width<pavementWidth(road)?.055:.123),y,options,coverage);
+      add(pavedSquare?'Charminar pavers':raised?'raised secondary':kind,
+        pavedSquare?'#b0a69a':raised?'#717a80':paint.color,paint.priority+1,shaped,width,surfaceY,options,coverage);
+    }
+    if(!detail&&grade>0&&road.pavement&&!road.mergeAt){
+      addFlyoverSides(shaped,width,{...options,maxSegment:1.4});
+    }
+    if(detail&&main&&!pavedSquare&&!road.k.endsWith('_link')&&paint.priority>=3&&width>=.55){
+      add(raised?'bridge markings':'lane markings',raised?'#dde6e5':'#d2d9d6',9,shaped,raised?.036:.027,surfaceY+.012,
+        {...options,endPadding:0,omitAt:(x,z)=>Boolean(options.omitAt?.(x,z)||junction?.(x,z,road)),
+          marks:{length:raised?.57:.43,spacing:raised?1.5:1.18}},detail.markings);
+    }
+  }
+  for(const [name,{points,indices,colors,color,bias,coverage}] of batches){
+    if(!points.length)continue;
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    if(!detail)geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();geometry.computeBoundingSphere();
+    const material=new T.MeshStandardMaterial({color:detail?color:'#ffffff',vertexColors:!detail,roughness:1,side:T.DoubleSide});
+    if(coverage)applySiteCoverage(material,coverage,true);
+    const mesh=new T.Mesh(geometry,material);
+    mesh.name=`Road ${name}`;
+    mesh.material.polygonOffset=true;
+    mesh.material.polygonOffsetFactor=-1;
+    mesh.material.polygonOffsetUnits=-bias;
+    mesh.userData.coverage=coverage;
+    parent.add(mesh);
+    if(detail)yield;
+  }
+}
+
+const waterPaint={area:'#6a9ea9',channel:'#779ea7'};
+
+function waterwayWidth(water:MapPolygon) {
+  return water.k==='river'?2.5:water.k==='canal'?1.25:.63;
+}
+
+type SurfaceGrid={bounds:readonly[number,number,number,number];segments:number;hussainMaterial?:T.Material};
+
+function drapeWaterTriangle(out:number[],a:number[],b:number[],c:number[],elevationAt:ElevationAt,lift:number) {
+  const ab=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const bc=Math.hypot(c[0]-b[0],c[1]-b[1]);
+  const ca=Math.hypot(a[0]-c[0],a[1]-c[1]);
+  if(Math.max(ab,bc,ca)<=8){
+    for(const [x,z] of [a,b,c])out.push(x,elevationAt(x,z)+lift,z);
+    return;
+  }
+  // Bisect the longest edge so broad lakes conform to the same terrain as their banks.
+  if(bc>ab&&bc>=ca){drapeWaterTriangle(out,b,c,a,elevationAt,lift);return;}
+  if(ca>ab){drapeWaterTriangle(out,c,a,b,elevationAt,lift);return;}
+  const middle=[(a[0]+b[0])*.5,(a[1]+b[1])*.5];
+  drapeWaterTriangle(out,a,middle,c,elevationAt,lift);
+  drapeWaterTriangle(out,middle,b,c,elevationAt,lift);
+}
+
+function clipHalfPlane(ring:number[][],nx:number,nz:number,limit:number) {
+  if(!ring.length)return ring;
+  const clipped:number[][]=[];
+  let previous=ring.at(-1)!;
+  let distance=previous[0]*nx+previous[1]*nz-limit;
+  for(const point of ring){
+    const next=point[0]*nx+point[1]*nz-limit;
+    if((distance>0)!==(next>0)){
+      const t=distance/(distance-next);
+      clipped.push([T.MathUtils.lerp(previous[0],point[0],t),T.MathUtils.lerp(previous[1],point[1],t)]);
+    }
+    if(next<=0)clipped.push(point);
+    previous=point;distance=next;
+  }
+  return clipped;
+}
+
+function waterTriangleDraper(elevationAt:ElevationAt,grid?:SurfaceGrid) {
+  if(!grid)return (out:number[],a:number[],b:number[],c:number[],lift:number)=>drapeWaterTriangle(out,a,b,c,elevationAt,lift);
+  const [west,north,east,south]=grid.bounds;
+  const stepX=(east-west)/grid.segments,stepZ=(south-north)/grid.segments;
+  const col=(x:number)=>T.MathUtils.clamp(Math.floor((x-west)/stepX),0,grid.segments-1);
+  const row=(z:number)=>T.MathUtils.clamp(Math.floor((z-north)/stepZ),0,grid.segments-1);
+  const nx=1/stepX,nz=1/stepZ;
+  const emit=(out:number[],ring:number[][],lift:number)=>{
+    if(ring.length<3)return;
+    const a=ring[0],ay=elevationAt(a[0],a[1])+lift;
+    for(let i=2;i<ring.length;i++){
+      const b=ring[i-1],c=ring[i];
+      if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))<1e-8)continue;
+      out.push(a[0],ay,a[1],b[0],elevationAt(b[0],b[1])+lift,b[1],c[0],elevationAt(c[0],c[1])+lift,c[1]);
+    }
+  };
+  return (out:number[],a:number[],b:number[],c:number[],lift:number)=>{
+    const triangle=[a,b,c];
+    const firstCol=col(Math.min(a[0],b[0],c[0])),lastCol=col(Math.max(a[0],b[0],c[0]));
+    const firstRow=row(Math.min(a[1],b[1],c[1])),lastRow=row(Math.max(a[1],b[1],c[1]));
+    for(let i=firstCol;i<=lastCol;i++){
+      const left=west+i*stepX;
+      const column=clipHalfPlane(clipHalfPlane(triangle,-1,0,-left),1,0,left+stepX);
+      if(column.length<3)continue;
+      for(let j=firstRow;j<=lastRow;j++){
+        const top=north+j*stepZ;
+        const cell=clipHalfPlane(clipHalfPlane(column,0,-1,-top),0,1,top+stepZ);
+        if(cell.length<3)continue;
+        // Split on the terrain's diagonal too. Each water triangle shares one ground plane.
+        const diagonal=left*nx+top*nz+1;
+        emit(out,clipHalfPlane(cell,nx,nz,diagonal),lift);
+        emit(out,clipHalfPlane(cell,-nx,-nz,-diagonal),lift);
+      }
+    }
+  };
+}
+
+/** Conform already triangulated surface strips to the same planes as the terrain. */
+export function conformSurface(points:number[],elevationAt:ElevationAt,grid:SurfaceGrid) {
+  const result:number[]=[];
+  const drape=waterTriangleDraper(elevationAt,grid);
+  for(let i=0;i<points.length;i+=9){
+    drape(result,[points[i],points[i+2]],[points[i+3],points[i+5]],[points[i+6],points[i+8]],points[i+1]);
+  }
+  return result;
+}
+
+export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationAt:ElevationAt,grid?:SurfaceGrid) {
+  const areas:number[]=[],channels:number[]=[],hussain:number[]=[];
+  const drape=waterTriangleDraper(elevationAt,grid);
+  const mainLake=features.find(feature=>!feature.line&&feature.n?.toLowerCase().includes('hussain'));
+  const lakeBounds=new T.Box2();
+  for(const [x,z] of mainLake?.p??[])lakeBounds.expandByPoint(new T.Vector2(x,z));
+  const insideLake=mainLake?(x:number,z:number)=>{
+    const {min,max}=lakeBounds;
+    return x>=min.x&&x<=max.x&&z>=min.y&&z<=max.y&&pointInPolygon(x,z,mainLake.p)
+      &&!mainLake.holes?.some(hole=>pointInPolygon(x,z,hole));
+  }:undefined;
+  for(const feature of features){
+    const isHussain=feature.n?.toLowerCase().includes('hussain');
+    if(isHussain&&!grid?.hussainMaterial)continue;
+    const flat:number[]=[];
+    const positions=isHussain?hussain:feature.line?channels:areas;
+    if(feature.line)strip(flat,feature.p,waterwayWidth(feature),0,{maxSegment:7,omitAt:insideLake});
+    else if(feature.p.length>=3)polygon(flat,feature.p,0,feature.holes);
+    for(let i=0;i<flat.length;i+=9){
+      drape(positions,[flat[i],flat[i+2]],[flat[i+3],flat[i+5]],[flat[i+6],flat[i+8]],feature.line?-.04:-.02);
+    }
+  }
+  for(const [name,points,color,materialOverride] of [
+    ['Water areas',areas,waterPaint.area],['Waterways',channels,waterPaint.channel],
+    ['Hussain Sagar shoreline',hussain,waterPaint.area,grid?.hussainMaterial],
+  ] as const){
+    if(!points.length)continue;
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    // Elevation data includes shoreline and hydrographic artefacts. The painted surface reads as one body of water.
+    const normals=new Int8Array(points.length);
+    for(let i=1;i<normals.length;i+=3)normals[i]=127;
+    geometry.setAttribute('normal',new T.BufferAttribute(normals,3,true));
+    geometry.computeBoundingSphere();
+    const material=materialOverride??new T.MeshStandardMaterial({color,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    const mesh=new T.Mesh(geometry,material);
+    mesh.name=name;
+    parent.add(mesh);
+  }
+}
+
+export function createWater() {
+  const time={value:0},detail={value:0};
+  const material=new T.MeshBasicMaterial({color:'#6d9fa9',side:T.DoubleSide,toneMapped:false});
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.mapWaterTime=time;
+    shader.uniforms.mapWaterDetail=detail;
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec2 waterPosition;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nwaterPosition = position.xz;');
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>','#include <common>\nvarying vec2 waterPosition;\nuniform float mapWaterTime;\nuniform float mapWaterDetail;')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        if (mapWaterDetail > 0.0) {
+          vec2 p = waterPosition;
+          float drift = mapWaterTime * .32;
+          float waves = sin(p.y * 2.8 + p.x * .38 + drift + sin(p.x * .15 - drift) * 1.5);
+          float crossFade = sin(p.x * 1.32 - p.y * .42 - drift * .8);
+          float gleam = smoothstep(.91, 1.0, waves) * smoothstep(.52, .91, crossFade);
+          float texture = sin(p.x * .12 + p.y * .07) * .023 + waves * .017;
+          diffuseColor.rgb *= 1.0 + (texture + gleam * .13) * mapWaterDetail;
+        }`);
+  };
+  material.customProgramCacheKey=()=>'hyderabad-water-ripples';
+  return {material,time,detail};
+}

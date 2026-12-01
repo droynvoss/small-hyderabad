@@ -1,0 +1,264 @@
+import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { conformSurface, polygon, strip } from './map-geometry';
+import type { TerrainField } from './terrain';
+import type { MapPoint } from './transit-data';
+import type { CitySite } from './city-site-places';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+
+export type Ring = MapPoint[];
+export type Point3 = [number,number,number];
+export type SiteLightAnchor = { position:Point3; range:number; power:number };
+type Finish = 'solid'|'glass'|'ground'|'metal'|'lamp'|'accent-lamp';
+
+const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
+  solid:new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide}),
+  glass:new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.12,side:T.DoubleSide}),
+  metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.23,side:T.DoubleSide}),
+  ground:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
+  lamp:new T.MeshStandardMaterial({vertexColors:true,roughness:.65,emissive:'#e49c55',emissiveIntensity:.12}),
+  'accent-lamp':new T.MeshStandardMaterial({vertexColors:true,roughness:.51,side:T.DoubleSide,emissive:'#7678c4',emissiveIntensity:.018}),
+};
+const up=new T.Vector3(0,1,0);
+
+export function setSiteNight(models:T.Group,night:boolean) {
+  for(const group of models.children){
+    setModelNight(group,night);
+    group.userData.busActivity?.setNight(night);
+  }
+}
+
+export function setModelNight(model:T.Object3D,night:boolean) {
+  for(const mesh of model.children){
+    if(!(mesh instanceof T.Mesh))continue;
+    if(mesh.name==='lamp')mesh.material.emissiveIntensity=night?1.8:.12;
+    if(mesh.name==='accent-lamp')mesh.material.emissiveIntensity=night?1.15:.018;
+  }
+}
+
+export function exterior(points:Ring) {
+  const end=points.at(-1);
+  return end&&end[0]===points[0][0]&&end[1]===points[0][1]?points.slice(0,-1):points;
+}
+
+export function middle(points:Ring):MapPoint {
+  const ring=exterior(points);
+  return ring.reduce(([x,z],[a,b])=>[x+a/ring.length,z+b/ring.length],[0,0] as MapPoint);
+}
+
+export function frame(points:Ring) {
+  const ring=exterior(points);
+  let angle=0,longest=0;
+  for(let i=0;i<ring.length;i++){
+    const [x,z]=ring[i], [u,v]=ring[(i+1)%ring.length];
+    const size=Math.hypot(u-x,v-z);
+    if(size>longest){longest=size;angle=-Math.atan2(v-z,u-x);}
+  }
+  if(Math.cos(angle)<0)angle+=Math.PI;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  const rotated=ring.map(([x,z])=>[x*cos-z*sin,x*sin+z*cos]);
+  const left=Math.min(...rotated.map(p=>p[0])),right=Math.max(...rotated.map(p=>p[0]));
+  const back=Math.min(...rotated.map(p=>p[1])),front=Math.max(...rotated.map(p=>p[1]));
+  const mx=(left+right)/2,mz=(back+front)/2;
+  const x=mx*cos+mz*sin,z=-mx*sin+mz*cos;
+  return {
+    x,z,w:right-left,d:front-back,angle,
+    at:(u:number,v:number):MapPoint=>[x+u*cos+v*sin,z-u*sin+v*cos],
+  };
+}
+
+export function oval(x:number,z:number,rx:number,rz:number,count=36,angle=0):Ring {
+  const c=Math.cos(angle),s=Math.sin(angle);
+  return Array.from({length:count},(_,i)=>{
+    const a=i/count*Math.PI*2,u=Math.cos(a)*rx,v=Math.sin(a)*rz;
+    return [x+u*c+v*s,z-u*s+v*c];
+  });
+}
+
+export class SiteArt {
+  private readonly pieces=new Map<Finish,T.BufferGeometry[]>();
+  private readonly nightLights:SiteLightAnchor[]=[];
+  private readonly origin:Point3;
+
+  constructor(private site:Pick<CitySite,'id'|'center'>,private terrain:TerrainField) {
+    this.origin=[site.center[0],0,site.center[1]];
+  }
+
+  floor=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
+
+  private add(geometry:T.BufferGeometry,color:string,finish:Finish='solid') {
+    const flat=geometry.index?geometry.toNonIndexed():geometry;
+    if(geometry!==flat)geometry.dispose();
+    flat.deleteAttribute('uv');
+    const tint=new T.Color(color);
+    const count=flat.getAttribute('position').count;
+    const colors=new Float32Array(count*3);
+    for(let i=0;i<count;i++)tint.toArray(colors,i*3);
+    flat.setAttribute('color',new T.BufferAttribute(colors,3));
+    flat.translate(-this.origin[0],0,-this.origin[2]);
+    let batch=this.pieces.get(finish);
+    if(!batch)this.pieces.set(finish,batch=[]);
+    batch.push(flat);
+  }
+
+  private triangles(points:number[],color:string,finish:Finish='solid') {
+    if(!points.length)return;
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    geometry.computeVertexNormals();
+    this.add(geometry,color,finish);
+  }
+
+  surface(vertices:Point3[],color:string,finish:Finish='solid') {
+    const positions:number[]=[];
+    for(let n=2;n<vertices.length;n++)positions.push(...vertices[0],...vertices[n-1],...vertices[n]);
+    this.triangles(positions,color,finish);
+  }
+
+  box(x:number,z:number,w:number,d:number,height:number,y:number,color:string,angle=0,finish:Finish='solid'){
+    const box=new T.BoxGeometry(w,height,d).rotateY(angle).translate(x,y+height/2,z);
+    this.add(box,color,finish);
+  }
+
+  beam(a:Point3,b:Point3,width:number,color:string,depth=width) {
+    const axis=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+    const length=axis.length();
+    if(length<.001)return;
+    const direction=new T.Quaternion().setFromUnitVectors(up,axis.divideScalar(length));
+    this.add(new T.BoxGeometry(width,length,depth).applyQuaternion(direction)
+      .translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),color);
+  }
+
+  cylinder(x:number,z:number,r:number,height:number,y:number,color:string,sides=12,top=r) {
+    this.add(new T.CylinderGeometry(top,r,height,sides).translate(x,y+height/2,z),color);
+  }
+
+  taperedRod(a:Point3,b:Point3,radius:number,top:number,color:string,sides=10) {
+    const axis=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+    const length=axis.length();
+    if(length<.001)return;
+    const turn=new T.Quaternion().setFromUnitVectors(up,axis.divideScalar(length));
+    this.add(new T.CylinderGeometry(top,radius,length,sides).applyQuaternion(turn)
+      .translate((a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5),color);
+  }
+
+  ellipsoid(x:number,z:number,y:number,rx:number,ry:number,rz:number,color:string,angle=0) {
+    this.add(new T.SphereGeometry(1,14,9).scale(rx,ry,rz).rotateY(angle).translate(x,y,z),color);
+  }
+
+  rock(x:number,z:number,r:number,height:number,y:number,color:string,angle=0) {
+    const geometry=new T.IcosahedronGeometry(r,0).scale(1,height/r,.81)
+      .rotateY(angle).translate(x,y+height*.4,z);
+    this.add(geometry,color);
+  }
+
+  profile(x:number,z:number,y:number,outline:[number,number][],color:string,sides=20) {
+    const points=outline.map(([r,h])=>new T.Vector2(r,h));
+    this.add(new T.LatheGeometry(points,sides).translate(x,y,z),color);
+  }
+
+  dome(x:number,z:number,r:number,height:number,y:number,color:string,bulb=true) {
+    const curve:[number,number][]=bulb
+      ? [[.82,0],[.93,.12],[1,.28],[.96,.43],[.82,.59],[.62,.74],[.37,.87],[.17,.96],[.03,1],[0,1]]
+      : [[1,0],[.97,.22],[.87,.47],[.72,.66],[.49,.83],[.25,.95],[0,1]];
+    this.profile(x,z,y,curve.map(([a,b])=>[a*r,b*height]),color);
+  }
+
+  arch(x:number,z:number,y:number,width:number,height:number,angle:number,color:string,pointed=true,finish:Finish='solid') {
+    const r=width/2, spring=height*(pointed?.59:.55);
+    const shape=new T.Shape();
+    shape.moveTo(-r,0);shape.lineTo(r,0);shape.lineTo(r,spring);
+    if(pointed){
+      shape.quadraticCurveTo(r*.93,height*.83,0,height);
+      shape.quadraticCurveTo(-r*.93,height*.83,-r,spring);
+    }else shape.absellipse(0,spring,r,height-spring,0,Math.PI,false,0);
+    shape.closePath();
+    this.add(new T.ShapeGeometry(shape,6).rotateY(angle).translate(x,y,z),color,finish);
+  }
+
+  prism(points:Ring,y:number,height:number,wall:string,roof=wall,holes:Ring[]=[]) {
+    const ring=exterior(points), top=y+height;
+    const triangles:number[]=[];
+    polygon(triangles,ring,top,holes.map(exterior));
+    this.triangles(triangles,roof);
+    const sides:number[]=[];
+    for(const edge of [ring,...holes.map(exterior)]){
+      for(let i=0;i<edge.length;i++){
+        const [x,z]=edge[i], [a,b]=edge[(i+1)%edge.length];
+        sides.push(x,y,z,a,y,b,a,top,b,x,y,z,a,top,b,x,top,z);
+      }
+    }
+    this.triangles(sides,wall);
+  }
+
+  grade(points:Ring,offset:number,color:string,holes:Ring[]=[]) {
+    const base:number[]=[];
+    polygon(base,exterior(points),offset,holes.map(exterior));
+    this.triangles(conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments}),color,'ground');
+  }
+
+  path(points:Ring,width:number,offset:number,color:string) {
+    const base:number[]=[];
+    strip(base,points,width,offset,{maxSegment:3});
+    this.triangles(conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments}),color,'ground');
+  }
+
+  tree(x:number,z:number,height:number,color='#688760',palm=false) {
+    const y=this.floor(x,z);
+    if(palm){
+      this.cylinder(x,z,height*.055,height*.82,y,'#8c785b',6,height*.038);
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        const dx=Math.cos(a)*height*.45,dz=Math.sin(a)*height*.45;
+        this.surface([[x,y+height,z],[x+dx*.55-dz*.17,y+height*1.05,z+dz*.55+dx*.17],
+          [x+dx,y+height*.84,z+dz],[x+dx*.54+dz*.15,y+height*1.04,z+dz*.54-dx*.15]],color);
+      }
+    }else{
+      this.cylinder(x,z,height*.076,height*.57,y,'#8b755b',6);
+      this.rock(x,z,height*.42,height*.51,y+height*.51,color,x*.24+z*.53);
+    }
+  }
+
+  lamp(x:number,z:number,y:number) {
+    this.cylinder(x,z,.084,.055,y,'#fff1c8',8,.073);
+    this.box(x,z,.09,.10,.037,y+.015,'#ead5a6',0,'lamp');
+    this.glow(x,z,y+.025,2.8,5.6);
+  }
+
+  glow(x:number,z:number,y:number,range:number,power:number) {
+    this.nightLights.push({position:[x,y,z],range,power});
+  }
+
+  uplight(x:number,z:number,range=4.2,power=13) {
+    const ground=this.floor(x,z);
+    this.box(x,z,.125,.14,.044,ground+.017,'#72776e');
+    this.box(x,z,.103,.11,.012,ground+.06,'#e3c79a',0,'lamp');
+    this.glow(x,z,ground+.46,range,power*.70);
+  }
+
+  finish(coverage:SiteCoverage) {
+    const group=new T.Group();
+    group.name=this.site.id;
+    group.position.set(...this.origin);
+    group.userData.nightLights=this.nightLights;
+    for(const [finish,pieces] of this.pieces){
+      const geometry=mergeGeometries(pieces);
+      if(geometry){
+        geometry.computeBoundingSphere();
+        const material=surfaceMaterials[finish].clone();
+        applySiteCoverage(material,coverage,true);
+        const mesh=new T.Mesh(geometry,material);
+        mesh.name=finish;
+        group.add(mesh);
+      }
+    }
+    this.dispose();
+    return group;
+  }
+
+  dispose() {
+    for(const list of this.pieces.values())list.forEach(piece=>piece.dispose());
+    this.pieces.clear();
+  }
+}
+

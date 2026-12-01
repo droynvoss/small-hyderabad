@@ -1,0 +1,88 @@
+import * as T from 'three';
+import type { MapPoint } from './transit-data';
+import type { BusSiteKey } from './bus-places';
+import { SiteArt, setModelNight } from './site-model-kit';
+import { smoothRoad } from './road-layout.mjs';
+import type { SiteCoverage } from './site-detail-fade';
+import type { TerrainField } from './terrain';
+
+type TerminalKey=Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>;
+export type BusRoute={bay:MapPoint;turn:number;exit:MapPoint[];offset:number;livery:number};
+export type BusActivity=ReturnType<typeof createBusActivity>;
+
+const at=([x,z]:MapPoint,angle:number,u:number,v:number):MapPoint=>[
+  x+Math.cos(angle)*u-Math.sin(angle)*v,z+Math.sin(angle)*u+Math.cos(angle)*v,
+];
+const jbsTurn=-.064;
+const jbsExit:MapPoint[]=[
+  [358.91,-472.61],[359.42,-473.16],[359.28,-475.82],[358.75,-478.52],
+  [358.23,-479.36],[346.17,-479.17],[343.95,-479.39],[341.47,-479.84],
+  [338.25,-481.01],[337.01,-481.53],[335.84,-481.71],
+];
+const mgbsExit:MapPoint[]=[
+  [194.27,305.12],[195.03,309.38],[196.66,310.66],[200.36,312.17],[207.26,313.27],
+  [210.58,310.68],[219.07,301.00],[222.7,295.80],[222.97,294.95],[222.44,293.74],
+  [214.10,287.12],[213.38,285.77],[214.02,283.58],[215.48,283.03],
+  [220.97,288.22],[225.46,293.22],[225.74,294.42],[224.72,297.42],
+  [222.97,300.57],[219.72,303.77],[218.44,304.64],[217.9,305.9],[221.34,309.03],[223.61,311.0],
+];
+export const movingJbsBays=[5,10];
+export const movingMgbsBays=[0,3];
+const departureRoutes:Record<TerminalKey,BusRoute[]>={
+  'bus:jbs':movingJbsBays.map((i,index)=>({
+    bay:at([352.38,-475.99],jbsTurn,-5+i*.725,2.98),
+    turn:jbsTurn+1.27,
+    exit:[at([352.38,-475.99],jbsTurn,-3.76+i*.725,3.72),...jbsExit],
+    offset:index*23,livery:index?2:0,
+  })),
+  'bus:mgbs':movingMgbsBays.map((i,index)=>{
+    const u=-9+i*.795,v=9.44-Math.max(0,u+8)*.152;
+    return {bay:at([208,300],.691,u,v),turn:.691+Math.PI*.39,
+      exit:index?[[195.96,304.25],...mgbsExit]:[[194.26,302.87],...mgbsExit],
+      offset:index*34,livery:index?3:1};
+  }),
+};
+
+function busPath(route:BusRoute) {
+  // Keep the first bus-length on the bay's heading before turning into the aisle.
+  const points=[route.bay,at(route.bay,route.turn,.74,0),...route.exit];
+  const rounded=smoothRoad(points,2.9);
+  const path=new T.CatmullRomCurve3(rounded.map(([x,z]:MapPoint)=>new T.Vector3(x,0,z)),false,'centripetal');
+  path.arcLengthDivisions=Math.ceil(path.getLength()*15)+90;
+  path.updateArcLengths();
+  return path;
+}
+
+export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage,
+  build:(art:SiteArt,type:number)=>void) {
+  const group=new T.Group(),p=new T.Vector3(),tip=new T.Vector3();
+  group.name='terminal-bus-activity';
+  const fleet=departureRoutes[key].map(route=>{
+    const art=new SiteArt({id:'TGSRTC bus',center:[0,0]},terrain);
+    const meshCoverage={value:0};
+    build(art,route.livery);
+    const model=art.finish(meshCoverage),path=busPath(route);
+    const duration=Math.max(13,path.getLength()/1.48);
+    group.add(model);
+    return {model,route,path,duration,meshCoverage};
+  });
+  const setNight=(night:boolean)=>fleet.forEach(({model})=>setModelNight(model,night));
+  const update=(seconds:number,animate=true)=>{
+    for(const {model,route,path,duration,meshCoverage} of fleet){
+      const cycle=duration+31;
+      const t=animate?((seconds+route.offset)%cycle+cycle)%cycle:8;
+      const exit=t-11;
+      const fraction=T.MathUtils.clamp(exit/duration,0,1);
+      // Start slowly from the stand and accelerate as the bus enters its loop.
+      const distance=fraction*fraction*(2-fraction);
+      path.getPointAt(distance,p);
+      path.getTangentAt(distance,tip);
+      model.rotation.y=-Math.atan2(tip.z,tip.x);
+      model.position.set(p.x,terrain.sampleSurface(p.x,p.z)+.121,p.z);
+      const visibility=T.MathUtils.smoothstep(t,0,2)*(1-T.MathUtils.smoothstep(exit,duration-3,duration));
+      meshCoverage.value=coverage.value*visibility;
+      model.visible=meshCoverage.value>.01;
+    }
+  };
+  return {group,update,setNight};
+}

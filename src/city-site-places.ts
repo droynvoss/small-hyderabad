@@ -1,0 +1,290 @@
+import { infrastructureSites, type InfrastructureKey } from './infrastructure-places';
+import { industrialLandmarks, type IndustrialLandmarkKey } from './industrial-landmark-places';
+import { kukatpallyLandmarks, type KukatpallyLandmarkKey } from './kukatpally-landmark-places';
+import { kukatpallySites, type KukatpallyKey } from './kukatpally-places';
+import { workyardSites, type WorkyardKey } from './workyard-places';
+import type { MahindraSurroundsKey } from './mahindra-surrounds-places';
+import { nizampetSites, type NizampetKey } from './nizampet-places';
+import { kotiAbidsSites, type KotiAbidsKey } from './koti-abids-places';
+import { musiSites, type MusiKey } from './musi-places';
+import type { MapPoint } from './transit-data';
+import { districtSites, type DistrictKey } from './district-places';
+import { secunderabadSites, type SecunderabadKey } from './secunderabad-sites';
+import { secunderabadStorefronts } from './secunderabad-additions';
+import { oldCitySites, type OldCityKey } from './old-city-places';
+import { campusAndAvenueSites } from './campus-site-places';
+import { skylineSites, type SkylineKey } from './skyline-site-places';
+import { hitecFillSites, type HitecFillKey } from './hitec-fill-places';
+import { districtHeritageSites, type DistrictHeritageKey } from './heritage-district-places';
+import { westernAndStationSites, type WesternAndStationKey } from './western-and-station-sites';
+
+import { lakesideAndCitySites, type LakesideAndCityKey } from './lakeside-and-city-sites';
+
+import { easternAndIsbSites, type EasternAndIsbKey } from './eastern-and-isb-sites';
+import { civicAndSchoolSites, savedPlaceSites, type SurveyedLandmarkKey } from './civic-and-school-places';
+import { venueSites, type VenueKey } from './venue-places';
+
+import { busSites, type BusSiteKey } from './bus-places';
+import { metroNearbySites, type MetroNearbyKey } from './metro-nearby-places';
+
+export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
+  |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
+  |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey;
+
+export type CitySite = {
+  key: CitySiteKey;
+  id: string;
+  name: string;
+  category: string;
+  center: MapPoint;
+  pin?: MapPoint;
+  span: number;
+  angle: number;
+  polar?: number;
+  lift: number;
+  radius: number;
+  detailSpan?: [full:number,hidden:number];
+  importance?: number;
+  labelSpan?: number;
+  clearTrees?: [number,number,number,number];
+  fact: string;
+  aliases?: string[];
+  footprintIds: string[];
+  footprintHeights?: number[];
+};
+
+export const citySites: CitySite[] = [
+  {
+    key:'bhooja',id:'my-home-bhooja',name:'My Home Bhooja',category:'HITEC City · Residences',
+    center:[-933.55,-299.6],span:46,angle:2.91,lift:12.5,radius:28,
+    fact:'The residential blocks surround a long central garden, with Club Luxe at the north end and courts at the south.',
+    aliases:['My Home Bhuja','Club Luxe'],
+    footprintHeights:[11.6,11.6,11.6,11.6,11.6,11.6,2.6,1.2,.65],
+    footprintIds:['d33bf5f6-438d-41f4-88e8-f852942c0414','70b46e4f-8a66-4451-b74e-61915353c8cc','c00082b9-e086-4e12-b3eb-530052d944ee',
+      '47667cdc-2d43-4339-ad3c-8e03232f7180','d1c7f694-7fa5-4fba-82b2-eae7640ee150','ef827a0a-5f56-4aed-ab9c-03c228728fb5',
+      'e2af8156-ee27-4586-904f-17a6bccbca6c','523e0d8d-8b6c-4bab-a28a-5e2da92ba0c3','580add56-1ca2-4e8b-a52e-d33646b58ec9'],
+  },
+  {
+    key:'tombs',id:'qutb-shahi-tombs',name:'Qutb Shahi Tombs',category:'Heritage park',
+    center:[-735,109.5],pin:[-743.95,120],span:97,angle:-.63,lift:4.2,radius:56,
+    fact:'The royal necropolis includes Muhammad Quli’s large domed tomb, Jamsheed’s octagonal mausoleum, and the tombs of Hayat Bakshi Begum and Abdullah Qutb Shah.',
+    aliases:['Qutub Shahi Tombs','Qutb Shahi Heritage Park','Seven Tombs','7 Tombs'],
+    footprintIds:['a0c81ca0-5f19-4265-bc9d-3d0a8d1fe0ec','31962802-61e8-4682-8693-fe88f6f1ca93','2e3f2fae-bca7-4fe8-90ff-439e36e43550',
+      '725cde95-8330-4fbf-898c-08c3f3a87883','482d61c6-ec81-4cf0-837f-2340c138448b','69665e39-5aac-4fb2-b262-89e2b31a9d1c',
+      'b924b0cc-ebb9-4b00-84d8-97da37b0722e','ff58c0b8-0e33-4c1b-a486-6bedb31bf001','c5fbb240-12cb-4900-8a63-5f85f977a5b3',
+      '13bba02a-2cc7-49ba-8461-b9da3e8e68eb','c2eb13f8-b095-4699-8300-0f1444509744','d55ef099-29eb-4a6c-91a5-a06725902818',
+      'bafbe274-6ce7-4116-89a7-2d2aa233e8d2','a31236f9-90d1-4016-81d6-405750d114e0','f2470332-8361-4e2b-bfbc-c424db90b21a'],
+  },
+  {
+    key:'fort',id:'golconda',name:'Golconda Fort',category:'Heritage site',
+    center:[-680,242],pin:[-699.5,245.4],span:111,angle:1.05,lift:2.6,radius:91,
+    fact:'Granite ramparts wrap the hill beneath the Bala Hissar pavilion. The inner citadel includes two stair routes, the Bala Hissar gateway, and the Rani Mahal ruins.',
+    aliases:['Golkonda Fort','Bala Hissar','Bala Hisar','Golconda'],
+    footprintIds:['e1f1fd4c-0011-48be-8358-df86f97bbeaf','10c71d04-4e07-47cd-8e44-74681a825cf6','3425c4d9-a156-4bd7-a471-e91c3cde671a',
+      '0f624816-585a-483f-83bb-743c5fbcc564','9ea8060e-b64d-415b-a120-444f3745d3c3','2bfcee11-1afc-4546-aa7e-4d44a7755619',
+      'fa5f6804-76b8-40bb-8bae-c38d8e75bff7','4fb82984-896d-4a22-93f3-009790e8cd13','200a0f36-aa8f-4d7a-bdb4-7c41fbe240ed',
+      '96ab5adf-8453-434e-a614-7a050c4a85bd','8aa87ed9-9293-45dd-a2ec-4d22148af5db','9a199a21-91cf-4f20-99f6-0c041e2679c1',
+      '31db4c6a-bb33-46ec-b866-73299e29434a'],
+  },
+  {
+    key:'palace',id:'chowmahalla-palace',name:'Chowmahalla Palace',category:'Old City · Palace',
+    center:[69.4,527.2],pin:[70.6,524.5],span:49,angle:-2.91,lift:2.8,radius:27,clearTrees:[63.2,507.1,76.1,553],
+    fact:'Khilwat Mubarak faces the northern courtyard. The four palaces of the southern court are arranged around its garden and pool.',
+    aliases:['Chowmohalla Palace','Khilwat Mubarak','Chowmahallat'],
+    footprintIds:['1bfdead7-55dd-427f-bdf9-fa919038a71e','9242a627-fb43-46e1-b83b-6ca99471beab','8dc53a79-7829-45fd-be2e-ea27b2f29e74',
+      '97958984-28a2-4bd0-9e49-b503a0644929','f819f672-f945-489f-8454-28cc0ffb7265','b6b82194-be1f-4966-8a1b-77997ea340a3',
+      '19fb1452-581e-49e7-b9aa-cd4c6c8366be'],
+  },
+  {
+    key:'museum',id:'salar-jung-museum',name:'Salar Jung Museum',category:'Dar-ul-Shifa · Museum',
+    center:[163.7,372.9],span:35,angle:-2.48,lift:3.2,radius:19,
+    fact:'The white domed entrance faces the Musi. A curved central gallery sits between the eastern and western blocks.',
+    aliases:['Salarjung Museum','Salar Jung'],
+    footprintIds:['6d494ee9-1eb1-4899-9c6c-e3f209bedebf','e392f8c4-bea3-4514-b33b-b3f573b9f07c','381b9113-36c4-42b5-9594-ca97ada24222'],
+  },
+  {
+    key:'zoo',id:'nehru-zoological-park',name:'Nehru Zoological Park',category:'Bahadurpura · Zoo',
+    center:[-209,603],pin:[-165,599],span:158,angle:.67,lift:2.6,radius:105,
+    fact:'Follow the moving toy train past the visitor gardens. Search for Elephant Odyssey, the Giraffe Enclosure, or Lion Safari to see the animated animals up close.',
+    aliases:['Nehru Zoo','Hyderabad Zoo','Zoo Park','Mir Alam Tank Zoo'],
+    footprintIds:[],
+  },
+  {
+    key:'iskcon',id:'iskcon-secunderabad',name:'ISKCON Secunderabad',category:'St John’s Road · Temple',
+    center:[429.75,-412.56],span:18,angle:1.16,lift:1.43,radius:5,
+    fact:'Sri Sri Radha Gopinath Mandir sits on St John’s Road near Sangeet Crossroads.',
+    aliases:['Sri Sri Radha Gopinath Mandir','Hare Krishna Land Secunderabad','ISKCON Temple Secunderabad'],
+    footprintIds:['88a4ae06-be9f-4646-8b85-ae024f416abe'],
+  },
+  {
+    key:'stadium',id:'rajiv-gandhi-cricket-stadium',name:'Rajiv Gandhi International Cricket Stadium',category:'Uppal · Cricket',
+    center:[907.7,-17.5],span:42,angle:.49,lift:4.5,radius:17,
+    fact:'The oval has stepped red seating, white tensile canopies, two pavilion ends, and six floodlight towers.',
+    aliases:['Uppal Stadium','Uppal Cricket Stadium','RGICS','Rajiv Gandhi Stadium'],
+    footprintIds:['c87b9f81-1d67-445b-89b5-824f7d590a2e'],
+  },
+  {
+    key:'parade',id:'parade-grounds',name:'Parade Grounds',category:'Secunderabad · Open grounds',
+    center:[289,-454.1],pin:[301,-444.3],span:107,angle:.15,lift:2.1,radius:53,
+    fact:'The open General Krishna Rao Parade Ground sits east of General Choudhuri Road. Gymkhana’s cricket fields and practice pitches are across the road.',
+    aliases:['Parade Ground Secunderabad','Gen Krishna Rao Parade Ground','Gymkhana Grounds'],
+    footprintIds:[],
+  },
+  {
+    key:'club',id:'country-club-begumpet',name:'Country Club, Begumpet',category:'Uma Nagar · Club',
+    center:[-82.5,-357.8],pin:[-83.7,-357.2],span:24,angle:-2.89,lift:2.7,radius:11,
+    fact:'The Begumpet clubhouse has a triple-arched entry, a tiled gable roof, and gardens leading to the pool terrace.',
+    aliases:['Country Club Begumpet','Country Club Hospitality and Holidays'],
+    footprintIds:['e4724e68-c343-4b78-996a-3a5ea871de68','a4cc82c1-a481-4343-aee8-49f60637f6cb','ae11f624-94e5-41a5-aa85-29510835bec3'],
+  },
+  {
+    key:"moula",id:"moula-ali-dargah",name:"Moula Ali Dargah",category:"Malkajgiri · Hilltop shrine",
+    center:[975,-701],pin:[974.2,-709.06],span:44,angle:0.78,lift:4.1,radius:30,
+    fact:"The Qutb Shahi shrine sits high on a granite outcrop, above an approach of stone stairs and successive gates.",
+    aliases:["Maula Ali Dargah","Moulali Dargah","Moula Ali Hill"],
+    footprintHeights:[1.65,0.65,0.68,0.44,0.55],
+    footprintIds:[
+      "c50e03de-63cd-4019-b109-34468eab691b","e2b6db32-0f9d-4e0a-ba9a-8e5021454b6a","adc9913e-bdf2-4486-9fc1-1d9ffbb4ee65",
+      "495dc219-65f8-4c04-99a3-72fe2ec8626e","b6dcd8e5-4016-4736-b10d-0f51cef9276b",
+    ],
+  },
+  {
+    key:"falak",id:"taj-falaknuma-palace",name:"Taj Falaknuma Palace",category:"Falaknuma · Palace",
+    center:[19.5,818],pin:[26.7,815.3],span:55,angle:-2.66,lift:5.2,radius:36,
+    clearTrees:[14.45,812.5,31.1,835.3],
+    fact:"The hilltop palace has a colonnaded entrance, a long palm court and the ironwork verandah of Gol Bungalow at the south end.",
+    aliases:["Falaknuma Palace","Taj Falaknuma","Mirror of the Sky"],
+    footprintHeights:[2.1,0.62,0.7],
+    footprintIds:[
+      "8172c720-29aa-4dea-b81c-7658365b88b1","cc5390f8-2fd3-4682-9b19-578e69d3b8d5","362ca10a-6bd5-466b-843a-83d83e862931",
+    ],
+  },
+  {
+    key:"kohenur",id:"itc-kohenur",name:"ITC Kohenur",category:"Durgam Cheruvu · Hotel",
+    center:[-848.6,-304.8],pin:[-848.5,-303.9],span:28,angle:0.75,lift:4.2,radius:13,
+    fact:"Faceted wings and landscaped terraces overlook Durgam Cheruvu. The hotel takes its name and design cues from the Koh-i-Noor diamond.",
+    aliases:["ITC Koh-i-Noor","ITC Kohinoor","Kohenur Hotel"],
+    footprintHeights:[5.25,5.15],
+    footprintIds:[
+      "86d59b32-b793-4edb-97f6-602eb3f9feb3","49c129f6-3474-4c6c-bce9-86cd3b29aa1e",
+    ],
+  },
+  {
+    key:"hyatt",id:"park-hyatt-hyderabad",name:"Park Hyatt Hyderabad",category:"Banjara Hills · Hotel",
+    center:[-375.9,-220.7],span:25,angle:0.23,lift:2.55,radius:12,
+    fact:"Eight floors wrap an atrium with a patterned skylight. Granite, terracotta screens, and glass give the exterior its layered appearance.",
+    aliases:["Park Hyatt","Hyatt Banjara Hills"],
+    footprintHeights:[3.2],
+    footprintIds:[
+      "abee0526-f8ad-4e21-b833-6d8a9b9313e6",
+    ],
+  },
+  {
+    key:"kbr",id:"kbr-national-park",name:"KBR National Park",category:"Jubilee Hills · Urban forest",
+    center:[-482,-168],pin:[-421,-192],span:175,angle:0.64,lift:0,radius:113,
+    fact:"Woodland, granite outcrops, seasonal ponds, and paths surround the former Chiraan Palace grounds.",
+    aliases:["KBR Park","Kasu Brahmananda Reddy National Park","Chiraan Palace","Chiran Palace"],
+    footprintHeights:[1.1],
+    footprintIds:[
+      "5855a734-ad15-470c-8b4c-071acddca834",
+    ],
+  },
+  {
+    key:"leela",id:"the-leela-hyderabad",name:"The Leela, Hyderabad",category:"Banjara Hills · Hotel",
+    center:[-278.45,-249.13],span:23,angle:0.48,lift:3.75,radius:10,
+    fact:"The Indo-Persian inspired exterior has a tall central entrance, pale framed windows, and dark roofs over its wings.",
+    aliases:["The Leela Hyderabad","Leela Palace Hyderabad","Leela Banjara Hills"],
+    footprintHeights:[4.05],
+    footprintIds:[
+      "d6477d3b-353b-499d-bcaf-acb0a9ac73aa",
+    ],
+  },
+  {
+    key:"krishna",id:"taj-krishna-hyderabad",name:"Taj Krishna, Hyderabad",category:"Banjara Hills · Hotel",
+    center:[-160,-124.6],pin:[-160.9,-127.3],span:32,angle:0.93,lift:3.0,radius:15,
+    fact:"Arched windows line the hotel’s stepped wings above landscaped lawns and a pool terrace.",
+    aliases:["Taj Krishna Hyderabad","Taj Krishna"],
+    footprintHeights:[3.15,0.68],
+    footprintIds:[
+      "30bcdfad-460b-4559-8f93-9b458cb10846","fae93a92-79d0-4290-aa99-08f9dde951a8",
+    ],
+  },
+  {
+    key:"thepark",id:"the-park-hyderabad",name:"The Park, Hyderabad",category:"Somajiguda · Hotel",
+    center:[-30.1,-207.9],span:24,angle:2.25,lift:3.2,radius:12,
+    clearTrees:[-34.65,-212.9,-25.1,-202.8],
+    fact:"Three wings surround an elevated courtyard and pool. Perforated metal screens shade the glazing and frame views toward Hussain Sagar.",
+    aliases:["The Park Hyderabad","Park Hotel Somajiguda","The Park Somajiguda"],
+    footprintHeights:[3.0],
+    footprintIds:[
+      "fc4babb5-55ad-41d3-b8c1-df5142fd4105",
+    ],
+  },
+  {
+    key:"avenue",id:"sainikpuri-5th-avenue",name:"Sainikpuri 5th Avenue",category:"Vayupuri · Streetscape",
+    center:[835.4,-917.6],pin:[825.4,-919],span:47,angle:0.19,lift:1.85,radius:35,
+    fact:"The 5th Avenue and Bakery Line streetscape includes low-rise houses, bakery and café frontages, shaded terraces, and street trees.",
+    aliases:["5th Avenue","Fifth Avenue","Bakery Line"],
+    footprintIds:[
+      "3cb135bb-76e8-40ff-b894-190da66f85f7",
+      "b3ca5735-40e0-44af-9c76-2a7d5cb5f3bd","b33a294e-df20-40f3-bbab-f1383ae3c452","bb790aae-9156-4b9d-bdb5-475e7afb29ce",
+      "b72f148c-f995-4c28-9b47-8f2b4367ca53","d4361217-6492-404c-8fd5-f8114e409c6e","0c7699c9-2910-4fd1-b4c9-5e3a90c8ca8a",
+      "fd6325e8-6516-4602-a999-2ce60504b987","8ee990c8-f988-4e8f-9a40-51d91ce3b40f","1d78ea0c-dd62-4410-96b1-6f4d6e1dbb72",
+      "765bbd4f-84c5-403b-bc24-4043e978f2e9","7a108ca9-5d86-4394-ad9e-ef4fab6fe6d0","3c6e73c2-620f-4a43-831e-81cc520f2d5b",
+      "e728699b-8fec-4f76-9f67-c3734c27cf8c","222e632a-9ccb-426f-bbf2-7851bf7ec627","76b7f740-cdb7-4122-9677-d7ef3b303928",
+      "2c3ca942-8791-42a3-96fc-b49766b92bc0","1ab3c96b-3e03-4f80-97a5-d1f82a501740","6d78a717-93e2-4535-a39b-b3231e698238",
+      "43607ba4-bbc3-48aa-abb7-09fcfebc3c15","0f160fbb-7a75-4f08-9509-fc4fecc8f323","4b7d22d3-d1f7-4f11-8225-160d0c60874e",
+      "79c33659-fb23-4a69-8dd4-f62ed28530e3","28de460e-6bea-41b3-af58-197df4e256dc","da028855-300e-469a-a48c-a0bf91c7b652",
+      "441ffb63-b29e-4770-afba-408606570203","a675466b-d303-470b-8f7d-256143129078","1b829ae7-c316-4232-937d-b4e8e195278e",
+      "bb9ee5a0-0ec3-41ce-9a0c-6930a4eccab6","8440c258-b521-4d5b-956b-6d16e016a4ca","549faf79-4cfb-4076-86ea-3c98e5d37bef",
+      "0d0f59d3-9fb1-4668-8646-1d26bc31009a","7b77dbd2-86dd-4da6-8014-a287472ed14c","647b5928-3c01-4fff-91b1-b64a7f0113f1",
+      "69017b9d-5801-4558-abb6-384f1405a22d","d03e8a79-79ff-4a05-bb3a-c0b1313e22ad","bd85c0a5-fc4a-42c6-9b4d-db896747d83b",
+      "7fac79c3-5a40-44fc-b31f-d98e046b216a","9f89ed8b-d38e-47eb-98fa-cda7ab01b695","248ce90a-2b3a-4d67-9852-10b1b0c5f457",
+      "b8f246b1-e869-4126-a616-296cf18f1b59","594b834e-8664-4ee5-b920-df375f37a85b","7f5fa289-b30d-4c95-a384-606833e447b0",
+      "0e07803b-6b73-41cd-a086-f5e7ccebf10c","b2200bb2-8cfd-4864-bda1-a72bc59ec31e","aa212dc1-27db-441a-ba99-6065c6905f0a",
+      "1a1cce7c-fbb3-498f-ad20-7f9ea53fc9bd","fa3b6c1a-a6dc-4e11-ab64-1fb57c7a4207","ef7f42c9-0010-4801-a00f-908dc7b20447",
+      "7944afc0-289a-4593-9620-551c70fc36ee","b695dd8a-ceaa-45e8-b325-0c6fab37a290","f73a7223-03b9-4661-ba90-5f602cbf8096",
+      "1d3ad6b3-3b27-43a7-a29f-8287c5419b12","8b8f1792-871d-4824-a12f-92d1edf415c8","3606323b-4d18-454a-9a00-98573f9ae821",
+      "96ebdc86-213c-4463-8f12-4a3836ec2c43","ee3aa913-8a17-4d2c-a63b-dd93be9b8ef4","f2a11219-7f1b-4e4a-919d-a6c1b19fc5ee",
+      "12624ef3-a54f-4fdc-aaac-fe88eace84da","72e0f370-3d30-4bcb-80da-4c055c9bc8d7",
+    ],
+  },
+  {
+    key:"vihara",id:"mahabodhi-buddha-vihara",name:"Mahabodhi Buddha Vihara",category:"Mahendra Hills · Monastery",
+    center:[602.1,-483.13],pin:[602.7,-482.5],span:22,angle:1.1,lift:2.5,radius:12,
+    fact:"The hillside monastery has an Amaravati-inspired sandstone stupa, a vaulted shrine hall, and a Bodhi tree on a raised platform.",
+    aliases:["Mahabodhi Vihara","Ananda Buddha Vihara","Anandavihara","Mahendra Hills Buddhist Temple"],
+    footprintHeights:[1.39],
+    footprintIds:[
+      "96a56f81-7c48-4d59-b5f7-577287502a14",
+    ],
+  },
+  ...campusAndAvenueSites,
+  ...skylineSites,
+  ...hitecFillSites,
+  ...districtHeritageSites,
+  ...westernAndStationSites,
+  ...lakesideAndCitySites,
+  ...easternAndIsbSites,
+  ...districtSites,
+  ...secunderabadSites,
+  ...secunderabadStorefronts,
+  ...oldCitySites,
+  ...musiSites,
+  ...kotiAbidsSites,
+  ...nizampetSites,
+  ...workyardSites,
+  ...industrialLandmarks,
+  ...infrastructureSites,
+  ...kukatpallySites,
+  ...kukatpallyLandmarks,
+  ...civicAndSchoolSites,
+  ...savedPlaceSites,
+  ...venueSites,
+  ...busSites,
+  ...metroNearbySites,
+];
+
+export const citySiteById = new Map(citySites.map(site=>[site.id,site]));
+

@@ -1,0 +1,14 @@
+# Small Hyderabad
+
+> An interactive isometric map of Hyderabad and Secunderabad, centered on the area inside the Outer Ring Road.
+
+- [Explore the city](/): Search for landmarks, neighbourhoods, transit stations, streets, or coordinates. Zoom for street-level artwork and switch between City, Aircraft, Metro, and Railway.
+- Search starting points include Hussain Sagar, Charminar, Bansilalpet Stepwell, NTR Gardens, and HITEC City. Map views can be shared by link.
+- Close-up landmarks are illustrated from mapped footprints and references. Aircraft use recent ADS-B observations where coverage reaches. Metro motion follows a published timetable, while the railway, traffic, and boats are simulated.
+
+## Sources
+
+- [OpenStreetMap](https://www.openstreetmap.org/copyright): Roads, rail and land cover.
+- [Overture Maps](https://docs.overturemaps.org/attribution/): Building footprints.
+- [Copernicus DEM](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM): Elevation.
+- [Hyderabad Metro Rail](https://hmrl.co.in/open-data/): Metro schedules and stops.
