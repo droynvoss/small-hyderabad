@@ -1,11 +1,11 @@
 import type { CitySite } from './city-site-places';
 import type { Ring } from './site-model-kit';
 import type { MapPoint } from './transit-data';
-import survey from './eastern-and-isb-survey.json';
+import { easternAndIsb } from './city-site-footprint-index.json';
 
 export type EasternAndIsbKey='pocharam'|'nslOne'|'nslTwo'|'miniShilpa'|'ccmb'|'iict'|'indoorStadium'|'kamineni'|'temple'|'nilayam'|'isbCampus';
 export type SurveyPart={id:string;p:Ring;at:MapPoint;h?:number;n?:string;kind?:string};
-export const easternSurvey=survey as unknown as Record<EasternAndIsbKey,{parts:SurveyPart[];boundary?:Ring}>;
+const footprintIndex=easternAndIsb as Record<EasternAndIsbKey,{id:string;h?:number}[]>;
 type Profile=Omit<CitySite,'footprintIds'|'footprintHeights'|'key'>&{key:EasternAndIsbKey;heights?:number[]};
 
 const profiles:Profile[]=[
@@ -56,6 +56,6 @@ const profiles:Profile[]=[
 ];
 
 export const easternAndIsbSites:CitySite[]=profiles.map(({heights,...profile})=>({
-  ...profile,footprintIds:easternSurvey[profile.key].parts.map(part=>part.id),
-  footprintHeights:easternSurvey[profile.key].parts.map((part,index)=>heights?.[index]??part.h??.7),
+  ...profile,footprintIds:footprintIndex[profile.key].map(part=>part.id),
+  footprintHeights:footprintIndex[profile.key].map((part,index)=>heights?.[index]??part.h??.7),
 }));

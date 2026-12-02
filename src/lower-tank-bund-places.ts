@@ -1,6 +1,6 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
-import data from './lower-tank-bund-survey.json';
+import { lowerTankBund } from './city-site-footprint-index.json';
 import { lumbiniFootprints } from './lumbini-layout';
 
 type Landmark='lumbini'|'park'|'snow'|'stadium'|'math'|'sandhya'|'devi'|'sudarshan'|'saptagiri'|'mayuri'|'odeon';
@@ -8,7 +8,7 @@ export type LowerTankBundKey=`lower-tank-bund:${Landmark}`;
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,
   lift:number,radius:number,fact:string,extra:Partial<CitySite>={}):CitySite {
-  const footprints=key==='lumbini'?lumbiniFootprints:key==='park'||key==='stadium'?[]:data[key].map(part=>part.id);
+  const footprints=key==='lumbini'?lumbiniFootprints:key==='park'||key==='stadium'?[]:lowerTankBund[key];
   return {key:`lower-tank-bund:${key}`,id,name,category,center,span,angle,lift,radius,polar:.89,
     importance:3,detailSpan:[46,110],labelSpan:105,fact,footprintIds:footprints,...extra};
 }

@@ -1,7 +1,11 @@
 import { doorOn, yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
-import { westernProfiles, westernSurvey, type WesternAndStationKey } from './western-and-station-sites';
+import { westernProfiles, type WesternAndStationKey } from './western-and-station-sites';
+import type { MapPoint } from './transit-data';
+import survey from './western-and-station-survey.json';
+
+const westernSurvey=survey as Record<WesternAndStationKey,{id:string;p:Ring;at:MapPoint;h?:number;levels?:number}[]>;
 
 type Profile=typeof westernProfiles[number];
 const cream='#d1ccbb',silver='#b1b8b2',dark='#526569';

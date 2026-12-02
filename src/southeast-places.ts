@@ -1,15 +1,13 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
-import plans from './southeast-survey.json';
+import { southeast } from './city-site-footprint-index.json';
 
-type Landmark=keyof typeof plans;
+type Landmark=keyof typeof southeast;
 export type SoutheastKey=`southeast:${Landmark}`;
-type Footprint={id:string;h:number};
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,lift:number,
   radius:number,fact:string,extra:Partial<CitySite>):CitySite {
-  const plan=plans[key] as {parts?:Footprint[];wings?:Footprint[];replace?:Footprint[]};
-  const parts=[...(plan.parts??[]),...(plan.wings??[]),...(plan.replace??[])];
+  const parts=southeast[key];
   return {key:`southeast:${key}`,id,name,category,center,span,angle,lift,radius,fact,polar:.90,
     importance:4,detailSpan:[77,149],labelSpan:121,
     footprintIds:parts.map(part=>part.id),footprintHeights:parts.map(part=>part.h),...extra};

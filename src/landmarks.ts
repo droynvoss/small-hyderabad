@@ -963,7 +963,13 @@ function batchSite(source:T.Group) {
     if(object.geometry!==boxes&&object.geometry!==spheres&&object.geometry!==smallSpheres&&object.geometry!==flatPaneGeometry){
       originals.add(object.geometry);
     }
-    const geometry=object.geometry.index?object.geometry.toNonIndexed():object.geometry.clone();
+    const geometry=object.geometry.clone();
+    if(!geometry.index){
+      const count=geometry.getAttribute('position').count;
+      const indices=count<=65536?new Uint16Array(count):new Uint32Array(count);
+      for(let i=0;i<count;i++)indices[i]=i;
+      geometry.setIndex(new T.BufferAttribute(indices,1));
+    }
     geometry.clearGroups();
     geometry.applyMatrix4(object.matrixWorld);
     const items=groups.get(object.material)??[];

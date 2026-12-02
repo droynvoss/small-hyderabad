@@ -180,13 +180,42 @@ export function roadSurfaceLift(road:{k?:string}) {
 export type RoadDetail={streets:SiteCoverage;paths:SiteCoverage;markings:SiteCoverage};
 const roadTints=new Map<string,T.Color>();
 
+export function regionalRoadBatches(drivable:Road[],[low,high]:readonly[number,number]) {
+  const group=(roads:Road[],size:number)=>{
+    const cells=new Map<string,Road[]>();
+    for(const road of roads){
+      const [x,z]=road.p[road.p.length>>1],key=Math.floor(x/size)+','+Math.floor(z/size);
+      const cell=cells.get(key);
+      if(cell)cell.push(road);else cells.set(key,[road]);
+    }
+    return cells.values();
+  };
+  const regionalSize=650;
+  const mainRoads=uniqueRoadEdges(drivable.filter(isMainRoad)) as Road[];
+  const batches=[...group(mainRoads,regionalSize)].flatMap(roads=>roads.length>400
+    ?[...group(roads,regionalSize/2)]:[roads]);
+  return batches.map(roads=>{
+    const bounds=new T.Box3(),{min,max}=bounds;
+    for(const road of roads){
+      const pad=pavementWidth(road)+.2;
+      for(const [u,v] of road.p){
+        min.x=Math.min(min.x,u-pad);max.x=Math.max(max.x,u+pad);
+        min.z=Math.min(min.z,v-pad);max.z=Math.max(max.z,v+pad);
+      }
+      // Include raised decks, embankments and the surveyed underpass in the culling envelope.
+      min.y=Math.min(min.y,low-2);max.y=Math.max(max.y,high+3+Math.max(0,road.y??0)*.54);
+    }
+    return {roads,bounds};
+  });
+}
+
 export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefined,elevationAt?:ElevationAt,
   cutForRoad?:(road:Road)=>StripOptions['omitAt'],
   surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth) {
   const batches=new Map<string,{points:number[];indices:number[];colors:number[];color:string;bias:number;coverage?:SiteCoverage}>();
   const junction=detail?roadJunctions(roads):undefined;
   const add=(name:string,color:string,bias:number,road:Road,width:number,y:number,options:StripOptions,coverage?:SiteCoverage)=>{
-    const paint=detail?undefined:roadTints.get(color)??new T.Color(color);
+    const paint=detail||name==='shoulder'?undefined:roadTints.get(color)??new T.Color(color);
     if(paint&&!roadTints.has(color))roadTints.set(color,paint);
     if(!detail&&name!=='shoulder'){name='pavement';bias=1;}
     let batch=batches.get(name);
@@ -209,10 +238,10 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     });
   };
   const addFlyoverSides=(road:Road,width:number,options:StripOptions)=>{
-    const name='flyover fascia',color='#aeb1a5',tint=new T.Color(color);
+    const name='flyover fascia',color='#aeb1a5';
     let batch=batches.get(name);
     if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias:6});
-    const {points,indices,colors}=batch;
+    const {points,indices}=batch;
     const wall=(a:number[],b:number[],insideA:number[],insideB:number[])=>{
       const high=(p:number[])=>p[1]-(elevationAt?.(p[0],p[2])??0)-.126;
       const lift=(p:number[])=>T.MathUtils.smoothstep(high(p),.02,.18);
@@ -222,7 +251,6 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       const index=points.length/3;
       points.push(a[0],a[1]-.119*start,a[2],b[0],b[1]-.119*end,b[2],
         a[0],a[1]+.093*start,a[2],b[0],b[1]+.093*end,b[2],...upper(a,insideA,start),...upper(b,insideB,end));
-      for(let j=0;j<6;j++)colors.push(tint.r,tint.g,tint.b);
       indices.push(index,index+1,index+3,index,index+3,index+2,
         index+2,index+3,index+5,index+2,index+5,index+4);
     };
@@ -274,10 +302,10 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     if(!points.length)continue;
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
-    if(!detail)geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    if(colors.length)geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();geometry.computeBoundingSphere();
-    const material=new T.MeshStandardMaterial({color:detail?color:'#ffffff',vertexColors:!detail,roughness:1,side:T.DoubleSide});
+    const material=new T.MeshStandardMaterial({color:colors.length?'#ffffff':color,vertexColors:colors.length>0,roughness:1,side:T.DoubleSide});
     if(coverage)applySiteCoverage(material,coverage,true);
     const mesh=new T.Mesh(geometry,material);
     mesh.name=`Road ${name}`;

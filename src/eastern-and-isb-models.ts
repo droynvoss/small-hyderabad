@@ -1,7 +1,10 @@
 import { doorOn, flutedColumn, yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, oval, type Ring, type SiteArt } from './site-model-kit';
-import { easternSurvey, type EasternAndIsbKey, type SurveyPart } from './eastern-and-isb-sites';
+import type { EasternAndIsbKey, SurveyPart } from './eastern-and-isb-sites';
+import survey from './eastern-and-isb-survey.json';
+
+const easternSurvey=survey as unknown as Record<EasternAndIsbKey,{parts:SurveyPart[];boundary?:Ring}>;
 
 const cream='#dfd7bf',sand='#bcae94',ink='#46585a';
 const pane=['#718d94','#7e9b9e','#597b81','#8ca1a0'];

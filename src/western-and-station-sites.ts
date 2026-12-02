@@ -1,11 +1,11 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
-import raw from './western-and-station-survey.json';
+import { westernAndStation } from './city-site-footprint-index.json';
 
 export type WesternKey='h10'|'orion'|'avance3'|'itph'|'mind11'|'mind14'|'mind20'|'aquilaA'|'aquilaB'|'knowledge';
 export type StationLandmarkKey='maitri'|'dsl'|'haj'|'alfa';
 export type WesternAndStationKey=WesternKey|StationLandmarkKey;
-export const westernSurvey=raw as Record<WesternAndStationKey,{id:string;p:MapPoint[];at:MapPoint;h?:number;levels?:number}[]>;
+const footprintIndex=westernAndStation as Record<WesternAndStationKey,{center:MapPoint;ids:string[]}>;
 
 type Profile = {
   key:WesternKey; id:string; name:string; fact:string; heights:number[]; floors:number[];
@@ -63,15 +63,15 @@ const stationProfiles:{key:StationLandmarkKey;id:string;name:string;category:str
 export const westernAndStationSites:CitySite[]=[
   ...westernProfiles.map((profile):CitySite=>{
     const {key,id,name,aliases,heights,angle,fact}=profile;
-    const parts=westernSurvey[key];
-    return {key,id,name,aliases,angle,fact,center:parts[0].at,span:key==='h10'?37:32,radius:key==='h10'?18:12,
+    const {center,ids}=footprintIndex[key];
+    return {key,id,name,aliases,angle,fact,center,span:key==='h10'?37:32,radius:key==='h10'?18:12,
       lift:heights[0]+.32,category:key==='aquilaA'||key==='aquilaB'||key==='knowledge'?'Financial District · Offices':'HITEC City · Offices',
-      footprintIds:parts.map(p=>p.id),footprintHeights:heights};
+      footprintIds:ids,footprintHeights:heights};
   }),
   ...stationProfiles.map(({key,id,name,category,heights,angle,fact,aliases}):CitySite=>{
-    const parts=westernSurvey[key];
-    return {key,id,name,category,aliases,angle,fact,center:parts[0].at,span:key==='dsl'?28:23,radius:10,
+    const {center,ids}=footprintIndex[key];
+    return {key,id,name,category,aliases,angle,fact,center,span:key==='dsl'?28:23,radius:10,
       detailSpan:key==='alfa'?[127,174]:undefined,
-      lift:Math.max(...heights)+.22,footprintIds:parts.map(p=>p.id),footprintHeights:heights};
+      lift:Math.max(...heights)+.22,footprintIds:ids,footprintHeights:heights};
   }),
 ];

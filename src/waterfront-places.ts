@@ -1,15 +1,15 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
-import survey from './waterfront-survey.json';
+import { waterfront } from './city-site-footprint-index.json';
 
-type Landmark=keyof typeof survey|'pvStatue';
+type Landmark=keyof typeof waterfront|'pvStatue';
 export type WaterfrontKey=`waterfront:${Landmark}`;
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,
   lift:number,radius:number,fact:string,extra:Partial<CitySite>):CitySite {
   return {key:`waterfront:${key}`,id,name,category,center,span,angle,lift,radius,fact,
     importance:4,detailSpan:[67,132],labelSpan:155,polar:.90,
-    footprintIds:key==='pvStatue'?[]:survey[key].map(part=>part.id),...extra};
+    footprintIds:key==='pvStatue'?[]:waterfront[key],...extra};
 }
 
 export const waterfrontSites=[

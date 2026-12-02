@@ -55,7 +55,7 @@ import { bindMapTouch, type TouchFrame } from './map-touch';
 import { project, unproject, seededRandom, pointInPolygon } from './geo.mjs';
 import { places, neighbourhoods, stationPlace, type Place } from './places';
 import { CityMotion, METRO_TRAIN_HEIGHT, RAIL_TRAIN_HEIGHT } from './motion';
-import { buffer, polygon, strip, flatMesh, drawRoads, roadSurfaceLift, drawWaterDetails, createWater, type RoadDetail } from './map-geometry';
+import { buffer, polygon, strip, flatMesh, drawRoads, roadSurfaceLift, drawWaterDetails, createWater, regionalRoadBatches, type RoadDetail } from './map-geometry';
 import { supersededRaidurgDetailFootprints } from './raidurg-development-places';
 import { retiredBanjaraHotelFootprints, westernStreetscapeFootprints } from './western-streetscape-places';
 import { RegionTiles, type Region, type Tile, type Building, type BuildingManifest, type Road } from './region';
@@ -64,7 +64,7 @@ import { createCloudBank } from './clouds';
 import { createTerrainArt } from './terrain-art';
 import { alignHyderabadFlyovers, indexRoadMarkings } from './hyderabad-flyovers.mjs';
 import { lbNagarRoadDepth } from './lb-nagar-roads.mjs';
-import { createRoadGrades, fitParallelRoads, isMainRoad, uniqueRoadEdges } from './road-layout.mjs';
+import { createRoadGrades, fitParallelRoads, isMainRoad } from './road-layout.mjs';
 import { RoadClearance } from './road-clearance';
 import { drawLocalLand, drawSecondaryAirfields } from './terrain-detail';
 import { airportTerminalContains, createAirportTerminals, createLandmarks, landmarkFootprintRadius, landmarkSiteData, surveyedLandmarks, rgiaForecourtFootprintId } from './landmarks';
@@ -123,7 +123,10 @@ export class City {
   ]);
   private flightLabels:HTMLElement;
   private transportFocus:TransportFocus='city';
-  private regionRoads=new T.Group();
+  private readonly regionRoads=new T.Group();
+  private pendingRoads:ReturnType<typeof regionalRoadBatches>=[];
+  private readonly roadFrustum=new T.Frustum();
+  private readonly roadProjection=new T.Matrix4();
   private detailedWater=new T.Group();
   private bridge:ReturnType<typeof createDurgamBridge>;
   private readonly roadGradeAt:ReturnType<typeof createRoadGrades>;
@@ -704,16 +707,7 @@ export class City {
       [this.airport.p[0],this.airport.p[1],380],[48,-536,220],
     ]));
     const features=new T.Group();
-    const roadRegions=new Map<string,Road[]>();
-    for(const road of uniqueRoadEdges(drivable.filter(isMainRoad)) as Road[]){
-      const [x,z]=road.p[road.p.length>>1],id=Math.floor(x/650)+','+Math.floor(z/650);
-      const region=roadRegions.get(id);
-      if(region)region.push(road);else roadRegions.set(id,[road]);
-    }
-    for(const roads of roadRegions.values()){
-      const draw=drawRoads(roads,this.regionRoads,undefined,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth);
-      while(!draw.next().done){ /* Regional batches are prepared before the first frame. */ }
-    }
+    this.pendingRoads=regionalRoadBatches(drivable,this.terrain.elevationRange);
     drawWaterDetails(data.water,this.detailedWater,this.elevationAt,{
       bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments,hussainMaterial:this.water.material,
     });
@@ -749,6 +743,16 @@ export class City {
       this.treesClearOf.push(new T.Box3().setFromObject(model));
     }
     this.root.add(this.landmarks);
+  }
+  private buildVisibleRegionalRoads() {
+    if(!this.pendingRoads.length)return;
+    this.roadFrustum.setFromProjectionMatrix(this.roadProjection.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
+    this.pendingRoads=this.pendingRoads.filter(({roads,bounds})=>{
+      if(!this.roadFrustum.intersectsBox(bounds))return true;
+      const draw=drawRoads(roads,this.regionRoads,undefined,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth);
+      while(!draw.next().done){ /* Prepare the entire visible batch for this frame. */ }
+      return false;
+    });
   }
   private *buildTile(tile:Tile,key:string,group:T.Group,detail:boolean):Generator<void> {
     if(detail){
@@ -1404,6 +1408,7 @@ export class City {
     this.liveFlights.positionLabels(this.camera,this.container.clientWidth,this.container.clientHeight);
     this.updateTransitStatus();
     if(this.labelsDirty){this.updateLabels();this.labelsDirty=false;}
+    this.buildVisibleRegionalRoads();
     this.renderer.render(this.scene,this.camera);this.needsRender=false;
     if(arrival?.ready){
       const ready=arrival.ready;

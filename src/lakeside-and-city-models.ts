@@ -1,8 +1,8 @@
 import { doorOn } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
-import { lakesideSurvey, type LakesideAndCityKey } from './lakeside-and-city-sites';
-import { boulderClub, boulderVillas, golfEdge, infosysGachibowli, isbAcademic } from './boulder-hills-models';
+import type { LakesideAndCityKey } from './lakeside-and-city-sites';
+import { boulderClub, boulderVillas, golfEdge, infosysGachibowli, isbAcademic, lakesideSurvey } from './boulder-hills-models';
 
 const cream='#e2dac6',stone='#a99f90',ink='#293f43';
 type BuildingKey=Exclude<LakesideAndCityKey,'golf'>;
