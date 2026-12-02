@@ -1,12 +1,8 @@
 import type { CitySite } from './city-site-places';
-import survey from './lakeside-and-city-survey.json';
-import type { Ring } from './site-model-kit';
+import { lakesideAndCity } from './city-site-footprint-index.json';
 
 export type LakesideAndCityKey='amazon'|'golf'|'glass'|'olive'|'paradise'|'shadab'|'nimrah'|'library'
   |'boulderClub'|'boulderVillas'|'golfEdge'|'isbAcademic'|'infosysGachibowli';
-type BuildingKey=Exclude<LakesideAndCityKey,'golf'>;
-export const lakesideSurvey=survey as unknown as Record<BuildingKey,{id:string;p:Ring;holes?:Ring[]}[]> &
-  {golf:{areas:{p:Ring;k:string}[]}};
 
 export const lakesideAndCitySites:CitySite[]=( [
   {key:'amazon',id:'amazon-hyd13',name:'Amazon Hyderabad Campus (HYD13)',category:'Nanakramguda · Offices',
@@ -63,5 +59,5 @@ export const lakesideAndCitySites:CitySite[]=( [
     aliases:['Asafia Library','Asafiya Library','Telangana State Central Library','Afzalgunj Library'],
     fact:'The Asafia Library began in 1891 with Syed Hussain Bilgrami’s collection. It moved into this Musi-side building in 1936 and holds rare palm-leaf manuscripts.'},
 ] satisfies (Omit<CitySite,'footprintIds'|'key'>&{key:LakesideAndCityKey})[]).map(site=>({
-  ...site,footprintIds:site.key==='golf'?[]:lakesideSurvey[site.key].map(part=>part.id),
+  ...site,footprintIds:site.key==='golf'?[]:lakesideAndCity[site.key],
 }));

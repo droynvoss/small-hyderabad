@@ -1,12 +1,15 @@
 import { doorOn } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
-import { lakesideSurvey } from './lakeside-and-city-sites';
+import type { LakesideAndCityKey } from './lakeside-and-city-sites';
+import survey from './lakeside-and-city-survey.json';
 
 const sandstone='#c7b99f', limestone='#ded4bd', wood='#805c47', bronze='#6f7669';
 const tiles=['#ab755e','#a16954','#ad7d66','#a46f58','#b17a60'];
 
 type Building = {id:string;p:Ring;holes?:Ring[]};
+type BuildingKey = Exclude<LakesideAndCityKey,'golf'>;
+export const lakesideSurvey=survey as unknown as Record<BuildingKey,Building[]> & {golf:{areas:{p:Ring;k:string}[]}};
 
 function shell(art:SiteArt,record:Building,height:number,paint:string,roof:string) {
   const outline=exterior(record.p),f=frame(outline);

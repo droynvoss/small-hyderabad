@@ -1,6 +1,6 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
-import survey from './saroornagar-survey.json';
+import { saroornagar } from './city-site-footprint-index.json';
 
 type Landmark = 'lake'|'park'|'cinema'|'temple'|'victoria';
 export type SaroornagarKey = `saroornagar:${Landmark}`;
@@ -10,7 +10,7 @@ function place(key:Landmark,id:string,name:string,category:string,center:MapPoin
   return {
     key:`saroornagar:${key}`,id,name,category,center,span,angle,lift,radius,fact,
     polar:.90,importance:4,detailSpan:[74,138],labelSpan:115,
-    footprintIds:key==='lake'?[]:survey[key].map(part=>part.id),...extra,
+    footprintIds:key==='lake'?[]:saroornagar[key],...extra,
   };
 }
 

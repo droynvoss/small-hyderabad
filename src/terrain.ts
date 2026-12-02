@@ -27,6 +27,7 @@ export class TerrainField {
   readonly datumMetres=ELEVATION_DATUM_METRES;
   readonly relief=RELIEF;
   readonly bounds:[number,number,number,number];
+  readonly elevationRange:[number,number]=[0,0];
   readonly source:string;
   readonly hasData:boolean;
   private readonly columns:number;
@@ -49,7 +50,9 @@ export class TerrainField {
     const samples=elevationSamples(raw,this.columns,this.rows,meta.demEncoding);
     for(let i=0;i<this.elevations.length;i++){
       const elevation=meta.elevationOffsetMeters+meta.elevationUnitMeters*samples[i];
-      this.elevations[i]=(elevation-this.datumMetres)*this.relief/10;
+      const height=this.elevations[i]=(elevation-this.datumMetres)*this.relief/10;
+      this.elevationRange[0]=Math.min(this.elevationRange[0],height);
+      this.elevationRange[1]=Math.max(this.elevationRange[1],height);
     }
     const [west,north,east,south]=this.bounds;
     for(let row=0;row<this.surfaceSize;row++){

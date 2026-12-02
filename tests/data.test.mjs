@@ -177,3 +177,28 @@ test('Parade Ground and JBS Parade Ground retain distinct passenger platforms an
   const trips = timetable.routes['metro-green'].flatMap(direction => Object.values(direction.byService).flat());
   assert.ok(trips.some(trip => [trip.stops[0], trip.stops.at(-1)].some(stop => stop[2] === green.stops[0].at)));
 });
+
+test('the startup footprint index matches the close-up landmark surveys', async () => {
+  const loadSource = async name => JSON.parse(await readFile(new URL('../src/' + name + '.json', import.meta.url), 'utf8'));
+  const index = await loadSource('city-site-footprint-index');
+  const idLists = Object.entries({
+    lowerTankBund: 'lower-tank-bund', waterfront: 'waterfront',
+    saroornagar: 'saroornagar', lakesideAndCity: 'lakeside-and-city',
+  });
+  await Promise.all(idLists.map(async ([key, stem]) => {
+    const survey = await loadSource(stem + '-survey');
+    const groups = Object.entries(survey).filter(([, parts]) =>
+      Array.isArray(parts) && parts.every(part => typeof part?.id === 'string'));
+    assert.deepEqual(index[key], Object.fromEntries(groups.map(([name, parts]) => [name, parts.map(part => part.id)])), stem);
+  }));
+  const [western, eastern, southeast] = await Promise.all([
+    loadSource('western-and-station-survey'), loadSource('eastern-and-isb-survey'), loadSource('southeast-survey'),
+  ]);
+  assert.deepEqual(index.westernAndStation, Object.fromEntries(Object.entries(western)
+    .map(([key, parts]) => [key, { center: parts[0].at, ids: parts.map(part => part.id) }])));
+  assert.deepEqual(index.easternAndIsb, Object.fromEntries(Object.entries(eastern)
+    .map(([key, { parts }]) => [key, parts.map(({ id, h }) => h === undefined ? { id } : { id, h })])));
+  assert.deepEqual(index.southeast, Object.fromEntries(Object.entries(southeast)
+    .map(([key, { parts = [], wings = [], replace = [] }]) =>
+      [key, [...parts, ...wings, ...replace].map(({ id, h }) => ({ id, h }))])));
+});
