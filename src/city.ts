@@ -27,7 +27,7 @@ import { createStationModels, stationPlatforms } from './station-models';
 import { metroFootprintIds, metroFrontages, uppalIslandCenter } from './metro-station-data';
 import { addMetroFrontage } from './metro-streetscape';
 import { metroTrackLift } from './metro-track-height';
-import { railStationById, railStationPoint, railStationSites } from './rail-station-sites';
+import { railStationById, railStationPoint, railStationSites, secunderabadStationPavementCut } from './rail-station-sites';
 import { citySiteById, citySites, type CitySite } from './city-site-places';
 import { skylineFootprints, supersededSkylineFootprints } from './skyline-site-places';
 import { hitecFillFootprints, supersededHitecFootprints } from './hitec-fill-places';
@@ -125,7 +125,7 @@ export class City {
     if(road.y===1&&road.k==='secondary')return (x:number,z:number)=>this.bridge.coversRoad(x,z);
     const [x,z]=stepwellOpening.center;
     if(!road.y&&road.p.some(([a,b])=>Math.abs(a-x)<5&&Math.abs(b-z)<4))return insideStepwellOpening;
-    return kmitPavementCut(road)??mahindraPavementCut(road);
+    return kmitPavementCut(road)??mahindraPavementCut(road)??secunderabadStationPavementCut(road);
   };
   private readonly roadHeightAt=(x:number,z:number,road:{p:readonly (readonly number[])[];k?:string;y?:number})=>{
     const terrain=this.elevationAt(x,z)+this.roadGradeAt(x,z,road)+roadSurfaceLift(road);
@@ -172,6 +172,7 @@ export class City {
   private metroRetryAt=0;
   private metroBlockCoverage:SiteCoverage={value:0};
   private railStations=new T.Group();
+  private junctionWorks?:{station:T.Group;cranes:ReturnType<typeof import('./junction-cranes').createJunctionCraneMotion>};
   private railStationArtwork?:typeof import('./rail-station-models');
   private railStationRequest?:Promise<void>;
   private railStationRetryAt=0;
@@ -583,6 +584,7 @@ export class City {
     }
     const model=this.railStationArtwork.createRailStation(nearest,this.elevationAt,this.data.rail);
     this.railStations.add(model);
+    if(model.userData.constructionCranes)this.junctionWorks={station:model,cranes:model.userData.constructionCranes};
     const place=this.stationPlaces.get(nearest.id);
     if(place)this.addTarget(model.children[0],place,()=>this.railStations.visible&&model.visible
       &&this.layerState.stations&&this.getSpan()<210,true);
@@ -1340,6 +1342,11 @@ export class City {
         Math.hypot(model.position.x-target.x,model.position.z-target.z)<span*.86+23;
       if(activity.group.visible)activity.update(this.simTime,this.mode==='night');
     }
+    if(this.junctionWorks){
+      const {station,cranes}=this.junctionWorks;
+      cranes.group.visible=this.railStations.visible&&station.visible&&span<142;
+      if(cranes.group.visible)cranes.update(this.simTime);
+    }
     if(this.airportService?.group.visible&&this.airportGround?.visible)this.airportService.update(this.simTime);
     if(this.begumpetService?.group.visible)this.begumpetService.update(this.simTime);
     for(const {model,activity} of this.busTerminals){
@@ -1480,7 +1487,7 @@ export class City {
     const label=this.labels.find(entry=>entry.id===place.id);
     const anchor=lakeView?undefined:label?.position;
     this.activePlace={id:place.id,anchor:anchor??new T.Vector3(x,this.terrain.sample(x,z),z),initialSpan:span,labelSpan:label?.max};
-    this.flyTo(x,z,span,instant,angle,undefined,orient?ISOMETRIC_POLAR:undefined);
+    this.flyTo(x,z,span,instant,angle,undefined,orient?(detailed?.polar??ISOMETRIC_POLAR):undefined);
   }
   private focusAircraft(flight:AircraftSelection) {
     this.clearPlaceSelection();

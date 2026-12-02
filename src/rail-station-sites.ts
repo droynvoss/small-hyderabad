@@ -1,4 +1,5 @@
 import type { MapPoint } from './transit-data';
+import type { Road } from './region';
 
 export type RailStationSite = {
   id: string;
@@ -8,6 +9,7 @@ export type RailStationSite = {
   heading: number;
   focus: MapPoint;
   angle: number;
+  polar?: number;
   span: number;
   note: string;
   footprintIds: string[];
@@ -18,13 +20,18 @@ export type RailStationSite = {
 export const railStationSites: RailStationSite[] = [
   {
     id: 'rail-secunderabad-junction', name: 'Secunderabad Junction', pin: 'Secunderabad Junction',
-    origin: [403.087, -311.442], heading: 1.8281, focus: [1.2, -5], angle: 3.09, span: 64,
-    note: 'The south ground-floor arrivals and departures area and the Kazipet-end footbridge were completed during the 2026 rebuild. The upper terminals and air concourse were still under construction in November.',
+    origin: [403.087, -311.442], heading: 1.8281, focus: [-7.35, -5.05], angle: .77, polar: 1.10, span: 49,
+    note: 'Platform 10’s south entrance has a glazed façade, a steel canopy and separate ground-floor arrivals and departures. The north terminal and raised concourse are still being built.',
+    forecourt: [-20.30,-1.91,4.30,19.26],
     footprintIds: ['a58f2926-6b3b-4b5b-868f-384f5f29c48a','3728e575-a239-433f-bdae-a08108e359be',
       'cd8330f7-98ab-409d-afde-a030415e2b51','b50e9782-beca-4acd-b4b6-f5b66f923e51','3360f155-304a-4d6a-82a8-5dd0ae1a19f2',
       '6e64c0be-ed3e-4d6a-b8f6-f51968cd7bbb','780725fa-c31f-4324-a5da-de708267c77c','6e39b3c8-56e7-4c3b-acae-720c0bed48e6',
       'd8731840-9ecc-49f2-8134-b10d31669af2','60d063ff-225b-450e-99af-bd2f30efb34b','4d758528-bb28-457c-ad3b-3075645f103a',
-      'a142df0a-09a6-4b06-90d4-b334f7216f98','ffba2a89-30e2-4881-b738-017f4ab5c0e2','75687388-af62-4d5f-ad50-5d15583dd976'],
+      'a142df0a-09a6-4b06-90d4-b334f7216f98','ffba2a89-30e2-4881-b738-017f4ab5c0e2','75687388-af62-4d5f-ad50-5d15583dd976',
+      '37d3f62b-edda-4c6a-9ddb-88f3a04ceb7f','65beef5d-4b16-47d4-b8ed-64b04985e465','8926d4da-95ae-42fd-9a24-4f464060b092',
+      'b04fd910-0973-4e65-826c-1ca44d5a8627','a6f41701-4599-491f-a73f-b612832fd289','a3014efb-fb17-47a9-88bf-899ea0ef75a5',
+      '617a249a-4cb9-4cd3-af31-145d89fe22e3','446e0c4a-8155-4f47-a10c-44481504fa01','22c3d8c3-645c-4662-a042-b9dac338ec4e',
+      'f37c612e-e336-4387-802a-74f649ec63cd','03c63bea-e874-4a2b-a45a-62f2c31e38c5','c61a5382-ae36-4a6f-8f0d-dd8d4644f316'],
     aliases: ['Secunderabad railway station','Secunderabad railway junction','SC railway station'],
   },
   {
@@ -120,3 +127,16 @@ export function railStationPoint(site: RailStationSite, [x, z]: MapPoint): MapPo
   return [site.origin[0] + x * cos + z * sin, site.origin[1] - x * sin + z * cos];
 }
 
+const junction=railStationById.get('rail-secunderabad-junction')!;
+const [junctionX,junctionZ]=junction.origin;
+const junctionSin=Math.sin(junction.heading),junctionCos=Math.cos(junction.heading);
+const oldForecourtPaths=new Set(['service','footway','path','parking_aisle','steps']);
+
+export function secunderabadStationPavementCut(road:Road) {
+  if(road.y||!oldForecourtPaths.has(road.k)||!road.p.some(([x,z])=>Math.abs(x-junctionX)<30&&Math.abs(z-junctionZ)<31))return;
+  return (x:number,z:number)=>{
+    const dx=x-junctionX,dz=z-junctionZ;
+    const across=dx*junctionCos-dz*junctionSin,along=dx*junctionSin+dz*junctionCos;
+    return across> -22.85&&across< -16.22&&along> -11.8&&along<7.20;
+  };
+}

@@ -3,12 +3,20 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MapPoint } from './transit-data';
 import { railStationPoint, type RailStationSite } from './rail-station-sites';
 import type { SiteLightAnchor } from './site-model-kit';
+import { buildSecunderabadRedevelopment } from './secunderabad-junction-model';
+import { createJunctionCraneMotion } from './junction-cranes';
 
 type ElevationAt = (x: number, z: number) => number;
 type Point3 = [number, number, number];
 
 const masonryMaterial = new T.MeshStandardMaterial({ vertexColors:true, roughness:.86, side:T.DoubleSide });
-const lensMaterial = new T.MeshStandardMaterial({ color:'#fff0bd', emissive:'#d47e31', emissiveIntensity:.1 });
+const glazingMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.34,metalness:.18,side:T.DoubleSide});
+const lensMaterials={
+  platform:new T.MeshStandardMaterial({color:'#fff0bd',emissive:'#d47e31',emissiveIntensity:.1}),
+  gold:new T.MeshStandardMaterial({color:'#d8bf94',emissive:'#ffb452',emissiveIntensity:.08}),
+  green:new T.MeshStandardMaterial({color:'#bdc5a0',emissive:'#b1d571',emissiveIntensity:.06}),
+};
+type LightTone=keyof typeof lensMaterials;
 const up = new T.Vector3(0,1,0);
 const stationPalette = {
   platform:'#a7a298', tile:'#bfafa0', edge:'#e0d6b1', white:'#e4e2d7', stone:'#ccc5b2',
@@ -71,18 +79,19 @@ class SurfaceBatch {
     }
   }
 
-  mesh() {
+  mesh(material=masonryMaterial) {
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(this.positions,3));
     geometry.setAttribute('normal',new T.Float32BufferAttribute(this.normals,3));
     geometry.setAttribute('color',new T.Float32BufferAttribute(this.colors,3));
-    return new T.Mesh(geometry,masonryMaterial);
+    return new T.Mesh(geometry,material);
   }
 }
 
-class StationBuilder {
+export class StationBuilder {
   private parts = new SurfaceBatch();
-  private lamps:T.BufferGeometry[] = [];
+  private glazing = new SurfaceBatch();
+  private lamps = new Map<LightTone,T.BufferGeometry[]>();
   private nightLights:SiteLightAnchor[] = [];
   private railParts = new SurfaceBatch();
   private boards:{x:number;y:number;z:number;width:number;height:number;angle:number;yellow:boolean}[] = [];
@@ -122,8 +131,23 @@ class StationBuilder {
     this.parts.add(mesh,color);
   }
 
-  lamp(x:number,z:number,y:number,w=.27,d=.052) {
-    this.lamps.push(new T.BoxGeometry(w,.035,d).translate(x,y,z));
+  lamp(x:number,z:number,y:number,w=.27,d=.052,tone:LightTone='platform') {
+    let pieces=this.lamps.get(tone);
+    if(!pieces)this.lamps.set(tone,pieces=[]);
+    pieces.push(new T.BoxGeometry(w,.035,d).translate(x,y,z));
+  }
+
+  glass(x:number,z:number,w:number,d:number,h:number,y:number,color:string) {
+    this.glazing.box(x,y+h/2,z,w,h,d,color);
+  }
+
+  paving(x1:number,z1:number,x2:number,z2:number,color:string,lift:number) {
+    const steps=Math.ceil((z2-z1)/1.24);
+    for(let i=0;i<steps;i++){
+      const a=z1+(z2-z1)*i/steps,b=z1+(z2-z1)*(i+1)/steps;
+      const at=(x:number,z:number):Point3=>[x,this.ground(x,z)+lift,z];
+      this.polygon([at(x1,a),at(x1,b),at(x2,b),at(x2,a)],color);
+    }
   }
 
   lightCourt(x:number,z:number,y:number,range:number,power:number) {
@@ -345,9 +369,13 @@ class StationBuilder {
     root.userData.nightLights=this.nightLights;
     root.add(this.parts.mesh());
     if(this.railParts.hasGeometry)root.add(this.railParts.mesh());
-    const lamps=this.lamps.length?new T.Mesh(mergeGeometries(this.lamps)!,lensMaterial):undefined;
-    if(lamps){lamps.name='station-lamps';root.add(lamps);}
-    this.lamps.forEach(piece=>piece.dispose());
+    if(this.glazing.hasGeometry)root.add(this.glazing.mesh(glazingMaterial));
+    for(const [tone,pieces] of this.lamps){
+      const mesh=new T.Mesh(mergeGeometries(pieces)!,lensMaterials[tone]);
+      mesh.name=tone==='platform'?'station-lamps':`station-${tone}-lamps`;
+      root.add(mesh);
+      pieces.forEach(piece=>piece.dispose());
+    }
     this.addSigns(root,name);
     return root;
   }
@@ -391,7 +419,9 @@ type PlatformProfile = {
 };
 
 export function setRailStationNight(night:boolean) {
-  lensMaterial.emissiveIntensity=night?1.7:.1;
+  lensMaterials.platform.emissiveIntensity=night?1.7:.1;
+  lensMaterials.gold.emissiveIntensity=night?2.05:.08;
+  lensMaterials.green.emissiveIntensity=night?1.38:.06;
 }
 
 
@@ -422,77 +452,25 @@ function westernCurve(z:number) {
 function builtSecunderabad(b:StationBuilder) {
   const offsets=[-15.6,-9.35,-4.32,-1.15,1.19,3.78,6.96,9.65];
   for(let i=0;i<offsets.length;i++){
-    b.platform({offset:offsets[i],length:i<2?23:44,width:i===2?2:1.13,center:i<2?1:-3,
-      roof:i<2?12:i%2===0?19:14,roofCenter:i<2?3:i%2===0?-9:2,tint:i%3===0?'#8ba8b3':'#abb9b9',painted:true});
+    b.platform({offset:offsets[i],length:i<2?30:44,width:i===2?2:1.13,center:i<2?1:-3,
+      roof:i<2?13:i%2===0?19:14,roofCenter:i<2?3:i%2===0?-9:2,tint:i%3===0?'#8ba8b3':'#abb9b9',painted:true});
   }
-  b.footbridge(-15.5,10.5,9.75,1.35,1.22,'#a4b8bf');
-  const x=12.55,z=-10.8, base=b.ground(x,z);
-  const east=glazedHall(b,x,z,2.36,17.9,.91,1,'#b5b1a5','#858b82');
-  b.box(east.face+.37,z,1.07,18.2,.11,base+.72,'#aab9b9');
-  b.board(east.face+.93,z+2.7,base+.79,4.15,.23,Math.PI/2);
-  // Bare concrete floorplates and frame bays visible during the rebuild.
-  for(const side of [-1,1]){
-    const end=z+side*3.5;
-    const depth=side>0?2.08:2.35, length=side>0?6.38:8.3;
-    for(let level=1;level<=3;level++){
-      const floor=base+.9+level*.39;
-      b.box(x,end,depth,length,.11,floor,'#b4b2a8');
-      for(const rim of [-1,1]){
-        for(let step=-length*.47;step<length*.47;step+=1.14){
-          b.box(x+rim*depth*.46,end+step,.112,.13,.43,floor-.39,p.concrete);
-        }
-      }
+  b.footbridge(-15.53,10.44,9.75,1.35,1.22,'#d1d3c9');
+  b.footbridge(-15.64,9.66,14.15,.92,1.13,'#6b8593');
+  for(const x of [-9.35,-4.32,1.19,6.96]){
+    const y=b.ground(x,9.75);
+    b.box(x,9.75,.61,.61,1.94,y+.08,'#adb6b1');
+    b.glass(x+.312,9.75,.032,.47,.54,y+1.27,'#5f7b83');
+    b.glass(x,9.432,.48,.032,.47,y+1.29,'#53717b');
+    b.box(x,9.75,.67,.66,.085,y+2.01,'#d1d1c8');
+    for(let i=0;i<10;i++){
+      b.box(x,9.12-i*.207,.47,.215,.098,y+1.27-i*.099,'#b1b5aa');
     }
-    b.box(x+.14,end-side*length*.34,.86,1.16,2.22,base,'#a7a69c');
+    b.beam([x+.26,y+1.65,9.22],[x+.26,y+.60,7.08],.053,'#7d8a89');
+    b.lamp(x,9.75,y+1.86,.31,.12);
   }
-  const sx=-17.1,sz=-3.5,sy=b.ground(sx,sz);
-  const south=glazedHall(b,sx,sz,2.25,15.0,.74,-1,'#bbbbb0','#a6a79b','#5b777c');
-  b.box(sx-.62,sz,2.21,15.28,.095,sy+.733,'#c0c4b8');
-  b.box(sx-.62,sz,2.22,15.31,.131,sy+.816,'#879c9f');
-  b.box(sx-.62,sz,1.91,15.12,.065,sy+.937,'#c3c5ba');
-  for(const end of [-4.2,3.35]){
-    b.box(south.face-.62,sz+end,1.23,2.21,.113,sy+.59,'#a7b4ac');
-    b.box(south.face-.34,sz+end,1.62,2.25,.065,sy+.031,'#bdb5a3');
-    for(const sign of [-1,1]){
-      b.box(south.face-1.01,sz+end+sign*.93,.095,.104,.56,sy+.028,'#999f96');
-      b.lamp(south.face-.80,sz+end+sign*.49,sy+.587,.20,.15);
-    }
-    b.board(south.face-1.25,sz+end,sy+.651,1.76,.123,-Math.PI/2);
-    b.lightCourt(south.face-.70,sz+end,sy+.53,4.1,8.5);
-  }
-  for(const end of [-4.3,-2.2,2.4,4.4])for(let level=0;level<2;level++){
-    const floor=sy+1.0+level*.40;
-    b.box(sx,sz+end,1.69,1.33,.081,floor,'#a8a99f');
-    for(const side of [-1,1])b.box(sx+side*.76,sz+end,.12,.13,.39,floor-.34,'#b0b0a5');
-  }
-  for(let n=-7;n<7;n++){
-    const dz=n*.94;
-    b.box(sx-1.89,sz+dz,.075,.061,.17,sy+.12,'#9b9382');
-    if(n%2===0){
-      b.box(east.face+1.22,z+dz,.07,.11,.82,base+.10,'#777f78');
-      b.lamp(east.face+1.18,z+dz,base+.92);
-      if(n%4===0)b.lightCourt(east.face+1.08,z+dz,base+.86,4.5,8.9);
-    }
-  }
-  // The air concourse is still an open structural frame in the November survey.
-  const concourseZ=-16.9;
-  for(const x of [-13.75,-7.4,-2.3,4.35,10.4]){
-    const y=b.ground(x,concourseZ);
-    for(const end of [-1.85,1.85]){
-      b.box(x,concourseZ+end,.19,.21,1.9,y+.12,'#a3a59b');
-      b.box(x,concourseZ+end,.40,.29,.13,y+1.94,'#b0b0a2');
-    }
-  }
-  for(const end of [-1.85,1.85]){
-    b.box(-1.75,concourseZ+end,24.65,.13,.14,b.ground(0,concourseZ)+2.05,'#979c94');
-  }
-  for(const x of [-12,-7,-2,3,8])b.box(x,concourseZ,.145,3.88,.128,b.ground(x,concourseZ)+2.046,'#a4a89d');
-  for(const x of [-8.5,-1.5,5.7]){
-    const y=b.ground(x,9.75)+1.88;
-    b.lamp(x,9.75,y,.33,.13);
-    b.lightCourt(x,9.75,y-.04,3.8,6.7);
-  }
-  for(let z=-14;z<=14;z+=7) masts(b,-14.6,9.5,z);
+  buildSecunderabadRedevelopment(b);
+  for(let z=-14;z<=14;z+=7)masts(b,-14.6,9.5,z);
 }
 
 function builtKacheguda(b:StationBuilder) {
@@ -787,6 +765,12 @@ export function createRailStation(site:RailStationSite,elevationAt:ElevationAt,m
   const model=new StationBuilder(site,elevationAt);
   plan.draw(model);
   model.tracks(mappedRail,...plan.trackRange);
-  return model.finish(plan.sign);
+  const cranes=site.id==='rail-secunderabad-junction'?createJunctionCraneMotion(model):undefined;
+  const root=model.finish(plan.sign);
+  if(cranes){
+    root.userData.constructionCranes=cranes;
+    root.add(cranes.group);
+  }
+  return root;
 }
 
