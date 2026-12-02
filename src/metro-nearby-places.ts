@@ -9,10 +9,10 @@ export type ContextStyle='park'|'hockey'|'arena'|'mall'|'temple'|'cinema'|'esi'|
   'club'|'hotel'|'gandhi'|'mehfil'|'dps';
 export type ContextSpec={
   id:string;name:string;style:ContextStyle;fact?:string;palette?:[string,string];near?:string;
-  grounds?:Ring;front?:MapPoint;
+  grounds?:Ring;pitch?:Ring;front?:MapPoint;
   parts:{id:string;p:Ring;h:number}[];
 };
-type ContextIndex=Omit<ContextSpec,'parts'|'grounds'|'palette'> & {
+type ContextIndex=Omit<ContextSpec,'parts'|'grounds'|'pitch'|'palette'> & {
   center:MapPoint;pin:MapPoint;radius:number;parts:[string,number][];
 };
 const sites=data as unknown as ContextIndex[];
@@ -36,6 +36,7 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
     key:`metro-nearby:${site.id}`,id:site.id,name,category:styleName,center:at,pin,span,angle,polar:.88,
     lift:tall*.49+.24,radius:radius+4,
     importance:important?4:2,detailSpan:important?[66,146]:[36,104],labelSpan:important?190:107,
+    clearTrees:site.id==='begumpet-hockey-stadium'?[136.65,-448.25,151.20,-430.30]:undefined,
     fact:site.fact??(site.near?`${name} is near ${site.near} Metro Station.`:''),
     aliases:site.style==='dps'?['DPS',name.replace('Delhi Public School','DPS')]:
       site.style==='mehfil'?['Mehfil']:site.style==='ngri'?['NGRI','CSIR-NGRI']:
@@ -88,12 +89,12 @@ export const metroNearbyLinks:Record<string,string[]>={
   'madhura-nagar':['al-saba-madhura-nagar'],
   'yusufguda':['kotla-indoor-stadium'],
   'road-no-5-jubilee-hills':['telangana-spice-kitchen'],
-  'jubilee-hills-checkpost':['jubilee-hills-international-centre','7-sisters-jubilee-hills'],
-  'peddamma-gudi':['peddamma-temple'],
-  'madhapur':['hotel-daspalla'],
+  'jubilee-hills-checkpost':['jubilee-hills-international-centre','chiranjeevi-eye-blood-bank','7-sisters-jubilee-hills'],
+  'peddamma-gudi':['peddamma-temple','jubilee-hills-public-school','bharatiya-vidya-bhavan-jubilee-hills','mcr-hrd-institute'],
+  'madhapur':['hotel-daspalla','ambedkar-open-university'],
   'durgam-cheruvu':['krishe-sapphire'],
   'hitec-city':['nift-hyderabad','shilparamam-madhapur','mehfil-hitec-city'],
-  'raidurg':['tcs-deccan-park','t-hub-2'],
+  'raidurg':['lemon-tree-premier-hitec-city','tata-communications-raidurg','mindspace-buildings-4a-4b','tcs-deccan-park','t-hub-2'],
   'jbs':['jubilee-bus-station','parade-grounds'],
   'secunderabad-west':['rail-secunderabad-junction','alfa-hotel-secunderabad','monda-market'],
   'gandhi-hospital':['gandhi-hospital'],

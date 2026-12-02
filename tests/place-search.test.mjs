@@ -14,10 +14,13 @@ const directory=[
 ];
 
 test('HITEC City searches offer the neighbourhood, transit and local landmarks',()=>{
-  const names=['HITEC City','HITEC City','Cyber Towers','Shilparamam','HITEC City Railway Station'];
-  for(const query of ['HITEC City','Hi-Tech City','Hitech City']){
+  const names=['HITEC City','HITEC City','HITEC City Railway Station','Cyber Towers','Shilparamam'];
+  for(const query of ['HITEC','Hi-Tech','Hitech','HITEC City','Hi-Tech City','Hitech City']){
     assert.deepEqual(rankPlaceResults(directory,query).map(result=>result.name),names);
-    assert.equal(rankPlaceResults(directory,query)[0].category,'Neighbourhood');
+    const [area,metro,rail]=rankPlaceResults(directory,query);
+    assert.equal(area.category,'Neighbourhood');
+    assert.equal(metro.place.id,'metro-hitec-city');
+    assert.equal(rail.place.id,'rail-hitec-city');
   }
 });
 

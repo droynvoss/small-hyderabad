@@ -13,13 +13,31 @@ const landmarks={
   },
   stadium:{
     id:'lal-bahadur-shastri-stadium',name:'Lal Bahadur Shastri Stadium',category:'Basheerbagh · Stadium',center:[84.0,60.6],
-    span:43,angle:-.65,lift:1.9,radius:21,importance:4,clearTrees:[66.8,45.5,99.6,73.5],aliases:['LBS Stadium','LB Stadium','Fateh Maidan'],
+    span:43,angle:-.65,lift:2.5,radius:21,importance:4,clearTrees:[66.8,45.5,99.6,73.5],aliases:['LBS Stadium','LB Stadium','Fateh Maidan'],
     fact:'Fateh Maidan became Hyderabad’s main cricket ground before the Uppal stadium opened. The complex includes a separate indoor arena and swimming facilities.',
   },
   kmit:{
     id:'kmit-narayanaguda',name:'Keshav Memorial Institute of Technology',category:'Narayanaguda · Engineering college',
-    center:[272.91,86.6],pin:[272.55,89.2],span:22,angle:.68,lift:1.42,radius:9,aliases:['KMIT','Sardar Patel Auditorium'],
+    center:[269.1,83.15],pin:[273.9,79.35],span:29,angle:.48,lift:1.73,radius:16,clearTrees:[260.5,71.05,283.7,94.10],aliases:['KMIT','Sardar Patel Auditorium'],
     fact:'The engineering college opened in 2007. Sardar Patel Auditorium has a columned entry and a statue in its forecourt.',
+  },
+  academy:{
+    id:'aga-khan-academy-hyderabad',name:'Aga Khan Academy Hyderabad',category:'Maheshwaram · School',
+    center:[173.8,1746.5],pin:[171.15,1741.63],span:91,angle:.68,lift:1.2,radius:46,importance:4,
+    aliases:['The Aga Khan Academy Hyderabad','Aga Khan School','AKA Hyderabad'],
+    fact:'The residential International Baccalaureate school opened in 2011. HCP designed its red-brick teaching and residential wings around a series of courtyards.',
+  },
+  skyroot:{
+    id:'skyroot-infinity-campus',name:'Skyroot Aerospace Infinity Campus',category:'Mamillapalli · Aerospace',
+    center:[100.38,1647.2],pin:[104.26,1648.1],span:32,angle:1.45,lift:3.65,radius:15,importance:4,
+    clearTrees:[90.78,1640.55,108.58,1655.20],aliases:['Skyroot Aerospace','Infinity Campus','Skyroot rocket'],
+    fact:'Inaugurated in November 2025, Infinity Campus is Skyroot’s Hyderabad headquarters. A tall blue-and-white display rocket stands in front.',
+  },
+  rci:{
+    id:'research-centre-imarat',name:'Research Centre Imarat',category:'Hyderabad · Research institution',
+    center:[308.3,1579.8],span:21,angle:-2.43,lift:1.8,radius:6,importance:2,
+    aliases:['DRDO RCI','Research Center Imarat','RCI Hyderabad','Imarat'],
+    fact:'Research Centre Imarat is a DRDO laboratory founded in 1988. Its public entrance is marked by a wide, low arch carrying the centre’s name.',
   },
   microsoft:{
     id:'microsoft-nanakramguda',name:'Microsoft India Development Center',category:'Nanakramguda · Technology campus',

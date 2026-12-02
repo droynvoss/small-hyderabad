@@ -28,15 +28,19 @@ import { busSites, type BusSiteKey } from './bus-places';
 import { metroNearbySites, type MetroNearbyKey } from './metro-nearby-places';
 import { requestedLandmarks, type RequestedLandmarkKey } from './requested-landmark-places';
 import { banjaraLandmarks, type BanjaraLandmarkKey } from './banjara-landmark-places';
+import { jubileeLandmarks, type JubileeLandmarkKey } from './jubilee-landmark-places';
 import { gvkSurroundsSites, type GvkSurroundsKey } from './gvk-surrounds-places';
 import { nanakramgudaSurroundsSites, type NanakramgudaSurroundsKey } from './nanakramguda-surrounds-places';
 import { ecilAreaSites, type EcilAreaKey } from './ecil-area-places';
 import { sainikpuriEducationSites, type SainikpuriEducationKey } from './sainikpuri-education-places';
 
+import { raidurgDevelopmentSites, type RaidurgDevelopmentKey } from './raidurg-development-places';
+import { westernStreetscapeSites, type BanjaraHillKey, type RaidurgAreaKey } from './western-streetscape-places';
+
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
-  |BanjaraLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
+  |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
   |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey;
 
 export type CitySite = {
@@ -146,7 +150,7 @@ export const citySites: CitySite[] = [
   },
   {
     key:'stadium',id:'rajiv-gandhi-cricket-stadium',name:'Rajiv Gandhi International Cricket Stadium',category:'Uppal · Cricket',
-    center:[907.7,-17.5],span:42,angle:.49,lift:4.5,radius:17,
+    center:[907.7,-17.5],span:42,angle:.49,lift:4.5,radius:17,clearTrees:[894.8,-29.0,920.8,-4.7],
     fact:'The oval has stepped red seating, white tensile canopies, two pavilion ends, and six floodlight towers.',
     aliases:['Uppal Stadium','Uppal Cricket Stadium','RGICS','Rajiv Gandhi Stadium'],
     footprintIds:['c87b9f81-1d67-445b-89b5-824f7d590a2e'],
@@ -313,6 +317,9 @@ export const citySites: CitySite[] = [
   ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'),
   ...requestedLandmarks,
   ...banjaraLandmarks,
+  ...westernStreetscapeSites,
+  ...raidurgDevelopmentSites,
+  ...jubileeLandmarks,
   ...gvkSurroundsSites,
   ...nanakramgudaSurroundsSites,
   ...ecilAreaSites,

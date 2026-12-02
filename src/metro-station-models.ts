@@ -4,6 +4,7 @@ import { metroProfile, type MetroPlatform, type StationArm } from './metro-stati
 import { metroTrackLift } from './metro-track-height';
 import { SiteArt } from './site-model-kit';
 import { yard } from './heritage-district-kit';
+import { drawUppalSkywalk } from './uppal-skywalk';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import type { MapPoint, Station } from './transit-data';
@@ -227,21 +228,7 @@ function* skywalk(art:SiteArt,path:MapPoint[],y:number,width=.82) {
 
 function* drawLinks(art:SiteArt,station:Station,level:number) {
   for(const path of links[station.id]??[])yield* skywalk(art,path,level,station.id==='metro-mahatma-gandhi-bus-station'?1.27:.82);
-  if(station.id==='metro-uppal'){
-    const x=1010.05,z=38.36;
-    const round:MapPoint[]=Array.from({length:33},(_,i)=>[x+4.57*Math.cos(i*Math.PI/16),z+4.42*Math.sin(i*Math.PI/16)]);
-    const height=art.floor(x,z)+.66;
-    yield* skywalk(art,round,height,.48);
-    const approaches:[index:number,...MapPoint[]][]=[
-      [2,[1015.86,40.08],[1019.66,39.69]],
-      [7,[1011.94,46.30],[1011.94,49.46],[1011.12,50.0]],
-      [11,[1006.64,43.39],[1005.26,46.40]],
-      [15,[1004.17,39.26],[998.68,40.51]],
-      [21,[1004.40,33.20],[1001.91,30.44]],
-      [26,[1011.24,32.92],[1010.85,30.17]],
-    ];
-    for(const [index,...path] of approaches)yield* skywalk(art,[round[index],...path],height,.55);
-  }
+  if(station.id==='metro-uppal')yield* drawUppalSkywalk(art,level);
 }
 
 function mettugudaMotorcycle(art:SiteArt) {

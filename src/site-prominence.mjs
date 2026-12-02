@@ -31,6 +31,20 @@ export function siteDetailSpans(site) {
   return [full,Math.max(full+36,site.span*1.9+size*1.5+rank*18)];
 }
 
+/** @param {{width:number,depth:number,height:number,profile:string}} office */
+export function officeDetailSpans(office) {
+  const size=Math.max(office.width,office.depth,office.height*1.5);
+  const full=58+Math.min(64,size*3)+(office.profile==='thub'?18:0);
+  return [full,full+Math.max(56,size*4)];
+}
+
+/** @param {number} span @param {number} initialSpan @param {number|undefined} labelSpan
+ * @param {{x:number,y:number,z:number}} projected */
+export function placeLeftView(span,initialSpan,labelSpan,projected) {
+  return span>=Math.max(initialSpan*1.65,Math.min(labelSpan??0,initialSpan*2.8))
+    ||Math.abs(projected.x)>1.055||Math.abs(projected.y)>1.055||Math.abs(projected.z)>1;
+}
+
 export function zoomTier(span) {
   return span>=1200?2:span>=300?1:0;
 }

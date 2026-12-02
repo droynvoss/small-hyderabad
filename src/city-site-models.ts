@@ -15,6 +15,7 @@ import type { TerrainField } from './terrain';
 import type { SiteCoverage } from './site-detail-fade';
 import type { createTerminalBuses } from './bus-models';
 import type { createZooActivity } from './zoo-activity';
+import type { createUppalCricket } from './uppal-cricket';
 import type { createWonderlaActivity } from './wonderla-activity';
 
 type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite)=>Generator>>;
@@ -29,6 +30,7 @@ const lakesideAndCityKeys=new Set(lakesideAndCitySites.map(site=>site.key));
 type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurvey>>;
   createTerminalBuses?:typeof createTerminalBuses;
   createZooActivity?:typeof createZooActivity;
+  createUppalCricket?:typeof createUppalCricket;
   createWonderlaActivity?:typeof createWonderlaActivity;
   createWorkyardActivity?:typeof createWorkyardActivity;
   createInfrastructureActivity?:typeof createInfrastructureActivity;};
@@ -49,6 +51,10 @@ let industrialLandmarkModels:Promise<SiteModels>|undefined;
 let infrastructureModels:Promise<SiteModels>|undefined;
 let requestedModels:Promise<SiteModels>|undefined;
 let banjaraModels:Promise<SiteModels>|undefined;
+let banjaraHillsModels:Promise<SiteModels>|undefined;
+let raidurgAreaModels:Promise<SiteModels>|undefined;
+let raidurgDevelopmentModels:Promise<SiteModels>|undefined;
+let jubileeModels:Promise<SiteModels>|undefined;
 let gvkModels:Promise<SiteModels>|undefined;
 let nanakramgudaModels:Promise<SiteModels>|undefined;
 let ecilModels:Promise<SiteModels>|undefined;
@@ -67,10 +73,10 @@ let busModels:Promise<SiteModels>|undefined;
 let metroNearbyModels:Promise<SiteModels>|undefined;
 
 async function loadOriginalModels():Promise<SiteModels> {
-  const [shapes,{heritageBuilders},{publicSiteBuilders,createZooActivity}]=await Promise.all([
+  const [shapes,{heritageBuilders},{publicSiteBuilders,createZooActivity,createUppalCricket}]=await Promise.all([
     import('./city-site-geometry.json'),import('./heritage-site-models'),import('./public-site-models'),
   ]);
-  return {survey:shapes.default as unknown as SiteModels['survey'],builders:{...heritageBuilders,...publicSiteBuilders},createZooActivity};
+  return {survey:shapes.default as unknown as SiteModels['survey'],builders:{...heritageBuilders,...publicSiteBuilders},createZooActivity,createUppalCricket};
 }
 
 async function loadNewerModels():Promise<SiteModels> {
@@ -116,9 +122,21 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('sainikpuri-education:'))return sainikpuriEducationModels??=import('./sainikpuri-education-models')
     .then<SiteModels>(({sainikpuriEducationBuilders})=>({builders:sainikpuriEducationBuilders}))
     .catch(error=>{sainikpuriEducationModels=undefined;throw error;});
+  if(key.startsWith('banjara-hills:'))return banjaraHillsModels??=import('./banjara-hills-models')
+    .then<SiteModels>(({banjaraHillsBuilders})=>({builders:banjaraHillsBuilders}))
+    .catch(error=>{banjaraHillsModels=undefined;throw error;});
+  if(key.startsWith('raidurg-development:'))return raidurgDevelopmentModels??=import('./raidurg-development-models')
+    .then<SiteModels>(({raidurgDevelopmentBuilders})=>({builders:raidurgDevelopmentBuilders}))
+    .catch(error=>{raidurgDevelopmentModels=undefined;throw error;});
+  if(key.startsWith('raidurg-area:'))return raidurgAreaModels??=import('./raidurg-area-models')
+    .then<SiteModels>(({raidurgAreaBuilders})=>({builders:raidurgAreaBuilders}))
+    .catch(error=>{raidurgAreaModels=undefined;throw error;});
   if(key.startsWith('banjara-landmark:'))return banjaraModels??=import('./banjara-landmark-models')
     .then<SiteModels>(({banjaraLandmarkBuilders})=>({builders:banjaraLandmarkBuilders}))
     .catch(error=>{banjaraModels=undefined;throw error;});
+  if(key.startsWith('jubilee-landmark:'))return jubileeModels??=import('./jubilee-landmark-models')
+    .then<SiteModels>(({jubileeLandmarkBuilders})=>({builders:jubileeLandmarkBuilders}))
+    .catch(error=>{jubileeModels=undefined;throw error;});
   if(key.startsWith('gvk-surrounds:'))return gvkModels??=import('./gvk-surrounds-models')
     .then<SiteModels>(({gvkSurroundsBuilders})=>({builders:gvkSurroundsBuilders}))
     .catch(error=>{gvkModels=undefined;throw error;});
@@ -224,6 +242,11 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       }
     }
     const model=art.finish(coverage);
+    if(site.key==='stadium'&&models.createUppalCricket&&survey.shapes?.[0]){
+      const activity=models.createUppalCricket(site.center,art.floor,coverage,survey.shapes[0]);
+      model.userData.uppalCricket=activity;
+      model.add(activity.group);
+    }
     if(site.key==='zoo'&&models.createZooActivity&&survey.paths){
       const activity=models.createZooActivity(site.center,art.floor,coverage,survey.paths);
       model.userData.zooActivity=activity;

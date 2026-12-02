@@ -103,7 +103,7 @@ export const districtHeritageSites:CitySite[]=[
   }),
   mapped('birla',[1.07,.38,.4,.29,.35,.47,.41],{
     id:'birla-mandir',name:'Birla Mandir',category:'Kala Pahad · Temple',center:[43.74,-12.92],pin:[43.33,-13.45],
-    angle:1.69,span:21,lift:1.69,radius:10,clearTrees:[39.18,-16.95,48.40,-7.93],
+    angle:1.69,span:21,lift:1.69,radius:10,importance:4,labelSpan:280,detailSpan:[105,215],clearTrees:[39.18,-16.95,48.40,-7.93],
     aliases:['Birla Temple','Birla Balaji Temple','Naubat Pahad Temple','Kala Pahad'],
     fact:'White marble terraces rise up Kala Pahad to the Venkateswara shrine. The 28-foot Rajagopuram and 42-foot sanctum combine South Indian and Odishan styles.',
   }),

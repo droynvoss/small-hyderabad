@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { pointInPolygon, project } from '../src/geo.mjs';
-import { labelOrder, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from '../src/site-prominence.mjs';
+import { labelOrder, officeDetailSpans, placeLeftView, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from '../src/site-prominence.mjs';
 
 const dataDirectory = new URL('../public/data/', import.meta.url);
 const load = async (file) => JSON.parse(await readFile(new URL(file, dataDirectory), 'utf8'));
@@ -69,6 +69,34 @@ test('Secunderabad block artwork only contains the currently registered footprin
   assert.ok(!outlines.includes(JSON.stringify(additions.bp.p)));
 });
 
+test('Jubilee Hills models replace each mapped building once', async () => {
+  const read = async (name) => JSON.parse(await readFile(new URL(`../src/jubilee-landmarks-${name}.json`, import.meta.url), 'utf8'));
+  const [index, survey] = await Promise.all([read('index'), read('survey')]);
+  assert.equal(Object.keys(index).length, 10);
+  assert.deepEqual(Object.keys(index), Object.keys(survey));
+  const tileKeys = new Set();
+  for (const {parts} of Object.values(survey)) for (const {p} of parts) for (const point of p) {
+    tileKeys.add(point.map(value => Math.floor(value / region.meta.tileSize)).join('_'));
+  }
+  const cells = await Promise.all([...tileKeys].map(async key => {
+    const bytes = await readFile(new URL(`buildings/${key}.json.gz`, dataDirectory));
+    return JSON.parse(gunzipSync(bytes)).buildings;
+  }));
+  const originals = new Map(cells.flat().map(part => [part.id, part.p]));
+  const modeled = new Set();
+  for (const [key, entries] of Object.entries(index)) {
+    assert.equal(entries.length, survey[key].parts.length, key);
+    for (const [i, [id, height]] of entries.entries()) {
+      assert.ok(!modeled.has(id), `${key} duplicates ${id}`);
+      modeled.add(id);
+      const {p, h} = survey[key].parts[i];
+      assert.deepEqual(p, originals.get(id), key);
+      assert.equal(height, h, key);
+      assert.ok(pointInPolygon(...p[0], region.boundary), key);
+    }
+  }
+});
+
 test('visible landmarks load before street detail, with size breaking comparable priorities', () => {
   const storefront = { id: 'store', radius: 4, lift: .7, span: 13, fact: 'Shop', labelSpan: 73 };
   const largeOffice = { id: 'office', radius: 30, lift: 5, span: 35, fact: 'Office' };
@@ -84,6 +112,23 @@ test('visible landmarks load before street detail, with size breaking comparable
   assert.ok(score(storefront, 0, 86, 'store') > score(historicTower));
   assert.ok(siteDetailSpans(largeOffice)[1] > siteDetailSpans(storefront)[1]);
   assert.ok(siteLabelSpan({...storefront,labelSpan:900}) < siteLabelSpan(historicTower));
+});
+
+test('office detail fades at a distance proportional to the building', () => {
+  const [near, far] = officeDetailSpans({width:5,depth:7,height:4,profile:'twitza'});
+  const tower = officeDetailSpans({width:12,depth:9,height:17,profile:'skyview'});
+  assert.ok(far - near >= 56);
+  assert.ok(tower[0] > near && tower[1] > far);
+  assert.ok(tower[1] < 260);
+});
+
+test('a selected place survives a modest zoom and clears beyond its zoom or viewport limits', () => {
+  const center = {x:0,y:0,z:0};
+  assert.equal(placeLeftView(28,21,240,center), false);
+  assert.equal(placeLeftView(88,21,240,center), true);
+  assert.equal(placeLeftView(28,21,240,{...center,x:1.025}), false);
+  assert.equal(placeLeftView(28,21,240,{...center,x:-1.1}), true);
+  assert.equal(placeLeftView(28,21,240,{...center,y:1.1}), true);
 });
 
 test('district labels lead at city scale and nearby landmarks lead on close views', () => {

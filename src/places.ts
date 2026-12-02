@@ -1,4 +1,3 @@
-import { ecoleCentraleEntrance } from './mahindra-campus-entrance';
 import { metroNearbyLinks } from './metro-nearby-places';
 import { hitecOffices } from './hitec-office-data';
 import { railStationById, railStationPoint } from './rail-station-sites';
@@ -14,7 +13,6 @@ export type Place = {
 };
 const [secunderabadLon,secunderabadLat]=unproject(...secunderabadOverview.center);
 const [oldCityLon,oldCityLat]=unproject(...oldCityOverview.center);
-const [ecoleLon,ecoleLat]=unproject(...ecoleCentraleEntrance.view);
 const mappedPlaces: Place[] = [
   {id:'hussain-sagar', name:'Hussain Sagar', local:'హుస్సేన్ సాగర్', category:'Lake',lon:78.4748,lat:17.4239,span:378,
     description:'A little blue heart between Hyderabad and Secunderabad. Follow Necklace Road around the water, find the Buddha on his island, or just watch the city go by.',fact:'Built in 1562 · Hyderabad & Secunderabad'},
@@ -26,8 +24,8 @@ const mappedPlaces: Place[] = [
     lon:oldCityLon,lat:oldCityLat,span:oldCityOverview.span,description:'',
     fact:'Laad Bazaar links Charminar to Mahboob Chowk, where Khilwat Road leads south to Chowmahalla Palace.',
     aliases:['Old City','Charminar heritage walk','Khilwat','Shah Gunj']},
-  {id:'buddha',name:'Buddha statue',category:'Hussain Sagar',lon:78.4750,lat:17.4156,span:110,model:'buddha',lift:15,
-    description:'Standing quietly on Gibraltar Rock, this white granite Buddha is the lake’s unmistakable centrepiece. Tiny boats make their way across the water around it.',fact:'A single granite monolith · Installed in 1992'},
+  {id:'buddha',name:'Buddha statue',category:'Hussain Sagar',lon:78.475009,lat:17.415573,span:19,angle:1.15,model:'buddha',lift:2.6,
+    description:'Standing quietly on Gibraltar Rock, this white granite Buddha is the lake’s unmistakable centrepiece. Tiny boats make their way across the water around it.',fact:'This 18-metre granite monolith stands on Gibraltar Rock. It was installed in 1992 and shows the Buddha with his right hand raised in a gesture of reassurance.'},
   {id:'tank-bund',name:'Tank Bund',category:'Lakeside promenade',lon:78.4860,lat:17.4220,span:160,
     description:'The long lakeside promenade that connects the twin cities. Take the slow way along the eastern shore, past statues and little pockets of green.',fact:'The eastern edge of Hussain Sagar'},
   {id:'secretariat',name:'Telangana Secretariat',category:'Around the lake',lon:78.469219,lat:17.409777,span:74,model:'secretariat',lift:20,
@@ -48,10 +46,6 @@ const mappedPlaces: Place[] = [
   {id:'inorbit-mall',name:'Inorbit Mall',category:'Madhapur',lon:78.38670269,lat:17.43407271,span:48,description:'',fact:''},
   {id:'durgam-bridge',name:'Durgam Cheruvu Bridge',category:'Cable-stayed bridge',lon:78.3900939,lat:17.43176067,span:60,lift:12,model:'bridge',description:'',fact:'Two pylons and 52 stays support the concrete deck. Its main span is 233.85 metres.'},
   ...zooPlaces,
-  {id:'mahindra-ecole-centrale',name:'École Centrale Main Building',category:'Mahindra University · Academic building',
-    lon:ecoleLon,lat:ecoleLat,span:20,lift:1.85,angle:ecoleCentraleEntrance.angle,polar:1.14,description:'',
-    fact:'The red-brick engineering building’s track-facing entrance has a triangular pediment, two white columns and a wide staircase.',
-    aliases:['Mahindra University Ecole Centrale School of Engineering Main building','Mahindra University academic entrance','Mahindra Main Building']},
   ...citySites.map(site=>{
     const [lon,lat]=unproject(...site.center);
     return {id:site.id,name:site.name,lon,lat,category:site.category,span:site.span,
@@ -69,6 +63,32 @@ export const places=mappedPlaces.map(place=>{
   return fact?{...place,fact}:place;
 });
 export const nearbyStationLandmarks:Record<string,string[]>={
+  'ntr-trust-bhavan':['prasad-film-labs','rk-cineplex-banjara-hills'],
+  'prasad-film-labs':['ntr-trust-bhavan','rk-cineplex-banjara-hills'],
+  'rk-cineplex-banjara-hills':['prasad-film-labs','ntr-trust-bhavan','park-hyatt-hyderabad'],
+  'tv9-telugu-banjara-hills':['lumbini-jewel-mall','the-leela-hyderabad'],
+  'lumbini-jewel-mall':['tv9-telugu-banjara-hills','the-leela-hyderabad','radisson-blu-plaza-banjara-hills'],
+  'radisson-blu-plaza-banjara-hills':['meridian-school-banjara-hills','lumbini-jewel-mall'],
+  'meridian-school-banjara-hills':['radisson-blu-plaza-banjara-hills','saptaparni-cultural-centre'],
+  'saptaparni-cultural-centre':['star-hospitals-banjara-hills','meridian-school-banjara-hills'],
+  'star-hospitals-banjara-hills':['saptaparni-cultural-centre','banjara-lake'],
+  'banjara-lake':['star-hospitals-banjara-hills','care-hospitals-banjara-hills'],
+  'lemon-tree-premier-hitec-city':['tata-communications-raidurg','cyber-pearl-hitec-city'],
+  'tata-communications-raidurg':['lemon-tree-premier-hitec-city','mindspace-buildings-4a-4b','mindspace-building-5a'],
+  'mindspace-buildings-4a-4b':['mindspace-building-5a','mindspace-maximus-building-2a','tata-communications-raidurg'],
+  'mindspace-building-5a':['mindspace-buildings-4a-4b','tata-communications-raidurg'],
+  'mindspace-maximus-building-2a':['mindspace-buildings-4a-4b','ibis-hyderabad-hitec-city'],
+  'cyber-pearl-hitec-city':['lemon-tree-premier-hitec-city','ibis-hyderabad-hitec-city'],
+  'ibis-hyderabad-hitec-city':['cyber-pearl-hitec-city','mindspace-maximus-building-2a'],
+  'brookfield-k-raheja-mall-raidurg':['ikea-hyderabad','lt-next-avenue-b1','metro-raidurg'],
+  'ikea-hyderabad':['brookfield-k-raheja-mall-raidurg','lt-next-avenue-b1'],
+  'lt-next-avenue-b1':['brookfield-k-raheja-mall-raidurg','ikea-hyderabad','metro-raidurg','t-works'],
+  'grounded-kingfisher-atr-72':['t-hub-2','auro-orbit'],
+  'apollo-health-city-jubilee-hills':['bharatiya-vidya-bhavan-jubilee-hills','film-nagar-cultural-centre','ttd-venkateswara-temple-jubilee-hills'],
+  'ttd-venkateswara-temple-jubilee-hills':['apollo-health-city-jubilee-hills','lotus-pond'],
+  'film-nagar-cultural-centre':['apollo-health-city-jubilee-hills','ramanaidu-studios-film-nagar','padmalaya-studios'],
+  'ramanaidu-studios-film-nagar':['padmalaya-studios','film-nagar-cultural-centre'],
+  'padmalaya-studios':['ramanaidu-studios-film-nagar','film-nagar-cultural-centre'],
   'hitex-exhibition-centre':['hyderabad-international-convention-centre','novotel-hyderabad-convention-centre','hitex-van-gogh-2024','7-sisters-hitex'],
   'hyderabad-international-convention-centre':['novotel-hyderabad-convention-centre','hitex-exhibition-centre'],
   'novotel-hyderabad-convention-centre':['hyderabad-international-convention-centre','hitex-exhibition-centre'],
@@ -122,8 +142,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'dukes-ravi-foods-kattedan':['kattedan-industrial-estate'],
   'gmr-aero-technic-hangars':['airport'],
   'airport':['gmr-aero-technic-hangars'],
-  'mahindra-university':['mahindra-ecole-centrale','jeedimetla-industrial-area'],
-  'mahindra-ecole-centrale':['mahindra-university'],
+  'mahindra-university':['jeedimetla-industrial-area'],
   'hill-county-nizampet':['ganges-valley-school'],
   'ganges-valley-school':['hill-county-nizampet'],
   'metro-sultan-bazar':['gokul-chaat-koti','hashmat-gunj-gate','sultan-bazaar-clock-tower'],
@@ -251,14 +270,14 @@ export function stationPlace(station:Station,routes:Route[]):Place {
     return {id:station.id,name:detailed.name,category:'Railway station',lon,lat,
       span:detailed.span,description:'',fact:placeFacts[station.id]??detailed.note,aliases:detailed.aliases};
   }
-  const [lon,lat]=unproject(...station.p);
+  const [lon,lat]=station.id==='metro-uppal'?unproject(1011.7,46.5):unproject(...station.p);
   const category=station.kind==='metro'?'Metro station':'MMTS station';
   const lines=station.lines.map(id=>routes.find(route=>route.id===id)?.name).filter(Boolean);
   const transfer=station.id==='metro-jbs'?'Green Line terminus. The skywalk links it to the Blue Line at Parade Ground.'
     : station.id==='metro-parade-grounds'?'Blue Line station. The skywalk links it to the Green Line at JBS Parade Ground.'
     : undefined;
   const metro=station.kind==='metro';
-  const span=metro?(station.lines.length>1||station.id==='metro-uppal'?30:25):35;
+  const span=metro?(station.id==='metro-uppal'?34:station.lines.length>1?30:25):35;
   return {id:station.id,name:station.name,category,lon,lat,span,description:'',
     fact:transfer??placeFacts[station.id]??metroStationNotes[station.id]??[...new Set(lines)].join(' · ')};
 }

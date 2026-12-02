@@ -4,9 +4,12 @@ export const normalizePlaceName = text => text.toLowerCase().normalize('NFD')
 const neighbourhoodGuides = new Map([
   ['kukatpally', ['metro-kukatpally','nexus-hyderabad','lulu-mall-hyderabad','lodha-bellezza','malaysian-township','indis-one-city','kukatpally-court-complex']],
   ['kphb colony', ['metro-kphb-colony','lulu-mall-hyderabad','nexus-hyderabad','lodha-bellezza','lodha-meridian','indis-one-city','indu-fortune-fields']],
-  ['hitec city', ['metro-hitec-city','cyber-towers','shilparamam-madhapur','shilpakala-vedika','cyber-gateway','rail-hitec-city','medicover-hitec-city']],
+  ['hitec city', ['metro-hitec-city','rail-hitec-city','cyber-towers','shilparamam-madhapur','shilpakala-vedika','cyber-gateway','medicover-hitec-city']],
 ]);
-const neighbourhoodAliases = new Map([['hi tech city','hitec city'],['hitech city','hitec city'],['kphb','kphb colony']]);
+const neighbourhoodAliases = new Map([
+  ...['hitec','hitech','hi tech','hi tech city','hitech city'].map(name=>[name,'hitec city']),
+  ['kphb','kphb colony'],
+]);
 
 export function rankPlaceResults(index,query,limit=8) {
   const typed=normalizePlaceName(query), area=neighbourhoodAliases.get(typed)??typed;

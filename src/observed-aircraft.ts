@@ -41,11 +41,11 @@ export function aircraftTypeName(type:string|null) {
   return identify(type).name;
 }
 
-export function createObservedAircraft(type:string|null,ground=false) {
+function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
   const shape=identify(type);
-  const units=.109;
+  const units=stored?.1:.109;
   const half=shape.length*units/2,r=shape.diameter*units/2,span=shape.span*units/2;
-  const cockpit='#354d58',skin='#f6f0df',wing='#d3d9d5',trim='#a0b1b2';
+  const cockpit='#354d58',skin=stored?'#e1dccb':'#f6f0df',wing=stored?'#c9c9bd':'#d3d9d5',trim='#a0b1b2';
   const parts:T.BufferGeometry[]=[];
   const lamps:Parameters<typeof createAircraftLights>[0]=[];
   function put(geometry:T.BufferGeometry,color:string){
@@ -107,7 +107,7 @@ export function createObservedAircraft(type:string|null,ground=false) {
   const vertical=new T.Matrix4().makeRotationY(-Math.PI/2);
   const tailZ=-half*.78, fin=shape.fin*units*.84;
   profile([[tailZ-.29*r,center],[tailZ-.47*r,center+fin],[tailZ+r*.75,center+fin],
-    [tailZ+r*2.8,center+fin*.24],[tailZ+r*3.6,center]],r*.20,vertical,r*.10,0,0,'#4e657c');
+    [tailZ+r*2.8,center+fin*.24],[tailZ+r*3.6,center]],r*.20,vertical,r*.10,0,0,stored?'#a25652':'#4e657c');
   // Looking forward along local +Z, +X points to the aircraft's port side.
   for(const side of [-1,1]){
     const root=half*.23,raked=shape.tip==='raked';
@@ -120,7 +120,7 @@ export function createObservedAircraft(type:string|null,ground=false) {
       [span,tip,tip-wingChord*(raked?.09:.19),tipY,r*.085],
     ],side);
     profile([[r*.45,tailZ+r*.95],[span*.27,tailZ-r*.45],[span*.27,tailZ-r*.84],[r*.43,tailZ-r*.50]]
-      .map(([x,z])=>[x*side,z]),r*.105,horizontal,0,shape.tTail?center+fin*.96:center+r*.23,0,wing);
+      .map(([x,z])=>[x*side,z]),r*.105,horizontal,0,shape.tTail?center+fin*.96:center+r*.23,0,stored?'#a76258':wing);
     if(shape.winglet&&!raked){
       const height=shape.winglet;
       profile([[tip-wingChord*.23,tipY],[tip-wingChord*.40,tipY+height],
@@ -146,7 +146,7 @@ export function createObservedAircraft(type:string|null,ground=false) {
       }
       shell([[0,-engineLength*.51],[engineRadius*.67,-engineLength*.51],[engineRadius*.98,-engineLength*.32],
         [engineRadius,engineLength*.31],[engineRadius*.88,engineLength*.48],[engineRadius*.65,engineLength*.48],
-        [engineRadius*.60,engineLength*.38]],x,y,z,'#b1c1b9');
+        [engineRadius*.60,engineLength*.38]],x,y,z,stored?'#8b6358':'#b1c1b9');
       put(new T.CircleGeometry(engineRadius*.70,12).translate(x,y,z+engineLength*.38),cockpit);
       shell([[engineRadius*.87,engineLength*.453],[engineRadius*.86,engineLength*.488],
         [engineRadius*.667,engineLength*.488]],x,y,z,'#c7ccc6');
@@ -154,7 +154,7 @@ export function createObservedAircraft(type:string|null,ground=false) {
         [engineRadius*.66,-engineLength*.48]],x,y,z,'#848f8f');
       put(new T.CircleGeometry(engineRadius*.46,12).rotateY(Math.PI).translate(x,y,z-engineLength*.56),cockpit);
       shell([[0,engineLength*.39],[engineRadius*.25,engineLength*.44],[0,engineLength*.53]],x,y,z,trim);
-      if(prop)for(let blade=0;blade<6;blade++){
+      if(prop&&!stored)for(let blade=0;blade<6;blade++){
         const angle=blade*Math.PI/3,sx=Math.sin(angle),sy=Math.cos(angle);
         put(new T.BoxGeometry(engineRadius*.22,engineRadius*1.99,.016)
           .rotateZ(-angle).translate(x+sx*engineRadius*1.12,y+sy*engineRadius*1.12,z+engineLength*.535),cockpit);
@@ -163,7 +163,7 @@ export function createObservedAircraft(type:string|null,ground=false) {
     }
     const nav=side>0?'#ff4444':'#72ff9d';
     const wingTip:[number,number,number]=[side*span*.994,tipY+r*.074,tip-wingChord*.045];
-    block(r*.21,r*.14,r*.18,...wingTip,nav);
+    block(r*.21,r*.14,r*.18,...wingTip,stored?'#aea59a':nav);
     lamps.push({position:[wingTip[0],wingTip[1]+r*.12,wingTip[2]],color:nav,size:8,kind:'position'},
       {position:[side*span,wingTip[1]+r*.04,wingTip[2]-wingChord*.10],color:'#eef4ff',size:12,kind:'strobe'},
       {position:[side*r*1.64,wingY+r*.08,root+r*.020],color:'#fff0c1',size:12,kind:'landing'});
@@ -213,6 +213,15 @@ export function createObservedAircraft(type:string|null,ground=false) {
   for(const part of parts)part.dispose();
   geometry.computeBoundingBox();
   geometry.userData.bellyLine=center+r*.14;
+  return {geometry,lamps};
+}
+
+export function createStoredKingfisherGeometry() {
+  return aircraftGeometry('AT75',false,true).geometry;
+}
+
+export function createObservedAircraft(type:string|null,ground=false) {
+  const {geometry,lamps}=aircraftGeometry(type,ground);
   const model=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,emissive:'#506068',emissiveIntensity:.16}));
   const lights=createAircraftLights(lamps);
   model.add(lights);

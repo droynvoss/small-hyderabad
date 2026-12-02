@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const SITE_NAME = 'Small Hyderabad';
 const DESCRIPTION = 'Explore Hyderabad in miniature, from Hussain Sagar to the Outer Ring Road, with illustrated landmarks, moving trains, and live flights.';
 const SOCIAL_IMAGE = '/social/small-hyderabad.jpg';
-const IMAGE_ALT = 'Illustrated isometric map of Hussain Sagar with the Small Hyderabad gecko.';
+const IMAGE_ALT = 'Hussain Sagar on the isometric map, with the Gecko mascot and block-letter Small Hyderabad title.';
 
 function siteUrl(env) {
   const domain = env.SITE_URL || 'https://smallhyd.com';
@@ -18,8 +19,11 @@ export function siteMetadata(env) {
   const url = siteUrl(env);
   const preview = env.VERCEL_ENV === 'preview';
   const previewHost = preview && /^[\w-]+\.vercel\.app$/.test(env.VERCEL_URL ?? '') ? env.VERCEL_URL : undefined;
-  const productionImage = new URL(SOCIAL_IMAGE, url).href;
-  const image = previewHost ? new URL(SOCIAL_IMAGE, `https://${previewHost}`).href : productionImage;
+  const imageBytes = readFileSync(new URL(`../public${SOCIAL_IMAGE}`, import.meta.url));
+  const imageRevision = createHash('sha256').update(imageBytes).digest('hex').slice(0, 12);
+  const imagePath = `${SOCIAL_IMAGE}?v=${imageRevision}`;
+  const productionImage = new URL(imagePath, url).href;
+  const image = previewHost ? new URL(imagePath, `https://${previewHost}`).href : productionImage;
   const robots = `User-agent: *\nDisallow: /api/\nSitemap: ${url}sitemap.xml\n`;
   const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n'
     + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -47,8 +51,8 @@ export function siteMetadata(env) {
         meta('og:url', url),
         meta('og:image', image),
         meta('og:image:type', 'image/jpeg'),
-        meta('og:image:width', '1200'),
-        meta('og:image:height', '630'),
+        meta('og:image:width', '2400'),
+        meta('og:image:height', '1260'),
         meta('og:image:alt', IMAGE_ALT),
         meta('twitter:card', 'summary_large_image', 'name'),
         meta('twitter:title', SITE_NAME, 'name'),

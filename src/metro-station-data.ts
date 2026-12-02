@@ -1,4 +1,4 @@
-import type { Station } from './transit-data';
+import type { MapPoint, Station } from './transit-data';
 import survey from './metro-station-survey.json';
 
 export type MetroPlatform=NonNullable<Station['platforms']>[number];
@@ -9,6 +9,11 @@ export type Frontage=[station:string,style:'retail'|'office'|'glass'|'civic'|'ci
 const platforms=survey.stations as unknown as Record<string,Record<string,Profile>>;
 export const metroFootprintIds=survey.replace;
 export const metroFrontages=survey.frontages as unknown as Record<string,Frontage>;
+export const uppalIsland:MapPoint[]=[
+  [1009.86,38.77],[1010.48,39.71],[1011.24,39.85],[1012.20,39.14],[1012.26,38.31],
+  [1011.78,37.63],[1010.97,37.41],[1010.26,37.72],[1009.86,38.77],
+];
+export const uppalIslandCenter:MapPoint=[1011.06,38.63];
 const defaultProfile:Profile=[13.4,2.24,0,[]];
 
 export function metroProfile(stationId:string,line:string) {

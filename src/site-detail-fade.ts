@@ -4,21 +4,26 @@ export type SiteCoverage = { value: number };
 
 // The footprint and the model use complementary masks, so a shared wall
 // never blends through itself or writes both surfaces into the depth buffer.
-export function applySiteCoverage(material: Material, coverage: SiteCoverage, detailed: boolean) {
+export function applySiteCoverage(material: Material, coverage: SiteCoverage, detailed: boolean, available?:SiteCoverage) {
   const compile = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
+  const uniforms=available?'\nuniform float availableCoverage;':'';
+  const discard=available?'threshold < siteCoverage || threshold >= availableCoverage'
+    :detailed?'threshold >= siteCoverage':'threshold < siteCoverage';
+  const fading=available?'siteCoverage > 0.0 || availableCoverage < 1.0':'siteCoverage > 0.0 && siteCoverage < 1.0';
   material.onBeforeCompile = function (shader, renderer) {
     compile.call(this, shader, renderer);
     shader.uniforms.siteCoverage = coverage;
+    if(available)shader.uniforms.availableCoverage=available;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float siteCoverage;')
+      .replace('#include <common>', '#include <common>\nuniform float siteCoverage;'+uniforms)
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-        if (siteCoverage > 0.0 && siteCoverage < 1.0) {
+        if (${fading}) {
           vec2 pixel = floor(gl_FragCoord.xy);
           float threshold = fract(52.9829189 * fract(dot(pixel, vec2(.06711056, .00583715))));
-          if (${detailed ? 'threshold >= siteCoverage' : 'threshold < siteCoverage'}) discard;
+          if (${discard}) discard;
         }
       `);
   };
-  material.customProgramCacheKey = () => `${key}|site-${detailed ? 'detail' : 'footprint'}`;
+  material.customProgramCacheKey = () => `${key}|site-${detailed?'detail':available?'tiled-footprint':'footprint'}`;
 }
