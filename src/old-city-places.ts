@@ -12,7 +12,7 @@ const places: [Landmark,string,string,MapPoint,number,number,number,string,strin
   ['laad','laad-bazaar','Laad Bazaar',[88.5,480.2],35,.29,.38,
     'Lacquer bangle makers display their work along the lane that runs west from Charminar.',
     ['Laad Bazar','Lad Bazaar','Choodi Bazaar','Bangle Bazaar']],
-  ['chowk','mahboob-chowk-clock-tower','Mahboob Chowk Clock Tower',[62.8,480.02],21,.84,1.68,
+  ['chowk','mahboob-chowk-clock-tower','Mahboob Chowk Clock Tower',[62.8,480.02],21,.84,2.97,
     'Asman Jah commissioned the clock tower in 1892. Its four clock faces overlook the market and Jama Masjid.',
     ['Mahbub Chowk Clock Tower','Chowk Clock Tower','Murghi Chowk']],
   ['gulzar','gulzar-houz','Gulzar Houz',[106.19,462.53],18,.54,.25,
@@ -38,7 +38,8 @@ export const oldCitySites=places.map(([key,id,name,center,span,angle,lift,fact,a
     key:`old-city:${key}`,id,name,center,span,angle,lift,fact,aliases,category:'Old City',
     radius:key==='devdi'?15:key==='nizamia'?10:6,
     detailSpan:[108,166],
-    clearTrees:key==='devdi'?[11,515,18,525]:key==='gulzar'?[104.8,461.3,107.55,463.85]:undefined,
+    clearTrees:key==='chowk'?[59.95,477.2,65.80,484.13]:key==='devdi'?[11,515,18,525]:
+      key==='gulzar'?[104.8,461.3,107.55,463.85]:undefined,
     footprintIds:parts.map(part=>part.id),footprintHeights:parts.map(part=>part.h),
   };
 });

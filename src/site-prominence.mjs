@@ -1,4 +1,4 @@
-/** @typedef {{id:string, span:number, radius:number, lift:number, fact:string, importance?:number, labelSpan?:number, detailSpan?:[number,number]}} Site */
+/** @typedef {{id:string, span:number, radius:number, lift:number, fact:string, importance?:number, labelSpan?:number, labelRequiresModel?:boolean, detailSpan?:[number,number]}} Site */
 
 /** @param {Site} site */
 export function siteImportance(site) {
@@ -24,11 +24,13 @@ export function siteLabelSpan(site) {
 
 /** @param {Site} site */
 export function siteDetailSpans(site) {
-  if(site.detailSpan)return site.detailSpan;
+  if(site.detailSpan&&!site.labelRequiresModel)return site.detailSpan;
   const size=Math.max(site.radius,site.lift*1.5);
   const rank=siteImportance(site);
-  const full=Math.max(24,site.span*.94+size*.72+rank*5);
-  return [full,Math.max(full+36,site.span*1.9+size*1.5+rank*18)];
+  const near=site.detailSpan?.[0]??Math.max(24,site.span*.94+size*.72+rank*5);
+  const full=site.labelRequiresModel?Math.max(near,siteLabelSpan(site)):near;
+  const far=site.detailSpan?.[1]??site.span*1.9+size*1.5+rank*18;
+  return [full,Math.max(full+36,far)];
 }
 
 /** @param {{width:number,depth:number,height:number,profile:string}} office */

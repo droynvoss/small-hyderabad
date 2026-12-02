@@ -50,7 +50,8 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
   const gaze=new T.Vector3(),head=new T.Vector2(),tail=new T.Vector2(),direction=new T.Vector2();
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
-    uniforms:{mask:{value:mask},maskSize,seconds,detail,arrival,sweepAxis,cloudColor:color,skyColor:sky,groundCenter,groundSize,holes,wakes,holeCount},
+    uniforms:{mask:{value:mask},maskSize,seconds,detail,arrival,
+      sweepAxis,cloudColor:color,skyColor:sky,groundCenter,groundSize,holes,wakes,holeCount},
     vertexShader:`
       uniform vec2 maskSize;
       uniform vec2 groundCenter;

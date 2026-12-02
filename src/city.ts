@@ -1,3 +1,10 @@
+import khajagudaMassing from './khajaguda-building-massing.json';
+import { gachibowliSportsMassing, supersededGachibowliSportsFootprints } from './gachibowli-sports-places';
+import type { LowerTankBundActivity } from './lower-tank-bund-activity';
+import { hitexApproachMassing, supersededHitexApproachFootprints } from './hitex-approach-places';
+import westLandscapeSurvey from './west-landscape-survey.json';
+import { clearsAdditionalCivicWalks } from './additional-civic-layout';
+import { clearsIndiraWalks } from './lower-tank-bund-paths';
 import { clearsToyRail, healthwayContext, insideStepwellOpening, stepwellOpening } from './infrastructure-places';
 import type { InfrastructureActivity } from './infrastructure-activity';
 import { retiredIndustrialFootprints } from './industrial-landmark-places';
@@ -56,6 +63,7 @@ import type { TerrainField } from './terrain';
 import { createCloudBank } from './clouds';
 import { createTerrainArt } from './terrain-art';
 import { alignHyderabadFlyovers, indexRoadMarkings } from './hyderabad-flyovers.mjs';
+import { lbNagarRoadDepth } from './lb-nagar-roads.mjs';
 import { createRoadGrades, fitParallelRoads, isMainRoad, uniqueRoadEdges } from './road-layout.mjs';
 import { RoadClearance } from './road-clearance';
 import { drawLocalLand, drawSecondaryAirfields } from './terrain-detail';
@@ -66,7 +74,7 @@ import type { Airport, MapPoint, Route, Station, TransitData, TransitKind, Trans
 export type TimeMode='day'|'sunset'|'night';
 export type { TransportFocus } from './transit-data';
 type MapTarget={box:T.Box3;place:Place;visible:()=>boolean;mesh?:T.Object3D};
-type Label={element:HTMLElement;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;station?:'metro'|'rail'};
+type Label={element:HTMLElement;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;station?:'metro'|'rail';requiredSite?:SiteDetail};
 type SiteDetail={site:CitySite;near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group};
 type MetroDetail={station:Station;coverage:SiteCoverage;model?:T.Group};
 type CameraArrival={ready?:()=>void;done:()=>void};
@@ -74,11 +82,13 @@ type TileStyle={streets:T.Group;roads:RoadDetail;buildings:SiteCoverage;mass:T.G
 const random=seededRandom(16021991);
 const dummy=new T.Object3D();
 const palette=['#beb7b1','#acb9b5','#c8bbac','#b7bead','#d0c6b5','#bb9d8d','#b7b6ba','#b7b8a8'];
-const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...heritageMassing,...districtMassing,...venueMassing,...busMassing,...kukatpallyMassing,...westernStreetscapeFootprints];
+const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...heritageMassing,...districtMassing,...venueMassing,...busMassing,...kukatpallyMassing,...westernStreetscapeFootprints,...hitexApproachMassing,...gachibowliSportsMassing,
+  ...khajagudaMassing.buildings as {tilePoint:MapPoint;building:Building}[]];
 const customSites=[...citySites,...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets];
-const replacedFootprints=new Set([...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints]);
+const replacedFootprints=new Set([...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
+  ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints]);
 const metroClock=new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
-const openSiteGrounds=new Set(['Gen Krishna Rao Parade Ground','Gymkhana Grounds','Nehru Zoological Park','Rajiv Gandhi International Cricket Stadium','Lal Bahadur Shastri Stadium']);
+const openSiteGrounds=new Set(['Gen Krishna Rao Parade Ground','Gymkhana Grounds','Nehru Zoological Park','Rajiv Gandhi International Cricket Stadium','Lal Bahadur Shastri Stadium','NTR Stadium','GMC Balayogi Athletic Stadium']);
 const majorDistricts=new Set(['secunderabad','patancheru','kukatpally','gachibowli','kondapur','narsingi','uppal','lb nagar','hayathnagar','shamshabad','alwal','cherlapally','old city','hitec city','golconda','rajendranagar']);
 
 export class City {
@@ -127,8 +137,9 @@ export class City {
     if(!road.y&&road.p.some(([a,b])=>Math.abs(a-x)<5&&Math.abs(b-z)<4))return insideStepwellOpening;
     return kmitPavementCut(road)??mahindraPavementCut(road)??secunderabadStationPavementCut(road);
   };
-  private readonly roadHeightAt=(x:number,z:number,road:{p:readonly (readonly number[])[];k?:string;y?:number})=>{
+  private readonly roadHeightAt=(x:number,z:number,road:{p:readonly (readonly number[])[];k?:string;y?:number;profile?:string})=>{
     const terrain=this.elevationAt(x,z)+this.roadGradeAt(x,z,road)+roadSurfaceLift(road);
+    if(road.profile==='lb-nagar-underpass')return terrain+lbNagarRoadDepth(x,z);
     const musi=musiRoadDeck(x,z,road.k,road.y,this.elevationAt);
     if(musi!==undefined)return musi;
     if(road.y!==1||road.k!=='secondary')return terrain;
@@ -198,6 +209,7 @@ export class City {
   private retryAirportDetailsAt=0;
   private busTerminals:{model:T.Group;activity:import('./bus-activity').BusActivity}[]=[];
   private ntrTrainStart=0;
+  private lowerTankBundActivities:{model:T.Group;activity:LowerTankBundActivity}[]=[];
   private infrastructureActivities:{model:T.Group;activity:InfrastructureActivity}[]=[];
   private workyards:{model:T.Group;activity:NonNullable<import('./workyard-activity').WorkyardActivity>}[]=[];
   private zoo?:{model:T.Group;activity:ReturnType<typeof import('./zoo-activity').createZooActivity>};
@@ -311,7 +323,8 @@ export class City {
       this.treesClearOf.push(new T.Box3(new T.Vector3(x,0,z),new T.Vector3(east,0,south)));
     }
     this.root.add(this.bridge.group,this.flag.group);
-    this.buildGround(data,drivable);
+    const water=[...data.water,westLandscapeSurvey.ruknLake];
+    this.buildGround({...data,water},drivable);
     this.begumpetField=createBegumpetPavement(terrain);
     this.begumpetTerminal=createBegumpetTerminal(terrain);
     this.rgiaField=createRgiaPavement(this.airport,terrain);
@@ -339,7 +352,7 @@ export class City {
     this.tiles=new RegionTiles(data,(tile,key,group,detail)=>this.buildTile(tile,key,group,detail),()=>{this.needsRender=true;},surveys);
     this.root.add(this.officeModels,this.railStations,this.metroModels,this.siteModels,this.tiles.root,this.motion.root,this.tracks,this.liveFlights.group);
     for(const {near,far} of Object.values(this.transitHighlights))this.root.add(near,far);
-    this.buildLabels(transit);this.buildMinimap(data);
+    this.buildLabels(transit);this.buildMinimap({...data,water});
     this.bindMapSelection();
     this.resize();window.addEventListener('resize',this.resize);
     document.addEventListener('visibilitychange',this.visibility);
@@ -602,8 +615,10 @@ export class City {
         const target=1-T.MathUtils.smoothstep(span,near,far);
         if(coverage.value===target)continue;
         const next=T.MathUtils.damp(coverage.value,target,13,delta);
+        const wasVisible=model.visible;
         coverage.value=Math.abs(next-target)<.004?target:next;
         model.visible=coverage.value>0;
+        if(site.labelRequiresModel&&wasVisible!==model.visible)this.labelsDirty=true;
         this.needsRender=true;
       }else if(canLoad&&span<loadSpan){
         const dx=site.center[0]-x,dz=site.center[1]-z;
@@ -628,12 +643,13 @@ export class City {
       if(model.userData.uppalCricket)this.uppalCricket={model,activity:model.userData.uppalCricket};
       if(model.userData.wonderlaActivity)this.wonderla={model,activity:model.userData.wonderlaActivity};
       if(model.userData.busActivity)this.busTerminals.push({model,activity:model.userData.busActivity});
+      if(model.userData.lowerTankBundActivity)this.lowerTankBundActivities.push({model,activity:model.userData.lowerTankBundActivity});
       if(model.userData.infrastructureActivity)this.infrastructureActivities.push({model,activity:model.userData.infrastructureActivity});
       if(model.userData.workyardActivity)this.workyards.push({model,activity:model.userData.workyardActivity});
       artwork.setSiteNight(this.siteModels,this.mode==='night');
       const place=places.find(p=>p.id===site.id);
       if(place)for(const mesh of model.children){
-        if(mesh.name==='lamp'||mesh.name==='floodlight'||mesh.name==='uppal-cricket-activity'||mesh.name==='accent-lamp'||mesh.name==='window-light'||mesh.name==='zoo-activity'||mesh.name==='wonderla-activity'||mesh.name==='terminal-bus-activity'||mesh.name==='workyard-activity'||mesh.name==='infrastructure-activity')continue;
+        if(mesh.name==='site-activity'||mesh.name==='lamp'||mesh.name==='floodlight'||mesh.name==='uppal-cricket-activity'||mesh.name==='accent-lamp'||mesh.name==='window-light'||mesh.name==='zoo-activity'||mesh.name==='wonderla-activity'||mesh.name==='terminal-bus-activity'||mesh.name==='workyard-activity'||mesh.name==='infrastructure-activity')continue;
         this.addTarget(mesh,place,()=>coverage.value>.32
           &&this.transportFocus!=='aircraft'&&this.getSpan()<site.span*1.8,true);
       }
@@ -759,7 +775,10 @@ export class City {
     const markings=this.roadMarkings.get(key)??[];
     yield* drawRoads([...localRoads,...markings],streets,roads,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth);
     const clearance=new RoadClearance([],this.elevationAt);
-    for(let i=0;i<buildings.length;i+=384){clearance.add(buildings.slice(i,i+384));yield;}
+    for(let i=0;i<buildings.length;i+=384){
+      clearance.add(buildings.slice(i,i+384).filter(({id})=>!id||!replacedFootprints.has(id)));
+      yield;
+    }
     group.userData.roadClearance=clearance;
     group.add(drawLocalLand(tile.parks,this.terrain));
     yield;
@@ -929,6 +948,7 @@ export class City {
     }
     const clearPoints=points.filter(p=>
       clearsToyRail(p.x,p.z,p.s)&&
+      clearsIndiraWalks(p.x,p.z,p.s)&&clearsAdditionalCivicWalks(p.x,p.z,p.s)&&
       !this.treesClearOf.some(bounds=>p.x>bounds.min.x&&p.x<bounds.max.x&&p.z>bounds.min.z&&p.z<bounds.max.z)&&
       !this.airfields.some(field=>p.x>=field.minX&&p.x<=field.maxX&&p.z>=field.minZ&&p.z<=field.maxZ&&pointInPolygon(p.x,p.z,field.outline))
     );
@@ -1015,7 +1035,8 @@ export class City {
       const max=zoo?(p.span>=35?195:p.span>=22?120:p.span>=16?76:45):p.id==='airport'?4000:site?siteLabelSpan(site):office?officeDetailSpans(office)[1]*1.32:
         p.span>=130||p.model?1500:510;
       const regionRank=zoo?(p.span>=35?4:p.span>=22?3:2):site?siteImportance(site):p.model||p.id==='airport'?5:p.span>=130?4:3;
-      this.labels.push({element,position:pin,priority:true,id:p.id,max,w:p.name.length*6+23,regionRank});
+      const requiredSite=site?.labelRequiresModel?this.siteDetails.find(detail=>detail.site===site):undefined;
+      this.labels.push({element,position:pin,priority:true,id:p.id,max,w:p.name.length*6+23,regionRank,requiredSite});
     }
     for(const station of transit.stations) {
       const p=stationPlace(station,transit.routes);
@@ -1092,13 +1113,14 @@ export class City {
       const station=l.station;
       const selected=l.id===this.selected;
       const inBounds=p.z>-1&&p.z<1&&x>24&&x<width-25&&y>75&&y<height-90;
-      const opacity=selected||(focusKind&&station===focusKind)?1:
+      const opacity=(selected&&!l.requiredSite)||(focusKind&&station===focusKind)?1:
         (l.min===undefined?1:T.MathUtils.smoothstep(span,l.min,l.min*1.20))*
         (l.max===undefined?1:1-T.MathUtils.smoothstep(span,l.max*.72,l.max));
       let show=inBounds&&opacity>.006;
       if(focusKind&&l.priority)show=inBounds&&station===focusKind;
       if(this.transportFocus==='aircraft'&&l.priority&&l.id!=='airport')show=false;
       if(l.id==='hussain-sagar'&&span<240)show=false;
+      if(l.requiredSite&&!l.requiredSite.model?.visible)show=false;
       if(station&&!this.layerState.stations)show=false;
       if((!l.priority&&districtCount>=districtLimit)||boxes.length>=labelLimit)show=false;
       const compact=station&&span>245&&!selected;
@@ -1359,6 +1381,12 @@ export class City {
       activity.group.visible=model.visible&&span<190&&this.transportFocus==='city'&&
         Math.hypot(x-target.x,z-target.z)<span*.86+19;
       if(activity.group.visible)activity.update(this.simTime,this.layerState.traffic&&!this.paused,this.mode==='night',span);
+    }
+    for(const {model,activity} of this.lowerTankBundActivities){
+      const {x,z}=this.controls.target;
+      activity.group.visible=model.visible&&span<112&&this.transportFocus!=='aircraft'&&
+        Math.hypot(model.position.x-x,model.position.z-z)<span*.85+32;
+      if(activity.group.visible)activity.update(this.simTime,this.layerState.boats,this.mode==='night');
     }
     for(const {model,activity} of this.infrastructureActivities){
       const {x,z}=this.controls.target;

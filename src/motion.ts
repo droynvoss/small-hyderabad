@@ -25,7 +25,7 @@ type TrainOverview = { mesh: THREE.InstancedMesh; count: number };
 type Train = { kind:'metro'|'rail'; name:string; path: Path; direction: 1 | -1; phase: number; schedule: Schedule; parts: TrainPart[]; height: number; line?:string; timetableKey?: string; slot: number; simulated: boolean; overview: TrainOverview };
 type ScheduleLeg = { from: number; to: number; end: number; travel: number };
 type Schedule = { legs: ScheduleLeg[]; duration: number };
-type Boat = { path: Path; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group };
+type Boat = { path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group };
 
 // Shared with the visual track build. Heights refer to the bottom of rolling stock.
 export const METRO_TRAIN_HEIGHT = 1.55;
@@ -372,7 +372,9 @@ function buildBoats(lake?: number[][]): Boat[] {
     ];
     body.add(new THREE.Mesh(partsMesh(pieces), material()));
     const wake = boatWake();
-    models.push({path, speed: 1.35 + index * 0.11, offset: [0.3,0.13,0.10,0.7][index],wake,model:body});
+    const size=[0.49,0.62,0.43,0.37][index];
+    body.scale.setScalar(size);
+    models.push({path, size, speed: 1.35 + index * 0.11, offset: [0.3,0.13,0.10,0.7][index],wake,model:body});
   }
   return models;
 }
@@ -758,17 +760,18 @@ export class CityMotion {
   }
 
   private updateBoats(time: number, span: number, mode: string) {
-    const scale = THREE.MathUtils.clamp(span / 165, 1.15, 2.0);
+    const distantScale = 1 + 0.5 * THREE.MathUtils.smoothstep(span, 115, 480);
     for (const [index,boat] of this.boats.entries()) {
       const visible = this.intersectsTerrain(boat.path.bounds);
       boat.model.visible = boat.wake.visible = visible;
       if (!visible) continue;
       const distance = (time * boat.speed + boat.offset * boat.path.length) % boat.path.length;
-      pose(boat.path,distance,1,0.065 + Math.sin(1.8 * time + index) * 0.035,boat.model,0,1.15);
+      pose(boat.path,distance,1,0.018 + Math.sin(1.8 * time + index) * 0.012,boat.model,0,1.15);
       const water = this.waterAt(boat.model.position.x, boat.model.position.z);
+      const scale = boat.size * distantScale;
       boat.model.position.y += water;
       boat.model.scale.setScalar(scale);
-      boat.wake.position.copy(boat.model.position).setY(water + 0.168);
+      boat.wake.position.copy(boat.model.position).setY(water + 0.042);
       boat.wake.quaternion.copy(boat.model.quaternion);
       boat.wake.scale.set(scale,1,scale);
       const mat = boat.wake.material as THREE.ShaderMaterial;

@@ -5,8 +5,9 @@ import { SiteArt, setModelNight } from './site-model-kit';
 import { smoothRoad } from './road-layout.mjs';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
+import { hayatBusRoutes, hayatDepotRoutes } from './hayathnagar-bus-routes';
 
-export type TerminalKey=Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>|'ecil-area:depot';
+export type TerminalKey=Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>|'ecil-area:depot'|'southeast:bus'|'southeast:depots';
 export type BusRoute={bay:MapPoint;turn:number;exit:MapPoint[];offset:number;livery:number};
 export type BusActivity=ReturnType<typeof createBusActivity>;
 
@@ -40,6 +41,8 @@ const kushaigudaExit:MapPoint[]=[
   [1056.03,-697.37],[1053.54,-693.59],[1051.55,-691.69],
 ];
 const departureRoutes:Record<TerminalKey,BusRoute[]>={
+  'southeast:bus':hayatBusRoutes,
+  'southeast:depots':hayatDepotRoutes,
   'bus:jbs':movingJbsBays.map((i,index)=>({
     bay:at([352.38,-475.99],jbsTurn,-5+i*.725,2.98),
     turn:jbsTurn+1.27,

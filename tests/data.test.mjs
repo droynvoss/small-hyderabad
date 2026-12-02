@@ -114,6 +114,15 @@ test('visible landmarks load before street detail, with size breaking comparable
   assert.ok(siteLabelSpan({...storefront,labelSpan:900}) < siteLabelSpan(historicTower));
 });
 
+test('landmarks that require a model keep full detail through the label range', () => {
+  const site = {id:'memorial',span:26,lift:4.5,radius:9,fact:'Memorial',
+    importance:5,labelSpan:158,labelRequiresModel:true,detailSpan:[45,95]};
+  const [near,far] = siteDetailSpans(site);
+  assert.equal(near,siteLabelSpan(site));
+  assert.ok(far >= near+36);
+  assert.deepEqual(siteDetailSpans({...site,labelRequiresModel:false}),[45,95]);
+});
+
 test('office detail fades at a distance proportional to the building', () => {
   const [near, far] = officeDetailSpans({width:5,depth:7,height:4,profile:'twitza'});
   const tower = officeDetailSpans({width:12,depth:9,height:17,profile:'skyview'});

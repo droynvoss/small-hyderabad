@@ -1,0 +1,42 @@
+import type { CitySite } from './city-site-places';
+import type { MapPoint } from './transit-data';
+import survey from './saroornagar-survey.json';
+
+type Landmark = 'lake'|'park'|'cinema'|'temple'|'victoria';
+export type SaroornagarKey = `saroornagar:${Landmark}`;
+
+function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,
+  lift:number,radius:number,fact:string,extra:Partial<CitySite>):CitySite {
+  return {
+    key:`saroornagar:${key}`,id,name,category,center,span,angle,lift,radius,fact,
+    polar:.90,importance:4,detailSpan:[74,138],labelSpan:115,
+    footprintIds:key==='lake'?[]:survey[key].map(part=>part.id),...extra,
+  };
+}
+
+export const saroornagarSites=[
+  place('lake','saroornagar-lake','Saroornagar Lake','Saroornagar · Lake',[657.9,553.5],112,-.51,.16,80,
+    'Also called Saroor Nagar Lake, the lake has a bund along its north shore and Priyadarshini Park on its east bank.',{
+      aliases:['Saroor Nagar Lake','Saroornagar Cheruvu','Saroornagar Tank','Saroornagar Lake Bund'],
+      importance:6,detailSpan:[142,237],labelSpan:281}),
+  place('park','priyadarshini-park','Priyadarshini Park','Saroornagar · Lakefront park',[694.3,557.9],34,.72,.30,18,
+    'HMDA developed this theme park beside Saroornagar Lake. Its paths wind between the lake, planted gardens and the children’s play area.',{
+      aliases:['Priyadarshini Park Saroor Nagar','Saroornagar Lake Park'],
+      pin:[692.7,554.8],clearTrees:[688.12,548.39,699.51,571.90],
+      footprintHeights:[.34,.31,.37,.27,.37,.28]}),
+  place('temple','ashtalakshmi-temple-kothapet','Ashtalakshmi Temple','Kothapet · Temple',[878.95,445.41],14,.49,1.92,8,
+    'The Vasavi Colony shrine is dedicated to the eight forms of Lakshmi. Temple architect Ganapati Sthapathi designed it.',{
+      aliases:['Ashtalakshmi Devalayam','Sri Ashtalakshmi Temple','Ashtalaxmi Temple','Vasavi Colony Lakshmi Temple'],
+      pin:[879.3,444.2],clearTrees:[874.57,442.52,882.5,448.21],
+      footprintHeights:[.82,.57,.47,.36,.55]}),
+  place('cinema','miraj-shalini-shivani','Miraj Shalini Shivani','Kothapet · Cinema',[756.33,416.62],14,2.06,1.83,7,
+    'The twin Shalini and Shivani cinema halls stand beside Chaitanyapuri Metro station and are operated by Miraj Cinemas.',{
+      aliases:['Miraj Cinemas Shalini Shivani','Shalini Shivani Theatres','Shalini Shivani Theatre','Shalini Theatre','Shivani Theatre'],
+      pin:[757.58,414.70],clearTrees:[753.85,412.61,758.88,421.04],labelSpan:105,
+      footprintHeights:[1.74,1.53]}),
+  place('victoria','victoria-memorial-home','Victoria Memorial Home','Saroornagar · Heritage school',[807.63,482.72],33,-2.83,2.22,36,
+    'Built as Saroornagar Palace for the sixth Nizam, the building became Victoria Memorial Orphanage in 1905. It houses a residential school.',{
+      aliases:['Saroornagar Palace','Saroor Nagar Palace','Victoria Memorial Orphanage','Victoria Memorial Home Residential School','Yateem Khana e Victoria'],
+      pin:[808.17,479.02],importance:6,detailSpan:[126,205],labelSpan:158,
+      clearTrees:[800.25,462.18,817.28,489.39],footprintHeights:[1.33,.76]}),
+];

@@ -1,3 +1,13 @@
+import { khajagudaBuildingSites, type KhajagudaBuildingKey } from './khajaguda-building-places';
+import { gachibowliSportsSites, type GachibowliSportsKey } from './gachibowli-sports-places';
+import { hitexApproachSites, type HitexApproachKey } from './hitex-approach-places';
+import { westLandscapeSites, type WestLandscapeKey } from './west-landscape-places';
+import { additionalHeritageSites, type AdditionalHeritageKey } from './additional-heritage-places';
+import { additionalCivicSites, type AdditionalCivicKey } from './additional-civic-places';
+import { southeastSites, type SoutheastKey } from './southeast-places';
+import { saroornagarSites, type SaroornagarKey } from './saroornagar-places';
+import { waterfrontSites, type WaterfrontKey } from './waterfront-places';
+import { lowerTankBundSites, type LowerTankBundKey } from './lower-tank-bund-places';
 import { infrastructureSites, type InfrastructureKey } from './infrastructure-places';
 import { industrialLandmarks, type IndustrialLandmarkKey } from './industrial-landmark-places';
 import { kukatpallyLandmarks, type KukatpallyLandmarkKey } from './kukatpally-landmark-places';
@@ -41,7 +51,7 @@ export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskco
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
   |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -58,6 +68,7 @@ export type CitySite = {
   detailSpan?: [full:number,hidden:number];
   importance?: number;
   labelSpan?: number;
+  labelRequiresModel?: boolean;
   clearTrees?: [number,number,number,number];
   fact: string;
   aliases?: string[];
@@ -314,7 +325,17 @@ export const citySites: CitySite[] = [
   ...savedPlaceSites,
   ...venueSites,
   ...busSites,
-  ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'),
+  ...waterfrontSites,
+  ...saroornagarSites,
+  ...southeastSites,
+  ...gachibowliSportsSites,
+  ...khajagudaBuildingSites,
+  ...hitexApproachSites,
+  ...westLandscapeSites,
+  ...additionalHeritageSites,
+  ...additionalCivicSites,
+  ...lowerTankBundSites,
+  ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'&&site.id!=='sandhya-cinemas'&&site.id!=='victoria-memorial-home'),
   ...requestedLandmarks,
   ...banjaraLandmarks,
   ...westernStreetscapeSites,
