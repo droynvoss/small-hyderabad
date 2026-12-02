@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { HitecOffice, Point, Profile } from './hitec-office-data';
 export { hitecOffices } from './hitec-office-data';
 
@@ -377,7 +378,7 @@ const builders: Record<Profile,(draw:OfficeSurfaces, site:HitecOffice)=>void> = 
 };
 
 /** Create one individually streamable landmark with at most four material draws. */
-export function createHitecOffice(site:HitecOffice):T.Group {
+export function createHitecOffice(site:HitecOffice,coverage?:SiteCoverage):T.Group {
   const group=new T.Group();
   group.name=site.id;
   group.position.set(site.center[0],0,site.center[1]);
@@ -385,5 +386,10 @@ export function createHitecOffice(site:HitecOffice):T.Group {
   const surfaces=new OfficeSurfaces();
   builders[site.profile](surfaces,site);
   surfaces.finish(group);
+  if(coverage)for(const child of group.children){
+    if(!(child instanceof T.Mesh)||Array.isArray(child.material))continue;
+    child.material=child.material.clone();
+    applySiteCoverage(child.material,coverage,true);
+  }
   return group;
 }

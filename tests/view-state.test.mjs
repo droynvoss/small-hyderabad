@@ -9,6 +9,10 @@ test('shared links preserve the view, rotation, lighting, and place',()=>{
 test('malformed and out-of-city views are ignored',()=>{
   for(const hash of ['', '#v=NaN,17,120,0,1','#v=78.4,17.4,0,0,1','#v=0,0,120,0,1','#v=78.4,17.4,120,0,99','#v=,,,,','#v=78.4,17.4,120,0,1,3'])assert.equal(decodeView(hash),null);
 });
+test('legacy École Centrale links retain their camera with Mahindra University selected',()=>{
+  const view={lon:78.435,lat:17.569,span:23,angle:-2.4,polar:.955,time:'day',place:'mahindra-ecole-centrale'};
+  assert.deepEqual(decodeView(encodeView(view)),{...view,place:'mahindra-university'});
+});
 test('shared layers restore without accepting unknown configuration',()=>{
   const view={lon:78.475,lat:17.4156,span:110,angle:.5,polar:.8,time:'day',place:'buddha',layers:{labels:true,traffic:false,boats:true,trees:false}};
   assert.deepEqual(decodeView(encodeView(view)),view);

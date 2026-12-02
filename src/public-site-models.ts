@@ -5,6 +5,8 @@ import type { MapPoint } from './transit-data';
 import { createZooActivity, zooRailCurve, zooSafariCurve } from './zoo-activity';
 import { buildZooEnclosures, buildZooEntrance, buildZooPerimeter, buildZooVisitorDetails, zooBoundary } from './zoo-enclosures';
 import { zooExhibits, zooHabitats, zooStation } from './zoo-layout';
+import { createUppalCricket, measureUppalGround } from './uppal-cricket';
+import { stadiumMast } from './stadium-lighting';
 
 const pale='#ddd4bd', glass='#617d83';
 
@@ -276,37 +278,30 @@ function *iskcon(art:SiteArt,geo:SiteSurvey) {
 
 function *stadium(art:SiteArt,geo:SiteSurvey) {
   const ring=exterior(geo.shapes![0]);
-  const x=(Math.min(...ring.map(p=>p[0]))+Math.max(...ring.map(p=>p[0])))/2;
-  const z=(Math.min(...ring.map(p=>p[1]))+Math.max(...ring.map(p=>p[1])))/2;
-  const rx=(Math.max(...ring.map(p=>p[0]))-x),rz=(Math.max(...ring.map(p=>p[1]))-z);
+  const {x,z,rx,rz,ground,footing,pitchY}=measureUppalGround(ring,art.floor);
   const base=oval(x,z,rx,rz,72);
-  const samples=base.map(([px,pz])=>art.floor(px,pz));
-  for(let u=-rx;u<=rx;u+=1.5)for(let v=-rz;v<=rz;v+=1.5){
-    if((u/rx)**2+(v/rz)**2<1)samples.push(art.floor(x+u,z+v));
-  }
-  // The graded venue is level inside its retaining skirt, even over a sloped grid cell.
-  const ground=Math.max(...samples)+.07;
-  const footing=Math.min(...samples)-.14;
   art.prism(base,footing,ground+.012-footing,'#99968a','#a3a494');
   art.prism(oval(x,z,rx*.703,rz*.703,64),ground+.02,.105,'#839568','#7a9455');
-  const pitchY=ground+.132;
   const lengthAt=(u:number)=>rz*.70*Math.sqrt(Math.max(0,1-(u/(rx*.70))**2));
   for(let i=0;i<18;i++){
     const a=rx*.70*(i/18*2-1),b=rx*.70*((i+1)/18*2-1);
     const l=lengthAt(a),r=lengthAt(b);
     art.surface([[x+a,pitchY,z-l],[x+b,pitchY,z-r],[x+b,pitchY,z+r],[x+a,pitchY,z+l]],
-      i%2===0?'#819958':'#799354');
+      i%2===0?'#819958':'#799354','floodlit');
   }
   const outer=oval(x,z,rx*.652,rz*.657,72);
   const inner=oval(x,z,rx*.647,rz*.652,72);
   for(let i=0;i<outer.length;i++){
     const j=(i+1)%outer.length;
-    art.surface([outer[i],outer[j],inner[j],inner[i]].map(([px,pz]):Point3=>[px,pitchY+.015,pz]),'#d7dcad');
+    art.surface([outer[i],outer[j],inner[j],inner[i]].map(([px,pz]):Point3=>[px,pitchY+.015,pz]),'#d7dcad','floodlit');
   }
-  art.box(x,z,.37,2.05,.012,pitchY+.018,'#aa9b68',.06);
+  art.box(x,z,.37,2.05,.012,pitchY+.018,'#aa9b68',0,'floodlit');
   for(const side of [-1,1]){
-    art.box(x,z+side*.86,.47,.027,.008,pitchY+.03,'#e0d4ac',.06);
-    art.box(x,z+side*.94,.17,.025,.014,pitchY+.03,'#e9dbb6',.06);
+    art.box(x,z+side*.83,.49,.018,.006,pitchY+.03,'#eee1bb',0,'floodlit');
+    art.box(x,z+side*.95,.17,.027,.005,pitchY+.031,'#eadcb4',0,'floodlit');
+    for(const dx of [-.024,0,.024])
+      art.box(x+dx,z+side*.91,.012,.012,.081,pitchY+.031,'#e4d5b2',0,'floodlit');
+    art.box(x,z+side*.91,.067,.014,.012,pitchY+.111,'#d1b98f',0,'floodlit');
   }
   const n=80;
   const point=(a:number,r:number,y:number):Point3=>[x+Math.cos(a)*rx*r,y,z+Math.sin(a)*rz*r];
@@ -358,17 +353,8 @@ function *stadium(art:SiteArt,geo:SiteSurvey) {
     art.beam(outer,inside,.037,'#8e9b96');
     if(k%6===0)yield;
   }
-  for(let i=0;i<6;i++){
-    const angle=Math.PI/9+i*Math.PI/3;
-    const [ax,,az]=point(angle,1.12,0),y=art.floor(ax,az);
-    art.cylinder(ax,az,.15,.21,y,'#a8aa9a',8);
-    art.cylinder(ax,az,.067,5.18,y+.17,'#87948e',8,.042);
-    art.box(ax,az,.53,.10,.40,y+5.22,'#626c6b',-angle);
-    art.glow(ax,az,y+5.24,10.8,18);
-    for(const dx of [-.14,0,.14]){
-      art.box(ax+dx*Math.cos(angle),az-dx*Math.sin(angle),.105,.03,.22,y+5.31,'#e2dfbb',-angle,'lamp');
-    }
-  }
+  const masts:MapPoint[]=[[912.72,-27.22],[917.69,-22.52],[918.75,-15.49],[912.81,-6.26],[898.53,-10.04],[897.84,-24.12]];
+  for(const at of masts)stadiumMast(art,at,[x,z],5.43,.94);
 }
 
 function *parade(art:SiteArt,geo:SiteSurvey) {
@@ -472,6 +458,6 @@ function *club(art:SiteArt,geo:SiteSurvey) {
   for(const [x,z] of [[-84.9,-361],[-81.6,-359],[-78.2,-353.4],[-76.95,-356.28]])art.tree(x,z,.93,'#6c895e',true);
 }
 
-export { createZooActivity };
+export { createUppalCricket, createZooActivity };
 export const publicSiteBuilders={bhooja,zoo,iskcon,stadium,parade,club};
 

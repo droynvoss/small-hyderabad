@@ -22,8 +22,10 @@ test('production metadata points crawlers to the JPEG on the canonical domain', 
   });
   assert.equal(canonical, 'https://smallhyd.com/');
   assert.equal(meta['og:url'], canonical);
-  assert.equal(meta['og:image'], 'https://smallhyd.com/social/small-hyderabad.jpg');
+  assert.match(meta['og:image'], /^https:\/\/smallhyd\.com\/social\/small-hyderabad\.jpg\?v=[a-f0-9]{12}$/);
   assert.equal(meta['twitter:image'], meta['og:image']);
+  assert.equal(meta['og:image:width'], '2400');
+  assert.equal(meta['og:image:height'], '1260');
   const about = html.match(/<p id="about-description">([^<]+)<\/p>/)?.[1];
   assert.equal(meta.description, about);
   assert.equal(meta['og:description'], about);
@@ -39,5 +41,5 @@ test('Vercel previews inspect their own artwork while keeping the production can
   });
   assert.equal(meta.robots, 'noindex');
   assert.equal(meta['og:url'], canonical);
-  assert.equal(meta['og:image'], 'https://small-hyd-example.vercel.app/social/small-hyderabad.jpg');
+  assert.match(meta['og:image'], /^https:\/\/small-hyd-example\.vercel\.app\/social\/small-hyderabad\.jpg\?v=[a-f0-9]{12}$/);
 });

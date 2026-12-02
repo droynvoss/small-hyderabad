@@ -14,7 +14,7 @@ export function walls(art:SiteArt,outline:Ring) {
     const nx=(v-z)/length*sign,nz=(x-u)/length*sign;
     const point=(t:number,y:number,offset=0):Point3=>[x+(u-x)*t+nx*offset,y,z+(v-z)*t+nz*offset];
     const panel=(start:number,end:number,low:number,high:number,color:string,
-      finish:'solid'|'glass'|'metal'|'lamp'='solid',depth=.012)=>{
+      finish:'solid'|'glass'|'metal'|'lamp'|'window-light'='solid',depth=.012)=>{
       if(end<=start||high<=low)return;
       const face=[point(start,low,depth),point(start,high,depth),point(end,high,depth),point(end,low,depth)];
       art.surface(sign>0?face:face.reverse(),color,finish);

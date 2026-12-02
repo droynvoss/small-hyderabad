@@ -24,6 +24,7 @@ type SurveyedLandmark = {
 };
 
 export const surveyedLandmarks:Readonly<Record<string,SurveyedLandmark>> = {
+  buddha: {footprintIds:[],center:[106.3,-117.7],rotation:0},
   charminar: {
     footprintIds: ['d2aca0fc-58e4-46e2-8ec6-d89d8abe14c8'],
     center: [102.35, 483.13],
@@ -338,60 +339,87 @@ function charminar(parent:T.Group) {
 }
 
 function buddha(parent:T.Group){
-  const stone='#e2e3d5', lit='#f0f0df', folds='#c7d0c3';
-  disc(parent,6.67,.31,0,-.043,0,'#ada993',6.36,30);
-  disc(parent,6.32,.35,0,.268,0,'#d1c6ab',6.08,32);
-  disc(parent,5.93,.10,0,.615,0,'#d9caab',5.93,32);
-  disc(parent,2.74,.37,0,.70,0,'#b4afa0');
-  disc(parent,2.37,.25,0,1.07,0,'#d3cfbb');
-  box(parent,3.22,1.35,3.22,0,1.32,0,'#bbc2b6');
-  box(parent,3.41,.22,3.41,0,2.66,0,'#d8ddd0');
-  for(let turn=0;turn<4;turn++){
-    const panel=side(parent,turn,1.617);
-    box(panel,2.74,.99,.07,0,1.50,0,'#c8d0bf');
+  const stone='#c6c3b2',lit='#d0cdbd',folds='#b3afa0',granite='#a29d8f';
+  const terrace=[
+    [-2.19,-.88],[-2.17,1.30],[1.26,1.51],[4.38,1.08],[4.37,-.97],[3.56,-.72],[3.56,-1.07],
+    [1.28,-1.06],[1.27,-1.38],[-1.35,-1.36],[-1.35,-.88],
+  ] as const;
+  planSlab(parent,terrace,-.235,.31,'#9d927b');
+  planSlab(parent,terrace,.075,.055,'#bcb49b');
+  box(parent,3.27,.018,1.93,2.38,.130,.055,'#7b8a5c');
+  for(let i=0;i<12;i++)for(let j=0;j<7;j++){
+    if((i+j)%2===0)box(parent,.252,.013,.254,.91+i*.264,.149,-.739+j*.264,'#c7c0a2');
+  }
+  for(const [a,b] of [[terrace[1],terrace[2]],[terrace[2],terrace[3]],[terrace[5],terrace[10]]] as const){
+    const count=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/.25);
+    for(let i=0;i<=count;i++){
+      const t=i/count,x=T.MathUtils.lerp(a[0],b[0],t),z=T.MathUtils.lerp(a[1],b[1],t);
+      box(parent,.041,.162,.042,x,.132,z,'#7d8069');
+    }
+    rod(parent,[a[0],.289,a[1]],[b[0],.289,b[1]],.021,'#7d8069');
+  }
+  box(parent,.48,.155,1.21,4.38,-.106,.13,'#928e7c');
+  box(parent,.39,.031,1.15,4.41,.05,.13,'#a9a48a');
+  for(const z of [-.45,.65])box(parent,.067,.205,.067,4.59,-.01,z,'#6d766d');
+  for(const [x,z] of [[-1.64,-.57],[-1.60,.69],[.77,-.86],[.78,1.02],[4.1,-.49]] as const){
+    box(parent,.090,.042,.090,x,.131,z,'#6f756c');
+    box(parent,.066,.012,.068,x,.171,z,'#e3d1a5');
+  }
+
+  const ochre='#a78d65',cap='#c0a47a',relief='#b2986e';
+  for(const [w,d,y,h] of [[1.62,1.45,.129,.115],[1.48,1.33,.241,.046],
+    [1.37,1.23,.285,.234],[1.52,1.34,.519,.055],[1.40,1.28,.573,.036]]){
+    box(parent,w,h,d,0,y,0,y===.285?ochre:cap);
+  }
+  for(let sideIndex=0;sideIndex<4;sideIndex++){
+    const face=side(parent,sideIndex,sideIndex%2===0?.615:.685);
     for(let i=-2;i<=2;i++){
-      orb(panel,i*.39,1.88,.065,.15,.28,.039,'#b1bdaf');
-      rim(panel,.29,.55,i*.39,1.60,.108,'#dce2d1',.026);
+      const u=i*.205;
+      box(face,.157,.139,.024,u,.344,0,relief);
+      orb(face,u,.419,.019,.029,.041,.014,cap);
+      box(face,.016,.201,.023,u-.085,.303,.015,'#9b815e');
     }
   }
-  const radius=5.60, increment=Math.PI*2/44;
-  for(let i=3;i<42;i++){
-    const a=i*increment, x=Math.cos(a)*radius, z=Math.sin(a)*radius;
-    disc(parent,.045,.51,x,.70,z,'#65756b',.041,6);
-    for(const y of [.91,1.17]) rod(parent,[x,y,z],[Math.cos(a+increment)*radius,y,Math.sin(a+increment)*radius],.027,'#667b72');
-    if(i%7===0){
-      disc(parent,.056,.67,x*.81,.69,z*.81,'#65756b',.038,8);
-      box(parent,.14,.15,.14,x*.81,1.34,z*.81,'#ebd18a');
-    }
+  disc(parent,.569,.060,0,.605,0,ochre,.608,24);
+  for(let i=0;i<23;i++){
+    const a=i/23*Math.PI*2;
+    orb(parent,Math.cos(a)*.540,.683,Math.sin(a)*.540,.059,.099,.059,cap);
   }
-  box(parent,3.05,.24,1.34,7.21,.20,0,'#a08e75');
-  box(parent,2.20,.17,1.53,6.13,.43,0,sandstone);
-  for(const z of [-.5,.5]) disc(parent,.12,.52,8.27,.11,z,'#88745d',.12,8);
-  for(const x of [-.58,.58]) orb(parent,x,2.98,.25,.43,.17,.58,lit);
-  const robe= new T.LatheGeometry([[.98,0],[1.16,.30],[1.24,1.28],[1.23,2.73],[1.12,3.91],[1.21,4.75],[1.01,5.20],[.49,5.53]]
-    .map(([r,y])=> new T.Vector2(r,y)),28);
-  part(parent,robe,stone,0,2.99,0).scale.z=.70;
-  orb(parent,0,7.71,.04,1.24,.85,.89,stone);
-  disc(parent,.41,.69,0,8.05,.11,folds,.37);
-  orb(parent,0,8.99,.13,.70,.89,.63,lit);
-  orb(parent,0,9.33,-.039,.70,.55,.63,'#d6ddd1');
-  orb(parent,0,9.94,-.12,.33,.35,.36,folds);
-  for(const x of [-.67,.67]) orb(parent,x,8.89,.11,.14,.41,.13,stone);
-  orb(parent,0,8.93,.75,.11,.19,.105,stone);
-  for(const x of [-.26,.26]) orb(parent,x,9.05,.706,.15,.033,.031,'#aebbb1');
-  rod(parent,[-.92,7.86,.03],[-1.22,6.19,.08],.38,stone,.26);
-  rod(parent,[-1.22,6.19,.08],[-1.25,4.64,.26],.26,stone,.20);
-  orb(parent,-1.20,4.52,.32,.22,.44,.16,lit);
-  rod(parent,[.98,7.72,.08],[1.48,6.72,.28],.35,stone,.27);
-  rod(parent,[1.48,6.72,.28],[1.45,8.10,.52],.27,lit,.21);
-  orb(parent,1.45,8.32,.56,.28,.43,.14,lit);
-  for(let i=0;i<4;i++) orb(parent,1.28+i*.105,8.66-Math.abs(1.5-i)*.033,.56,.052,.22,.080,lit);
-  for(let i=0;i<7;i++){
-    const x=-.8+i*.23;
-    rod(parent,[x,3.17+i*.087,.72],[x+.10,4.75,.84-Math.abs(x)*.2],.043,folds,.032);
-    rod(parent,[x+.10,4.75,.84-Math.abs(x)*.2],[x+.23,6.80,.84-Math.abs(x)*.17],.032,folds,.022);
+  disc(parent,.547,.045,0,.724,0,cap,.515,24);
+  const figure=new T.Group();figure.position.y=.77;figure.rotation.y=Math.PI/2;parent.add(figure);
+  for(const x of [-.084,.081])orb(figure,x,.035,.065,.072,.031,.122,lit);
+  const robe=new T.LatheGeometry([[.13,0],[.19,.069],[.196,.23],[.197,.52],[.202,.80],
+    [.21,1.03],[.227,1.21],[.238,1.37],[.22,1.47],[.142,1.525],[.092,1.538]]
+    .map(([r,y])=>new T.Vector2(r,y)),24);
+  part(figure,robe,stone,0,.048,-.013).scale.z=.65;
+  orb(figure,0,1.509,-.008,.075,.104,.073,stone);
+  orb(figure,0,1.65,.005,.123,.153,.109,lit);
+  orb(figure,0,1.714,-.018,.128,.094,.112,granite);
+  orb(figure,0,1.795,-.025,.058,.062,.053,granite);
+  for(const x of [-.112,.112])orb(figure,x,1.624,.004,.028,.076,.027,stone);
+  for(const x of [-.049,.049])orb(figure,x,1.660,.099,.021,.005,.008,'#9b988b');
+  orb(figure,0,1.631,.112,.018,.038,.022,lit);
+  orb(figure,0,1.597,.095,.032,.006,.011,'#a7a293');
+  for(let ring=0;ring<3;ring++)for(let i=0;i<12;i++){
+    const a=(i+ring*.5)*Math.PI/6,r=.120-ring*.023;
+    orb(figure,Math.cos(a)*r,1.693+ring*.034,Math.sin(a)*r*.86-.017,.018,.018,.019,granite);
   }
-  for(let i=0;i<4;i++) rod(parent,[-.78,7.89-i*.15,.61],[.72,6.13-i*.17,.72],.042,i%2?lit:folds);
+  rod(figure,[-.178,1.39,-.036],[-.271,1.18,.068],.080,stone,.053);
+  rod(figure,[-.271,1.18,.068],[-.283,1.50,.121],.054,stone,.033);
+  orb(figure,-.281,1.542,.125,.047,.067,.026,lit);
+  for(let i=0;i<4;i++)
+    orb(figure,-.314+i*.017,1.586+.017*(1-Math.abs(i-1.5)/1.5),.126,.011,.053,.02,lit);
+  orb(figure,-.228,1.540,.129,.019,.040,.019,lit);
+  rod(figure,[.177,1.413,-.028],[.280,1.176,.067],.080,stone,.055);
+  rod(figure,[.280,1.176,.067],[.193,1.396,.109],.056,stone,.035);
+  orb(figure,.157,1.426,.119,.050,.064,.025,lit);
+  for(let i=0;i<4;i++)for(let k=0;k<3;k++){
+    const x=-.087+i*.048,y=.14+k*.34;
+    rod(figure,[x,y,.111],[x+.022,y+.34,.117],.006,k===1?folds:'#bebaa9',.004);
+  }
+  for(let i=0;i<5;i++){
+    rod(figure,[.172,1.456-i*.039,.085],[-.087,1.21-i*.046,.111],.008,i%2?lit:folds,.006);
+  }
 }
 
 function secretariat(parent:T.Group) {
@@ -916,7 +944,7 @@ const extras=[
 
 /** A bespoke model replaces generic building footprints immediately around the site. */
 export function landmarkFootprintRadius(model:string){
-  const radii:Record<string,number>={charminar:1.8,buddha:6.8,secretariat:10.8,fort:25,cyber:4.8,flag:3,tomb:10,masjid:4.0,bridge:1};
+  const radii:Record<string,number>={charminar:1.8,buddha:2.2,secretariat:10.8,fort:25,cyber:4.8,flag:3,tomb:10,masjid:4.0,bridge:1};
   return radii[model]??7;
 }
 
@@ -956,13 +984,13 @@ function batchSite(source:T.Group) {
 }
 
 function siteShadow(model:string){
-  const sizes:Record<string,[number,number]>={charminar:[1.72,1.65],buddha:[6.7,5.4],secretariat:[9.9,5.0],
+  const sizes:Record<string,[number,number]>={charminar:[1.72,1.65],secretariat:[9.9,5.0],
     fort:[25.4,17.3],cyber:[4.7,4.5],flag:[2,2],tomb:[7.9,6.5],masjid:[3.4,2.2]};
   const size=sizes[model];
   if(!size)return null;
   const geometry=new T.PlaneGeometry(2,2);
   const shade=new T.ShaderMaterial({
-    uniforms:{ink:{value:new T.Color(model==='buddha'?'#304b43':'#756c52')}},
+    uniforms:{ink:{value:new T.Color('#756c52')}},
     vertexShader:`
       varying vec2 surface;
       void main(){

@@ -11,5 +11,4 @@ const normal:MapPoint=[-dz/length,dx/length];
 export const ecoleCentraleEntrance={
   center,
   angle:Math.atan2(...normal),
-  view:[center[0]+normal[0]*.82,center[1]+normal[1]*.82] as MapPoint,
 };

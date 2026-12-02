@@ -62,7 +62,7 @@
       </div>
 
       <nav class="top-actions" aria-label="City settings">
-        <div class="time-switch surface" role="group" aria-label="Map lighting">
+        <div id="map-lighting" class="time-switch surface" role="group" aria-label="Map lighting">
           <button type="button" data-mode="auto" aria-label="Follow Hyderabad time" aria-pressed="true" title="Follow Hyderabad time"><span data-icon="clock"></span><span class="auto-label">Auto</span></button>
           <button type="button" data-mode="day" aria-label="Daylight" aria-pressed="false" title="Daylight"><span data-icon="sun"></span></button>
           <button type="button" data-mode="sunset" aria-label="Sunset" aria-pressed="false" title="Sunset"><span data-icon="sun-horizon"></span></button>
@@ -82,21 +82,25 @@
         </details>
       </nav>
 
-      <nav class="camera-controls surface" aria-label="Map zoom">
+      <nav id="camera-controls" class="camera-controls surface" aria-label="Map zoom">
         <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in (+)"><span data-icon="plus"></span></button>
         <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out (−)"><span data-icon="minus"></span></button>
       </nav>
 
       <div class="map-tools">
-        <div class="tool-row surface" role="group" aria-label="View controls">
+        <div id="view-controls" class="tool-row surface" role="group" aria-label="View controls">
           <button id="layers-button" class="icon-button" type="button" aria-label="Map layers" aria-controls="layers-panel" aria-expanded="false" title="Map layers"><span data-icon="stack"></span></button>
           <button id="rotate" class="icon-button" type="button" aria-label="Rotate the city" title="Rotate 45° (R)"><span data-icon="arrow-clockwise"></span></button>
-          <button id="compass" class="icon-button compass" type="button" aria-label="Point the map north" title="Point north">
+          <button id="compass" class="icon-button compass" type="button" aria-label="Reset to the north-facing isometric view" title="Reset isometric view (N)">
             <span class="compass-n" aria-hidden="true">N</span>
             <span class="compass-dial" aria-hidden="true"><span class="compass-needle"></span></span>
           </button>
         </div>
         <div id="layers-panel" class="layers-panel surface" hidden>
+          <div class="mobile-settings">
+            <div id="mobile-lighting"></div>
+            <div id="mobile-camera"></div>
+          </div>
           <h2>Map layers</h2>
           <label><span><span data-icon="map-pin"></span>Place names</span><input type="checkbox" data-layer="labels" checked /></label>
           <label><span><span data-icon="car"></span>Street traffic</span><input type="checkbox" data-layer="traffic" checked /></label>
@@ -111,7 +115,7 @@
         <div class="scale"><span></span><span id="scale-label">500 m</span></div>
       </div>
 
-      <div class="bottom-dock surface">
+      <div id="bottom-dock" class="bottom-dock surface">
         <fieldset class="transport-picker">
           <legend class="visually-hidden">Transport focus</legend>
           <input class="visually-hidden" type="radio" name="transport-focus" id="focus-city" value="city" checked /><label for="focus-city"><span data-icon="buildings"></span>City</label>

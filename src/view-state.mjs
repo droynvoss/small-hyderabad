@@ -23,7 +23,8 @@ export function decodeView(hash) {
     if(lon<78.22||lon>78.70||lat<17.19||lat>17.62||span<13||span>13100||Math.abs(angle)>Math.PI+.01||polar<.24||polar>1.36)return null;
     const requestedTime=params.get('t')||'day';
     const time=['auto','day','sunset','night'].includes(requestedTime)?requestedTime:'day';
-    const place=params.get('p')||'hussain-sagar';
+    const requestedPlace=params.get('p')||'hussain-sagar';
+    const place=requestedPlace==='mahindra-ecole-centrale'?'mahindra-university':requestedPlace;
     /** @type {ViewState} */
     const result={lon,lat,span,angle,polar,time,place};
     const layers=params.get('l');

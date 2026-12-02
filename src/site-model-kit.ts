@@ -9,14 +9,17 @@ import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
 export type SiteLightAnchor = { position:Point3; range:number; power:number };
-type Finish = 'solid'|'glass'|'ground'|'metal'|'lamp'|'accent-lamp';
+type Finish = 'solid'|'glass'|'ground'|'metal'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit';
 
 const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   solid:new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide}),
   glass:new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.12,side:T.DoubleSide}),
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.23,side:T.DoubleSide}),
   ground:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
+  floodlight:new T.MeshStandardMaterial({vertexColors:true,roughness:.52,emissive:'#f3f1df',emissiveIntensity:0}),
+  floodlit:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,emissive:'#eee8d7',emissiveIntensity:0}),
   lamp:new T.MeshStandardMaterial({vertexColors:true,roughness:.65,emissive:'#e49c55',emissiveIntensity:.12}),
+  'window-light':new T.MeshStandardMaterial({vertexColors:true,roughness:.56,emissive:'#e7ac70',emissiveIntensity:.86}),
   'accent-lamp':new T.MeshStandardMaterial({vertexColors:true,roughness:.51,side:T.DoubleSide,emissive:'#7678c4',emissiveIntensity:.018}),
 };
 const up=new T.Vector3(0,1,0);
@@ -33,6 +36,9 @@ export function setModelNight(model:T.Object3D,night:boolean) {
     if(!(mesh instanceof T.Mesh))continue;
     if(mesh.name==='lamp')mesh.material.emissiveIntensity=night?1.8:.12;
     if(mesh.name==='accent-lamp')mesh.material.emissiveIntensity=night?1.15:.018;
+    if(mesh.name==='window-light')mesh.visible=night;
+    if(mesh.name==='floodlight')mesh.material.emissiveIntensity=night?2.55:0;
+    if(mesh.name==='floodlit')mesh.material.emissiveIntensity=night?.36:0;
   }
 }
 
@@ -86,15 +92,21 @@ export class SiteArt {
 
   floor=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
 
-  private add(geometry:T.BufferGeometry,color:string,finish:Finish='solid') {
+  coloredGeometry(geometry:T.BufferGeometry) {
+    this.add(geometry,null);
+  }
+
+  private add(geometry:T.BufferGeometry,color:string|null,finish:Finish='solid') {
     const flat=geometry.index?geometry.toNonIndexed():geometry;
     if(geometry!==flat)geometry.dispose();
     flat.deleteAttribute('uv');
-    const tint=new T.Color(color);
-    const count=flat.getAttribute('position').count;
-    const colors=new Float32Array(count*3);
-    for(let i=0;i<count;i++)tint.toArray(colors,i*3);
-    flat.setAttribute('color',new T.BufferAttribute(colors,3));
+    if(color!==null){
+      const tint=new T.Color(color);
+      const count=flat.getAttribute('position').count;
+      const colors=new Float32Array(count*3);
+      for(let i=0;i<count;i++)tint.toArray(colors,i*3);
+      flat.setAttribute('color',new T.BufferAttribute(colors,3));
+    }
     flat.translate(-this.origin[0],0,-this.origin[2]);
     let batch=this.pieces.get(finish);
     if(!batch)this.pieces.set(finish,batch=[]);
@@ -191,10 +203,10 @@ export class SiteArt {
     this.triangles(sides,wall);
   }
 
-  grade(points:Ring,offset:number,color:string,holes:Ring[]=[]) {
+  grade(points:Ring,offset:number,color:string,holes:Ring[]=[],finish:'ground'|'floodlit'='ground') {
     const base:number[]=[];
     polygon(base,exterior(points),offset,holes.map(exterior));
-    this.triangles(conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments}),color,'ground');
+    this.triangles(conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments}),color,finish);
   }
 
   path(points:Ring,width:number,offset:number,color:string) {
@@ -246,9 +258,17 @@ export class SiteArt {
       if(geometry){
         geometry.computeBoundingSphere();
         const material=surfaceMaterials[finish].clone();
+        if(finish==='floodlit'){
+          material.onBeforeCompile=shader=>{
+            shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+              '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;');
+          };
+          material.customProgramCacheKey=()=> 'floodlit-ground';
+        }
         applySiteCoverage(material,coverage,true);
         const mesh=new T.Mesh(geometry,material);
         mesh.name=finish;
+        mesh.visible=finish!=='window-light';
         group.add(mesh);
       }
     }

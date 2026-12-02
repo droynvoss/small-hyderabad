@@ -176,11 +176,11 @@ function religious(art:SiteArt,spec:ContextSpec) {
 }
 
 function grounds(art:SiteArt,spec:ContextSpec) {
-  const p=spec.grounds!,f=frame(p),q=yard(art,f.x,f.z,-f.angle),y=q.grade(0,0);
+  const p=spec.grounds!,f=frame(spec.pitch??p),q=yard(art,f.x,f.z,-f.angle),y=q.grade(0,0);
   if(spec.style==='dps'||spec.style==='hockey'){
     art.grade(p,.06,'#929d75');
-    const w=f.w*.78,d=f.d*.69;
-    art.grade(q.rectangle(0,0,w,d),.072,spec.style==='hockey'?'#6f9b9e':'#81956a');
+    const w=f.w*(spec.pitch?1:.78),d=f.d*(spec.pitch?1:.69);
+    art.grade(spec.pitch??q.rectangle(0,0,w,d),.072,spec.style==='hockey'?'#6f9b9e':'#81956a');
     for(const side of [-1,1]){
       art.path([q.at(-w*.5,side*d*.5),q.at(w*.5,side*d*.5)],.032,.087,'#d9d6c0');
       art.path([q.at(side*w*.5,-d*.5),q.at(side*w*.5,d*.5)],.030,.087,'#d9d6c0');
