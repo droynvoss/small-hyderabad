@@ -1,3 +1,4 @@
+import { alignLbNagarSection } from './lb-nagar-roads.mjs';
 import { pavementWidth } from './road-layout.mjs';
 
 const pointKey=point=>point.join(',');
@@ -44,7 +45,9 @@ const greenlandsGore=[-84.34,-373.49];
 
 export function alignHyderabadFlyovers(roads) {
   return roads.flatMap(road=>{
-    if(road.p.length<2||!/^primary(?:_link)?$/.test(road.k))return [road];
+    if(road.p.length<2)return [road];
+    if(road.k==='trunk')return [alignLbNagarSection(road)??road];
+    if(!/^primary(?:_link)?$/.test(road.k))return [road];
     const id=keyOf(road),section=surveyed.get(id);
     if(!section)return [road];
     const forward=pointKey(road.p[0])===pointKey(section.start);

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createRoadGrades, fitParallelRoads, pavementWidth, roadJunctions, smoothRoad, uniqueRoadEdges } from '../src/road-layout.mjs';
 import { alignHyderabadFlyovers, flyoverWidthAt, indexRoadMarkings, laneOffset, roadContinuation } from '../src/hyderabad-flyovers.mjs';
+import { lbNagarRoadDepth } from '../src/lb-nagar-roads.mjs';
 import { RoadClearance } from '../src/road-clearance.ts';
 import { isCharminarPlazaRoad } from '../src/charminar-pedestrian.mjs';
 
@@ -141,4 +142,27 @@ test('the Musi crossings share continuous deck heights across their roadway and 
   }
   assert.equal(musiRoadDeck(-74.4,408,'secondary',0,ground),undefined);
   assert.equal(musiRoadDeck(20,391,'trunk',1,ground),undefined);
+});
+
+test('LB Nagar underpasses stay below the flyover and meet both approach lanes without a height step', () => {
+  const roads=alignHyderabadFlyovers(readCenterlines());
+  const approaches=roads.filter(road=>road.profile==='lb-nagar-underpass');
+  const tunnels=approaches.filter(road=>road.y===-1);
+  assert.equal(tunnels.length,2);
+  assert.equal(approaches.length,6);
+  for(const road of tunnels){
+    assert.equal(road.oneway,1);
+    const entry=approaches.find(candidate=>candidate.y===0&&candidate.p.at(-1).join()===road.p[0].join());
+    const exit=approaches.find(candidate=>candidate.y===0&&candidate.p[0].join()===road.p.at(-1).join());
+    assert.ok(entry&&exit);
+    assert.equal(roadContinuation(entry,entry.p.at(-2),entry.p.at(-1),approaches)?.road,road);
+    assert.equal(roadContinuation(road,road.p.at(-2),road.p.at(-1),approaches)?.road,exit);
+    assert.ok(lbNagarRoadDepth(...road.p[0])<-.33);
+    assert.ok(lbNagarRoadDepth(...road.p.at(-1))<-.33);
+    assert.ok(Math.abs(lbNagarRoadDepth(...entry.p[0]))<.001);
+    assert.ok(Math.abs(lbNagarRoadDepth(...exit.p.at(-1)))<.001);
+  }
+  const dividedFlyover=roads.filter(road=>road.y===1&&road.k==='trunk'&&road.pavement&&road.p[0][0]>890);
+  assert.ok(dividedFlyover.length>=3);
+  assert.ok(dividedFlyover.every(road=>road.pavement<=.85&&road.oneway));
 });

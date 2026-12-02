@@ -99,10 +99,11 @@ export const skylineSites:CitySite[]=[
   },
   {
     key:'deepam',id:'telangana-martyrs-memorial',name:'Telangana Martyrs Memorial',category:'Hussain Sagar · Memorial',
-    center:[83.86,-40.87],angle:.52,span:24,lift:3.14,radius:8,
+    center:[84.78,-40.77],pin:[83.71,-40.74],angle:-2.48,span:26,lift:4.50,radius:9,
+    importance:5,labelSpan:158,labelRequiresModel:true,
     clearTrees:[77.2,-47.5,89.5,-37.6],
     aliases:['Amara Deepam','Amara Jyothi','Telangana Amara Jyothi','Tank Bund Martyrs Memorial'],
-    fact:'Amara Deepam opened in 2023. Its polished steel diya and golden flame commemorate the Telangana statehood movement.',
+    fact:'Amara Deepam opened in 2023. Its open stainless-steel diya and 26-metre golden flame commemorate the Telangana statehood movement.',
     footprintIds:[
       'e6cd4970-3699-43c8-83a5-b401d059444b','db98af7a-871d-4894-8b49-c18bae51480e',
       '0cd3d7c1-2901-4093-9a0a-2f47bd70f99b','32303fe7-3bd8-4271-a6db-60e22a154615',

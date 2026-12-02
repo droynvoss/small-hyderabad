@@ -9,13 +9,14 @@ import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
 export type SiteLightAnchor = { position:Point3; range:number; power:number };
-type Finish = 'solid'|'glass'|'ground'|'metal'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit';
+type Finish = 'solid'|'glass'|'ground'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit';
 
 const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   solid:new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide}),
   glass:new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.12,side:T.DoubleSide}),
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.23,side:T.DoubleSide}),
   ground:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
+  gold:new T.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.23,emissive:'#ce8433',emissiveIntensity:.015}),
   floodlight:new T.MeshStandardMaterial({vertexColors:true,roughness:.52,emissive:'#f3f1df',emissiveIntensity:0}),
   floodlit:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,emissive:'#eee8d7',emissiveIntensity:0}),
   lamp:new T.MeshStandardMaterial({vertexColors:true,roughness:.65,emissive:'#e49c55',emissiveIntensity:.12}),
@@ -37,6 +38,7 @@ export function setModelNight(model:T.Object3D,night:boolean) {
     if(mesh.name==='lamp')mesh.material.emissiveIntensity=night?1.8:.12;
     if(mesh.name==='accent-lamp')mesh.material.emissiveIntensity=night?1.15:.018;
     if(mesh.name==='window-light')mesh.visible=night;
+    if(mesh.name==='gold')mesh.material.emissiveIntensity=night?.88:.015;
     if(mesh.name==='floodlight')mesh.material.emissiveIntensity=night?2.55:0;
     if(mesh.name==='floodlit')mesh.material.emissiveIntensity=night?.36:0;
   }
@@ -92,8 +94,8 @@ export class SiteArt {
 
   floor=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
 
-  coloredGeometry(geometry:T.BufferGeometry) {
-    this.add(geometry,null);
+  coloredGeometry(geometry:T.BufferGeometry,finish:Finish='solid') {
+    this.add(geometry,null,finish);
   }
 
   private add(geometry:T.BufferGeometry,color:string|null,finish:Finish='solid') {

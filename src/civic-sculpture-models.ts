@@ -1,4 +1,4 @@
-import { ShapeUtils, Vector2 } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, ShapeUtils, Vector2 } from 'three';
 import type { MapPoint } from './transit-data';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { skylineSites, type SkylineKey } from './skyline-site-places';
@@ -141,94 +141,126 @@ export function* buildFishBuilding(art:SiteArt) {
   yield;
 }
 
-type LampRing=[height:number,shift:number,radiusX:number,radiusZ:number];
+type LampRing=[height:number,rx:number,rz:number,shift:number,rise:number];
+type FlameRing=[height:number,rx:number,rz:number,dx:number,dz:number];
+
+function skin(art:SiteArt,rings:number,segments:number,point:(row:number,angle:number)=>Point3,
+  paint:(row:number,angle:number,point:Point3)=>Color,finish:'metal'|'gold'){
+  const positions:number[]=[],colors:number[]=[],indices:number[]=[];
+  for(let row=0;row<rings;row++)for(let i=0;i<segments;i++){
+    const angle=i/segments*tau,p=point(row,angle);
+    positions.push(...p);
+    paint(row,angle,p).toArray(colors,colors.length);
+    if(row===rings-1)continue;
+    const a=row*segments+i,b=row*segments+(i+1)%segments;
+    indices.push(a,a+segments,b,b,a+segments,b+segments);
+  }
+  const geometry=new BufferGeometry();
+  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  art.coloredGeometry(geometry,finish);
+}
 
 export function* buildAmaraDeepam(art:SiteArt) {
   const f=sculptureSite(art,'deepam',-.035);
-  const foundation:Ring=[[-3.96,-.93],[-3.61,1.28],[-2.70,2.14],[4.70,2.15],[4.80,-5.55],[-5.2,-5.55],[-4.66,-3.08]];
-  art.grade(f.ring(foundation),.044,'#b2afa3');
-  const stoneRows=['#c4beb0','#b7b5a8','#c0baab'];
-  for(let row=0;row<5;row++){
-    const v=1.59+row*.087;
-    f.box(.08,v,4.33-row*.22,.106,.13-row*.017,.017,stoneRows[row%3]);
+  const grounds:Ring=[[-3.40,1.78],[4.49,1.89],[5.30,-.32],[5.36,-5.67],[-7.05,-5.54],[-6.55,-4.62],[-5.40,-2.38],[-4.3,-1.17]];
+  art.grade(f.ring(grounds),.055,'#b9b8ab');
+  art.prism(f.oval(.02,.06,2.78,1.90,64),f.y-.12,.46,'#b2b4ab','#d1cfc2');
+  art.prism(f.oval(.02,.01,1.98,1.19,48),f.y+.31,.53,'#777f7d','#b9baac');
+  for(let index=0;index<36;index++){
+    const a=index/36*tau,b=(index+.91)/36*tau;
+    const edge=(angle:number,y:number)=>f.model(.02+1.987*Math.cos(angle),.01+1.197*Math.sin(angle),y);
+    art.surface([edge(a,.40),edge(a,.73),edge(b,.73),edge(b,.40)],index%5===0?'#7c9397':'#4c6164','glass');
   }
-  art.prism(f.oval(.05,.02,2.53,1.89,42),f.y-.09,.22,'#979d97','#c5c1b4');
-  art.prism(f.oval(.10,-.03,2.19,1.53,42),f.y+.095,.64,'#79888b','#777e7d');
-  for(let index=0;index<34;index++){
-    const a=index/34*tau,b=(index+.9)/34*tau;
-    const base=(angle:number,y:number)=>f.model(.10+2.195*Math.cos(angle),-.03+1.535*Math.sin(angle),y);
-    art.surface([base(a,.22),base(a,.69),base(b,.69),base(b,.22)],index%7===0?'#708887':'#475f64','glass');
-  }
-  const diya:LampRing[]=[
-    [.39,.04,1.91,1.37],[.50,-.02,2.12,1.54],[.68,-.06,2.34,1.68],[.89,-.08,2.45,1.74],
-    [1.11,-.08,2.46,1.74],[1.32,-.10,2.43,1.70],[1.51,-.12,2.34,1.62],
-    [1.66,-.14,2.22,1.50],[1.76,-.17,2.10,1.38],[1.82,-.20,1.92,1.26],
+
+  // The rising rim folds inward around the open terrace.
+  const shell:LampRing[]=[
+    [.49,1.82,1.12,.005,.02],[.57,1.99,1.23,.015,.06],[.70,2.17,1.36,.025,.09],
+    [.88,2.28,1.44,.030,.14],[1.12,2.34,1.48,.030,.20],[1.38,2.32,1.47,.035,.28],
+    [1.62,2.24,1.41,.045,.36],[1.83,2.12,1.31,.06,.42],[2.01,1.98,1.20,.073,.48],
+    [2.09,1.84,1.08,.07,.48],[2.105,1.66,.95,.025,.45],[2.06,1.49,.84,-.05,.41],
+    [1.95,1.38,.76,-.115,.36],[1.77,1.34,.74,-.13,.30],[1.54,1.32,.73,-.145,.19],
+    [1.35,1.30,.72,-.15,.10],
   ];
-  const shellPoint=([y,shift,rx,rz]:LampRing,a:number)=>{
-    const nose=Math.max(0,-Math.cos(a))**4;
-    return f.model(shift+rx*Math.cos(a)-nose*.22,Math.sin(a)*rz*(1-nose*.09),y+nose*.12);
+  const lower=new Color('#54676b'),trees=new Color('#576c65'),steel=new Color('#aab7b8');
+  const sky=new Color('#d5e1e1'),blue=new Color('#869caa'),shadow=new Color('#697c81'),tint=new Color();
+  const lampPoint=(row:number,a:number)=>{
+    const [y,rx,rz,shift,rise]=shell[row];
+    const c=Math.cos(a),s=Math.sin(a);
+    return f.model(shift+rx*c,rz*s*(1+.10*c),y+rise*c+.055*s);
   };
-  const shades=['#9daea5','#aab8b2','#a6b7b7','#bac8c8','#c4cfd0','#cdd5d3','#c6d0d0','#c8d2d1','#d0d8d6'];
-  for(let j=0;j<diya.length-1;j++){
-    for(let i=0;i<64;i++){
-      const a=i/64*tau,b=(i+1)/64*tau;
-      const color=(i*13+j*7)%19===0&&j<3?'#a3b2ab':shades[j];
-      art.surface([shellPoint(diya[j],a),shellPoint(diya[j+1],a),
-        shellPoint(diya[j+1],b),shellPoint(diya[j],b)],color,'metal');
-    }
-    yield;
-  }
-  const rim=diya.at(-1)!;
-  for(let i=0;i<64;i++){
-    art.surface([f.model(-.17,0,1.87),shellPoint(rim,i/64*tau),shellPoint(rim,(i+1)/64*tau)],'#cbd2cf','metal');
-  }
-  const wickX=-1.61;
-  art.prism(f.oval(wickX,.14,.53,.45,24),f.y+1.79,.19,'#9f8961','#c5b479');
-  const flame=[
-    [1.95,-.03,.32,.30,0],[2.11,-.04,.43,.34,.15],[2.29,.01,.43,.32,.38],[2.45,.08,.34,.25,.59],
-    [2.59,.02,.25,.17,.85],[2.75,-.091,.19,.13,1.2],[2.91,-.109,.13,.087,1.4],
-    [3.05,-.047,.089,.052,1.6],[3.22,.10,.035,.024,1.78],[3.30,.19,0,0,1.80],
-  ];
-  const flamePoint=([h,dx,rx,rz,spin]:number[],a:number)=>{
-    const u=Math.cos(a)*rx*(1+Math.sin(a*3)*.19),v=Math.sin(a)*rz;
-    return f.model(wickX+dx+Math.cos(spin)*u-Math.sin(spin)*v,
-      .14+(h-2.17)*.14+Math.sin(spin)*u+Math.cos(spin)*v,h);
-  };
-  const flameTints=['#c68b43','#d9a451','#d1a055','#edb764','#dfaa53','#d29c4c','#f2c167'];
-  for(let j=0;j<flame.length-1;j++)for(let i=0;i<28;i++){
-    const a=i/28*tau,b=(i+1)/28*tau;
-    const lit=(i+2*j)%28>18&&(i+2*j)%28<24;
-    const color=flameTints[(Math.floor(i/4)+Math.floor(j/3))%flameTints.length];
-    art.surface([flamePoint(flame[j],a),flamePoint(flame[j+1],a),
-      flamePoint(flame[j+1],b),flamePoint(flame[j],b)],color,lit?'lamp':'metal');
+  skin(art,shell.length,72,lampPoint,(row,a,p)=>{
+    const h=p[1]-f.y,shore=.5+.5*Math.sin(a-.55);
+    if(row>=10)return tint.copy(sky).lerp(blue,.32+shore*.38+(row-10)*.042);
+    const darkBand=Math.exp(-((row-3.82-.70*Math.sin(a+.5))**2)*.64);
+    const pale=Math.min(1,Math.max(0,(h-.61)/1.13+.13*Math.sin(a*2+.6)));
+    return tint.copy(steel).lerp(sky,pale).lerp(lower,darkBand*.86).lerp(trees,darkBand*shore*.28)
+      .lerp(shadow,Math.max(0,Math.cos(a+.72))*.22);
+  },'metal');
+  art.prism(f.oval(-.17,0,1.36,.77,54),f.y+1.30,.067,'#7d8c8e','#b4ada0');
+  for(let i=0;i<22;i++){
+    const a=i/22*tau,b=(i+.86)/22*tau;
+    const inset=(angle:number,y:number)=>f.model(-.14+1.30*Math.cos(angle),.71*Math.sin(angle),y);
+    art.surface([inset(a,1.41),inset(a,1.56),inset(b,1.56),inset(b,1.41)],
+      i%3===0?'#826d52':'#516367',i%3===0?'window-light':'glass');
   }
   yield;
 
-  // The formal forecourt extends north from the glazed entrance.
-  for(const u of [-2.89,-1.22,1.10,2.75]){
-    for(const v of [-2.54,-4.32]){
-      art.grade(f.ring([[u-.68,v-.59],[u+.68,v-.59],[u+.68,v+.59],[u-.68,v+.59]]),.061,'#64815f');
-      art.grade(f.oval(u,v,.30,.26,12),.069,'#8da072');
+  const wickX=-1.07,wickZ=.015;
+  art.prism(f.oval(wickX,wickZ,.56,.43,36),f.y+1.49,.39,'#919a94','#c3b79a');
+  const flame:FlameRing[]=[
+    [1.88,.26,.21,-.035,0],[1.96,.38,.29,-.04,-.01],[2.09,.51,.38,-.025,-.016],
+    [2.25,.61,.43,.008,-.02],[2.43,.645,.46,.028,-.025],[2.62,.606,.425,.042,-.023],
+    [2.81,.535,.377,.047,-.014],[3.02,.465,.323,.038,-.006],[3.24,.392,.268,.025,.007],
+    [3.46,.317,.218,.009,.021],[3.68,.248,.165,-.008,.036],[3.90,.177,.115,-.023,.058],
+    [4.10,.122,.076,-.030,.077],[4.27,.074,.046,-.017,.094],[4.40,.038,.026,.012,.112],[4.50,.003,.003,.055,.134],
+  ];
+  const amber=new Color('#b17532'),gold=new Color('#e8b752'),lightGold=new Color('#f6dea0');
+  skin(art,flame.length,48,(row,a)=>{
+    const [h,rx,rz,dx,dz]=flame[row];
+    const turn=.17+(h-1.88)*.34;
+    const fold=1-.10*Math.exp(-((Math.cos(a-.68)-1)**2)*21);
+    const u=rx*Math.cos(a)*fold,v=rz*Math.sin(a);
+    return f.model(wickX+dx+Math.cos(turn)*u-Math.sin(turn)*v,
+      wickZ+dz+Math.sin(turn)*u+Math.cos(turn)*v,h);
+  },(row,a)=>{
+    const shade=.48+.42*Math.cos(a-.83-row*.025);
+    const rim=Math.max(0,Math.cos(a-2.48+row*.036))**6;
+    return tint.copy(amber).lerp(gold,shade).lerp(lightGold,rim*.65+.08);
+  },'gold');
+
+  const beds=[[-5.15,-3.77],[-3.58,-3.77],[-1.93,-3.77],[1.38,-3.77],[3.70,-3.77],[-4.18,-1.68],[3.79,-1.32]];
+  for(const [u,v] of beds){
+    art.grade(f.ring([[u-.64,v-.75],[u+.64,v-.75],[u+.64,v+.75],[u-.64,v+.75]]),.069,'#6f8555');
+    art.grade(f.ring([[u-.43,v-.53],[u+.43,v-.53],[u+.43,v+.53],[u-.43,v+.53]]),.088,'#ada690');
+    art.grade(f.oval(u,v,.30,.36,22),.091,'#849365');
+    for(const d of [-.45,.45]){
+      const [x,z]=f.at(u+d,v-.55);
+      art.rock(x,z,.095,.15,art.floor(x,z),'#67845d',u);
     }
   }
-  for(const u of [-3.94,3.77]){
-    f.box(u,-3.83,1.05,2.02,.23,.046,'#aba497');
-    f.box(u,-3.83,1.15,2.12,.069,.27,'#c3bbaa');
+  for(const u of [-5.89,4.18]){
+    f.box(u,-3.03,1.20,1.85,.07,.38,'#e0dbcc');
+    for(const du of [-.48,.48])for(const dv of [-.78,.78]){
+      f.box(u+du,-3.03+dv,.058,.058,.37,.025,'#b8aea1');
+      const [x,z]=f.at(u+du,-3.03+dv);
+      art.lamp(x,z,f.y+.33);
+    }
   }
-  art.grade(f.ring([[-.34,-5.16],[.38,-5.16],[.38,-2.2],[-.34,-2.2]]),.060,'#789a9b');
-  for(const v of [-4.86,-4.48,-4.10,-3.72,-3.34,-2.96,-2.58]){
-    const [x,z]=f.at(.02,v);
-    const y=art.floor(x,z)+.065;
-    art.cylinder(x,z,.026,.10,y,'#b7cfcc',7,.008);
+  art.grade(f.ring([[-.66,-5.10],[.12,-5.10],[.12,-2.21],[-.66,-2.21]]),.076,'#789495');
+  for(const v of [-4.85,-4.45,-4.07,-3.69,-3.31,-2.93,-2.55]){
+    const [x,z]=f.at(-.27,v);
+    art.cylinder(x,z,.047,.028,art.floor(x,z)+.079,'#bebba7',10);
   }
-  for(const u of [-4,3.91])for(const v of [-4.75,-2.90,-1.08,1.50]){
+  for(const u of [-5.24,4.97])for(const v of [-5.15,-4.47,-1.08]){
     const [x,z]=f.at(u,v),y=art.floor(x,z);
-    art.cylinder(x,z,.031,.35,y,'#8e8e7c',7);
-    art.lamp(x,z,y+.35);
+    art.cylinder(x,z,.027,.37,y,'#888d83',8);
+    art.lamp(x,z,y+.37);
   }
-  for(const u of [-.70,-.41,.41,.70]){
-    f.box(u,-1.62,.077,.081,.56,.07,'#9b876f');
+  for(const [u,v] of [[-1.97,.96],[.62,1.31],[1.93,-.76],[-1.84,-1.03]]){
+    const [x,z]=f.at(u,v);
+    art.uplight(x,z,3.8,6);
   }
-  f.box(0,-1.7,1.7,.26,.071,.64,'#a0a7a0');
-  yield;
 }

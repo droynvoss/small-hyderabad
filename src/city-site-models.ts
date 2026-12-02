@@ -1,3 +1,4 @@
+import type { createLowerTankBundActivity } from './lower-tank-bund-activity';
 import type { createInfrastructureActivity } from './infrastructure-activity';
 import type { Workyard } from './workyard-places';
 import type { createWorkyardActivity } from './workyard-activity';
@@ -33,7 +34,8 @@ type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurv
   createUppalCricket?:typeof createUppalCricket;
   createWonderlaActivity?:typeof createWonderlaActivity;
   createWorkyardActivity?:typeof createWorkyardActivity;
-  createInfrastructureActivity?:typeof createInfrastructureActivity;};
+  createInfrastructureActivity?:typeof createInfrastructureActivity;
+  createLowerTankBundActivity?:typeof createLowerTankBundActivity;};
 let originalModels:Promise<SiteModels>|undefined, newerModels:Promise<SiteModels>|undefined, campusModels:Promise<SiteModels>|undefined;
 let skylineModels:Promise<SiteModels>|undefined;
 let hitecFillModels:Promise<SiteModels>|undefined;
@@ -71,6 +73,16 @@ let campusVenueModels:Promise<SiteModels>|undefined;
 let diningModels:Promise<SiteModels>|undefined;
 let busModels:Promise<SiteModels>|undefined;
 let metroNearbyModels:Promise<SiteModels>|undefined;
+let lowerTankBundModels:Promise<SiteModels>|undefined;
+let waterfrontModels:Promise<SiteModels>|undefined;
+let saroornagarModels:Promise<SiteModels>|undefined;
+let southeastModels:Promise<SiteModels>|undefined;
+let gachibowliSportsModels:Promise<SiteModels>|undefined;
+let khajagudaBuildingModels:Promise<SiteModels>|undefined;
+let hitexApproachModels:Promise<SiteModels>|undefined;
+let westLandscapeModels:Promise<SiteModels>|undefined;
+let additionalHeritageModels:Promise<SiteModels>|undefined;
+let additionalCivicModels:Promise<SiteModels>|undefined;
 
 async function loadOriginalModels():Promise<SiteModels> {
   const [shapes,{heritageBuilders},{publicSiteBuilders,createZooActivity,createUppalCricket}]=await Promise.all([
@@ -116,6 +128,36 @@ async function loadDistrictHeritageModels():Promise<SiteModels> {
 }
 
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('khajaguda-building:'))return khajagudaBuildingModels??=import('./khajaguda-building-models')
+    .then<SiteModels>(({khajagudaBuildingBuilders})=>({builders:khajagudaBuildingBuilders}))
+    .catch(error=>{khajagudaBuildingModels=undefined;throw error;});
+  if(key.startsWith('gachibowli-sports:'))return gachibowliSportsModels??=import('./gachibowli-sports-models')
+    .then<SiteModels>(({gachibowliSportsBuilders})=>({builders:gachibowliSportsBuilders}))
+    .catch(error=>{gachibowliSportsModels=undefined;throw error;});
+  if(key.startsWith('hitex-approach:'))return hitexApproachModels??=import('./hitex-approach-models')
+    .then<SiteModels>(({hitexApproachBuilders})=>({builders:hitexApproachBuilders}))
+    .catch(error=>{hitexApproachModels=undefined;throw error;});
+  if(key.startsWith('west-landscape:'))return westLandscapeModels??=import('./west-landscape-models')
+    .then<SiteModels>(({westLandscapeBuilders})=>({builders:westLandscapeBuilders}))
+    .catch(error=>{westLandscapeModels=undefined;throw error;});
+  if(key.startsWith('additional-heritage:'))return additionalHeritageModels??=import('./additional-heritage-models')
+    .then<SiteModels>(({additionalHeritageBuilders})=>({builders:additionalHeritageBuilders}))
+    .catch(error=>{additionalHeritageModels=undefined;throw error;});
+  if(key.startsWith('additional-civic:'))return additionalCivicModels??=import('./additional-civic-models')
+    .then<SiteModels>(({additionalCivicBuilders})=>({builders:additionalCivicBuilders}))
+    .catch(error=>{additionalCivicModels=undefined;throw error;});
+  if(key.startsWith('southeast:'))return southeastModels??=import('./southeast-models')
+    .then<SiteModels>(({southeastBuilders,createTerminalBuses})=>({builders:southeastBuilders,createTerminalBuses}))
+    .catch(error=>{southeastModels=undefined;throw error;});
+  if(key.startsWith('saroornagar:'))return saroornagarModels??=import('./saroornagar-models')
+    .then<SiteModels>(({saroornagarBuilders})=>({builders:saroornagarBuilders}))
+    .catch(error=>{saroornagarModels=undefined;throw error;});
+  if(key.startsWith('waterfront:'))return waterfrontModels??=import('./waterfront-models')
+    .then<SiteModels>(({waterfrontBuilders})=>({builders:waterfrontBuilders}))
+    .catch(error=>{waterfrontModels=undefined;throw error;});
+  if(key.startsWith('lower-tank-bund:'))return lowerTankBundModels??=import('./lower-tank-bund-models')
+    .then<SiteModels>(({lowerTankBundBuilders,createLowerTankBundActivity})=>({builders:lowerTankBundBuilders,createLowerTankBundActivity}))
+    .catch(error=>{lowerTankBundModels=undefined;throw error;});
   if(key.startsWith('ecil-area:'))return ecilModels??=import('./ecil-area-models')
     .then<SiteModels>(({ecilAreaBuilders,createTerminalBuses})=>({builders:ecilAreaBuilders,createTerminalBuses}))
     .catch(error=>{ecilModels=undefined;throw error;});
@@ -257,7 +299,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       model.userData.wonderlaActivity=activity;
       model.add(activity.group);
     }
-    if((site.key==='bus:jbs'||site.key==='bus:mgbs'||site.key==='ecil-area:depot')&&models.createTerminalBuses){
+    if((site.key==='bus:jbs'||site.key==='bus:mgbs'||site.key==='ecil-area:depot'||site.key==='southeast:bus'||site.key==='southeast:depots')&&models.createTerminalBuses){
       const activity=models.createTerminalBuses(site.key,terrain,coverage);
       activity.group.position.set(-site.center[0],0,-site.center[1]);
       model.userData.busActivity=activity;
@@ -270,6 +312,11 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
         model.userData.workyardActivity=activity;
         model.add(activity.group);
       }
+    }
+    const activity=models.createLowerTankBundActivity?.(site,art,coverage);
+    if(activity){
+      model.userData.lowerTankBundActivity=activity;
+      model.add(activity.group);
     }
     if(models.createInfrastructureActivity){
       const activity=models.createInfrastructureActivity(site,terrain);

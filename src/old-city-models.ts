@@ -237,8 +237,10 @@ function* chowk(art:SiteArt) {
     art.uplight(...p,2.6,6.8);
     art.lamp(...p,art.floor(...p)+.177);
   }
-  art.tree(...s.at(.56,1.37),.72,'#78875c');
-  art.tree(...s.at(-.61,1.68),.93,'#6a815b');
+  for(const side of [-1,1])for(let i=0;i<4;i++){
+    const [u,v]=s.at(side*.66,.82+i*.24);
+    art.rock(u,v,.128,.117,art.floor(u,v)+.12,i%2?'#7b8963':'#6a815b',i+side);
+  }
   yield;
   const p=data.chowkMosque,f=frame(p.p),by=art.floor(f.x,f.z)-.045;
   art.prism(p.p,by,1.02,'#cbb398','#b5a992');
