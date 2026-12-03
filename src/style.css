@@ -221,9 +221,11 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 .about-dialog summary { padding: 10px 8px; margin: 2px -8px; }
 .about-dialog summary:hover { background: var(--hover); }
 .about-dialog details p { margin: 0 0 9px; font-size: 12px; }
-.about-footer { border-top: 1px solid var(--rule); padding-block-start: 9px; color: var(--muted); font-size: 12px; }
+.about-footer { border-top: 1px solid var(--rule); padding-block-start: 9px; color: var(--muted); font-size: 11px; line-height: 1.55; }
 .about-footer p { margin: 0; }
-.about-footer > a { display: inline-flex; align-items: center; min-block-size: 24px; }
+.about-source { display: inline-block; white-space: nowrap; }
+.about-separator { margin-inline: .35em; }
+.about-source svg { width: 1em; height: 1em; margin-inline-end: .3em; vertical-align: -.12em; }
 dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius: 8px; }
 .share-dialog input { width: 100%; border: 1px solid var(--rule); border-radius: 8px; padding: 9px; margin-top: 12px; color: var(--ink); background: var(--hover); }
 .primary-button { background: #285e77; color: #f9fcff; padding: 10px 14px; border-radius: 8px; margin-top: 12px; }
@@ -318,9 +320,49 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
 #flight-route-endpoints { font-size: 14px; font-weight: 600; }
 #flight-route-panel #flight-route-summary, #flight-route-panel #flight-route-loading { font-size: 12px; }
 #flight-route-summary { color: var(--muted); }
+#station-access { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 8px; }
+#station-access summary {
+  display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 6px;
+  list-style: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+}
+#station-access summary::-webkit-details-marker { display: none; }
+#station-access summary:is(:hover,:focus-visible) { background: var(--hover); }
+#station-access summary [data-icon] { width: 13px; height: 13px; color: var(--muted); }
+#station-access details[open] > summary [data-icon], #station-access[open] > summary [data-icon] { rotate: 90deg; }
+@media (prefers-reduced-motion: no-preference) {
+  #station-access summary { transition: background-color .16s ease; }
+  #station-access summary [data-icon] { transition: rotate .18s ease; }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    :is(#station-access,.station-access-sources)::details-content {
+      interpolate-size: allow-keywords; contain: layout; overflow: clip;
+      block-size: auto; opacity: 1;
+      transition: block-size .23s ease, opacity .18s ease, content-visibility .23s allow-discrete;
+    }
+    :is(#station-access,.station-access-sources):not([open])::details-content { block-size: 0; opacity: 0; }
+  }
+}
+.station-access-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.station-access-item { padding: 6px 0; }
+.station-access-item + .station-access-item { border-top: 1px solid var(--rule); }
+.station-access-item h3, .station-access-item button { margin: 0; font-size: 13px; font-weight: 600; }
+.station-access-item button {
+  display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 4px 8px;
+  text-align: start; border-radius: 6px; background: var(--hover);
+}
+.station-access-item button:is(:hover,[aria-pressed=true]) { background: var(--selected); }
+.station-access-item button [data-icon] { width: 14px; height: 14px; color: var(--muted); }
+.map-detail .station-access-notice, .station-access-sources { font-size: 12px; color: var(--muted); }
+.station-access-sources { margin-top: 7px; }
+.station-access-sources ul { padding-inline-start: 19px; margin: 4px 0; }
+.station-access-sources a { color: inherit; }
+@media (pointer: coarse) {
+  #station-access summary { min-height: 44px; padding-block: 12px; }
+  .station-access-item button { min-height: 44px; }
+}
 .flight-pin { pointer-events: auto; translate: -50% calc(-100% - 12px); }
 .flight-pin:hover, .flight-pin:focus-visible, .flight-pin[aria-pressed=true] { background: #fcfbf6; color: #214958; }
 .flight-pin.flight-stale:not(.flight-compact) { border-style: dashed; }
+.flight-pin.flight-demo { border-style: dashed; }
 .flight-pin { min-width: 24px; min-height: 24px; }
 .flight-compact { translate: -50% -50%; width: 32px; height: 32px; padding: 0; border: 0;
   background: transparent; box-shadow: none; border-radius: 50%; }
@@ -406,7 +448,7 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
   [data-focus=city] .city-status, #app:has(.map-detail[open]) .city-status { display: none; }
   .map-pin { font-size: 11px; padding: 4px 6px; }
   .neighbourhood-label { font-size: 11px; }
-  .map-detail { inset: auto var(--settings-end) var(--above-dock) var(--edge-start); width: auto; max-width: 370px; max-height: min(42dvh, 320px); overscroll-behavior: contain; }
+  .map-detail { inset: auto var(--settings-end) var(--above-dock) var(--edge-start); width: auto; max-width: 370px; max-height: min(36dvh, 290px); overscroll-behavior: contain; overflow: auto; }
   .map-detail .panel-heading { position: relative; padding-inline-end: 34px; }
   .map-detail .panel-heading .icon-button {
     position: absolute;
@@ -421,4 +463,26 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
   .tool-row { flex-direction: column-reverse; }
   .minimap-frame, .scale { display: none; }
   .layers-panel { right: calc(100% + 8px); bottom: 0; margin: 0; max-height: 70dvh; overflow: auto; }
+}
+
+.map-pin.campus-overview:not(:focus-visible):not(:hover) {
+  padding: 2px 4px;
+  gap: 4px;
+  font-size: 10px;
+  background: transparent;
+  box-shadow: none;
+  text-shadow: 0 1px 3px var(--paper);
+}
+.map-pin.campus-overview:not(:focus-visible):not(:hover)::after { display: none; }
+
+.map-pin:is(.overview-landmark,.regional-landmark):not(:hover):not(.selected) {
+  font-size: 11px;
+  padding: 3px 6px;
+  background: color-mix(in srgb,var(--paper) 94%,transparent);
+}
+.map-pin:is(.overview-landmark,.regional-landmark)::after {
+  top: var(--pin-origin,100%);
+  height: var(--pin-tail,5px);
+  transform: rotate(var(--pin-heading,0rad));
+  transform-origin: center top;
 }

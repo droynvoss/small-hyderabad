@@ -13,6 +13,8 @@ export const lumbiniLanding:Ring=[
 export const lumbiniPiers:Ring[]=[
   [[84.82,-62],[84.74,-62.49],[84.35,-66.4]],[[89.10,-62.73],[89.52,-63.05],[89.06,-66.87]],
 ];
+export const lumbiniFerryBerth:MapPoint=[85.13,-67.30];
+export const gibraltarFerryBerth:MapPoint=[111.57,-117.57];
 export const lumbiniEntryPath:Ring=[
   [70.26,-53.24],[72.20,-53.25],[73.6,-53.51],[75.21,-53.08],[76.52,-53.63],[77.77,-54.71],[78.72,-57.11],
 ];

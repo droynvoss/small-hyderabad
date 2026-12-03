@@ -3,7 +3,8 @@ import type { MapPoint } from './transit-data';
 import { saroornagar } from './city-site-footprint-index.json';
 
 type Landmark = 'lake'|'park'|'cinema'|'temple'|'victoria';
-export type SaroornagarKey = `saroornagar:${Landmark}`;
+type Street = 'station'|'sbh'|'bund-east'|'bund-west'|'park-edge';
+export type SaroornagarKey = `saroornagar:${Landmark}`|`saroornagar:street-${Street}`;
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,
   lift:number,radius:number,fact:string,extra:Partial<CitySite>):CitySite {
@@ -14,7 +15,16 @@ function place(key:Landmark,id:string,name:string,category:string,center:MapPoin
   };
 }
 
-export const saroornagarSites=[
+const streets=[
+  ['station',[875.9,612.9],22,[]],
+  ['sbh',[878.9,631.6],29,['8ed586e4-2bb2-488b-896c-72dc7121ccb1','049c8831-07e6-449c-8d99-ed0056287276',
+    '219ee46f-621d-4b0b-a469-5c52699ed03b','81350d78-fe4b-4c08-ba5a-b7d94457c352']],
+  ['bund-east',[839.4,622.1],40,[]],
+  ['bund-west',[760.6,588.5],64,[]],
+  ['park-edge',[701.4,552.3],22,['b6efcb0e-bd9b-46d4-a8f1-80d40b9f1239']],
+] satisfies [Street,MapPoint,number,string[]][];
+
+export const saroornagarSites:CitySite[]=[
   place('lake','saroornagar-lake','Saroornagar Lake','Saroornagar · Lake',[657.9,553.5],112,-.51,.16,80,
     'Also called Saroor Nagar Lake, the lake has a bund along its north shore and Priyadarshini Park on its east bank.',{
       aliases:['Saroor Nagar Lake','Saroornagar Cheruvu','Saroornagar Tank','Saroornagar Lake Bund'],
@@ -39,4 +49,8 @@ export const saroornagarSites=[
       aliases:['Saroornagar Palace','Saroor Nagar Palace','Victoria Memorial Orphanage','Victoria Memorial Home Residential School','Yateem Khana e Victoria'],
       pin:[808.17,479.02],importance:6,detailSpan:[126,205],labelSpan:158,
       clearTrees:[800.25,462.18,817.28,489.39],footprintHeights:[1.33,.76]}),
+  ...streets.map(([key,center,radius,footprintIds]):CitySite=>({
+    key:`saroornagar:street-${key}`,id:`saroornagar-street-${key}`,center,radius,
+    name:'',category:'',fact:'',angle:.73,span:56,lift:0,detailSpan:[67,137],footprintIds,
+  })),
 ];

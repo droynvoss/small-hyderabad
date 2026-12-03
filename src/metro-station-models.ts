@@ -5,6 +5,7 @@ import { metroTrackLift } from './metro-track-height';
 import { SiteArt } from './site-model-kit';
 import { yard } from './heritage-district-kit';
 import { drawUppalSkywalk } from './uppal-skywalk';
+import { addStationAccessStructures } from './station-access-structures';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import type { MapPoint, Station } from './transit-data';
@@ -12,16 +13,13 @@ import type { MapPoint, Station } from './transit-data';
 type Frame=ReturnType<typeof yard>;
 const concrete='#bec3bd',steel='#849499',shade='#a0aca8',glass='#65838a';
 const shell='#91aeb9',fascia='#c2d1ce',dark='#5b686a',safety='#e2d292';
+const lbNagarArmLabels=['B','A','C','D'] as const;
 const links:Record<string,MapPoint[][]> = {
   'metro-panjagutta':[[[-145.9,-262.1],[-148.75,-261.22],[-149.81,-260.29]]],
   'metro-irrum-manzil':[[[-92.34,-171.78],[-97.52,-173.64],[-99.72,-172.21]]],
   'metro-hitec-city':[[[-867.0,-489.35],[-862.44,-486.15],[-859.29,-483.05]]],
   'metro-raidurg':[[[-931.36,-415.32],[-923.90,-416.12],[-920.33,-418.63],[-916.57,-417.16]]],
   'metro-parade-grounds':[[[343.12,-425.57],[343.56,-432.22],[344.2,-437.21]]],
-  'metro-mahatma-gandhi-bus-station':[
-    [[222.60,283.50],[219.08,287.88],[217.05,290.62]],
-    [[227.06,277.45],[232.07,275.78],[234.09,272.61]],
-  ],
 };
 
 function cover(art:SiteArt,s:Frame,side:number,center:number,len:number,edge:number,y:number,width:number) {
@@ -46,7 +44,7 @@ function cover(art:SiteArt,s:Frame,side:number,center:number,len:number,edge:num
   }
 }
 
-function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim:string) {
+function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim:string,lbNagarArm?:typeof lbNagarArmLabels[number]) {
   const [x,z,dir]=arm;
   const side=Math.sign(x),walkWidth=.53,riseLength=2.02;
   const landingZ=z+dir*riseLength,[gx,gz]=s.at(x,landingZ);
@@ -78,7 +76,18 @@ function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim
   s.box(x,landingZ+dir*.18,.74,.47,.051,base-.049,'#b1b4a6');
   s.box(x,landingZ,.59,.07,.12,base+.42,trim);
   art.glow(gx,gz,base+.49,2.45,4.6);
-  if(dir>0) {
+  if(lbNagarArm){
+    const sign=walls(art,s.rectangle(x,landingZ,.60,.082))[dir>0?2:0];
+    sign.panel(.005,.995,base+.394,base+.548,'#315e7b','metal',.025);
+    word(sign,`ARM ${lbNagarArm}`,.50,base+.501,.021,'#e9eddb',false,.031,'lamp');
+    for(const across of [x-.30,x+.30]){
+      s.box(across,landingZ+dir*.12,.035,.08,.56,base-.028,steel);
+      art.beam(s.point(across,landingZ+dir*.14,base+.57),s.point(x,landingZ+dir*.14,base+.658),.031,fascia);
+    }
+    for(const offset of [.075,.16,.245])
+      s.box(x,landingZ+dir*offset,.57,.017,.009,base+.007,'#d2b467');
+  }
+  if(lbNagarArm?(lbNagarArm==='A'||lbNagarArm==='C'):dir>0) {
     // Glass lift tower and sill next to the street landing.
     const u=x-side*.46,v=z+dir*.29,[a,b]=s.at(u,v),low=art.floor(a,b);
     const height=Math.max(.38,floor+.51-low);
@@ -192,8 +201,9 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
       s.box(across,v,.25,.18,.058,level+.49,trim);
     }
   }
-  for(const arm of arms){
-    stairs(art,s,arm,edge*.9,floor,trim);
+  for(const [index,arm] of arms.entries()){
+    if(ameerpet||station.id==='metro-mahatma-gandhi-bus-station'||(secunderabadEast&&arm[0]>4&&arm[2]<0))continue;
+    stairs(art,s,arm,edge*.9,floor,trim,station.id==='metro-l-b-nagar'?lbNagarArmLabels[index]:undefined);
     yield;
   }
   const name=station.name.toUpperCase().replace(/\./g,'');
@@ -227,7 +237,7 @@ function* skywalk(art:SiteArt,path:MapPoint[],y:number,width=.82) {
 }
 
 function* drawLinks(art:SiteArt,station:Station,level:number) {
-  for(const path of links[station.id]??[])yield* skywalk(art,path,level,station.id==='metro-mahatma-gandhi-bus-station'?1.27:.82);
+  for(const path of links[station.id]??[])yield* skywalk(art,path,level);
   if(station.id==='metro-uppal')yield* drawUppalSkywalk(art,level);
 }
 
@@ -267,6 +277,7 @@ function* drawStation(art:SiteArt,station:Station,platforms:MetroPlatform[],colo
     const upper=metroTrackLift(platform.line,...platform.p)>.3;
     concourse=yield* stationPlatform(art,station,platform,colors.get(platform.line)??'#77929a',upper);
   }
+  addStationAccessStructures(art,station.id,platforms,concourse);
   yield* drawLinks(art,station,concourse);
   if(station.id==='metro-mettuguda')mettugudaMotorcycle(art);
 }

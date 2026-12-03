@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import index from './old-city-landmark-index.json';
 
-type Landmark = keyof typeof index|'gulzar'|'laad';
+type Landmark = keyof typeof index|'gulzar'|'laad'|'machli'|'kali'|'sher';
 type Block = '0'|'1'|'2'|'3'|'4'|'5'|'6';
 export type OldCityKey = `old-city:${Landmark|Block}`;
 
@@ -21,6 +21,15 @@ const places: [Landmark,string,string,MapPoint,number,number,number,string,strin
   ['kaman','charminar-kaman','Charminar Kaman',[104.55,473.45],16,.34,1.76,
     'The southernmost of the four arches frames the old processional route from Gulzar Houz to Charminar.',
     ['Char Kaman','Charminar Kamān']],
+  ['machli','machli-kaman','Machli Kaman',[108.52,452.04],15,2.84,1.68,
+    'The northern gateway of Char Kaman faces Gulzar Houz. Its name recalls the ceremonial fish once hung beneath its arch.',
+    ['Machhli Kaman','Machili Kaman','Fish Arch','North Char Kaman']],
+  ['kali','kali-kaman','Kali Kaman',[116.35,467.14],15,-1.20,1.54,
+    'The eastern gateway of Char Kaman is also known as the Kaman of Shambhoo Pershad.',
+    ['Kali Kamān','Kaman of Shambhoo Pershad','East Char Kaman']],
+  ['sher','sher-e-batil-kaman','Sher-e-Batil Kaman',[95.42,460.78],15,1.22,1.61,
+    'The western gateway of Char Kaman stands on the Ghansi Bazaar approach to Gulzar Houz.',
+    ['Sehar E Batil Ki Kaman','Sihr-i-Batil','Kaman Sher Dil','West Char Kaman']],
   ['nizamia','nizamia-unani-hospital','Nizamia General Hospital',[103.7,496.95],23,1.18,1.62,
     'The historic government hospital and college beside Charminar teach and practise Unani medicine.',
     ['Nizamia Government General Hospital','Unani Hospital','Government Nizamia Tibbi College']],
@@ -33,11 +42,12 @@ const places: [Landmark,string,string,MapPoint,number,number,number,string,strin
 ];
 
 export const oldCitySites=places.map(([key,id,name,center,span,angle,lift,fact,aliases]):CitySite=>{
-  const parts=key==='gulzar'||key==='laad'?[]:index[key];
+  const parts=key in index?index[key as keyof typeof index]:key==='machli'?[{id:'e898c8aa-a3eb-4e81-b13c-585d213002d1',h:0}]:[];
   return {
     key:`old-city:${key}`,id,name,center,span,angle,lift,fact,aliases,category:'Old City',
     radius:key==='devdi'?15:key==='nizamia'?10:6,
     detailSpan:[108,166],
+    labelSpan:key==='machli'||key==='kali'||key==='sher'?43:undefined,
     clearTrees:key==='chowk'?[59.95,477.2,65.80,484.13]:key==='devdi'?[11,515,18,525]:
       key==='gulzar'?[104.8,461.3,107.55,463.85]:undefined,
     footprintIds:parts.map(part=>part.id),footprintHeights:parts.map(part=>part.h),

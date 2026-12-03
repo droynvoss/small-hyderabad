@@ -1,4 +1,4 @@
-const roadWidth={motorway:1.42,trunk:1.12,primary:1.08,secondary:.87,tertiary:.72,unclassified:.54,residential:.54,service:.41,footway:.18,cycleway:.24,path:.17};
+const roadWidth={motorway:1.42,trunk:1.12,primary:1.08,secondary:.87,tertiary:.72,unclassified:.54,residential:.54,service:.41,footway:.18,cycleway:.24,path:.17,track:.25};
 const kind=road=>road.k?.replace(/_link$/,'')??'residential';
 export const pavementWidth=road=>road.pavement??(roadWidth[kind(road)]??.54)*(road.k?.endsWith('_link')?.86:1);
 export const isMainRoad=road=>/^(motorway|trunk|primary|secondary|tertiary)$/.test(kind(road));
@@ -71,24 +71,29 @@ export function fitParallelRoads(roads) {
         const ax=x+j*step*dx,az=z+j*step*dz,bx=ax+step*dx,bz=az+step*dz;
         const edge={road,x:ax,z:az,dx,dz,length:step};
         list.push(edge);
-        for(let a=Math.floor((Math.min(ax,bx)-1.5)/cellSize);a<=Math.floor((Math.max(ax,bx)+1.5)/cellSize);a++)
-        for(let b=Math.floor((Math.min(az,bz)-1.5)/cellSize);b<=Math.floor((Math.max(az,bz)+1.5)/cellSize);b++){
-          const id=a+','+b,bucket=index.get(id);
-          if(bucket)bucket.push(edge);else index.set(id,[edge]);
+        const west=Math.floor((Math.min(ax,bx)-1.5)/cellSize),east=Math.floor((Math.max(ax,bx)+1.5)/cellSize);
+        const north=Math.floor((Math.min(az,bz)-1.5)/cellSize),south=Math.floor((Math.max(az,bz)+1.5)/cellSize);
+        for(let a=west;a<=east;a++){
+          let column=index.get(a);
+          if(!column)index.set(a,column=new Map());
+          for(let b=north;b<=south;b++){
+            const bucket=column.get(b);
+            if(bucket)bucket.push(edge);else column.set(b,[edge]);
+          }
         }
       }
     }
   }
   const widths=new WeakMap();
   for(const [road,list] of segments){
-    const width=pavementWidth(road);
+    const width=pavementWidth(road),level=grade(road);
     let matched=0,total=0,spacing=0;
     for(const edge of list){
       total+=edge.length;
       const x=edge.x+edge.dx*edge.length*.5,z=edge.z+edge.dz*edge.length*.5;
       let closest=width;
-      for(const other of index.get(Math.floor(x/cellSize)+','+Math.floor(z/cellSize))??[]){
-        if(other.road===road||other.road.k!==road.k||grade(other.road)!==grade(road))continue;
+      for(const other of index.get(Math.floor(x/cellSize))?.get(Math.floor(z/cellSize))??[]){
+        if(other.road===road||other.road.k!==road.k||grade(other.road)!==level)continue;
         if(Math.abs(edge.dx*other.dx+edge.dz*other.dz)<.992)continue;
         const ox=x-other.x,oz=z-other.z,along=ox*other.dx+oz*other.dz;
         if(along<0||along>other.length)continue;
@@ -141,11 +146,29 @@ function outward(road,end){
 }
 
 export function createRoadGrades(roads) {
-  const endpoints=new Map(),ramps=new Map(),byRoad=new WeakMap();
-  for(const road of roads)if(road.p.length>1)for(const end of [false,true]){
-    const item=outward(road,end),id=key([item.x,item.z]);
-    const branches=endpoints.get(id);
-    if(branches)branches.push(item);else endpoints.set(id,[item]);
+  const endpoints=new Map(),lowerKinds=new Map(),ramps=new Map(),byRoad=new WeakMap();
+  for(const road of roads){
+    const level=grade(road);
+    if(level<=0||road.p.length<2)continue;
+    if(level<=1){
+      const lower=level-1;
+      let kinds=lowerKinds.get(lower);
+      if(!kinds)lowerKinds.set(lower,kinds=new Set());
+      kinds.add(kind(road));
+    }
+    for(const end of [false,true]){
+      const item=outward(road,end),id=key([item.x,item.z]);
+      const branches=endpoints.get(id);
+      if(branches)branches.push(item);else endpoints.set(id,[item]);
+    }
+  }
+  for(const road of roads){
+    if(road.p.length<2||!lowerKinds.get(grade(road))?.has(kind(road)))continue;
+    for(const end of [false,true]){
+      const id=key(end?road.p.at(-1):road.p[0]);
+      const branches=endpoints.get(id);
+      if(branches)branches.push(outward(road,end));
+    }
   }
   const cellSize=12;
   const cell=(x,z)=>Math.floor(x/cellSize)+','+Math.floor(z/cellSize);

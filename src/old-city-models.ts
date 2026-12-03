@@ -173,34 +173,43 @@ function* gulzar(art:SiteArt) {
   yield;
 }
 
-function* kaman(art:SiteArt) {
-  const f=frame(data.paths.kaman),s=yard(art,f.x,f.z,-f.angle),y=art.floor(f.x,f.z)+.079;
-  const body='#b9b095',trim='#d5c8a7',gap=f.w*.57,depth=f.d*.88;
+function* kaman(art:SiteArt,variant:'south'|'north'|'east'|'west'='south') {
+  const original=frame(data.paths.kaman);
+  const gate={
+    south:[original.x,original.z,-original.angle,original.w,original.d*.88,2.16,'#b9b095','#d5c8a7'],
+    north:[108.52,452.04,.19,2.48,.77,1.84,'#d3c7ae','#e1d2b5'],
+    east:[116.35,467.14,1.68,2.08,.68,1.73,'#b4aa97','#dfd1b6'],
+    west:[95.42,460.78,1.73,2.04,.74,1.83,'#c1b89a','#ded1af'],
+  } satisfies Record<string,[number,number,number,number,number,number,string,string]>;
+  const [x,z,turn,width,depth,height,body,trim]=gate[variant];
+  const s=yard(art,x,z,turn),y=art.floor(x,z)+.079;
+  const gap=width*(variant==='east'?.70:.65),wallTop=height-.19;
   for(const side of [-1,1]){
-    const pier=f.w*.5-gap*.5;
-    s.box(side*(gap/2+pier/2),0,pier,depth,1.97,y,body);
-    for(const h of [.04,.16,1.31,1.59,1.89])
-      s.box(side*(gap/2+pier/2),0,pier+.045,depth+.05,.065,y+h,trim);
+    const pier=width*.5-gap*.5;
+    s.box(side*(gap/2+pier/2),0,pier,depth,wallTop,y,body);
+    for(const h of [.025,.084,.775,.95])
+      s.box(side*(gap/2+pier/2),0,pier+.045,depth+.05,.045,y+h*wallTop,trim);
     for(const v of [-depth*.52,depth*.52]){
-      const [x,z]=s.at(side*f.w*.39,v);
-      art.arch(x,z,y+.34,pier*.47,.68,s.angle,'#777865',true);
-      art.uplight(...s.at(side*f.w*.39,v*1.45),2.6,6.2);
+      const [x,z]=s.at(side*width*.40,v);
+      art.arch(x,z,y+.34,pier*.52,height*.30,s.angle,'#807764',true);
+      art.uplight(...s.at(side*width*.43,v*1.31),2.6,6.2);
     }
   }
   for(let i=0;i<20;i++){
     const u=-gap*.51+gap*1.02*i/20,v=-gap*.51+gap*1.02*(i+1)/20;
-    const arch=(x:number)=>y+1.12+.57*(1-Math.abs(x/(gap*.52))**1.62);
+    const arch=(x:number)=>y+height*.53+height*.255*(1-Math.abs(x/(gap*.52))**1.62);
     const a=arch(u),b=arch(v);
     for(const side of [-1,1]){
       art.surface([s.point(u,side*depth*.5,a),s.point(v,side*depth*.5,b),
-        s.point(v,side*depth*.5,y+1.97),s.point(u,side*depth*.5,y+1.97)],body);
+        s.point(v,side*depth*.5,y+wallTop),s.point(u,side*depth*.5,y+wallTop)],body);
       art.beam(s.point(u,side*(depth*.5+.027),a+.042),s.point(v,side*(depth*.5+.027),b+.042),.071,trim);
+      if(i%2===0)art.beam(s.point(u,side*(depth*.5+.035),a+.093),s.point(v,side*(depth*.5+.035),b+.093),.023,trim);
     }
     art.surface([s.point(u,-depth*.5,a),s.point(v,-depth*.5,b),s.point(v,depth*.5,b),s.point(u,depth*.5,a)],'#a79a83');
   }
-  for(const [w,d,height,offset] of [[1.03,1.05,.063,1.97],[1.09,1.12,.057,2.024],[1.02,1.06,.079,2.081]])
-    s.box(0,0,f.w*w,depth*d,height,y+offset,trim);
-  for(let i=0;i<13;i++)s.box((i-6)*f.w*.073,0,.079,depth*.88,.052,y+2.14,body);
+  for(const [w,d,h,offset] of [[1.03,1.05,.063,0],[1.09,1.12,.057,.054],[1.02,1.06,.079,.111]])
+    s.box(0,0,width*w,depth*d,h,y+wallTop+offset,trim);
+  for(let i=0;i<13;i++)s.box((i-6)*width*.073,0,.079,depth*.88,.055,y+height-.034,body);
   yield;
 }
 
@@ -383,6 +392,7 @@ export const oldCityBuilders:Record<OldCityKey,(art:SiteArt)=>Generator>={
   'old-city:0':art=>streetBlock(art,0),'old-city:1':art=>streetBlock(art,1),
   'old-city:2':art=>streetBlock(art,2),'old-city:3':art=>streetBlock(art,3),
   'old-city:4':art=>streetBlock(art,4),'old-city:5':art=>streetBlock(art,5),'old-city:6':art=>streetBlock(art,6),
-  'old-city:laad':plaza,'old-city:farasha':farasha,'old-city:gulzar':gulzar,'old-city:kaman':kaman,
+  'old-city:laad':plaza,'old-city:farasha':farasha,'old-city:gulzar':gulzar,'old-city:kaman':art=>kaman(art),
+  'old-city:machli':art=>kaman(art,'north'),'old-city:kali':art=>kaman(art,'east'),'old-city:sher':art=>kaman(art,'west'),
   'old-city:chowk':chowk,'old-city:nizamia':nizamia,'old-city:devdi':devdi,
 };

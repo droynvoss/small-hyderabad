@@ -31,6 +31,7 @@ const pm=[
 export const heritageMassing:{tilePoint:MapPoint;building:Building}[]=pm.map(building=>({
   tilePoint:building.p[0],building:{...building,p:[...building.p,building.p[0]]},
 }));
+export const heritageContextHeights=[['5fe24241-fae2-4131-89f9-550da32e367c',.46]] as const;
 
 export const supersededHeritageFootprints=new Set([
   'a3b1e758-d349-4261-b49b-68125ea932c6','242b2d55-ff71-4028-a1a3-5ddd67a12582','f32954b4-9d5b-4ede-a483-83c2f04f6e02',

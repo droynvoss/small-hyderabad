@@ -112,22 +112,38 @@ function trackDistance(x:number,z:number,route:Ring) {
 
 function* hills(art:SiteArt) {
   const rock=survey.khajRock as Ring;
+  const westShelf:Ring=[[-1098.7,-52.8],[-1096.7,-58.8],[-1090.6,-63.1],[-1084.6,-65.6],
+    [-1076.7,-64.5],[-1069.7,-59.1],[-1068.0,-55.2],[-1073.7,-51.3],[-1070.7,-45.4],
+    [-1072.8,-39.5],[-1076.6,-35.4],[-1082.6,-36.6],[-1086.7,-40.1],[-1090.0,-45.6],[-1096.0,-47.8]];
   const ascent:Ring=[[-1069.5,-34],[-1071,-36],[-1075,-41],[-1077.5,-45],[-1081,-49],[-1084,-51],[-1084.5,-55],[-1077,-57],[-1070,-60],[-1065,-64],[-1060,-67],[-1056,-69],[-1054,-72],[-1054.2,-77],[-1052,-79],[-1049,-80]];
   const saddle:Ring=[[-1084.5,-55],[-1089.2,-55.52],[-1090.84,-54.28],[-1093.5,-54.8],[-1095.35,-53.73]];
+  art.grade(westShelf,.074,'#a39886');
   art.grade(rock,.078,'#9d9382');
   walk(art,ascent,.43,pathClay,.13);
   walk(art,saddle,.42,pathClay,.13);
   poleLight(art,-1070.45,-34.31,.54);
   poleLight(art,-1067.28,-33.54,.54);
   const rand=seededRandom(8423);
-  for(let i=0;i<200;i++){
-    const x=-1080+43*rand(),z=-78+42*rand();
-    if(!pointInPolygon(x,z,rock)||trackDistance(x,z,ascent)<1.14||Math.hypot(x+1059.9,z+53.3)<2.9||
-      hillShrineGrounds.some(([u,v])=>Math.hypot(x-u,z-v)<2.3))continue;
-    const scale=.37+1.04*rand()*rand();
-    art.rock(x,z,scale,scale*(.37+rand()*.48),art.floor(x,z)+.035,granite[i%granite.length],rand()*6.28);
-    if(i%7===0)art.tree(x+scale,z,.39+rand()*.36,scrub[i%scrub.length]);
-    if(i%30===29)yield;
+  const ridge=[rock,westShelf];
+  const points=ridge.flat(),spacing=2.05;
+  const west=Math.min(...points.map(p=>p[0])),east=Math.max(...points.map(p=>p[0]));
+  const north=Math.min(...points.map(p=>p[1])),south=Math.max(...points.map(p=>p[1]));
+  let count=0;
+  for(let u=west;u<east;u+=spacing){
+    for(let v=north;v<south;v+=spacing){
+      const x=u+spacing*rand(),z=v+spacing*rand();
+      if(!ridge.some(ring=>pointInPolygon(x,z,ring))||
+        Math.min(trackDistance(x,z,ascent),trackDistance(x,z,saddle))<1.38||
+        Math.hypot(x+1059.9,z+53.3)<3||
+        hillShrineGrounds.some(([a,b])=>Math.hypot(x-a,z-b)<2.65))continue;
+      const scale=.46+1.21*rand()*rand();
+      const y=art.floor(x,z),heading=rand()*Math.PI*2;
+      art.rock(x,z,scale,scale*(.27+rand()*.55),y+.035,granite[count%granite.length],heading);
+      if(count%5===0){
+        art.rock(x+.35,z-.23,scale*.68,scale*.38,art.floor(x+.35,z-.23)+.12,granite[(count+1)%granite.length],heading+.35);
+      }
+      if(++count%30===0)yield;
+    }
   }
   const x=-1059.90,z=-53.30,y=art.floor(x,z);
   art.rock(x-.78,z+.54,1.90,.78,y+.02,'#8d8378',1.2);

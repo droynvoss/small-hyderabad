@@ -4,7 +4,7 @@ import type { Ring } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
 export type BusSiteKey='bus:mgbs'|'bus:jbs'|'bus:dilsukhnagar'|'bus:rathifile'|
-  'bus:gurdwara'|'bus:ganesh'|'bus:konark'|'bus:aditya';
+  'bus:gurdwara'|'bus:ganesh'|'bus:konark'|'bus:aditya'|'bus:reservation-complex'|'bus:aditya-enclave';
 
 export const busOutlines={
   mgbs:[[203.73,304.59],[199.36,301.22],[194.76,306.82],[200.83,311.97],[202.36,310.02],
@@ -17,6 +17,9 @@ export const busOutlines={
   dilsukhnagar:[[640.03,400.89],[636.14,400.77],[636.09,402],[635.73,402.01],[635.72,402.63],
     [639.79,402.73],[639.79,402.15],[640.01,402.11]],
   rathifile:[[418.5,-330.13],[427.22,-332.43],[427.67,-331.48],[418.92,-329.17]],
+  reservation:[[425.49,-328.56],[417.56,-326.93],[417.96,-324.99],[425.89,-326.62]],
+  adityaEnclave:[[-217.18,-352.84],[-218.97,-351.60],[-213.61,-343.77],[-211.63,-345.25]],
+  nilgiri:[[-207.51,-354.06],[-215.26,-353.08],[-214.86,-349.92],[-207.11,-350.90]],
   gurdwara:[[156.26,287.4],[153.02,285.25],[152.48,286.14],[153.16,287.04],[155.47,288.59]],
   ganesh:[[411.34,-328.57],[412.18,-328.70],[412.28,-326.98],[411.96,-326.38],[411.33,-326.51]],
   konark:[[628.87,411.75],[628.12,411.74],[628.05,414.52],[628.98,414.63],[628.95,414.39],
@@ -55,6 +58,20 @@ export const busSites:CitySite[]=[
     fact:'Rathifile is a city bus interchange outside Secunderabad Junction, between the Ganesh Temple and the approach to St John’s Road.',
     aliases:['Rathi File','Rathifile Bus Stand','Secunderabad Bus Station','Rethifile'],
     footprintIds:[surveyRathifile],footprintHeights:[.36],
+  },{
+    key:'bus:reservation-complex',id:'railway-reservation-complex',name:'Railway Reservation Complex',
+    category:'Secunderabad · Rail ticketing',center:[421.7,-326.8],span:17,angle:.22,lift:1.40,radius:6,
+    importance:2,detailSpan:[53,115],labelSpan:122,
+    fact:'South Central Railway’s reservation offices and ticket counters are housed beside the Rathifile bus platforms.',
+    footprintIds:['641ac1a3-b8c7-4148-b1ad-f9e9e265cf02'],footprintHeights:[1.41],
+  },{
+    key:'bus:aditya-enclave',id:'aditya-enclave-ameerpet',name:'Aditya Enclave',
+    category:'Ameerpet · Commercial complex',center:[-213,-350.2],span:22,angle:.66,lift:2.12,radius:9,
+    importance:2,detailSpan:[58,126],labelSpan:136,
+    fact:'The commercial complex near Maitrivanam includes the Nilgiri Block, with shops and offices off the Ameerpet metro service road.',
+    aliases:['Adithya Enclave','Nilgiri Block','Neelagiri Block'],
+    footprintIds:['a2176f1e-601e-4adf-87b5-44feaead510d','5fe7d6fa-9582-42ab-b517-bb0ba81eb7ab'],
+    footprintHeights:[2.05,2.20],
   },{
     key:'bus:gurdwara',id:'central-gurdwara-gowliguda',name:'Central Gurdwara Saheb',category:'Gowliguda · Gurdwara',
     center:[154.42,286.77],span:13,angle:-2.55,lift:1.45,radius:5,importance:3,detailSpan:[36,88],labelSpan:120,

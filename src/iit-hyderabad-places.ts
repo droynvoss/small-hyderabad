@@ -1,0 +1,61 @@
+import type {Place} from './places';
+import type {MapPoint} from './transit-data';
+import {unproject} from './geo.mjs';
+
+function landmark(id:string,name:string,category:string,center:MapPoint,span:number,fact:string,aliases?:string[],lift=1.5):Place {
+  const [lon,lat]=unproject(...center);
+  return {id,name,category,lon,lat,span,angle:-.58,lift,fact,description:'',aliases};
+}
+
+export const iitHyderabadPlaces:Place[]=[
+  landmark('iit-hyderabad','IIT Hyderabad','Kandi · University',[-3629,-2084],365,
+    'The permanent campus opened at Kandi in 2015. Japanese and Indian design teams collaborated on several of its distinctive academic and student buildings.',
+    ['IITH','IIT-H','Indian Institute of Technology Hyderabad','IIT Kandi','IITH Kandi Campus'],0),
+  landmark('iith-main-gate','IIT Hyderabad Main Gate','Kandi · Campus entrance',[-3651.7,-1948.5],32,
+    'The entrance meets NH 65. From here the campus road leads past the school and faculty residences to the academic and hostel zones.',
+    ['IITH Main Entrance','IITH Gate','IIT Hyderabad Bus Stop'],.8),
+  landmark('iith-library','Knowledge Resource Centre','IIT Hyderabad · Library',[-3616.29,-2084.82],23,
+    'The library moved here in March 2024. A square roof is surrounded by four curved concrete shells, with parabolic arches along the ground floor.',
+    ['IITH KRC','IIT Hyderabad Library','Knowledge Well','Knowledge Research Centre'],2),
+  landmark('iith-lecture-halls','Lecture Hall Complex','IIT Hyderabad · Academic',[-3632.2,-2087.79],34,
+    'A broad spine and gently sloping ramps connect 15 teaching halls. The largest auditorium seats 800.', ['IITH LHC','Lecture Halls','CCBA IIT Hyderabad'],1.9),
+  landmark('iith-admin','Administrative Block and Hall of Fame','IIT Hyderabad · Administration',[-3615.62,-2077],27,
+    'The university’s campus visits begin at the Hall of Fame in the Administrative Block.', ['IITH Admin Block','IITH Hall of Fame'],2.1),
+  landmark('iith-design','Department of Design','IIT Hyderabad · Academic',[-3626.57,-2078.07],24,
+    'The Department of Design sits south of the Lecture Hall Complex and west of the Administrative Block.', ['Design IITH']),
+  landmark('iith-academic-quadrant','IIT Hyderabad Academic Quadrant','IIT Hyderabad · Academic',[-3628.9,-2109.1],58,
+    'The Kandi academic zone contains the original A, B and C blocks alongside newer departmental buildings.', ['IITH Academic Blocks','IITH Block A','IITH Block B','IITH Block C'],1.9),
+  landmark('iith-research-centre','Research Centre Complex','IIT Hyderabad · Research',[-3618.62,-2110.19],23,
+    'The Research Centre Complex sits between the laboratory blocks and the Computer Science and Electrical Engineering building.', ['IITH RCC','Research Complex']),
+  landmark('iith-computer-science','Computer Science and Electrical Engineering','IIT Hyderabad · Academic',[-3617.93,-2123.13],30,
+    'The Computer Science and Electrical Engineering block is on the eastern edge of the academic zone.', ['IITH CSE','IITH EE','Computer Science IITH']),
+  landmark('iith-technology-research-park','Technology Research Park','IIT Hyderabad · Research',[-3663.62,-2048.09],31,
+    'The Technology Research Park opened in 2022 and provides campus space for companies working with the institute.', ['IITH TRP']),
+  landmark('iith-technology-incubation-park','Technology Incubation Park','IIT Hyderabad · Startup incubator',[-3645.35,-2048.77],31,
+    'The Technology Incubation Park houses the institute’s entrepreneurship and technology incubation activities.', ['IITH TIP','iTIC IIT Hyderabad']),
+  landmark('iith-convention-centre','IIT Hyderabad Convention Centre','IIT Hyderabad · Events',[-3664.63,-2034.70],33,
+    'The convention centre sits by the western campus loop, near the International Guest House.', ['IITH Convention Center']),
+  landmark('iith-guest-house','International Guest House','IIT Hyderabad · Accommodation',[-3677.25,-2025.15],31,
+    'Campus visitors can find the International Guest House west of the convention centre.', ['IITH Guesthouse','IITH IGH']),
+  landmark('iith-hospital','IIT Hyderabad Hospital','IIT Hyderabad · Health',[-3620.68,-2031.79],25,
+    'The hospital is on a spur east of the central campus drive, with its own internal bus stop.', ['IITH Health Centre','IITH Clinic']),
+  landmark('iith-hostel-circle','Hostel Circle and Old Hostels','IIT Hyderabad · Student residences',[-3602.26,-2145.55],53,
+    'The older hostel cluster is grouped around its dining hall. Steps, planted courts and paved paths connect the blocks.', ['IITH Hostel Circle','Old Hostel Mess','IITH Old Hostels'],2.1),
+  landmark('iith-north-hostels','North Hostels and Dining Hall','IIT Hyderabad · Student residences',[-3631.4,-2156.3],48,
+    'The north residence group includes the ten-storey hostel blocks beside the newer dining hall.', ['IITH New Hostels','IITH New Hostel Mess'],3.4),
+  landmark('iith-faculty-towers','Faculty Towers','IIT Hyderabad · Residences',[-3652.80,-2002.30],42,
+    'Faculty housing rises above the southern campus road, close to the staff towers and main entrance.', ['IITH Staff Towers'],4.5),
+  landmark('iith-sports-complex','Sports and Cultural Complex','IIT Hyderabad · Sports',[-3625.06,-2191.98],40,
+    'Three indoor gymnasiums and a cultural building use folded concrete roofs inspired by the curved gables of Bengal’s Jor Bangla Temple.',
+    ['IITH SNCC','IITH Sports and Culture Complex','IITH Indoor Stadium'],1.5),
+  landmark('iith-athletics-track','IIT Hyderabad Athletics Track','IIT Hyderabad · Sports',[-3601.97,-2196.32],39,
+    'The outdoor track lies immediately east of the Sports and Cultural Complex.', ['IITH Running Track'],.25),
+  landmark('iith-open-air-theatre','Open Air Theatre','IIT Hyderabad · Culture',[-3612.38,-2190.88],22,
+    'The stepped open-air theatre sits between the indoor sports buildings and the athletics track.', ['IITH OAT','IITH Amphitheatre'],.5),
+  landmark('iith-outdoor-courts','Hostel Sports Grounds','IIT Hyderabad · Sports',[-3575.84,-2136.55],38,
+    'Football and hockey grounds sit behind a row of outdoor badminton, tennis, volleyball and basketball courts.', ['IITH Old Sports Ground','IITH Tennis Courts'],.35),
+  landmark('iith-dav-school','DAV Public School, IIT Hyderabad','Kandi · School',[-3645.39,-1978.67],26,
+    'The campus school is a short way north of the main gate, before the faculty housing.', ['IITH DAV','DAV School Kandi'],1),
+  landmark('iith-solar-farm','IIT Hyderabad Solar Farm','IIT Hyderabad · Energy',[-3669.41,-2139.05],33,
+    'Rows of photovoltaic panels occupy a western campus site beyond the academic blocks.', ['IITH Solar Farm 1'],.4),
+];

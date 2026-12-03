@@ -1,6 +1,8 @@
 import { poleLight, roofEdge, walls, type Wall } from './hitec-facade';
+import { yard } from './heritage-district-kit';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, lettering, porchStrip, roof } from './streetscape-model-kit';
+import { buildSaroornagarStreet } from './saroornagar-streets';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import survey from './saroornagar-survey.json';
@@ -43,7 +45,13 @@ function faceArch(art:SiteArt,face:Wall,t:number,y:number,w:number,h:number,fram
 function* lake(art:SiteArt){
   for(const route of survey.northBund as Ring[]){
     drawWalk(art,route,.23,'#b7afa0');
+    fence(art,route.map(([x,z])=>[x-.11,z+.14]),'#77817b',.10);
+    row(route,.61,(x,z,angle,i)=>{
+      const a=x+.24*Math.sin(angle),b=z+.24*Math.cos(angle);
+      art.rock(a,b,.11+i%3*.025,.065,art.floor(a,b)+.037,['#8d8879','#a69e89','#998f82'][i%3],angle);
+    });
     row(route,3.7,(x,z,angle)=>poleLight(art,x+.19*Math.sin(angle),z+.19*Math.cos(angle),.46));
+    yield;
   }
   yield;
   for(const route of survey.westWalk as Ring[]){
@@ -65,16 +73,30 @@ function* park(art:SiteArt){
   const waterfront:Ring=[[688.62,551.45],[689.43,553.28],[691.0,557.36],[692.29,560.57],[693.10,562.77]];
   fence(art,waterfront,'#697768');
 
-  const [gx,gz]=[699.20,554.01],gy=art.floor(gx,gz);
-  const entry=walls(art,[[698.85,553.53],[699.70,554.02],[699.67,554.09],[698.81,553.60]])[0];
-  for(const t of [.06,.94]){
-    const [x,,z]=entry.point(t,0),y=art.floor(x,z);
-    art.box(x,z,.17,.17,.42,y+.07,'#9e8b70',-.53);
-    art.box(x,z,.21,.21,.035,y+.48,trim,-.53);
-    art.lamp(x,z,y+.51);
+  const gate=yard(art,699.29,553.59,1.20),gy=gate.grade(0,0);
+  drawWalk(art,[[700.04,552.68],[699.722,553.404],[699.329,554.192],[698.369,553.927]],.40,'#b9ae98');
+  for(const side of [-1,1]){
+    const x=side*.53,y=gate.grade(x,0);
+    gate.box(x,0,.139,.178,.52,y+.092,'#d4c9b4');
+    gate.box(x,0,.186,.213,.028,y+.592,trim);
+    gate.box(x,.106,.061,.053,.094,y+.47,'#d8c1a0','lamp');
+    for(const v of [-.31,.28])
+      art.beam(gate.point(x,0,y+.44),gate.point(x,v,gy+.59),.021,'#78807a');
   }
-  entry.ledge(0,1,gy+.42,gy+.54,.11,'#766048');
-  lettering(entry,'PRIYADARSHINI PARK',gy+.485,'#f5dfb2',.021,.5,.115);
+  const arc=(u:number,v:number)=>gate.point(u,v,gy+.605+(1-(u/.67)**2)*.139);
+  for(let i=0;i<12;i++){
+    const a=(i/12-.50)*1.34,b=((i+1)/12-.50)*1.34;
+    art.surface([arc(a,-.34),arc(a,.32),arc(b,.32),arc(b,-.34)],i%3?'#858c81':'#929a8f','metal');
+    for(const v of [-.34,.32])art.beam(arc(a,v),arc(b,v),.018,'#626c64');
+  }
+  const title=walls(art,gate.rectangle(0,-.348,.85,.025))[0];
+  title.panel(0,1,gy+.551,gy+.645,'#616d5f','metal',.012);
+  lettering(title,'PRIYADARSHINI PARK',gy+.620,'#efe5cb',.014,.5,.020);
+  art.glow(...gate.at(0,-.23),gy+.61,2.0,3.7);
+  for(const side of [-1,1]){
+    const a=gate.at(side*.64,-.14),b=gate.at(side*1.18,-.14);
+    fence(art,[a,b],'#596a5f',.19);
+  }
   yield;
 
   for(const [i,part] of survey.park.entries()){
@@ -414,4 +436,9 @@ export const saroornagarBuilders={
   'saroornagar:temple':temple,
   'saroornagar:cinema':cinema,
   'saroornagar:victoria':victoria,
-} satisfies Partial<Record<CitySite['key'],(art:SiteArt)=>Generator<void>>>;
+  'saroornagar:street-station':buildSaroornagarStreet,
+  'saroornagar:street-sbh':buildSaroornagarStreet,
+  'saroornagar:street-bund-east':buildSaroornagarStreet,
+  'saroornagar:street-bund-west':buildSaroornagarStreet,
+  'saroornagar:street-park-edge':buildSaroornagarStreet,
+} satisfies Partial<Record<CitySite['key'],(art:SiteArt,survey:unknown,site:CitySite)=>Generator<void>>>;

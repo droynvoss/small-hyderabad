@@ -7,6 +7,7 @@ import { placeFacts } from './place-facts';
 import { secunderabadOverview } from './secunderabad-sites';
 import { oldCityOverview } from './old-city-places';
 import { zooPlaces } from './zoo-layout';
+import { expansionEntrances } from './map-expansions';
 export type Place = {
   id: string; name: string; local?: string; category: string; lon: number; lat: number;
   description: string; fact: string; span: number; model?: string; lift?: number; aliases?: string[]; angle?:number; polar?:number;
@@ -45,9 +46,21 @@ const mappedPlaces: Place[] = [
   {id:'mecca-masjid',name:'Mecca Masjid',category:'Old City',lon:78.47320537,lat:17.36038798,span:44,lift:17,model:'masjid',description:'',fact:''},
   {id:'inorbit-mall',name:'Inorbit Mall',category:'Madhapur',lon:78.38670269,lat:17.43407271,span:48,description:'',fact:''},
   {id:'durgam-bridge',name:'Durgam Cheruvu Bridge',category:'Cable-stayed bridge',lon:78.3900939,lat:17.43176067,span:60,lift:12,model:'bridge',description:'',fact:'Two pylons and 52 stays support the concrete deck. Its main span is 233.85 metres.'},
+  {id:'tellapur',name:'Tellapur',category:'West Hyderabad · Neighbourhood',lon:78.28470,lat:17.46824,span:560,
+    description:'',fact:'Tellapur Road connects the older settlement with the newer tower clusters, schools and Radial Road 7.',aliases:['Telapur','Tellapur Hyderabad']},
+  {id:'gopanpally-lake',name:'Gopanpally Lake',category:'Gopanpally · Lake',lon:78.30378,lat:17.45083,span:137,
+    description:'',fact:'The lake sits below Honer Aquantis and Bricks Skywoods.',aliases:['Gopanapally Lake','Chinna Pedda Cheruvu']},
+  {id:'uoh-half-moon-lake',name:'Half Moon Lake',category:'University of Hyderabad · Lake',lon:78.31938,lat:17.46310,span:76,
+    description:'',fact:'A rocky campus lake in the woodland west of the School of Engineering Sciences and Technology.',aliases:['Half Moon Lake UoH','Garloni Kunta']},
+  {id:'uoh-peacock-lake',name:'Peacock Lake',category:'University of Hyderabad · Lake',lon:78.33369,lat:17.44831,span:146,
+    description:'',fact:'One of the campus lakes, with granite and woodland around the shore.'},
+  {id:'uoh-buffalo-lake',name:'Buffalo Lake',category:'University of Hyderabad · Lake',lon:78.32711,lat:17.45210,span:126,
+    description:'',fact:'The lake lies just west of the Indira Gandhi Memorial Library.'},
+  {id:'uoh-chilakala-kunta',name:'Chilakala Kunta',category:'University of Hyderabad · Lake',lon:78.32120,lat:17.44558,span:118,
+    description:'',fact:'The wooded lake on the western side of campus is shown as Chiluka Kunta on the university map.',aliases:['Chiluka Kunta','UoH Chilakala Kunta']},
   ...zooPlaces,
-  ...citySites.map(site=>{
-    const [lon,lat]=unproject(...site.center);
+  ...citySites.filter(site=>site.name).map(site=>{
+    const [lon,lat]=unproject(...(site.id==='university-of-hyderabad'?[-1450,-510] as const:site.center));
     return {id:site.id,name:site.name,lon,lat,category:site.category,span:site.span,
       fact:site.fact,description:'',aliases:site.aliases,lift:site.lift};
   }),
@@ -58,11 +71,45 @@ const mappedPlaces: Place[] = [
     span:Math.max(34,site.width*2.35,site.depth*1.78),description:'',fact:'',
   })),
 ];
-export const places=mappedPlaces.map(place=>{
+export const places=[...mappedPlaces,...expansionEntrances].map(place=>{
   const fact=placeFacts[place.id];
   return fact?{...place,fact}:place;
 });
 export const nearbyStationLandmarks:Record<string,string[]>={
+  'rail-safilguda':['safilguda-mini-tank-bund','moodu-gullu-neredmet','dav-public-school-safilguda'],
+  'rail-ramakistapuram-gate':['ramakrishnapuram-lake','hyderabad-kalibari'],
+  'rail-neredmet':['neredmet-cross-roads-footbridge','ramakrishnapuram-lake','moodu-gullu-neredmet'],
+  'safilguda-mini-tank-bund':['rail-safilguda','casa-waterside','jains-balaji-big-town','moodu-gullu-neredmet','dav-public-school-safilguda'],
+  'casa-waterside':['safilguda-mini-tank-bund','jains-balaji-big-town'],
+  'jains-balaji-big-town':['casa-waterside','safilguda-mini-tank-bund'],
+  'hyderabad-kalibari':['neredmet-cross-roads-footbridge','rail-ramakistapuram-gate'],
+  'dav-public-school-safilguda':['safilguda-mini-tank-bund','banda-cheruvu-malkajgiri'],
+  'moodu-gullu-neredmet':['safilguda-mini-tank-bund','rail-neredmet'],
+  'neredmet-cross-roads-footbridge':['rail-neredmet','hyderabad-kalibari','ramakrishnapuram-lake'],
+  'ramakrishnapuram-lake':['rail-ramakistapuram-gate','rail-neredmet','safilguda-mini-tank-bund'],
+  'banda-cheruvu-malkajgiri':['dav-public-school-safilguda','safilguda-mini-tank-bund'],
+  'rashtrapati-nilayam':['bison-golf-course-bolarum','bolarum-cantonment-grounds','holy-trinity-church-bolarum','army-public-school-bolarum'],
+  'bison-golf-course-bolarum':['rashtrapati-nilayam','holy-trinity-church-bolarum','bolarum-cantonment-grounds','kendriya-vidyalaya-bolarum'],
+  'bolarum-cantonment-grounds':['rashtrapati-nilayam','bison-golf-course-bolarum','bollarum-police-station','army-public-school-bolarum'],
+  'bollarum-police-station':['st-anns-high-school-bolarum','st-josephs-church-bolarum','holy-trinity-church-bolarum'],
+  'army-public-school-bolarum':['rashtrapati-nilayam','bolarum-cantonment-grounds','bison-golf-course-bolarum'],
+  'rail-bolarum':['st-josephs-church-bolarum','holy-trinity-church-bolarum','st-anns-high-school-bolarum'],
+  'holy-trinity-church-bolarum':['st-josephs-church-bolarum','st-anns-high-school-bolarum','rashtrapati-nilayam'],
+  'st-josephs-church-bolarum':['holy-trinity-church-bolarum','st-anns-high-school-bolarum'],
+  'st-anns-high-school-bolarum':['st-josephs-church-bolarum','holy-trinity-church-bolarum'],
+  'all-saints-church-trimulgherry':['trimulgherry-jail','garrison-wesley-church','lal-bazaar-market-trimulgherry'],
+  'trimulgherry-jail':['all-saints-church-trimulgherry','gunrock-hill'],
+  'garrison-wesley-church':['all-saints-church-trimulgherry','lal-bazaar-market-trimulgherry'],
+  'lal-bazaar-market-trimulgherry':['garrison-wesley-church','gunrock-hill','karkhana-temple-arch'],
+  'gunrock-hill':['lal-bazaar-market-trimulgherry','all-saints-church-trimulgherry'],
+  'rail-alwal':['alwal-rythu-bazaar','kotha-cheruvu-alwal','venkateswara-swamy-temple-old-alwal'],
+  'alwal-rythu-bazaar':['rail-alwal','kotha-cheruvu-alwal','rashtrapati-nilayam'],
+  'st-michaels-school-old-alwal':['alwal-rythu-bazaar','loyola-academy-old-alwal'],
+  'karkhana-temple-arch':['secunderabad-club','rainbow-karkhana','lal-bazaar-market-trimulgherry'],
+  'secunderabad-club':['karkhana-temple-arch','jubilee-bus-station','kv-picket'],
+  'venkateswara-swamy-temple-old-alwal':['kotha-cheruvu-alwal','chinnarayan-cheruvu'],
+  'kotha-cheruvu-alwal':['venkateswara-swamy-temple-old-alwal','chinnarayan-cheruvu','rashtrapati-nilayam'],
+  'chinnarayan-cheruvu':['venkateswara-swamy-temple-old-alwal','kotha-cheruvu-alwal','loyola-academy-old-alwal'],
   'gachibowli-stadium':['gachibowli-indoor-stadium','gachibowli-aquatic-complex','gachibowli-hockey-grounds'],
   'gachibowli-indoor-stadium':['gachibowli-stadium','gachibowli-aquatic-complex'],
   'gachibowli-aquatic-complex':['gachibowli-stadium','gachibowli-indoor-stadium'],
@@ -97,7 +144,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'gleneagles-aware-hospital':['lb-nagar-junction','karmanghat-hanuman-temple','tkr-college-meerpet'],
   'tkr-college-meerpet':['gleneagles-aware-hospital','karmanghat-hanuman-temple'],
   'saroornagar-lake':['priyadarshini-park','victoria-memorial-home'],
-  'priyadarshini-park':['saroornagar-lake','victoria-memorial-home'],
+  'priyadarshini-park':['saroornagar-lake','victoria-memorial-home','metro-l-b-nagar'],
   'victoria-memorial-home':['ashtalakshmi-temple-kothapet','saroornagar-lake'],
   'ashtalakshmi-temple-kothapet':['victoria-memorial-home','miraj-shalini-shivani'],
   'miraj-shalini-shivani':['victoria-memorial-home'],
@@ -135,7 +182,13 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   '7-sisters-banjara-road-4':['mazuri-cafe-restaurant'],
   'mazuri-cafe-restaurant':['7-sisters-banjara-road-4'],
   '7-sisters-jubilee-hills':['metro-jubilee-hills-checkpost'],
-  'coffee-cup-sainikpuri':['mama-mia-italia-sainikpuri'],
+  'kendriya-vidyalaya-bolarum':['bison-golf-course-bolarum','army-public-school-bolarum'],
+  'mallanna-temple-yapral':['jupally-ghmc-park','vijaya-ganapathi-devalayam-yapral','indus-universal-school-yapral'],
+  'jupally-ghmc-park':['mallanna-temple-yapral','vijaya-ganapathi-devalayam-yapral'],
+  'vijaya-ganapathi-devalayam-yapral':['mallanna-temple-yapral','sainikpuri-childrens-park'],
+  'sainikpuri-childrens-park':['sainikpuri-5th-avenue','coffee-cup-sainikpuri','vijaya-ganapathi-devalayam-yapral'],
+  'sainikpuri-5th-avenue':['sainikpuri-childrens-park','mama-mia-italia-sainikpuri'],
+  'coffee-cup-sainikpuri':['mama-mia-italia-sainikpuri','sainikpuri-childrens-park'],
   'mama-mia-italia-sainikpuri':['coffee-cup-sainikpuri'],
   'hyderabad-public-school-begumpet':['kv-afs-begumpet','country-club-begumpet'],
   'kv-afs-begumpet':['kv-bowenpally','hyderabad-public-school-begumpet','begumpet-airport'],
@@ -269,7 +322,10 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'charminar':['laad-bazaar','charminar-kaman','nizamia-unani-hospital','nimrah-cafe-bakery','farasha-cafe','charminar-precinct'],
   'charminar-precinct':['charminar','mahboob-chowk-clock-tower','chowmahalla-palace','khursheed-jah-devdi','gulzar-houz'],
   'charminar-kaman':['gulzar-houz','charminar','laad-bazaar'],
-  'gulzar-houz':['charminar-kaman','charminar','laad-bazaar'],
+  'gulzar-houz':['charminar-kaman','machli-kaman','kali-kaman','sher-e-batil-kaman','charminar','laad-bazaar'],
+  'machli-kaman':['gulzar-houz','charminar-kaman','kali-kaman','sher-e-batil-kaman'],
+  'kali-kaman':['gulzar-houz','machli-kaman','charminar-kaman','sher-e-batil-kaman'],
+  'sher-e-batil-kaman':['gulzar-houz','machli-kaman','kali-kaman','charminar-kaman'],
   'laad-bazaar':['charminar','mahboob-chowk-clock-tower','farasha-cafe','chowmahalla-palace'],
   'mahboob-chowk-clock-tower':['laad-bazaar','chowmahalla-palace','khursheed-jah-devdi'],
   'chowmahalla-palace':['mahboob-chowk-clock-tower','mecca-masjid','khursheed-jah-devdi'],
@@ -288,7 +344,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'state-central-library':['nayapul','afzal-gunj-mosque'],
   'salar-jung-museum':['aza-khana-e-zohra','purani-haveli','old-mch-office'],
   'metro-paradise':['paradise-secunderabad'],
-  'metro-ameerpet':['huda-maitrivanam','aditya-trade-centre'],
+  'metro-ameerpet':['huda-maitrivanam','aditya-enclave-ameerpet','aditya-trade-centre'],
   'aditya-trade-centre':['metro-ameerpet','huda-maitrivanam'],
   'mahatma-gandhi-bus-station':['metro-mahatma-gandhi-bus-station','central-gurdwara-gowliguda','salar-jung-museum'],
   'metro-mahatma-gandhi-bus-station':['mahatma-gandhi-bus-station','central-gurdwara-gowliguda'],
@@ -300,14 +356,18 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'metro-dilsukh-nagar':['dilsukhnagar-bus-station','konark-cinema-dilsukhnagar'],
   'konark-cinema-dilsukhnagar':['dilsukhnagar-bus-station','metro-dilsukh-nagar'],
   'sri-ganesh-temple-secunderabad':['rathifile-bus-station','rail-secunderabad-junction'],
-  'rathifile-bus-station':['rail-secunderabad-junction','metro-secunderabad-east','sri-ganesh-temple-secunderabad'],
+  'rathifile-bus-station':['railway-reservation-complex','rail-secunderabad-junction','metro-secunderabad-east','sri-ganesh-temple-secunderabad'],
+  'railway-reservation-complex':['rathifile-bus-station','rail-secunderabad-junction','metro-secunderabad-east'],
+  'aditya-enclave-ameerpet':['metro-ameerpet','huda-maitrivanam'],
   'metro-uppal':['dsl-virtue-mall'],
+  'metro-l-b-nagar':['lb-nagar-junction','priyadarshini-park','saroornagar-lake'],
+  'metro-victoria-memorial':['victoria-memorial-home','saroornagar-lake'],
   'metro-stadium':['rajiv-gandhi-cricket-stadium','nsl-arena-tower-1','nsl-arena-tower-2','dsl-virtue-mall'],
   'metro-assembly':['haj-house-nampally','telangana-state-museum'],
   'metro-nampally':['haj-house-nampally'],
   'rail-hyderabad-deccan-nampally':['haj-house-nampally'],
-  'rail-secunderabad-junction':['rathifile-bus-station','sri-ganesh-temple-secunderabad','metro-secunderabad-east','alfa-hotel-secunderabad','central-secunderabad'],
-  'metro-secunderabad-east':['rail-secunderabad-junction','rail-nilayam','central-secunderabad'],
+  'rail-secunderabad-junction':['rathifile-bus-station','railway-reservation-complex','sri-ganesh-temple-secunderabad','metro-secunderabad-east','alfa-hotel-secunderabad','central-secunderabad'],
+  'metro-secunderabad-east':['rail-secunderabad-junction','railway-reservation-complex','rail-nilayam','central-secunderabad'],
   'metro-secunderabad-west':['alfa-hotel-secunderabad'],
   'metro-durgam-cheruvu':['itph-block-a','mindspace-building-14'],
 };
@@ -351,6 +411,7 @@ export const neighbourhoods = [
   {name:'Old City',lon:78.484,lat:17.366},
   {name:'Jubilee Hills',lon:78.416,lat:17.430},
   {name:'HITEC City',lon:78.378,lat:17.455},
+  {name:'Manasa Hills',lon:78.3877,lat:17.3117},
 ];
 import { unproject } from './geo.mjs';
 import type { Route, Station } from './transit-data';

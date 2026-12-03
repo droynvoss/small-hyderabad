@@ -3,6 +3,13 @@ import type { MapPoint } from './transit-data';
 
 // Registered to the park visitor map, satellite paths, and the Central Zoo Authority layout.
 export const zooStation:MapPoint=[-165.35,604.47];
+export const retiredZooAviaryFootprints=[
+  'f66f7ed0-59e7-4d1d-9cd7-13dcff21c077',
+  '6fc5caa5-ef62-43be-af55-0c93ef42c571',
+  'aa7f59b4-a850-4f77-b5ce-cec5691e7c03',
+  '7b26221c-6ce7-47bc-8c0d-2d968aa14875',
+  'dd096c9f-a018-4da6-adc8-b9d97374d63a',
+];
 export const zooExhibits={
   'toy-train':['Zoo Toy Train',zooStation,30,'The miniature railway departs near the circular garden.', ['Toy train station','Zoo miniature railway']],
   'lion-safari':['Lion Safari',[-256.90,591.00],43,'The lion safari surrounds a drive-through track in the western grounds.'],
@@ -69,9 +76,12 @@ const habitatPlans:Omit<ZooHabitat,'at'>[]=[
   {key:'elephant-odyssey',kind:'paddock',rx:6.25,rz:3.34,angle:.63,species:'elephant',count:3,
     outline:[[-207,641],[-202,638.2],[-196.4,637.9],[-191.8,639.4],[-193.3,644.8],[-199.5,648.3],[-205.7,647.9]]},
   {key:'deer',kind:'paddock',rx:3.85,rz:3.08,angle:-.28,species:'deer',count:7},
-  {key:'deer-land',kind:'paddock',rx:5.7,rz:2.62,angle:-.20,species:'deer',count:5},
-  {key:'giraffe',kind:'paddock',rx:4.8,rz:3.1,angle:.03,species:'giraffe',count:3},
-  {key:'rhino',kind:'paddock',rx:1.63,rz:1.39,angle:.38,species:'rhino',count:1},
+  {key:'deer-land',kind:'paddock',rx:5.7,rz:2.62,angle:-.20,species:'deer',count:5,
+    outline:[[-202.15,565.14],[-199.42,564.13],[-194.03,564.76],[-191.32,566.34],[-191.80,570.21],[-196.13,570.37],[-201.52,568.73]]},
+  {key:'giraffe',kind:'paddock',rx:4.8,rz:3.1,angle:.03,species:'giraffe',count:3,
+    outline:[[-186.05,566.05],[-184.77,564.98],[-178.22,564.75],[-176.61,566.45],[-177.4,569.71],[-180.26,570.65],[-184.81,570.32],[-186.31,568.9]]},
+  {key:'rhino',kind:'paddock',rx:1.63,rz:1.39,angle:.38,species:'rhino',count:1,
+    outline:[[-207.86,597.56],[-206.3,597.13],[-204.79,597.54],[-204.4,598.63],[-205.13,600.08],[-207.08,600.21],[-207.67,599.50]]},
   {key:'hippo',kind:'pool',rx:1.72,rz:1.38,angle:.47,species:'hippo',count:2},
   {key:'lion-complex',kind:'moat',rx:2.9,rz:2.08,angle:.56,species:'lion',count:2},
   {key:'leopard',kind:'moat',rx:2.02,rz:1.4,angle:-.39,species:'leopard',count:2},

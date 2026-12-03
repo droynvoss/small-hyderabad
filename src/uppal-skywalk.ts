@@ -3,34 +3,12 @@ import { yard } from './heritage-district-kit';
 import { uppalIsland, uppalIslandCenter } from './metro-station-data';
 import { oval, type Point3, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
+import { uppalBranches as branches, uppalDeckRing as ring, uppalLandings, uppalPiers, uppalStationLinks as stationLinks } from './uppal-layout';
+import { drawUppalApproaches } from './uppal-approaches';
 
-// The deck follows the mapped Uppal Skywalk loop (OpenStreetMap way 1350815290).
-const ring:MapPoint[]=[
-  [1009.55,46.28],[1009.30,46.16],[1009.11,46.07],[1008.78,43.58],[1008.55,41.84],
-  [1008.35,40.99],[1007.58,40.31],[1006.65,40.10],[1005.89,38.63],[1005.72,37.82],
-  [1005.79,37.17],[1005.83,36.76],[1006.09,35.78],[1006.48,35.09],[1007.02,34.46],
-  [1007.60,33.94],[1008.34,33.50],[1009.15,33.23],[1010.01,33.12],[1011.23,33.10],
-  [1011.93,33.41],[1012.42,33.75],[1012.92,34.09],[1013.97,34.96],[1014.54,35.32],
-  [1015.91,36.64],[1016.41,37.23],[1016.63,37.74],[1016.81,38.59],[1016.58,39.80],
-  [1016.24,40.27],[1015.69,41.15],[1015.39,41.51],[1014.94,42.07],[1014.69,42.38],
-  [1014.56,42.85],[1014.47,43.19],[1014.57,43.60],[1014.46,44.05],[1014.33,44.94],
-  [1014.26,46.20],[1013.86,46.31],[1013.68,46.49],[1013.21,46.40],[1010.04,46.37],
-  [1009.55,46.28],
-];
-const stationLinks:MapPoint[][]=[
-  [[1009.30,46.16],[1009.13,47.89],[1008.99,49.92],[1008.93,51.81],[1010.02,51.88]],
-  [[1013.21,46.40],[1013.18,47.14],[1013.08,49.76],[1013.05,51.29],[1012.24,51.35]],
-];
-const branches:MapPoint[][]=[
-  [[1005.79,37.17],[1005.26,37.09],[1005.70,34.32],[1005.23,33.92]],
-  [[1011.23,33.10],[1009.04,31.49],[1006.81,29.81]],
-  [[1016.81,38.59],[1020.39,38.88],[1024,39.17],[1024.03,40.60],[1025.28,40.57]],
-  [[1012.42,33.75],[1013,32.94],[1012.61,32.78]],
-  [[1014.94,42.07],[1015.05,42.56]],
-];
 const junctions=[...stationLinks,...branches];
 const paving='#babbb4',charcoal='#899390',edge='#a78777',girder='#737d7b',railing='#a6b2ad';
-const canvas=['#e9e7db','#f4efe1','#d9ddd2'];
+const canvas=['#b4c1c0','#d9ded4','#a6b8b9'];
 const amber='#f1d59d';
 type Section={x:number;z:number;dx:number;dz:number;height:number;half:number};
 type DeckOptions={end:number;width:number;loop?:boolean;sails?:boolean};
@@ -109,10 +87,10 @@ function column(art:SiteArt,x:number,z:number,height:number) {
   art.box(x,z,.32,.11,.043,y+h-.018,girder);
 }
 
-function access(art:SiteArt,top:MapPoint,street:MapPoint,level:number,lift:boolean,escalator:boolean) {
+function access(art:SiteArt,top:MapPoint,street:MapPoint,level:number,escalator:boolean,liftSide:number) {
   const [x,z]=top,[u,v]=street,distance=Math.hypot(u-x,v-z);
   const s=yard(art,x,z,-Math.atan2(u-x,v-z));
-  const ground=art.floor(u,v)+.045,steps=Math.ceil(distance/.125);
+  const ground=art.floor(u,v)+.106,steps=Math.ceil(distance/.125);
   const rise=level-ground,width=escalator?.66:.43;
   if(rise<.18)return;
   for(let i=0;i<steps;i++){
@@ -126,13 +104,14 @@ function access(art:SiteArt,top:MapPoint,street:MapPoint,level:number,lift:boole
     art.beam(s.point(rail,0,level+.14),s.point(rail,distance,ground+.14),.021,railing);
   }
   s.box(0,0,width+.13,.32,.05,level+.30,canvas[0]);
-  const [lx,lz]=s.at(-width*.74,.06);
-  if(lift){
-    const base=art.floor(lx,lz),h=level+.36-base;
-    s.box(-width*.74,.06,.28,.29,h,base,'#617c7c','glass');
-    for(const a of [-.13,.13])for(const b of [-.13,.13])s.box(-width*.74+a,.06+b,.029,.029,h,base,girder);
-    s.box(-width*.74,.06,.35,.35,.055,base+h,'#b7bdb5');
-  }
+  const lift=liftSide*width*.72,base=s.grade(lift,.06),h=level+.36-base;
+  s.box(lift,.06,.28,.29,h,base,'#617c7c','glass');
+  for(const a of [-.13,.13])for(const b of [-.13,.13])s.box(lift+a,.06+b,.029,.029,h,base,girder);
+  for(const a of [base+.24,level+.04])s.box(lift,.06,.303,.312,.042,a,'#a3aaa2','metal');
+  s.box(lift,.206,.14,.021,.182,base+.043,'#9baca4','metal');
+  s.box(lift,.213,.15,.017,.023,base+.24,amber,'lamp');
+  s.box(lift,.06,.35,.35,.055,base+h,canvas[0]);
+  s.box(0,.13,width*.87,.025,.016,level+.25,amber,'lamp');
   art.glow(x,z,level+.22,1.8,3.7);
 }
 
@@ -159,18 +138,15 @@ export function* drawUppalSkywalk(art:SiteArt,concourse:number) {
   yield* deck(art,ring,level,{end:level,width:.36,loop:true,sails:true});
   for(const path of stationLinks)yield* deck(art,path,level+.010,{end:concourse,width:.35});
   for(const path of branches)yield* deck(art,path,level+.010,{end:level+.010,width:.32,sails:path.length>3});
-  for(const i of [0,3,7,10,13,17,19,21,24,27,29,33,36,40,43])column(art,...ring[i],level);
-  for(const path of branches)column(art,...path.at(-1)!,level);
+  for(const point of uppalPiers)column(art,...point,level);
   yield;
-  access(art,[1005.23,33.92],[1004.84,32.36],level,true,false);
-  access(art,[1006.81,29.81],[1005.79,28.93],level,true,false);
-  access(art,[1025.28,40.57],[1026.72,40.53],level,true,true);
-  access(art,[1012.61,32.78],[1011.20,32.24],level,true,true);
-  access(art,[1015.05,42.56],[1014.80,43.79],level,true,true);
-  access(art,[1008.93,51.81],[1008.46,48.14],concourse,true,true);
+  for(const [i,landing] of uppalLandings.entries())
+    access(art,landing.top,landing.street,i===uppalLandings.length-1?concourse:level+.01,landing.escalator,landing.liftSide??-1);
   const plaza=yard(art,1014.23,46.31,0);
   const face=walls(art,plaza.rectangle(0,0,.82,.07))[0];
   plaza.box(0,0,.82,.07,.14,level+.09,'#77898b');
   word(face,'UPPAL SKYWALK',.50,level+.155,.014,'#ece4d2',false,.011);
   art.glow(1014.23,46.31,level+.31,2.2,4);
+  yield* drawUppalApproaches(art);
 }
+

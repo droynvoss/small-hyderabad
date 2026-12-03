@@ -1,65 +1,94 @@
 import * as T from 'three';
+import { cloudViewportClear } from './cloud-visibility.mjs';
 
 type Bounds=[number,number,number,number];
+const MASK_SIZE=1024;
 type FlightVisitor=(position:T.Vector3,trail:T.Vector3,heading:T.Vector3,
   halfSpan:number,wake:number)=>boolean|void;
 const CLOUD_HEIGHT=32;
 const FLIGHT_HOLES=12;
 
-function boundaryMask(boundary:number[][],bounds:Bounds) {
-  const size=1024;
+type Clearing={outline:number[][];feather:number};
+
+function roundedOutline(ring:number[][]) {
+  let outline=ring;
+  for(let pass=0;pass<2;pass++){
+    outline=outline.flatMap(([x,z],i)=>{
+      const [a,b]=outline[(i+1)%outline.length];
+      return [[x*.78+a*.22,z*.78+b*.22],[x*.22+a*.78,z*.22+b*.78]];
+    });
+  }
+  return outline;
+}
+
+function boundaryMask(clearings:Clearing[],bounds:Bounds) {
+  const size=MASK_SIZE;
   const [west,north,east,south]=bounds;
   const silhouette=document.createElement('canvas');
   silhouette.width=silhouette.height=size;
   const shape=silhouette.getContext('2d')!;
-  shape.beginPath();
-  for(const [i,[x,z]] of boundary.entries()){
-    const u=(x-west)/(east-west)*size,v=(z-north)/(south-north)*size;
-    if(i===0)shape.moveTo(u,v);else shape.lineTo(u,v);
-  }
-  shape.closePath();shape.fill();
-
   const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
   const ctx=canvas.getContext('2d')!;
   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,size,size);
-  ctx.filter='blur(8px)';ctx.drawImage(silhouette,0,0);
+  for(const {outline,feather} of clearings){
+    shape.clearRect(0,0,size,size);
+    shape.beginPath();
+    let left=size,top=size,right=0,bottom=0;
+    for(const [i,[x,z]] of outline.entries()){
+      const u=(x-west)/(east-west)*size,v=(z-north)/(south-north)*size;
+      if(i===0)shape.moveTo(u,v);else shape.lineTo(u,v);
+      left=Math.min(left,u);right=Math.max(right,u);
+      top=Math.min(top,v);bottom=Math.max(bottom,v);
+    }
+    shape.closePath();shape.fill();
+    const margin=Math.ceil(feather*4);
+    const x=Math.max(0,Math.floor(left)-margin),y=Math.max(0,Math.floor(top)-margin);
+    const w=Math.min(size,Math.ceil(right)+margin)-x,h=Math.min(size,Math.ceil(bottom)+margin)-y;
+    ctx.filter=`blur(${feather}px)`;ctx.drawImage(silhouette,x,y,w,h,x,y,w,h);
+  }
   const map=new T.CanvasTexture(canvas);
   map.generateMipmaps=false;
   map.minFilter=T.LinearFilter;map.magFilter=T.LinearFilter;
   return map;
 }
 
-export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
+export function createCloudBank(boundary:number[][],terrainBounds:Bounds,openings:Clearing[]=[]) {
   const [west,north,east,south]=terrainBounds;
   const maskMargin=6900,margin=19000;
   const bounds:Bounds=[west-margin,north-margin,east+margin,south+margin];
   const surface=new T.PlaneGeometry(bounds[2]-bounds[0],bounds[3]-bounds[1]);
   surface.rotateX(-Math.PI/2);
   surface.translate((west+east)/2,CLOUD_HEIGHT,(north+south)/2);
-  const mask=boundaryMask(boundary,[west-maskMargin,north-maskMargin,east+maskMargin,south+maskMargin]);
+  const clearings=[{outline:boundary,feather:8},...openings.map(({outline,feather})=>({outline:roundedOutline(outline),feather}))];
+  const mask=boundaryMask(clearings,[west-maskMargin,north-maskMargin,east+maskMargin,south+maskMargin]);
   const maskSize={value:new T.Vector2(east-west+maskMargin*2,south-north+maskMargin*2)};
   const seconds={value:0},detail={value:0},arrival={value:1};
   const sweepAxis={value:new T.Vector2(1,0)};
   const color={value:new T.Color('#edf3f5')};
   const sky={value:new T.Color('#dbe6ec')};
+  const maskShift={value:new T.Vector2()};
   const groundCenter={value:new T.Vector2((west+east)/2,(north+south)/2)};
   const groundSize={value:new T.Vector2((east-west)/2,(south-north)/2)};
   const holes={value:Array.from({length:FLIGHT_HOLES},()=>new T.Vector4())};
   const wakes={value:Array.from({length:FLIGHT_HOLES},()=>new T.Vector4())};
   const holeCount={value:0};
   const gaze=new T.Vector3(),head=new T.Vector2(),tail=new T.Vector2(),direction=new T.Vector2();
+  const corner=new T.Vector3(),viewBounds:Bounds=[0,0,0,0];
+  const pixelWorld=Math.max(maskSize.value.x,maskSize.value.y)/MASK_SIZE;
+  const interiors=clearings.map(({outline,feather})=>({outline,padding:feather*3.6*pixelWorld}));
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
-    uniforms:{mask:{value:mask},maskSize,seconds,detail,arrival,
+    uniforms:{mask:{value:mask},maskSize,maskShift,seconds,detail,arrival,
       sweepAxis,cloudColor:color,skyColor:sky,groundCenter,groundSize,holes,wakes,holeCount},
     vertexShader:`
       uniform vec2 maskSize;
+      uniform vec2 maskShift;
       uniform vec2 groundCenter;
       varying vec2 vUv;
       varying vec2 vWorld;
       void main(){
         vWorld=position.xz;
-        vUv=vec2(.5)+(vWorld-groundCenter)*vec2(1.0,-1.0)/maskSize;
+        vUv=vec2(.5)+(vWorld+maskShift-groundCenter)*vec2(1.0,-1.0)/maskSize;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
       }`,
     fragmentShader:`
@@ -93,7 +122,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
       }
       void main(){
         float outside=texture2D(mask,vUv).r;
-        if(outside<.16&&arrival>=1.0)discard;
+        if(outside<.025&&arrival>=1.0)discard;
         vec2 p=vWorld*.006+vec2(seconds*.003,seconds*.0016);
         float billows=cloud(p*.43+vec2(76.4,19.8));
         float body=cloud(p)*.72+billows*.28;
@@ -102,15 +131,14 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
           vec2 drift=vWorld*.081+vec2(seconds*.032,seconds*.017);
           grain=.68*noise2(drift)+.32*noise2(drift*2.35-vec2(27.0,45.0));
         }
-        float threshold=mix(.82,.26,smoothstep(.16,.86,outside));
-        float alpha=smoothstep(threshold-.075,threshold+.16,body);
-        alpha=max(alpha,smoothstep(.67,1.0,outside)*.97);
-        alpha*=step(.16,outside);
+        float edge=outside+(.41*(billows-.46)+.20*(body-.50))*4.0*outside*(1.0-outside);
+        float threshold=mix(.82,.26,smoothstep(.09,.83,edge));
+        float alpha=smoothstep(threshold-.12,threshold+.19,body)*smoothstep(.05,.49,edge);
+        alpha=max(alpha,smoothstep(.59,.95,edge));
         vec2 groundRoom=groundSize-abs(vWorld-groundCenter);
         vec2 beyondGround=max(vec2(180.0)-groundRoom,vec2(0.0));
         float distanceFromGround=max(beyondGround.x,beyondGround.y);
         float distant=smoothstep(100.0,2600.0,distanceFromGround);
-        alpha*=mix(1.0,.79,distant);
         float opening=0.0;
         float rollingBank=0.0;
         float innerShade=0.0;
@@ -171,7 +199,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
           alpha+=veil*(1.0-alpha);
           shade=mix(shade,mist,veil/max(.001,alpha));
         }
-        if(alpha<.012)discard;
+        if(alpha<.004)discard;
         gl_FragColor=vec4(shade,alpha);
         #include <colorspace_fragment>
       }`,
@@ -185,7 +213,27 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds) {
   function followAircraft(camera:T.Camera, sample:(visit:FlightVisitor)=>void){
     camera.getWorldDirection(gaze);
     holeCount.value=0;
+    mesh.visible=true;
     if(Math.abs(gaze.y)<.1)return;
+    maskShift.value.set(0,0);
+    if(arrival.value>=1){
+      maskShift.value.set(gaze.x,gaze.z).multiplyScalar(-CLOUD_HEIGHT/gaze.y);
+      viewBounds[0]=viewBounds[1]=Infinity;
+      viewBounds[2]=viewBounds[3]=-Infinity;
+      for(const x of [-1,1])for(const y of [-1,1]){
+        corner.set(x,y,0).unproject(camera);
+        corner.addScaledVector(gaze,(CLOUD_HEIGHT+mesh.position.y-corner.y)/gaze.y);
+        const xOnGround=corner.x+maskShift.value.x,zOnGround=corner.z+maskShift.value.y;
+        viewBounds[0]=Math.min(viewBounds[0],xOnGround);
+        viewBounds[1]=Math.min(viewBounds[1],zOnGround);
+        viewBounds[2]=Math.max(viewBounds[2],xOnGround);
+        viewBounds[3]=Math.max(viewBounds[3],zOnGround);
+      }
+      if(interiors.some(({outline,padding})=>cloudViewportClear(viewBounds,outline,padding))){
+        mesh.visible=false;
+        return;
+      }
+    }
     sample((position,trail,heading,halfSpan,wake)=>{
       projectOnCloud(position,head);
       const {x,y:z}=head;

@@ -1,6 +1,8 @@
 /** @typedef {{lon:number,lat:number,span:number,angle:number,polar:number,time:string,place:string,focus?:'aircraft'|'metro'|'rail',layers?:Record<string,boolean>}} ViewState */
 const layersInOrder=['labels','traffic','boats','trees','trains','flights','stations'];
 const transportFocuses=new Set(['aircraft','metro','rail']);
+export const maxMapSpan=22000;
+export const regionalExtent=[78.092,17.19,78.722,17.626];
 /** @param {ViewState} view */
 export function encodeView(view) {
   const v=[view.lon.toFixed(5),view.lat.toFixed(5),view.span.toFixed(1),view.angle.toFixed(3),view.polar.toFixed(3)].join(',');
@@ -20,7 +22,8 @@ export function decodeView(hash) {
     const values=raw.split(',');if(values.length!==5||values.some(v=>v.trim()===''))return null;
     const [lon,lat,span,angle,polar]=values.map(Number);
     if(![lon,lat,span,angle,polar].every(Number.isFinite))return null;
-    if(lon<78.22||lon>78.70||lat<17.19||lat>17.62||span<13||span>13100||Math.abs(angle)>Math.PI+.01||polar<.24||polar>1.36)return null;
+    const [west,south,east,north]=regionalExtent;
+    if(lon<west||lon>east||lat<south||lat>north||span<13||span>maxMapSpan||Math.abs(angle)>Math.PI+.01||polar<.24||polar>1.36)return null;
     const requestedTime=params.get('t')||'day';
     const time=['auto','day','sunset','night'].includes(requestedTime)?requestedTime:'day';
     const requestedPlace=params.get('p')||'hussain-sagar';

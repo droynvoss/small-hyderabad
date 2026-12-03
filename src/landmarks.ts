@@ -326,6 +326,10 @@ function charminar(parent:T.Group) {
       for (let i=0; i<12; i++) {
         const a=i*Math.PI/6;
         flatPane(minaret,.063,.101,Math.sin(a)*r*.898,y+.074,Math.cos(a)*r*.898,shade).rotation.y=a;
+        const c=a+.125;
+        box(minaret,.015,.102,.017,Math.sin(c)*r*.921,y+.073,Math.cos(c)*r*.921,moulding).rotation.y=c;
+        const x=Math.sin(a)*r*.842,z=Math.cos(a)*r*.842;
+        orb(minaret,x,y-.050,z,.026,.032,.027,stone);
       }
     }
     for (let i=0; i<8; i++) {
@@ -361,6 +365,14 @@ function buddha(parent:T.Group){
   box(parent,.48,.155,1.21,4.38,-.106,.13,'#928e7c');
   box(parent,.39,.031,1.15,4.41,.05,.13,'#a9a48a');
   for(const z of [-.45,.65])box(parent,.067,.205,.067,4.59,-.01,z,'#6d766d');
+  for(let i=0;i<4;i++){
+    box(parent,.125,.043,.73,4.36+i*.077,.077-i*.033,.12,'#a49e8c');
+    box(parent,.022,.035,.74,4.40+i*.077,.099-i*.033,.12,'#c2b591');
+  }
+  for(const z of [-.36,.61]){
+    rod(parent,[4.15,.285,z],[4.57,.147,z],.017,'#778079');
+    box(parent,.056,.057,.047,4.51,.135,z,'#d7bd83');
+  }
   for(const [x,z] of [[-1.64,-.57],[-1.60,.69],[.77,-.86],[.78,1.02],[4.1,-.49]] as const){
     box(parent,.090,.042,.090,x,.131,z,'#6f756c');
     box(parent,.066,.012,.068,x,.171,z,'#e3d1a5');

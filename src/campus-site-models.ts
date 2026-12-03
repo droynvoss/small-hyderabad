@@ -2,6 +2,7 @@ import { pointInPolygon } from './geo.mjs';
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
+import { buildIiitSharedSpaces } from './iiit-campus-model';
 
 export type CampusStructure={p:Ring;holes?:Ring[];height:number;style:string};
 type Look={walls:string;roof:string;trim:string;glass:string;storeys:number;arch?:boolean;bands?:boolean};
@@ -290,7 +291,12 @@ function *campus(art:SiteArt,geo:SiteSurvey) {
   }
 }
 
+function *iiit(art:SiteArt,geo:SiteSurvey){
+  yield* campus(art,{...geo,courts:[]});
+  yield* buildIiitSharedSpaces(art);
+}
+
 export const campusBuilders={
-  mahindra:campus,osmania:campus,iiit:campus,uoh:campus,jntuh:campus,manuu:campus,
+  mahindra:campus,osmania:campus,iiit,uoh:campus,jntuh:campus,manuu:campus,
   malla:campus,bits:campus,anurag:campus,concu:campus,bakers:campus,
 };

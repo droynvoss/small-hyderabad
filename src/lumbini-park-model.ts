@@ -68,7 +68,7 @@ function* laserAuditorium(art:SiteArt){
   const floor=art.floor(poolX,poolZ), [fx,fz]=lumbiniPool;
   const poolEdge=oval(fx,fz,3.04,1.52,46);
   art.grade(poolEdge,.067,'#a3a696');
-  art.grade(oval(fx,fz,2.86,1.35,46),.097,'#58908c');
+  art.water(oval(fx,fz,2.86,1.35,46),.097,'#58908c');
   art.path([...poolEdge,poolEdge[0]],.18,.113,'#c0b6a0');
   for(const z of [-.73,.04,.67]){
     art.path([[fx-1.98,fz+z],[fx+1.98,fz+z]],.042,.113,'#515e57');
@@ -130,7 +130,7 @@ function playground(art:SiteArt){
   }
   const rx=79.51,rz=-55.23;
   const basin=oval(rx,rz,.74,.55,32);
-  art.grade(basin,.098,'#8da8a2');
+  art.water(basin,.098,'#8da8a2');
   art.path([...basin,basin[0]],.10,.133,'#c2c0a7');
   art.grade(oval(rx,rz,.55,.37,24),.106,'#658984');
   for(let i=0;i<5;i++){
@@ -172,7 +172,18 @@ function docks(art:SiteArt) {
     boat(-.41,.89,index===0?1.55:1.26,index===0?'#a67b58':'#587f8c');
     const y=art.floor(ax,az)+.102;
     art.box(ax,az,.47,.47,.043,y,'#7d8881',angle);
-    art.glow(ax,y+.31,az,2.8,5);
+    art.glow(ax,az,y+.31,2.8,5);
+    for(const side of [-1,1]){
+      const x=bx+hu*side*.12,z=bz+hv*side*.12;
+      art.cylinder(x,z,.032,.21,lake+.22,'#697673',8);
+      art.cylinder(x,z,.043,.030,lake+.411,'#b9a97b',8);
+      art.box(x,z,.054,.051,.027,lake+.38,'#e2c58c',angle,'lamp');
+    }
+    for(let i=0;i<5;i++){
+      const along=.12+i*.095;
+      art.box(ax+(bx-ax)/length*along,az+(bz-az)/length*along,.63,.11,.05,y+.112-i*.025,'#c6b69d',angle);
+    }
+    art.glow(bx,bz,lake+.44,1.55,2.8);
   }
 }
 

@@ -5,6 +5,8 @@ import { flyoverWidthAt } from './hyderabad-flyovers.mjs';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { pointInPolygon } from './geo.mjs';
 import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
+import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
+import { waterProfileByName } from './district-water-palettes';
 
 export function buffer(positions:number[], colors?:number[]) {
   const geometry=new T.BufferGeometry();
@@ -170,6 +172,7 @@ const roadPaint:Record<string,{width:number;priority:number;color:string}>={
   footway:{width:.18,priority:0,color:'#acb1a6'},
   cycleway:{width:.24,priority:0,color:'#9da99d'},
   path:{width:.17,priority:0,color:'#a8aea0'},
+  track:{width:.25,priority:0,color:'#ab987e'},
 };
 
 export function roadSurfaceLift(road:{k?:string}) {
@@ -179,6 +182,7 @@ export function roadSurfaceLift(road:{k?:string}) {
 
 export type RoadDetail={streets:SiteCoverage;paths:SiteCoverage;markings:SiteCoverage};
 const roadTints=new Map<string,T.Color>();
+
 
 export function regionalRoadBatches(drivable:Road[],[low,high]:readonly[number,number]) {
   const group=(roads:Road[],size:number)=>{
@@ -215,12 +219,30 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
   const batches=new Map<string,{points:number[];indices:number[];colors:number[];color:string;bias:number;coverage?:SiteCoverage}>();
   const junction=detail?roadJunctions(roads):undefined;
   const add=(name:string,color:string,bias:number,road:Road,width:number,y:number,options:StripOptions,coverage?:SiteCoverage)=>{
+    const kind=roadPigmentKind(name);
+    if(kind)color=cityPigment.roads[kind];
     const paint=detail||name==='shoulder'?undefined:roadTints.get(color)??new T.Color(color);
     if(paint&&!roadTints.has(color))roadTints.set(color,paint);
+    const districts=paint&&kind?artDistricts.filter(({bounds:[west,north,east,south]})=>
+      road.p.some(([x,z])=>x>west&&x<east&&z>north&&z<south)):[];
     if(!detail&&name!=='shoulder'){name='pavement';bias=1;}
     let batch=batches.get(name);
     if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias,coverage});
     const {points,indices,colors}=batch;
+    const writeColor=(a:number[],b:number[])=>{
+      if(!paint)return;
+      if(!kind||!districts.length){colors.push(paint.r,paint.g,paint.b,paint.r,paint.g,paint.b);return;}
+      for(const vertex of [a,b]){
+        const x=vertex[0],z=vertex[2],district=districtAt(x,z,districts);
+        const weight=district?districtWeight(district,x,z):0;
+        const ink=district?.roads[kind]??paint;
+        colors.push(
+          T.MathUtils.lerp(paint.r,ink.r,weight),
+          T.MathUtils.lerp(paint.g,ink.g,weight),
+          T.MathUtils.lerp(paint.b,ink.b,weight),
+        );
+      }
+    };
     let previousLeft:number[]|undefined;
     let previousRight:number[]|undefined;
     visitStrip(road.p,width,y,options,(left,right,nextLeft,nextRight)=>{
@@ -228,11 +250,11 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
         &&right[0]===previousRight[0]&&right[2]===previousRight[2];
       if(!joined){
         points.push(...left,...right);
-        if(paint)colors.push(paint.r,paint.g,paint.b,paint.r,paint.g,paint.b);
+        writeColor(left,right);
       }
       const a=points.length/3-2;
       points.push(...nextLeft,...nextRight);
-      if(paint)colors.push(paint.r,paint.g,paint.b,paint.r,paint.g,paint.b);
+      writeColor(nextLeft,nextRight);
       indices.push(a,a+2,a+3,a,a+3,a+1);
       previousLeft=nextLeft;previousRight=nextRight;
     });
@@ -305,7 +327,26 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     if(colors.length)geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();geometry.computeBoundingSphere();
-    const material=new T.MeshStandardMaterial({color:colors.length?'#ffffff':color,vertexColors:colors.length>0,roughness:1,side:T.DoubleSide});
+    const kind=roadPigmentKind(name);
+    if(!colors.length&&kind&&detail){
+      const nearby=artDistricts.filter(zone=>zone.sphereBounds.intersectsSphere(geometry.boundingSphere!));
+      if(nearby.length){
+        const base=new T.Color(color),tint=new T.Color();
+        const data=new Float32Array(points.length);
+        let changed=false;
+        for(let i=0;i<points.length;i+=3){
+          const x=points[i],z=points[i+2],district=districtAt(x,z,nearby);
+          tint.copy(base);
+          if(district){
+            tint.lerp(district.roads[kind],districtWeight(district,x,z));
+            changed=true;
+          }
+          tint.toArray(data,i);
+        }
+        if(changed)geometry.setAttribute('color',new T.BufferAttribute(data,3));
+      }
+    }
+    const material=new T.MeshStandardMaterial({color:geometry.hasAttribute('color')?'#ffffff':color,vertexColors:geometry.hasAttribute('color'),roughness:1,side:T.DoubleSide});
     if(coverage)applySiteCoverage(material,coverage,true);
     const mesh=new T.Mesh(geometry,material);
     mesh.name=`Road ${name}`;
@@ -318,7 +359,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
   }
 }
 
-const waterPaint={area:'#6a9ea9',channel:'#779ea7'};
+const waterPaint={area:'#6a9ea9',channel:'#779ea7',marsh:'#6a877b'};
 
 function waterwayWidth(water:MapPolygon) {
   return water.k==='river'?2.5:water.k==='canal'?1.25:.63;
@@ -407,10 +448,13 @@ export function conformSurface(points:number[],elevationAt:ElevationAt,grid:Surf
 }
 
 const raisedLakes=new Set(['Singos Tank','Mir Alam Tank','Saroor Nagar Lake','Malakam Cheruvu','Khajaguda Lake',
-  'Khajaguda Talab','Bum Rukn-ud-Daula Lake']);
+  'Khajaguda Talab','Bum Rukn-ud-Daula Lake','Ramakrishnapuram Cheruvu','Banda Cheruvu']);
 
 export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationAt:ElevationAt,grid?:SurfaceGrid) {
-  const areas:number[]=[],channels:number[]=[],hussain:number[]=[];
+  const areas:number[]=[],channels:number[]=[],marsh:number[]=[];
+  const ranges=new WeakMap<MapPolygon,{start:number;end:number;marsh:boolean}>();
+  let lakePositions:Float32Array|undefined,marshPositions:Float32Array|undefined;
+  const districtSurfaces=new Map<string,number[]>();
   const drape=waterTriangleDraper(elevationAt,grid);
   const mainLake=features.find(feature=>!feature.line&&feature.n?.toLowerCase().includes('hussain'));
   const lakeBounds=new T.Box2();
@@ -424,56 +468,58 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     const isHussain=feature.n?.toLowerCase().includes('hussain');
     if(isHussain&&!grid?.hussainMaterial)continue;
     const flat:number[]=[];
-    const positions=isHussain?hussain:feature.line?channels:areas;
+    const isMarsh=feature.n==='Ramakrishnapuram Cheruvu'||feature.n==='Banda Cheruvu';
+    const profile=feature.n?waterProfileByName.get(feature.n):undefined;
+    const positions=profile?(districtSurfaces.get(profile.name)??[]):feature.line?channels:isMarsh?marsh:areas;
+    if(profile)districtSurfaces.set(profile.name,positions);
     if(feature.line)strip(flat,feature.p,waterwayWidth(feature),0,{maxSegment:7,omitAt:insideLake});
     else if(feature.p.length>=3)polygon(flat,feature.p,0,feature.holes);
-    const raisedLake=raisedLakes.has(feature.n??'')||feature.n==='Peddha cheruvu'&&feature.p[0]?.[0]>1010&&feature.p[0][0]<1050;
+    const raisedLake=(profile&&!isHussain)||raisedLakes.has(feature.n??'')||feature.n==='Peddha cheruvu'&&feature.p[0]?.[0]>1010&&feature.p[0][0]<1050;
     const lift=raisedLake?.055:feature.line?-.04:-.02;
+    const start=positions.length;
     for(let i=0;i<flat.length;i+=9){
       drape(positions,[flat[i],flat[i+2]],[flat[i+3],flat[i+5]],[flat[i+6],flat[i+8]],lift);
     }
+    if(!profile&&!feature.line&&start<positions.length)ranges.set(feature,{start,end:positions.length,marsh:isMarsh});
   }
+  const surfaces=new Map<string,T.Mesh<T.BufferGeometry,T.Material>>();
   for(const [name,points,color,materialOverride] of [
     ['Water areas',areas,waterPaint.area],['Waterways',channels,waterPaint.channel],
-    ['Hussain Sagar shoreline',hussain,waterPaint.area,grid?.hussainMaterial],
+    ['Neredmet wetlands',marsh,waterPaint.marsh],
+    ...[...districtSurfaces].map(([name,points])=>[name,points,waterProfileByName.get(name)!.colors.day.deep,name==='Hussain Sagar'?grid?.hussainMaterial:undefined] as const),
   ] as const){
     if(!points.length)continue;
     const geometry=new T.BufferGeometry();
-    geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+    const position=new T.Float32BufferAttribute(points,3);
+    geometry.setAttribute('position',position);
+    if(name==='Water areas')lakePositions=position.array as Float32Array;
+    if(name==='Neredmet wetlands')marshPositions=position.array as Float32Array;
     // Elevation data includes shoreline and hydrographic artefacts. The painted surface reads as one body of water.
     const normals=new Int8Array(points.length);
     for(let i=1;i<normals.length;i+=3)normals[i]=127;
     geometry.setAttribute('normal',new T.BufferAttribute(normals,3,true));
     geometry.computeBoundingSphere();
-    const material=materialOverride??new T.MeshStandardMaterial({color,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+    const material=materialOverride??(districtSurfaces.has(name)
+      ?new T.MeshBasicMaterial({color,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false})
+      :new T.MeshStandardMaterial({color,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
     const mesh=new T.Mesh(geometry,material);
     mesh.name=name;
     parent.add(mesh);
+    if(districtSurfaces.has(name))surfaces.set(name,mesh);
   }
+  const lakeGeometry=(feature:MapPolygon)=>{
+    const range=ranges.get(feature);
+    if(!range)return;
+    const positions=range.marsh?marshPositions:lakePositions;
+    if(!positions)return;
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.BufferAttribute(positions.subarray(range.start,range.end),3));
+    return geometry;
+  };
+  return {surfaces,lakeGeometry};
 }
 
 export function createWater() {
-  const time={value:0},detail={value:0};
   const material=new T.MeshBasicMaterial({color:'#6d9fa9',side:T.DoubleSide,toneMapped:false});
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.mapWaterTime=time;
-    shader.uniforms.mapWaterDetail=detail;
-    shader.vertexShader=shader.vertexShader
-      .replace('#include <common>','#include <common>\nvarying vec2 waterPosition;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nwaterPosition = position.xz;');
-    shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>','#include <common>\nvarying vec2 waterPosition;\nuniform float mapWaterTime;\nuniform float mapWaterDetail;')
-      .replace('#include <color_fragment>',`#include <color_fragment>
-        if (mapWaterDetail > 0.0) {
-          vec2 p = waterPosition;
-          float drift = mapWaterTime * .32;
-          float waves = sin(p.y * 2.8 + p.x * .38 + drift + sin(p.x * .15 - drift) * 1.5);
-          float crossFade = sin(p.x * 1.32 - p.y * .42 - drift * .8);
-          float gleam = smoothstep(.91, 1.0, waves) * smoothstep(.52, .91, crossFade);
-          float texture = sin(p.x * .12 + p.y * .07) * .023 + waves * .017;
-          diffuseColor.rgb *= 1.0 + (texture + gleam * .13) * mapWaterDetail;
-        }`);
-  };
-  material.customProgramCacheKey=()=>'hyderabad-water-ripples';
-  return {material,time,detail};
+  return {material,time:{value:0}};
 }

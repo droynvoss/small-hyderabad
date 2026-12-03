@@ -1,3 +1,4 @@
+import { drawNilayamGardens } from './alwal-gardens';
 import { doorOn, flutedColumn, yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, oval, type Ring, type SiteArt } from './site-model-kit';
@@ -364,6 +365,7 @@ function* nilayam(art:SiteArt) {
   art.cylinder(u,v,.50,.093,y,'#cabc9d',18);
   art.cylinder(u,v,.42,.018,y+.094,'#759da7',18);
   art.cylinder(u,v,.040,.21,y+.08,'#a1a197',8);
+  yield* drawNilayamGardens(art);
 }
 
 const villages:[

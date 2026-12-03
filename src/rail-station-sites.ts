@@ -1,4 +1,6 @@
 import type { MapPoint } from './transit-data';
+import neredmetFootprints from './neredmet-footprints.json';
+import alwalFootprints from './alwal-footprints.json';
 import type { Road } from './region';
 
 export type RailStationSite = {
@@ -18,6 +20,41 @@ export type RailStationSite = {
 };
 
 export const railStationSites: RailStationSite[] = [
+  {
+    id:'rail-safilguda',name:'Safilguda Railway Station',pin:'Safilguda',
+    origin:[721.779,-630.625],heading:-.0077,focus:[1.45,.50],angle:.94,span:29,
+    note:'Safilguda (SFX) serves the Medchal MMTS line. Its pale platform wall and forecourt face Safilguda Railway Station Road near the Mini Tank Bund.',
+    footprintIds:neredmetFootprints.sfx,aliases:['Safilguda MMTS','SFX railway station'],forecourt:[2.65,1.31,1.36,5.0],
+  },
+  {
+    id:'rail-ramakistapuram-gate',name:'Ramakistapuram Gate Railway Station',pin:'Ramakistapuram Gate',
+    origin:[678.888,-797.134],heading:.3061,focus:[.24,.68],angle:1.04,span:29,
+    note:'Ramakistapuram Gate (RKO) is the Medchal line halt beside Tirumalagiri Road and west of Mukidi Cheruvu. Blue shelters shade the two platforms.',
+    footprintIds:neredmetFootprints.rko,aliases:['RK Puram Railway Station','Ramakrishnapuram Gate','RKO station'],
+  },
+  {
+    id:'rail-neredmet',name:'Neredmet Railway Station',pin:'Neredmet Railway',
+    origin:[758.241,-815.84],heading:.9674,focus:[1.18,1.96],angle:2.40,span:26,
+    note:'Neredmet (NDMH) serves the Ghatkesar MMTS route. Its blue station name band faces the road above the shore of R.K. Puram Lake.',
+    footprintIds:neredmetFootprints.ndmh,aliases:['Neredmet MMTS','NDMH station','Neredmet Rail Station'],forecourt:[3.48,4.4,.88,3.1],
+  },
+  {
+    id:'rail-alwal',name:'Alwal Railway Station',pin:'Alwal',
+    origin:[524.73,-1121.35],heading:.18,focus:[.6,2.1],angle:.67,span:29,
+    note:'The Alwal MMTS halt has two platforms beside Kotha Cheruvu. The east-side approach leads towards Rythu Bazaar and Siddipet Road.',
+    footprintIds:['a29961cb-f1e2-4525-bd42-54c511343ac6','0a7b3d1c-e599-4545-866d-98aaab88cf3f',
+      '778bfdb6-9086-452b-8b11-dd2251f38eca','0a715382-f151-41dd-bbb0-e3f2b3f5662f',
+      '318bc91e-9720-4b13-8765-a2316cd96d0d','f0ae60c5-bbe6-40a6-be1a-c08957833f90'],
+    forecourt:[2,1.4,1.4,4.9],
+    aliases:['Alwal MMTS','ALW railway station','Alwal Station','Alwal Railway Halt'],
+  },
+  {
+    id:'rail-bolarum',name:'Bolarum Railway Station',pin:'Bolarum',
+    origin:[535.3,-1428.42],heading:-.26,focus:[1.35,-1.10],angle:.98,span:42,
+    note:'Bolarum (BMO) serves the Medchal MMTS route. Blue platform shelters and a covered footbridge span the railway here, north of the separate Bolarum Bazaar halt.',
+    footprintIds:alwalFootprints.station,
+    aliases:['Bolarum MMTS','Bolaram station','BMO Railway Station','Bolarum Rail Station'],
+  },
   {
     id: 'rail-secunderabad-junction', name: 'Secunderabad Junction', pin: 'Secunderabad Junction',
     origin: [403.087, -311.442], heading: 1.8281, focus: [-7.35, -5.05], angle: .77, polar: 1.10, span: 49,
@@ -40,8 +77,9 @@ export const railStationSites: RailStationSite[] = [
     note: 'A central clock tower, domed turrets and arched entrances distinguish the heritage station. The station also houses a rail museum.',
     footprintIds: ['dcdd7d9d-0ff1-412c-9645-fe6dd8ab056d','bf6a002e-b97a-4433-8712-1e7a9d38d770',
       '347e4276-07b7-4fd5-a07e-18ebe8325578','53d06b70-e21d-4eff-a411-56acb4902058','9c04ccb3-38a3-4068-af67-d8f134b08a85',
-      '432113dd-ac05-4a90-b6a6-82b8ae5409c3','58a2c78d-a0df-4e19-8b89-7abc6fde41cd','a371732a-f131-48f7-923e-deae6d7e6a8b'],
-    aliases: ['Kachiguda station','KCG railway station'],
+      '432113dd-ac05-4a90-b6a6-82b8ae5409c3','58a2c78d-a0df-4e19-8b89-7abc6fde41cd','a371732a-f131-48f7-923e-deae6d7e6a8b',
+      '22ef386a-afc4-4754-b24f-a4418393ad12'],
+    aliases: ['Kachiguda station','KCG railway station','Kacheguda Rail Museum'],
   },
   {
     id: 'rail-hyderabad-deccan-nampally', name: 'Hyderabad Deccan (Nampally)', pin: 'Hyderabad Deccan',
@@ -127,6 +165,7 @@ export function railStationPoint(site: RailStationSite, [x, z]: MapPoint): MapPo
   return [site.origin[0] + x * cos + z * sin, site.origin[1] - x * sin + z * cos];
 }
 
+export const kazipetBridge={min:-15.53,max:10.66,along:10.18,height:1.22};
 const junction=railStationById.get('rail-secunderabad-junction')!;
 const [junctionX,junctionZ]=junction.origin;
 const junctionSin=Math.sin(junction.heading),junctionCos=Math.cos(junction.heading);

@@ -57,3 +57,16 @@ export function labelOrder({priority,regionRank:rank=0},tier) {
   if(tier===1)return priority?10+rank*12:13+rank*4;
   return priority?19+rank*10:rank;
 }
+
+export const overviewLandmarks=new Map([
+  ['charminar',6200],
+  ['hussain-sagar',6100],
+  ['golconda',5900],
+  ['durgam-bridge',5450],
+  ['secretariat',4890],
+  ['cyber-towers',4540],
+  ['qutb-shahi-tombs',4270],
+  ['birla-mandir',3950],
+  ['salar-jung-museum',3700],
+  ['taj-falaknuma-palace',3610],
+]);

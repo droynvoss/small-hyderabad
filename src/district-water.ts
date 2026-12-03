@@ -1,0 +1,131 @@
+import * as T from 'three';
+import type { MapPolygon } from './region';
+import type { WaterProfile } from './district-water-palettes';
+
+function bankTexture(lake:MapPolygon,bounds:T.Vector4,bankRange:number,size:number) {
+  const [left,top,width,depth]=bounds.toArray();
+  const cellX=width/size,cellZ=depth/size;
+  const distances=new Float32Array(size*size).fill(bankRange*bankRange);
+  for(const ring of [lake.p,...lake.holes??[]])for(let i=0;i<ring.length;i++){
+    const [x,z]=ring[i],[u,v]=ring[(i+1)%ring.length];
+    const dx=u-x,dz=v-z,squared=dx*dx+dz*dz;
+    if(squared<1e-8)continue;
+    const minX=Math.max(0,Math.floor((Math.min(x,u)-bankRange-left)/cellX));
+    const maxX=Math.min(size-1,Math.floor((Math.max(x,u)+bankRange-left)/cellX));
+    const minZ=Math.max(0,Math.floor((Math.min(z,v)-bankRange-top)/cellZ));
+    const maxZ=Math.min(size-1,Math.floor((Math.max(z,v)+bankRange-top)/cellZ));
+    for(let row=minZ;row<=maxZ;row++){
+      const vz=top+(row+.5)*cellZ-z;
+      for(let col=minX;col<=maxX;col++){
+        const vx=left+(col+.5)*cellX-x;
+        const along=Math.min(1,Math.max(0,(vx*dx+vz*dz)/squared));
+        const a=vx-dx*along,b=vz-dz*along,index=row*size+col;
+        distances[index]=Math.min(distances[index],a*a+b*b);
+      }
+    }
+  }
+  const values=new Uint8Array(size*size*4);
+  for(let row=0;row<size;row++)for(let col=0;col<size;col++){
+    const x=left+(col+.5)*cellX,z=top+(row+.5)*cellZ;
+    const i=row*size+col;
+    values[i*4]=Math.round(Math.sqrt(distances[i])/bankRange*255);
+    values[i*4+1]=Math.round(127.5*(1+Math.sin(x*1.69+z*.66)*Math.sin(z*1.21-x*.27)));
+    values[i*4+2]=Math.round(127.5*(1+Math.sin(x*.64-z*.48+Math.sin(z*.57)*1.88)));
+    values[i*4+3]=255;
+  }
+  const texture=new T.DataTexture(values,size,size,T.RGBAFormat);
+  texture.magFilter=T.LinearFilter;
+  texture.minFilter=T.LinearFilter;
+  texture.needsUpdate=true;
+  return texture;
+}
+
+export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={value:0},size=profile.resolution??96) {
+  const extent=new T.Box2();
+  for(const [x,z] of lake.p)extent.expandByPoint(new T.Vector2(x,z));
+  const dims=extent.getSize(new T.Vector2());
+  const bounds=new T.Vector4(extent.min.x,extent.min.y,dims.x,dims.y);
+  const distance=bankTexture(lake,bounds,profile.bankRange,size);
+  const detail={value:0},paint={value:1};
+  const deep={value:new T.Color()},shelf={value:new T.Color()},silt={value:new T.Color()},ripple={value:new T.Color()};
+  const material=new T.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false});
+  material.userData.waterDetail=detail;
+  material.userData.waterPaint=paint;
+  const bay={value:profile.name==='Hussain Sagar'?1:0};
+  const setTime=(mode:keyof WaterProfile['colors'])=>{
+    const colors=profile.colors[mode];
+    deep.value.set(colors.deep);
+    shelf.value.set(colors.shelf);
+    silt.value.set(colors.silt);
+    ripple.value.set(colors.ripple);
+  };
+  setTime('day');
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{
+      safBank:{value:distance},safBounds:{value:bounds},safTime:time,safDetail:detail,safPaint:paint,
+      safDeep:deep,safShelf:shelf,safSilt:silt,safRipple:ripple,safBay:bay,
+    });
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec2 safPoint;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nsafPoint = position.xz;');
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>',`#include <common>
+        varying vec2 safPoint;
+        uniform sampler2D safBank;
+        uniform vec4 safBounds;
+        uniform float safTime, safDetail, safBay, safPaint;
+        uniform vec3 safDeep, safShelf, safSilt, safRipple;`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        vec2 p = safPoint;
+        vec3 field = texture2D(safBank, (p - safBounds.xy) / safBounds.zw).rgb;
+        float bank = field.r;
+        float mottling = field.g * 2.0 - 1.0;
+        float pockets = field.b * 2.0 - 1.0;
+        float shallows = 1.0 - smoothstep(.09, .77, bank + mottling * .073 + pockets * .094);
+        float sediment = (1.0 - smoothstep(.016, .20, bank + mottling * .05 + pockets * .052)) * .55;
+        vec3 color = mix(mix(safDeep, safShelf, shallows * .79), safSilt, sediment);
+        color *= 1.0 + .048 * mottling + .026 * pockets;
+        if (safBay > 0.5) {
+          vec2 inlet = (p - vec2(46.0, -327.0)) / vec2(28.0, 48.0);
+          float cover = 1.0 - smoothstep(.19, 1.0, dot(inlet, inlet) + .09 * pockets);
+          color *= 1.0 - cover * .24;
+        }
+        if (safDetail > .008) {
+          float wind = safTime * .39;
+          float crossFlow = sin(p.x * 1.05 + p.y * .24) * .98 + sin(p.x * .38 - p.y * .74) * 1.1;
+          float phase = p.y * 4.9 + p.x * .87 + crossFlow
+            + sin(p.y * 1.37 + p.x * .26 + wind * .52) * .33 - wind;
+          float band = sin(phase);
+          float width = min(.4, fwidth(phase));
+          float streak = smoothstep(.915 - width * .33, .998, band);
+          float cross = sin(p.x * 1.91 - p.y * .29 + pockets * 1.83 - wind * .48);
+          float fragments = smoothstep(.25, .95, cross + .42 * mottling) * smoothstep(-.65, .55, pockets);
+          float clear = smoothstep(.085, .72, bank);
+          color = mix(color, safRipple, streak * fragments * clear * .225 * safDetail);
+          color *= 1.0 + band * clear * .027 * safDetail;
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, color, safPaint);`);
+  };
+  material.customProgramCacheKey=()=> 'district-painted-water';
+  return {material,setTime,time,detail,paint,dispose:()=>distance.dispose()};
+}
+
+export function createSiteWater(lake:MapPolygon,color:string,time:{value:number}) {
+  const bounds=new T.Box2().setFromPoints(lake.p.map(([x,z])=>new T.Vector2(x,z)));
+  const span=bounds.getSize(new T.Vector2());
+  const deep=new T.Color(color);
+  const shelf=deep.clone().lerp(new T.Color('#9ba284'),.46);
+  const silt=shelf.clone().lerp(new T.Color('#b7a987'),.67);
+  const ripple=deep.clone().lerp(new T.Color('#d5e5dc'),.68);
+  const tones=(brightness:number)=>{
+    const tint=(source:T.Color)=>'#'+source.clone().multiplyScalar(brightness).getHexString();
+    return {deep:tint(deep),shelf:tint(shelf),silt:tint(silt),ripple:tint(ripple)};
+  };
+  const water=createDistrictWater(lake,{
+    name:'Site pond',at:bounds.getCenter(new T.Vector2()).toArray(),
+    bankRange:T.MathUtils.clamp(Math.min(span.x,span.y)*.24,.10,5.8),
+    detailRange:[30,95],colors:{day:tones(1),sunset:tones(.81),night:tones(.27)},
+  },time,span.length()>10?64:32);
+  water.detail.value=1;
+  return water;
+}

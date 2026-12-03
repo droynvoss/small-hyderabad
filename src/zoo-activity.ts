@@ -22,10 +22,23 @@ export function zooRailCurve() {
 
 export function zooSafariCurve(paths:MapPoint[][]) {
   const approach=paths[5],lion=paths[6];
-  const route=[...approach.slice(3,10),...lion.slice(1,-1).reverse()];
+  const boarding=approach.at(-1)!;
+  const approachSpur=approach.slice(10,-1);
+  const returnLane=approachSpur.map(([x,z]):MapPoint=>[x-.32,z+.22]);
+  const route=[boarding,...approachSpur.slice().reverse(),approach[9],...lion.slice(0,-1).reverse(),
+    ...approach.slice(4,10),...returnLane];
   const curve=new T.CatmullRomCurve3(route.map(([x,z])=>new T.Vector3(x,0,z)),true,'centripetal');
   curve.arcLengthDivisions=350;
   return curve;
+}
+
+function loopDistance(time:number,length:number,speed:number,stopSeconds:number) {
+  const ramp=3,travel=length/speed+ramp,cycle=travel+stopSeconds;
+  const phase=((time%cycle)+cycle)%cycle-stopSeconds;
+  if(phase<=0)return 0;
+  if(phase<ramp)return speed*phase*phase/(2*ramp);
+  if(phase>travel-ramp)return length-speed*(travel-phase)**2/(2*ramp);
+  return speed*(phase-ramp*.5);
 }
 
 type Form='rounded'|'square';
@@ -209,7 +222,7 @@ export function createZooActivity(origin:MapPoint, floor:(x:number,z:number)=>nu
     if(!habitat.species||!habitat.count)return [];
     const parts=animalParts(habitat.species);
     return Array.from({length:habitat.count},(_,j)=>({
-      habitat,parts,phase:i*.79+j*2.399,speed:.13+(j%3)*.026,scale:.86+(j%4)*.096,
+      habitat,parts,slot:j,phase:i*.79+j*2.399,speed:.13+(j%3)*.026,scale:.86+(j%4)*.096,
     }));
   });
   const fauna=batch(animals.reduce((n,a)=>n+a.parts.length,0));
@@ -243,21 +256,23 @@ export function createZooActivity(origin:MapPoint, floor:(x:number,z:number)=>nu
     if(!group.visible||(time===previousTime&&showTrain===previousTrain&&previousStart===trainStart))return;
     previousTime=time;previousTrain=showTrain;previousStart=trainStart;
     for(const mesh of meshes)mesh.count=0;
-    const travel=(((time-trainStart)*1.18+1.7)%length+length)%length;
+    const travel=(loopDistance(time-trainStart,length,1.18,4.6)+1.7)%length;
     if(showTrain)for(const [i,parts] of wagons.entries()){
       const progress=((travel-i*.99+length)%length)/length;
       curve.getPointAt(progress,trackPoint);curve.getTangentAt(progress,trackTangent);
       const {x,z}=trackPoint,y=floor(x,z)+.175;
       write(parts,railway,x,z,y,-Math.atan2(trackTangent.z,trackTangent.x),1,0);
     }
-    const busProgress=(time*.67%safariLength)/safariLength;
+    const busProgress=loopDistance(time,safariLength,.77,5.1)/safariLength;
     safariCurve.getPointAt(busProgress,trackPoint);safariCurve.getTangentAt(busProgress,trackTangent);
     const {x,z}=trackPoint;
     write(safariParts,safari,x,z,floor(x,z)+.163,-Math.atan2(trackTangent.z,trackTangent.x),1,0);
-    for(const {habitat,parts,phase,speed,scale} of animals){
+    for(const {habitat,parts,slot,phase,speed,scale} of animals){
       const [a,b]=habitat.at, t=time*speed+phase;
-      const rx=habitat.rx*.49, rz=habitat.rz*.44, c=Math.cos(habitat.angle), s=Math.sin(habitat.angle);
-      const px=Math.cos(t)*rx,pz=Math.sin(t)*rz;
+      const deer=habitat.key==='deer-land',hippo=habitat.key==='hippo';
+      const rx=habitat.rx*(deer?.20:.49),rz=habitat.rz*(hippo?.20:.44),c=Math.cos(habitat.angle),s=Math.sin(habitat.angle);
+      const px=Math.cos(t)*rx+(deer?(slot%3-1)*habitat.rx*.54:0);
+      const pz=Math.sin(t)*rz+(hippo?(slot?1:-1)*habitat.rz*.41:0);
       const x=a+px*c+pz*s,z=b-px*s+pz*c;
       const dx=-Math.sin(t)*rx,dz=Math.cos(t)*rz;
       const stride=Math.sin(time*4.3+phase*3.04);

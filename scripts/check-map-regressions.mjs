@@ -1,0 +1,390 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {access,mkdir,mkdtemp,readFile,realpath,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {basename,dirname,join,resolve} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+import {parseArgs} from 'node:util';
+import {caseView,mapRegressionCases,replayView} from '../tests/map-regression-cases.mjs';
+
+const {values:args}=parseArgs({options:{case:{type:'string'},route:{type:'string'},list:{type:'boolean'},mobile:{type:'boolean'}}});
+if(args.list){
+  for(const fixture of mapRegressionCases)console.log(fixture.id,fixture.name);
+  process.exit(0);
+}
+
+const cases=mapRegressionCases.filter(scene=>(!args.case||scene.id===args.case)&&(!args.route||scene.route===args.route));
+assert.ok(cases.length,'Unknown regression case. Run npm run test:map -- --list');
+const app=new URL(process.env.MAP_TEST_URL||'http://127.0.0.1:5173/');
+assert.ok(app.protocol==='http:'&&['127.0.0.1','localhost','[::1]'].includes(app.hostname),
+  'MAP_TEST_URL must point to a local Vite development server');
+const artifacts=resolve('.cache/map-regressions');
+const desktop={width:1080,height:740,mobile:false};
+const touch={width:390,height:780,mobile:true};
+
+async function browserPath() {
+  if(process.env.MAP_TEST_CHROME)return process.env.MAP_TEST_CHROME;
+  const windows=[process.env.PROGRAMFILES,process.env['PROGRAMFILES(X86)'],process.env.LOCALAPPDATA]
+    .filter(Boolean).flatMap(root=>[join(root,'Google','Chrome','Application','chrome.exe'),
+      join(root,'Microsoft','Edge','Application','msedge.exe')]);
+  const macos=['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'];
+  const linux=['/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser','/usr/bin/microsoft-edge'];
+  for(const path of process.platform==='win32'?windows:process.platform==='darwin'?macos:linux){
+    try{await access(path);return path;}catch{}
+  }
+  throw Error('Install Chrome, Chromium or Edge, or set MAP_TEST_CHROME to its executable.');
+}
+
+async function until(check,label,timeout=35_000) {
+  const deadline=Date.now()+timeout;
+  while(Date.now()<deadline){
+    const answer=await check();
+    if(answer)return answer;
+    await delay(170);
+  }
+  throw Error('Timed out waiting for '+label);
+}
+
+async function launchBrowser() {
+  const binary=await browserPath();
+  const root=await realpath(tmpdir());
+  const profile=await mkdtemp(join(root,'smallhyd-map-'));
+  const browser=spawn(binary,[
+    '--headless','--enable-unsafe-swiftshader','--no-first-run','--disable-background-networking',
+    '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank',
+  ],{stdio:'ignore',windowsHide:true});
+  let startError;
+  browser.once('error',error=>{startError=error;});
+  async function close(){
+    if(browser.exitCode===null&&browser.signalCode===null){
+      await new Promise(resolve=>{
+        browser.once('close',resolve);
+        browser.kill();
+        const timer=setTimeout(resolve,2000);
+        timer.unref();
+      });
+    }
+    const verified=await realpath(profile);
+    if(dirname(verified)===root&&basename(verified).startsWith('smallhyd-map-')){
+      await rm(verified,{force:true,recursive:true,maxRetries:6,retryDelay:200}).catch(()=>{});
+    }
+  }
+  try{
+    const port=await until(async()=>{
+      if(startError)throw startError;
+      if(browser.exitCode!==null)throw Error('Browser exited during startup');
+      const text=await readFile(join(profile,'DevToolsActivePort'),'utf8').catch(()=>undefined);
+      return text?.split(/\r?\n/)[0];
+    },'the isolated browser',12_000);
+    return {origin:'http://127.0.0.1:'+port,close};
+  }catch(error){await close();throw error;}
+}
+
+async function openPage(origin) {
+  const response=await fetch(origin+'/json/new?about:blank',{method:'PUT'});
+  const tab=await response.json();
+  const socket=new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve,reject)=>{
+    socket.addEventListener('open',resolve,{once:true});
+    socket.addEventListener('error',reject,{once:true});
+  });
+  let sequence=0;
+  const pending=new Map(),exceptions=[];
+  socket.onmessage=event=>{
+    const message=JSON.parse(event.data);
+    if(message.method==='Runtime.exceptionThrown')exceptions.push(message.params.exceptionDetails.exception?.description??message.params.exceptionDetails.text);
+    pending.get(message.id)?.(message);
+  };
+  function send(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++sequence;
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error(method+' timed out'));},45_000);
+      pending.set(id,message=>{
+        clearTimeout(timer);pending.delete(id);
+        if(message.error)reject(Error(message.error.message));
+        else resolve(message.result);
+      });
+      socket.send(JSON.stringify({id,method,params}));
+    });
+  }
+  async function evaluate(expression){
+    const result=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
+    if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description??result.exceptionDetails.text);
+    return result.result.value;
+  }
+  async function call(method,...params) {
+    return evaluate('window.mapRegression.'+method+'(...'+JSON.stringify(params)+')');
+  }
+  function close(){socket.close();}
+  return {send,evaluate,call,close,exceptions};
+}
+
+function freezeScene() {
+  const NativeDate=Date;
+  const time=NativeDate.UTC(2026,6,6,13,30);
+  function SceneDate(...parts){
+    if(!new.target)return new NativeDate(time).toString();
+    return Reflect.construct(NativeDate,parts.length?parts:[time],new.target);
+  }
+  Object.setPrototypeOf(SceneDate,NativeDate);
+  SceneDate.prototype=NativeDate.prototype;
+  SceneDate.now=()=>time;
+  window.Date=SceneDate;
+  let random=938417;
+  Math.random=()=>{
+    random=(Math.imul(random,1664525)+1013904223)>>>0;
+    return random/4294967296;
+  };
+  const original=window.fetch;
+  window.fetch=(resource,options)=>{
+    const url=new URL(resource instanceof Request?resource.url:String(resource),location.href);
+    if(url.pathname.endsWith('/api/live-flights')){
+      return Promise.resolve(Response.json({source:'adsb.lol',state:'quiet',observedAt:time,serverTime:time,flights:[]}));
+    }
+    if(url.pathname.endsWith('/api/flight-route'))return Promise.resolve(Response.json({route:null}));
+    return original(resource,options);
+  };
+}
+
+async function viewport(tab,size){
+  await tab.send('Emulation.setDeviceMetricsOverride',{...size,deviceScaleFactor:1});
+  await tab.send('Emulation.setTouchEmulationEnabled',{enabled:size.mobile,maxTouchPoints:2});
+}
+
+async function roadCheck(tab,fixture) {
+  const {runs,levelGap}=await tab.call('roadMetrics',fixture.routes,fixture.crossing);
+  for(const run of runs){
+    const at=run.name+' at '+run.point.join(', ');
+    assert.ok(run.jump<.44,at+' jumps '+run.jump.toFixed(3)+' map units');
+    assert.ok(run.climb<.20,at+' has a height step of '+run.climb.toFixed(3));
+    assert.ok(run.turn<.48,at+' snaps its heading by '+run.turn.toFixed(3)+' radians');
+    assert.ok(run.wall>.10,at+' enters a mapped building');
+    assert.ok(run.deckError<.17,at+' has no matching pavement at the vehicle’s level (error '+run.deckError.toFixed(3)+')');
+  }
+  if(fixture.crossing)assert.ok(levelGap>.65,'Flyover and underpass are too close vertically ('+levelGap.toFixed(3)+')');
+}
+
+async function waterCheck(tab,fixture) {
+  const {wet,dry}=await tab.call('waterMetrics',fixture.wet,fixture.dry??[]);
+  for(const sample of wet)assert.ok(sample.clearance>.02,sample.point.join(', ')+' lost water above the terrain');
+  for(const sample of dry)assert.equal(sample.water,false,sample.point.join(', ')+' covers the island with water');
+}
+
+async function cardCheck(tab,fixture) {
+  await tab.call('selectPlace',fixture.place);
+  const card=await until(async()=>{
+    const state=await tab.call('card');
+    return state.open&&state.shifted&&state.lightPositions.length&&state;
+  },'mobile landmark card and night lighting');
+  assert.ok(card.landmarkY<card.panelY-60,'The selected landmark sits too close to the card');
+  await tab.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:78,y:171});
+  await delay(150);
+  assert.deepEqual((await tab.call('card')).lightPositions,card.lightPositions,'Night lights moved on pointer hover');
+  const {moves,brightestMove}=await tab.call('lightHandoff');
+  assert.ok(moves>0,'The transfer did not exercise a light changing position');
+  assert.ok(brightestMove<.041,'A light moved before it dimmed ('+brightestMove.toFixed(3)+')');
+  await tab.evaluate("document.querySelector('#map-detail').close()");
+  await until(async()=>!(await tab.call('card')).shifted,'the full view after closing the card');
+}
+
+async function stationAccessCheck(tab,fixture) {
+  await tab.call('selectPlace',fixture.place);
+  await until(()=>tab.evaluate("document.querySelector('#map-detail')?.open&&!document.querySelector('#station-access')?.hidden"),
+    fixture.name+' station access panel');
+  await tab.evaluate("document.querySelector('#station-access summary').click()");
+  const button='[data-access-id="'+fixture.access+'"]';
+  const lookup='document.querySelector('+JSON.stringify(button)+')';
+  await until(()=>tab.evaluate('Boolean('+lookup+')'),fixture.name+' mapped access button');
+  await tab.evaluate(lookup+'.click()');
+  const overlay=await until(()=>tab.call('stationAccess'),fixture.name+' access highlight');
+  assert.equal(overlay.station,fixture.place);
+  assert.ok(overlay.count>0,fixture.name+' highlight is empty');
+  assert.equal(await tab.evaluate(lookup+".getAttribute('aria-pressed')"),'true');
+}
+
+async function overviewCheck(tab,fixture){
+  const featured=await until(()=>tab.evaluate(`(() => {
+    const pins=[...document.querySelectorAll('.overview-landmark')].filter(pin=>pin.style.visibility==='visible');
+    return pins.length===10&&pins.map(pin=>pin.dataset.place);
+  })()`),'featured landmarks at city approach');
+  for(const id of ['charminar','golconda','hussain-sagar'])assert.ok(featured.includes(id),id+' is missing from the approach');
+  assert.equal(await tab.evaluate("document.querySelector('[data-place=airport]').style.visibility"),'hidden');
+
+  await tab.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  try{
+    for(const mode of ['city','metro','rail','aircraft']){
+      if(mode!=='city')await tab.evaluate(`document.querySelector('#focus-${mode}').click()`);
+      await tab.call('prepareView',{...caseView(fixture,155),angle:1.38,place:mode==='metro'?'metro-ameerpet':'overview'});
+      assert.equal((await tab.call('cityOverview')).mode,mode);
+      await tab.evaluate("document.querySelector('#focus-city').click()");
+      await until(async()=>{
+        const state=await tab.call('cityOverview');
+        return state.settled&&state.mode==='city'&&state.selected==='overview'&&!state.tracking&&Math.abs(state.angle)<.01;
+      },'City frames the whole map from '+mode,8500);
+    }
+  }finally{
+    await tab.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  }
+}
+
+async function run() {
+  try{
+    const response=await fetch(app,{signal:AbortSignal.timeout(2500)});
+    if(!response.ok)throw Error('HTTP '+response.status);
+  }catch(cause){
+    throw Error('Start the local Vite server with npm run dev before checking '+app.href,{cause});
+  }
+
+  const browser=await launchBrowser();
+  let tab,failures=0;
+  try{
+    tab=await openPage(browser.origin);
+    await tab.send('Page.enable');
+    await tab.send('Runtime.enable');
+    await viewport(tab,args.mobile?touch:desktop);
+    await tab.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await tab.send('Page.addScriptToEvaluateOnNewDocument',{source:'('+freezeScene.toString()+')()'});
+    const url=new URL(app);
+    url.searchParams.set('map-regression','1');
+    await tab.send('Page.navigate',{url:replayView(url,cases[0])});
+    await until(()=>tab.evaluate('Boolean(window.mapRegression&&!document.querySelector("#shuffle")?.disabled)'),
+      'the development-only regression probe',45_000);
+
+    for(const fixture of cases){
+      let current=fixture.spans[0];
+      const errorCount=tab.exceptions.length;
+      try{
+        let firstBlend=0,lastBlend=0;
+        await viewport(tab,fixture.viewport??(args.mobile?touch:desktop));
+        for(const span of fixture.spans){
+          current=span;
+          await tab.call('prepareView',caseView(fixture,span));
+          if(fixture.kind!=='overview'&&fixture.kind!=='regional-landmark')await until(()=>tab.call('ready',fixture.at,fixture.model,fixture.expansion),fixture.name+' tiles and model');
+          if(fixture.kind==='regional-landmark'){
+            const pin='[data-place="'+fixture.place+'"]';
+            await until(async()=>{
+              const state=await tab.call('expansionMetrics',fixture.expansion);
+              return state?.overviewBuildings>0&&await tab.evaluate(
+                'document.querySelector('+JSON.stringify(pin)+')?.style.visibility==="visible"');
+            },fixture.name+' overview massings and pin',12000);
+          }
+          if(fixture.kind==='site'){
+            const state=await tab.call('siteMetrics',fixture.model);
+            assert.ok(state?.geometry,fixture.name+' has no visible artwork');
+            if(fixture.nightLights)assert.ok(state.lights>0,fixture.name+' has no lit facades');
+          }
+          if(fixture.kind==='water')await waterCheck(tab,fixture);
+          if(fixture.kind==='water-detail'){
+            let samples;
+            await until(async()=>{
+              samples=await tab.call('waterDetailAt',fixture.wet);
+              const surface=fixture.waterName??(fixture.model?'site-water':undefined);
+              return samples.every(sample=>sample.strength>.005&&(!surface||sample.name===surface));
+            },fixture.name+' top water shader',7500).catch(error=>{
+              throw Error(error.message+' '+JSON.stringify(samples));
+            });
+            if(fixture.wideSpan){
+              const blend=Math.min(...samples.map(sample=>sample.blend));
+              if(!firstBlend)firstBlend=blend;
+              assert.ok(blend>=lastBlend-.015,fixture.name+' fades out as the view zooms in');
+              lastBlend=blend;
+            }
+          }
+          if(fixture.kind==='terrain'){
+            const samples=await tab.call('terrainMetrics',fixture.model,fixture.ground);
+            for(const point of samples)assert.ok(point.clearance>.025&&point.clearance<.24,
+              point.point.join(', ')+' has missing, floating, or buried ground');
+          }
+          if(fixture.kind==='metro-structures'){
+            let heights;
+            await until(async()=>{
+              heights=await tab.call('metroStructureHeights',fixture.place,fixture.raised);
+              return heights.length===fixture.raised.length&&heights.every(height=>height>.22&&height<5);
+            },fixture.name+' raised deck and shelters',7500).catch(error=>{
+              throw Error(error.message+' '+JSON.stringify(heights));
+            });
+          }
+          if(fixture.kind==='aviary'){
+            const points=await tab.call('aviaryMetrics',fixture.buildingProbes);
+            for(const point of points)assert.equal(point.roof,null,point.point.join(', ')+' intersects a base-layer roof');
+          }
+          if(fixture.kind==='expansion'){
+            const state=await until(async()=>{
+              const sample=await tab.call('expansionMetrics',fixture.expansion,fixture.model,fixture.roadProbes);
+              return sample?.roads.every(road=>road.clearance!==null)?sample:null;
+            },fixture.name+' rendered road tiles',9000);
+            assert.ok(state.painted,fixture.name+' still uses the fallback ground color');
+            if(fixture.model)assert.ok(state.roofMeshes>0,fixture.name+' is missing its close-up geometry');
+            if(fixture.nightLights)assert.ok(state.lights>0,fixture.name+' has no lit meshes');
+            if(fixture.lampPool)assert.ok(state.lampSources>0,fixture.name+' has no lanterns in the night light pool');
+            if(fixture.expansion==='iit-hyderabad'){
+              assert.ok(state.onCampus,fixture.name+' could not be reached by the regional camera');
+              assert.ok(state.elevationRange[1]-state.elevationRange[0]>6,fixture.name+' has no measured relief');
+            }
+            for(const {point,clearance,artAboveDeck} of state.roads){
+              assert.ok(clearance>.015&&clearance<1.4,point.join(', ')+' has a missing, floating, or buried road join ('+clearance.toFixed(3)+')');
+              if(fixture.roadArtworkClear)assert.ok(artAboveDeck<.055,point.join(', ')+' has model geometry cutting through the driving lane');
+            }
+          }
+        }
+        if(fixture.wideSpan){
+          assert.ok(firstBlend>.02&&firstBlend<.97&&lastBlend>.97,fixture.name+' has no intermediate fade');
+          await tab.call('prepareView',caseView(fixture,fixture.spans[0]));
+          await until(async()=>{
+            const samples=await tab.call('waterDetailAt',fixture.wet);
+            return samples.every(sample=>Math.abs(sample.blend-firstBlend)<.02);
+          },fixture.name+' gradual zoom-out',5000);
+          current=fixture.wideSpan;
+          await tab.call('prepareView',caseView(fixture,current));
+          await until(async()=>{
+            const samples=await tab.call('waterDetailAt',fixture.wet);
+            return samples.every(sample=>sample.name!==null&&!sample.painted);
+          },fixture.name+' plain wide-zoom water surface',5000);
+        }
+        if(fixture.kind==='overview')await overviewCheck(tab,fixture);
+        if(fixture.kind==='road')await roadCheck(tab,fixture);
+        if(fixture.kind==='card')await cardCheck(tab,fixture);
+        if(fixture.access)await stationAccessCheck(tab,fixture);
+        if(fixture.fullReservoir){
+          await viewport(tab,touch);
+          await tab.call('selectPlace',fixture.place);
+          const frame=await until(()=>tab.call('reservoirFraming',fixture.fullReservoir),fixture.name+' search framing');
+          assert.ok(frame.maxX<1&&frame.maxY<1,fixture.name+' search clips a shoreline ('+JSON.stringify(frame)+')');
+        }
+        if(fixture.returnFromCampus){
+          await tab.evaluate("document.querySelector('#focus-city').click()");
+          await until(async()=>(await tab.call('cityOverview')).settled,'City returns from IIT Hyderabad');
+          const extent={...caseView(fixture),lon:args.mobile?78.29:78.403,lat:17.493,
+            span:args.mobile?8250:5250,angle:args.mobile ? .35 : 0,place:'overview'};
+          await tab.call('prepareView',extent);
+          await until(()=>tab.evaluate(`[...document.querySelectorAll('[data-place="iit-hyderabad"]')].some(pin=>pin.style.visibility==='visible')`),
+            'IIT Hyderabad pin on the regional map');
+          const state=await tab.call('expansionMetrics','iit-hyderabad',null,null);
+          assert.ok(state&&!state.onCampus&&state.overviewBuildings,'IIT terrain and massings do not appear alongside Hyderabad');
+          await tab.evaluate(`document.querySelector('[data-place="iit-hyderabad"]').click()`);
+          await until(async()=>(await tab.call('expansionMetrics','iit-hyderabad',null,null))?.onCampus,
+            'IIT Hyderabad opens from the regional map pin');
+        }
+        assert.deepEqual(tab.exceptions.slice(errorCount),[],'Unhandled browser errors');
+        console.log('PASS',fixture.name);
+      }catch(error){
+        failures++;
+        console.error('FAIL',fixture.name,'at span',current,'\n',error.message,'\n',replayView(app,fixture,current));
+        try{
+          const {data}=await tab.send('Page.captureScreenshot',{format:'png'});
+          await mkdir(artifacts,{recursive:true});
+          const file=join(artifacts,fixture.id+(args.mobile?'-touch':'')+'.png');
+          await writeFile(file,Buffer.from(data,'base64'));
+          console.error('Screenshot',file);
+        }catch{}
+      }
+    }
+  }finally{
+    tab?.close();
+    await browser.close();
+  }
+  if(failures)process.exitCode=1;
+  else console.log(cases.length+' rendered scene checks passed.');
+}
+
+await run().catch(error=>{console.error(error.message);process.exitCode=1;});
