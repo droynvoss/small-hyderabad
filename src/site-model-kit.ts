@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { conformSurface, polygon, strip } from './map-geometry';
 import type { TerrainField } from './terrain';
+import type { MapPolygon } from './region';
 import type { MapPoint } from './transit-data';
 import type { CitySite } from './city-site-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
@@ -9,6 +10,7 @@ import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
 export type SiteLightAnchor = { position:Point3; range:number; power:number };
+type SiteWater={feature:MapPolygon;geometry:T.BufferGeometry;color:string};
 type Finish = 'solid'|'glass'|'ground'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit';
 
 const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
@@ -85,6 +87,7 @@ export function oval(x:number,z:number,rx:number,rz:number,count=36,angle=0):Rin
 
 export class SiteArt {
   private readonly pieces=new Map<Finish,T.BufferGeometry[]>();
+  private readonly waterAreas:SiteWater[]=[];
   private readonly nightLights:SiteLightAnchor[]=[];
   private readonly origin:Point3;
 
@@ -211,6 +214,15 @@ export class SiteArt {
     this.triangles(conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments}),color,finish);
   }
 
+  water(points:Ring,offset:number,color:string,holes:Ring[]=[]) {
+    const p=exterior(points),openings=holes.map(exterior),base:number[]=[];
+    polygon(base,p,offset,openings);
+    const geometry=new T.BufferGeometry();
+    const vertices=conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments});
+    geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    this.waterAreas.push({feature:{p,holes:openings},geometry,color});
+  }
+
   path(points:Ring,width:number,offset:number,color:string) {
     const base:number[]=[];
     strip(base,points,width,offset,{maxSegment:3});
@@ -250,7 +262,7 @@ export class SiteArt {
     this.glow(x,z,ground+.46,range,power*.70);
   }
 
-  finish(coverage:SiteCoverage) {
+  finish(coverage:SiteCoverage,paintWater?:(area:SiteWater)=>T.Mesh) {
     const group=new T.Group();
     group.name=this.site.id;
     group.position.set(...this.origin);
@@ -274,6 +286,14 @@ export class SiteArt {
         group.add(mesh);
       }
     }
+    if(paintWater){
+      for(const area of this.waterAreas){
+        const mesh=paintWater(area);
+        mesh.position.set(-this.origin[0],0,-this.origin[2]);
+        group.add(mesh);
+      }
+      this.waterAreas.length=0;
+    }
     this.dispose();
     return group;
   }
@@ -281,6 +301,8 @@ export class SiteArt {
   dispose() {
     for(const list of this.pieces.values())list.forEach(piece=>piece.dispose());
     this.pieces.clear();
+    for(const area of this.waterAreas)area.geometry.dispose();
+    this.waterAreas.length=0;
   }
 }
 

@@ -500,7 +500,7 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
   art.box(gx,gz,1.55,.28,.076,gy+.53,'#9b9c85',.75);
   for(const pond of waters){
     if(!pointInPolygon(...middle(pond),forest))continue;
-    art.grade(pond,.115,'#889f90');
+    art.water(pond,.115,'#889f90');
     art.path([...exterior(pond),pond[0]],.13,.148,'#a7a88f');
     yield;
   }
@@ -536,16 +536,13 @@ function *avenue(art:SiteArt,geo:SiteSurvey) {
         const [x,z]=f.at(u,side*(face+.027));
         art.box(x,z,f.w/windows*.61,.047,.14,floor+.018,
           ['#677e78','#76857e','#848575'][(k+row)%3],f.angle,'glass');
+        if((i*5+k*3+row)%11===0)art.box(x,z,f.w/windows*.54,.050,.118,floor+.028,'#d0a477',f.angle,'lamp');
       }
       if(row>0&&i%3!==2)art.box(x,z,f.w*.93,.19,.036,floor-.029,'#cfc4ac',f.angle);
     }
     const [rx,rz]=f.at(f.w*.22,-f.d*.15);
     art.box(rx,rz,.27,.31,.15,y+height,'#b2a78f',f.angle);
     if(i%3===1)art.cylinder(rx+.17,rz,.095,.13,y+height,'#777f77',10);
-    if(i%4===0){
-      const [ax,az]=f.at(-f.w*.42,side*(face+.30));
-      art.tree(ax,az,.73+i%5*.16,'#7c916b');
-    }
     yield;
   }
 }

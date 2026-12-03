@@ -2,7 +2,7 @@ import * as T from 'three';
 import { unpackGzip } from './map-data.mjs';
 
 export type MapPolygon = {p:number[][]; holes?:number[][][]; n?:string; k?:string; line?:boolean; y?:number};
-export type Road = MapPolygon & {k:string;pavement?:number;mergeAt?:[number,number];centerline?:Road};
+export type Road = MapPolygon & {k:string;pavement?:number;profile?:string;mergeAt?:[number,number];centerline?:Road};
 export type Building = MapPolygon & {h:number; estimatedHeight?:number; levels?:number; id?:string; s?:number; facadeColor?:string; roofColor?:string; facadeMaterial?:string; roofMaterial?:string; roofShape?:string};
 export type Tile = {roads:Road[]; parks:MapPolygon[]; buildings:Building[]};
 export type Region = Tile & {
@@ -19,6 +19,8 @@ export type BuildingManifest={release:string; tileSize:number; tiles:string[]; f
 type TileEntry={key:string; x:number; z:number; object?:T.Group; detail?:T.Group; data?:Tile;
   requested?:boolean; attempts?:number; retryAt?:number; used:number};
 type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void>; detail:boolean};
+type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistance?:number;cacheSize?:number;
+  tileBounds?:Record<string,[number,number,number,number]>};
 
 export class RegionTiles {
   readonly root=new T.Group();
@@ -39,8 +41,8 @@ export class RegionTiles {
   private detailed=false;
   private readonly legacyTiles:Set<string>;
   private readonly surveyTiles:Set<string>;
-  constructor(private region:Region,private build:(data:Tile,key:string,group:T.Group,detail:boolean)=>Generator<void>,
-    private changed:()=>void,manifest?:BuildingManifest) {
+  constructor(private region:Pick<Region,'meta'>,private build:(data:Tile,key:string,group:T.Group,detail:boolean)=>Generator<void>,
+    private changed:()=>void,manifest?:BuildingManifest,private options:TileOptions={}) {
     this.legacyTiles=new Set(region.meta.tiles);
     this.surveyTiles=new Set(manifest?.tileSize===region.meta.tileSize?manifest.tiles:[]);
     const keys=new Set([...this.legacyTiles,...this.surveyTiles]);
@@ -56,9 +58,9 @@ export class RegionTiles {
     return this.byKey.get(Math.floor(x/size)+'_'+Math.floor(z/size));
   }
   update(camera:T.OrthographicCamera,target:T.Vector3,span:number) {
-    this.root.visible=span<TILE_DISTANCE;
-    this.detailed=span<CLOSE_DISTANCE;
-    if(!this.root.visible){this.wanted.clear();this.queue=[];this.shape='';return;}
+    this.root.visible=span<(this.options.viewDistance??TILE_DISTANCE);
+    this.detailed=span<(this.options.detailDistance??CLOSE_DISTANCE);
+    if(!this.root.visible){this.suspend();return;}
     const size=this.region.meta.tileSize;
     const scale=[target.x,target.z,span,T.MathUtils.radToDeg(camera.rotation.y),T.MathUtils.radToDeg(camera.rotation.x),camera.right/camera.top];
     const q=(this.detailed?'close:':'wide:')+scale.map((v,i)=>Math.round(v/(i<2?18:i===2?20:i<5?5:.05))).join(':');
@@ -67,8 +69,9 @@ export class RegionTiles {
     this.cameraFrustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const pad=24;
     const nearby=this.cache.filter(entry=>{
-      this.bounds.min.set(entry.x-pad,-26,entry.z-pad);
-      this.bounds.max.set(entry.x+size+pad,60,entry.z+size+pad);
+      const extent=this.options.tileBounds?.[entry.key];
+      this.bounds.min.set((extent?.[0]??entry.x)-pad,-26,(extent?.[1]??entry.z)-pad);
+      this.bounds.max.set((extent?.[2]??entry.x+size)+pad,60,(extent?.[3]??entry.z+size)+pad);
       return this.cameraFrustum.intersectsBox(this.bounds);
     }).sort((a,b)=>distance(a,target,size)-distance(b,target,size)).slice(0,44);
     this.wanted=new Set(nearby);
@@ -81,6 +84,11 @@ export class RegionTiles {
     }
     this.startFetches();
     this.scheduleMount();
+  }
+  suspend() {
+    this.root.visible=false;
+    if(!this.shape)return;
+    this.wanted.clear();this.queue=[];this.shape='';
   }
   private startFetches() {
     if(this.closed)return;
@@ -108,12 +116,12 @@ export class RegionTiles {
   }
   private async load(key:string):Promise<Tile> {
     const fetchTile=async <R>(name:string,gzip:boolean)=>{
-      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}`,{signal:this.abort.signal,priority:'low'});
+      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}${this.options.query??''}`,{signal:this.abort.signal,priority:'low'});
       if(!response.ok)throw new Error(`Map tile ${key}: ${response.status}`);
       return (gzip?await unpackGzip(response):response).json() as Promise<R>;
     };
     const [base,survey]=await Promise.all([
-      this.legacyTiles.has(key)?fetchTile<Tile>('tiles',this.region.meta.tileFormat==='gzip'):Promise.resolve({roads:[],parks:[],buildings:[]}),
+      this.legacyTiles.has(key)?fetchTile<Tile>(this.options.folder??'tiles',this.region.meta.tileFormat==='gzip'):Promise.resolve({roads:[],parks:[],buildings:[]}),
       this.surveyTiles.has(key)?fetchTile<{buildings:Building[]}>('buildings',true).catch(()=>undefined):Promise.resolve(undefined),
     ]);
     if(survey)base.buildings=survey.buildings;
@@ -157,6 +165,7 @@ export class RegionTiles {
           entry.data=undefined;
         }else{
           entry.object=group;
+          if(this.options.detailDistance===0)entry.data=undefined;
           this.root.add(group);
         }
         this.changed();
@@ -164,7 +173,7 @@ export class RegionTiles {
       }while(performance.now()<end);
       if(mounted){
         const stale=this.cache.filter(entry=>(entry.object||entry.data)&&!this.wanted.has(entry)).sort((a,b)=>b.used-a.used);
-        for(const entry of stale.slice(CACHE_SIZE)) {
+        for(const entry of stale.slice(this.options.cacheSize??CACHE_SIZE)) {
           if(entry.object){
             this.root.remove(entry.object);
             disposeTile(entry.object);
@@ -187,14 +196,16 @@ function distance(entry:TileEntry,target:T.Vector3,size:number) {
   return (entry.x+size*.5-target.x)**2+(entry.z+size*.5-target.z)**2;
 }
 
-function disposeTile(root:T.Group) {
+export function disposeTile(root:T.Group) {
+  const materials=new Set<T.Material>();
   root.traverse(object=>{
     if(object instanceof T.Mesh||object instanceof T.Points){
       object.geometry.dispose();
       for(const material of Array.isArray(object.material)?object.material:[object.material]) {
-        material.dispose();
+        materials.add(material);
       }
       if(object instanceof T.InstancedMesh)object.dispose();
     }
   });
+  for(const material of materials)material.dispose();
 }

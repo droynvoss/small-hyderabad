@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { createPedestrians, type PedestrianRoute } from './site-pedestrians';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
@@ -9,78 +10,12 @@ import { indiraLoop, pondTrail, pondLowerTrail, ntrWalk } from './lower-tank-bun
 
 import { lumbiniEntryPath, lumbiniLanding, lumbiniPool, lumbiniWalk } from './lumbini-layout';
 
-type CrowdRoute = { path:Ring; count:number; speed:number; offset:number; closed?:boolean };
-const shirts=['#ad6654','#527e82','#d9c2a1','#a89356','#707f5c','#8b758b','#ad744d','#487880'];
-const skin=['#c18e68','#9e6c50','#865b43','#ddb18b'];
-
 function route3(path:Ring,closed:boolean,center:MapPoint) {
   const local=path.map(([x,z])=>new T.Vector3(x-center[0],0,z-center[1]));
   const curve=new T.CurvePath<T.Vector3>();
   for(let i=1;i<local.length;i++)curve.add(new T.LineCurve3(local[i-1],local[i]));
   if(closed)curve.closePath();
   return curve;
-}
-
-function closeUpCrowd(art:SiteArt,center:MapPoint,coverage:SiteCoverage,routes:CrowdRoute[]){
-  const group=new T.Group(),position=new T.Vector3(),before=new T.Vector3(),after=new T.Vector3();
-  const pose=new T.Object3D(),color=new T.Color();
-  const count=routes.reduce((sum,route)=>sum+route.count,0);
-  const material=new T.MeshStandardMaterial({roughness:.91,flatShading:true});
-  applySiteCoverage(material,coverage,true);
-  const clothing=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,count*5);
-  const heads=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,count);
-  const bounds=new T.Box3();
-  const prepared=routes.map(route=>{
-    const curve=route3(route.path,!!route.closed,center);
-    for(const [x,z] of route.path)bounds.expandByPoint(position.set(x-center[0],art.floor(x,z)+route.offset,z-center[1]));
-    return {...route,curve,length:curve.getLength()};
-  });
-  const sphere=bounds.expandByScalar(.38).getBoundingSphere(new T.Sphere());
-  for(const mesh of [clothing,heads]){
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    mesh.boundingSphere=sphere;
-    group.add(mesh);
-  }
-  for(let i=0;i<count;i++){
-    const shirt=shirts[(i*5+Math.floor(i/2))%shirts.length];
-    clothing.setColorAt(i*5,color.set(shirt));
-    for(let part=1;part<5;part++)clothing.setColorAt(i*5+part,color.set(part>2?shirt:i%3?'#4d5453':'#6a5f54'));
-    heads.setColorAt(i,color.set(skin[i%skin.length]));
-  }
-  const write=(mesh:T.InstancedMesh,index:number,x:number,y:number,z:number,yaw:number,pitch:number,w:number,h:number,d:number)=>{
-    pose.position.set(x,y,z);pose.rotation.set(pitch,yaw,0,'YXZ');pose.scale.set(w,h,d);pose.updateMatrix();
-    mesh.setMatrixAt(index,pose.matrix);
-  };
-  const update=(time:number)=>{
-    let index=0;
-    for(const route of prepared){
-      const {curve,length,closed,speed,count,offset}=route;
-      const loop=closed?length:length*2;
-      for(let i=0;i<count;i++,index++){
-        const pace=speed*(1+i%3*.09);
-        const d=(time*pace+loop*(i+.37)/count)%loop;
-        const backwards=d>length;
-        const distance=(backwards?2*length-d:d)/length;
-        curve.getPoint(distance,position);
-        curve.getPoint(closed?(distance+.995)%1:Math.max(0,distance-.005),before);
-        curve.getPoint(closed?(distance+.005)%1:Math.min(1,distance+.005),after);
-        const yaw=Math.atan2(after.x-before.x,after.z-before.z)+(backwards?Math.PI:0);
-        const x=position.x,z=position.z,y=art.floor(x+center[0],z+center[1])+offset;
-        const cycle=(time*3.2*pace+i*.61)*Math.PI*2,step=Math.sin(cycle),bob=.003*Math.abs(step);
-        write(clothing,index*5,x,y+.114+bob,z,yaw,0,.052,.063,.036);
-        write(heads,index,x,y+.173+bob,z,yaw,0,.026,.029,.025);
-        const c=Math.cos(yaw),s=Math.sin(yaw);
-        for(const side of [-1,1]){
-          const j=side===-1?1:2;
-          write(clothing,index*5+j,x+side*.014*c,y+.042,z-side*.014*s,yaw,side*step*.51,.021,.076,.024);
-          write(clothing,index*5+j+2,x+side*.032*c,y+.107+bob,z-side*.032*s,yaw,-side*step*.40,.014,.055,.017);
-        }
-      }
-    }
-    clothing.instanceMatrix.needsUpdate=heads.instanceMatrix.needsUpdate=true;
-  };
-  update(0);
-  return {group,update};
 }
 
 function pondBoats(art:SiteArt,center:MapPoint,coverage:SiteCoverage){
@@ -163,7 +98,7 @@ function lumbiniFountain(art:SiteArt,center:MapPoint,coverage:SiteCoverage){
 }
 
 export function createLowerTankBundActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage) {
-  const routes:CrowdRoute[]=[];
+  const routes:PedestrianRoute[]=[];
   const key=site.key.slice('lower-tank-bund:'.length);
   const worldPoint=(t:number,offset:number,face:ReturnType<typeof cinemaFront>):MapPoint=>{
     const [x,,z]=face.point(t,0,offset);
@@ -189,7 +124,7 @@ export function createLowerTankBundActivity(site:CitySite,art:SiteArt,coverage:S
     routes.push({path,count:key==='odeon'?5:3,speed:.12,offset:.101,closed:true});
   }
   if(!routes.length)return;
-  const crowd=closeUpCrowd(art,site.center,coverage,routes);
+  const crowd=createPedestrians(art,site.center,coverage,routes);
   const boats=key==='park'?pondBoats(art,site.center,coverage):undefined;
   const fountain=key==='lumbini'?lumbiniFountain(art,site.center,coverage):undefined;
   const group=new T.Group();

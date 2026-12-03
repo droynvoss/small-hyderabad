@@ -1,5 +1,10 @@
 import * as T from 'three';
 import type { MapPolygon, Region } from './region';
+import { districtGroundOutlines, districtGroundPaint } from './district-ground';
+import neredmetLandcover from './neredmet-landcover.json';
+import yapralLandcover from './yapral-landcover.json';
+import bolarumLandcover from './bolarum-landcover.json';
+import mainlandPaint from './orr-land-paint.webp';
 
 const atlasSize = 2048;
 const urbanCellSize = 32;
@@ -29,6 +34,15 @@ const landPaint: Record<string, LandPaint> = {
   wood: { colors: ['#8ba78b', '#8fae94', '#88a489'], order: 8 },
   pitch: { colors: ['#93b093', '#a7ba9c'], order: 9 },
   stadium: { colors: ['#a7b4a4'], order: 9 },
+  neredmet_reed: { colors: ['#758b67', '#79926e'], order: 6, opacity: .85 },
+  neredmet_silt: { colors: ['#aea180', '#b1a68b'], order: 6, opacity: .82 },
+  corridor_wood: { colors: ['#80936e', '#798f6c', '#82976e'], order: 1, opacity: .9 },
+  corridor_scrub: { colors: ['#a1ad82', '#98a67f'], order: 2, opacity: .85 },
+  corridor_dry: { colors: ['#b3a481', '#b8aa87'], order: 3, opacity: .87 },
+  corridor_verge: { colors: ['#a3af8d', '#9fac88'], order: 2, opacity: .68 },
+  cantonment_woodland: { colors: ['#819773', '#879c76', '#78916a'], order: 1 },
+  cantonment_dry: { colors: ['#afa87c', '#b8aa82'], order: 2, opacity: .84 },
+  cantonment_grass: { colors: ['#9baf79', '#a2b180'], order: 2, opacity: .77 },
 };
 
 function makeCanvas(width: number, height: number) {
@@ -123,6 +137,16 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
   context.setTransform(xScale, 0, 0, zScale, -west * xScale, -north * zScale);
   paintUrbanDensity(context, data, bounds);
   paintLand(context, data.parks);
+  paintLand(context, bolarumLandcover);
+  paintLand(context, yapralLandcover);
+  paintLand(context, neredmetLandcover);
+  for(const region of districtGroundOutlines){
+    context.globalAlpha=.58;
+    context.fillStyle=districtGroundPaint[region.k??''];
+    traceArea(context,region);
+    context.fill('evenodd');
+  }
+  context.globalAlpha=1;
   context.restore();
 
   context.globalCompositeOperation = 'soft-light';
@@ -134,4 +158,21 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;
+}
+
+export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSignal) {
+  const image=new Image();
+  image.decoding='async';
+  image.fetchPriority='low';
+  image.src=mainlandPaint;
+  await image.decode();
+  if(signal.aborted)return false;
+  const canvas=texture.image as HTMLCanvasElement;
+  const context=canvas.getContext('2d')!;
+  context.save();
+  context.globalCompositeOperation='source-over';
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  context.restore();
+  texture.needsUpdate=true;
+  return true;
 }

@@ -46,7 +46,7 @@ const profiles:Profile[]=[
     aliases:['Karmanghat Anjaneya Swamy Temple','Sri Karmanghat Hanuman Devasthanam','Karmanghat Temple','Karmanghat Hanuman Mandir'],
     fact:'The centuries-old Hanuman temple is also known as Karmanghat Anjaneya Swamy Temple. Its courtyard gives access to the main shrine and several smaller shrines.'},
   {key:'nilayam',id:'rashtrapati-nilayam',name:'Rashtrapati Nilayam',category:'Bolarum · Heritage residence',
-    center:[595,-1110],pin:[597.8,-1109.8],span:86,angle:.56,lift:1.38,radius:47,
+    center:[595,-1110],pin:[597.8,-1109.8],span:63,angle:.56,lift:1.38,radius:47,importance:4,detailSpan:[135,244],labelSpan:390,
     aliases:['Rashtrapathi Nilayam','Rashtrapati Nilayam Bolarum','Residency House Bolarum','Presidential Retreat Hyderabad'],
     fact:'Built as Residency House in 1860, it became the President of India’s southern winter residence in 1955. The estate now has a public visitor route through the residence and gardens.'},
   {key:'isbCampus',id:'isb-hyderabad-campus',name:'Indian School of Business, Hyderabad Campus',category:'Gachibowli · University',

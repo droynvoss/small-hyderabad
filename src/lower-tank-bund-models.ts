@@ -39,7 +39,7 @@ function bench(art:SiteArt,x:number,z:number,angle:number) {
 
 function* indiraPark(art:SiteArt) {
   art.grade(park,.021,'#647f51',[pond,skating]);
-  art.grade(pond,.052,'#527e77');
+  art.water(pond,.052,'#527e77');
   const shore=[...pond,pond[0]];
   art.path(shore,.35,.078,'#8e9574');
   boundary(art,[[185.8,-99.8],[190.1,-95.8],[196.5,-91.6],[200.9,-88.3],[204.2,-85.4]],railing,.15);

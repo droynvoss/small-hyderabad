@@ -4,8 +4,11 @@ import type { Workyard } from './workyard-places';
 import type { createWorkyardActivity } from './workyard-activity';
 import type { SiteSurvey } from './heritage-site-models';
 import { SiteArt, setSiteNight } from './site-model-kit';
+import * as T from 'three';
+import { createSiteWater } from './district-water';
 import type { CitySite, CitySiteKey } from './city-site-places';
 import { campusAndAvenueSites } from './campus-site-places';
+import { westCampusSites } from './west-campus-places';
 import { skylineSites } from './skyline-site-places';
 import { hitecFillSites } from './hitec-fill-places';
 import { districtHeritageSites } from './heritage-district-places';
@@ -13,11 +16,13 @@ import { westernAndStationSites } from './western-and-station-sites';
 import { lakesideAndCitySites } from './lakeside-and-city-sites';
 import { easternAndIsbSites } from './eastern-and-isb-sites';
 import type { TerrainField } from './terrain';
-import type { SiteCoverage } from './site-detail-fade';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { createTerminalBuses } from './bus-models';
 import type { createZooActivity } from './zoo-activity';
 import type { createUppalCricket } from './uppal-cricket';
 import type { createWonderlaActivity } from './wonderla-activity';
+import type { createDistrictGroundPatch } from './district-ground-patch';
+import type { ArtDistrict } from './district-art-palette';
 
 type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite)=>Generator>>;
 const olderSites=new Set<CitySiteKey>(['bhooja','tombs','fort','palace','museum','zoo','iskcon','stadium','parade','club']);
@@ -29,13 +34,15 @@ const westernAndStationKeys=new Set(westernAndStationSites.map(site=>site.key));
 const easternAndIsbKeys=new Set(easternAndIsbSites.map(site=>site.key));
 const lakesideAndCityKeys=new Set(lakesideAndCitySites.map(site=>site.key));
 type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurvey>>;
+  createPedestrians?:typeof import('./cantonment-models').createCantonmentActivity;
   createTerminalBuses?:typeof createTerminalBuses;
   createZooActivity?:typeof createZooActivity;
   createUppalCricket?:typeof createUppalCricket;
   createWonderlaActivity?:typeof createWonderlaActivity;
   createWorkyardActivity?:typeof createWorkyardActivity;
   createInfrastructureActivity?:typeof createInfrastructureActivity;
-  createLowerTankBundActivity?:typeof createLowerTankBundActivity;};
+  createLowerTankBundActivity?:typeof createLowerTankBundActivity;
+  createDistrictGroundPatch?:typeof createDistrictGroundPatch;};
 let originalModels:Promise<SiteModels>|undefined, newerModels:Promise<SiteModels>|undefined, campusModels:Promise<SiteModels>|undefined;
 let skylineModels:Promise<SiteModels>|undefined;
 let hitecFillModels:Promise<SiteModels>|undefined;
@@ -83,6 +90,12 @@ let hitexApproachModels:Promise<SiteModels>|undefined;
 let westLandscapeModels:Promise<SiteModels>|undefined;
 let additionalHeritageModels:Promise<SiteModels>|undefined;
 let additionalCivicModels:Promise<SiteModels>|undefined;
+let alwalModels:Promise<SiteModels>|undefined;
+let cantonmentModels:Promise<SiteModels>|undefined;
+let bolarumModels:Promise<SiteModels>|undefined;
+let yapralModels:Promise<SiteModels>|undefined;
+let neredmetModels:Promise<SiteModels>|undefined;
+let westCampusModels:Promise<SiteModels>|undefined;
 
 async function loadOriginalModels():Promise<SiteModels> {
   const [shapes,{heritageBuilders},{publicSiteBuilders,createZooActivity,createUppalCricket}]=await Promise.all([
@@ -127,7 +140,29 @@ async function loadDistrictHeritageModels():Promise<SiteModels> {
   return {builders:districtHeritageBuilders};
 }
 
+let districtArtModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('west-campus:'))return westCampusModels??=import('./west-campus-models')
+    .then<SiteModels>(({westCampusBuilder})=>({builders:Object.fromEntries(westCampusSites.map(site=>[site.key,westCampusBuilder]))}))
+    .catch(error=>{westCampusModels=undefined;throw error;});
+  if(key.startsWith('district-art:'))return districtArtModels??=import('./district-art-models')
+    .then<SiteModels>(({districtArtBuilders,createDistrictGroundPatch})=>({builders:districtArtBuilders,createDistrictGroundPatch}))
+    .catch(error=>{districtArtModels=undefined;throw error;});
+  if(key.startsWith('neredmet:'))return neredmetModels??=import('./neredmet-models')
+    .then<SiteModels>(({neredmetBuilders})=>({builders:neredmetBuilders}))
+    .catch(error=>{neredmetModels=undefined;throw error;});
+  if(key.startsWith('yapral-corridor:'))return yapralModels??=import('./yapral-models')
+    .then<SiteModels>(({yapralBuilders})=>({builders:yapralBuilders}))
+    .catch(error=>{yapralModels=undefined;throw error;});
+  if(key.startsWith('bolarum-grounds:'))return bolarumModels??=import('./bolarum-models')
+    .then<SiteModels>(({bolarumGroundBuilders})=>({builders:bolarumGroundBuilders}))
+    .catch(error=>{bolarumModels=undefined;throw error;});
+  if(key.startsWith('cantonment:'))return cantonmentModels??=import('./cantonment-models')
+    .then<SiteModels>(({cantonmentBuilders,createCantonmentActivity})=>({builders:cantonmentBuilders,createPedestrians:createCantonmentActivity}))
+    .catch(error=>{cantonmentModels=undefined;throw error;});
+  if(key.startsWith('alwal:'))return alwalModels??=import('./alwal-models')
+    .then<SiteModels>(({alwalBuilders})=>({builders:alwalBuilders}))
+    .catch(error=>{alwalModels=undefined;throw error;});
   if(key.startsWith('khajaguda-building:'))return khajagudaBuildingModels??=import('./khajaguda-building-models')
     .then<SiteModels>(({khajagudaBuildingBuilders})=>({builders:khajagudaBuildingBuilders}))
     .catch(error=>{khajagudaBuildingModels=undefined;throw error;});
@@ -265,7 +300,7 @@ function modelsFor(key:CitySiteKey) {
   return newerModels??=loadNewerModels().catch(error=>{newerModels=undefined;throw error;});
 }
 
-export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1}) {
+export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1},waterTime={value:0}) {
   if(signal.aborted)return;
   const models=await modelsFor(site.key);
   if(signal.aborted)return;
@@ -283,7 +318,35 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
         deadline=performance.now()+9;
       }
     }
-    const model=art.finish(coverage);
+    const pedestrianModule=site.key.startsWith('alwal:')||site.key==='nilayam'||site.key==='sainikpuri-education:indus'
+      ?await import('./alwal-walks'):undefined;
+    const lakeWalk=site.key==='neredmet:safilguda-walk'?await import('./safilguda-pilot-models'):undefined;
+    if(signal.aborted)return;
+    const waters:ReturnType<typeof createSiteWater>[]=[];
+    const model=art.finish(coverage,({feature,geometry,color})=>{
+      const water=createSiteWater(feature,color,waterTime);
+      applySiteCoverage(water.material,coverage,true);
+      const mesh=new T.Mesh(geometry,water.material);
+      mesh.name='site-water';
+      waters.push(water);
+      return mesh;
+    });
+    if(waters.length)model.userData.waterSurfaces=waters;
+    if(models.createDistrictGroundPatch&&site.key!=='district-art:ridge'){
+      model.userData.districtCanopies=model.children.slice();
+      const patch=await models.createDistrictGroundPatch(site.key.slice('district-art:'.length) as ArtDistrict,terrain,coverage,signal);
+      if(patch){
+        patch.position.sub(model.position);
+        model.add(patch);
+      }
+    }
+    const pedestrians=lakeWalk?.createSafilgudaPedestrians(site.center,art,coverage)
+      ??models.createPedestrians?.(site,art,coverage)
+      ??pedestrianModule?.createAlwalPedestrians(site,art,coverage);
+    if(pedestrians){
+      model.userData.pedestrians=pedestrians;
+      model.add(pedestrians.group);
+    }
     if(site.key==='stadium'&&models.createUppalCricket&&survey.shapes?.[0]){
       const activity=models.createUppalCricket(site.center,art.floor,coverage,survey.shapes[0]);
       model.userData.uppalCricket=activity;

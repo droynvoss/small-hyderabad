@@ -42,6 +42,38 @@ const directionalSections=[
 const surveyed=new Map(directionalSections.map(([start,end,width])=>[sectionKey(start,end),{start,width}]));
 const greenlandsMain=sectionKey([-95,-307.24],[-76,-407.14]);
 const greenlandsGore=[-84.34,-373.49];
+const alwalDeck=sectionKey([530.19,-1096.84],[533.94,-1101.86]);
+const alwalApproaches=new Set([
+  sectionKey([522.82,-1086.19],[530.19,-1096.84]),
+  sectionKey([533.94,-1101.86],[538.83,-1123.28]),
+]);
+
+export function alwalFlyoverLift(x,z) {
+  const along=Math.abs((x-532.07)*.60-(z+1099.36)*.80);
+  const t=Math.max(0,Math.min(1,(along-1.55)/13.6));
+  return .87*(1-t*t*(3-2*t));
+}
+
+export function refineAlwalTrack(points) {
+  if(points.length<2)return points;
+  const refined=[points[0]];
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1];
+    if(Math.abs(dz)>.05&&Math.max(a[0],b[0])>=526&&Math.min(a[0],b[0])<=540&&
+      Math.min(a[1],b[1])<-1087&&Math.max(a[1],b[1])>-1111){
+      const along=(z)=>(z-a[1])/dz;
+      const lo=Math.max(0,Math.min(along(-1111),along(-1087)));
+      const hi=Math.min(1,Math.max(along(-1111),along(-1087)));
+      const sections=Math.ceil((hi-lo)*Math.hypot(dx,dz)/1.5);
+      for(let k=0;k<=sections;k++){
+        const t=lo+(hi-lo)*k/sections,x=a[0]+dx*t;
+        if(t>.001&&t<.999&&x>=526&&x<=540)refined.push([x,a[1]+dz*t]);
+      }
+    }
+    refined.push(b);
+  }
+  return refined;
+}
 
 export function alignHyderabadFlyovers(roads) {
   return roads.flatMap(road=>{
@@ -49,6 +81,9 @@ export function alignHyderabadFlyovers(roads) {
     if(road.k==='trunk')return [alignLbNagarSection(road)??road];
     if(!/^primary(?:_link)?$/.test(road.k))return [road];
     const id=keyOf(road),section=surveyed.get(id);
+    if(id===alwalDeck||alwalApproaches.has(id)){
+      return [{...road,profile:'alwal-flyover',pavement:pavementWidth(road)}];
+    }
     if(!section)return [road];
     const forward=pointKey(road.p[0])===pointKey(section.start);
     const directed={...road,oneway:forward?1:-1,pavement:section.width};

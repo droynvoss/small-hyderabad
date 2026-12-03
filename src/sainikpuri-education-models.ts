@@ -1,3 +1,5 @@
+import { courtPaving, gardenTree, shrub, stoneWalk } from './alwal-scenery';
+import { indusCourtWalk } from './alwal-walks';
 import { pointInPolygon } from './geo.mjs';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -219,6 +221,9 @@ function* indus(art:SiteArt) {
     [960.46,-1134.26],[962.17,-1134.08],[962.83,-1143.69],[954.8,-1144.3]];
   art.grade([[950.08,-1149.67],[962.86,-1149.41],[962.26,-1129.62],[952.48,-1128.56],[948.81,-1134.17]],.042,'#97a47d');
   art.grade(field,.104,'#8a9b69');
+  const pitch:Ring=[[956.2,-1136.03],[961.6,-1135.75],[961.89,-1142.45],[956.52,-1142.74]];
+  art.path([...pitch,pitch[0]],.020,.124,'#dcd6b6');
+  art.path([[956.38,-1139.4],[961.73,-1139.10]],.020,.124,'#dcd6b6');
   for(let i=0;i<5;i++)art.path([[955.18,-1136.4-i*1.39],[961.92,-1135.97-i*1.39]],.048,.116,'#9baa75');
   art.grade(rectangle(958.79,-1139.95,.42,1.81,-.048),.117,'#bca790');
   art.path([[958.48,-1140.66],[959.03,-1140.63]],.028,.123,'#eee3ca');
@@ -239,6 +244,11 @@ function* indus(art:SiteArt) {
   }
   const courtyard:Ring=[[956.04,-1131.28],[957.26,-1130.97],[959.39,-1129.56],[957.22,-1129.20],[955.8,-1129.13]];
   art.grade(courtyard,.092,'#c6b89e');
+  courtPaving(art,957.31,-1130.06,1.75,.86,-.13,'#c9beaa',.099);
+  stoneWalk(art,indusCourtWalk,.23);
+  for(const [i,[x,z]] of [[956.52,-1129.45],[957.92,-1129.62],[958.81,-1129.87],[959.78,-1129.56]].entries())
+    shrub(art,x,z,.091,301+i,i%2===0);
+  gardenTree(art,958.95,-1129.38,.58,312,'flower');
   const [x,z]=[957.22,-1130.32],g=art.floor(x,z);
   art.cylinder(x,z,.51,.09,g+.094,'#d7d6c8',24);
   art.cylinder(x,z,.44,.022,g+.173,'#71a3a9',24);

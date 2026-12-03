@@ -5,7 +5,6 @@ import car from '@phosphor-icons/core/regular/car.svg?raw';
 import caretDown from '@phosphor-icons/core/regular/caret-down.svg?raw';
 import caretRight from '@phosphor-icons/core/regular/caret-right.svg?raw';
 import clock from '@phosphor-icons/core/regular/clock.svg?raw';
-import database from '@phosphor-icons/core/regular/database.svg?raw';
 import keyboard from '@phosphor-icons/core/regular/keyboard.svg?raw';
 import magnifyingGlass from '@phosphor-icons/core/regular/magnifying-glass.svg?raw';
 import mapPin from '@phosphor-icons/core/regular/map-pin.svg?raw';
@@ -40,7 +39,6 @@ const regular={
   'caret-down':caretDown,
   'caret-right':caretRight,
   clock,
-  database,
   keyboard,
   'magnifying-glass':magnifyingGlass,
   'map-pin':mapPin,

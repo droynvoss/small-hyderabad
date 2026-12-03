@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import { GET as getFlightRoute } from './api/flight-route.mjs';
 import { GET as getLiveFlights } from './api/live-flights.mjs';
@@ -11,6 +13,14 @@ const flightEnvKeys = [
   'ADSB_LOL_API_KEY',
   'ADSB_LOL_REQUESTS_PER_DAY',
 ];
+
+function westernMapRevision() {
+  const directory = new URL('./public/data/extensions/iit-hyderabad/', import.meta.url);
+  const hash = createHash('sha256');
+  const files = readdirSync(directory, { withFileTypes: true }).filter(file => file.isFile()).map(file => file.name).sort();
+  for (const name of files) hash.update(name).update('\0').update(readFileSync(new URL(name, directory)));
+  return hash.digest('hex').slice(0, 12);
+}
 
 function addFlightEndpoints(server) {
   for (const [path, handle] of [['/api/live-flights', getLiveFlights], ['/api/flight-route', getFlightRoute]]) {
@@ -41,6 +51,7 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     define: {
+      'import.meta.env.WEST_MAP_REVISION': JSON.stringify(command === 'build' ? westernMapRevision() : ''),
       'import.meta.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG': JSON.stringify(env.VERCEL_OBSERVABILITY_CLIENT_CONFIG ?? ''),
     },
     build: {

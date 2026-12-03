@@ -140,6 +140,20 @@ function* stepwell(art:SiteArt) {
   s.box(.58,0,1.48,.62,.015,surface+.01,pool, 'glass');
   s.box(1.24,0,.11,.69,.26,surface-.09,'#94836b');
   s.box(-.20,0,.13,.69,.16,surface+.023,'#aa957a');
+  for(let i=0;i<15;i++){
+    const u=-.09+(i%7)*.20,v=-.24+Math.floor(i/7)*.20;
+    s.box(u,v,.067+(i%4)*.021,.009,.004,surface+.028,i%3===1?'#75928a':'#607f72');
+  }
+  for(const v of [-.421,.421]){
+    for(let i=0;i<6;i++){
+      const u=.175+i*.169;
+      s.box(u,v,.027,.153,.25,top-.66,'#a9977c');
+      const side=v>0?-1:1;
+      const center:MapPoint=s.at(u,v+side*.082);
+      art.arch(...center,top-.645,.13,.154,s.angle,'#6f6252',false);
+      art.arch(...s.at(u,v+side*.092),top-.622,.084,.098,s.angle,'#85725d',false);
+    }
+  }
 
   // Cross-passage above the access stairs and the arched niches on the headwall.
   const gate=-1.02, gateY=top-.54;
@@ -165,7 +179,12 @@ function* stepwell(art:SiteArt) {
   }
   for(const side of [-1,1]){
     const [x,z]=s.at(2.12,side*.80);
-    art.tree(x,z,1.02,'#5d7454');
+    s.box(2.12,side*.80,.282,.27,.091,art.floor(x,z)+.02,'#a6967c');
+    art.ellipsoid(x,z,art.floor(x,z)+.123,.129,.079,.112,'#65794f');
+    for(let i=0;i<13;i++){
+      const u=(i-6)*.285;
+      s.box(u,side*.907,.268,.193,.018,s.grade(u,side*.907)+.039,stone[(i+2)%stone.length]);
+    }
   }
 }
 

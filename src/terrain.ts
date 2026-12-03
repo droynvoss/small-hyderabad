@@ -36,14 +36,14 @@ export class TerrainField {
   private readonly surfaceElevations:Float32Array;
   private elevations:Float32Array;
 
-  constructor(meta?:TerrainMetadata,raw?:ArrayBuffer) {
+  constructor(meta?:TerrainMetadata,raw?:ArrayBuffer,private patches=GROUND_PATCHES,private patchSegments=PATCH_SEGMENTS,private eastTerrain?:TerrainField) {
     this.hasData=Boolean(meta&&raw);
     this.bounds=meta?[meta.xMin,meta.zMin,meta.xMax,meta.zMax]:[-2640,-2520,2640,2520];
     this.source=meta?.demSource??'';
     this.columns=meta?.width??2;
     this.rows=meta?.height??2;
     this.elevations=new Float32Array(this.columns*this.rows);
-    const surfaceSegments=this.hasData?GROUND_PATCHES*PATCH_SEGMENTS:1;
+    const surfaceSegments=this.hasData?this.patches*this.patchSegments:1;
     this.surfaceSize=surfaceSegments+1;
     this.surfaceElevations=new Float32Array(this.surfaceSize*this.surfaceSize);
     if(!meta||!raw)return;
@@ -66,13 +66,17 @@ export class TerrainField {
 
   sample(x:number,z:number) {
     const [west,north,east,south]=this.bounds;
+    if(this.eastTerrain&&x>=east)return this.eastTerrain.sampleSurface(x,z);
     const u=T.MathUtils.clamp((x-west)/(east-west),0,1)*(this.columns-1);
     const v=T.MathUtils.clamp((z-north)/(south-north),0,1)*(this.rows-1);
     const i=Math.min(this.columns-2,Math.floor(u)),j=Math.min(this.rows-2,Math.floor(v));
     const index=j*this.columns+i;
     const top=T.MathUtils.lerp(this.elevations[index],this.elevations[index+1],u-i);
     const bottom=T.MathUtils.lerp(this.elevations[index+this.columns],this.elevations[index+this.columns+1],u-i);
-    return T.MathUtils.lerp(top,bottom,v-j);
+    const height=T.MathUtils.lerp(top,bottom,v-j);
+    if(!this.eastTerrain||x<east-65)return height;
+    return T.MathUtils.lerp(height,this.eastTerrain.sampleSurface(east,z),
+      T.MathUtils.smoothstep(x,east-65,east));
   }
 
   elevationMetres(x:number,z:number) {
@@ -80,8 +84,9 @@ export class TerrainField {
   }
 
   /** Interpolate the displayed ground triangles, before the offset that leaves room for overlays. */
-  sampleSurface(x:number,z:number) {
+  sampleSurface(x:number,z:number):number {
     const [west,north,east,south]=this.bounds;
+    if(this.eastTerrain&&x>=east)return this.eastTerrain.sampleSurface(x,z);
     const segments=this.surfaceSize-1;
     const u=T.MathUtils.clamp((x-west)/(east-west),0,1)*segments;
     const v=T.MathUtils.clamp((z-north)/(south-north),0,1)*segments;
@@ -94,38 +99,50 @@ export class TerrainField {
 
   get surfaceSegments() {return this.surfaceSize-1;}
 
-  makeGround(painting:T.Texture,opening?:GroundOpening) {
+  makeGround(painting:T.Texture,openings:GroundOpening[]=[]) {
     const [west,north,east,south]=this.bounds;
     const result=new T.Group();
     result.name='Measured terrain';
-    const grid=this.hasData?PATCH_SEGMENTS:1;
-    const divisions=this.hasData?GROUND_PATCHES:1;
+    const grid=this.hasData?this.patchSegments:1;
+    const divisions=this.hasData?this.patches:1;
     const width=(east-west)/divisions,depth=(south-north)/divisions;
     const paper=new T.Color('#ffffff'),granite=new T.Color('#b5b1a7');
     const shade=new T.Color();
     const normal=new T.Vector3();
     const material=new T.MeshStandardMaterial({map:painting,vertexColors:true,roughness:1});
-    const inset=opening?material.clone():material;
-    if(opening){
-      const {length,width,angle,coverage,center:[cx,cz]}=opening;
-      const c=Math.cos(angle).toFixed(8),s=Math.sin(angle).toFixed(8);
-      inset.customProgramCacheKey=()=>`terrain-opening-${cx}-${cz}-${angle}-${length}-${width}`;
+    const insetMaterials=new Map<string,T.MeshStandardMaterial>();
+    const groundAt=(x:number,z:number)=>{
+      const local=openings.filter(({center,length,width})=>{
+        const reach=Math.hypot(length,width)*.5;
+        return Math.abs(center[0]-x)<=reach+(east-west)/divisions*.5&&Math.abs(center[1]-z)<=reach+depth*.5;
+      });
+      if(!local.length)return material;
+      const key=local.map(o=>[...o.center,o.length,o.width,o.angle].join(',')).join('|');
+      const cached=insetMaterials.get(key);
+      if(cached)return cached;
+      const inset=material.clone();
+      inset.customProgramCacheKey=()=>`terrain-opening-${key}`;
       inset.onBeforeCompile=shader=>{
-        shader.uniforms.openingCoverage=coverage;
+        local.forEach((o,i)=>{shader.uniforms['openingCoverage'+i]=o.coverage;});
         shader.vertexShader=shader.vertexShader
           .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;')
           .replace('#include <begin_vertex>','#include <begin_vertex>\nterrainXZ = position.xz;');
         shader.fragmentShader=shader.fragmentShader
-          .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;\nuniform float openingCoverage;')
+          .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;\n'+local.map((_,i)=>`uniform float openingCoverage${i};`).join('\n'))
           .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-            vec2 delta = terrainXZ - vec2(${cx.toFixed(5)}, ${cz.toFixed(5)});
-            vec2 inset = mat2(${c}, -(${s}), ${s}, ${c}) * delta;
-            if (openingCoverage > 0.0 && all(lessThan(abs(inset), vec2(${(length/2).toFixed(5)}, ${(width/2).toFixed(5)})))) {
-              float threshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
-              if (threshold < openingCoverage) discard;
-            }`);
+            float openingThreshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
+            ${local.map(({center:[cx,cz],length,width,angle},i)=>{
+              const c=Math.cos(angle).toFixed(8),s=Math.sin(angle).toFixed(8);
+              return `if (openingThreshold < openingCoverage${i}) {
+                vec2 delta = terrainXZ - vec2(${cx.toFixed(5)}, ${cz.toFixed(5)});
+                vec2 inset = mat2(${c}, -(${s}), ${s}, ${c}) * delta;
+                if (all(lessThan(abs(inset),vec2(${(length/2).toFixed(5)},${(width/2).toFixed(5)})))) discard;
+              }`;
+            }).join('\n')}`);
       };
-    }
+      insetMaterials.set(key,inset);
+      return inset;
+    };
     for(let row=0;row<divisions;row++)for(let col=0;col<divisions;col++){
       const geometry=new T.PlaneGeometry(width,depth,grid,grid);
       geometry.rotateX(-Math.PI/2);
@@ -145,9 +162,7 @@ export class TerrainField {
       }
       geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       geometry.computeBoundingSphere();
-      const touches=opening&&Math.abs(opening.center[0]-(west+(col+.5)*width))<=width/2+opening.length
-        &&Math.abs(opening.center[1]-(north+(row+.5)*depth))<=depth/2+opening.length;
-      result.add(new T.Mesh(geometry,touches?inset:material));
+      result.add(new T.Mesh(geometry,groundAt(west+(col+.5)*width,north+(row+.5)*depth)));
     }
     return result;
   }
@@ -171,16 +186,20 @@ export class TerrainField {
   }
 }
 
+export async function loadTerrainField(file:string,signal?:AbortSignal,patches=GROUND_PATCHES,segments=PATCH_SEGMENTS,eastTerrain?:TerrainField,query='') {
+  const result=await fetch(dataUrl(file)+query,{signal:signal??AbortSignal.timeout(8000)});
+  if(!result.ok)throw new Error(`Terrain metadata: ${result.status}`);
+  const meta=await result.json() as TerrainMetadata;
+  if(!Number.isInteger(meta.width)||meta.width<2||meta.width>4096||!Number.isInteger(meta.height)||meta.height<2||meta.height>4096||!meta.demUrl)throw new Error('Invalid terrain metadata.');
+  const grid=await fetch(dataUrl(meta.demUrl)+query,{signal:signal??AbortSignal.timeout(12000)});
+  if(!grid.ok)throw new Error(`Terrain grid: ${grid.status}`);
+  const data=meta.demEncoding==='delta-gzip'?await unpackGzip(grid):grid;
+  return new TerrainField(meta,await data.arrayBuffer(),patches,segments,eastTerrain);
+}
+
 export async function loadTerrain() {
   try {
-    const result=await fetch(dataUrl('terrain.json'),{signal:AbortSignal.timeout(8000)});
-    if(!result.ok)throw new Error(`Terrain metadata: ${result.status}`);
-    const meta=await result.json() as TerrainMetadata;
-    if(!Number.isInteger(meta.width)||meta.width<2||meta.width>4096||!Number.isInteger(meta.height)||meta.height<2||meta.height>4096||!meta.demUrl)throw new Error('Invalid terrain metadata.');
-    const grid=await fetch(dataUrl(meta.demUrl),{signal:AbortSignal.timeout(12000)});
-    if(!grid.ok)throw new Error(`Terrain grid: ${grid.status}`);
-    const data=meta.demEncoding==='delta-gzip'?await unpackGzip(grid):grid;
-    return new TerrainField(meta,await data.arrayBuffer());
+    return await loadTerrainField('terrain.json');
   }catch(error) {
     console.warn('Measured elevation is unavailable.',error);
     return new TerrainField();

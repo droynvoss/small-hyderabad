@@ -5,7 +5,7 @@ import type { BusSiteKey } from './bus-places';
 import { busOutlines } from './bus-places';
 import { pointInPolygon } from './geo.mjs';
 import { doorOn, flutedColumn, yard, type Yard } from './heritage-district-kit';
-import { equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 
 const asphalt='#909691', platform='#c6bfb0', curb='#d4c9b4', iron='#626d6b';
@@ -231,6 +231,60 @@ function* rathifile(art:SiteArt) {
   yield;
 }
 
+function* reservationComplex(art:SiteArt) {
+  const p=busOutlines.reservation,f=frame(p),base=art.floor(f.x,f.z),faces=walls(art,p);
+  art.prism(p,base-.10,1.51,'#b5af9f','#a6a79b');
+  roofEdge(art,p,base+1.4,'#c8bead',.074);
+  const front=edgeFacing(faces,-.2,-1);
+  for(const face of faces){
+    const bays=Math.ceil(face.length/.51);
+    for(let i=0;i<bays;i++)for(let floor=0;floor<3;floor++){
+      const at=(i+.5)/bays,y=base+.42+floor*.29;
+      const lit=(i*3+floor*7)%11===1;
+      face.panel(at-.34/bays,at+.34/bays,y,y+.175,lit?'#cbb98f':'#667677',lit?'lamp':'glass',.025);
+      face.ledge(at-.42/bays,at+.42/bays,y+.178,y+.217,.088,'#a7a594');
+    }
+    yield;
+  }
+  front.ledge(.05,.95,base+.345,base+.405,.20,'#a5adac');
+  for(let i=0;i<8;i++){
+    const at=(i+.5)/8;
+    front.panel(at-.039,at+.039,base+.08,base+.30,i%3===0?'#cabb98':'#6f7d78',i%3===0?'lamp':'glass',.036);
+    const [x,,z]=front.point(at,base,.168);
+    art.box(x,z,.037,.04,.32,base+.037,'#9b9d90');
+  }
+  front.panel(.23,.77,base+.37,base+.50,'#637d84','metal',.145);
+  word(front,'RAILWAY RESERVATION COMPLEX',.50,base+.434,.022,'#eee2c7',false,.153,'lamp');
+  equipment(art,f,1.35,0,1.25,.6,base+1.43,.19);
+}
+
+function* adityaEnclave(art:SiteArt) {
+  for(const [block,p] of [busOutlines.adityaEnclave,busOutlines.nilgiri].entries()){
+    const f=frame(p),base=art.floor(f.x,f.z),top=base+(block===0?2.05:2.20),faces=walls(art,p);
+    const front=edgeFacing(faces,block===0?-1:0,block===0?.33:1);
+    const wall=block===0?'#b9aa92':'#c9c1ab',trim='#d2c9b3';
+    art.prism(p,base-.12,top-base+.12,wall,'#9fa293');
+    roofEdge(art,p,top,trim,.078);
+    for(const face of faces){
+      const bays=Math.max(3,Math.ceil(face.length/.66));
+      for(let level=0;level<6;level++){
+        const y=base+.115+level*.305;
+        face.ledge(0,1,y+.237,y+.282,level===0?.16:.058,level===0?'#879190':trim);
+        for(let i=0;i<bays;i++){
+          const a=(i+.11)/bays,b=(i+.91)/bays,lit=(i*7+level*11)%19===0;
+          face.panel(a,b,y,y+.213,lit?'#c6b68a':level===0?'#747d74':'#708389',lit?'lamp':'glass',.026);
+          face.panel(a,(i+.21)/bays,y,y+.215,trim,'solid',.04);
+          if(level===0&&face===front)face.ledge(a,b,y+.211,y+.244,.18,['#887369','#7e8b81','#9b8a66'][i%3]);
+        }
+      }
+      yield;
+    }
+    front.panel(.30,.70,top-.19,top-.04,'#8a8778','metal',.041);
+    word(front,block===0?'ADITYA ENCLAVE':'NILGIRI BLOCK',.5,top-.118,.023,'#ece2ce',false,.046,'lamp');
+    equipment(art,f,.21,0,.91,.47,top+.027,.17);
+  }
+}
+
 function* gurdwara(art:SiteArt) {
   const outline=busOutlines.gurdwara,q=yard(art,154.28,286.6,.585),base=q.grade(0,0);
   const ivory='#e8e5d5',cream='#d2cbb9',gold='#c4a05b',stone='#867467',wine='#855652';
@@ -383,4 +437,5 @@ export function createTerminalBuses(key:TerminalKey,terrain:TerrainField,coverag
 export const busBuilders={
   'bus:mgbs':mgbs,'bus:jbs':jbs,'bus:dilsukhnagar':dilsukhnagar,'bus:rathifile':rathifile,
   'bus:gurdwara':gurdwara,'bus:ganesh':ganesh,'bus:konark':konark,'bus:aditya':aditya,
+  'bus:reservation-complex':reservationComplex,'bus:aditya-enclave':adityaEnclave,
 } satisfies Record<BusSiteKey,(art:SiteArt)=>Generator>;

@@ -84,14 +84,21 @@ function lattice(art:SiteArt,s:ReturnType<typeof yard>,u:number,v:number,y:numbe
     const rx=w*.142,ry=h*.193;
     const p:[number,number][]=[[x-rx,yy],[x,yy+ry],[x+rx,yy],[x,yy-ry]];
     for(let k=0;k<4;k++)strip(...p[k],...p[(k+1)%4],.012);
-    if(pattern%2===0){
+    if(pattern%3===0){
       strip(...p[0],...p[2],.009);
       strip(...p[1],...p[3],.009);
-    }else{
+    }else if(pattern%3===1){
       art.surface(Array.from({length:8},(_,i)=>{
         const a=i/8*Math.PI*2;
         return s.point(x+Math.cos(a)*rx*.27,v,yy+Math.sin(a)*ry*.28);
       }),tone);
+    }else{
+      const flower=Array.from({length:12},(_,i):[number,number]=>{
+        const a=i*Math.PI/6,petal=i%2===0?.66:.37;
+        return [x+Math.cos(a)*rx*petal,yy+Math.sin(a)*ry*petal];
+      });
+      for(let i=0;i<flower.length;i++)strip(...flower[i],...flower[(i+1)%flower.length],.008);
+      for(const j of [0,3,6,9])strip(...flower[j],...p[j/3],.0075);
     }
   }
 }
@@ -104,6 +111,7 @@ export function* buildPaigah(art:SiteArt) {
   art.path([[411.25,678.14],[411.35,674.72],[410.70,672.53]],.34,.057,'#c4b9a3');
   for(const [i,plan] of plans.paigah.entries()){
     const f=frame(plan.p),y=art.floor(f.x,f.z);
+    if(i===4)continue;
     const built=f.w*f.d>2.55||i%7===1;
     const pale=['#d2c8b2','#d9d1bd','#c5b69d','#d0c2aa'][i%4];
     if(built){
@@ -136,20 +144,29 @@ export function* buildPaigah(art:SiteArt) {
   }
 
   // The carved colonnade looks onto the principal burial court.
-  const z=.90,base=s.grade(0,z);
-  for(let i=0;i<8;i++){
-    const u=-1.70+i*.49;
-    for(const step of [-.225,.225]){
-      const [x,z0]=s.at(u+step,z);
-      art.cylinder(x,z0,.031,.56,base,'#d8d0bd',8,.024);
-      art.cylinder(x,z0,.045,.058,base+.48,edge,8);
+  for(const [i,x] of [413.22,414.35,415.51,416.81,418.09].entries()){
+    const q=yard(art,x,677.43,.027),base=q.grade(0,0),width=i<3?1.11:1.21,depth=1.12;
+    q.box(0,0,width,depth,.082,base+.041,'#b8ac95');
+    for(const side of [-1,1]){
+      for(const z of [-.36,.36]){
+        const p=q.at(side*width*.46,z);
+        art.cylinder(...p,.035,.50,base+.115,edge,8,.026);
+        q.box(side*width*.46,z,.082,.083,.069,base+.539,'#cec0a7');
+      }
+      q.box(0,side*.46,width,.104,.06,base+.61,cream);
+      q.box(side*width*.46,0,.097,depth,.065,base+.61,cream);
+      lattice(art,q,0,side*.431,base+.14,width*.83,.31,edge,i+Number(side>0));
     }
-    const face=walls(art,s.rectangle(u,z,.49,.09))[0];
-    doorOn(art,face,.5,base+.43,.405,.23,'#dfd4bd','#b4a791','scallop');
-    lattice(art,s,u,z+.028,base+.09,.386,.31,edge,i);
-    if(i%2===0)s.box(u,z,.046,.066,.102,base+.62,honey);
+    const face=walls(art,q.rectangle(0,-.47,width,.10))[0];
+    doorOn(art,face,.5,base+.455,width*.76,.159,'#e1d4b9','#b0a48b','scallop');
+    for(const u of [-.21,.21]){
+      q.box(u,0,.174,.43,.080,base+.12,'#d9cfb7');
+      q.box(u,0,.126,.35,.058,base+.201,'#e3dac2');
+      q.box(u,-.147,.096,.043,.11,base+.257,'#c8b69a');
+    }
+    art.uplight(...q.at(0,.61),1.6,3.5);
+    yield;
   }
-  s.box(.02,z,3.91,.118,.072,base+.621,edge);
   for(const [u,v] of [[-1.9,1.43],[1.80,1.39],[-.32,-1.2]]){
     art.uplight(...s.at(u,v),2.3,6.8);
   }

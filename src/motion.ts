@@ -6,6 +6,7 @@ import type { MetroTimetable } from './live-transport';
 import type { TransportFocus } from './transit-data';
 import { pavementWidth, smoothRoad } from './road-layout.mjs';
 import { metroTrackLift } from './metro-track-height';
+import { gibraltarFerryBerth, lumbiniFerryBerth } from './lumbini-layout';
 import { type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
 
 type Point = readonly number[];
@@ -25,7 +26,7 @@ type TrainOverview = { mesh: THREE.InstancedMesh; count: number };
 type Train = { kind:'metro'|'rail'; name:string; path: Path; direction: 1 | -1; phase: number; schedule: Schedule; parts: TrainPart[]; height: number; line?:string; timetableKey?: string; slot: number; simulated: boolean; overview: TrainOverview };
 type ScheduleLeg = { from: number; to: number; end: number; travel: number };
 type Schedule = { legs: ScheduleLeg[]; duration: number };
-type Boat = { path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group };
+type Boat = { path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group; ferryStop?:number; lights:THREE.Mesh };
 
 // Shared with the visual track build. Heights refer to the bottom of rolling stock.
 export const METRO_TRAIN_HEIGHT = 1.55;
@@ -114,7 +115,7 @@ function material(vertexColors = true) {
   return new THREE.MeshLambertMaterial({ vertexColors, color: '#ffffff', emissive: '#334044', emissiveIntensity: 0.13 });
 }
 
-function trafficPath(road:Road,nearby:Map<string,Road[]>,shapes:Map<Road,Point[]>):RoadPath|undefined {
+export function trafficPath(road:Road,nearby:Map<string,Road[]>,shapes:Map<Road,Point[]>):RoadPath|undefined {
   const sections:Road[]=[];
   const points:Point[]=[];
   const used=new Set<Road>();
@@ -141,14 +142,16 @@ function trafficPath(road:Road,nearby:Map<string,Road[]>,shapes:Map<Road,Point[]
   return path?{...path,roads:sections}:undefined;
 }
 
-function colorsForRoads(roads: readonly Road[]) {
+function* colorsForRoads(roads: readonly Road[]):Generator<void,Travel[][]> {
   const random = seededRandom(196216);
   const stations = new Map<string, {roads: Road[]; seen: Set<string>}>();
   const connections = new Map<string, Road[]>();
   const pathCache = new Map<Road, RoadPath | undefined>();
   const shapes = new Map<Road,Point[]>();
   // Tile-weighted seeding keeps peripheral neighbourhoods from losing all their traffic to the centre.
+  let indexed=0;
   for (const road of roads) {
+    if(++indexed%192===0)yield;
     if (!road.p[0] || !road.p[1] || !ROAD_CLASSES.test(road.k || '')) continue;
     const center = road.p[Math.floor(road.p.length / 2)];
     const key = `${Math.floor(center[0] / 105)},${Math.floor(center[1] / 105)}`;
@@ -170,7 +173,9 @@ function colorsForRoads(roads: readonly Road[]) {
   }
   const fleets: Travel[][] = [[], [], [], [], []];
   const lake = project(78.474, 17.422);
+  let seeded=0;
   for (const cell of stations.values()) {
+    if(++seeded%5===0)yield;
     const eligible = cell.roads;
     if (!eligible.length) continue;
     const main = eligible.filter(road => /motorway|trunk|primary|secondary/.test(road.k || ''));
@@ -191,6 +196,15 @@ function colorsForRoads(roads: readonly Road[]) {
         speed: (fast?7:[4.1,2.8,3.35,3.8,3.25][type])*(.82+random()*.45),
         color: new THREE.Color(palette[Math.floor(random() * palette.length)]) });
     }
+  }
+  const corridorStarts:Point[]=[[348.81,-546.61],[493.8,-885.49],[557.98,-1154.1]];
+  for(const [i,stop] of corridorStarts.entries()){
+    const options=connections.get(roadKey(stop))??[];
+    const road=options.find(option=>option.k==='primary'&&roadKey(option.p[0])===roadKey(stop));
+    const path=road&&trafficPath(road,connections,shapes);
+    if(!path||path.length<12)continue;
+    fleets[2].push({path,direction:1,phase:.45+i*.13,speed:2.85,
+      color:new THREE.Color(i===1?'#6e8287':'#ad3f39')});
   }
   return fleets;
 }
@@ -346,13 +360,18 @@ function buildBoats(lake?: number[][]): Boat[] {
   ];
   const models: Boat[] = [];
   for (const [index, points] of coordinates.entries()) {
-    const projected = points.map(([lon, lat]) => project(lon, lat));
-    const curve = new THREE.CatmullRomCurve3(projected.slice(0,-1).map(p => new THREE.Vector3(p[0], 0, p[1])), true);
-    const smooth = curve.getPoints(105).map(v => [v.x, v.z]);
+    const ferry=index===0;
+    const projected = ferry?[lumbiniFerryBerth,[85.1,-72],[89,-88],[101,-104],[110.9,-113.3],gibraltarFerryBerth,
+      [111.6,-121.2],[106,-124],[100,-120.8],[92.7,-104],[81.5,-84],[82.8,-72.6],lumbiniFerryBerth]
+      :points.map(([lon,lat])=>project(lon,lat));
+    const controls=projected.slice(0,-1);
+    const curve = new THREE.CatmullRomCurve3(controls.map(p => new THREE.Vector3(p[0], 0, p[1])), true);
+    const smooth = curve.getPoints(controls.length*12).map(v => [v.x, v.z]);
     const pointsInWater = !lake?.length || inLake(smooth, lake);
     if (!pointsInWater && lake?.length && !inLake(projected,lake)) continue;
     const path = makePath(pointsInWater ? smooth : projected);
     if (!path) continue;
+    const ferryStop=ferry?path.lengths[pointsInWater?60:5]:undefined;
     const body = new THREE.Group();
     const hullShape = new THREE.Shape();
     hullShape.moveTo(-0.63, -1.18); hullShape.lineTo(0.63, -1.18); hullShape.lineTo(0.7,0.53);
@@ -370,13 +389,36 @@ function buildBoats(lake?: number[][]): Boat[] {
       box(0.032,0.14,0.66,-0.57,0.36,0.46,'#fff8e9'),
       box(0.032,0.14,0.66,0.57,0.36,0.46,'#fff8e9'),
     ];
+    for(const side of [-1,1]){
+      for(const z of [-.77,-.47,-.19,.08,.30])pieces.push(box(.028,.37,.042,side*.445,.37,z,'#d3d4c4'));
+      for(const z of [-.40,.58])pieces.push(box(.083,.075,.16,side*.65,.19,z,'#4e5956'));
+      pieces.push(box(.039,.06,1.72,side*.59,.245,-.29,colors[index]));
+    }
+    const lights=new THREE.Mesh(partsMesh([
+      box(.057,.072,.062,-.43,.62,.24,'#d95543'),box(.057,.072,.062,.43,.62,.24,'#71ba83'),
+      box(.068,.065,.09,.0,.70,-.49,'#fbe2ad'),box(.43,.046,.10,0,.55,.439,'#ffe5b4'),
+    ]),new THREE.MeshBasicMaterial({vertexColors:true}));
     body.add(new THREE.Mesh(partsMesh(pieces), material()));
+    body.add(lights);
+    body.name=ferry?'Lumbini–Gibraltar ferry':'Lake sightseeing boat';
     const wake = boatWake();
     const size=[0.49,0.62,0.43,0.37][index];
     body.scale.setScalar(size);
-    models.push({path, size, speed: 1.35 + index * 0.11, offset: [0.3,0.13,0.10,0.7][index],wake,model:body});
+    models.push({path,size,speed:ferry?1.7:1.35+index*.11,offset:[.089,.13,.10,.7][index],wake,model:body,ferryStop,lights});
   }
   return models;
+}
+
+function boatDistance(boat:Boat,time:number) {
+  const {ferryStop,speed,path,offset}=boat;
+  if(ferryStop===undefined)return (time*speed+offset*path.length)%path.length;
+  const outbound=ferryStop/speed,inbound=(path.length-ferryStop)/speed;
+  const dwell=4.2,cycle=outbound+inbound+dwell*2;
+  const elapsed=(time+offset*cycle)%cycle;
+  if(elapsed<=outbound)return ferryStop*easedRailProgress(elapsed/outbound);
+  if(elapsed<=outbound+dwell)return ferryStop;
+  if(elapsed<=outbound+dwell+inbound)return ferryStop+(path.length-ferryStop)*easedRailProgress((elapsed-outbound-dwell)/inbound);
+  return 0;
 }
 
 function makeSchedule(length: number, stops: readonly {at:number}[], direction: 1 | -1, metro: boolean): Schedule {
@@ -565,7 +607,8 @@ export class CityMotion {
   readonly root = new THREE.Group();
   private readonly groups: Record<MotionLayer, THREE.Group> = {traffic:new THREE.Group(),boats:new THREE.Group(),trains:new THREE.Group()};
   private readonly enabled: Record<MotionLayer, boolean> = {traffic:true,boats:true,trains:true};
-  private readonly fleet: RoadFleet[];
+  private fleet:RoadFleet[]=[];
+  private pendingRoads?:Generator<void,Travel[][]>;
   private readonly boats: Boat[];
   private readonly trains: Train[];
   private readonly trainOverviews = new Set<TrainOverview>();
@@ -592,8 +635,7 @@ export class CityMotion {
       group.name = name;
       this.root.add(group);
     }
-    this.fleet = colorsForRoads(roads).map(roadFleet);
-    for (const fleet of this.fleet) this.groups.traffic.add(fleet.bodies, fleet.details);
+    this.pendingRoads=colorsForRoads(roads);
     this.boats = buildBoats(lake);
     for (const {model,wake} of this.boats) this.groups.boats.add(model,wake);
     this.trains = buildTrains(routes);
@@ -610,6 +652,21 @@ export class CityMotion {
       }
     }
     this.setMetroTimetable(metroTimetable);
+  }
+
+  prepareRoadTraffic(span:number) {
+    if(!this.pendingRoads||!this.enabled.traffic||this.focus!=='city'||span>=1150)return false;
+    const deadline=performance.now()+4;
+    do{
+      const next=this.pendingRoads.next();
+      if(next.done){
+        this.pendingRoads=undefined;
+        this.fleet=next.value.map(roadFleet);
+        for(const {bodies,details} of this.fleet)this.groups.traffic.add(bodies,details);
+        break;
+      }
+    }while(performance.now()<deadline);
+    return true;
   }
 
   setElevationSampler(elevationAt: ElevationSampler, waterAt = elevationAt) {
@@ -687,6 +744,23 @@ export class CityMotion {
     if (this.groups.trains.visible) this.updateTrains(time,span);
   }
 
+  private positionRoadVehicle(path:RoadPath,distance:number,direction:1|-1,target:THREE.Object3D) {
+    const road=path.roads[segmentAt(path,distance)-1];
+    // Interpolate across source joins so a change from divided to
+    // two-way pavement never nudges a car sideways in a single frame.
+    const ahead=path.roads[segmentAt(path,distance+.85)-1];
+    const behind=path.roads[segmentAt(path,distance-.85)-1];
+    let lane=laneOffset(road,this.roadWidth(road));
+    if(ahead!==behind){
+      const boundary=path.lengths[segmentAt(path,distance-.85)];
+      const t=THREE.MathUtils.smoothstep(distance-boundary,-.85,.85);
+      lane=THREE.MathUtils.lerp(laneOffset(behind,this.roadWidth(behind)),laneOffset(ahead,this.roadWidth(ahead)),t);
+    }
+    pose(path,distance,direction,0,target,lane,.38);
+    target.position.y=this.roadHeightAt(target.position.x,target.position.z,road);
+    return lane;
+  }
+
   private updateRoads(time: number, span: number, mode: string) {
     const scale = THREE.MathUtils.clamp(span / 92,1.0,2.8);
     for (const [fleetIndex,fleet] of this.fleet.entries()) {
@@ -703,21 +777,9 @@ export class CityMotion {
           if (runningTime > routeTime) continue;
           const d=runningTime*vehicle.speed,path=vehicle.path;
           const distance=vehicle.direction>0?d:path.length-d;
-          const road=path.roads[segmentAt(path,distance)-1];
           const clearance=FLEET_CLEARANCE[fleetIndex]*scale;
-          // Interpolate across source joins so a change from divided to
-          // two-way pavement never nudges a car sideways in a single frame.
-          const ahead=path.roads[segmentAt(path,distance+.85)-1];
-          const behind=path.roads[segmentAt(path,distance-.85)-1];
-          let lane=laneOffset(road,this.roadWidth(road));
-          if(ahead!==behind){
-            const boundary=path.lengths[segmentAt(path,distance-.85)];
-            const t=THREE.MathUtils.smoothstep(distance-boundary,-.85,.85);
-            lane=THREE.MathUtils.lerp(laneOffset(behind,this.roadWidth(behind)),laneOffset(ahead,this.roadWidth(ahead)),t);
-          }
-          pose(path,distance,vehicle.direction,0,MODEL,lane,.38);
+          const lane=this.positionRoadVehicle(path,distance,vehicle.direction,MODEL);
           const {x,z}=MODEL.position;
-          MODEL.position.y=this.roadHeightAt(x,z,road);
           if(!this.frustum.containsPoint(MODEL.position))continue;
           const look=clearance*.82,direction=vehicle.direction;
           const back=distance-direction*look,front=distance+direction*look;
@@ -765,18 +827,20 @@ export class CityMotion {
       const visible = this.intersectsTerrain(boat.path.bounds);
       boat.model.visible = boat.wake.visible = visible;
       if (!visible) continue;
-      const distance = (time * boat.speed + boat.offset * boat.path.length) % boat.path.length;
+      const distance=boatDistance(boat,time);
       pose(boat.path,distance,1,0.018 + Math.sin(1.8 * time + index) * 0.012,boat.model,0,1.15);
       const water = this.waterAt(boat.model.position.x, boat.model.position.z);
       const scale = boat.size * distantScale;
       boat.model.position.y += water;
       boat.model.scale.setScalar(scale);
+      boat.lights.visible=mode==='night';
       boat.wake.position.copy(boat.model.position).setY(water + 0.042);
       boat.wake.quaternion.copy(boat.model.quaternion);
       boat.wake.scale.set(scale,1,scale);
       const mat = boat.wake.material as THREE.ShaderMaterial;
       mat.uniforms.phase.value = time * 4;
-      mat.uniforms.strength.value = mode === 'night' ? 0.63 : 0.88;
+      const dockClearance=boat.ferryStop===undefined?Infinity:Math.min(distance,boat.path.length-distance,Math.abs(distance-boat.ferryStop));
+      mat.uniforms.strength.value=(mode==='night'?.63:.88)*THREE.MathUtils.smoothstep(dockClearance,.15,2.4);
     }
   }
 

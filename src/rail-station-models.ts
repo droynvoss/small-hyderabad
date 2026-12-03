@@ -1,7 +1,8 @@
 import * as T from 'three';
+import { neredmetRailLayouts } from './neredmet-rail-models';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MapPoint } from './transit-data';
-import { railStationPoint, type RailStationSite } from './rail-station-sites';
+import { kazipetBridge, railStationPoint, type RailStationSite } from './rail-station-sites';
 import type { SiteLightAnchor } from './site-model-kit';
 import { buildSecunderabadRedevelopment } from './secunderabad-junction-model';
 import { createJunctionCraneMotion } from './junction-cranes';
@@ -94,7 +95,7 @@ export class StationBuilder {
   private lamps = new Map<LightTone,T.BufferGeometry[]>();
   private nightLights:SiteLightAnchor[] = [];
   private railParts = new SurfaceBatch();
-  private boards:{x:number;y:number;z:number;width:number;height:number;angle:number;yellow:boolean}[] = [];
+  private boards:{x:number;y:number;z:number;width:number;height:number;angle:number;yellow:boolean;caption?:string}[] = [];
   private elevation:number;
 
   constructor(private site:RailStationSite, private sample:ElevationAt) {
@@ -155,8 +156,8 @@ export class StationBuilder {
     this.nightLights.push({position:[px,y+this.elevation,pz],range,power});
   }
 
-  board(x:number,z:number,y:number,w:number,h:number,angle:number,yellow=false) {
-    this.boards.push({x,y,z,width:w,height:h,angle,yellow});
+  board(x:number,z:number,y:number,w:number,h:number,angle:number,yellow=false,caption?:string) {
+    this.boards.push({x,y,z,width:w,height:h,angle,yellow,caption});
   }
 
   nameboard(x:number,z:number,base:number,w:number,angle:number) {
@@ -382,9 +383,15 @@ export class StationBuilder {
 
   private addSigns(root:T.Group,name:string) {
     if(typeof document==='undefined')return;
-    for(const yellow of [false,true]){
-      const boards=this.boards.filter(board=>board.yellow===yellow);
-      if(!boards.length)continue;
+    const groups=new Map<string,typeof this.boards>();
+    for(const board of this.boards){
+      const key=`${Number(board.yellow)}:${board.caption??name}`;
+      const group=groups.get(key);
+      if(group)group.push(board);
+      else groups.set(key,[board]);
+    }
+    for(const boards of groups.values()){
+      const {yellow,caption=name}=boards[0];
       const canvas=document.createElement('canvas');
       canvas.width=512;canvas.height=88;
       const ctx=canvas.getContext('2d');
@@ -393,7 +400,7 @@ export class StationBuilder {
       ctx.strokeStyle=yellow?'#85672c':'#d1c9a5';ctx.lineWidth=3;ctx.strokeRect(4,4,504,80);
       ctx.fillStyle=yellow?'#372d23':'#f6eed5';ctx.font='700 50px system-ui,sans-serif';
       ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(name.toUpperCase(),256,46,478);
+      ctx.fillText(caption.toUpperCase(),256,46,478);
       const texture=new T.CanvasTexture(canvas);
       texture.colorSpace=T.SRGBColorSpace;
       const signs=boards.map(board=>new T.PlaneGeometry(board.width,board.height)
@@ -455,19 +462,22 @@ function builtSecunderabad(b:StationBuilder) {
     b.platform({offset:offsets[i],length:i<2?30:44,width:i===2?2:1.13,center:i<2?1:-3,
       roof:i<2?13:i%2===0?19:14,roofCenter:i<2?3:i%2===0?-9:2,tint:i%3===0?'#8ba8b3':'#abb9b9',painted:true});
   }
-  b.footbridge(-15.53,10.44,9.75,1.35,1.22,'#d1d3c9');
+  const {min,max,along,height}=kazipetBridge;
+  b.footbridge(min,max,along,1.35,height,'#d1d3c9');
+  const deck=Math.max(b.ground(min,along),b.ground(max,along))+height;
+  for(let x=min+.7;x<max;x+=1.65)b.lamp(x,along,deck+.728,.34,.105);
   b.footbridge(-15.64,9.66,14.15,.92,1.13,'#6b8593');
   for(const x of [-9.35,-4.32,1.19,6.96]){
-    const y=b.ground(x,9.75);
-    b.box(x,9.75,.61,.61,1.94,y+.08,'#adb6b1');
-    b.glass(x+.312,9.75,.032,.47,.54,y+1.27,'#5f7b83');
-    b.glass(x,9.432,.48,.032,.47,y+1.29,'#53717b');
-    b.box(x,9.75,.67,.66,.085,y+2.01,'#d1d1c8');
+    const y=b.ground(x,along);
+    b.box(x,along,.61,.61,1.94,y+.08,'#adb6b1');
+    b.glass(x+.312,along,.032,.47,.54,y+1.27,'#5f7b83');
+    b.glass(x,along-.318,.48,.032,.47,y+1.29,'#53717b');
+    b.box(x,along,.67,.66,.085,y+2.01,'#d1d1c8');
     for(let i=0;i<10;i++){
-      b.box(x,9.12-i*.207,.47,.215,.098,y+1.27-i*.099,'#b1b5aa');
+      b.box(x,along-.63-i*.207,.47,.215,.098,y+1.27-i*.099,'#b1b5aa');
     }
-    b.beam([x+.26,y+1.65,9.22],[x+.26,y+.60,7.08],.053,'#7d8a89');
-    b.lamp(x,9.75,y+1.86,.31,.12);
+    b.beam([x+.26,y+1.65,along-.53],[x+.26,y+.60,along-2.67],.053,'#7d8a89');
+    b.lamp(x,along,y+1.86,.31,.12);
   }
   buildSecunderabadRedevelopment(b);
   for(let z=-14;z<=14;z+=7)masts(b,-14.6,9.5,z);
@@ -488,6 +498,9 @@ function builtKacheguda(b:StationBuilder) {
       b.arch(x-1.028,step,y+.146,.31,.489,'#4a5552');
       b.box(x-1.041,step,.027,.028,.38,y+.153,detail);
       b.box(x-1.11,step-.24,.09,.08,.71,y+.06,cream);
+      b.box(x-1.101,step,.036,.035,.375,y+.171,'#9d9887');
+      b.box(x-1.10,step,.055,.295,.020,y+.44,'#c2b8a0');
+      if(i===1)b.lamp(x-1.151,step,y+.724,.055,.15,'gold');
     }
     const t=z+side*3.65;
     b.box(x-.32,t,1.74,1.02,1.12,y,cream);
@@ -495,6 +508,10 @@ function builtKacheguda(b:StationBuilder) {
     b.arch(x-1.203,t,y+.235,.25,.455,'#615c50');
     b.box(x-.32,t,1.34,.93,.12,y+1.11,trim);
     b.dome(x-.34,t,y+1.216,.48,.46,'#cdc2a8');
+    for(const v of [-.27,0,.27]){
+      b.arch(x-1.203,t+v,y+.77,.118,.26,'#f0e4cd');
+      b.arch(x-1.213,t+v,y+.79,.083,.199,'#8b8371');
+    }
     b.beam([x-.34,y+1.648,t],[x-.34,y+1.84,t],.031,'#9a8664');
     for(const tiny of [-1,1]){
       b.box(x-.94,t+tiny*.41,.13,.13,.24,y+1.12,trim);
@@ -524,12 +541,46 @@ function builtKacheguda(b:StationBuilder) {
   b.beam([x-.942,y+1.329,z],[x-.942,y+1.31,z+.061],.016,'#685a49');
   b.board(x-1.294,z,y+.979,1.04,.15,-Math.PI/2);
   b.box(x-1.37,z,1.36,8.66,.049,y-.014,'#b1aaa0');
+  for(let step=0;step<5;step++)b.box(x-1.37-step*.077,z,.24,1.71,.060,y+.035-step*.019,'#c3b79f');
+  for(const side of [-1,1]){
+    b.lightCourt(x-1.82,z+side*2.73,y+.23,4.4,8.1);
+    b.lamp(x-1.29,z+side*.72,y+.82,.14,.076,'gold');
+    for(let v=.92;v<3.18;v+=.22)b.box(x-1.042,z+side*v,.038,.065,.096,y+.848,trim);
+  }
+  buildKachegudaMuseum(b);
   b.platform({offset:-1.18,length:47,width:1.61,center:4,roof:18,roofCenter:3,tint:'#8ea5b7',painted:true});
   b.platform({offset:1.14,length:43,width:1.12,center:2,roof:17,roofCenter:0,tint:'#8ba4b1'});
   b.platform({offset:3.11,length:40,width:1.14,center:2,roof:17,roofCenter:5,tint:'#8ba4b1'});
   b.platform({offset:6.54,length:44,width:1.18,center:1,roof:14,roofCenter:2,tint:'#8a9ca4'});
   b.footbridge(-1.56,6.79,-12.7,.85,1.07,'#8a9da5');
   b.nameboard(-1.49,12.5,b.ground(-1.49,12.5)+.26,1.51,Math.PI/2);
+}
+
+function buildKachegudaMuseum(b:StationBuilder) {
+  const x=-2.66,z=24.57,y=b.ground(x,z),ivory='#e5dfcf',trim='#b7aa95',green='#6d7971';
+  b.box(x+.18,z,1.06,2.77,.71,y-.06,'#c9bfac');
+  for(const side of [-1,1]){
+    b.box(x-.65,z+side*.87,.38,1.04,.72,y-.06,ivory);
+    b.arch(x-.854,z+side*.80,y+.09,.35,.43,trim);
+    b.arch(x-.859,z+side*.80,y+.107,.259,.356,'#777c6f');
+  }
+  b.box(x-.095,z,1.51,2.86,.11,y+.64,'#b9b2a2');
+  b.box(x-.095,z,1.46,2.79,.063,y+.741,'#dfd8c8');
+  b.arch(x-.361,z,y+.055,.57,.515,'#6d675b');
+  b.box(x-.57,z,.47,.68,.057,y+.043,'#b8aa94');
+  b.board(x-.86,z+.45,y+.618,.66,.11,-Math.PI/2,false,'Rail Museum');
+  b.lamp(x-.506,z,y+.61,.12,.17);
+  b.lightCourt(x-.90,z-.01,y+.45,2.8,6);
+  const sx=x-.98,sz=z-.64;
+  b.box(sx,sz,.065,.066,.66,y+.043,green);
+  b.box(sx,sz+.127,.04,.27,.065,y+.572,'#a65648');
+  b.box(sx-.023,sz+.156,.018,.053,.061,y+.575,'#eee3cc');
+  b.box(sx,sz,.14,.155,.087,y+.022,'#a99c83');
+  const coachX=x-.51,coachY=y+.15;
+  b.box(coachX,z,.29,.21,.84,y+.097,'#727d76');
+  b.box(coachX,z,.23,.76,.14,coachY+.16,'#607f9b');
+  b.box(coachX,z,.245,.79,.036,coachY+.293,'#c1bbb0');
+  for(let i=-2;i<=2;i++)b.glass(coachX-.117,z+i*.121,.016,.074,.043,coachY+.234,'#728f96');
 }
 
 function builtNampally(b:StationBuilder) {
@@ -718,6 +769,71 @@ function builtBharatNagar(b:StationBuilder) {
   b.nameboard(1.19,8.72,b.ground(1.19,8.72)+.26,1.37,-Math.PI/2);
 }
 
+function builtAlwal(b:StationBuilder) {
+  const west=-1.05,east=1.05;
+  const bend=(z:number)=>z<0?-z*.154:z*.021;
+  b.platform({offset:west,length:22.2,width:.71,center:1.45,roof:3.9,roofCenter:-1.95,
+    tint:'#899ba1',painted:true,curve:bend});
+  b.platform({offset:east,length:23.6,width:.93,center:.2,roof:6.25,roofCenter:4.25,
+    tint:'#728fa0',painted:true,curve:bend});
+  b.footbridge(-1.58,1.51,-.20,.33,1.02,'#7b9093');
+  const x=1.67,z=4.06,y=b.ground(x,z);
+  b.box(x,z,.70,2.20,.53,y-.012,'#d2c3a8');
+  b.roof(x,z,.79,2.32,y+.52,.13,'#7c929a',3);
+  for(const d of [-.78,-.38,.27,.76]){
+    b.glass(x+.36,z+d,.025,.22,.221,y+.137,'#526b70');
+    b.box(x+.38,z+d,.07,.25,.031,y+.123,'#b6ac99');
+  }
+  const wx=-1.33,wz=5.1,wy=b.ground(wx,wz);
+  b.box(wx,wz,.50,1.62,.421,wy+.19,'#c8bca6');
+  b.roof(wx,wz,.58,1.72,wy+.62,.105,'#829aa4',2);
+  for(const v of [-.5,.02,.55]){
+    b.glass(wx+.255,wz+v,.025,.29,.17,wy+.318,'#65787b');
+  }
+  b.lamp(wx+.28,wz,wy+.638,.17,.041);
+  b.paving(1.17,1.45,2.81,7.48,'#b4ab96',.050);
+  b.nameboard(west,9.35,b.ground(west,9.35)+.27,1.10,Math.PI/2);
+  b.nameboard(east,-8,b.ground(east,-8)+.27,1.10,-Math.PI/2);
+  for(const n of [-7,-2,4.5,9.5]){
+    masts(b,west-.64,east+.7,n);
+    const base=b.ground(east+.36,n);
+    b.box(east+.36,n,.032,.037,.62,base+.22,'#747f7e');
+    b.lamp(east+.36,n,base+.84,.13,.043);
+  }
+  b.lightCourt(2.19,4.2,y+.63,2.8,5.3);
+}
+
+function builtBolarum(b:StationBuilder) {
+  const east=.815,west=-1.45;
+  b.platform({offset:east,length:53.3,width:.78,center:-3.45,roof:7.5,roofCenter:-8.8,tint:'#668ca8',painted:true});
+  b.platform({offset:west,length:43.6,width:1.02,center:1.5,roof:8.8,roofCenter:-2.7,tint:'#779bb1',painted:true,
+    curve:z=>z>13?Math.min(.30,(z-13)*.031):0});
+  b.roof(east,5,.80,5.36,b.ground(east,5)+.79,.13,'#7097b3',2);
+  for(const z of [2.57,5,7.43]){
+    b.box(east,z,.065,.065,.55,b.ground(east,z)+.26,'#718189');
+    b.lamp(east,z,b.ground(east,z)+.76,.25,.052);
+  }
+  b.footbridge(-3.51,2.54,-4.42,.49,1.06,'#7b9caf');
+  const x=2.26,z=-.37,y=b.ground(x,z);
+  b.box(x,z,.92,2.92,.54,y,'#d0c1a4');
+  b.roof(x,z,1.08,3.12,y+.53,.148,'#6d91ab',2);
+  for(const v of [-1.32,-.66,.66,1.18]){
+    b.glass(x+.47,z+v,.019,.25,.25,y+.14,'#526668');
+    b.box(x+.50,z+v,.062,.28,.025,y+.134,'#b0aa95');
+  }
+  b.box(x+.57,z,.27,.67,.052,y+.41,'#a4a19a');
+  b.lamp(x+.55,z,y+.40,.16,.07,'gold');
+  b.lightCourt(x+.77,z,y+.39,3.3,9);
+  b.paving(1.28,-5.1,3.18,3.4,'#b8af9b',.039);
+  b.nameboard(east+.22,14.3,b.ground(east,14.3)+.26,1.34,-Math.PI/2);
+  b.nameboard(west,-14.45,b.ground(west,-14.45)+.26,1.34,Math.PI/2);
+  for(const k of [-15.6,-8.4,3.9,11.8,19.7]){
+    masts(b,-3.08,1.72,k);
+    const base=b.ground(east+.24,k);
+    b.lamp(east+.24,k,base+.79,.13,.07);
+  }
+}
+
 function builtSanjeevaiah(b:StationBuilder) {
   b.platform({offset:-.91,length:26,width:1.32,center:4.2,roof:5.04,roofCenter:3.57,tint:'#7e9da9',curve:westernCurve,painted:true});
   b.platform({offset:1.26,length:27,width:1.29,center:4.2,roof:6.2,roofCenter:5.6,tint:'#839ca1',curve:westernCurve,painted:true});
@@ -747,6 +863,7 @@ type StationPlan = {
 };
 
 const layouts:Record<string,StationPlan> = {
+  ...neredmetRailLayouts,
   'rail-secunderabad-junction': {draw:builtSecunderabad,trackRange:[-15,9,29],sign:'Secunderabad'},
   'rail-kacheguda': {draw:builtKacheguda,trackRange:[-.42,6.4,26],sign:'Kacheguda'},
   'rail-hyderabad-deccan-nampally': {draw:builtNampally,trackRange:[-7,2,27],sign:'Hyderabad Deccan'},
@@ -757,6 +874,8 @@ const layouts:Record<string,StationPlan> = {
   'rail-falaknuma': {draw:builtFalaknuma,trackRange:[-1.2,4.04,23],sign:'Falaknuma'},
   'rail-james-street': {draw:builtJamesStreet,trackRange:[-.51,.87,20],sign:'James Street'},
   'rail-bharath-nagar': {draw:builtBharatNagar,trackRange:[-2.45,2.50,15],sign:'Bharat Nagar'},
+  'rail-alwal': {draw:builtAlwal,trackRange:[-.95,.70,13],sign:'Alwal'},
+  'rail-bolarum': {draw:builtBolarum,trackRange:[-2.8,.39,27],sign:'Bolarum'},
   'rail-sanjeevaiah-park': {draw:builtSanjeevaiah,trackRange:[-.5,1.6,19],sign:'Sanjivaiah Park'},
 };
 

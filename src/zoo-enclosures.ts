@@ -58,7 +58,7 @@ function pond(art:SiteArt,at:MapPoint,rx:number,rz:number,angle:number,island=fa
   const inner=oval(...at,rx*.89,rz*.83,22,angle);
   const dry=island?[oval(...at,rx*.63,rz*.60,20,angle)]:[];
   art.grade(bank,.118,'#aaa58c');
-  art.grade(inner,.149,water,dry);
+  art.water(inner,.149,water,dry);
   if(island)art.grade(dry[0],.156,'#a8ad83');
   for(let i=0;i<bank.length;i+=3){
     const [x,z]=bank[i];
@@ -131,6 +131,40 @@ function viewingBay(art:SiteArt,h:ZooHabitat) {
   lampPost(art,...side(h.rx*.22,h.rz*.85));
 }
 
+function habitatDetails(art:SiteArt,h:ZooHabitat,ring:Ring,road?:SafariRoad) {
+  const at=local(h.at,h.angle);
+  const put=(u:number,v:number):Point3=>{
+    const [x,z]=at(u*h.rx,v*h.rz);
+    return [x,art.floor(x,z)+.12,z];
+  };
+  if(h.key==='elephant-odyssey'||h.key==='giraffe'||h.key==='gaur'){
+    for(const [u,v] of [[-.30,-.36],[.50,.22]]){
+      const [x,y,z]=put(u,v);
+      const tall=h.key==='giraffe'?1.15:.62;
+      for(const d of [-.13,.13])art.cylinder(x+d,z,.047,tall,y,'#7e7056',7,.034);
+      art.box(x,z,.35,.25,.096,y+tall-.048,'#95825d',h.angle);
+      art.box(x,z,.31,.20,.04,y+tall+.049,'#81856a',h.angle);
+    }
+    const [x,y,z]=put(.06,.53);
+    art.box(x,z,.78,.34,.066,y,'#aaa38d',h.angle);
+    art.box(x,z,.70,.25,.022,y+.063,'#719594',h.angle,'glass');
+  }
+  if(h.kind==='moat'||h.kind==='safari'){
+    for(let i=0;i<(h.kind==='safari'?7:4);i++){
+      const turn=(i+.25)*Math.PI*2/(h.kind==='safari'?7:4);
+      const [x,y,z]=put(Math.cos(turn)*.43,Math.sin(turn)*.43);
+      if(!pointInPolygon(x,z,ring)||road?.(x,z,.91))continue;
+      art.rock(x,z,.23+(i%3)*.08,.23+(i%2)*.10,y+.027,stone,turn);
+      if(i%2===0)art.beam([x-.28,y+.09,z+.14],[x+.31,y+.20,z-.18],.090,'#8a7356');
+    }
+  }
+  if(h.kind==='pool')for(let i=0;i<9;i++){
+    const turn=(i+.4)*.32;
+    const [x,y,z]=put(Math.cos(turn)*.84,Math.sin(turn)*.70);
+    for(const bend of [-.039,0,.045])art.beam([x,y,z],[x+bend,y+.17,z+.037],.012,reeds);
+  }
+}
+
 export function *buildZooEnclosures(art:SiteArt,safariRoad:SafariRoad) {
   for(const h of zooHabitats){
     const ring=zooBoundary(h),at=local(h.at,h.angle);
@@ -143,13 +177,22 @@ export function *buildZooEnclosures(art:SiteArt,safariRoad:SafariRoad) {
     art.grade(ring,.087,h.kind==='safari'?'#9fa37a':h.kind==='moat'?'#aaa989':'#a7ae84');
     if(h.kind==='moat')pond(art,h.at,h.rx*.87,h.rz*.83,h.angle,true);
     if(h.kind==='pool'){
-      const large=h.key==='wetland'||h.key==='hippo';
-      pond(art,at(-h.rx*.11,h.rz*.14),h.rx*(large?.81:.63),h.rz*(large?.79:.67),h.angle);
+      if(h.key==='hippo'){
+        for(const side of [-1,1])pond(art,at(0,side*h.rz*.41),h.rx*.73,h.rz*.335,h.angle);
+      }else{
+        const large=h.key==='wetland';
+        pond(art,at(-h.rx*.11,h.rz*.14),h.rx*(large?.81:.63),h.rz*(large?.79:.67),h.angle);
+      }
       if(h.key==='crocodiles')pond(art,at(h.rx*.54,-h.rz*.41),h.rx*.22,h.rz*.33,h.angle);
     }
     if(h.kind==='paddock'){
       art.grade(oval(...at(-h.rx*.11,h.rz*.29),h.rx*.66,h.rz*.57,15,h.angle),.114,'#b8ac86');
       if(h.key==='elephant-odyssey')pond(art,at(-h.rx*.59,h.rz*.22),1.48,.75,h.angle);
+      if(h.key==='deer-land')for(const side of [-1,1]){
+        const x=side*h.rx*.27;
+        barrier(art,[at(x,-h.rz*.70),at(x,h.rz*.66)],.27,.61);
+      }
+      if(h.key==='rhino')pond(art,at(h.rx*.49,-h.rz*.49),.33,.26,h.angle);
     }
     if(h.key==='primates'){
       for(const x of [-h.rx*.74,0,h.rx*.68]){
@@ -185,6 +228,7 @@ export function *buildZooEnclosures(art:SiteArt,safariRoad:SafariRoad) {
         else art.rock(x,z,.18+(j%4)*.07,.19,art.floor(x,z)+.093,stone,j);
       }
     }
+    habitatDetails(art,h,ring,h.kind==='safari'?safariRoad:undefined);
     viewingBay(art,h);
     yield;
   }
@@ -253,7 +297,21 @@ export function *buildZooVisitorDetails(art:SiteArt,paths:Ring[],shore:Ring) {
   ] as const){
     const [,at]=zooExhibits[key];
     shelter(art,at,angle,width,depth,roof,true);
-    lampPost(art,...local(at,angle)(width*.51,depth*.55),true);
+    const place=local(at,angle),front=depth*.58;
+    const [x,z]=place(0,front),base=art.floor(x,z);
+    art.box(x,z,width*.76,.34,.055,base+.103,'#c5b595',angle);
+    for(const side of [-1,1]){
+      const [a,b]=place(side*width*.34,front+.26),y=art.floor(a,b);
+      art.box(a,b,.23,.23,.128,y+.11,'#a89976',angle);
+      art.tree(a,b,.27,'#748465');
+    }
+    const trim=place(0,front+.02);
+    const sign:Ring=[place(-width*.39,front),place(width*.39,front),place(width*.39,front+.075),place(-width*.39,front+.075)];
+    art.box(...trim,width*.78,.075,.118,base+.50,green,angle);
+    const face=edgeFacing(walls(art,sign),x-at[0],z-at[1]);
+    const caption=zooExhibits[key][0].toUpperCase();
+    word(face,caption,.5,base+.563,Math.min(.013,width*.70/(caption.length*4)),'#e8d8bd',false,.012,'lamp');
+    lampPost(art,...place(width*.51,depth*.55),true);
     yield;
   }
   for(const [index,path] of paths.entries()){

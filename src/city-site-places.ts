@@ -23,6 +23,7 @@ import { secunderabadSites, type SecunderabadKey } from './secunderabad-sites';
 import { secunderabadStorefronts } from './secunderabad-additions';
 import { oldCitySites, type OldCityKey } from './old-city-places';
 import { campusAndAvenueSites } from './campus-site-places';
+import { westCampusSites, type WestCampusKey } from './west-campus-places';
 import { skylineSites, type SkylineKey } from './skyline-site-places';
 import { hitecFillSites, type HitecFillKey } from './hitec-fill-places';
 import { districtHeritageSites, type DistrictHeritageKey } from './heritage-district-places';
@@ -47,11 +48,18 @@ import { sainikpuriEducationSites, type SainikpuriEducationKey } from './sainikp
 import { raidurgDevelopmentSites, type RaidurgDevelopmentKey } from './raidurg-development-places';
 import { westernStreetscapeSites, type BanjaraHillKey, type RaidurgAreaKey } from './western-streetscape-places';
 
+import { alwalSites, type AlwalKey } from './alwal-places';
+import { cantonmentSites, type CantonmentKey } from './cantonment-places';
+import { neredmetSites, type NeredmetKey } from './neredmet-places';
+import type { DistrictArtKey } from './district-art-places';
+import { yapralLandmarks, type YapralKey } from './yapral-places';
+import { bolarumGroundSites, type BolarumGroundKey } from './bolarum-places';
+
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
   |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -267,7 +275,7 @@ export const citySites: CitySite[] = [
     key:"avenue",id:"sainikpuri-5th-avenue",name:"Sainikpuri 5th Avenue",category:"Vayupuri · Streetscape",
     center:[835.4,-917.6],pin:[825.4,-919],span:47,angle:0.19,lift:1.85,radius:35,
     fact:"The 5th Avenue and Bakery Line streetscape includes low-rise houses, bakery and café frontages, shaded terraces, and street trees.",
-    aliases:["5th Avenue","Fifth Avenue","Bakery Line"],
+    aliases:["5th Avenue","Fifth Avenue","Bakery Line","5th Avenue Sainikpuri"],
     footprintIds:[
       "3cb135bb-76e8-40ff-b894-190da66f85f7",
       "b3ca5735-40e0-44af-9c76-2a7d5cb5f3bd","b33a294e-df20-40f3-bbab-f1383ae3c452","bb790aae-9156-4b9d-bdb5-475e7afb29ce",
@@ -303,12 +311,18 @@ export const citySites: CitySite[] = [
     ],
   },
   ...campusAndAvenueSites,
+  ...westCampusSites,
   ...skylineSites,
   ...hitecFillSites,
   ...districtHeritageSites,
   ...westernAndStationSites,
   ...lakesideAndCitySites,
   ...easternAndIsbSites,
+  ...alwalSites,
+  ...cantonmentSites,
+  ...bolarumGroundSites,
+  ...yapralLandmarks,
+  ...neredmetSites,
   ...districtSites,
   ...secunderabadSites,
   ...secunderabadStorefronts,

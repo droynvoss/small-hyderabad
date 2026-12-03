@@ -30,7 +30,7 @@ function* mansoorabadLake(art:SiteArt){
   const bank:Ring=[[1021.68,647.32],[1021.54,654.25],[1020.67,661.74],[1019.34,669.02],[1019.35,674.40]];
   railings(art,bank,.13,'#777c66');
   const wet=survey.lake.water as Ring;
-  art.grade(wet,.063,'#758f74');
+  art.water(wet,.063,'#758f74');
   for(let i=0;i<55;i++){
     const x=1022+(i*107%290)/10,z=644+(i*183%305)/10;
     if(!pointInPolygon(x,z,wet))continue;
