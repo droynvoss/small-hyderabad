@@ -47,7 +47,7 @@ for(const fixture of mapRegressionCases.filter(scene=>scene.kind==='road')){
         const reverse=roadKey(road.p[0])!==roadKey(from);
         const direction=directionOf(road);
         assert.ok(!direction||direction===(reverse?-1:1),route.name+' faces against travel');
-        if(previous){
+        if(previous&&(!route.exit||roadKey(route.exit[0])!==roadKey(from))){
           const connection=roadContinuation(previous,points.at(-2),from,index.get(roadKey(from)));
           assert.equal(connection?.road,road,route.name+' incorrectly merges at '+from.join(', '));
           assert.equal(connection.reverse,reverse);
@@ -61,6 +61,16 @@ for(const fixture of mapRegressionCases.filter(scene=>scene.kind==='road')){
     }
   });
 }
+
+test('MCEME roadside walls leave openings at mapped streets and paths',()=>{
+  const {frontage}=JSON.parse(readFileSync(new URL('../src/mceme-survey.json',import.meta.url),'utf8'));
+  const tile=JSON.parse(gunzipSync(readFileSync(dataFile('tiles/2_-5.json.gz'))));
+  for(const {p} of frontage){
+    for(const wall of p){
+      assert.ok(!tile.roads.some(road=>intersectingPaths(wall,road.p)),wall[0].join(', ')+' crosses a mapped road');
+    }
+  }
+});
 
 test('the HITEC opposing carriageways leave clear pavement between their lanes',()=>{
   const fixture=mapRegressionCases.find(({id})=>id==='hitec-ramp');

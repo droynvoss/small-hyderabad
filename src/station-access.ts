@@ -1,10 +1,14 @@
+import { mgbsCanopyHeight, mgbsChaderghatWalk, mgbsEntrances, mgbsSkywalks, mgbsTerminalWalk, mgbsWestApproach, parkApproach } from './mgbs-layout';
+import { ameerpetWalks } from './ameerpet-layout';
 import { kazipetBridge, railStationById, railStationPoint } from './rail-station-sites';
-import { ameerpetEntrances, lbNagarArms, lbNagarDmartWalk, mgbsEntrances, rathifileEntrance, rathifileSkywalk, westMgbsFootpath, westMgbsSkywalk,
+import { ameerpetEntrances, lbNagarArms, lbNagarDmartWalk, rathifileEntrance, rathifileSkywalk,
   type StationAccessGeometry, type StationAccessId } from './station-access-points';
 import { stationWalk } from './nampally-layout';
 import { mmtsApproach } from './lakdikapul-layout';
 import { mountIcons } from './ui-icons';
 import { uppalDeckRing, uppalLandings } from './uppal-layout';
+import { ikeaWalk, knowledgeWalk, raidurgArms, type WalkSurface } from './raidurg-walk-layout';
+import { mindspaceCanopyHeight, mindspaceLayout } from './raidurg-skywalk-layout';
 
 type StationItem={id:string;name:string;description?:string;geometry?:StationAccessGeometry};
 type StationAccess={items:StationItem[];sources:[name:string,url:string][];note:string};
@@ -31,26 +35,62 @@ const lakdikapulSources:[string,string][]=[
   ['Lakdi-ka-Pul station directory','https://ltmetro.com/stations/lakdi-ka-pul/'],
   ['Hyderabad Metro network map','https://ltmetro.com/wp-content/uploads/2025/01/HMRRouteMap_new.pdf'],
 ];
+function mappedSidewalk(surfaces:Pick<WalkSurface,'points'>[]):StationAccessGeometry {
+  const points:Extract<StationAccessGeometry,{kind:'walkway'}>['points']=[],breaks:number[]=[];
+  for(const {points:path} of surfaces){
+    const [first,...rest]=path,last=points.at(-1);
+    if(!last||last[0]!==first[0]||last[1]!==first[1]){
+      if(last)breaks.push(points.length);
+      points.push([...first,.167]);
+    }
+    let previous=first;
+    for(const next of rest){
+      const steps=Math.ceil(Math.hypot(next[0]-previous[0],next[1]-previous[1])/1.2);
+      for(let i=1;i<steps;i++)points.push([
+        previous[0]+(next[0]-previous[0])*i/steps,previous[1]+(next[1]-previous[1])*i/steps,.167,
+      ]);
+      points.push([...next,.167]);
+      previous=next;
+    }
+  }
+  return {kind:'walkway',points,breaks};
+}
+
+const mgbsSkywalk=(arm:keyof ReturnType<typeof mgbsSkywalks>):StationAccessGeometry=>({
+  kind:'walkway',points:[],roof:mgbsCanopyHeight+.006,worldPath:ground=>mgbsSkywalks(ground)[arm],
+});
+const mgbsWalk=(points:typeof mgbsTerminalWalk)=>mappedSidewalk([{points}]);
+
 const stationAccess:Record<StationAccessId,StationAccess>={
   'metro-ameerpet':{
     items:[
       {id:'red-blue-interchange',name:'Red and Blue platforms',
-        description:'The Red Line toward Miyapur or LB Nagar is above the Blue Line toward Nagole or Raidurg. Follow transfer signs between levels.',
+        description:'Upper Red Line: Platform 1 to LB Nagar, Platform 2 to Miyapur. Lower Blue Line: Platform 3 to Raidurg, Platform 4 to Nagole.',
         geometry:{kind:'platforms',lines:['metro-red','metro-blue']}},
       gate('ameerpet-arm-a','Arm A',ameerpetEntrances[0],'Miyapur-bound side, Panjagutta end.'),
       gate('ameerpet-arm-b','Arm B',ameerpetEntrances[1],'Miyapur-bound side, S.R. Nagar end.'),
       gate('ameerpet-arm-c','Arm C',ameerpetEntrances[2],'Panjagutta-bound side, S.R. Nagar end.'),
       gate('ameerpet-arm-d','Arm D',ameerpetEntrances[3],'Panjagutta-bound side, Panjagutta end.'),
-      {id:'ameerpet-transport',name:'Bus stop and parking',
-        description:'The operator lists a bus stop within walking distance of Arm D and parking on the Arm B side. Maitrivanam is listed as a nearby landmark.'},
+      {id:'ameerpet-maitrivanam',name:'Maitrivanam approach',
+        description:'Street-side sections from Arm C toward the commercial complex. The service road junction interrupts the highlighted path.',
+        geometry:mappedSidewalk(ameerpetWalks.maitrivanam)},
+      {id:'ameerpet-sarathi',name:'Sarathi Studios Road',
+        description:'Pavement sections from Arm B toward the studio road. The junction below the viaduct is open to traffic.',
+        geometry:mappedSidewalk(ameerpetWalks.sarathi)},
+      {id:'ameerpet-bus',name:'Arm D bus stop',
+        description:'The operator lists a bus stop within walking distance of Arm D. Follow the pavement along the service road.',
+        geometry:mappedSidewalk(ameerpetWalks.bus)},
     ],
     sources:[
       ['L&T Metro station directory','https://ltmetro.com/stations/ameerpet/'],
       ['L&T Metro street-level plan','https://ltmetro.com/wp-content/uploads/2025/01/LT_StationPage_Ameerpet_Street-Level_Image.png'],
+      ['L&T engineering cross-section','https://ltmetro.com/wp-content/uploads/2025/01/press-release-13th-november-2017-1.pdf#page=2'],
+      ['Sarathi Studios Road · Street View','https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.43692,78.44355&heading=144'],
+      ['Panjagutta approach · Street View','https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.43384,78.44605&heading=320'],
       ['HMRL interchange inspection','https://hmrl.co.in/wp-content/uploads/2023/04/13.08.2017-Inspection-Media-Release.pdf'],
       metroData,
     ],
-    note:'Entrance pins use the January 2026 HMRL feed. Check station signs for street directions, platform numbers and current access.',
+    note:'Gaps mark junctions or stretches where a continuous footpath could not be verified. Follow local signs to transfer between lines.',
   },
   'metro-nampally':{
     items:[
@@ -100,19 +140,29 @@ const stationAccess:Record<StationAccessId,StationAccess>={
   'metro-mahatma-gandhi-bus-station':{
     items:[
       {id:'red-green-interchange',name:'Red and Green platforms',
-        description:'Change lines inside the fare-paid station. The Green Line platforms are above the Red Line platforms.',
+        description:'Red Line below, to LB Nagar and Miyapur. Green Line above, with departures toward JBS Parade Ground.',
         geometry:{kind:'platforms',lines:['metro-red','metro-green']}},
-      gate('mgbs-arm-a','Arm A · Bus terminal',mgbsEntrances[0]),
-      gate('mgbs-arm-b','Arm B · Chaderghat',mgbsEntrances[1]),
+      gate('mgbs-arm-a','Arm A · Bus terminal',mgbsEntrances[0],'Lift and two escalators on the terminal side.'),
+      gate('mgbs-arm-b','Arm B · Chaderghat',mgbsEntrances[1],'Lift and escalator at the Chaderghat landing.'),
       {id:'mgbs-west-skywalk',name:'West waterfront skywalk',
-        description:'The covered western approach links the metro concourse to the bus station side.',
-        geometry:westMgbsSkywalk},
-      {id:'mgbs-west-footpath',name:'West approach footpath',
-        description:'The mapped street-level path approaches the western end of the elevated skywalk.',
-        geometry:westMgbsFootpath},
-      {id:'mgbs-bus-terminal',name:'MGBS bus terminal',
-        description:'HMRL documents a passenger entrance served by lifts and escalators. TGSRTC identifies an entrance walkway to Platform 1. Follow terminal signs for the current boarding bay.',
-        geometry:{kind:'pins',points:[[208,300,.24]]}},
+        description:'Covered concourse link to Arm A and the terminal approach.',geometry:mgbsSkywalk('western')},
+      {id:'mgbs-terminal-link',name:'Covered link to bus departures',
+        description:'The branch from the west skywalk descends toward the terminal. Follow bay signs once inside.',
+        geometry:mgbsSkywalk('terminal')},
+      {id:'mgbs-bus-terminal',name:'Bus terminal entrance',
+        description:'The terminal documents a walkway from its entrance to Platform 1.',
+        geometry:mgbsWalk(mgbsTerminalWalk)},
+      {id:'mgbs-east-skywalk',name:'Chaderghat skywalk',
+        description:'The eastern link runs along the Red Line approach and leads to the stair and lift landing below the viaduct.',
+        geometry:mgbsSkywalk('eastern')},
+      {id:'mgbs-chaderghat-approach',name:'Chaderghat street approach',
+        description:'Pavement from the metro landing toward Chaderghat Road.',
+        geometry:mgbsWalk(mgbsChaderghatWalk)},
+      {id:'mgbs-west-footpath',name:'Arm A ground approach',
+        geometry:mgbsWalk(mgbsWestApproach)},
+      {id:'mgbs-park-entrance',name:'Imlibun Park entrance',
+        description:'The park is south of the terminal loop. This highlights the mapped entrance path.',
+        geometry:mgbsWalk(parkApproach)},
     ],
     sources:[
       ['HMRL interchange layout','https://hmrl.co.in/wp-content/uploads/2025/06/2020-02-06-MGBS-Interchange-Station-Write-up.pdf'],
@@ -120,10 +170,12 @@ const stationAccess:Record<StationAccessId,StationAccess>={
       ['L&T Metro street-level plan','https://ltmetro.com/wp-content/uploads/2025/01/LT_StationPage_MGBS_Street-Level_Image-1.png'],
       ['TGSRTC terminal circulation','https://www.tgsrtc.telangana.gov.in/pdf/MGBS%20P%20Digital%20Screens%20Tender%20Document%20AUG%202024.pdf#page=22'],
       ['OpenStreetMap west skywalk','https://www.openstreetmap.org/way/771971560'],
+      ['Chaderghat entrance · Street View','https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.37827,78.48835&heading=303'],
+      ['West terminal approach · Street View','https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.37938,78.48460&heading=118'],
       ['OpenStreetMap west footpath','https://www.openstreetmap.org/way/771971561'],
       metroData,
     ],
-    note:'Entrance pins use the January 2026 HMRL feed. Check station signs for current access, lift availability and bay numbers.',
+    note:'The walkthrough is modelled from plans and imagery. Follow local signs for current access and boarding bays.',
   },
   'metro-l-b-nagar':{
     items:[
@@ -166,6 +218,38 @@ const stationAccess:Record<StationAccessId,StationAccess>={
       metroData,
     ],
     note:'Pins show street landings. Follow local signs for current bus stops during junction works.',
+  },
+  'metro-raidurg':{
+    items:[
+      {id:'raidurg-ikea-walk',name:'IKEA frontage',
+        description:'Street-side pavement from Arm A toward IKEA. The Mindspace Road junction interrupts the footpath.',
+        geometry:mappedSidewalk(ikeaWalk)},
+      {id:'raidurg-knowledge-walk',name:'Knowledge City and T-Hub',
+        description:'Street-level sections from Arm D via the flyover and Time Square Avenue to the T-Hub entrance.',
+        geometry:mappedSidewalk(knowledgeWalk)},
+      {id:'raidurg-mindspace-skywalk',name:'Mindspace skywalk',
+        description:'The concourse link bends around the data centre and follows Mindspace Road through two circular junctions.',
+        geometry:{kind:'walkway',points:[],roof:mindspaceCanopyHeight+.028,worldPath:ground=>mindspaceLayout(ground).highlight}},
+      gate('raidurg-arm-a','Arm A · HITEC City',raidurgArms.A,'The operator lists a lift and escalator here.'),
+      {id:'raidurg-arm-b',name:'Arm B · Lemon Tree side',
+        description:'Stairs and escalator.',
+        geometry:{kind:'pins',points:[[...raidurgArms.B.stairs,.57]]}},
+      {id:'raidurg-arm-c',name:'Arm C · IKEA side',
+        description:'Lift and stairs. A nearby bus stop serves the Gachibowli-bound side.',
+        geometry:{kind:'entrances',points:[[...raidurgArms.C.lift,1.52],[...raidurgArms.C.stairs,.57]]}},
+      {id:'raidurg-arm-d',name:'Arm D · IKEA side',
+        description:'Stairs and escalator.',
+        geometry:{kind:'pins',points:[[...raidurgArms.D.stairs,.57]]}},
+    ],
+    sources:[
+      ['L&T Metro street-level plan','https://ltmetro.com/wp-content/uploads/2025/01/LT_StationPage_Raidurg_Street-Level_Image.png'],
+      ['L&T Metro station directory','https://ltmetro.com/stations/raidurg/'],
+      ['Mindspace aerial photographs','https://www.mindspacereit.com/wp-content/uploads/2020/11/Investor-Presentation_Q4-FY2022-Final.pdf#page=23'],
+      ['IKEA frontage · October 2026 Street View','https://www.google.com/maps/@?api=1&map_action=pano&pano=0Y2Ad_RT2clqPRubH_kV7Q&heading=300'],
+      ['Knowledge City approach · October 2026 Street View','https://www.google.com/maps/@?api=1&map_action=pano&pano=17fceDbpOFXZhdoETFwefQ&heading=125'],
+      ['Cyberabad Police corridor proposal','https://www.cyberabadpolice.gov.in/gallery/docs/8993fd0a5d294aa09f17887f53ea5209.pdf#page=2'],
+    ],
+    note:'Gaps show where the pavement stops or a marked crossing could not be confirmed. Follow on-site signs at junctions.',
   },
   'rail-secunderabad-junction':{
     items:[
@@ -275,4 +359,3 @@ export function renderStationAccess(target:HTMLElement,id:StationAccessId,select
   target.replaceChildren(fragment);
   mountIcons(target);
 }
-

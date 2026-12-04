@@ -2,8 +2,16 @@ import type { CitySite } from './city-site-places';
 import { holyTrinityFootprints } from './bolarum-massing';
 import footprints from './alwal-footprints.json';
 
-type AlwalSite = 'holy'|'joseph'|'anns'|'temple'|'loyola'|'old'|'kotha';
+type AlwalSite = 'holy'|'joseph'|'anns'|'temple'|'loyola'|'old'|'kotha'|'mceme'|'mceme-docca'|'mceme-theatre';
 export type AlwalKey = `alwal:${AlwalSite}`;
+
+export const supersededMcemeFootprints=[
+  '88e824cc-528f-4547-bcc5-8aee904a807d',
+  'b9d1cbed-e133-465e-a950-701634f0ba3f',
+  'dabde75c-caa4-4ac8-b24b-99a5911a552d',
+  '608c9569-c455-485e-bd6a-0b7ccfcc4f7c',
+  '25f23d81-c2fe-422c-975c-b219fc140bc0',
+];
 
 export const alwalSites:CitySite[]=[
   {key:'alwal:holy',id:'holy-trinity-church-bolarum',name:'Holy Trinity Church',category:'Bolarum · Heritage church',
@@ -39,4 +47,22 @@ export const alwalSites:CitySite[]=[
     center:[493.4,-1144.3],span:60,angle:.88,lift:.9,radius:28,importance:3,detailSpan:[108,212],labelSpan:264,footprintIds:[],
     aliases:['Alwal Lake','Alwal Kotha Cheruvu','Kotha Cheruvu Alwal'],
     fact:'HMDA lists Kotha Cheruvu as a separate Alwal tank. Its west-bank bund runs from the northern shore toward the small enclosure at the southern tip.'},
+  {key:'alwal:mceme',id:'mceme-secunderabad',name:'MCEME',category:'Lal Bazaar · Engineering college',
+    center:[488,-889],pin:[503.9,-871.6],span:136,angle:-2.72,polar:.92,lift:1.3,radius:83,
+    importance:5,detailSpan:[144,244],labelSpan:216,clearTrees:[498.4,-881.35,510.7,-865.85],
+    footprintIds:footprints.mceme,footprintHeights:[1.05,.41,.63,.67,.53,.74,.37,.65,.94,.61,.42,.46],
+    aliases:['Military College of Electronics and Mechanical Engineering','MCEME Alwal','MCEME Headquarters','ANUDESH'],
+    fact:'The engineering college extends across Siddipet Road, with Docca Stadium to the north and Manoranjan on MCEME Road. Its ANUDESH headquarters opened in November 2024.'},
+  {key:'alwal:mceme-docca',id:'docca-stadium',name:'Docca Stadium',category:'Lal Bazaar · Sports ground',
+    center:[491.6,-928.34],span:24,angle:.59,polar:.91,lift:.65,radius:13,importance:4,
+    detailSpan:[72,147],labelSpan:133,clearTrees:[486.34,-934.75,496.12,-922.02],
+    footprintIds:footprints.mcemeDocca,footprintHeights:[.31,.31,.31,.33,.31],
+    aliases:['Docca Stadium Secunderabad','MCEME Stadium','Docca Ground'],
+    fact:'The college sports ground sits west of Siddipet Road, with low covered stands and a basketball court along the western side.'},
+  {key:'alwal:mceme-theatre',id:'manoranjan-mceme',name:'Manoranjan Theatre',category:'Lal Bazaar · Cinema',
+    center:[516.1,-886.13],span:16,angle:.46,polar:.91,lift:.96,radius:8,importance:4,
+    detailSpan:[59,119],labelSpan:112,
+    footprintIds:footprints.mcemeTheatre,footprintHeights:[.64,.62],
+    aliases:['MCEME Manoranjan','Manoranjan Open Air Theatre','Manoranjan OAT','Manoranjan 2.0'],
+    fact:'MCEME’s open-air cinema has a covered seating area. In 2013 it hosted a preview of Bhaag Milkha Bhaag during the college’s diamond jubilee.'},
 ];

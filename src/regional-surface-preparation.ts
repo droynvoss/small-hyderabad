@@ -11,7 +11,7 @@ export class RegionalSurfacePreparation<Item> {
   private readonly nearby=new T.Box3();
 
   constructor(private pending:SurfaceBatch<Item>[],private parent:T.Group,
-    private build:(features:Item[],group:T.Group)=>Generator<void>,private changed:()=>void) {}
+    private build:(features:Item[],group:T.Group)=>Generator<void>,private changed:()=>void,private budget=()=>3) {}
 
   update(view:T.Frustum,target:T.Vector3,span:number) {
     if(!this.pending.length)return;
@@ -38,7 +38,7 @@ export class RegionalSurfacePreparation<Item> {
     if(this.timer!==undefined||!this.queue.length)return;
     this.timer=window.setTimeout(()=>{
       this.timer=undefined;
-      const deadline=performance.now()+3;
+      const deadline=performance.now()+this.budget();
       do {
         const batch=this.queue[0];
         if(!batch)break;

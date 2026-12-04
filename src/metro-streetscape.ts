@@ -87,6 +87,19 @@ export function addMetroFrontage(art:SiteArt,outline:Ring,station:MapPoint,style
       }
     }
   }
+  if(name==='South India Shopping Mall'){
+    for(const face of faces.filter(face=>face.length>2)){
+      face.panel(.02,.98,base+.83,top-.14,'#b9b7aa','solid',.033);
+      face.panel(.025,.975,top-.65,top-.20,'#747a76','metal',.056);
+      for(let i=0;i<7;i++){
+        const y=top-.62+i*.063;
+        face.ledge(.025,.975,y,y+.020,.065,'#bbb9ad');
+      }
+    }
+    const y=base+Math.min(height*.67,1.76);
+    front.panel(.14,.86,y-.12,y+.14,'#606562','metal',.050);
+    word(front,'SOUTH INDIA SHOPPING MALL',.5,y,.023,'#eee3c8',false,.057,'lamp');
+  }
   if(f.w>1.29&&f.d>.83&&pointInPolygon(f.x,f.z,outline)){
     if(glassy||busy||f.w>3)equipment(art,f,0,0,Math.min(f.w*.5,1.1),Math.min(f.d*.4,.62),top+.018,.124);
     else if(style==='apartment'||style==='row'){

@@ -3,7 +3,7 @@ import { equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, lettering, nightEntry, porchStrip, roof } from './streetscape-model-kit';
 import { pointInPolygon } from './geo.mjs';
-import { along, cream, greens, litWalk, visitors, walk } from './southeast-art';
+import { along, bench, cream, greens, litWalk, railings, visitors, walk } from './southeast-art';
 import survey from './southeast-survey.json';
 
 function* awareHospital(art:SiteArt){
@@ -237,6 +237,9 @@ function* tkr(art:SiteArt){
     [[750.73,909.53],[751.19,911.44],[752.07,913.42],[754.96,915.06],[759.02,914.93],[763.03,914.47],[765.50,914.76]],
     [[762.14,904.81],[761.90,902.44],[760.79,902.57],[755.33,902.46],[751.09,902.65]],
     [[768.12,904.69],[769.32,906.90],[770.24,910.53]],
+    [[752.72,907.93],[752.47,905.35],[751.60,903.48],[743.50,903.52],[740.15,903.62]],
+    [[752.07,913.42],[752.42,916.98],[753.01,918.22],[753.11,919.28],[756.56,918.94],[757.98,918.43]],
+    [[764.03,914.78],[764.89,915.28],[765.07,917.82],[765.38,919.20],[770.52,918.69]],
   ];
   for(const p of walkways){
     walk(art,p,.47,'#b4a589');
@@ -264,10 +267,26 @@ function* tkr(art:SiteArt){
     }
   }
 
+  const courtyards:Ring[]=[
+    [[745.92,904.44],[748.61,904.17],[748.92,906.49],[746.34,906.74]],
+    [[746.35,914.43],[748.79,914.20],[749.28,915.73],[746.68,916.14]],
+  ];
   for(const [i,part] of survey.tkr.parts.entries()){
     const p=part.p as Ring,h=part.h;
     const wall=i===0?'#ba9e85':i%3===0?'#c5baa7':'#bdb2a0';
-    const b=block(art,{p,h},wall,i===0?'#b48c70':'#b4ac96',[0,1]);
+    const holes=i===0?courtyards:undefined;
+    const b=block(art,{p,h,holes},wall,i===0?'#b48c70':'#b4ac96',[0,1]);
+    if(holes){
+      for(const court of holes)roofEdge(art,court,b.top+.033,'#c5ac90',.055);
+      const inner={...b,faces:holes.flatMap(court=>walls(art,court))};
+      for(const face of inner.faces){
+        for(const low of [.22,.54,.86]){
+          face.panel(.07,.93,b.grade+low,b.grade+low+.14,'#6e8179','glass',-.017);
+          face.ledge(.04,.96,b.grade+low-.06,b.grade+low-.023,-.044,'#c0a685');
+          for(let i=1;i<8;i++)face.ledge(i/8-.009,i/8+.009,b.grade+low,b.grade+low+.144,-.022,'#b99e87');
+        }
+      }
+    }
     roof(art,b,'#c9b99f',false);
     yield* curtain(b,i===0?3:h>.95?3:1,{band:'punched',pitch:.35,colors:['#657975','#6d8580','#8a9690'],
       frame:i===0?'#c0ae94':'#b6b4a2'},.12,.12);
@@ -275,14 +294,51 @@ function* tkr(art:SiteArt){
       const {front,grade,top}=b;
       const main=walls(art,yard(art,749.77,908.96,1.49).rectangle(0,0,1.41,.08))[0];
       lettering(main,'TKR COLLEGE',grade+.86,'#f0d8ad',.023,.5,.014);
-      for(const [x,z] of [[747.53,903.62],[747.19,915.96],[750.15,908.99]] as Ring){
+      for(const [x,z] of [[747.53,903.62],[749.62,916.65],[750.15,908.99]] as Ring){
         if(!pointInPolygon(x,z,p))continue;
         art.box(x,z,.58,.50,.105,top,'#b9a689');
         art.box(x,z,.44,.37,.042,top+.105,'#9c9584');
       }
       nightEntry(art,front,'#bcb09a',.32,.59);
     }
+    if(i===8||i===9){
+      const panelRows=i===8
+        ?[[766.19,912.40,2.02,.43],[768.64,912.38,2.21,.43],[771.50,912.39,1.88,.43],
+          [768.84,913.35,6.53,.47],[768.89,914.01,6.53,.35]]
+        :[[766.66,915.44,1.76,.32],[768.57,915.72,1.44,.39],[767.24,916.37,3.23,.37],
+          [769.64,915.19,1.07,.26],[771.17,915.30,1.40,.31]];
+      for(const [x,z,w,d] of panelRows){
+        const array=yard(art,x,z,i===8?-.018:-.105);
+        array.box(0,0,w,d,.034,b.top+.080,'#4d626b','glass');
+        for(let n=-Math.floor(w/.16);n<=Math.floor(w/.16);n++)
+          array.box(n*.080,0,.008,d,.009,b.top+.114,'#89979a');
+        array.box(0,0,w,.014,.009,b.top+.113,'#a9ada5');
+      }
+    }
     if(i%4===0)yield;
+  }
+  for(const court of courtyards){
+    const [x,z]=court[0];
+    art.grade(court,.084,'#9c9c7d');
+    walk(art,[[x+.24,z+.19],court[2]],.25,'#b2a78f');
+    poleLight(art,x+.40,z+.51,.46);
+    bench(art,x+.64,z+.24,-.10);
+    art.tree(x+1.27,z+1.26,.66,'#74865d');
+  }
+  const courtyardCanopy=yard(art,748.18,914.91,-.048),canopyBase=courtyardCanopy.grade(0,0)+.085;
+  courtyardCanopy.box(0,0,.53,1.08,.056,canopyBase+.258,'#a6a191','metal');
+  for(const u of [-.219,.219])for(const v of [-.458,.458])
+    courtyardCanopy.box(u,v,.037,.038,.259,canopyBase,'#8e8877');
+  courtyardCanopy.box(0,0,.35,.34,.020,canopyBase+.246,'#d4b787','lamp');
+  art.glow(748.18,914.91,canopyBase+.229,1.2,2.0);
+  railings(art,[[753.12,907.37],[754.23,912.21],[755.39,914.61]],.18,'#7b7f6e');
+  const frontage:Ring=[[753.04,919.42],[757.13,919.01],[760.05,918.67],[763.12,919.15]];
+  walk(art,frontage,.33,'#aa9c86');
+  litWalk(art,frontage,2.48,-.26);
+  for(const [i,[x,z]] of frontage.entries()){
+    const planter=yard(art,x,z-.39,-.08);
+    planter.box(0,0,.55,.28,.074,planter.grade(0,0)+.092,'#9d927b');
+    art.tree(x,z-.39,.49,greens[i%greens.length],i%2===0);
   }
   campusGate(art);
   for(const [i,p] of ([[[752.72,904.45],[756.34,904.01],[760.56,903.63],[765.32,903.71],[768.58,903.33]],

@@ -1,14 +1,18 @@
+import { mgbsCanopyHeight, mgbsEntrances, mgbsSkywalks, mgbsStationId } from './mgbs-layout';
 import * as T from 'three';
 import type {City, TimeMode} from './city';
 import {alignHyderabadFlyovers, roadKey} from './hyderabad-flyovers.mjs';
-import {trafficPath} from './motion';
+import { trafficPath, METRO_TRAIN_HEIGHT } from './motion';
 import type {Road} from './region';
 import { expansionAt, iitCampusBounds, type ExpansionId } from './map-expansions';
+import { ameerpetArms, ameerpetPoint } from './ameerpet-layout';
+import { metroTrackLift } from './metro-track-height';
+import { mindspaceDeckWidth, mindspaceLayout } from './raidurg-skywalk-layout';
 import {intersectingPaths, roadBetween, roadIndex} from '../tests/map-regression-geometry.mjs';
 
 type Point=[number,number];
 type View=Parameters<City['restore']>[0]&{time:TimeMode;layers:Record<string,boolean>};
-type RoadRoute={name:string;way:Point[]};
+type RoadRoute={name:string;way:Point[];exit?:[Point,Point]};
 type Crossing={raised:[Point,Point];lower:[Point,Point]};
 
 export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>void) {
@@ -42,9 +46,11 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     const index=await roads,visibleRoads=roadSurface();
     const motion=city['motion'],height=city['roadHeightAt'],clearance=city['roadClearanceAt'];
     const runs=[];
-    for(const {way,name} of routes){
+    for(const {way,name,exit} of routes){
       const first:Road|undefined=roadBetween(index,way[0],way[1]);
-      const path=first?trafficPath(first,index,new Map()):undefined;
+      const branch=exit&&roadBetween(index,...exit);
+      if(exit&&!branch)throw Error(name+' has no exit ramp');
+      const path=first?trafficPath(first,index,new Map(),branch):undefined;
       if(!path)throw Error(name+' has no traffic path');
       for(const point of way.slice(1,-1)){
         const seam=path.points.findIndex(p=>roadKey(p)===roadKey(point));
@@ -115,9 +121,9 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   }
 
   function terrainMetrics(model:string,points:Point[]) {
-    const ground=city.root.getObjectByName(model)?.getObjectByName('ground');
-    if(!ground)throw Error(model+' has no terrain-following mesh');
-    const meshes=drawables(ground);
+    const site=city.root.getObjectByName(model);
+    const meshes=site?drawables(site).filter(mesh=>mesh.name==='ground'):[];
+    if(!meshes.length)throw Error(model+' has no terrain-following mesh');
     return points.map(point=>({
       point,clearance:(surfaceAt(meshes,point)[0]??-150)-city['elevationAt'](...point),
     }));
@@ -134,7 +140,11 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       return {point,deck:deck===undefined?null:deck-terrain,min,
         above:deck===undefined||detail===undefined?null:detail-deck};
     };
-    return [...points.map(point=>clearance(point,roads,.07)),...elevated.map(point=>clearance(point,tracks,1.20))];
+    const pavement=points.map(point=>{
+      const streets=city['tiles'].at(...point)?.object?.userData.style?.streets as T.Group|undefined;
+      return clearance(point,streets?[...roads,...drawables(streets)]:roads,.07);
+    });
+    return [...pavement,...elevated.map(point=>clearance(point,tracks,1.20))];
   }
 
   function stationRailClearance(model:string,points:Point[],overpass=false) {
@@ -175,9 +185,171 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     return points.map(point=>Math.max(-150,...surfaceAt(meshes,point))-city['elevationAt'](...point));
   }
 
+  function ameerpetClearance() {
+    const model=city['metroModels'].getObjectByName('metro-ameerpet');
+    if(!model?.visible)return null;
+    const art=drawables(model);
+    const ground=art.filter(mesh=>mesh.name==='ground');
+    const structures=art.filter(mesh=>['solid','glass','metal'].includes(mesh.name));
+    const tile=city['tiles'].at(-215,-339)?.object;
+    if(!tile?.visible)return null;
+    const roads=[...roadSurface(),...drawables(tile.userData.style.streets)];
+    const elevation=city['elevationAt'];
+    const travels=[{line:'metro-red',u:0},{line:'metro-blue',u:-2.18}].map(({line,u})=>{
+      const conflicts=[];
+      for(const v of [-6,-5,-3,0,2,4,5])for(const side of [-.37,0,.37]){
+        const track=u+(line==='metro-blue'?(v-.9)*.037:0),point=ameerpetPoint(track+side,v);
+        const [x,z]=ameerpetPoint(track,v);
+        const y=elevation(x,z)+METRO_TRAIN_HEIGHT+metroTrackLift(line,x,z);
+        const obstruction=surfaceAt(structures,point).find(h=>h>y+.024&&h<y+.54);
+        if(obstruction!==undefined)conflicts.push({point,height:obstruction-y});
+      }
+      return {line,conflicts};
+    });
+    const streets=[-7,-4.82,-3.1,-.09,2.14,4.21,5.42].flatMap(v=>[-1.13,.88].map(u=>ameerpetPoint(u,v)));
+    for(const [u,v] of [[2.69,-8.37],[2.66,-5.58],[2.76,.89],[2.75,2.82],[4.3,-2.48],[-5,-2.16]]){
+      streets.push(ameerpetPoint(u,v));
+    }
+    const roadClearance=streets.map(point=>{
+      const lane=surfaceAt(roads,point)[0];
+      const collision=lane===undefined?[]:art.flatMap(mesh=>surfaceAt([mesh],point).filter(y=>y>lane+.022&&y<lane+.43).map(y=>[mesh.name,y-lane]));
+      return {point,lane:lane===undefined?null:lane-elevation(...point),collision};
+    });
+    const approaches=ameerpetArms.map(arm=>({
+      label:arm.label,
+      stair:surfaceAt(structures,arm.stairs).some(y=>y>elevation(...arm.stairs)+.31),
+      lift:surfaceAt(structures,arm.lift).some(y=>y>elevation(...arm.lift)+.98),
+      paved:surfaceAt(ground,arm.stairs).some(y=>y>elevation(...arm.stairs)+.08),
+    }));
+    return {travels,roadClearance,approaches,
+      lightMeshes:art.filter(mesh=>mesh.name==='lamp'&&!Array.isArray(mesh.material)&&
+        (mesh.material as T.MeshStandardMaterial).emissiveIntensity>1).length};
+  }
+
+  function mgbsTransferClearance() {
+    const model=city['metroModels'].getObjectByName(mgbsStationId),bus=city['siteModels'].getObjectByName('mahatma-gandhi-bus-station');
+    if(!model?.visible)return null;
+    const tile=city['tiles'].at(231,289)?.object;
+    if(!tile?.visible)return null;
+    const ground=city['elevationAt'],layout=mgbsSkywalks(ground);
+    const meshes=drawables(model),steel=meshes.filter(mesh=>mesh.name==='metal'),solids=meshes.filter(mesh=>mesh.name==='solid');
+    const roads=[...roadSurface(),...drawables(tile.userData.style.streets)].filter(mesh=>!/^Road (footway|cycleway|path)$/.test(mesh.name));
+    const buildings=drawables(tile).filter(mesh=>mesh.geometry.hasAttribute('facade'));
+    const segments=Object.entries(layout).map(([name,path])=>{
+      const collisions=[],missing=[];
+      let checked=0,roadClear=Infinity,roadPoint:Point|undefined;
+      for(let i=1;i<path.length;i++){
+        const [x,y,z]=path[i-1],[a,b,c]=path[i];
+        const length=Math.hypot(a-x,c-z),steps=Math.ceil(length/.56);
+        for(let j=0;j<steps;j++){
+          const t=(j+.5)/steps,center:Point=[x+(a-x)*t,z+(c-z)*t],deck=y+(b-y)*t;
+          const hits=surfaceAt(steel,center);
+          if(!hits.some(h=>Math.abs(h-deck-mgbsCanopyHeight)<.055))missing.push(center);
+          const obstruction=surfaceAt(buildings,center)[0];
+          if(obstruction!==undefined&&obstruction>deck-.08)collisions.push(center);
+          const pavement=surfaceAt(roads,center)[0];
+          if(pavement!==undefined&&deck-pavement>.29&&deck-.12-pavement<roadClear){
+            roadClear=deck-.12-pavement;roadPoint=center;
+          }
+          checked++;
+        }
+      }
+      return {name,checked,missing,collisions,roadPoint,roadClear:Number.isFinite(roadClear)?roadClear:null};
+    });
+    const tracks=city['metroDetails'].get(mgbsStationId)?.station.platforms??[];
+    const trainConflicts=[];
+    for(const platform of tracks){
+      const [x,z]=platform.p,c=Math.cos(platform.heading),s=Math.sin(platform.heading);
+      for(let v=-5;v<=5;v+=1.25)for(const u of [-.33,0,.33]){
+        const a=x+s*v,b=z+c*v,point:Point=[a+c*u,b-s*u];
+        const level=ground(a,b)+METRO_TRAIN_HEIGHT+metroTrackLift(platform.line,a,b);
+        for(const y of surfaceAt([...solids,...steel],point)){
+          if(y-level>.024&&y-level<.54)trainConflicts.push({point,line:platform.line,offset:y-level});
+        }
+      }
+    }
+    const arms=mgbsEntrances.map(({stairs,lift})=>({
+      stairs:surfaceAt(solids,stairs).some(y=>y>ground(...stairs)+.36),
+      lift:surfaceAt(meshes.filter(mesh=>['solid','glass','metal'].includes(mesh.name)),lift).some(y=>y>ground(...lift)+.77),
+    }));
+    const fleet=bus?.userData.busActivity as import('./bus-activity').BusActivity|undefined;
+    const terminal=fleet&&(()=> {
+      fleet.update(12);
+      const initial=fleet.group.children.map(vehicle=>vehicle.position.clone());
+      fleet.update(26);
+      const buses=fleet.group.children.map((vehicle,i)=>({
+        distance:vehicle.position.distanceTo(initial[i]),
+        roadHeight:vehicle.position.y-ground(vehicle.position.x,vehicle.position.z),
+      }));
+      return {buses,lamps:drawables(bus!).filter(mesh=>mesh.name==='lamp').length};
+    })();
+    return {arms,segments,terminal,trainConflicts,
+      lamps:meshes.filter(mesh=>mesh.name==='lamp'&&!Array.isArray(mesh.material)&&
+      (mesh.material as T.MeshStandardMaterial).emissiveIntensity>1).length};
+  }
+
+  function raidurgDeckClearance() {
+    const layout=mindspaceLayout(city['elevationAt']);
+    const model=city['metroModels'].getObjectByName('metro-raidurg');
+    if(!model?.visible||![-414,-390].every(z=>city['tiles'].at(-909,z)?.object?.visible))return null;
+    const pavement=[...roadSurface(),...city['tiles'].root.children.filter(tile=>tile.visible)
+      .flatMap(tile=>drawables(tile.userData.style.streets))];
+    const roofs=[
+      ...drawables(city['tiles'].root).filter(mesh=>mesh.geometry.hasAttribute('facade')),
+      ...drawables(city['siteModels']).filter(mesh=>mesh.name==='solid'||mesh.name==='metal'||mesh.name==='glass'),
+      ...drawables(city['officeModels']),
+    ];
+    const nearby=(meshes:T.Mesh[])=>meshes.filter(mesh=>{
+      const sphere=mesh.geometry.boundingSphere?.clone().applyMatrix4(mesh.matrixWorld);
+      return !sphere||sphere.center.x+sphere.radius>-934&&sphere.center.x-sphere.radius<-893&&
+        sphere.center.z+sphere.radius>-415&&sphere.center.z-sphere.radius<-387;
+    });
+    const buildings=nearby(roofs),roads=nearby(pavement);
+    let probes=0,roadProbes=0,lowest=Infinity;
+    const intersections:Point[]=[],trafficSupports:Point[]=[],blockedLandings:Point[]=[];
+    for(const {points} of layout.runs)for(let i=1;i<points.length;i++){
+      const [x,y,z]=points[i-1],[u,h,v]=points[i],dx=u-x,dz=v-z;
+      const length=Math.hypot(dx,dz),count=Math.max(1,Math.ceil(length/.35));
+      for(let j=0;j<count;j++)for(const edge of [-mindspaceDeckWidth*.54,0,mindspaceDeckWidth*.54]){
+        const t=(j+.5)/count,deck=y+(h-y)*t;
+        const point:Point=[x+dx*t-dz/length*edge,z+dz*t+dx/length*edge];
+        probes++;
+        const roof=surfaceAt(buildings,point)[0],road=surfaceAt(roads,point)[0];
+        if(roof!==undefined&&roof>deck-.111)intersections.push(point);
+        if(road!==undefined){roadProbes++;lowest=Math.min(lowest,deck-.112-road);}
+      }
+    }
+    const onLane=(point:Point)=>surfaceAt(roads,point).some(y=>y>city['elevationAt'](...point)+.045);
+    for(const {foot:[x,z]} of layout.supports){
+      const pad:Point[]=[[x,z],[x+.10,z],[x-.10,z],[x,z+.10],[x,z-.10]];
+      if(pad.some(onLane))trafficSupports.push([x,z]);
+    }
+    for(const {deck:[x,,z],foot:[u,v],lift:[lx,lz]} of layout.landings){
+      const dx=u-x,dz=v-z,distance=Math.hypot(dx,dz);
+      for(const t of [.65,.80,1,1.07])for(const width of [-.14,0,.14]){
+        const point:Point=[x+dx*t-dz/distance*width,z+dz*t+dx/distance*width];
+        if(onLane(point)||surfaceAt(buildings,point).some(y=>y>city['elevationAt'](...point)+.20))
+          blockedLandings.push(point);
+      }
+      const liftFooting:Point[]=[[lx,lz],[lx-.11,lz-.11],[lx+.11,lz+.11],[lx-.11,lz+.11],[lx+.11,lz-.11]];
+      if(liftFooting.some(onLane))blockedLandings.push([lx,lz]);
+    }
+    return {probes,roadProbes,lowest,intersections,trafficSupports,blockedLandings,
+      nightLights:model.children.filter(mesh=>mesh instanceof T.Mesh&&mesh.name==='lamp'&&mesh.material.emissiveIntensity>1).length};
+  }
+
   function stationAccess() {
     const overlay=city['stationAccessOverlay'];
-    return overlay?.visible?{station:overlay.userData.station,count:overlay.children.length}:null;
+    if(!overlay?.visible)return null;
+    const map=city['container'].getBoundingClientRect();
+    const bottom=document.querySelector('#map-detail')?.getBoundingClientRect().top??map.bottom;
+    const top=document.querySelector('#search')?.getBoundingClientRect().bottom??map.top;
+    const endpoints=overlay.children.slice(-2).map(({position})=>{
+      const {x,y}=reference.copy(position).project(city.camera);
+      return [map.left+(x*.5+.5)*map.width,map.top+(.5-y*.5)*map.height];
+    });
+    return {station:overlay.userData.station,count:overlay.children.length,
+      framed:endpoints.every(([x,y])=>x>map.left+5&&x<map.right-5&&y>top+3&&y<bottom-3)};
   }
 
   function aviaryMetrics(points:Point[]) {
@@ -321,5 +493,5 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   Object.assign(window,{mapRegression:{prepareView,ready,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,
     corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
     setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
-    metroStructureHeights,stationAccess,aviaryMetrics,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
+    metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
 }

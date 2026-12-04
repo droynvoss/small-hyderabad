@@ -1,4 +1,7 @@
 import { createBusActivity, movingJbsBays, movingMgbsBays, type TerminalKey } from './bus-activity';
+import { mgbsApron, mgbsOutdoorBays, mgbsTerminalWalk } from './mgbs-layout';
+import { createPedestrians } from './site-pedestrians';
+import type { CitySite } from './city-site-places';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import type { BusSiteKey } from './bus-places';
@@ -103,14 +106,16 @@ function busBay(art:SiteArt,q:Yard,u:number,v:number,turn:number,index:number,pa
 
 function* mgbs(art:SiteArt) {
   const outline=busOutlines.mgbs,q=yard(art,208,300,.691),base=q.grade(0,0);
-  art.grade(outline,.086,platform);
+  art.grade(mgbsApron,.10,'#a3a398');
+  art.grade(outline,.112,platform);
   // Continuous roof fascia follows the mapped shape, including the open courts.
-  art.prism(outline,base+.49,.095,'#a0a69d','#aeb4ab');
+  art.prism(outline,base+.49,.095,'#a7a294','#b9b5a8');
   for(const face of walls(art,outline)){
     const count=Math.max(1,Math.floor(face.length/.99));
     for(let i=0;i<count;i++){
       const t=(i+.30)/count,[x,,z]=face.point(t,base,.11);
-      art.box(x,z,.085,.085,.50,base+.053,cement);
+      const low=art.floor(x,z)+.109;
+      if(base+.49-low>.15)art.box(x,z,.085,.085,base+.49-low,low,cement);
       if(i%3===0)face.panel(t,t+.19/count,base+.37,base+.46,'#efdbb2','lamp',.013);
     }
   }
@@ -136,11 +141,37 @@ function* mgbs(art:SiteArt) {
     for(const u of [1.2,4.2,6.8])poleLight(art,...q.at(u,1.4+side*.34),1.15);
   }
   // Outside departures on the island concourse, inside the terminal loop.
-  for(let i=0;i<18;i++){
-    const u=-9+i*.795,v=9.44-Math.max(0,u+8)*.152;
+  for(const [i,{u,v}] of mgbsOutdoorBays.entries()){
     busBay(art,q,u,v,Math.PI*.39,i,i%5!==3&&!movingMgbsBays.includes(i));
     if(i%5===0)art.glow(...q.at(u,v-.87),base+.47,2.8,3.2);
   }
+  const hall=yard(art,208.93,291.95,.686);
+  for(let i=0;i<11;i++){
+    const u=-4.60+i*.84,y=hall.grade(u,.18)+.133;
+    hall.box(u,.18,.67,.315,.30,y,'#bdb4a2');
+    hall.box(u,.353,.57,.037,.176,y+.052,i%4?'#698381':'#aa9377',i%4?'glass':'lamp');
+    hall.box(u,.372,.59,.038,.047,y+.234,i%3===0?'#97705a':'#6c7974','lamp');
+    hall.box(u,.51,.72,.245,.034,y+.302,'#a39d8d','metal');
+    hall.box(u+.32,.69,.063,.074,.34,y,cement);
+    if(i%3===1){
+      hall.box(u,1.07,.34,.097,.064,y+.044,iron);
+      hall.box(u,1.02,.33,.035,.082,y+.071,'#82928c');
+    }
+    if(i%4===0){
+      hall.box(u-.12,1.43,.145,.19,.104,y,'#877662');
+      hall.box(u+.11,1.43,.12,.19,.120,y,'#76817e');
+      art.glow(...hall.at(u,.65),y+.41,2.45,4.2);
+    }
+    if(i%3===2)yield;
+  }
+  for(const edge of [-4.91,-3.21,-1.44,.33,2.04,3.80]){
+    const y=hall.grade(edge,1.88)+.129;
+    hall.box(edge,1.88,.072,.11,.41,y,'#bcb8a8');
+    const board=walls(art,hall.rectangle(edge,1.88,.55,.06))[2];
+    board.panel(0,1,y+.32,y+.46,'#4d6970','solid',.015);
+    word(board,edge===-4.91?'PLATFORM 1':'DEPARTURES',.5,y+.380,.017,'#e9dec5',false,.026,'lamp');
+  }
+  art.path([hall.at(-4.87,1.86),hall.at(4,1.86)],.042,.143,'#d9c28e');
   const entrance=yard(art,213.23,289.39,.68);
   canopy(art,entrance,0,0,4.15,1.08,entrance.grade(0,0),.93,'MAHATMA GANDHI BUS STATION');
 }
@@ -428,6 +459,16 @@ function* aditya(art:SiteArt) {
   }
   equipment(art,frame(outline),-.60,0,1.21,.67,base+4.48);
   yield;
+}
+
+export function createMgbsPassengers(site:CitySite,art:SiteArt,coverage:SiteCoverage){
+  if(site.key!=='bus:mgbs')return;
+  const activity=createPedestrians(art,site.center,coverage,[
+    {path:mgbsTerminalWalk,count:5,speed:.128,offset:.153},
+    {path:[[206.42,291.60],[207.77,292.24],[208.85,293.14]],count:5,speed:.114,offset:.13},
+    {path:[[203.52,307.03],[204.93,305.73],[205.46,304.22]],count:4,speed:.114,offset:.13},
+  ]);
+  return {...activity,maxSpan:67};
 }
 
 export function createTerminalBuses(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage) {

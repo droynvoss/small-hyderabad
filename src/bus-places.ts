@@ -32,7 +32,7 @@ const surveyJbs='survey-jubilee-bus-station-roof', surveyRathifile='survey-rathi
 export const busSites:CitySite[]=[
   {
     key:'bus:mgbs',id:'mahatma-gandhi-bus-station',name:'Mahatma Gandhi Bus Station',category:'Imlibun · Intercity buses',
-    center:[208,300],span:62,angle:-.64,polar:.79,lift:1.3,radius:32,
+    center:[208,300],span:61,angle:-.81,polar:.93,lift:1.0,radius:32,
     importance:5,detailSpan:[113,230],labelSpan:650,clearTrees:[195,286,223,313],
     fact:'MGBS occupies Imlibun on the Musi. It handles long-distance routes from Hyderabad and connects to the Red and Green metro lines at MGBS.',
     aliases:['MGBS','Imlibun Bus Station','Imlibun','Central Bus Station'],

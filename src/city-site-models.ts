@@ -3,7 +3,7 @@ import type { createInfrastructureActivity } from './infrastructure-activity';
 import type { Workyard } from './workyard-places';
 import type { createWorkyardActivity } from './workyard-activity';
 import type { SiteSurvey } from './heritage-site-models';
-import { SiteArt, setSiteNight } from './site-model-kit';
+import { SiteArt } from './site-model-kit';
 import * as T from 'three';
 import { createSiteWater } from './district-water';
 import type { CitySite, CitySiteKey } from './city-site-places';
@@ -64,6 +64,7 @@ let requestedModels:Promise<SiteModels>|undefined;
 let banjaraModels:Promise<SiteModels>|undefined;
 let banjaraHillsModels:Promise<SiteModels>|undefined;
 let raidurgAreaModels:Promise<SiteModels>|undefined;
+let raidurgWalkModels:Promise<SiteModels>|undefined;
 let raidurgDevelopmentModels:Promise<SiteModels>|undefined;
 let jubileeModels:Promise<SiteModels>|undefined;
 let gvkModels:Promise<SiteModels>|undefined;
@@ -86,6 +87,8 @@ let metroNearbyModels:Promise<SiteModels>|undefined;
 let lowerTankBundModels:Promise<SiteModels>|undefined;
 let waterfrontModels:Promise<SiteModels>|undefined;
 let saroornagarModels:Promise<SiteModels>|undefined;
+let saidabadModels:Promise<SiteModels>|undefined;
+let southNeighborhoodModels:Promise<SiteModels>|undefined;
 let southeastModels:Promise<SiteModels>|undefined;
 let gachibowliSportsModels:Promise<SiteModels>|undefined;
 let khajagudaBuildingModels:Promise<SiteModels>|undefined;
@@ -99,6 +102,7 @@ let miyapurDepotModels:Promise<SiteModels>|undefined;
 let jbsMetroDepotModels:Promise<SiteModels>|undefined,uppalMetroDepotModels:Promise<SiteModels>|undefined;
 let additionalCivicModels:Promise<SiteModels>|undefined;
 let alwalModels:Promise<SiteModels>|undefined;
+let mcemeModels:Promise<SiteModels>|undefined;
 let cantonmentModels:Promise<SiteModels>|undefined;
 let aocModels:Promise<SiteModels>|undefined;
 let bolarumModels:Promise<SiteModels>|undefined;
@@ -208,6 +212,9 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('cantonment:'))return cantonmentModels??=import('./cantonment-models')
     .then<SiteModels>(({cantonmentBuilders,createCantonmentActivity})=>({builders:cantonmentBuilders,createActivity:createCantonmentActivity}))
     .catch(error=>{cantonmentModels=undefined;throw error;});
+  if(key.startsWith('alwal:mceme'))return mcemeModels??=import('./mceme-model')
+    .then<SiteModels>(({mcemeBuilders})=>({builders:mcemeBuilders,batchSize:23}))
+    .catch(error=>{mcemeModels=undefined;throw error;});
   if(key.startsWith('alwal:'))return alwalModels??=import('./alwal-models')
     .then<SiteModels>(({alwalBuilders})=>({builders:alwalBuilders}))
     .catch(error=>{alwalModels=undefined;throw error;});
@@ -232,6 +239,16 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('additional-civic:'))return additionalCivicModels??=import('./additional-civic-models')
     .then<SiteModels>(({additionalCivicBuilders,createGardenActivity})=>({builders:additionalCivicBuilders,createActivity:createGardenActivity}))
     .catch(error=>{additionalCivicModels=undefined;throw error;});
+  if(key.startsWith('saidabad:'))return saidabadModels??=import('./saidabad-models')
+    .then<SiteModels>(({saidabadBuilders,saidabadActivity})=>({
+      builders:saidabadBuilders,batchSize:20,createActivity:saidabadActivity,
+    }))
+    .catch(error=>{saidabadModels=undefined;throw error;});
+  if(key.startsWith('south-neighborhood:'))return southNeighborhoodModels??=import('./south-neighborhood-models')
+    .then<SiteModels>(({southNeighborhoodBuilders,southNeighborhoodActivity})=>({
+      builders:southNeighborhoodBuilders,batchSize:18,createActivity:southNeighborhoodActivity,
+    }))
+    .catch(error=>{southNeighborhoodModels=undefined;throw error;});
   if(key.startsWith('southeast:'))return southeastModels??=import('./southeast-models')
     .then<SiteModels>(({southeastBuilders,createTerminalBuses})=>({builders:southeastBuilders,createTerminalBuses}))
     .catch(error=>{southeastModels=undefined;throw error;});
@@ -262,6 +279,9 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('raidurg-area:'))return raidurgAreaModels??=import('./raidurg-area-models')
     .then<SiteModels>(({raidurgAreaBuilders})=>({builders:raidurgAreaBuilders}))
     .catch(error=>{raidurgAreaModels=undefined;throw error;});
+  if(key.startsWith('raidurg-walk:'))return raidurgWalkModels??=import('./raidurg-walk-models')
+    .then<SiteModels>(({raidurgWalkBuilders})=>({builders:raidurgWalkBuilders}))
+    .catch(error=>{raidurgWalkModels=undefined;throw error;});
   if(key.startsWith('banjara-landmark:'))return banjaraModels??=import('./banjara-landmark-models')
     .then<SiteModels>(({banjaraLandmarkBuilders})=>({builders:banjaraLandmarkBuilders}))
     .catch(error=>{banjaraModels=undefined;throw error;});
@@ -281,7 +301,9 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({metroNearbyBuilders})=>({builders:metroNearbyBuilders}))
     .catch(error=>{metroNearbyModels=undefined;throw error;});
   if(key.startsWith('bus:'))return busModels??=import('./bus-models')
-    .then<SiteModels>(({busBuilders,createTerminalBuses})=>({builders:busBuilders,createTerminalBuses}))
+    .then<SiteModels>(({busBuilders,createTerminalBuses,createMgbsPassengers})=>({
+      builders:busBuilders,createTerminalBuses,createActivity:createMgbsPassengers,
+    }))
     .catch(error=>{busModels=undefined;throw error;});
   if(key==='venue:hitex'||key==='venue:vanGogh')return hitexModels??=import('./hitex-model')
     .then<SiteModels>(({hitexBuilders})=>({builders:hitexBuilders}))
@@ -354,9 +376,12 @@ function modelsFor(key:CitySiteKey) {
   return newerModels??=loadNewerModels().catch(error=>{newerModels=undefined;throw error;});
 }
 
-export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1},waterTime={value:0}) {
+export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1},waterTime={value:0},
+  waitForDetail?:()=>Promise<void>|undefined) {
   if(signal.aborted)return;
   const models=await modelsFor(site.key);
+  const afterImport=waitForDetail?.();
+  if(afterImport)await afterImport;
   if(signal.aborted)return;
   const build=models.builders[site.key],survey=models.survey?models.survey[site.key]:{};
   if(!build||!survey)throw new Error(`Missing artwork for ${site.id}`);
@@ -367,7 +392,9 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     for(const _ of build(art,survey,site)){
       if(signal.aborted)return;
       if(performance.now()>=deadline){
-        await yieldToBrowser();
+        await (waitForDetail?.()??yieldToBrowser());
+        const afterYield=waitForDetail?.();
+        if(afterYield)await afterYield;
         if(signal.aborted)return;
         deadline=performance.now()+9;
       }
@@ -375,6 +402,8 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     const pedestrianModule=site.key.startsWith('alwal:')||site.key==='nilayam'||site.key==='sainikpuri-education:indus'
       ?await import('./alwal-walks'):undefined;
     const lakeWalk=site.key==='neredmet:safilguda-walk'?await import('./safilguda-pilot-models'):undefined;
+    const beforeFinish=waitForDetail?.();
+    if(beforeFinish)await beforeFinish;
     if(signal.aborted)return;
     const waters:ReturnType<typeof createSiteWater>[]=[];
     const model=art.finish(coverage,({feature,geometry,color})=>{
@@ -449,6 +478,3 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     art.dispose();
   }
 }
-
-export { setSiteNight };
-

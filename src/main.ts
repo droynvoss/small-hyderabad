@@ -122,7 +122,9 @@ function frameDetail() {
   const map=$('map').getBoundingClientRect();
   const top=$('search').getBoundingClientRect().bottom-map.top+8;
   const bottom=detailDialog.getBoundingClientRect().top-map.top-8;
-  city.setDetailViewport(Math.max(0,Math.round((map.height-top-Math.max(top,bottom))*.5)));
+  const visible=Math.max(0,bottom-top);
+  city.setDetailViewport(Math.max(0,Math.round((map.height-top-Math.max(top,bottom))*.5)),
+    Math.max(.25,visible/Math.max(1,map.height)));
 }
 const detailResize=new ResizeObserver(frameDetail);
 detailResize.observe(detailDialog);
@@ -540,7 +542,7 @@ async function start() {
       load<Road[]>('road-centerlines').catch(()=>undefined),
     ]);
     filesLoaded=true;
-    await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+    if(opening.active)await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
     const readyCity=new City($('map'),data,transit,terrain,surveys,undefined,saveView,drivable);
     city=readyCity;
     if(import.meta.env.DEV&&new URLSearchParams(location.search).has('map-regression')) void import('./map-regression-probe')

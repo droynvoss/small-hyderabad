@@ -1,3 +1,4 @@
+import { addSaidabadRoads } from './saidabad-roads.mjs';
 import { alignLbNagarSection } from './lb-nagar-roads.mjs';
 import { pavementWidth } from './road-layout.mjs';
 
@@ -40,6 +41,10 @@ const directionalSections=[
   [[-1013.5,-593.35],[-1010.29,-593.67],.80],
 ];
 const surveyed=new Map(directionalSections.map(([start,end,width])=>[sectionKey(start,end),{start,width}]));
+const chandrayanguttaDecks=new Set([
+  sectionKey([99.03,879.13],[203.89,839.93]),
+  sectionKey([204.24,841],[99.28,879.85]),
+]);
 const greenlandsMain=sectionKey([-95,-307.24],[-76,-407.14]);
 const greenlandsGore=[-84.34,-373.49];
 const alwalDeck=sectionKey([530.19,-1096.84],[533.94,-1101.86]);
@@ -55,9 +60,12 @@ export function alwalFlyoverLift(x,z) {
 }
 
 export function alignHyderabadFlyovers(roads) {
-  return roads.flatMap(road=>{
+  return addSaidabadRoads(roads.flatMap(road=>{
     if(road.p.length<2)return [road];
-    if(road.k==='trunk')return [alignLbNagarSection(road)??road];
+    if(road.k==='trunk'){
+      if(road.y===1&&chandrayanguttaDecks.has(keyOf(road)))return [{...road,pavement:.62,oneway:1}];
+      return [alignLbNagarSection(road)??road];
+    }
     if(!/^primary(?:_link)?$/.test(road.k))return [road];
     const id=keyOf(road),section=surveyed.get(id);
     if(id===alwalDeck||alwalApproaches.has(id)){
@@ -77,7 +85,7 @@ export function alignHyderabadFlyovers(roads) {
       {...directed,p:[...road.p.slice(0,after),greenlandsGore]},
       {...directed,p:[greenlandsGore,...road.p.slice(after)]},
     ];
-  });
+  }));
 }
 
 /** Draw a continuous wedge only on the final approach to the shared lane. */

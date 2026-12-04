@@ -1,3 +1,4 @@
+import { saidabadFasciaGap } from './saidabad-roads.mjs';
 import * as T from 'three';
 import type { MapPolygon, Road } from './region';
 import { isMainRoad, pavementWidth, roadJunctions, smoothRoad, uniqueRoadEdges } from './road-layout.mjs';
@@ -278,8 +279,8 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
         index+2,index+3,index+5,index+2,index+5,index+4);
     };
     visitStrip(road.p,width,roadSurfaceLift(road),options,(a,b,c,d)=>{
-      wall(a,c,b,d);
-      wall(b,d,a,c);
+      if(!saidabadFasciaGap((a[0]+c[0])*.5,(a[2]+c[2])*.5,road))wall(a,c,b,d);
+      if(!saidabadFasciaGap((b[0]+d[0])*.5,(b[2]+d[2])*.5,road))wall(b,d,a,c);
     });
   };
   let visited=0;

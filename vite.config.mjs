@@ -14,6 +14,11 @@ const flightEnvKeys = [
   'ADSB_LOL_REQUESTS_PER_DAY',
 ];
 
+const siteFootprintData=new Set([
+  'city-site-footprint-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json',
+  'musi-footprints.json','nizampet-footprints.json','west-campus-index.json','workyard-index.json',
+]);
+
 function westernMapRevision() {
   const directory = new URL('./public/data/extensions/iit-hyderabad/', import.meta.url);
   const hash = createHash('sha256');
@@ -59,6 +64,8 @@ export default defineConfig(({ command, mode }) => {
         output: {
           manualChunks(id) {
             if (id.endsWith('/three/build/three.core.js')) return 'three-core';
+            const source=id.lastIndexOf('/src/');
+            if (source>=0&&siteFootprintData.has(id.slice(source+5))) return 'map-site-footprints';
             if (id.endsWith('/src/city-site-places.ts')) return 'map-site-catalog';
             if (id.endsWith('/src/places.ts')) return 'map-places';
           },

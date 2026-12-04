@@ -8,7 +8,12 @@ export type Frontage=[station:string,style:'retail'|'office'|'glass'|'civic'|'ci
 
 const platforms=survey.stations as unknown as Record<string,Record<string,Profile>>;
 export const metroFootprintIds=survey.replace;
-export const metroFrontages=survey.frontages as unknown as Record<string,Frontage>;
+export const metroFrontages:Record<string,Frontage>={
+  ...survey.frontages as unknown as Record<string,Frontage>,
+  '744ba94b-a3ec-466a-a6db-e511eb706726':['metro-ameerpet','retail','South India Shopping Mall'],
+  'bc89e6a5-e8ed-4ee7-8a73-120fda9aef94':['metro-ameerpet','retail',''],
+  '557cd990-95f5-471c-96ee-554fd216876b':['metro-ameerpet','market',''],
+};
 export const uppalIsland:MapPoint[]=[
   [1009.86,38.77],[1010.48,39.71],[1011.24,39.85],[1012.20,39.14],[1012.26,38.31],
   [1011.78,37.63],[1010.97,37.41],[1010.26,37.72],[1009.86,38.77],
@@ -22,7 +27,7 @@ export function metroProfile(stationId:string,line:string) {
 
 export const metroStationNotes:Record<string,string> = {
   'metro-miyapur':'Red Line terminus with depot and bus connections.',
-  'metro-ameerpet':'Change between the Red and Blue lines. The Red Line platforms sit above the Blue Line and share a concourse.',
+  'metro-ameerpet':'Change between the Red and Blue lines. The Red Line platforms sit above the Blue Line, with stairs and lifts linking the concourses.',
   'metro-panjagutta':'The Red Line station has a pedestrian skywalk to Next Galleria Mall.',
   'metro-irrum-manzil':'A covered skywalk connects the station to Next Galleria Mall near the Civil Supplies Bhavan.',
   'metro-mahatma-gandhi-bus-station':'Change between the Red and Green lines. The Green Line platforms sit above the Red Line, and skywalks connect the bus terminal and Chaderghat.',

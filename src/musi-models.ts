@@ -1,10 +1,11 @@
+import { parkApproach, parkWalks } from './mgbs-layout';
 import type { MapPoint } from './transit-data';
 import { pointInPolygon } from './geo.mjs';
 import { smoothRoad } from './road-layout.mjs';
 import { doorOn, flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
-import { bridgeDeck, bridgeLength, bridgePoint, nayaCrossings, puranaCrossings } from './musi-bridges';
+import { mgbsRoadCrossings, bridgeDeck, bridgeLength, bridgePoint, nayaCrossings, puranaCrossings } from './musi-bridges';
 import type { MusiKey } from './musi-places';
 import survey from './musi-survey.json';
 
@@ -555,9 +556,103 @@ function* riverbanks(art:SiteArt,key:string){
   }
 }
 
+function* imlibunPark(art:SiteArt){
+  const outline:MapPoint[]=[[178.68,323.02],[179.53,321.33],[181.63,319.19],[184.93,317.91],
+    [188.45,320.61],[191.26,318.48],[196.66,316.41],[200.83,313.95],[204.43,315.42],
+    [208.21,316.84],[203.11,322.56],[198.39,326.63],[193.48,331.02],[188.87,332.76],
+    [185.41,331.23],[181.32,331.76],[179.27,327.98]];
+  art.grade(outline,.043,'#778866');
+  for(const path of [parkApproach,...parkWalks]){
+    const walk=smoothRoad(path,.40) as MapPoint[];
+    art.path(walk,.47,.131,'#ada489');
+    art.path(walk,.326,.140,'#bcb295');
+    yield;
+  }
+  const greens:MapPoint[]=[
+    [183.02,323.26],[184.36,322.47],[185.89,322.09],[186.93,322.94],[182.95,325.11],
+    [185.79,324.80],[188.51,322.28],[186.42,327.55],[188.19,327.47],[190.64,326.83],
+    [183.41,329.73],[187.71,330.16],[190.84,330.17],[193.13,329.01],[197.37,325.56],
+    [199.73,324.41],[197.39,322.95],[198.68,319.44],[199.82,318.45],[200.75,320.46],
+    [195.94,319.82],[202.70,316.91],[201.46,315.28],[203.34,320.72],[205.29,318.39],
+  ];
+  for(const [i,[x,z]] of greens.entries()){
+    art.tree(x,z,.31+(i*19%29)*.014,['#6d8360','#81936e','#708764'][i%3],i%9===5);
+    if(i%3===0){
+      const y=art.floor(x-.24,z-.14);
+      art.rock(x-.24,z-.14,.135,.088,y+.04,'#8a9680',i*.64);
+    }
+    if(i%7===6)yield;
+  }
+  const court=yard(art,193.77,326.17,-.52),low=court.grade(0,0);
+  art.cylinder(...court.at(0,0),.63,.055,low+.08,'#b3a18a',16);
+  art.cylinder(...court.at(0,0),.465,.07,low+.136,'#a39075',16);
+  art.cylinder(...court.at(0,0),.28,.045,low+.205,'#b2a087',16);
+  for(const [i,[x,z]] of [[193.22,316.02],[194.22,319.42],[189.36,325.34],[186.20,326.98],
+      [182.84,321.82],[191.09,329.25],[197.91,322.63],[201.39,316.49]].entries()){
+    const q=yard(art,x,z,i*.58),y=q.grade(0,0);
+    poleLight(art,...q.at(.15,.17),.63);
+    if(i%3!==1)q.box(.31,.12,.31,.10,.051,y+.166,'#ab9c80');
+    q.box(.29,.12,.135,.10,.037,y+.127,'#8b8879');
+  }
+
+  const bank:MapPoint[]=[[181.82,331.68],[185.05,331.37],[188.18,332.30],[191.42,332.10],
+    [197.50,327.54],[202.31,323.20],[206.84,319.05],[208.80,317.19]];
+  for(const [i,b] of bank.slice(1).entries()){
+    const a=bank[i],distance=Math.hypot(b[0]-a[0],b[1]-a[1]),bars=Math.ceil(distance/.53);
+    for(let j=0;j<bars;j++){
+      const t=(j+.46)/bars,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
+      if(riverWater.some(water=>pointInPolygon(x,z,water)))continue;
+      const y=art.floor(x,z);
+      art.box(x,z,distance/bars*.96,.127,.118,y+.011,j%3===2?'#999280':'#aaa190',-Math.atan2(b[1]-a[1],b[0]-a[0]));
+    }
+    yield;
+  }
+  for(const [i,bridge] of mgbsRoadCrossings.entries()){
+    const side=i===0?1:-1;
+    for(let j=0;j<14;j++){
+      const t=j/14,k=(j+1)/14,a=bridgePoint(bridge,t,side*.416),b=bridgePoint(bridge,k,side*.416);
+      const y=bridgeDeck(bridge,t,art.floor),top=bridgeDeck(bridge,k,art.floor);
+      art.beam([a[0],y+.072,a[1]],[b[0],top+.072,b[1]],.082,'#b9b2a1');
+      if(j%4===1){
+        art.box(...a,.109,.106,.126,y-.024,'#b5ad9e');
+        if(j===5||j===9)art.lamp(...a,y+.52);
+      }
+    }
+    yield;
+  }
+}
+
+function* imlibunBanks(art:SiteArt){
+  const patches:{color:string;outline:MapPoint[];shrubSize:number}[]=[
+    {color:'#829174',shrubSize:.28,outline:[[191.6,286.4],[194.27,282.8],[198.97,280.79],
+      [204.00,278.58],[209.45,276.58],[213.6,274.77],[213.92,277.5],[212.4,280.24],
+      [209.68,282.58],[205.53,283.78],[201.42,284.77],[196.73,287.02],[193.36,289.42]]},
+    {color:'#7b8c70',shrubSize:.24,outline:[[227.52,274.58],[231.14,275.6],[235.81,277.54],
+      [239.38,278.11],[243.88,279.1],[248.18,279.94],[245.86,281.67],[241.09,283.23],
+      [236.93,285.27],[233.27,284.36],[230.02,280.96]]},
+    {color:'#959b7b',shrubSize:.19,outline:[[236.68,293.92],[238.69,295.24],[241.41,297.12],
+      [240.62,298.73],[237.78,298.84],[235.65,299.94],[232.43,300.62],[231.23,299.53],
+      [233.44,296.67]]},
+  ];
+  for(const [index,{outline,color,shrubSize}] of patches.entries()){
+    art.grade(outline,.021,color);
+    const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
+    const [left,right,top,bottom]=[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)];
+    for(let x=left+.52;x<right;x+=1.81)for(let z=top+.59;z<bottom;z+=1.42){
+      const u=x+.67*Math.sin(x*2.31+z*1.37),v=z+.63*Math.cos(x*.77+z*1.69);
+      if(!pointInPolygon(u,v,outline)||riverWater.some(water=>pointInPolygon(u,v,water)))continue;
+      const size=shrubSize*(.67+.61*Math.abs(Math.sin(x*2.27+z*.77)));
+      art.rock(u,v,size,.12+size*.41,art.floor(u,v)+.033,
+        ['#647b59','#728767','#80906e'][Math.floor(x*7+z*3+index)%3],z);
+    }
+    yield;
+  }
+}
 export const musiBuilders:Record<MusiKey,(art:SiteArt)=>Generator>={
   'musi:college':college,'musi:haveli':haveli,'musi:madina':madina,'musi:afzal':afzal,
   'musi:ashur':ashur,'musi:aza':aza,'musi:mch':mch,'musi:puranapul':puranapul,'musi:nayapul':nayapul,
+  'musi:imlibun':imlibunPark,
+  'musi:imlibun-banks':imlibunBanks,
   'musi:market':art=>shopBlock(art,'market'),
   'musi:afzal-streets':art=>shopBlock(art,'afzal-streets'),
   'musi:darul-streets':art=>shopBlock(art,'darul-streets'),
@@ -565,4 +660,3 @@ export const musiBuilders:Record<MusiKey,(art:SiteArt)=>Generator>={
   'musi:centre-bank':art=>riverbanks(art,'centre-bank'),
   'musi:east-bank':art=>riverbanks(art,'east-bank'),
 };
-
