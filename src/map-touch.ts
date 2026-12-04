@@ -9,9 +9,10 @@ function frame(points:Map<number,Point>):TouchFrame {
 }
 
 export function bindMapTouch(element:HTMLElement, tap:(event:PointerEvent)=>void,
-  start:()=>void, move:(previous:TouchFrame,next:TouchFrame)=>void) {
+  start:()=>void, move:(previous:TouchFrame,next:TouchFrame)=>void, signal:AbortSignal) {
   const points=new Map<number,Point>();
   let origin:TouchFrame|undefined, dragging=false, onControl=false, suppressClickUntil=0;
+  const options={capture:true,signal};
 
   element.addEventListener('pointerdown',event=>{
     if(event.pointerType!=='touch')return;
@@ -26,7 +27,7 @@ export function bindMapTouch(element:HTMLElement, tap:(event:PointerEvent)=>void
       dragging=true;
       start();
     }
-  },true);
+  },options);
 
   element.addEventListener('pointermove',event=>{
     if(!points.has(event.pointerId))return;
@@ -43,7 +44,7 @@ export function bindMapTouch(element:HTMLElement, tap:(event:PointerEvent)=>void
       return;
     }
     move(previous,next);
-  },true);
+  },options);
 
   const release=(event:PointerEvent)=>{
     if(!points.delete(event.pointerId))return;
@@ -53,12 +54,12 @@ export function bindMapTouch(element:HTMLElement, tap:(event:PointerEvent)=>void
     else if(!onControl&&origin&&Math.hypot(event.clientX-origin.x,event.clientY-origin.y)<6)tap(event);
     origin=undefined;
   };
-  element.addEventListener('pointerup',release,true);
-  element.addEventListener('pointercancel',release,true);
+  element.addEventListener('pointerup',release,options);
+  element.addEventListener('pointercancel',release,options);
   element.addEventListener('click',event=>{
     const pointer=event as PointerEvent;
     if(!event.detail||(pointer.pointerType&&pointer.pointerType!=='touch')||performance.now()>suppressClickUntil)return;
     event.preventDefault();
     event.stopImmediatePropagation();
-  },true);
+  },options);
 }

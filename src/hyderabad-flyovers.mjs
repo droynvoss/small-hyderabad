@@ -54,27 +54,6 @@ export function alwalFlyoverLift(x,z) {
   return .87*(1-t*t*(3-2*t));
 }
 
-export function refineAlwalTrack(points) {
-  if(points.length<2)return points;
-  const refined=[points[0]];
-  for(let i=1;i<points.length;i++){
-    const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1];
-    if(Math.abs(dz)>.05&&Math.max(a[0],b[0])>=526&&Math.min(a[0],b[0])<=540&&
-      Math.min(a[1],b[1])<-1087&&Math.max(a[1],b[1])>-1111){
-      const along=(z)=>(z-a[1])/dz;
-      const lo=Math.max(0,Math.min(along(-1111),along(-1087)));
-      const hi=Math.min(1,Math.max(along(-1111),along(-1087)));
-      const sections=Math.ceil((hi-lo)*Math.hypot(dx,dz)/1.5);
-      for(let k=0;k<=sections;k++){
-        const t=lo+(hi-lo)*k/sections,x=a[0]+dx*t;
-        if(t>.001&&t<.999&&x>=526&&x<=540)refined.push([x,a[1]+dz*t]);
-      }
-    }
-    refined.push(b);
-  }
-  return refined;
-}
-
 export function alignHyderabadFlyovers(roads) {
   return roads.flatMap(road=>{
     if(road.p.length<2)return [road];

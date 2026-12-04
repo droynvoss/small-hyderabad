@@ -390,7 +390,7 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
 
 @media (max-width: 680px), (max-height: 540px) and (pointer: coarse) {
   :root {
-    --edge-top: max(10px, env(safe-area-inset-top, 0px));
+    --edge-top: max(4px, env(safe-area-inset-top, 0px));
     --edge-start: max(10px, env(safe-area-inset-left, 0px));
     --edge-end: max(10px, env(safe-area-inset-right, 0px));
     --edge-bottom: max(8px, env(safe-area-inset-bottom, 0px));
