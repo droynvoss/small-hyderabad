@@ -2,8 +2,8 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import footprints from './musi-footprints.json';
 
-type Landmark='college'|'haveli'|'madina'|'nayapul'|'puranapul'|'afzal'|'ashur'|'aza'|'market'|'mch';
-type Context='afzal-streets'|'darul-streets'|'west-bank'|'centre-bank'|'east-bank';
+type Landmark='college'|'haveli'|'madina'|'nayapul'|'puranapul'|'afzal'|'ashur'|'aza'|'market'|'mch'|'imlibun';
+type Context='afzal-streets'|'darul-streets'|'west-bank'|'centre-bank'|'east-bank'|'imlibun-banks';
 export type MusiKey=`musi:${Landmark|Context}`;
 type Entry=[key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,lift:number,importance:number,fact:string,aliases?:string[]];
 const landmarks:Entry[]=[
@@ -34,6 +34,9 @@ const landmarks:Entry[]=[
   ['market','begum-bazaar','Begum Bazaar','Afzal Gunj · Wholesale market',[60.8,355.1],36,.80,.62,4,
     'Wholesale shops sell spices, dry goods, and household supplies along the streets around Feelkhana and Siddiamber Bazaar.',
     ['Begum Bazar','Feelkhana','Siddiamber Bazaar']],
+  ['imlibun','imlibun-park','Imlibun Park','Imlibun · Riverside park',[191.25,324.18],47,-.58,.51,3,
+    'The park occupies the south end of Imlibun, below the Mahatma Gandhi Bus Station loop on the Musi.',
+    ['Imliban Park','Imliban Garden','Imlibun Garden']],
   ['mch','old-mch-office','Old Municipal Corporation Office','Dar-ul-Shifa · Heritage',[195.2,357.65],17,-1.04,1.25,4,
     'Hyderabad’s former municipal headquarters stood opposite Aza Khana-e-Zohra. Part of its front collapsed in August 2025.',
     ['Old MCH Office','Darulshifa MCH Office']],
@@ -49,11 +52,10 @@ export const musiSites:CitySite[]=landmarks.map(([key,id,name,category,center,sp
 
 const context:[Context,MapPoint,number][]=[
   ['afzal-streets',[106,335],35],['darul-streets',[187,400],47],
-  ['west-bank',[-31,407],55],['centre-bank',[85,389],64],['east-bank',[154,364],47],
+  ['west-bank',[-31,407],55],['centre-bank',[85,389],64],['east-bank',[154,364],47],['imlibun-banks',[219,283],37],
 ];
 export const musiContext:CitySite[]=context.map(([key,center,radius])=>({
   key:`musi:${key}`,id:`musi-${key}`,name:'Musi riverfront',category:'Street context',center,
   span:96,angle:.4,lift:0,radius,fact:'',importance:1,detailSpan:[92,155],
   footprintIds:(owned[key]??[]).map(([id])=>id),footprintHeights:(owned[key]??[]).map(([,h])=>h),
 }));
-

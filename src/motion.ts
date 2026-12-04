@@ -10,7 +10,7 @@ import { gibraltarFerryBerth, lumbiniFerryBerth } from './lumbini-layout';
 import { type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
 
 type Point = readonly number[];
-type Road = { p: readonly Point[]; k?: string; n?: string; y?: number; oneway?: boolean | number | string; bridge?: boolean | number | string };
+type Road = { p: readonly Point[]; k?: string; n?: string; y?: number; profile?:string; oneway?: boolean | number | string; bridge?: boolean | number | string };
 type Route = { id?: string; name?:string; p: readonly Point[]; color: string; kind: 'metro' | 'rail'; stops: readonly {at: number}[] };
 type MotionLayer = 'traffic' | 'boats' | 'trains';
 type MetroStatus = { available: boolean; active: number; nextDepartureAt?: number };
@@ -115,7 +115,7 @@ function material(vertexColors = true) {
   return new THREE.MeshLambertMaterial({ vertexColors, color: '#ffffff', emissive: '#334044', emissiveIntensity: 0.13 });
 }
 
-export function trafficPath(road:Road,nearby:Map<string,Road[]>,shapes:Map<Road,Point[]>):RoadPath|undefined {
+export function trafficPath(road:Road,nearby:Map<string,Road[]>,shapes:Map<Road,Point[]>,exit?:Road):RoadPath|undefined {
   const sections:Road[]=[];
   const points:Point[]=[];
   const used=new Set<Road>();
@@ -134,7 +134,9 @@ export function trafficPath(road:Road,nearby:Map<string,Road[]>,shapes:Map<Road,
     }
     if(points.length<2)break;
     const end=points.at(-1)!,prior=points.at(-2)!;
-    const best=roadContinuation(section,prior,end,nearby.get(roadKey(end))??[],used);
+    const junction=roadKey(end),candidates=nearby.get(junction)??[];
+    const best=exit&&!used.has(exit)&&roadKey(exit.p[0])===junction&&candidates.includes(exit)
+      ?{road:exit,reverse:false}:roadContinuation(section,prior,end,candidates,used);
     if(!best)break;
     section=best.road;reverse=best.reverse;
   }
@@ -142,7 +144,7 @@ export function trafficPath(road:Road,nearby:Map<string,Road[]>,shapes:Map<Road,
   return path?{...path,roads:sections}:undefined;
 }
 
-function* colorsForRoads(roads: readonly Road[]):Generator<void,Travel[][]> {
+function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
   const random = seededRandom(196216);
   const stations = new Map<string, {roads: Road[]; seen: Set<string>}>();
   const connections = new Map<string, Road[]>();
@@ -206,7 +208,22 @@ function* colorsForRoads(roads: readonly Road[]):Generator<void,Travel[][]> {
     fleets[2].push({path,direction:1,phase:.45+i*.13,speed:2.85,
       color:new THREE.Color(i===1?'#6e8287':'#ad3f39')});
   }
-  return fleets;
+  for(const [i,profile] of ['saidabad-up','saidabad-down'].entries()){
+    const exit=roads.find(item=>item.profile===profile);
+    if(!exit)continue;
+    const junction=roadKey(exit.p[0]);
+    const approach=connections.get(junction)?.find(road=>
+      road.k==='primary'&&(road.y??0)===i&&directionOf(road)!==-1&&roadKey(road.p.at(-1))===junction);
+    const path=trafficPath(approach??exit,connections,shapes,exit);
+    if(path)fleets[0].push({path,direction:1,phase:.23+i*.39,speed:3.93,
+      color:new THREE.Color(i===0?'#a69684':'#777e86')});
+  }
+  const vehicles:RoadFleet[]=[];
+  for(const [type,fleet] of fleets.entries()){
+    yield;
+    vehicles.push(roadFleet(fleet,type));
+  }
+  return vehicles;
 }
 
 function bikeParts(scooter:boolean) {
@@ -608,7 +625,7 @@ export class CityMotion {
   private readonly groups: Record<MotionLayer, THREE.Group> = {traffic:new THREE.Group(),boats:new THREE.Group(),trains:new THREE.Group()};
   private readonly enabled: Record<MotionLayer, boolean> = {traffic:true,boats:true,trains:true};
   private fleet:RoadFleet[]=[];
-  private pendingRoads?:Generator<void,Travel[][]>;
+  private pendingRoads?:Generator<void,RoadFleet[]>;
   private readonly boats: Boat[];
   private readonly trains: Train[];
   private readonly trainOverviews = new Set<TrainOverview>();
@@ -635,7 +652,7 @@ export class CityMotion {
       group.name = name;
       this.root.add(group);
     }
-    this.pendingRoads=colorsForRoads(roads);
+    this.pendingRoads=buildRoadFleets(roads);
     this.boats = buildBoats(lake);
     for (const {model,wake} of this.boats) this.groups.boats.add(model,wake);
     this.trains = buildTrains(routes);
@@ -654,15 +671,27 @@ export class CityMotion {
     this.setMetroTimetable(metroTimetable);
   }
 
-  prepareRoadTraffic(span:number) {
+  prepareRoadTraffic(span:number,budget=4,prepare?:(group:THREE.Group)=>Promise<unknown>|undefined,ready?:()=>void) {
     if(!this.pendingRoads||!this.enabled.traffic||this.focus!=='city'||span>=1150)return false;
-    const deadline=performance.now()+4;
+    const deadline=performance.now()+budget;
     do{
       const next=this.pendingRoads.next();
       if(next.done){
         this.pendingRoads=undefined;
-        this.fleet=next.value.map(roadFleet);
-        for(const {bodies,details} of this.fleet)this.groups.traffic.add(bodies,details);
+        const fleet=next.value;
+        const group=new THREE.Group();
+        for(const {bodies,details} of fleet)group.add(bodies,details);
+        this.groups.traffic.add(group);
+        const prepared=prepare?.(group);
+        if(prepared){
+          group.visible=false;
+          const reveal=()=>{
+            this.fleet=fleet;
+            group.visible=true;
+            ready?.();
+          };
+          void prepared.then(reveal,reveal);
+        }else this.fleet=fleet;
         break;
       }
     }while(performance.now()<deadline);

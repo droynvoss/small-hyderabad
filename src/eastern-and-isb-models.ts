@@ -1,9 +1,11 @@
 import { drawNilayamGardens } from './alwal-gardens';
-import { doorOn, flutedColumn, yard } from './heritage-district-kit';
+import { doorOn, flutedColumn, wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, oval, type Ring, type SiteArt } from './site-model-kit';
-import type { EasternAndIsbKey, SurveyPart } from './eastern-and-isb-sites';
+import { karmanghatTankOpening, type EasternAndIsbKey, type SurveyPart } from './eastern-and-isb-sites';
 import survey from './eastern-and-isb-survey.json';
+import { gate, parkedCar, patterns, trees, wallLine } from './saidabad-art';
+import { along, litWalk } from './southeast-art';
 
 const easternSurvey=survey as unknown as Record<EasternAndIsbKey,{parts:SurveyPart[];boundary?:Ring}>;
 
@@ -285,6 +287,12 @@ function towerShrine(art:SiteArt,x:number,z:number,heading:number,style:number) 
     for(const side of [-1,1])for(const v of [-.29,0,.29]){
       const [a,b]=f.at(v*w,side*d*.509);
       art.ellipsoid(a,b,base+.082,.042,.065,.030,v===0?'#a49a68':'#bd9d78',f.angle);
+      const [cx,cz]=f.at(v*w,side*d*.49);
+      art.cylinder(cx,cz,.032,.062,base+.007,'#b69d70',8,.024);
+      art.ellipsoid(a,b,base+.134,.020,.022,.019,'#c3a879',f.angle);
+    }
+    for(let k=0;k<9;k++)for(const side of [-1,1]){
+      f.box(w*((k+.5)/9-.5),side*d*.512,.031,.024,.050,base+.14,'#c2a679');
     }
   }
   for(const u of [-.125,0,.125]){
@@ -295,6 +303,7 @@ function towerShrine(art:SiteArt,x:number,z:number,heading:number,style:number) 
 
 function* temple(art:SiteArt) {
   for(const [index,record] of easternSurvey.temple.parts.entries()){
+    if(record.id.startsWith('9d08c2c2'))continue;
     const h=Math.min(.72,Math.max(.39,record.h??.61));
     const {outline,baseY,top,faces,f}=shell(art,record,h,index%4?'#e0cfaa':'#bfad91','#b8a68c');
     roofEdge(art,outline,top,'#ddc7a2',.052);
@@ -317,6 +326,54 @@ function* temple(art:SiteArt) {
   const [x,z]=grounds.at(.34,.55),y=art.floor(x,z);
   art.cylinder(x,z,.036,1.13,y,'#a69058',8,.025);
   art.dome(x,z,.047,.105,y+1.09,'#d5aa61',true);
+  yield;
+  const {center,angle,length,width}=karmanghatTankOpening;
+  const basin=yard(art,...center,angle),floor=basin.grade(0,0);
+  const outer=basin.rectangle(0,0,2.23,2.02),opening=basin.rectangle(0,0,length,width);
+  art.prism(outer,floor-.102,.167,'#b49d80','#cbb18c',[opening]);
+  for(let n=0;n<8;n++){
+    const rim=.095*n,w=length-rim*2,d=width-rim*2,y=floor+.039-n*.060;
+    for(const side of [-1,1]){
+      basin.box(0,side*d*.5,w+.08,.106,.069,y,'#b39b79');
+      basin.box(side*w*.5,0,.101,d,.068,y,'#bfa787');
+    }
+  }
+  art.water(basin.rectangle(0,0,.61,.42),0,'#536e5d',[],floor-.414);
+  roofEdge(art,outer,floor+.068,'#c3ab87',.055);
+  for(const [u,v] of [[-1.01,-.87],[1.01,-.87],[-1.01,.87],[1.01,.87]]){
+    const point=basin.at(u,v);
+    art.uplight(...point,1.35,2.4);
+  }
+  const porch=yard(art,633.88,721.9,.20),py=porch.grade(0,0)+.117;
+  porch.box(0,0,1.29,.57,.07,py,'#c5af90');
+  for(const u of [-.54,.54])for(const v of [-.19,.19])flutedColumn(art,...porch.at(u,v),py+.033,.46,.039,'#d4c4a4');
+  porch.box(0,0,1.42,.65,.075,py+.485,'#ccaf88');
+  porch.box(0,0,1.48,.68,.04,py+.56,'#a6775b');
+  wideSteps(art,porch,0,.51,.79,.13,.29,py-.11,'#bcaa8b',5);
+  gate(art,631.86,724.41,-1.36,1.02,'KARMANGHAT','#ae8d59');
+  gate(art,636.20,714.94,.17,.67,'TEMPLE','#b89e74');
+  const access:Ring=[[632.0,725.04],[632.27,723.63],[633.08,722.52],[634.32,722.01]];
+  patterns(art,access);
+  litWalk(art,access,1.95,-.25);
+  wallLine(art,[[633.29,723.53],[634.29,723.8],[634.68,723.92]],.24,'#cfbd94');
+  wallLine(art,[[637.85,724.34],[638.63,724.12],[639.18,722.08]],.28,'#cebb93');
+  const veranda=yard(art,634.09,719.54,-1.37),vy=veranda.grade(0,0)+.09;
+  veranda.box(0,0,3.23,.56,.068,vy+.46,'#a67860');
+  veranda.box(0,.268,3.28,.052,.033,vy+.445,'#b88c71');
+  for(let i=0;i<9;i++){
+    const u=(i-4)*.386;
+    veranda.box(u,.234,.037,.039,.46,vy,'#af8866');
+    if(i%3===1){
+      veranda.box(u+.093,.208,.084,.053,.02,vy+.435,'#e2c595','lamp');
+      art.glow(...veranda.at(u+.093,.201),vy+.41,1.28,1.94);
+    }
+  }
+  trees(art,[[632.04,719.09],[632.06,721.09],[632.26,722.66]],.69,1.31);
+  along([[630.63,719.45],[630.49,722.89],[630.92,723.57]],.45,([x,z],angle,i)=>{
+    if(i%4!==2)parkedCar(art,x,z,angle+.84,['#9b7767','#c5c1b1','#849493','#a8ae9a'][i%4]);
+  });
+  for(const p of [[632.21,724.47],[634.02,721.36],[636.30,715.14],[638.32,723.28]] as Ring)
+    poleLight(art,...p,.46);
 }
 
 function* nilayam(art:SiteArt) {

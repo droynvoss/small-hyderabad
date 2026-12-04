@@ -29,13 +29,11 @@ const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
 const up=new T.Vector3(0,1,0);
 
 export function setSiteNight(models:T.Group,night:boolean) {
-  for(const group of models.children){
-    setModelNight(group,night);
-    group.userData.busActivity?.setNight(night);
-  }
+  for(const group of models.children)setModelNight(group,night);
 }
 
 export function setModelNight(model:T.Object3D,night:boolean) {
+  model.userData.busActivity?.setNight(night);
   for(const mesh of model.children){
     if(!(mesh instanceof T.Mesh))continue;
     if(mesh.name==='lamp')mesh.material.emissiveIntensity=night?1.8:.12;

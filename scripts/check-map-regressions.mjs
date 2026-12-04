@@ -199,6 +199,10 @@ async function stationAccessCheck(tab,fixture) {
   const overlay=await until(()=>tab.call('stationAccess'),fixture.name+' access highlight');
   assert.equal(overlay.station,fixture.place);
   assert.ok(overlay.count>0,fixture.name+' highlight is empty');
+  if(fixture.accessParts){
+    assert.equal(overlay.count,fixture.accessParts,fixture.name+' must preserve gaps at crossings');
+    if(args.mobile)await until(async()=>(await tab.call('stationAccess'))?.framed,fixture.name+' fits above the mobile card',6500);
+  }
   assert.equal(await tab.evaluate(lookup+".getAttribute('aria-pressed')"),'true');
 }
 
@@ -349,6 +353,44 @@ async function run() {
               throw Error(error.message+' '+JSON.stringify(heights));
             });
           }
+          if(fixture.mgbs&&span===fixture.spans[0]){
+            const audit=await until(async()=>{
+              const state=await tab.call('mgbsTransferClearance');
+              return state?.terminal?state:null;
+            },fixture.name+' rendered station and terminal',14000);
+            assert.deepEqual(audit.trainConflicts,[],'MGBS structures enter the metro loading gauge');
+            assert.ok(audit.lamps>0&&audit.terminal.lamps>0,'Missing station or terminal night lights');
+            for(const arm of audit.arms)assert.ok(arm.stairs&&arm.lift,'An MGBS arm is missing its stairs or lift '+JSON.stringify(audit.arms));
+            for(const route of audit.segments){
+              assert.ok(route.checked>6,route.name+' skywalk is incomplete');
+              assert.deepEqual(route.missing,[],route.name+' has gaps in the skywalk roof');
+              assert.deepEqual(route.collisions,[],route.name+' skywalk clips a base building');
+              if(route.roadClear!==null)assert.ok(route.roadClear>.34,route.name+' skywalk encroaches on a roadway at '+JSON.stringify(route.roadPoint)+' with '+route.roadClear);
+            }
+            assert.equal(audit.terminal.buses.length,3);
+            assert.ok(audit.terminal.buses.some(bus=>bus.distance>1)&&audit.terminal.buses.every(bus=>bus.roadHeight>.07),
+              'Buses fail to pull out of the bays onto the road');
+          }
+          if(fixture.ameerpet&&span===fixture.spans[0]){
+            const audit=await until(()=>tab.call('ameerpetClearance'),fixture.name+' loaded night geometry');
+            assert.ok(audit.lightMeshes>0,'Ameerpet has no night illumination');
+            for(const track of audit.travels)assert.equal(track.conflicts.length,0,track.line+' platform artwork enters a train clearance envelope '+JSON.stringify(track.conflicts));
+            for(const arm of audit.approaches)assert.ok(arm.stair&&arm.lift&&arm.paved,
+              'Missing stair, lift or landing in Arm '+arm.label+' '+JSON.stringify(arm));
+            for(const lane of audit.roadClearance){
+              assert.ok(lane.lane!==null,'Ameerpet missing lane at '+lane.point.join(', '));
+              assert.equal(lane.collision.length,0,'Ameerpet model enters a traffic lane at '+JSON.stringify(lane));
+            }
+          }
+          if(fixture.deckClearance&&span===fixture.spans[0]){
+            const deck=await until(()=>tab.call('raidurgDeckClearance'),fixture.name+' corridor tiles and deck');
+            assert.ok(deck.probes>400&&deck.roadProbes>12,fixture.name+' audit is missing parts of the deck or roads');
+            assert.ok(deck.lowest>.42,fixture.name+' minimum road clearance '+deck.lowest);
+            assert.equal(deck.intersections.length,0,'Deck overlaps a rendered building at '+JSON.stringify(deck.intersections.slice(0,8)));
+            assert.equal(deck.trafficSupports.length,0,'Supports in a traffic lane at '+JSON.stringify(deck.trafficSupports));
+            assert.equal(deck.blockedLandings.length,0,'Stair footings overlap a building or road at '+JSON.stringify(deck.blockedLandings));
+            if(fixture.time==='night')assert.ok(deck.nightLights,'The skywalk lights are missing after dark');
+          }
           if(fixture.kind==='aviary'){
             const points=await tab.call('aviaryMetrics',fixture.buildingProbes);
             for(const point of points)assert.equal(point.roof,null,point.point.join(', ')+' intersects a base-layer roof');
@@ -385,6 +427,16 @@ async function run() {
             const samples=await tab.call('waterDetailAt',fixture.wet);
             return samples.every(sample=>sample.name!==null&&!sample.painted);
           },fixture.name+' plain wide-zoom water surface',5000);
+        }
+        if(fixture.mgbs){
+          const view=await tab.call('cityOverview');
+          await tab.evaluate("document.querySelector('#rotate').click()");
+          await until(async()=>{
+            const rotated=await tab.call('cityOverview');
+            const turn=rotated.angle-view.angle;
+            return Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn))-Math.PI/4)<.05&&
+              Math.abs(rotated.span-view.span)<1;
+          },fixture.name+' close-up camera rotation');
         }
         if(fixture.railHighlight){
           await tab.call('setTransportFocus','rail');

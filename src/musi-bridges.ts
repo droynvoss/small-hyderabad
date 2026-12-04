@@ -1,7 +1,7 @@
 import type { MapPoint } from './transit-data';
 
 type Crossing={
-  path:MapPoint[];kind:'service'|'secondary'|'trunk';width:number;historic:boolean;rise:number;
+  path:MapPoint[];kind:'service'|'secondary'|'trunk'|'tertiary';width:number;historic:boolean;rise:number;
 };
 export const puranaCrossings:Crossing[]=[
   {path:[[-75.39,407.89],[-69.51,424.60]],kind:'service',width:1.07,historic:true,rise:.38},
@@ -11,7 +11,10 @@ export const nayaCrossings:Crossing[]=[
   {path:[[118.579,361.937],[121.833,370.142],[126.703,381.746]],kind:'trunk',width:1.18,historic:true,rise:.37},
   {path:[[115.467,364.009],[120.248,380.780]],kind:'trunk',width:1.19,historic:false,rise:.34},
 ];
-const crossings=[...puranaCrossings,...nayaCrossings];
+export const mgbsRoadCrossings:Crossing[]=[
+  {path:[[218.09,306.06],[223.61,310.98]],kind:'tertiary',width:.72,historic:false,rise:.18},
+  {path:[[218.76,305.42],[224.44,310.25]],kind:'tertiary',width:.72,historic:false,rise:.18},
+];
 type Elevation=(x:number,z:number)=>number;
 
 export function bridgeLength(path:MapPoint[]) {
@@ -36,7 +39,11 @@ export function bridgePoint(span:Crossing,t:number,lateral:number):MapPoint {
 }
 
 export function musiRoadDeck(x:number,z:number,kind:string|undefined,level:number|undefined,elevate:Elevation) {
-  if(level!==1||x<-77||x>128||z<361||z>426||x>-65&&x<113)return;
+  if(level!==1)return;
+  const crossings=x>217&&x<226&&z>304&&z<312?mgbsRoadCrossings
+    :z>=361&&z<=426&&x>=-77&&x<=-65?puranaCrossings
+    :z>=361&&z<=426&&x>=113&&x<=128?nayaCrossings:undefined;
+  if(!crossings)return;
   let height:number|undefined,nearest=1;
   for(const span of crossings){
     if(span.kind!==kind)continue;

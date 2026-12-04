@@ -5,6 +5,8 @@ import { SiteArt, setModelNight } from './site-model-kit';
 import { smoothRoad } from './road-layout.mjs';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
+import { mgbsOutdoorBays } from './mgbs-layout';
+import { musiRoadDeck } from './musi-bridges';
 import { hayatBusRoutes, hayatDepotRoutes } from './hayathnagar-bus-routes';
 import { chengicherlaDepotRoutes, uppalDepotRoutes } from './east-bus-routes';
 
@@ -27,10 +29,10 @@ const mgbsExit:MapPoint[]=[
   [210.58,310.68],[219.07,301.00],[222.7,295.80],[222.97,294.95],[222.44,293.74],
   [214.10,287.12],[213.38,285.77],[214.02,283.58],[215.48,283.03],
   [220.97,288.22],[225.46,293.22],[225.74,294.42],[224.72,297.42],
-  [222.97,300.57],[219.72,303.77],[218.44,304.64],[217.9,305.9],[221.34,309.03],[223.61,311.0],
+  [222.97,300.57],[219.72,303.77],[218.44,304.64],[217.78,305.78],[218.09,306.06],[221.34,308.96],[223.61,310.98],[225.63,312.93],
 ];
 export const movingJbsBays=[5,10];
-export const movingMgbsBays=[0,3];
+export const movingMgbsBays=[0,3,6];
 export const kushaigudaBays:MapPoint[]=[
   [1071.64,-699.18],[1072.21,-699.74],[1072.78,-700.30],[1073.35,-700.86],
   [1073.92,-701.42],[1074.49,-701.98],[1075.06,-702.54],
@@ -53,12 +55,12 @@ const departureRoutes:Record<TerminalKey,BusRoute[]>={
     exit:[at([352.38,-475.99],jbsTurn,-3.76+i*.725,3.72),...jbsExit],
     offset:index*23,livery:index?2:0,
   })),
-  'bus:mgbs':movingMgbsBays.map((i,index)=>{
-    const u=-9+i*.795,v=9.44-Math.max(0,u+8)*.152;
-    return {bay:at([208,300],.691,u,v),turn:.691+Math.PI*.39,
-      exit:index?[[195.96,304.25],...mgbsExit]:[[194.26,302.87],...mgbsExit],
-      offset:index*34,livery:index?3:1};
-  }),
+  'bus:mgbs':movingMgbsBays.map((bay,index)=>({
+    bay:mgbsOutdoorBays[bay].p,turn:.691+Math.PI*.39,
+    exit:index===2?[[197.81,305.32],[198.51,307.32],[200.36,312.17],...mgbsExit.slice(4)]
+      :[index===1?[195.96,304.25]:[194.26,302.87],...mgbsExit],
+    offset:index*22,livery:[1,3,2][index],
+  })),
   'ecil-area:depot':movingKushaigudaBays.map((i,index)=>({
     bay:kushaigudaBays[i],turn:kushaigudaBayHeading,
     exit:[...(index?[[1073.67,-702.96],[1072.64,-703.39]] as MapPoint[]:[[1070.88,-701.04]] as MapPoint[]),...kushaigudaExit],
@@ -80,6 +82,7 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
   build:(art:SiteArt,type:number)=>void) {
   const group=new T.Group(),p=new T.Vector3(),tip=new T.Vector3();
   group.name='terminal-bus-activity';
+  const floor=(x:number,z:number)=>terrain.sampleSurface(x,z);
   const fleet=departureRoutes[key].map(route=>{
     const art=new SiteArt({id:'TGSRTC bus',center:[0,0]},terrain);
     const meshCoverage={value:0};
@@ -101,7 +104,8 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
       path.getPointAt(distance,p);
       path.getTangentAt(distance,tip);
       model.rotation.y=-Math.atan2(tip.z,tip.x);
-      model.position.set(p.x,terrain.sampleSurface(p.x,p.z)+.121,p.z);
+      const y=key==='bus:mgbs'?musiRoadDeck(p.x,p.z,'tertiary',1,floor):undefined;
+      model.position.set(p.x,y??floor(p.x,p.z)+.121,p.z);
       const visibility=T.MathUtils.smoothstep(t,0,2)*(1-T.MathUtils.smoothstep(exit,duration-3,duration));
       meshCoverage.value=coverage.value*visibility;
       model.visible=meshCoverage.value>.01;

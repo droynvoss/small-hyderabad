@@ -7,6 +7,8 @@ import type { NampallyKey } from './nampally-places';
 import { lakdikapulSites, type LakdikapulKey } from './lakdikapul-places';
 import { eastCorridorSites, type EastCorridorKey } from './east-corridor-places';
 import { additionalCivicSites, type AdditionalCivicKey } from './additional-civic-places';
+import { saidabadSites, type SaidabadKey } from './saidabad-places';
+import { southNeighborhoodSites, type SouthNeighborhoodKey } from './south-neighborhood-places';
 import { southeastSites, type SoutheastKey } from './southeast-places';
 import { saroornagarSites, type SaroornagarKey } from './saroornagar-places';
 import { waterfrontSites, type WaterfrontKey } from './waterfront-places';
@@ -49,6 +51,7 @@ import { ecilAreaSites, type EcilAreaKey } from './ecil-area-places';
 import { sainikpuriEducationSites, type SainikpuriEducationKey } from './sainikpuri-education-places';
 
 import { raidurgDevelopmentSites, type RaidurgDevelopmentKey } from './raidurg-development-places';
+import type { RaidurgWalkKey } from './raidurg-walk-layout';
 import { westernStreetscapeSites, type BanjaraHillKey, type RaidurgAreaKey } from './western-streetscape-places';
 
 import { alwalSites, type AlwalKey } from './alwal-places';
@@ -65,8 +68,8 @@ export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskco
   |TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
-  |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey;
+  |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -354,6 +357,8 @@ export const citySites: CitySite[] = [
   ...eastCorridorSites,
   ...saroornagarSites,
   ...southeastSites,
+  ...southNeighborhoodSites,
+  ...saidabadSites,
   ...gachibowliSportsSites,
   ...khajagudaBuildingSites,
   ...hitexApproachSites,

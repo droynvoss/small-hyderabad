@@ -361,7 +361,7 @@ function* lakeside(art:SiteArt,ring:Ring,bund:Ring,old:boolean){
   }
 }
 
-export const alwalBuilders:Record<AlwalKey,(art:SiteArt)=>Generator>={
+export const alwalBuilders:Record<Exclude<AlwalKey,`alwal:mceme${string}`>,(art:SiteArt)=>Generator>={
   'alwal:holy':holyTrinity,'alwal:joseph':stJoseph,'alwal:anns':stAnns,'alwal:temple':venkateswara,'alwal:loyola':loyola,
   'alwal:old':art=>lakeside(art,survey.old,oldBund,true),'alwal:kotha':art=>lakeside(art,survey.kotha,kothaBund,false),
 };

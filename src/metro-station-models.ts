@@ -1,3 +1,6 @@
+import { drawMgbsInterchange } from './mgbs-interchange';
+import { mgbsStationId } from './mgbs-layout';
+import { drawAmeerpetInterchange } from './ameerpet-interchange';
 import { walls, word } from './hitec-facade';
 import { METRO_TRAIN_HEIGHT } from './motion';
 import { metroProfile, type MetroPlatform, type StationArm } from './metro-station-data';
@@ -6,6 +9,8 @@ import { SiteArt } from './site-model-kit';
 import { yard } from './heritage-district-kit';
 import { drawUppalSkywalk } from './uppal-skywalk';
 import { addStationAccessStructures } from './station-access-structures';
+import { raidurgArmLabels } from './raidurg-walk-layout';
+import { drawRaidurgSkywalk } from './raidurg-skywalk';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import type { MapPoint, Station } from './transit-data';
@@ -18,7 +23,6 @@ const links:Record<string,MapPoint[][]> = {
   'metro-panjagutta':[[[-145.9,-262.1],[-148.75,-261.22],[-149.81,-260.29]]],
   'metro-irrum-manzil':[[[-92.34,-171.78],[-97.52,-173.64],[-99.72,-172.21]]],
   'metro-hitec-city':[[[-867.0,-489.35],[-862.44,-486.15],[-859.29,-483.05]]],
-  'metro-raidurg':[[[-931.36,-415.32],[-923.90,-416.12],[-920.33,-418.63],[-916.57,-417.16]]],
   'metro-parade-grounds':[[[343.12,-425.57],[343.56,-432.22],[344.2,-437.21]]],
 };
 
@@ -44,7 +48,7 @@ function cover(art:SiteArt,s:Frame,side:number,center:number,len:number,edge:num
   }
 }
 
-function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim:string,lbNagarArm?:typeof lbNagarArmLabels[number]) {
+function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim:string,label?:typeof lbNagarArmLabels[number]) {
   const [x,z,dir]=arm;
   const side=Math.sign(x),walkWidth=.53,riseLength=2.02;
   const landingZ=z+dir*riseLength,[gx,gz]=s.at(x,landingZ);
@@ -76,10 +80,10 @@ function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim
   s.box(x,landingZ+dir*.18,.74,.47,.051,base-.049,'#b1b4a6');
   s.box(x,landingZ,.59,.07,.12,base+.42,trim);
   art.glow(gx,gz,base+.49,2.45,4.6);
-  if(lbNagarArm){
+  if(label){
     const sign=walls(art,s.rectangle(x,landingZ,.60,.082))[dir>0?2:0];
     sign.panel(.005,.995,base+.394,base+.548,'#315e7b','metal',.025);
-    word(sign,`ARM ${lbNagarArm}`,.50,base+.501,.021,'#e9eddb',false,.031,'lamp');
+    word(sign,`ARM ${label}`,.50,base+.501,.021,'#e9eddb',false,.031,'lamp');
     for(const across of [x-.30,x+.30]){
       s.box(across,landingZ+dir*.12,.035,.08,.56,base-.028,steel);
       art.beam(s.point(across,landingZ+dir*.14,base+.57),s.point(x,landingZ+dir*.14,base+.658),.031,fascia);
@@ -87,7 +91,7 @@ function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim
     for(const offset of [.075,.16,.245])
       s.box(x,landingZ+dir*offset,.57,.017,.009,base+.007,'#d2b467');
   }
-  if(lbNagarArm?(lbNagarArm==='A'||lbNagarArm==='C'):dir>0) {
+  if(label?(label==='A'||label==='C'):dir>0) {
     // Glass lift tower and sill next to the street landing.
     const u=x-side*.46,v=z+dir*.29,[a,b]=s.at(u,v),low=art.floor(a,b);
     const height=Math.max(.38,floor+.51-low);
@@ -108,7 +112,6 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
   const wide=station.lines.length>1;
   const edge=Math.min(width*.50,upper?2.3:wide?1.35:1.56);
   const floor=ground+.94;
-  const ameerpet=station.id==='metro-ameerpet';
   const secunderabadEast=station.id==='metro-secunderabad-east';
   const lakdikapul=station.id==='metro-lakdi-ka-pul';
   const effectiveLength=length*.95;
@@ -117,15 +120,6 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
   if(upper||!wide){
     s.box(0,center,edge*1.80,length*.76,.135,floor-.13,concrete);
     s.box(0,center,edge*1.58,length*.73,.085,floor+.40,shade);
-    if(ameerpet&&upper){
-      s.box(0,center,edge*1.77,length*.78,.11,level-.59,concrete);
-      for(const side of [-1,1]){
-        for(let i=0;i<12;i++){
-          const v=center+length*(i-5.5)/16;
-          s.box(side*edge*.86,v,.050,.43,.255,level-.49,i%4===1?'#a1aaa4':glass,'glass');
-        }
-      }
-    }
     for(const v of [min+.90,center-length*.22,center,center+length*.22,max-.90]){
       const base=s.grade(0,v),h=floor-base;
       if(h<.12)continue;
@@ -160,14 +154,6 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
     s.box(edge*side,center,.067,length*.84,.083,level+.506,trim);
     const roof=level+(upper||!wide?.77:.56);
     cover(art,s,side,center,length*.94,.34,roof,edge-.20);
-    if(ameerpet&&upper){
-      // The interchange roof stands on pairs of inclined perimeter struts.
-      for(const v of [min+1.1,center-2.65,center+2.65,max-1.1]){
-        const outer=edge*side*.97,inner=edge*side*.69;
-        for(const offset of [-.31,.31])art.beam(s.point(outer,v,level+.22),s.point(inner,v+offset,roof+.12),.045,fascia);
-        art.beam(s.point(inner,v-.33,roof+.12),s.point(inner,v+.33,roof+.12),.039,steel);
-      }
-    }
     yield;
     for(let bay=0;bay<16;bay++){
       const v=center+length*(bay+.5-8)/18;
@@ -206,10 +192,11 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
       s.box(across,v,.25,.18,.058,level+.49,trim);
     }
   }
+  const armLabels=station.id==='metro-l-b-nagar'?lbNagarArmLabels:station.id==='metro-raidurg'?raidurgArmLabels:undefined;
   for(const [index,arm] of arms.entries()){
-    if(ameerpet||station.id==='metro-mahatma-gandhi-bus-station'||(secunderabadEast&&arm[0]>4&&arm[2]<0))continue;
+    if(secunderabadEast&&arm[0]>4&&arm[2]<0)continue;
     if(station.id==='metro-nampally')continue;
-    stairs(art,s,arm,edge*.9,floor,trim,station.id==='metro-l-b-nagar'?lbNagarArmLabels[index]:undefined);
+    stairs(art,s,arm,edge*.9,floor,trim,armLabels?.[index]);
     yield;
   }
   const name=station.name.toUpperCase().replace(/\./g,'');
@@ -245,6 +232,7 @@ function* skywalk(art:SiteArt,path:MapPoint[],y:number,width=.82) {
 function* drawLinks(art:SiteArt,station:Station,level:number) {
   for(const path of links[station.id]??[])yield* skywalk(art,path,level);
   if(station.id==='metro-uppal')yield* drawUppalSkywalk(art,level);
+  if(station.id==='metro-raidurg')yield* drawRaidurgSkywalk(art);
 }
 
 function mettugudaMotorcycle(art:SiteArt) {
@@ -278,6 +266,22 @@ function mettugudaMotorcycle(art:SiteArt) {
 }
 
 function* drawStation(art:SiteArt,station:Station,platforms:MetroPlatform[],colors:Map<string,string>) {
+  if(station.id==='metro-ameerpet'){
+    const red=platforms.find(platform=>platform.line==='metro-red');
+    const blue=platforms.find(platform=>platform.line==='metro-blue');
+    if(red&&blue){
+      yield* drawAmeerpetInterchange(art,red,blue);
+      return;
+    }
+  }
+  if(station.id===mgbsStationId){
+    const red=platforms.find(platform=>platform.line==='metro-red');
+    const green=platforms.find(platform=>platform.line==='metro-green');
+    if(red&&green){
+      yield* drawMgbsInterchange(art,red,green);
+      return;
+    }
+  }
   let concourse=art.floor(...station.p)+.94;
   for(const platform of platforms){
     const upper=metroTrackLift(platform.line,...platform.p)>.3;
@@ -295,14 +299,19 @@ async function yieldToBrowser() {
 }
 
 export async function createMetroArtwork(station:Station,platforms:MetroPlatform[],colors:Map<string,string>,
-  terrain:TerrainField,coverage:SiteCoverage,signal:AbortSignal) {
+  terrain:TerrainField,coverage:SiteCoverage,signal:AbortSignal,waitForDetail?:()=>Promise<void>|undefined) {
+  const beforeBuild=waitForDetail?.();
+  if(beforeBuild)await beforeBuild;
+  if(signal.aborted)return;
   const art=new SiteArt({id:station.id,center:station.p},terrain);
   try {
     let deadline=performance.now()+12;
     for(const _ of drawStation(art,station,platforms,colors)){
       if(signal.aborted)return;
       if(performance.now()<deadline)continue;
-      await yieldToBrowser();
+      await (waitForDetail?.()??yieldToBrowser());
+      const afterYield=waitForDetail?.();
+      if(afterYield)await afterYield;
       if(signal.aborted)return;
       deadline=performance.now()+12;
     }

@@ -41,9 +41,11 @@ export const southeastSites=[
       clearTrees:[1356.02,871.78,1372.33,881.98],aliases:['Hayathnagar Bus Depot','Hayatnagar Depot','TGSRTC Hayathnagar I and II']}),
   place('tkr','tkr-college-meerpet','TKR College of Engineering and Technology','Meerpet · College',
     [757.44,908.29],45,.71,1.67,32,
-    'The engineering college forms part of the TKR Educational Society campus in Meerpet. Academic blocks and courts surround the playing field.',{
+    'The TKR Educational Society campus extends from the engineering college’s two courtyards to the courts, cricket ground and teaching blocks off Meerpet Road.',{
       pin:[747.9,909.3],importance:5,detailSpan:[127,212],labelSpan:160,
-      clearTrees:[743.9,901.80,774.35,917.99],aliases:['TKR College','TKRCET','Teegala Krishna Reddy College','TKR Educational Society','TKR Engineering College']}),
+      clearTrees:[737.8,900.85,774.35,919.22],
+      footprintIds:[...southeast.tkr.map(part=>part.id),'a6ece758-54ed-43df-9f1b-d32bfb9e494d'],
+      footprintHeights:[...southeast.tkr.map(part=>part.h),.23],aliases:['TKR College','TKRCET','Teegala Krishna Reddy College','TKR Educational Society','TKR Engineering College']}),
   place('hospital','gleneagles-aware-hospital','Gleneagles AWARE Hospital','Bairamalguda · Hospital',
     [797.68,656.84],22,-1.40,3.30,13,
     'This multispecialty hospital on Nagarjuna Sagar Road was formerly known as AWARE Global Hospital.',{

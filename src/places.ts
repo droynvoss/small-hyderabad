@@ -1,3 +1,4 @@
+import { mgbsStationId } from './mgbs-layout';
 import { metroNearbyLinks } from './metro-nearby-places';
 import { hitecOffices } from './hitec-office-data';
 import { railStationById, railStationPoint } from './rail-station-sites';
@@ -211,6 +212,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'jeedimetla-debris-recycling':['jeedimetla-industrial-area','mahindra-university'],
   'fathullaguda-debris-recycling':['uppal-industrial-estate'],
   'lower-tank-bund-waste-transfer':['hussain-sagar','tank-bund'],
+  'imlibun-park':['mahatma-gandhi-bus-station','metro-mahatma-gandhi-bus-station','salar-jung-museum'],
   'imlibun-waste-transfer':['mahatma-gandhi-bus-station','salar-jung-museum'],
   'hitec-city-waste-transfer':['hitec-flyover-debris-point','rail-hitec-city'],
   'hitec-flyover-debris-point':['hitec-city-waste-transfer','rail-hitec-city'],
@@ -359,8 +361,8 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'metro-paradise':['paradise-secunderabad'],
   'metro-ameerpet':['huda-maitrivanam','aditya-enclave-ameerpet','aditya-trade-centre'],
   'aditya-trade-centre':['metro-ameerpet','huda-maitrivanam'],
-  'mahatma-gandhi-bus-station':['metro-mahatma-gandhi-bus-station','central-gurdwara-gowliguda','salar-jung-museum'],
-  'metro-mahatma-gandhi-bus-station':['mahatma-gandhi-bus-station','central-gurdwara-gowliguda'],
+  'mahatma-gandhi-bus-station':['metro-mahatma-gandhi-bus-station','imlibun-park','central-gurdwara-gowliguda','salar-jung-museum'],
+  'metro-mahatma-gandhi-bus-station':['mahatma-gandhi-bus-station','imlibun-park','central-gurdwara-gowliguda'],
   'central-gurdwara-gowliguda':['mahatma-gandhi-bus-station','state-central-library'],
   'jubilee-bus-station':['metro-jbs','metro-parade-grounds','parade-grounds'],
   'metro-jbs':['jubilee-bus-station','metro-parade-grounds','jbs-metro-rail-depot'],
@@ -410,7 +412,9 @@ export function stationPlace(station:Station,routes:Route[]):Place {
     : undefined;
   const metro=station.kind==='metro';
   const span=metro?(station.id==='metro-uppal'?34:station.lines.length>1?30:25):35;
-  return {id:station.id,name:station.name,category,lon,lat,span,description:'',
+  const mgbs=station.id===mgbsStationId;
+  return {id:station.id,name:mgbs?'MGBS Metro':station.name,category,lon,lat,span:mgbs?42:span,description:'',
+    aliases:mgbs?['Mahatma Gandhi Bus Station Metro','MG Bus Station Metro','MGBS interchange']:undefined,
     fact:transfer??placeFacts[station.id]??metroStationNotes[station.id]??[...new Set(lines)].join(' · ')};
 }
 export const neighbourhoods = [

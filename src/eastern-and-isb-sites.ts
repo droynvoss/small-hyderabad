@@ -42,7 +42,8 @@ const profiles:Profile[]=[
     aliases:['Kamineni Hospital','Kamineni Hospitals LB Nagar','Kamineni LB Nagar','Kamineni Bahadurguda'],
     fact:'The LB Nagar hospital on the Inner Ring Road provides emergency and critical care as well as specialist services including cardiac surgery and kidney transplants.'},
   {key:'temple',id:'karmanghat-hanuman-temple',name:'Karmanghat Hanuman Temple',category:'Karmanghat · Temple',
-    center:[636.9,720.1],span:22,angle:1.07,lift:1.45,radius:10,
+    center:[636.9,720.1],span:23,angle:.87,lift:1.45,radius:11,
+    clearTrees:[634.8,720.93,638.7,725.46],detailSpan:[93,185],labelSpan:166,importance:6,
     aliases:['Karmanghat Anjaneya Swamy Temple','Sri Karmanghat Hanuman Devasthanam','Karmanghat Temple','Karmanghat Hanuman Mandir'],
     fact:'The centuries-old Hanuman temple is also known as Karmanghat Anjaneya Swamy Temple. Its courtyard gives access to the main shrine and several smaller shrines.'},
   {key:'nilayam',id:'rashtrapati-nilayam',name:'Rashtrapati Nilayam',category:'Bolarum · Heritage residence',
@@ -54,6 +55,8 @@ const profiles:Profile[]=[
     aliases:['ISB','ISB Hyderabad','Indian School of Business','ISB Hyderabad Campus','ISB Gachibowli','ISB Campus','ISB Student Village','ISB Recreation Centre','Indian School of Business Hyderabad'],
     fact:'ISB’s first postgraduate cohort arrived in 2001. The 260-acre residential campus has four student villages around the Academic Centre, with faculty housing and recreation grounds along the campus loop.'},
 ];
+
+export const karmanghatTankOpening={center:[636.15,723.38] as MapPoint,angle:.19,length:1.93,width:1.72};
 
 export const easternAndIsbSites:CitySite[]=profiles.map(({heights,...profile})=>({
   ...profile,footprintIds:footprintIndex[profile.key].map(part=>part.id),

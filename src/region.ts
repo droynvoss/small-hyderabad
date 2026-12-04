@@ -21,6 +21,8 @@ type TileEntry={key:string; x:number; z:number; object?:T.Group; detail?:T.Group
 type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void>; detail:boolean};
 type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistance?:number;cacheSize?:number;
   geometryBudget?:()=>number;
+  allowDetail?:()=>boolean;
+  prepare?: (group:T.Group)=>Promise<unknown>|undefined;
   tileBounds?:Record<string,[number,number,number,number]>};
 
 export class RegionTiles {
@@ -29,6 +31,7 @@ export class RegionTiles {
   private readonly byKey=new Map<string,TileEntry>();
   private wanted=new Set<TileEntry>();
   private work?:TileWork;
+  private preparing=false;
   private active=0;
   private stamp=0;
   private shape='';
@@ -91,6 +94,9 @@ export class RegionTiles {
     if(!this.shape)return;
     this.wanted.clear();this.queue=[];this.shape='';
   }
+  resumeGeometry() {
+    this.scheduleMount();
+  }
   private startFetches() {
     if(this.closed)return;
     while(this.active<5&&this.queue.length) {
@@ -130,7 +136,8 @@ export class RegionTiles {
   }
   private nextWork() {
     for(const entry of this.wanted)if(entry.data&&!entry.object)return {entry,detail:false};
-    if(this.detailed)for(const entry of this.wanted)if(entry.data&&!entry.detail)return {entry,detail:true};
+    if(this.detailed&&this.options.allowDetail?.()!==false)
+      for(const entry of this.wanted)if(entry.data&&!entry.detail)return {entry,detail:true};
     return undefined;
   }
   private stopWork() {
@@ -140,15 +147,19 @@ export class RegionTiles {
     this.work=undefined;
   }
   private scheduleMount() {
-    if(this.mountTimer!==undefined||this.closed||(!this.work&&!this.nextWork()))return;
+    if(this.mountTimer!==undefined||this.closed||this.preparing||(!this.work&&!this.nextWork()))return;
+    if(this.work?.detail&&this.options.allowDetail?.()===false){
+      if(!this.nextWork())return;
+      this.stopWork();
+    }
     // Geometry can advance between draws on slow GPUs. Keep the tasks short
     // enough that input and animation still get regular main-thread time.
     this.mountTimer=window.setTimeout(()=>{
       this.mountTimer=undefined;
       const end=performance.now()+(this.options.geometryBudget?.()??GEOMETRY_TIME_MS);
-      let mounted=false;
       do {
         if(this.work&&(!this.wanted.has(this.work.entry)||(this.work.detail&&!this.detailed)))this.stopWork();
+        if(this.work?.detail&&this.options.allowDetail?.()===false)break;
         if(!this.work){
           const next=this.nextWork();
           if(!next)break;
@@ -156,34 +167,56 @@ export class RegionTiles {
           const group=new T.Group();
           this.work={entry,detail,group,steps:this.build(entry.data!,entry.key,group,detail)};
         }
-        const {entry,detail,group,steps}=this.work;
-        if(!steps.next().done)continue;
+        const work=this.work;
+        if(!work.steps.next().done)continue;
         this.work=undefined;
-        entry.used=this.stamp;
-        if(detail){
-          entry.detail=group;
-          entry.object!.add(group);
-          entry.data=undefined;
-        }else{
-          entry.object=group;
-          if(this.options.detailDistance===0)entry.data=undefined;
-          this.root.add(group);
+        const prepared=this.options.prepare?.(work.group);
+        if(prepared){
+          this.preparing=true;
+          const finish=()=>{
+            this.preparing=false;
+            this.mount(work);
+            this.scheduleMount();
+          };
+          void prepared.then(finish,finish);
+          break;
         }
-        this.changed();
-        mounted=true;
+        this.mount(work);
       }while(performance.now()<end);
-      if(mounted){
-        const stale=this.cache.filter(entry=>(entry.object||entry.data)&&!this.wanted.has(entry)).sort((a,b)=>b.used-a.used);
-        for(const entry of stale.slice(this.options.cacheSize??CACHE_SIZE)) {
-          if(entry.object){
-            this.root.remove(entry.object);
-            disposeTile(entry.object);
-          }
-          entry.object=undefined;entry.detail=undefined;entry.data=undefined;
-        }
-      }
       this.scheduleMount();
     },0);
+  }
+  private mount({entry,detail,group}:TileWork){
+    if(this.closed||(detail?!entry.object:!this.wanted.has(entry))){
+      disposeTile(group);
+      return;
+    }
+    entry.used=this.stamp;
+    if(detail){
+      entry.detail=group;
+      group.visible=false;
+      entry.object!.add(group);
+      entry.data=undefined;
+    }else{
+      entry.object=group;
+      if(this.options.detailDistance===0)entry.data=undefined;
+      this.root.add(group);
+    }
+    // Fade in from the first visible frame, even when graphics preparation took longer.
+    const now=performance.now();
+    if(detail)group.userData.start=now;
+    else if(group.userData.style)group.userData.style.start=now;
+    this.changed();
+    const stale=this.cache.filter(item=>(item.object||item.data)&&!this.wanted.has(item)).sort((a,b)=>b.used-a.used);
+    for(const item of stale.slice(this.options.cacheSize??CACHE_SIZE)){
+      if(item.object){
+        this.root.remove(item.object);
+        disposeTile(item.object);
+      }
+      item.object=undefined;
+      item.detail=undefined;
+      item.data=undefined;
+    }
   }
   dispose(){
     this.closed=true;this.abort.abort();window.clearTimeout(this.mountTimer);this.queue=[];

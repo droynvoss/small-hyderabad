@@ -23,7 +23,15 @@ export function* buildIkea(art:SiteArt) {
       face.panel(t-.014/face.length,t+.014/face.length,y+.29,top-.07,'#306b9d','metal',.017);
     }
     if(face===front){
-      face.ledge(.15,.59,y+.55,y+.61,.42,'#335778');
+      face.panel(.04,.63,y+.60,top-.04,'#c49a36','metal',.022);
+      for(const [low,high] of [[y+.70,y+.86],[y+1.37,top-.08]]){
+        for(let i=1;i<12;i++)face.panel(.05+i*.047,.052+i*.047,low,high,'#b28834','metal',.027);
+      }
+      face.panel(.09,.58,y+.86,y+1.37,'#4e6777','glass',.043);
+      for(let i=1;i<12;i++)face.panel(.09+i*.041,.092+i*.041,y+.865,y+1.366,'#a69666','metal',.05);
+      face.ledge(.08,.92,y+.55,y+.61,.49,'#bba47b');
+      face.ledge(.11,.62,y+.558,y+.574,.445,'#f6ddaa');
+      word(face,'ENTRANCE',.28,y+.695,.029,'#8f4037',false,.071,'lamp');
       for(let i=0;i<12;i++){
         const t=.17+i*.033;
         face.panel(t,t+.029,y+.04,y+.53,i%4===0?'#6f8e95':'#526d80','glass',.019);
@@ -49,7 +57,7 @@ export function* buildIkea(art:SiteArt) {
     }
     yield;
   }
-  word(front,'IKEA',.56,top-.44,.145,'#eac852',false,.065);
+  word(front,'IKEA',.81,top-.44,.125,'#eac852',false,.065);
   if(mainSign!==front)word(mainSign,'IKEA',.52,top-.48,.122,'#eac852',false,.065);
   for(let strip=0;strip<32;strip++){
     const u=f.w*(strip/32-.483);

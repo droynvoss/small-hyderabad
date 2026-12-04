@@ -1,6 +1,7 @@
 import { heritagePlans as plans } from './heritage-district-places';
 import { edgeFacing, poleLight, roofEdge, walls } from './hitec-facade';
 import { clock, cross, doorOn, gable, wideSteps, yard } from './heritage-district-kit';
+import { wallLine } from './saidabad-art';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
 
 export function* buildSpanishMosque(art:SiteArt) {
@@ -66,7 +67,7 @@ export function* buildSpanishMosque(art:SiteArt) {
 }
 
 function lattice(art:SiteArt,s:ReturnType<typeof yard>,u:number,v:number,y:number,w:number,h:number,tone:string,pattern:number) {
-  const halfW=w/2,halfH=h/2;
+  const halfW=w/2;
   const strip=(a:number,b:number,x:number,z:number,thickness:number)=>{
     const length=Math.hypot(x-a,z-b);
     const dx=(z-b)/length*thickness*.5,dz=(a-x)/length*thickness*.5;
@@ -79,19 +80,22 @@ function lattice(art:SiteArt,s:ReturnType<typeof yard>,u:number,v:number,y:numbe
   for(const z of [y,y+h]){
     art.beam(s.point(u-halfW,v,z),s.point(u+halfW,v,z),.022,tone);
   }
-  for(let row=0;row<2;row++)for(let col=0;col<3;col++){
-    const x=u+(col-1)*w/3,yy=y+halfH*(row+.5);
-    const rx=w*.142,ry=h*.193;
+  const columns=Math.max(3,Math.ceil(w/.21)),rows=3;
+  for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
+    const x=u+(col+.5-columns*.5)*w/columns,yy=y+h/rows*(row+.5);
+    const rx=w/columns*.46,ry=h/rows*.46;
     const p:[number,number][]=[[x-rx,yy],[x,yy+ry],[x+rx,yy],[x,yy-ry]];
     for(let k=0;k<4;k++)strip(...p[k],...p[(k+1)%4],.012);
     if(pattern%3===0){
       strip(...p[0],...p[2],.009);
       strip(...p[1],...p[3],.009);
     }else if(pattern%3===1){
-      art.surface(Array.from({length:8},(_,i)=>{
-        const a=i/8*Math.PI*2;
-        return s.point(x+Math.cos(a)*rx*.27,v,yy+Math.sin(a)*ry*.28);
-      }),tone);
+      const star=Array.from({length:16},(_,i):[number,number]=>{
+        const a=i*Math.PI/8,r=i%2?.30:.83;
+        return [x+Math.cos(a)*rx*r,yy+Math.sin(a)*ry*r];
+      });
+      for(let i=0;i<star.length;i++)strip(...star[i],...star[(i+1)%star.length],.0065);
+      for(const j of [0,4,8,12])strip(...p[(j/4+2)%4],...star[j],.006);
     }else{
       const flower=Array.from({length:12},(_,i):[number,number]=>{
         const a=i*Math.PI/6,petal=i%2===0?.66:.37;
@@ -155,6 +159,13 @@ export function* buildPaigah(art:SiteArt) {
       }
       q.box(0,side*.46,width,.104,.06,base+.61,cream);
       q.box(side*width*.46,0,.097,depth,.065,base+.61,cream);
+      q.box(0,side*.49,width,.044,.029,base+.130,honey);
+      for(let row=0;row<2;row++){
+        for(let k=0;k<13;k++){
+          const u=(k-6)*width*.069;
+          q.box(u,side*.49,.023,.027,.021,base+.587+row*.036,k%2===row?'#afa286':'#ded3b9');
+        }
+      }
       lattice(art,q,0,side*.431,base+.14,width*.83,.31,edge,i+Number(side>0));
     }
     const face=walls(art,q.rectangle(0,-.47,width,.10))[0];
@@ -170,10 +181,27 @@ export function* buildPaigah(art:SiteArt) {
   for(const [u,v] of [[-1.9,1.43],[1.80,1.39],[-.32,-1.2]]){
     art.uplight(...s.at(u,v),2.3,6.8);
   }
-  const [fx,fz]=[411.594,677.619],floor=art.floor(fx,fz);
-  art.cylinder(fx,fz,.45,.083,floor,'#b8ad94',12);
-  art.cylinder(fx,fz,.35,.016,floor+.077,'#8f9f92',12);
-  art.cylinder(fx,fz,.05,.119,floor+.072,'#c3b597',8,.046);
+  const tank=yard(art,411.42,677.53,-.014),ty=tank.grade(0,0)+.083;
+  const rim=tank.rectangle(0,0,1.13,.96),water=tank.rectangle(0,0,.87,.70);
+  art.prism(rim,ty-.052,.112,'#bbad8f','#c8b99b',[water]);
+  art.water(water,.0,'#5e7970',[],ty+.011);
+  for(const v of [-.34,.34])for(let row=0;row<3;row++){
+    tank.box(0,v-Math.sign(v)*row*.050,.89,.053,.025,ty+.048-row*.011,'#b4a990');
+  }
+  roofEdge(art,rim,ty+.059,'#d9ccb0',.041);
+  const paths:Ring[]=[
+    [[411.05,678.32],[410.65,677.12],[410.79,675.55]],
+    [[415.18,676.54],[417.31,676.48],[419.54,676.55]],
+    [[416.95,678.41],[416.97,679.48],[415.55,679.61]],
+  ];
+  for(const aisle of paths){
+    art.path(aisle,.27,.089,'#bcad91');
+    art.path(aisle,.19,.095,'#c8ba9e');
+  }
+  wallLine(art,[[410.93,676.50],[410.73,677.03]],.19,'#c0b299');
+  wallLine(art,[[411.80,676.61],[412.43,676.53],[414.49,676.50]],.187,'#c4b59a');
+  for(const [x,z] of [[410.75,677.01],[416.4,676.45],[417.36,678.37],[415.74,679.02]] as Ring)
+    art.uplight(x,z,1.48,2.45);
   for(const u of [-3.63,3.61])art.tree(...s.at(u,2.91),.72,'#768660');
   yield;
 }
