@@ -1,6 +1,8 @@
 import { kazipetBridge, railStationById, railStationPoint } from './rail-station-sites';
 import { ameerpetEntrances, lbNagarArms, lbNagarDmartWalk, mgbsEntrances, rathifileEntrance, rathifileSkywalk, westMgbsFootpath, westMgbsSkywalk,
   type StationAccessGeometry, type StationAccessId } from './station-access-points';
+import { stationWalk } from './nampally-layout';
+import { mmtsApproach } from './lakdikapul-layout';
 import { mountIcons } from './ui-icons';
 import { uppalDeckRing, uppalLandings } from './uppal-layout';
 
@@ -18,6 +20,17 @@ const gate=(id:string,name:string,{lift,stairs}:typeof rathifileEntrance,descrip
   description:`Circle for lift, diamond for stairs and escalator. ${description}`.trim(),
   geometry:{kind:'entrances',points:[[...lift,1.52],[...stairs,.57]]},
 });
+const nampallyWalk:StationAccessGeometry={
+  kind:'walkway',points:stationWalk.map(([x,z])=>[x,z,.17]),
+};
+const nampallySources:[string,string][]=[
+  ['Nampally metro station and street access','https://ltmetro.com/stations/nampally/'],
+  ['South Central Railway redevelopment walkthrough','https://www.youtube.com/watch?v=sz9yjG-vp0U'],
+];
+const lakdikapulSources:[string,string][]=[
+  ['Lakdi-ka-Pul station directory','https://ltmetro.com/stations/lakdi-ka-pul/'],
+  ['Hyderabad Metro network map','https://ltmetro.com/wp-content/uploads/2025/01/HMRRouteMap_new.pdf'],
+];
 const stationAccess:Record<StationAccessId,StationAccess>={
   'metro-ameerpet':{
     items:[
@@ -38,6 +51,51 @@ const stationAccess:Record<StationAccessId,StationAccess>={
       metroData,
     ],
     note:'Entrance pins use the January 2026 HMRL feed. Check station signs for street directions, platform numbers and current access.',
+  },
+  'metro-nampally':{
+    items:[
+      {id:'nampally-rail-transfer',name:'Walk to Hyderabad Deccan',
+        description:'Use the railway-station side of the metro and continue west at street level along Station Road.',
+        geometry:nampallyWalk},
+      {id:'nampally-lifts',name:'Street lifts',
+        description:'The operator lists lifts at Arm B on the Lakdikapul-bound side and Arm D on the Gandhi Bhavan-bound side.'},
+    ],
+    sources:nampallySources,
+    note:'The highlighted approach is schematic. Follow the temporary railway signs when you reach the works.',
+  },
+  'rail-hyderabad-deccan-nampally':{
+    items:[
+      {id:'hyderabad-deccan-metro-transfer',name:'Walk to Nampally metro',
+        description:'Continue east from the station forecourt to Public Garden Road for the Red Line.',
+        geometry:nampallyWalk},
+    ],
+    sources:nampallySources,
+    note:'Use the signed passenger entrance during redevelopment.',
+  },
+  'metro-lakdi-ka-pul':{
+    items:[
+      {id:'lakdikapul-red-line',name:'Red Line platforms',
+        description:'Trains run toward Miyapur and LB Nagar.',
+        geometry:{kind:'platforms',lines:['metro-red']}},
+      {id:'lakdikapul-lifts',name:'Street lifts and escalators',
+        description:'The operator lists lifts and escalators at Arm A on the Ameerpet side and Arm C on the Nampally side.'},
+      {id:'lakdikapul-bus',name:'Nearby bus stops',
+        description:'The operator lists stops within walking distance of Arms A and D.'},
+      {id:'lakdikapul-mmts',name:'Lakdikapul MMTS street approach',
+        description:'Walk west toward the road bridge and use the railway entrance beside it.',
+        geometry:{kind:'walkway',points:mmtsApproach.map(([x,z])=>[x,z,.12])}},
+    ],
+    sources:lakdikapulSources,
+    note:'The highlighted path shows the street approach immediately outside the railway station. Follow the signs for your metro exit.',
+  },
+  'rail-lakdi-ka-pul':{
+    items:[
+      {id:'lakdikapul-rail-approach',name:'Railway entrance approach',
+        description:'The platform stairs and covered footbridge are next to the road bridge. The Red Line station lies farther east.',
+        geometry:{kind:'walkway',points:mmtsApproach.map(([x,z])=>[x,z,.12])}},
+    ],
+    sources:lakdikapulSources,
+    note:'The highlighted path shows the street approach beside the bridge.',
   },
   'metro-mahatma-gandhi-bus-station':{
     items:[

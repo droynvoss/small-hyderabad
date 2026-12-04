@@ -3,7 +3,196 @@ import { encodeView } from '../src/view-state.mjs';
 
 const sceneLayers = {labels:true,traffic:true,boats:true,trees:true,trains:false,flights:false,stations:true};
 
+const nagalapallePoint=(u,v)=>[-2500+u*Math.cos(.413)+v*Math.sin(.413),-618-u*Math.sin(.413)+v*Math.cos(.413)];
+
+const nampallyPoint=(x,z)=>[
+  27.95+x*Math.cos(-.09322)+z*Math.sin(-.09322),
+  130.866-x*Math.sin(-.09322)+z*Math.cos(-.09322),
+];
+
 export const mapRegressionCases = [
+  {
+    id:'aoc-chowk-portrait-walls',name:'AOC Chowk fountain, portrait walls and unobstructed roundabout',
+    kind:'site',route:'aoc-chowk',at:[531.54,-601.44],place:'aoc-chowk',model:'aoc-chowk',
+    spans:[70,40,22],angle:1.07,polar:.96,time:'night',nightLights:true,
+    pavement:[[528.78,-600],[531.44,-602.2],[532.42,-600.76],[534.77,-605.87],[544.78,-603.96]],
+  },
+  {
+    id:'aoc-swimming-pool',name:'AOC Swimming Pool lanes, frontage sign and night lighting',
+    kind:'site',route:'aoc-chowk',at:[542.4,-608.6],place:'aoc-swimming-pool',model:'aoc-swimming-pool',
+    spans:[58,31,16],angle:.86,polar:.92,time:'night',nightLights:true,
+    pavement:[[532.51,-600.92],[544.78,-603.96],[555.93,-607.61]],
+  },
+  {
+    id:'uppal-metro-workshop',name:'Uppal Metro Depot inspection sheds and mixed sidings at night',kind:'site',route:'metro-workshops',
+    at:[941.6,173.4],place:'uppal-metro-depot-train-wash',model:'uppal-metro-depot-train-wash',
+    spans:[154,86,34],angle:1.18,polar:.94,time:'night',nightLights:true,
+  },
+  {
+    id:'jbs-metro-stabling',name:'JBS Metro Depot buffers and elevated stabling tracks',kind:'site',route:'metro-workshops',
+    at:[333.93,-473.3],place:'jbs-metro-rail-depot',model:'jbs-metro-rail-depot',
+    spans:[78,50,28],angle:.81,polar:.94,time:'night',nightLights:true,
+  },
+  {
+    id:'jbs-terminal-frontage',name:'Jubilee Bus Station shops, auto stand and Picket Road bus stop',kind:'site',route:'metro-workshops',
+    at:[339.0,-475.7],place:'jubilee-bus-station',model:'jubilee-bus-station',
+    spans:[73,42,23],angle:-1.34,polar:.94,time:'night',nightLights:true,
+    pavement:[[334.61,-483.09],[334.76,-482.03],[333.68,-472.4],[332.26,-459.74]],
+  },
+  ...[
+    ['miyapur-metro-rail-depot','Miyapur depot workshops, stabling tracks and yard lighting',[-999.1,-1078.2],[157,91,43],1.02],
+    ['bhagyanagar-nandanavanam','Nandanavanam canopy walk, deer enclosure and trailhead',[1671,-101],[123,75,34],.80],
+    ['shanthi-vanam-medipally','Shanthi Vanam gate, exercise area and footpaths',[1497.7,-118.7],[92,57,25],1.1],
+    ['jatayu-urban-park','Jatayu Forest Park gate, footpaths and road clearance',[1616.6,27.8],[87,54,24],.73,
+      [[1614.83,25.66],[1615.78,29.90]]],
+    ['uppal-tgsrtc-depot','Uppal bus depot yard, stop and moving bus', [1323.7,4.8],[61,36,18],.90],
+    ['chengicherla-tgsrtc-depot','Chengicherla bus depot bays, gate and moving bus',[1543.3,-157.2],[61,36,18],1.09],
+    ['boduppal-kaman','Boduppal Kaman stops and ground lanes',[1295.95,2.81],[45,30,17],.73,[[1295.67,3.44],[1296.44,2.26],[1294.19,-6.55]]],
+    ['peerzadiguda-kaman','Peerzadiguda Kaman stops and ground lanes',[1243.4,42.05],[45,30,17],.73,[[1237.22,41.31],[1237.67,42.66],[1245.26,34.86]]],
+  ].map(([id,name,at,spans,angle,pavement])=>({id,name,at,spans,angle,pavement,kind:'site',route:'uppal-east',
+    place:id,model:id,polar:.93,time:'night',nightLights:true})),
+  {
+    id:'uppal-narapally-works',name:'NH 163 construction above the surface carriageways',kind:'site',route:'uppal-east',
+    at:[1437,-42.5],place:'uppal-narapally-elevated-corridor',model:'uppal-narapally-elevated-corridor',
+    spans:[142,92,51],angle:.28,polar:.93,time:'day',trafficCeiling:.68,
+    pavement:[[1412.76,-34.70],[1432.56,-40.70],[1400,-31.81],[1400,-30.57]],
+  },
+  ...[
+    ['uppal-nalla-cheruvu','Nallacheruvu ( Uppal Mini Tank Bund )',[1208,17.6],[1218,21],[1170.7,16.5],124,198],
+    ['peerzadiguda-cheruvu','Peerzadiguda Cheruvu',[1360,77],[1354.5,87],[1359.9,104.1],111,172],
+    ['chintal-cheruvu-chengicherla','Chengi Cherla Perumala Cheruvu',[1520.3,-208.4],[1538,-209],[1524.6,-192.01],114,181],
+  ].map(([id,waterName,at,wet,edge,first,wideSpan])=>({id,name:waterName+' shores and gradual ripple fade',kind:'water-detail',
+    route:'uppal-east',at,waterName,wet:[at,wet],dry:[edge],place:id,model:id,spans:[first,61,34],wideSpan,angle:.57,polar:.93,time:'day',
+    ...(id==='uppal-nalla-cheruvu'?{pavement:[[1183.38,31.87],[1197.86,35.45],[1216.10,40.53],[1229.89,43.90]],
+      clearEntrance:[[1181.15,31.83],[1198.13,36.24],[1202.04,37.03],[1213.77,39.60]]}:{})})),
+  {
+    id:'lakdikapul-auditorium',name:'Ravindra Bharathi steps and forecourt in daylight',kind:'site',route:'lakdikapul-corridor',
+    at:[21.8,19.5],spans:[105,52,15],angle:.88,polar:.91,time:'day',
+    place:'ravindra-bharathi',model:'ravindra-bharathi',ground:[[24,21.2],[26.18,21.75]],
+    pavement:[[19.2,24.2],[23.55,24.9],[26.23,25.94]],clearEntrance:[[24.04,20.64],[26.3,20.8]],
+  },
+  {
+    id:'lakdikapul-assembly-walk',name:'Ravindra Bharathi to Assembly sidewalks and lights',kind:'site',route:'lakdikapul-corridor',
+    at:[28.9,26.8],spans:[108,59,24],angle:.65,polar:.94,time:'night',
+    place:'ravindra-bharathi',model:'lakdikapul-east-street',nightLights:true,
+    pavement:[[14.8,23.5],[23.55,24.9],[30.61,27.32],[38.8,33.9]],
+    ground:[[14.03,22.31],[22.2,26.66],[42.14,39.24]],
+  },
+  {
+    id:'lakdikapul-mmts-bridge',name:'Lakdikapul MMTS railway cutting at night',kind:'site',route:'lakdikapul-corridor',
+    at:[-22.1,6.7],spans:[95,52,27],angle:.69,polar:.93,time:'night',
+    place:'rail-lakdi-ka-pul',model:'rail-lakdi-ka-pul',nightLights:true,access:'lakdikapul-rail-approach',
+    railOverpass:true,rails:[[-15.1284,15.6143],[-14.0835,16.9343],[-15.6292,15.9995],[-14.5726,17.3337]],
+  },
+  {
+    id:'lakdikapul-bridge-traffic',name:'Lakdikapul road-bridge traffic and ramp joins',kind:'road',route:'lakdikapul-corridor',
+    at:[-14.9,16.4],spans:[92,48,27],angle:-.55,polar:.94,time:'day',
+    routes:[
+      {name:'North carriageway',way:[[-2.57,11.61],[-9.88,11.89],[-13.44,14.33],[-16.63,16.76],[-32.58,18.12]],grades:[0,1,1,0]},
+      {name:'South carriageway',way:[[-2.57,11.61],[-12.41,15.55],[-15.74,18.3],[-20.67,21.51],[-27.81,24.34]],grades:[0,1,0,0]},
+    ],
+  },
+  {
+    id:'lakdikapul-metro-street',name:'Lakdikapul metro, bus stop and bridge approach',kind:'site',route:'lakdikapul-corridor',
+    at:[-4.8,12.3],spans:[105,56,24],angle:-.58,polar:.94,time:'day',
+    place:'metro-lakdi-ka-pul',model:'lakdikapul-west-street',
+    pavement:[[-13.44,14.33],[-15.74,18.3],[0,11.14]],elevated:[[3.3981,15.1394]],
+    ground:[[-14.29,12.55],[-12.83,12.03],[2.14,12.46]],
+    raised:[[-4.08,9.54]],clearEntrance:[[-4.08,9.54]],access:'lakdikapul-mmts',
+  },
+  {
+    id:'lakdikapul-nizam-club',name:'Nizam Club gate and veranda at night',kind:'site',route:'lakdikapul-corridor',
+    at:[37.6,24.7],spans:[99,49,19],angle:-1.56,polar:.94,time:'night',
+    place:'nizam-club',model:'nizam-club',nightLights:true,
+    pavement:[[30.76,25.48],[33.04,26.21],[32.61,28.28]],
+  },
+  {
+    id:'lakdikapul-hotel-frontage',name:'Best Western Ashoka and the Lakdikapul hotel frontage',kind:'site',route:'lakdikapul-corridor',
+    at:[3.61,9.19],spans:[102,54,13],angle:-.64,polar:.94,time:'night',
+    place:'best-western-ashoka',model:'best-western-ashoka',nightLights:true,pavement:[[0,11.14],[4.26,15.76]],
+  },
+  {
+    id:'lakdikapul-federation-house',name:'Federation House facade and entrance at night',kind:'site',route:'lakdikapul-corridor',
+    at:[3.55,49.14],spans:[98,52,16],angle:-.98,polar:.94,time:'night',
+    place:'ftcci-federation-house',model:'ftcci-federation-house',nightLights:true,
+  },
+  {
+    id:'mir-alam-bund',name:'Mir Alam Tank arches on the zoo bank',kind:'site',route:'landmark-survey',
+    at:[-244.1,634.1],spans:[164,95,30],angle:-.54,polar:.94,time:'day',
+    place:'mir-alam-tank',model:'mir-alam-tank',
+  },
+  {
+    id:'vanasthali-gate',name:'Vanasthali visitor entrance at night',kind:'site',route:'landmark-survey',
+    at:[1260.3,766.86],spans:[142,59,19],angle:.25,polar:.94,time:'night',
+    place:'mahavir-harina-vanasthali',model:'mahavir-harina-vanasthali',nightLights:true,
+    viewport:{width:390,height:780,mobile:true},
+  },
+  {
+    id:'nagalapalle-station',name:'Nagalapalle platforms and pedestrian approach at night',kind:'site',route:'landmark-clearance',
+    at:[-2499.6,-617.3],spans:[125,70,31],angle:.72,polar:.93,time:'night',
+    place:'nagalapalle-railway-station',model:'nagalapalle-railway-station',nightLights:true,
+    ground:[nagalapallePoint(-12,1.341),nagalapallePoint(0,1.341),nagalapallePoint(12,1.341),
+      nagalapallePoint(-10,3.81),nagalapallePoint(15,.03)],
+    groundClearances:[[.084,.12],[.084,.12],[.084,.12],[.12,.19],[.12,.19]],
+  },
+  {
+    id:'balkampet-entrance',name:'Balkampet temple entrance and court at night',kind:'site',route:'landmark-clearance',
+    at:[-169.42,-473.35],spans:[91,36,14],angle:1.42,polar:.91,time:'night',
+    place:'balkampet-temple',model:'balkampet-temple',nightLights:true,
+    ground:[[-168.24,-473.14],[-168.62,-473.25]],
+  },
+  {
+    id:'numaish-midway',name:'Numaish midway, entrances and market aisles at night',kind:'site',route:'landmark-clearance',
+    at:[54,215.7],spans:[149,80,43],angle:.44,polar:.91,time:'night',
+    place:'numaish',model:'numaish',nightLights:true,
+  },
+  {
+    id:'nampally-rail-works',name:'Nampally rail approaches and station forecourt',kind:'site',route:'nampally-corridor',
+    at:[27.4,143.8],spans:[93,49,26],angle:1.09,polar:.93,time:'night',
+    place:'rail-hyderabad-deccan-nampally',model:'rail-hyderabad-deccan-nampally',nightLights:true,
+    access:'hyderabad-deccan-metro-transfer',
+    rails:[nampallyPoint(.081,-12),nampallyPoint(.081,-7),nampallyPoint(-5.164,-5)],
+  },
+  {
+    id:'nampally-transfer',name:'Nampally street-level rail to metro approach',kind:'site',route:'nampally-corridor',
+    at:[47,144],spans:[98,51,26],angle:.94,polar:.94,time:'night',
+    place:'metro-nampally',model:'nampally-station-street',nightLights:true,
+    pavement:[[47.2,142.74],[53.45,148.65],[54.72,145.95]],ground:[[46.65,141.98]],
+    elevated:[[54.7432,144.0388],[54.3585,154.4028]],
+    clearEntrance:[[52.72,147.28],[52.69,136.84],[55.22,145.93]],
+    raised:[[52.21,146.31],[53.04,136.36]],
+  },
+  {
+    id:'nampally-fair-junction',name:'Ajanta Gate approach and Nampally shopfronts',kind:'site',route:'nampally-corridor',
+    at:[67.8,193],spans:[95,60,33],angle:.43,polar:.94,time:'night',
+    place:'numaish',model:'nampally-fair-street',nightLights:true,
+    pavement:[[73.20,193.07],[69.62,187.43],[64.12,179.72]],ground:[[74.01,196.10]],
+    elevated:[[65.8086,179.4372],[72.22,189.48]],
+  },
+  {
+    id:'nampally-garden-approach',name:'Public Gardens wall and Assembly approach',kind:'site',route:'nampally-corridor',
+    at:[53.7,58.8],spans:[95,56,25],angle:2.12,polar:.93,time:'night',
+    place:'public-gardens',model:'nampally-gardens-street',nightLights:true,
+    pavement:[[48.41,46.46],[57.53,55.83],[60.27,61.6]],ground:[[53.54,52.81]],
+    elevated:[[58.9453,50.9172],[61.59,71.74]],
+  },
+  {
+    id:'nampally-garden-gate',name:'Public Gardens main gate and its open approach',kind:'site',route:'nampally-corridor',
+    at:[47.17,49.32],spans:[93,48,16],angle:2.18,polar:.91,time:'night',
+    place:'public-gardens',model:'public-gardens',nightLights:true,ground:[[47.17,49.32],[46.62,50.15]],clearEntrance:[[47.17,49.32],[46.62,50.15]],
+  },
+  {
+    id:'public-gardens-pond',name:'Public Gardens pond and dry island across zoom',kind:'water-detail',route:'nampally-corridor',
+    at:[51.1,86.9],spans:[85,39,19],angle:.28,polar:.94,time:'day',
+    place:'public-gardens',model:'public-gardens',waterName:'Public Gardens Pond',
+    wet:[[50.68,90.87],[51.28,88.8]],dry:[[54.24,83.60]],wideSpan:119,
+  },
+  {
+    id:'public-gardens-court',name:'Garden gazebo, museum sculpture court and pond paths',kind:'site',route:'nampally-corridor',
+    at:[48.6,77.7],spans:[99,61,42],angle:.47,polar:.93,time:'night',
+    place:'public-gardens',model:'public-gardens',nightLights:true,
+    ground:[[46.8,85.62],[46.28,73.05],[52.66,68.89]],clearEntrance:[[46.03,85.73]],
+  },
   {
     id:'durgam-cheruvu', name:'Durgam Cheruvu bridge', kind:'road',
     at:[-795.5,-297.9], spans:[108,50,25], angle:.8, polar:.92, time:'day', place:'durgam-bridge',

@@ -283,6 +283,10 @@ async function run() {
             },fixture.name+' top water shader',7500).catch(error=>{
               throw Error(error.message+' '+JSON.stringify(samples));
             });
+            if(fixture.dry){
+              const island=await tab.call('waterDetailAt',fixture.dry);
+              assert.ok(island.every(sample=>sample.name!==fixture.waterName),fixture.name+' covers dry ground');
+            }
             if(fixture.wideSpan){
               const blend=Math.min(...samples.map(sample=>sample.blend));
               if(!firstBlend)firstBlend=blend;
@@ -290,12 +294,38 @@ async function run() {
               lastBlend=blend;
             }
           }
-          if(fixture.kind==='terrain'){
+          if(fixture.ground){
             const samples=await tab.call('terrainMetrics',fixture.model,fixture.ground);
-            for(const point of samples)assert.ok(point.clearance>.025&&point.clearance<.24,
-              point.point.join(', ')+' has missing, floating, or buried ground');
+            for(const [i,point] of samples.entries()){
+              const [min,max]=fixture.groundClearances?.[i]??[.025,.24];
+              assert.ok(point.clearance>min&&point.clearance<max,
+                point.point.join(', ')+' has missing, floating, or buried ground at '+point.clearance);
+            }
           }
-          if(fixture.kind==='metro-structures'){
+          if(fixture.pavement){
+            const samples=await tab.call('corridorRoadClearance',fixture.model,fixture.pavement,fixture.elevated??[],fixture.trafficCeiling);
+            for(const sample of samples){
+              assert.ok(sample.deck!==null&&sample.deck>sample.min,sample.point.join(', ')+' is missing its road or elevated track surface');
+              assert.ok(sample.above===null||sample.above<.018,
+                sample.point.join(', ')+' intersects the new scenery at '+sample.above);
+            }
+          }
+          if(fixture.clearEntrance){
+            await until(async()=>{
+              const samples=await tab.call('aviaryMetrics',fixture.clearEntrance);
+              return samples.every(sample=>sample.roof===null);
+            },fixture.name+' entrance free of old buildings');
+          }
+          if(fixture.rails){
+            const samples=await tab.call('stationRailClearance',fixture.model,fixture.rails,Boolean(fixture.railOverpass));
+            for(const sample of samples){
+              assert.ok(sample.rail!==null&&sample.rail>.12&&sample.rail<.22,
+                sample.point.join(', ')+' is missing its railhead at '+sample.rail);
+              if(fixture.railOverpass)assert.ok(sample.gap!==null&&sample.gap>.51,
+                sample.point.join(', ')+' has only '+sample.gap+' clearance below the road deck');
+            }
+          }
+          if(fixture.raised){
             let heights;
             await until(async()=>{
               heights=await tab.call('metroStructureHeights',fixture.place,fixture.raised);

@@ -2,6 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import survey from './infrastructure-survey.json';
 import footprints from './infrastructure-footprints.json';
+import uppalDepotFootprints from './uppal-depot-footprints.json';
 
 type Location = keyof typeof survey.centers | 'cycle';
 export type InfrastructureKey = `infra:${Location}`;
@@ -13,8 +14,6 @@ export const infrastructureSurvey = {
   amberBoundary: survey.amberBoundary as MapPoint[],
   marketBoundary: survey.marketBoundary as MapPoint[],
   solarFields: survey.solarFields as MapPoint[][],
-  depotBuildings: survey.depotBuildings as MapPoint[][],
-  depotSidings: survey.depotSidings as MapPoint[][],
   washOutline: survey.washOutline as MapPoint[],
 };
 
@@ -61,10 +60,10 @@ const entries:Record<Location,Entry>={
     fact:'The Pink Line runs 8.5 km between Nanakramguda and the Telangana State Police Academy. Solar panels double as a roof over the cycling lanes.',
     aliases:['Healthway Pink Line','Nanakramguda Cycle Track','TSPA Cycle Track','ORR Solar Cycling Track','Narsingi Cycling Track'],
     span:31,radius:25,angle:.58,lift:.35},
-  depot:{id:'uppal-metro-depot-train-wash',name:'Uppal Metro Depot Train Wash',category:'Nagole · Metro maintenance',
-    fact:'Uppal Depot handles heavy maintenance for the Blue Line. Its automatic wash cleans train exteriors as the cars move through the shed.',
-    aliases:['Uppal Metro Depot','Nagole Metro Train Depot','Hyderabad Metro Automatic Train Wash','Blue Line Depot'],
-    span:46,radius:35,angle:.62,lift:.7},
+  depot:{id:'uppal-metro-depot-train-wash',name:'Uppal Metro Depot',category:'Nagole · Blue Line workshop',
+    fact:'Uppal is the main workshop for Hyderabad Metro. The yard includes a test track, inspection bays, stabling lines and an automatic train wash.',
+    aliases:['Uppal Metro Depot Train Wash','Nagole Metro Train Depot','Hyderabad Metro Automatic Train Wash','Blue Line Depot','Uppal Workshop'],
+    span:86,radius:89,angle:1.18,lift:1.02},
   yacht:{id:'yacht-club-of-hyderabad',name:'Yacht Club of Hyderabad',category:'Sanjeevaiah Park · Sailing',
     fact:'The club trains young sailors on Hussain Sagar. Its pier reaches into the lake from the southern shore of Sanjeevaiah Park.',
     aliases:['Hyderabad Yacht Club','YCH Sailing School','Sanjeevaiah Park Sailing','Yacht Club Hussain Sagar'],
@@ -113,6 +112,9 @@ export const infrastructureSites:CitySite[]=Object.entries(entries).map(([key,en
   const location=key as Location;
   if(location==='cycle')return cycleSite(healthwaySections[mainSection],mainSection);
   const owned=(footprints[location] as [string,number][]);
+  if(location==='depot')return {...entry,key:'infra:depot',center:[944.45,174.65],pin:[938.7,172.9],
+    detailSpan:[137,237],importance:4,labelSpan:210,footprintIds:[...new Set([...owned.map(([id])=>id),...uppalDepotFootprints])],
+    clearTrees:[918.1,150.09,961.47,209.22]};
   const center=location==='ntr'?infrastructureSurvey.toyRail[1]:infrastructureSurvey.centers[location];
   const clearTrees=location==='step'?[center[0]-2.25,center[1]-1.12,center[0]+2.25,center[1]+1.12] as [number,number,number,number]:undefined;
   return {...entry,key:`infra:${location}`,center,importance:entry.importance??4,

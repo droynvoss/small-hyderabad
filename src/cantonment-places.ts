@@ -3,6 +3,7 @@ import footprints from './cantonment-footprints.json';
 
 type Site = keyof typeof footprints | 'gunrock' | 'rythu';
 export type CantonmentKey = `cantonment:${Site}`;
+export type AocKey = 'aoc:chowk'|'aoc:swimming-pool';
 type Details = Omit<CitySite,'key'|'footprintIds'|'footprintHeights'>;
 
 function place(key:Site,details:Details):CitySite {
@@ -11,6 +12,23 @@ function place(key:Site,details:Details):CitySite {
 }
 
 export const cantonmentSites:CitySite[]=[
+  {
+    key:'aoc:chowk',id:'aoc-chowk',name:'AOC Chowk',category:'Secunderabad Cantonment · Junction',
+    center:[531.54,-601.44],span:28,angle:1.07,polar:.96,lift:.34,radius:22,importance:3,
+    detailSpan:[57,142],labelSpan:133,clearTrees:[521.4,-611.0,537.1,-592.0],
+    aliases:['AOC Centre Chowk','AOC Circle','AOC Center Circle','Wellington Road','Vikram Batra Marg'],
+    fact:'The red AOC Centre sign stands in the roundabout’s fountain basin. Roadside arches hold portrait panels. The road toward Picket was renamed Vikram Batra Marg in 2026.',
+    footprintIds:['573a942e-bf6a-4977-8a0d-7f28f6890bdd','8f6a16c9-273e-471e-b8e1-381b16068359',
+      '39e1a407-9a18-4ba8-a46d-21f1e3d974fe','83b150f3-b84f-4fd6-a0fe-79d185a6d440','34a21826-6f3c-4138-8891-88911c47dbab'],
+  },
+  {
+    key:'aoc:swimming-pool',id:'aoc-swimming-pool',name:'AOC Swimming Pool',category:'Secunderabad Cantonment · Sports',
+    center:[542.4,-608.6],pin:[542.9,-609.05],span:21,angle:.86,polar:.92,lift:.43,radius:12,importance:2,
+    detailSpan:[48,116],labelSpan:101,clearTrees:[536.75,-614.1,549.95,-603.68],
+    aliases:['AOC Centre Swimming Pool','AOC Pool','AOC Swimming Pool Bus Stop'],
+    fact:'The outdoor lap pool sits behind a stone frontage off AOC Main Road. Several Secunderabad bus routes stop nearby.',
+    footprintIds:['89b71a54-e6bc-4499-bd35-888f5f948790','81b6440b-e4c9-45f8-af20-061c420d9154'],
+  },
   place('saints',{
     id:'all-saints-church-trimulgherry',name:'All Saints’ Church',category:'Trimulgherry · Heritage church',
     center:[540.62,-779.26],pin:[541.7,-779.37],span:23,angle:-2.32,lift:2.08,radius:14,importance:4,detailSpan:[82,178],labelSpan:218,

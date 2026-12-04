@@ -5,8 +5,9 @@ import { flyoverWidthAt } from './hyderabad-flyovers.mjs';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { pointInPolygon } from './geo.mjs';
 import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
+import { lakdikapulRoadLift } from './lakdikapul-layout';
 import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
-import { waterProfileByName } from './district-water-palettes';
+import { waterProfileByName,waterProfileFor } from './district-water-palettes';
 
 export function buffer(positions:number[], colors?:number[]) {
   const geometry=new T.BufferGeometry();
@@ -283,7 +284,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
   };
   let visited=0;
   for(const road of detail?uniqueRoadEdges(roads):roads){
-    const centerline=road.centerline??road;
+    const centerline:Road=road.centerline??road;
     if(detail&&++visited%64===0)yield;
     const kind=road.k.replace(/_link$/,'');
     const paint=roadPaint[kind]??roadPaint.residential;
@@ -311,7 +312,9 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       add(pavedSquare?'Charminar pavers':raised?'raised secondary':kind,
         pavedSquare?'#b0a69a':raised?'#717a80':paint.color,paint.priority+1,shaped,width,surfaceY,options,coverage);
     }
-    if(!detail&&grade>0&&road.pavement&&!road.mergeAt){
+    const lakdikapulBridge=!detail&&grade===1&&kind==='trunk'&&
+      centerline.p.some(([x,z])=>(lakdikapulRoadLift(x,z,centerline)??0)>.1);
+    if(!detail&&grade>0&&(road.pavement||lakdikapulBridge)&&!road.mergeAt){
       addFlyoverSides(shaped,width,{...options,maxSegment:1.4});
     }
     if(detail&&main&&!pavedSquare&&!road.k.endsWith('_link')&&paint.priority>=3&&width>=.55){
@@ -469,7 +472,7 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     if(isHussain&&!grid?.hussainMaterial)continue;
     const flat:number[]=[];
     const isMarsh=feature.n==='Ramakrishnapuram Cheruvu'||feature.n==='Banda Cheruvu';
-    const profile=feature.n?waterProfileByName.get(feature.n):undefined;
+    const profile=waterProfileFor(feature);
     const positions=profile?(districtSurfaces.get(profile.name)??[]):feature.line?channels:isMarsh?marsh:areas;
     if(profile)districtSurfaces.set(profile.name,positions);
     if(feature.line)strip(flat,feature.p,waterwayWidth(feature),0,{maxSegment:7,omitAt:insideLake});

@@ -5,7 +5,7 @@ import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './sit
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { infrastructureSurvey as survey, healthwaySectionFor, stepwellOpening, type InfrastructureKey } from './infrastructure-places';
-import { infrastructurePoint, healthwayFrames, toyRailCurve, depotWashPath, yachtPier, lakeLevelAt, yachtCourses } from './infrastructure-paths';
+import { infrastructurePoint, healthwayFrames, toyRailCurve, yachtPier, lakeLevelAt, yachtCourses } from './infrastructure-paths';
 
 const stone=['#af9c82','#bdaa8d','#a79680','#c0ab8b','#a2917b'];
 const gravel='#c1b4a1';
@@ -366,38 +366,6 @@ function track(art:SiteArt,path:MapPoint[],gauge:number,ballast:number,sleeperSt
   }
 }
 
-function* depot(art:SiteArt) {
-  for(const ring of survey.depotBuildings){
-    const f=frame(ring),s=yard(art,f.x,f.z,-f.angle);
-    const y=s.grade(0,0), h=f.d>4?1.23:.91;
-    art.prism(ring,y-.24,h+.24,'#b8c0b4','#a0b1b1');
-    for(const face of walls(art,ring)){
-      const count=Math.max(1,Math.floor(face.length/.71));
-      face.ledge(0,1,y+h-.10,y+h+.022,.051,'#98a5a4');
-      for(let i=0;i<count;i++){
-        const t=(i+.5)/count;
-        face.panel(t-.29/count,t+.29/count,y+h*.22,y+h*.76,'#596b6c','glass',.028);
-        if(i%3===1)face.panel(t-.26/count,t+.25/count,y+h*.72,y+h*.76,'#dacaa3','lamp',.036);
-      }
-    }
-    if(f.d>4)for(let v=-f.d*.35;v<f.d*.40;v+=1.15){
-      s.box(0,v,f.w*.94,.19,.065,y+h,'#d5e0d8', 'glass');
-    }
-    yield;
-  }
-  const f=frame(survey.washOutline),s=yard(art,f.x,f.z,-f.angle);
-  openShed(art,s,0,0,f.w,f.d,1.14,'#acb9bc','#789093');
-  for(const x of [-1.16,-.38,.38,1.16])for(const sign of [-1,1]){
-    art.cylinder(...s.at(x,sign*f.d*.31),.064,.55,s.grade(x,sign*f.d*.31)+.23,'#3f827d',10);
-  }
-  for(const line of survey.depotSidings){
-    track(art,line,.151,.39,.59);
-    yield;
-  }
-  track(art,depotWashPath,.151,.36,.46);
-  for(const [x,z] of depotWashPath) poleLight(art,x+.7,z,.73);
-}
-
 function* yacht(art:SiteArt) {
   const s=yard(art,...yachtPier,-1.69);
   const lake=lakeLevelAt();
@@ -454,9 +422,9 @@ function* ntr(art:SiteArt) {
 }
 
 type Builder=(art:SiteArt,survey:unknown,site:CitySite)=>Generator;
-export const infrastructureBuilders:Record<InfrastructureKey,Builder>={
+export const infrastructureBuilders:Record<Exclude<InfrastructureKey,'infra:depot'>,Builder>={
   'infra:step':stepwell,'infra:wind':wind,'infra:filter':filter,'infra:amber':amber,
-  'infra:market':market,'infra:solar':solar,'infra:cycle':cycle,'infra:depot':depot,
+  'infra:market':market,'infra:solar':solar,'infra:cycle':cycle,
   'infra:yacht':yacht,'infra:ntr':ntr,
 };
 

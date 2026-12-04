@@ -7,11 +7,14 @@ type CivicSite = Omit<CitySite,'key'> & {key:AdditionalCivicKey};
 export const additionalCivicSites = [
   {
     key:'additional-civic:publicGardens',id:'public-gardens',name:'Public Gardens',category:'Nampally · Garden',
-    center:[45.3,72.5],pin:[44.8,69.0],span:77,angle:.20,lift:.3,radius:38,
+    center:[46.9,74.2],pin:[41.7,69.7],span:67,angle:.14,lift:.3,radius:40,
     importance:3,detailSpan:[122,208],labelSpan:191,clearTrees:[35.6,64.4,47.7,75.0],
-    fact:'Also called Bagh-e-Aam, this historic garden in Nampally links the State Museum, Jubilee Hall and Jawahar Bal Bhavan. Its grounds include a bandstand and a pond.',
+    fact:'Also called Bagh-e-Aam, this historic garden in Nampally links the State Museum, Jubilee Hall and Jawahar Bal Bhavan. Its grounds include the historic main arch, a cast-iron gazebo, a pond and the State Museum’s outdoor sculpture collection.',
     aliases:['Bagh-e-Aam','Bagh e Aam','Public Garden Park','Nampally Public Garden'],
-    footprintIds:[],
+    footprintIds:['835c9bd8-287e-4919-bcf3-51a9020f4e05','84ade207-6335-499f-bad9-8f93e593d0f9',
+      '56d42d83-cd80-4a0e-8424-d347430b50d5','4a6cf9d4-a9eb-4905-8628-79bdeb5d6569',
+      '2da65f8a-53ad-41a3-b0fc-874f9de425f2','385c4d95-f534-4a3c-87de-66e6ae702396'],
+    footprintHeights:[.49,.48,.56,.34,.10,.10],
   },
   {
     key:'additional-civic:necklaceRoad',id:'necklace-road',name:'Necklace Road',category:'Hussain Sagar · West-bank promenade',

@@ -11,13 +11,14 @@ export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
 export type SiteLightAnchor = { position:Point3; range:number; power:number };
 type SiteWater={feature:MapPolygon;geometry:T.BufferGeometry;color:string};
-type Finish = 'solid'|'glass'|'ground'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit';
+type Finish = 'solid'|'glass'|'ground'|'canopy'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit';
 
 const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   solid:new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide}),
   glass:new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.12,side:T.DoubleSide}),
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.23,side:T.DoubleSide}),
   ground:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
+  canopy:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
   gold:new T.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.23,emissive:'#ce8433',emissiveIntensity:.015}),
   floodlight:new T.MeshStandardMaterial({vertexColors:true,roughness:.52,emissive:'#f3f1df',emissiveIntensity:0}),
   floodlit:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,emissive:'#eee8d7',emissiveIntensity:0}),
@@ -86,36 +87,56 @@ export function oval(x:number,z:number,rx:number,rz:number,count=36,angle=0):Rin
 }
 
 export class SiteArt {
-  private readonly pieces=new Map<Finish,T.BufferGeometry[]>();
+  private readonly batches=new Map<string,{finish:Finish;pieces:T.BufferGeometry[]}>();
   private readonly waterAreas:SiteWater[]=[];
   private readonly nightLights:SiteLightAnchor[]=[];
   private readonly origin:Point3;
+  private readonly surfaceGrids:TerrainField['surfaceGrids'];
 
-  constructor(private site:Pick<CitySite,'id'|'center'>,private terrain:TerrainField) {
+  constructor(private site:Pick<CitySite,'id'|'center'>,private terrain:TerrainField,private batchSize=0) {
     this.origin=[site.center[0],0,site.center[1]];
+    this.surfaceGrids=terrain.surfaceGrids;
   }
 
   floor=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
+
+  private drape(points:number[]){
+    return this.surfaceGrids.length===1
+      ?conformSurface(points,this.floor,this.surfaceGrids[0])
+      :this.surfaceGrids.flatMap(grid=>conformSurface(points,this.floor,grid));
+  }
 
   coloredGeometry(geometry:T.BufferGeometry,finish:Finish='solid') {
     this.add(geometry,null,finish);
   }
 
   private add(geometry:T.BufferGeometry,color:string|null,finish:Finish='solid') {
-    const flat=geometry.index?geometry.toNonIndexed():geometry;
-    if(geometry!==flat)geometry.dispose();
-    flat.deleteAttribute('uv');
+    const piece=!this.batchSize&&geometry.index?geometry.toNonIndexed():geometry;
+    if(geometry!==piece)geometry.dispose();
+    piece.deleteAttribute('uv');
+    const count=piece.getAttribute('position').count;
     if(color!==null){
       const tint=new T.Color(color);
-      const count=flat.getAttribute('position').count;
       const colors=new Float32Array(count*3);
       for(let i=0;i<count;i++)tint.toArray(colors,i*3);
-      flat.setAttribute('color',new T.BufferAttribute(colors,3));
+      piece.setAttribute('color',new T.BufferAttribute(colors,3));
     }
-    flat.translate(-this.origin[0],0,-this.origin[2]);
-    let batch=this.pieces.get(finish);
-    if(!batch)this.pieces.set(finish,batch=[]);
-    batch.push(flat);
+    piece.translate(-this.origin[0],0,-this.origin[2]);
+    let key:string=finish;
+    if(this.batchSize){
+      if(!piece.index){
+        const index=count>65535?new Uint32Array(count):new Uint16Array(count);
+        for(let i=0;i<count;i++)index[i]=i;
+        piece.setIndex(new T.BufferAttribute(index,1));
+      }
+      piece.computeBoundingBox();
+      const {min,max}=piece.boundingBox!;
+      const cell=(a:number,b:number)=>Math.floor((a+b)*.5/this.batchSize);
+      key=`${finish}:${cell(min.x,max.x)}:${cell(min.z,max.z)}`;
+    }
+    let batch=this.batches.get(key);
+    if(!batch)this.batches.set(key,batch={finish,pieces:[]});
+    batch.pieces.push(piece);
   }
 
   private triangles(points:number[],color:string,finish:Finish='solid') {
@@ -146,8 +167,8 @@ export class SiteArt {
       .translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),color);
   }
 
-  cylinder(x:number,z:number,r:number,height:number,y:number,color:string,sides=12,top=r) {
-    this.add(new T.CylinderGeometry(top,r,height,sides).translate(x,y+height/2,z),color);
+  cylinder(x:number,z:number,r:number,height:number,y:number,color:string,sides=12,top=r,finish:Finish='solid') {
+    this.add(new T.CylinderGeometry(top,r,height,sides).translate(x,y+height/2,z),color,finish);
   }
 
   taperedRod(a:Point3,b:Point3,radius:number,top:number,color:string,sides=10) {
@@ -163,10 +184,10 @@ export class SiteArt {
     this.add(new T.SphereGeometry(1,14,9).scale(rx,ry,rz).rotateY(angle).translate(x,y,z),color);
   }
 
-  rock(x:number,z:number,r:number,height:number,y:number,color:string,angle=0) {
+  rock(x:number,z:number,r:number,height:number,y:number,color:string,angle=0,finish:Finish='solid') {
     const geometry=new T.IcosahedronGeometry(r,0).scale(1,height/r,.81)
       .rotateY(angle).translate(x,y+height*.4,z);
-    this.add(geometry,color);
+    this.add(geometry,color,finish);
   }
 
   profile(x:number,z:number,y:number,outline:[number,number][],color:string,sides=20) {
@@ -211,14 +232,14 @@ export class SiteArt {
   grade(points:Ring,offset:number,color:string,holes:Ring[]=[],finish:'ground'|'floodlit'='ground') {
     const base:number[]=[];
     polygon(base,exterior(points),offset,holes.map(exterior));
-    this.triangles(conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments}),color,finish);
+    this.triangles(this.drape(base),color,finish);
   }
 
-  water(points:Ring,offset:number,color:string,holes:Ring[]=[]) {
+  water(points:Ring,offset:number,color:string,holes:Ring[]=[],level?:number) {
     const p=exterior(points),openings=holes.map(exterior),base:number[]=[];
-    polygon(base,p,offset,openings);
+    polygon(base,p,level??offset,openings);
     const geometry=new T.BufferGeometry();
-    const vertices=conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments});
+    const vertices=level===undefined?this.drape(base):base;
     geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     this.waterAreas.push({feature:{p,holes:openings},geometry,color});
   }
@@ -226,22 +247,22 @@ export class SiteArt {
   path(points:Ring,width:number,offset:number,color:string) {
     const base:number[]=[];
     strip(base,points,width,offset,{maxSegment:3});
-    this.triangles(conformSurface(base,this.floor,{bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments}),color,'ground');
+    this.triangles(this.drape(base),color,'ground');
   }
 
-  tree(x:number,z:number,height:number,color='#688760',palm=false) {
+  tree(x:number,z:number,height:number,color='#688760',palm=false,finish:Finish='solid') {
     const y=this.floor(x,z);
     if(palm){
-      this.cylinder(x,z,height*.055,height*.82,y,'#8c785b',6,height*.038);
+      this.cylinder(x,z,height*.055,height*.82,y,'#8c785b',6,height*.038,finish);
       for(let i=0;i<6;i++){
         const a=i*Math.PI/3;
         const dx=Math.cos(a)*height*.45,dz=Math.sin(a)*height*.45;
         this.surface([[x,y+height,z],[x+dx*.55-dz*.17,y+height*1.05,z+dz*.55+dx*.17],
-          [x+dx,y+height*.84,z+dz],[x+dx*.54+dz*.15,y+height*1.04,z+dz*.54-dx*.15]],color);
+          [x+dx,y+height*.84,z+dz],[x+dx*.54+dz*.15,y+height*1.04,z+dz*.54-dx*.15]],color,finish);
       }
     }else{
-      this.cylinder(x,z,height*.076,height*.57,y,'#8b755b',6);
-      this.rock(x,z,height*.42,height*.51,y+height*.51,color,x*.24+z*.53);
+      this.cylinder(x,z,height*.076,height*.57,y,'#8b755b',6,height*.076,finish);
+      this.rock(x,z,height*.42,height*.51,y+height*.51,color,x*.24+z*.53,finish);
     }
   }
 
@@ -267,22 +288,28 @@ export class SiteArt {
     group.name=this.site.id;
     group.position.set(...this.origin);
     group.userData.nightLights=this.nightLights;
-    for(const [finish,pieces] of this.pieces){
+    const materials=new Map<Finish,T.MeshStandardMaterial>();
+    for(const {finish,pieces} of this.batches.values()){
       const geometry=mergeGeometries(pieces);
       if(geometry){
         geometry.computeBoundingSphere();
-        const material=surfaceMaterials[finish].clone();
-        if(finish==='floodlit'){
-          material.onBeforeCompile=shader=>{
-            shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
-              '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;');
-          };
-          material.customProgramCacheKey=()=> 'floodlit-ground';
+        let material=materials.get(finish);
+        if(!material){
+          material=surfaceMaterials[finish].clone();
+          materials.set(finish,material);
+          if(finish==='floodlit'){
+            material.onBeforeCompile=shader=>{
+              shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+                '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;');
+            };
+            material.customProgramCacheKey=()=> 'floodlit-ground';
+          }
+          applySiteCoverage(material,coverage,true);
         }
-        applySiteCoverage(material,coverage,true);
         const mesh=new T.Mesh(geometry,material);
         mesh.name=finish;
         mesh.visible=finish!=='window-light';
+      if(finish==='canopy')group.userData.districtCanopies=[mesh];
         group.add(mesh);
       }
     }
@@ -299,8 +326,8 @@ export class SiteArt {
   }
 
   dispose() {
-    for(const list of this.pieces.values())list.forEach(piece=>piece.dispose());
-    this.pieces.clear();
+    for(const {pieces} of this.batches.values())pieces.forEach(piece=>piece.dispose());
+    this.batches.clear();
     for(const area of this.waterAreas)area.geometry.dispose();
     this.waterAreas.length=0;
   }

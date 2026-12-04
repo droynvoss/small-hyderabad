@@ -26,8 +26,8 @@ type Manifest={
 };
 type Artwork={
   id:string;center:[number,number];near:number;far:number;build:(art:SiteArt)=>Generator<void>;
-  masks?:number[][][];radius?:number;
-  animate?:(model:T.Group,seconds:number,elevation:(x:number,z:number)=>number)=>void;
+  masks?:number[][][];radius?:number;isTrain?:boolean;
+  animate?:(model:T.Group,seconds:number,elevation:(x:number,z:number)=>number)=>number|void;
 };
 type ArtState={
   art:Artwork;bounds:T.Box3;coverage:SiteCoverage;model?:T.Group;loadedAt?:number;blocked?:boolean;
@@ -42,8 +42,8 @@ type Hooks={changed:()=>void;addPlace:(place:Place,terrain:TerrainField)=>void;
 const models={
   reservoirs:()=>import('./lakes-models').then(module=>module.lakeExpansionModels),
   ramoji:()=>import('./ramoji-models').then(module=>module.ramojiModels),
-  'iit-hyderabad':()=>Promise.all([import('./iit-hyderabad-model'),import('./nh65-models')])
-    .then(([campus,corridor])=>[...campus.iitHyderabadModels,...corridor.nh65Models]),
+  'iit-hyderabad':()=>Promise.all([import('./iit-hyderabad-model'),import('./nh65-models'),import('./nagalapalle-model')])
+    .then(([campus,corridor,rail])=>[...campus.iitHyderabadModels,...corridor.nh65Models,rail.nagalapalleArtwork,rail.nagalapalleTrainArtwork]),
 };
 const turn=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
 const paintedWest=new WeakSet<T.CanvasTexture>();
@@ -518,7 +518,7 @@ export class ExpansionScene {
   }
 
   update(camera:T.OrthographicCamera,target:T.Vector3,view:T.Frustum,span:number,time:number,seconds:number,
-      trees:boolean,traffic:boolean,animate:boolean,mode:TransportFocus,selected?:string) {
+      trees:boolean,traffic:boolean,trains:boolean,animate:boolean,mode:TransportFocus,selected?:string) {
     this.root.visible=true;this.clock.value=animate?seconds:0;
     this.tiles.update(camera,target,span);
     this.overviewBuildings.visible=!this.tiles.root.visible||!this.tiles.root.children.some(tile=>tile.visible);
@@ -530,12 +530,13 @@ export class ExpansionScene {
     this.roadDetail.markings.value=close;
     for(const entry of this.art){
       const {art,model,coverage,bounds}=entry;
-      const visible=view.intersectsBox(bounds)&&(trees||!art.id.startsWith('iith-grove-'));
+      const visible=view.intersectsBox(bounds)&&(trees||!art.id.startsWith('iith-grove-'))&&
+        (!art.isTrain||mode==='rail'||mode==='city'&&trains);
       if(model){
         const arrive=animate?T.MathUtils.smoothstep(time-entry.loadedAt!,0,260):1;
         coverage.value=visible?arrive*(1-T.MathUtils.smoothstep(span,art.near,art.far)):0;
+        if(coverage.value>0)coverage.value*=art.animate?.(model,this.clock.value,this.elevation)??1;
         model.visible=coverage.value>0;
-        if(model.visible)art.animate?.(model,this.clock.value,this.elevation);
         pending ||= model.visible&&arrive<1;
       }else if(!entry.blocked&&!this.building&&visible&&span<art.far*1.16){
         const distance=art.id===selected?-1:Math.hypot(target.x-art.center[0],target.z-art.center[1]);

@@ -3,7 +3,7 @@ import { retiredYapralFootprints, yapralContext } from './yapral-places';
 import { neredmetStreets } from './neredmet-places';
 import { cityPigment, districtAt, districtWeight, districtsTouching, type PaintDistrict } from './district-art-palette';
 import { addDistrictRoofDetails, districtRoofColor } from './district-roofs';
-import { districtWaterProfiles, type WaterProfile } from './district-water-palettes';
+import { districtWaterProfiles,waterProfileFor, type WaterProfile } from './district-water-palettes';
 import type { createDistrictWater } from './district-water';
 import { districtArtSites } from './district-art-places';
 import { fitCanopiesNearRoads } from './map-road-canopies';
@@ -27,6 +27,11 @@ import { mahindraPavementCut } from './mahindra-campus-roads';
 import { kmitPavementCut } from './kmit-grounds';
 import { mahindraSurroundSites } from './mahindra-surrounds-places';
 import { nizampetVillas } from './nizampet-places';
+import { nampallyContext } from './nampally-places';
+import { lakdikapulContext } from './lakdikapul-places';
+import { eastCorridorContext, retiredLakeshoreFootprints } from './east-corridor-places';
+import { auditoriumPavementCut, clearsLakdikapulWalks, lakdikapulRoadLift, mmtsFootbridgePavementCut } from './lakdikapul-layout';
+import { clearsNampallyWalks } from './nampally-layout';
 import { kotiAbidsContext } from './koti-abids-places';
 import { musiContext } from './musi-places';
 import { musiRoadDeck } from './musi-bridges';
@@ -47,9 +52,10 @@ import { createStationModels, stationPlatforms } from './station-models';
 import { metroFootprintIds, metroFrontages, uppalIslandCenter } from './metro-station-data';
 import { addMetroFrontage } from './metro-streetscape';
 import { metroTrackLift } from './metro-track-height';
-import type { createPedestrians } from './site-pedestrians';
+import type { SiteActivity } from './city-site-models';
 import { railStationById, railStationPoint, railStationSites, secunderabadStationPavementCut } from './rail-station-sites';
 import { citySiteById, citySites, type CitySite } from './city-site-places';
+import { nimsConstructionTreeBounds } from './ten-public-places';
 import { skylineFootprints, supersededSkylineFootprints } from './skyline-site-places';
 import { hitecFillFootprints, supersededHitecFootprints } from './hitec-fill-places';
 import { clampMapPolar, ISOMETRIC_POLAR, MAX_MAP_POLAR, MIN_MAP_POLAR } from './map-camera.mjs';
@@ -106,10 +112,10 @@ const dummy=new T.Object3D();
 const palette=['#beb7b1','#acb9b5','#c8bbac','#b7bead','#d0c6b5','#bb9d8d','#b7b6ba','#b7b8a8'];
 const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...heritageMassing,...districtMassing,...venueMassing,...busMassing,...kukatpallyMassing,...westernStreetscapeFootprints,...hitexApproachMassing,...gachibowliSportsMassing,...bolarumMassing,
   ...khajagudaMassing.buildings as {tilePoint:MapPoint;building:Building}[]];
-const customSites=[...citySites,...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets,...yapralContext,...neredmetStreets,...districtArtSites];
+const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagalapalle'),...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nampallyContext,...lakdikapulContext,...eastCorridorContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets,...yapralContext,...neredmetStreets,...districtArtSites];
 const replacedFootprints=new Set([...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
   ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,
-  ...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints]);
+  ...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints]);
 const metroClock=new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
 const openSiteGrounds=new Set(['Gen Krishna Rao Parade Ground','Gymkhana Grounds','Nehru Zoological Park','Rajiv Gandhi International Cricket Stadium','Lal Bahadur Shastri Stadium','NTR Stadium','GMC Balayogi Athletic Stadium']);
 const majorDistricts=new Set(['secunderabad','patancheru','kukatpally','gachibowli','kondapur','narsingi','uppal','lb nagar','hayathnagar','shamshabad','alwal','cherlapally','old city','hitec city','golconda','rajendranagar']);
@@ -160,10 +166,12 @@ export class City {
     if(road.y===1&&road.k==='secondary')return (x:number,z:number)=>this.bridge.coversRoad(x,z);
     const [x,z]=stepwellOpening.center;
     if(!road.y&&road.p.some(([a,b])=>Math.abs(a-x)<5&&Math.abs(b-z)<4))return insideStepwellOpening;
-    return kmitPavementCut(road)??mahindraPavementCut(road)??secunderabadStationPavementCut(road);
+    return kmitPavementCut(road)??mahindraPavementCut(road)??secunderabadStationPavementCut(road)
+      ??auditoriumPavementCut(road)??mmtsFootbridgePavementCut(road);
   };
   private readonly roadHeightAt=(x:number,z:number,road:{p:readonly (readonly number[])[];k?:string;y?:number;profile?:string})=>{
-    const grade=road.profile==='alwal-flyover'?alwalFlyoverLift(x,z):this.roadGradeAt(x,z,road);
+    const grade=road.profile==='alwal-flyover'?alwalFlyoverLift(x,z):
+      lakdikapulRoadLift(x,z,road)??this.roadGradeAt(x,z,road);
     const terrain=this.elevationAt(x,z)+grade+roadSurfaceLift(road);
     if(road.profile==='lb-nagar-underpass')return terrain+lbNagarRoadDepth(x,z);
     const musi=musiRoadDeck(x,z,road.k,road.y,this.elevationAt);
@@ -241,7 +249,7 @@ export class City {
   private retryAirportDetailsAt=0;
   private busTerminals:{model:T.Group;activity:import('./bus-activity').BusActivity}[]=[];
   private ntrTrainStart=0;
-  private pedestrians:{model:T.Group;activity:ReturnType<typeof createPedestrians>}[]=[];
+  private siteActivities:{model:T.Group;activity:SiteActivity}[]=[];
   private lowerTankBundActivities:{model:T.Group;activity:LowerTankBundActivity}[]=[];
   private infrastructureActivities:{model:T.Group;activity:InfrastructureActivity}[]=[];
   private workyards:{model:T.Group;activity:NonNullable<import('./workyard-activity').WorkyardActivity>}[]=[];
@@ -379,7 +387,7 @@ export class City {
       }
       this.treesClearOf.push(bounds.expandByScalar(.6));
     }
-    for(const {clearTrees} of citySites){
+    for(const clearTrees of [...citySites.map(site=>site.clearTrees),nimsConstructionTreeBounds]){
       if(!clearTrees)continue;
       const [x,z,east,south]=clearTrees;
       this.treesClearOf.push(new T.Box3(new T.Vector3(x,0,z),new T.Vector3(east,0,south)));
@@ -741,7 +749,7 @@ export class City {
       if(model.userData.uppalCricket)this.uppalCricket={model,activity:model.userData.uppalCricket};
       if(model.userData.wonderlaActivity)this.wonderla={model,activity:model.userData.wonderlaActivity};
       if(model.userData.busActivity)this.busTerminals.push({model,activity:model.userData.busActivity});
-      if(model.userData.pedestrians)this.pedestrians.push({model,activity:model.userData.pedestrians});
+      if(model.userData.siteActivity)this.siteActivities.push({model,activity:model.userData.siteActivity});
       if(model.userData.lowerTankBundActivity)this.lowerTankBundActivities.push({model,activity:model.userData.lowerTankBundActivity});
       if(model.userData.infrastructureActivity)this.infrastructureActivities.push({model,activity:model.userData.infrastructureActivity});
       if(model.userData.workyardActivity)this.workyards.push({model,activity:model.userData.workyardActivity});
@@ -826,7 +834,7 @@ export class City {
     this.detailedWater.add(hussainSurface);
     this.root.add(features,this.regionRoads,this.detailedWater);
     for(const profile of districtWaterProfiles){
-      const feature=data.water.find(area=>area.n===profile.name&&!area.line);
+      const feature=data.water.find(area=>!area.line&&waterProfileFor(area)===profile);
       const bank=lakeSurfaces.get(profile.name);
       if(!feature||!bank||!(bank.material instanceof T.MeshBasicMaterial))continue;
       const bounds=new T.Box3(),point=new T.Vector3(),main=profile.name==='Hussain Sagar';
@@ -1134,7 +1142,8 @@ export class City {
       const {x,z}=p;
       const s=Math.min(p.s,distanceToRoad(x,z,p.s),buildings.nearbyDistance(x,z,-Infinity,p.s)-.07);
       const key=Math.floor(x/1.6)+','+Math.floor(z/1.6);
-      if(s<.38||used.has(key)||!clearsToyRail(x,z,s)||!clearsIndiraWalks(x,z,s)||!clearsAdditionalCivicWalks(x,z,s))continue;
+      if(s<.38||used.has(key)||!clearsToyRail(x,z,s)||!clearsIndiraWalks(x,z,s)||!clearsAdditionalCivicWalks(x,z,s)
+        ||!clearsNampallyWalks(x,z,s)||!clearsLakdikapulWalks(x,z,s))continue;
       if(open.some(area=>pointInPolygon(x,z,area.p))||this.treesClearOf.some(({min,max})=>x>min.x-s&&x<max.x+s&&z>min.z-s&&z<max.z+s))continue;
       if(water.some(({feature,bounds:{min,max}})=>x>=min.x&&x<=max.x&&z>=min.y&&z<=max.y&&pointInPolygon(x,z,feature.p)&&
         !feature.holes?.some(hole=>pointInPolygon(x,z,hole))))continue;
@@ -1608,11 +1617,14 @@ export class City {
         Math.hypot(x-target.x,z-target.z)<span*.86+19;
       if(activity.group.visible)activity.update(this.simTime,this.layerState.traffic&&!this.paused,this.mode==='night',span);
     }
-    for(const {model,activity} of this.pedestrians){
+    for(const {model,activity} of this.siteActivities){
       const {x,z}=this.controls.target;
-      activity.group.visible=model.visible&&span<82&&this.transportFocus!=='aircraft'&&
+      const line=activity.metroLine;
+      activity.group.visible=model.visible&&span<(activity.maxSpan??82)&&this.transportFocus!=='aircraft'&&
+        (!line||this.transportFocus==='metro'||this.transportFocus==='city'&&this.layerState.trains)&&
         Math.hypot(model.position.x-x,model.position.z-z)<span*.86+24;
-      if(activity.group.visible&&!this.motionQuery.matches)activity.update(this.simTime);
+      if(activity.group.visible&&!this.motionQuery.matches)
+        activity.update(this.simTime,line?()=>this.motion.metroTerminalClear(line,this.simTime):undefined);
     }
     for(const {model,activity} of this.lowerTankBundActivities){
       const {x,z}=this.controls.target;
@@ -1667,7 +1679,7 @@ export class City {
       const scene=this.expansionScenes.get(area.id);
       if(scene){
         if(visible)fading=scene.update(this.camera,target,this.viewFrustum,span,time,this.simTime,
-          this.layerState.trees,this.layerState.traffic,!this.paused,this.transportFocus,this.selected)||fading;
+          this.layerState.trees,this.layerState.traffic,this.layerState.trains,!this.paused,this.transportFocus,this.selected)||fading;
         else scene.hide();
         continue;
       }

@@ -123,6 +123,34 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     }));
   }
 
+  function corridorRoadClearance(model:string,points:Point[],elevated:Point[]=[],ceiling?:number) {
+    const scenery=city.root.getObjectByName(model);
+    if(!scenery)throw Error(model+' is missing');
+    const art=drawables(scenery),roads=roadSurface();
+    const tracks=drawables(city['tracks']);
+    const clearance=(point:Point,meshes:T.Mesh[],min:number)=>{
+      const terrain=city['elevationAt'](...point),deck=surfaceAt(meshes,point)[0];
+      const detail=surfaceAt(art,point).find(y=>ceiling===undefined||deck===undefined||y-deck<ceiling);
+      return {point,deck:deck===undefined?null:deck-terrain,min,
+        above:deck===undefined||detail===undefined?null:detail-deck};
+    };
+    return [...points.map(point=>clearance(point,roads,.07)),...elevated.map(point=>clearance(point,tracks,1.20))];
+  }
+
+  function stationRailClearance(model:string,points:Point[],overpass=false) {
+    const station=city['railStations'].getObjectByName(model);
+    const tracks=station?.getObjectByName('station-track-details');
+    if(!station||!tracks)throw Error(model+' has no detailed tracks');
+    const rails=drawables(tracks);
+    const decks=overpass?roadSurface():[];
+    return points.map(point=>{
+      const track=surfaceAt(rails,point)[0];
+      const deck=overpass?surfaceAt(decks,point)[0]:undefined;
+      return {point,rail:track===undefined?null:track-city['elevationAt'](...point),
+        gap:track===undefined||deck===undefined?null:deck-track};
+    });
+  }
+
   function metroStructureHeights(id:string,points:Point[]) {
     const model=city['metroModels'].getObjectByName(id);
     if(!model?.visible)return [];
@@ -257,7 +285,8 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   }
 
   function siteMetrics(id:string) {
-    const model=city['siteDetails'].find(detail=>detail.site.id===id)?.model??city['railStations'].getObjectByName(id);
+    const model=city['siteDetails'].find(detail=>detail.site.id===id)?.model??city['railStations'].getObjectByName(id)
+      ??[...city['expansionScenes'].values()].find(scene=>scene.root.visible&&scene.root.getObjectByName(id))?.root.getObjectByName(id);
     if(!model?.visible)return null;
     const meshes=drawables(model);
     return {geometry:meshes.length,
@@ -273,5 +302,5 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   }
 
   Object.assign(window,{mapRegression:{prepareView,ready,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,
-    metroStructureHeights,stationAccess,aviaryMetrics,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
+    corridorRoadClearance,stationRailClearance,metroStructureHeights,stationAccess,aviaryMetrics,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
 }

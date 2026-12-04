@@ -99,6 +99,11 @@ export class TerrainField {
 
   get surfaceSegments() {return this.surfaceSize-1;}
 
+  get surfaceGrids():{bounds:TerrainField['bounds'];segments:number}[] {
+    const grid={bounds:this.bounds,segments:this.surfaceSegments};
+    return this.eastTerrain?[grid,...this.eastTerrain.surfaceGrids]:[grid];
+  }
+
   makeGround(painting:T.Texture,openings:GroundOpening[]=[]) {
     const [west,north,east,south]=this.bounds;
     const result=new T.Group();

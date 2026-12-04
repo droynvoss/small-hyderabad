@@ -83,10 +83,13 @@ export const railStationSites: RailStationSite[] = [
   },
   {
     id: 'rail-hyderabad-deccan-nampally', name: 'Hyderabad Deccan (Nampally)', pin: 'Hyderabad Deccan',
-    origin: [27.950, 130.866], heading: -.09322, focus: [-1.8, 8.1], angle: 1.03, span: 49,
-    note: 'Hyderabad Deccan is also known as Nampally. The model shows the surviving entrance wing and construction fencing documented during the rebuild.',
+    origin: [27.950, 130.866], heading: -.09322, focus: [-.2, 12.9], angle: 1.03, span: 49,
+    note: 'Hyderabad Deccan is the Nampally rail terminus. Part of the historic façade was demolished in November 2026 as redevelopment progressed.',
     footprintIds: ['0e345b0c-5c9f-42ef-b1f1-96ca5f56f8fe','41d13fa0-f8f9-410f-80af-8d64fbe1f71b',
-      'adedd781-f3a2-4dc7-bb0e-7445021b9441','6bea3d4a-bbf7-49f6-a57b-1c3a76709cab','f7b78845-963e-4eb8-8e42-4dca2fe6da7f'],
+      'adedd781-f3a2-4dc7-bb0e-7445021b9441','6bea3d4a-bbf7-49f6-a57b-1c3a76709cab','f7b78845-963e-4eb8-8e42-4dca2fe6da7f',
+      '40f9cacf-add2-426b-8e1b-ae2fa14bc138','3d89214d-d997-4102-9c8f-4152adb24cda','d426677d-a7ff-47f2-a8d8-2f2d218b2825',
+      '4d8cc239-3a8e-4022-9670-7b208c9f7a9b','ce39b9a0-5aa4-4361-98cb-72c173161f79','b6c61c4a-f328-42ee-acf3-c943956dd069',
+      '666dc382-64cb-4ecd-9360-69a363c451eb','8a81e0ff-a3cf-4e75-87eb-f432affbb195'],
     aliases: ['Hyderabad Deccan Nampally','Nampally railway station','Hyderabad railway station','HYB station'],
   },
   {
@@ -133,6 +136,14 @@ export const railStationSites: RailStationSite[] = [
       '2d944a54-5eb6-4e87-a349-a3fdef5de9ca','f81a9ba3-b77f-4977-82d4-938033aae54d','addc45fd-cfff-4235-8679-1c62e69a68b3',
       'b26d445e-d0bf-4967-9b0b-b79e105c2741','88a725d9-9abf-4103-9b0d-ccc82ecce552'],
     aliases: ['Falaknama railway station','FM station'],
+  },
+  {
+    id:'rail-lakdi-ka-pul',name:'Lakdikapul MMTS Station',pin:'Lakdikapul MMTS',
+    origin:[-24.0435,2.5922],heading:.521,focus:[.45,4.10],angle:.61,span:29,
+    note:'This MMTS stop sits in the railway cutting by Lakdikapul Road. Its yellow station boards and covered pedestrian bridge identify the two platforms.',
+    footprintIds:['8def850a-9763-4579-97d9-b7ab76defa45','f18f078e-c153-4656-a1e9-293988cd5db6',
+      '721d85a2-4dd7-4d0e-bc7e-0570689b7a20','227c28d9-5fdc-4a67-88ae-ddde07fef814'],
+    aliases:['Lakdi-ka-pul Railway Station','Lakdikapul train station','LKPL station'],
   },
   {
     id: 'rail-james-street', name: 'James Street Railway Station', pin: 'James Street',

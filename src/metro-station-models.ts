@@ -110,6 +110,7 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
   const floor=ground+.94;
   const ameerpet=station.id==='metro-ameerpet';
   const secunderabadEast=station.id==='metro-secunderabad-east';
+  const lakdikapul=station.id==='metro-lakdi-ka-pul';
   const effectiveLength=length*.95;
   const min=center-effectiveLength*.5,max=center+effectiveLength*.5;
   s.box(0,center,edge*1.93,effectiveLength,.138,level-.245,shade);
@@ -129,7 +130,11 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
       const base=s.grade(0,v),h=floor-base;
       if(h<.12)continue;
       s.box(0,v,.42,.50,h,base-.03,shade);
-      s.box(0,v,.57,.67,.135,floor-.142,concrete);
+      s.box(0,v,.57,.67,.135,floor-.142,lakdikapul?'#647f9f':concrete);
+      if(lakdikapul){
+        for(const u of [-.33,.33])s.box(u,v,.165,.53,.076,floor-.124,'#6c87a8');
+        s.box(0,v,.59,.72,.023,floor-.01,'#859bae');
+      }
     }
     if(secunderabadEast){
       const entry=min+.83;
@@ -203,6 +208,7 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
   }
   for(const [index,arm] of arms.entries()){
     if(ameerpet||station.id==='metro-mahatma-gandhi-bus-station'||(secunderabadEast&&arm[0]>4&&arm[2]<0))continue;
+    if(station.id==='metro-nampally')continue;
     stairs(art,s,arm,edge*.9,floor,trim,station.id==='metro-l-b-nagar'?lbNagarArmLabels[index]:undefined);
     yield;
   }

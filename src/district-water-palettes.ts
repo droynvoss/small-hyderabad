@@ -1,3 +1,5 @@
+import { pointInPolygon } from './geo.mjs';
+import type { MapPolygon } from './region';
 import type { MapPoint } from './transit-data';
 
 type ColorSet={deep:string;shelf:string;silt:string;ripple:string};
@@ -9,7 +11,18 @@ const campusWater={
   sunset:{deep:'#5d7e73',shelf:'#819070',silt:'#aa9875',ripple:'#d6bd9b'},
   night:{deep:'#284853',shelf:'#3b5552',silt:'#526253',ripple:'#75929b'},
 };
+const gardensPond:WaterProfile={
+  name:'Public Gardens Pond',at:[50.68,90.87],bankRange:1.14,detailRange:[24,106],resolution:96,colors:{
+    day:{deep:'#476d62',shelf:'#788c66',silt:'#918870',ripple:'#b0c4ab'},
+    sunset:{deep:'#596e60',shelf:'#879364',silt:'#9b896b',ripple:'#c4b798'},
+    night:{deep:'#2b494c',shelf:'#475c4d',silt:'#535b50',ripple:'#768e83'},
+  },
+};
 export const districtWaterProfiles:WaterProfile[]=[
+  gardensPond,
+  {name:'Nallacheruvu ( Uppal Mini Tank Bund )',at:[1208,17.6],bankRange:4.0,detailRange:[52,168],resolution:112,colors:campusWater},
+  {name:'Peerzadiguda Cheruvu',at:[1370,74],bankRange:3.2,detailRange:[42,146],resolution:96,colors:campusWater},
+  {name:'Chengi Cherla Perumala Cheruvu',at:[1520.3,-208.4],bankRange:3.6,detailRange:[44,152],resolution:96,colors:campusWater},
   {name:'Half Moon Lake',at:[-1547,-649],bankRange:3.4,detailRange:[44,145],resolution:96,colors:campusWater},
   {name:'Gopanpally Lake',at:[-1711.4,-509.8],bankRange:4.1,detailRange:[51,174],resolution:112,colors:campusWater},
   {name:'Texas Rock Valley',at:[-769,1157],bankRange:2.9,detailRange:[47,184],resolution:96,colors:{
@@ -34,4 +47,11 @@ export const districtWaterProfiles:WaterProfile[]=[
   }},
 ];
 export const waterProfileByName=new Map(districtWaterProfiles.map(profile=>[profile.name,profile]));
+export function waterProfileFor(feature:MapPolygon){
+  if(feature.n)return waterProfileByName.get(feature.n);
+  const [x,z]=feature.p[0]??[];
+  if(feature.line||x<44||x>59||z<77||z>104)return;
+  return pointInPolygon(...gardensPond.at,feature.p)?gardensPond:undefined;
+}
+
 export type { WaterProfile };

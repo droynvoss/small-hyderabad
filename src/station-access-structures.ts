@@ -1,4 +1,5 @@
 import { walls, word } from './hitec-facade';
+import { nampallyRailSideStairs } from './nampally-layout';
 import { yard } from './heritage-district-kit';
 import { accessWalkPoints, ameerpetEntrances, mgbsEntrances, rathifileEntrance, rathifileSkywalk,
   westMgbsFootpath, westMgbsSkywalk } from './station-access-points';
@@ -46,7 +47,7 @@ function coveredWalk(art:SiteArt,walk:Walk,width:number,supports:number[]) {
   }
 }
 
-function stairFlight(art:SiteArt,foot:MapPoint,head:MapPoint,level:number,label:string,width=.58) {
+function stairFlight(art:SiteArt,foot:MapPoint,head:MapPoint,level:number,label:string|undefined,width=.58) {
   const turn=-Math.atan2(head[0]-foot[0],head[1]-foot[1]),length=Math.hypot(head[0]-foot[0],head[1]-foot[1]);
   const s=yard(art,...foot,turn),base=art.floor(...foot)+.085;
   const steps=Math.max(8,Math.round((level-base)/.033));
@@ -66,7 +67,7 @@ function stairFlight(art:SiteArt,foot:MapPoint,head:MapPoint,level:number,label:
   art.surface([s.point(-width*.62,0,base+.46),s.point(width*.62,0,base+.46),
     s.point(width*.62,length,level+.46),s.point(-width*.62,length,level+.46)],roof,'metal');
   s.box(0,-.01,width+.12,.06,.14,base+.32,'#526e7c');
-  word(walls(art,s.rectangle(0,-.01,width+.12,.06))[0],`ARM ${label}`,.5,base+.397,.015,'#e6dec6',false,.018,'lamp');
+  word(walls(art,s.rectangle(0,-.01,width+.12,.06))[0],label?`ARM ${label}`:'METRO',.5,base+.397,.015,'#e6dec6',false,.018,'lamp');
   const landing=s.rectangle(0,-.18,width+.21,.41);
   art.grade(landing,.078,'#b9b4a6');
   const plaque=landing[0];
@@ -107,7 +108,25 @@ function ameerpetArms(art:SiteArt,platform:MetroPlatform,level:number) {
   }
 }
 
+function nampallyArms(art:SiteArt,platform:MetroPlatform){
+  const levelAt:[number,number]=platform.p,level=art.floor(...levelAt)+.94;
+  const approaches:[foot:MapPoint,head:MapPoint,concourse:MapPoint][]=[
+    [nampallyRailSideStairs,[52.89,147.08],[54.30,145.69]],
+    [[53.03,135.28],[53.04,137.32],[54.45,137.37]],
+    [[56.73,134.90],[56.65,136.65],[56.02,137.27]],
+  ];
+  for(const [foot,head,concourse] of approaches){
+    const points=[concourse,head].map(([x,z]):[number,number,number]=>[x,z,.94]);
+    coveredWalk(art,{kind:'walkway',points,levelAt:[levelAt]},.53,[]);
+    stairFlight(art,foot,head,level,undefined,.48);
+  }
+}
+
 export function addStationAccessStructures(art:SiteArt,station:string,platforms:MetroPlatform[],level:number) {
+  if(station==='metro-nampally'){
+    const platform=platforms.find(candidate=>candidate.line==='metro-red');
+    if(platform)nampallyArms(art,platform);
+  }
   if(station==='metro-ameerpet'){
     const platform=platforms.find(candidate=>candidate.line==='metro-red');
     if(platform)ameerpetArms(art,platform,art.floor(...platform.p)+.94);

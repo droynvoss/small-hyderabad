@@ -3,6 +3,9 @@ import { gachibowliSportsSites, type GachibowliSportsKey } from './gachibowli-sp
 import { hitexApproachSites, type HitexApproachKey } from './hitex-approach-places';
 import { westLandscapeSites, type WestLandscapeKey } from './west-landscape-places';
 import { additionalHeritageSites, type AdditionalHeritageKey } from './additional-heritage-places';
+import type { NampallyKey } from './nampally-places';
+import { lakdikapulSites, type LakdikapulKey } from './lakdikapul-places';
+import { eastCorridorSites, type EastCorridorKey } from './east-corridor-places';
 import { additionalCivicSites, type AdditionalCivicKey } from './additional-civic-places';
 import { southeastSites, type SoutheastKey } from './southeast-places';
 import { saroornagarSites, type SaroornagarKey } from './saroornagar-places';
@@ -49,13 +52,17 @@ import { raidurgDevelopmentSites, type RaidurgDevelopmentKey } from './raidurg-d
 import { westernStreetscapeSites, type BanjaraHillKey, type RaidurgAreaKey } from './western-streetscape-places';
 
 import { alwalSites, type AlwalKey } from './alwal-places';
-import { cantonmentSites, type CantonmentKey } from './cantonment-places';
+import { cantonmentSites, type AocKey, type CantonmentKey } from './cantonment-places';
 import { neredmetSites, type NeredmetKey } from './neredmet-places';
 import type { DistrictArtKey } from './district-art-places';
 import { yapralLandmarks, type YapralKey } from './yapral-places';
 import { bolarumGroundSites, type BolarumGroundKey } from './bolarum-places';
+import { tenHeritageSites, type TenHeritageKey } from './ten-heritage-places';
+import { tenPublicSites, type TenPublicKey } from './ten-public-places';
+import { icrisatSites, type IcrisatKey } from './icrisat-place';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
+  |TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
   |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
@@ -336,10 +343,15 @@ export const citySites: CitySite[] = [
   ...kukatpallySites,
   ...kukatpallyLandmarks,
   ...civicAndSchoolSites,
+  ...tenHeritageSites,
+  ...tenPublicSites,
+  ...icrisatSites,
   ...savedPlaceSites,
   ...venueSites,
   ...busSites,
   ...waterfrontSites,
+  ...lakdikapulSites,
+  ...eastCorridorSites,
   ...saroornagarSites,
   ...southeastSites,
   ...gachibowliSportsSites,

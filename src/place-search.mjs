@@ -2,6 +2,7 @@ export const normalizePlaceName = text => text.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[,·–—-]/g,' ').replace(/\s+/g,' ').trim();
 
 const neighbourhoodGuides = new Map([
+  ['miyapur', ['metro-miyapur','miyapur-metro-rail-depot','mrwa-park-miyapur','primark-inspira','gsm-mall']],
   ['kukatpally', ['metro-kukatpally','nexus-hyderabad','lulu-mall-hyderabad','lodha-bellezza','malaysian-township','indis-one-city','kukatpally-court-complex']],
   ['kphb colony', ['metro-kphb-colony','lulu-mall-hyderabad','nexus-hyderabad','lodha-bellezza','lodha-meridian','indis-one-city','indu-fortune-fields']],
   ['hitec city', ['metro-hitec-city','rail-hitec-city','cyber-towers','shilparamam-madhapur','shilpakala-vedika','cyber-gateway','medicover-hitec-city']],
@@ -23,10 +24,12 @@ export function rankPlaceResults(index,query,limit=8) {
       const priority=byId.get(result.place?.id);
       return priority===undefined?[]:[{result,rank:priority+1}];
     }
-    const aliases=result.place?.aliases?.map(normalizePlaceName)??[];
     const category=normalizePlaceName(result.category);
-    const rank=name===typed?(result.place?0:2):aliases.includes(typed)?1:
-      name.startsWith(typed)?3:aliases.some(alias=>alias.startsWith(typed))?4:
+    const aliases=result.place?.aliases?.map(normalizePlaceName)??[];
+    const stationLabel=category.endsWith(' station')?name+' '+category:'';
+    const rank=name===typed?(category==='neighbourhood'?-1:result.place?0:2):stationLabel===typed?0:aliases.includes(typed)?1:
+      name.startsWith(typed)?(category==='neighbourhood'?2.5:stationLabel?2.75:3):
+      stationLabel.startsWith(typed)?3.5:aliases.some(alias=>alias.startsWith(typed))?4:
       name.includes(typed)?5:aliases.some(alias=>alias.includes(typed))?6:
       (name+' '+category).includes(typed)?7:Infinity;
     return Number.isFinite(rank)?[{result,rank}]:[];

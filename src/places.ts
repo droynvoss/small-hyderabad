@@ -76,6 +76,19 @@ export const places=[...mappedPlaces,...expansionEntrances].map(place=>{
   return fact?{...place,fact}:place;
 });
 export const nearbyStationLandmarks:Record<string,string[]>={
+  'numaish':['metro-gandhi-bhavan','metro-nampally','rail-hyderabad-deccan-nampally','goshamahal-baradari'],
+  'goshamahal-baradari':['numaish','metro-gandhi-bhavan'],
+  'paigah-palace':['metro-rasoolpura'],
+  'balkampet-temple':['metro-s-r-nagar'],
+  'nizams-institute-of-medical-sciences':['metro-irrum-manzil','metro-panjagutta'],
+  'national-institute-of-nutrition':['metro-tarnaka','iict-tarnaka','ccmb-habsiguda'],
+  'nagalapalle-railway-station':['rail-lingampalli'],
+  'metro-irrum-manzil':['nizams-institute-of-medical-sciences'],
+  'metro-panjagutta':['nizams-institute-of-medical-sciences'],
+  'metro-tarnaka':['national-institute-of-nutrition'],
+  'metro-gandhi-bhavan':['numaish','goshamahal-baradari'],
+  'metro-rasoolpura':['paigah-palace'],
+  'metro-s-r-nagar':['balkampet-temple'],
   'rail-safilguda':['safilguda-mini-tank-bund','moodu-gullu-neredmet','dav-public-school-safilguda'],
   'rail-ramakistapuram-gate':['ramakrishnapuram-lake','hyderabad-kalibari'],
   'rail-neredmet':['neredmet-cross-roads-footbridge','ramakrishnapuram-lake','moodu-gullu-neredmet'],
@@ -130,7 +143,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'malkam-cheruvu-park':['khajaguda-talab','khajaguda-hills'],
   'sudha-cars-museum':['nehru-zoological-park','mir-alam-tank'],
   'necklace-road':['hussain-sagar','sanjeevaiah','lumbini-park'],
-  'public-gardens':['shahi-masjid','telangana-state-museum','ravindra-bharathi'],
+  'public-gardens':['metro-assembly','shahi-masjid','telangana-state-museum','ravindra-bharathi'],
   'shahi-masjid':['public-gardens','telangana-state-museum'],
   'lb-nagar-junction':['gleneagles-aware-hospital','mansoorabad-pedda-cheruvu','metro-l-b-nagar'],
   'mansoorabad-pedda-cheruvu':['lb-nagar-junction','sushma-70mm','mahavir-harina-vanasthali'],
@@ -350,7 +363,9 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'metro-mahatma-gandhi-bus-station':['mahatma-gandhi-bus-station','central-gurdwara-gowliguda'],
   'central-gurdwara-gowliguda':['mahatma-gandhi-bus-station','state-central-library'],
   'jubilee-bus-station':['metro-jbs','metro-parade-grounds','parade-grounds'],
-  'metro-jbs':['jubilee-bus-station','metro-parade-grounds'],
+  'metro-jbs':['jubilee-bus-station','metro-parade-grounds','jbs-metro-rail-depot'],
+  'jbs-metro-rail-depot':['metro-jbs','jubilee-bus-station'],
+  'miyapur-metro-rail-depot':['metro-miyapur','mrwa-park-miyapur'],
   'metro-parade-grounds':['metro-jbs','jubilee-bus-station','parade-grounds'],
   'dilsukhnagar-bus-station':['metro-dilsukh-nagar','konark-cinema-dilsukhnagar'],
   'metro-dilsukh-nagar':['dilsukhnagar-bus-station','konark-cinema-dilsukhnagar'],
@@ -364,8 +379,8 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'metro-victoria-memorial':['victoria-memorial-home','saroornagar-lake'],
   'metro-stadium':['rajiv-gandhi-cricket-stadium','nsl-arena-tower-1','nsl-arena-tower-2','dsl-virtue-mall'],
   'metro-assembly':['haj-house-nampally','telangana-state-museum'],
-  'metro-nampally':['haj-house-nampally'],
-  'rail-hyderabad-deccan-nampally':['haj-house-nampally'],
+  'metro-nampally':['rail-hyderabad-deccan-nampally','numaish','public-gardens'],
+  'rail-hyderabad-deccan-nampally':['metro-nampally','numaish','public-gardens'],
   'rail-secunderabad-junction':['rathifile-bus-station','railway-reservation-complex','sri-ganesh-temple-secunderabad','metro-secunderabad-east','alfa-hotel-secunderabad','central-secunderabad'],
   'metro-secunderabad-east':['rail-secunderabad-junction','railway-reservation-complex','rail-nilayam','central-secunderabad'],
   'metro-secunderabad-west':['alfa-hotel-secunderabad'],
@@ -399,6 +414,7 @@ export function stationPlace(station:Station,routes:Route[]):Place {
     fact:transfer??placeFacts[station.id]??metroStationNotes[station.id]??[...new Set(lines)].join(' · ')};
 }
 export const neighbourhoods = [
+  {name:'Miyapur',lon:78.35676,lat:17.49817},
   {name:'Kukatpally',lon:78.4084,lat:17.4852},
   {name:'KPHB Colony',lon:78.3910,lat:17.4877},
   {name:'Secunderabad',lon:78.499,lat:17.442},
