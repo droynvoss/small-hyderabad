@@ -1,11 +1,12 @@
-import { gardenWalks, promenades } from './additional-civic-layout';
+import { publicGardens } from './public-gardens-model';
+export { createGardenActivity } from './public-gardens-model';
+import { promenades } from './additional-civic-layout';
 import type { AdditionalCivicKey } from './additional-civic-places';
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
-const sandstone='#c7b895', paving='#b0a897', iron='#3b4842';
-const lawn='#879365', planted='#697e54';
+const paving='#b0a897', iron='#3b4842';
 
 function rectangle(x:number,z:number,width:number,depth:number,angle=0):Ring {
   const c=Math.cos(angle),s=Math.sin(angle);
@@ -26,114 +27,6 @@ function seat(art:SiteArt,x:number,z:number,angle:number) {
   for(const t of [-.19,.19])art.box(...at(t,0),.055,.16,.092,y,'#595d52',angle);
   art.box(x,z,.51,.174,.036,y+.083,'#926e55',angle);
   art.box(...at(0,-.072),.51,.032,.095,y+.125,'#8c694f',angle);
-}
-
-function gardenGate(art:SiteArt,x:number,z:number,angle:number) {
-  const y=art.floor(x,z), c=Math.cos(angle), s=Math.sin(angle);
-  const point=(u:number,v:number,h:number):Point3=>[x+u*c+v*s,y+h,z-u*s+v*c];
-  const masonry='#ddd0ac',trim='#ece0bc';
-  for(const side of [-1,1]){
-    const [u,,v]=point(.88*side,0,0);
-    art.box(u,v,.32,.44,.89,y-.08,masonry,angle);
-    art.box(u,v,.39,.48,.065,y+.71,trim,angle);
-    art.box(u,v,.27,.31,.36,y+.77,masonry,angle);
-    art.box(u,v,.38,.41,.06,y+1.09,trim,angle);
-    art.box(u,v,.23,.26,.19,y+1.14,masonry,angle);
-    art.box(u,v,.305,.32,.052,y+1.32,trim,angle);
-    art.cylinder(u,v,.06,.066,y+1.37,trim,8,.03);
-    for(const t of [-.095,.095]){
-      const [a,,b]=point(.88*side+t,.18,0);
-      art.box(a,b,.043,.10,.242,y+.82,'#b1a681',angle);
-    }
-    const [a,,b]=point(.78*side,.41,0);
-    art.uplight(a,b,1.75,4.5);
-  }
-  for(let n=0;n<12;n++){
-    const a=Math.PI*n/12,b=Math.PI*(n+1)/12;
-    const arch=(theta:number,r:number,v:number)=>point(Math.cos(theta)*r,v,.43+Math.sin(theta)*r*.65);
-    art.surface([arch(a,.72,.20),arch(a,.84,.20),arch(b,.84,.20),arch(b,.72,.20)],trim);
-    art.surface([arch(a,.72,-.20),arch(b,.72,-.20),arch(b,.84,-.20),arch(a,.84,-.20)],masonry);
-    art.surface([arch(a,.72,-.20),arch(a,.72,.20),arch(b,.72,.20),arch(b,.72,-.20)],masonry);
-  }
-  const lintel=rectangle(x,z,1.42,.41,angle);
-  art.prism(lintel,y+.94,.225,masonry,trim);
-  art.box(x,z,1.50,.47,.05,y+1.16,trim,angle);
-  const sign=edgeFacing(walls(art,lintel),s,c);
-  sign.panel(.116,.884,y+1.008,y+1.108,'#73786d');
-  word(sign,'PUBLIC GARDENS',.5,y+1.060,.017,'#f9edcf',false,.035,'lamp');
-}
-
-function bandstand(art:SiteArt,x:number,z:number) {
-  const y=art.floor(x,z);
-  art.cylinder(x,z,.83,.14,y-.045,'#b9ac8c',16);
-  art.cylinder(x,z,.74,.075,y+.093,'#e2d4b3',16);
-  const pier=oval(x,z,.62,.62,8,Math.PI/8);
-  for(const [i,[a,b]] of pier.entries()){
-    const [u,v]=pier[(i+1)%8];
-    art.cylinder(a,b,.065,.535,y+.155,'#e5d9bb',8);
-    for(const h of [.17,.24,.65])art.cylinder(a,b,.09,.035,y+h,'#f0e2c2',8);
-    const cx=(a+u)/2,cz=(b+v)/2;
-    const pitch=-Math.atan2(v-b,u-a);
-    const half=Math.hypot(u-a,v-b)/2;
-    const curve=(t:number,r:number):Point3=>[cx-Math.cos(pitch)*Math.cos(t)*r,y+.51+Math.sin(t)*.16*r/half,cz+Math.sin(pitch)*Math.cos(t)*r];
-    for(let q=0;q<6;q++){
-      const t=q*Math.PI/6,j=(q+1)*Math.PI/6;
-      art.surface([curve(t,half*.76),curve(t,half),curve(j,half),curve(j,half*.76)],'#e8dbbe');
-    }
-  }
-  art.cylinder(x,z,.71,.09,y+.676,'#e8dcc4',8);
-  art.dome(x,z,.62,.446,y+.766,'#e6ddc8',false);
-  art.dome(x,z,.073,.16,y+1.21,'#e5d8b8');
-  for(const side of [-1,1])art.uplight(x+.82*side,z-.13,2.35,5.3);
-}
-
-function* publicGardens(art:SiteArt) {
-  const central:Ring=[[36.02,74.56],[46.48,74.18],[46.97,65.01],[36.61,64.70]];
-  art.grade(central,.04,'#829065');
-  art.grade([[37.26,73.67],[39.91,73.54],[40.36,67.07],[38.43,65.74],[37.51,67.88]],.047,'#92966a');
-  art.grade([[42.73,74.07],[45.17,73.72],[45.77,70.15],[44.95,67.84],[43.68,68.25]],.047,'#95966b');
-  for(const [route,width] of gardenWalks){footsteps(art,route,width);yield;}
-  gardenGate(art,47.1,44.55,.45);
-  bandstand(art,45.77,85.21);
-  const beds:[number,number,number,number,number][]=[
-    [35.48,65.92,.38,.84,-.05],[35.12,69.06,.35,.74,-.05],[35.32,72.59,.33,.8,-.07],
-    [47.55,65.96,.32,.75,-.06],[47.42,69.24,.37,.83,-.06],[47.2,72.45,.32,.71,-.06],
-    [37.67,63.87,.68,.25,.06],[41.51,63.78,.79,.27,.04],[44.65,64.04,.76,.25,.15],
-    [51.18,73.86,.53,.28,.57],[54.8,77.38,.64,.30,-.16],[47.25,84.69,.4,.2,-.60],
-  ];
-  for(const [i,[x,z,w,d,a]] of beds.entries()){
-    art.grade(oval(x,z,w+.045,d+.045,12,a),.072,'#bab391');
-    art.grade(oval(x,z,w,d,12,a),.082,planted);
-    for(const n of [-1,0,1]){
-      art.rock(x+w*.62*n,z+d*.29*n,.09,.11,art.floor(x,z)+.092,
-        ['#a16c5f','#c0a06c','#b7929e'][(i+n+1)%3],i+n);
-    }
-  }
-  for(const [i,[x,z]] of ([
-    [36.4,65.02],[38.65,64.26],[42,64.42],[45.23,64.59],[46.99,65.87],[47.37,68.47],[47.12,71.82],[46.71,73.59],
-    [43.93,74.69],[41.17,74.68],[37.08,74.66],[36.01,71.29],[36.2,68.42],
-  ] as Ring).entries()){
-    art.tree(x,z,1.10+(i%4)*.18,i%3===0?'#718959':'#698456',i%4===1);
-  }
-  for(const [x,z,a] of [
-    [34.91,69.97,1.52],[35,72,1.52],[40.07,75.59,.055],[47.78,71.44,1.57],
-    [47.58,67.65,1.57],[48.78,79.31,.52],[46.16,87.35,1.45],[55.85,89.4,1.19],[50.4,97.71,0],
-  ])seat(art,x,z,a);
-  for(const [x,z] of [
-    [48.48,47.69],[50.81,53.65],[54.42,57.05],[35.4,63.3],[39.68,63.55],[44.57,63.68],
-    [35.34,70.5],[47.61,70.52],[35.37,75.48],[43.62,75.27],[48.16,74.95],
-    [33.46,81.25],[37.12,87.79],[41.61,83.11],[46.83,86.18],
-    [52.53,78.62],[57.14,79.11],[57.91,84.9],[55.68,90.25],[54.04,95.09],[49.11,97.58],[44.57,95.5],
-  ])poleLight(art,x,z,.46);
-  const reeds:Ring=[[50.8,81.07],[49.79,84.02],[48.97,87.58],[47.14,91.91],[48.41,95.94],
-    [51.5,95.92],[53.57,93.13],[54.68,89.42],[55.98,85.75]];
-  for(const [i,[x,z]] of reeds.entries()){
-    for(let j=0;j<4;j++){
-      const a=x+.15*Math.sin(i+j*2.4),b=z+.15*Math.cos(i+j*2.4);
-      const y=art.floor(a,b);
-      art.rock(a,b,.1+(j%2)*.035,.076,y+.037,j%2===0?'#6e874d':'#8a975c',i+j);
-    }
-  }
 }
 
 function offsetWalk(route:Ring,side:number):Ring {

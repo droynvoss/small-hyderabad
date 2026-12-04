@@ -1,0 +1,52 @@
+{
+  "miyapur": [
+    "f003f910-028f-4d37-8d2c-963ab1bca084",
+    "9716a348-8a00-4ce4-895f-a7815aa4a8ea",
+    "ceb88087-fed1-43c1-9c36-9c5ec94304e1",
+    "03d69ea8-bb42-493f-9271-a647051c2f85",
+    "60a200bc-d4fa-48ad-b05d-41eaf1c71477",
+    "b911eb2c-0b0a-4730-90e2-a6e3e9710137",
+    "09938d74-93e9-46ba-bb23-e3a440ad43fd",
+    "5beef799-891c-4c90-9fe1-06f1279a17a6",
+    "41ec5492-4e88-43f9-847d-ca997fc1fd2d"
+  ],
+  "uppal-bus": ["c593cea5-dc56-4354-ba28-f6b104ef2ca4"],
+  "retired-lakeshore": [
+    "05344bba-4ef1-46b6-bc6a-a3c1ce5dc225",
+    "836a0b38-c7dd-4021-a5b9-b14f8ecc6ff4",
+    "5d78ffb9-2083-422e-83de-d85a2d2a10af",
+    "901b0cd7-3167-4ad2-990d-fd0f0256e833",
+    "17c88849-31b0-4d66-8b79-14f857545a63",
+    "78b9a06a-3b06-45e4-b11a-05bb7e0b49a0",
+    "8596c018-b05d-4751-aeef-45fe7c3ef540"
+  ],
+  "chengicherla-bus": [
+    "a92c1c35-875a-49a8-82fe-c52f184bf14d",
+    "daf2bd67-58db-4aa7-98fe-d182b81a8f01",
+    "5b3f696b-369e-456b-abe8-556ce3b9fa70",
+    "f2afb6e1-9e88-4f41-b0c7-21d6dba854b6",
+    "af686920-2d7c-4650-843f-33e6e5b1d7fb"
+  ],
+  "frontages": [
+    [],
+    [],
+    [],
+    [
+      "8718b2bd-311c-4b74-9f03-0d4df16b13b6",
+      "da918a58-3b89-4ebe-89cd-0e2f6e9e0c5c",
+      "bd597332-d557-4169-b05d-26ba8e650522"
+    ],
+    [
+      "8e1b9d1e-ad7e-44a4-b80c-3f3d7496a11c",
+      "fbdc3e81-73d7-4d71-8b1c-469d2556b4bf",
+      "a63c115e-0453-4040-8ea1-26efb108a161"
+    ],
+    [
+      "d9fe3a40-db68-4a5f-8dd9-e09d2fdccda9",
+      "ea275d97-b83d-4fac-b664-1c4163eb9aee",
+      "c9fad00d-d442-4a2b-8bd7-15997ed43255"
+    ],
+    [],
+    []
+  ]
+}

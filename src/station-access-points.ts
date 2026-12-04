@@ -1,6 +1,7 @@
 import type { MapPoint } from './transit-data';
 
-export const stationAccessIds=['metro-ameerpet','metro-mahatma-gandhi-bus-station','metro-l-b-nagar','metro-uppal','rail-secunderabad-junction'] as const;
+export const stationAccessIds=['metro-ameerpet','metro-nampally','metro-lakdi-ka-pul','rail-lakdi-ka-pul',
+  'rail-hyderabad-deccan-nampally','metro-mahatma-gandhi-bus-station','metro-l-b-nagar','metro-uppal','rail-secunderabad-junction'] as const;
 export type StationAccessId = typeof stationAccessIds[number];
 export function stationAccessIdFor(placeId?:string) {
   const stationId=placeId==='mahatma-gandhi-bus-station'?'metro-mahatma-gandhi-bus-station':placeId;

@@ -6,8 +6,10 @@ import { smoothRoad } from './road-layout.mjs';
 import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import { hayatBusRoutes, hayatDepotRoutes } from './hayathnagar-bus-routes';
+import { chengicherlaDepotRoutes, uppalDepotRoutes } from './east-bus-routes';
 
-export type TerminalKey=Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>|'ecil-area:depot'|'southeast:bus'|'southeast:depots';
+export type TerminalKey=Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>|'ecil-area:depot'|'southeast:bus'|'southeast:depots'|
+  'uppal-east:uppal-bus'|'uppal-east:chengicherla-bus';
 export type BusRoute={bay:MapPoint;turn:number;exit:MapPoint[];offset:number;livery:number};
 export type BusActivity=ReturnType<typeof createBusActivity>;
 
@@ -41,6 +43,8 @@ const kushaigudaExit:MapPoint[]=[
   [1056.03,-697.37],[1053.54,-693.59],[1051.55,-691.69],
 ];
 const departureRoutes:Record<TerminalKey,BusRoute[]>={
+  'uppal-east:uppal-bus':uppalDepotRoutes,
+  'uppal-east:chengicherla-bus':chengicherlaDepotRoutes,
   'southeast:bus':hayatBusRoutes,
   'southeast:depots':hayatDepotRoutes,
   'bus:jbs':movingJbsBays.map((i,index)=>({

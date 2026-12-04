@@ -39,11 +39,11 @@ export const busSites:CitySite[]=[
     footprintIds:['0f43bc4d-51b4-4c64-b9fc-2bc2318f9abb'],footprintHeights:[.92],
   },{
     key:'bus:jbs',id:'jubilee-bus-station',name:'Jubilee Bus Station',category:'Picket · Intercity buses',
-    center:[352.6,-476.2],span:33,angle:-.73,polar:.83,lift:1.1,radius:18,
+    center:[343.3,-475.8],pin:[350.7,-476.7],span:42,angle:.54,polar:.88,lift:1.1,radius:25,
     importance:4,detailSpan:[87,185],labelSpan:460,clearTrees:[345.1,-480,359.2,-472.3],
     fact:'The Picket terminal serves northern Telangana routes. The Green Line’s JBS Parade Ground metro station is south of the bus terminal.',
     aliases:['JBS Bus Terminal','JBS','Picket Bus Station','Jubilee Bus Stand'],
-    footprintIds:[surveyJbs],footprintHeights:[.62],
+    footprintIds:[surveyJbs,'f58ce25c-1bb8-4066-9090-750fa2e362f4'],footprintHeights:[.62,.36],
   },{
     key:'bus:dilsukhnagar',id:'dilsukhnagar-bus-station',name:'Dilsukhnagar Bus Station',category:'Dilsukhnagar · Bus station',
     center:[639.25,397.8],pin:[638.18,402.2],span:25,angle:-.61,lift:.55,radius:12,

@@ -46,7 +46,7 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
 });
 
 export const metroNearbyLinks:Record<string,string[]>={
-  'miyapur':['mrwa-park-miyapur'],
+  'miyapur':['miyapur-metro-rail-depot','mrwa-park-miyapur'],
   'jntu-college':['jntuh','kphb-rythu-bazaar','mehfil-nizampet'],
   'kphb-colony':['viswanath-70mm-theatre','kphb-venkateswara-swamy-temple','chennai-shopping-mall-kphb'],
   'kukatpally':['ramdevrao-hospital-sivananda','ramalingeswara-swamy-kukatpally'],
@@ -60,8 +60,8 @@ export const metroNearbyLinks:Record<string,string[]>={
   'panjagutta':['hyderabad-central-panjagutta','yashoda-somajiguda'],
   'irrum-manzil':['errum-manzil-palace','premia-mall-irrum-manzil'],
   'khairatabad':['institution-of-engineers-khairatabad'],
-  'lakdi-ka-pul':['lutheran-church-lakdikapul','niloufer-lakdikapul'],
-  'assembly':['telangana-legislative-assembly','telangana-state-museum','lal-bahadur-shastri-stadium'],
+  'lakdi-ka-pul':['rail-lakdi-ka-pul','ravindra-bharathi','the-central-court','best-western-ashoka','lutheran-church-lakdikapul','niloufer-lakdikapul'],
+  'assembly':['telangana-legislative-assembly','telangana-state-museum','lal-bahadur-shastri-stadium','nizam-club'],
   'nampally':['rail-hyderabad-deccan-nampally','haj-house-nampally'],
   'gandhi-bhavan':['moazzam-jahi-market'],
   'osmania-medical-college':['osmania-medical-college','koti-bus-terminal'],
@@ -73,7 +73,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'chaitanyapuri':['miraj-shalini-shivani'],
   'victoria-memorial':['victoria-memorial-home','ashtalakshmi-temple-kothapet'],
   'l-b-nagar':['lb-nagar-junction','dmart-lb-nagar','kamineni-hospital-lb-nagar'],
-  'nagole':['orange-trade-centre-nagole','mini-shilparamam-uppal','nagole-320-mld-treatment-plant'],
+  'nagole':['uppal-metro-depot-train-wash','orange-trade-centre-nagole','mini-shilparamam-uppal','nagole-320-mld-treatment-plant'],
   'uppal':['dsl-virtue-mall'],
   'stadium':['rajiv-gandhi-cricket-stadium','nsl-arena-tower-1'],
   'ngri':['csir-ngri','genpact-uppal'],
@@ -95,7 +95,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'durgam-cheruvu':['krishe-sapphire'],
   'hitec-city':['nift-hyderabad','shilparamam-madhapur','mehfil-hitec-city'],
   'raidurg':['lemon-tree-premier-hitec-city','tata-communications-raidurg','mindspace-buildings-4a-4b','tcs-deccan-park','t-hub-2'],
-  'jbs':['jubilee-bus-station','parade-grounds'],
+  'jbs':['jubilee-bus-station','jbs-metro-rail-depot','parade-grounds'],
   'secunderabad-west':['rail-secunderabad-junction','alfa-hotel-secunderabad','monda-market'],
   'gandhi-hospital':['gandhi-hospital'],
   'musheerabad':['musheerabad-police-station','gandhi-hospital'],

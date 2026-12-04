@@ -860,6 +860,30 @@ export class CityMotion {
     return THREE.MathUtils.clamp(distance,buffer,train.path.length-buffer);
   }
 
+  metroTerminalClear(line:string,time:number) {
+    const now=this.metroPausedAt??Date.now(),lookahead=52_000;
+    const approach=line==='metro-green'?101:56;
+    this.refreshMetro(now);
+    for(const train of this.trains){
+      if(train.line!==line)continue;
+      const trip=train.timetableKey&&this.metroSlots.get(train.timetableKey)?.[train.slot];
+      if(trip){
+        if(Math.min(scheduledDistance(trip,now),scheduledDistance(trip,now+lookahead))<approach)return false;
+      }else{
+        const distance=this.trainDistanceAt(train,time,now);
+        if(distance!==undefined&&distance<approach)return false;
+      }
+    }
+    if(!this.metroTimetable)return true;
+    for(const offset of [lookahead/2,lookahead]){
+      const time=now+offset;
+      const future=getActiveMetro(this.metroTimetable,time);
+      if([1,-1].some(direction=>future?.get(metroKey(line,direction))
+        ?.some(trip=>scheduledDistance(trip,time)<approach)))return false;
+    }
+    return true;
+  }
+
   shuffleTrain(kind:'metro'|'rail',time:number,inside:(x:number,z:number)=>boolean) {
     const now=this.metroPausedAt ?? Date.now();
     this.refreshMetro(now);
