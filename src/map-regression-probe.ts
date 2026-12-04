@@ -151,6 +151,23 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     });
   }
 
+  function railwayClearance(points:Point[],layer:'mapped'|'route'|'highlight') {
+    const highlight=city['transitHighlights'].rail;
+    const root=layer==='highlight'?(highlight.near.visible?highlight.near:highlight.far):city['groundRail'];
+    const names={mapped:'mapped-railway-track',route:'railway-route-track',highlight:'railway-highlight'};
+    const mesh=drawables(root).filter(part=>part.name===names[layer]);
+    return points.map(point=>{
+      const track=surfaceAt(mesh,point)[0];
+      return track===undefined?null:track-city['elevationAt'](...point);
+    });
+  }
+
+  function railwayOverpassGap(point:Point) {
+    const [rail]=railwayClearance([point],'mapped');
+    const [deck]=surfaceAt(roadSurface(),point);
+    return rail===null||deck===undefined?null:deck-city['elevationAt'](...point)-rail;
+  }
+
   function metroStructureHeights(id:string,points:Point[]) {
     const model=city['metroModels'].getObjectByName(id);
     if(!model?.visible)return [];
@@ -302,5 +319,7 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   }
 
   Object.assign(window,{mapRegression:{prepareView,ready,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,
-    corridorRoadClearance,stationRailClearance,metroStructureHeights,stationAccess,aviaryMetrics,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
+    corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
+    setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
+    metroStructureHeights,stationAccess,aviaryMetrics,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
 }

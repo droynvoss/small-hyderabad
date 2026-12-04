@@ -259,7 +259,22 @@ async function run() {
         for(const span of fixture.spans){
           current=span;
           await tab.call('prepareView',caseView(fixture,span));
-          if(fixture.kind!=='overview'&&fixture.kind!=='regional-landmark')await until(()=>tab.call('ready',fixture.at,fixture.model,fixture.expansion),fixture.name+' tiles and model');
+          if(!['overview','regional-landmark','rail-corridor'].includes(fixture.kind))await until(()=>tab.call('ready',fixture.at,fixture.model,fixture.expansion),fixture.name+' tiles and model');
+          if(fixture.kind==='rail-corridor'){
+            for(const [layer,points,min] of [['mapped',fixture.mappedRail,.13],['route',fixture.routeRail,.07]]){
+              if(!points)continue;
+              await until(async()=>{
+                const levels=await tab.call('railwayClearance',points,layer);
+                return levels.every(level=>level!==null&&level>=min&&level<=.18);
+              },fixture.name+' '+layer+' track above the terrain');
+            }
+            if(fixture.railwayOverpass){
+              await until(async()=>{
+                const gap=await tab.call('railwayOverpassGap',fixture.railwayOverpass);
+                return gap!==null&&gap>.60&&gap<1.15;
+              },fixture.name+' road deck clearance');
+            }
+          }
           if(fixture.kind==='regional-landmark'){
             const pin='[data-place="'+fixture.place+'"]';
             await until(async()=>{
@@ -370,6 +385,20 @@ async function run() {
             const samples=await tab.call('waterDetailAt',fixture.wet);
             return samples.every(sample=>sample.name!==null&&!sample.painted);
           },fixture.name+' plain wide-zoom water surface',5000);
+        }
+        if(fixture.railHighlight){
+          await tab.call('setTransportFocus','rail');
+          try{
+            for(const span of [360,920]){
+              await tab.call('prepareView',caseView(fixture,span));
+              await until(async()=>{
+                const levels=await tab.call('railwayClearance',fixture.routeRail,'highlight');
+                return levels.every(level=>level!==null&&level>.20&&level<.32);
+              },fixture.name+' railway highlight at span '+span);
+            }
+          }finally{
+            await tab.call('setTransportFocus','city');
+          }
         }
         if(fixture.kind==='overview')await overviewCheck(tab,fixture);
         if(fixture.kind==='road')await roadCheck(tab,fixture);

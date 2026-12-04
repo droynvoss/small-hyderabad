@@ -20,6 +20,7 @@ type TileEntry={key:string; x:number; z:number; object?:T.Group; detail?:T.Group
   requested?:boolean; attempts?:number; retryAt?:number; used:number};
 type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void>; detail:boolean};
 type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistance?:number;cacheSize?:number;
+  geometryBudget?:()=>number;
   tileBounds?:Record<string,[number,number,number,number]>};
 
 export class RegionTiles {
@@ -144,7 +145,7 @@ export class RegionTiles {
     // enough that input and animation still get regular main-thread time.
     this.mountTimer=window.setTimeout(()=>{
       this.mountTimer=undefined;
-      const end=performance.now()+GEOMETRY_TIME_MS;
+      const end=performance.now()+(this.options.geometryBudget?.()??GEOMETRY_TIME_MS);
       let mounted=false;
       do {
         if(this.work&&(!this.wanted.has(this.work.entry)||(this.work.detail&&!this.detailed)))this.stopWork();

@@ -283,9 +283,10 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     });
   };
   let visited=0;
+  const roadsPerSlice=detail?64:12;
   for(const road of detail?uniqueRoadEdges(roads):roads){
     const centerline:Road=road.centerline??road;
-    if(detail&&++visited%64===0)yield;
+    if(++visited%roadsPerSlice===0)yield;
     const kind=road.k.replace(/_link$/,'');
     const paint=roadPaint[kind]??roadPaint.residential;
     const main=isMainRoad(road);
@@ -358,7 +359,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     mesh.material.polygonOffsetUnits=-bias;
     mesh.userData.coverage=coverage;
     parent.add(mesh);
-    if(detail)yield;
+    yield;
   }
 }
 

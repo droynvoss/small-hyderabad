@@ -10,7 +10,42 @@ const nampallyPoint=(x,z)=>[
   130.866-x*Math.sin(-.09322)+z*Math.cos(-.09322),
 ];
 
+const railSamples=(a,b,start,end)=>Array.from({length:33},(_,i)=>{
+  const t=start+(end-start)*i/32;
+  return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+});
+
 export const mapRegressionCases = [
+  {
+    id:'rail-umdanagar-approach',name:'Both tracks and the MMTS route stay above the Shamshabad approach',
+    kind:'rail-corridor',route:'rail-terrain',at:[-640,1451],spans:[480,167,42],angle:.77,polar:.94,time:'day',
+    mappedRail:[
+      ...railSamples([-515.4,1357.54],[-724.75,1516.9],.49,.67),
+      ...railSamples([-725.18,1516.48],[-515.79,1357.09],.32,.51),
+    ],
+    routeRail:railSamples([-717.62,1510.31],[-517.2237,1358.1784],.30,.48),
+    railHighlight:true,
+  },
+  {
+    id:'rail-alwal-corridor',name:'Alwal station approach tracks stay above ground under the flyover',
+    kind:'rail-corridor',route:'rail-terrain',at:[533,-1098],spans:[175,84,36],angle:.89,polar:.94,time:'night',
+    mappedRail:[
+      ...railSamples([526.57,-1113.55],[573.4,-1004.2],.05,.24),
+      ...railSamples([557.7,-1039.29],[527.89,-1107.98],.72,.98),
+    ],
+    railwayOverpass:[532.4376,-1099.8488],
+  },
+  {
+    id:'rail-medchal-ridge',name:'Medchal corridor rails remain continuous across a terrain crest',
+    kind:'rail-corridor',route:'rail-terrain',at:[162,-2005.5],spans:[234,108,32],angle:1.1,polar:.93,time:'day',
+    mappedRail:railSamples([70.28,-2209.22],[230.78,-1852.84],.50,.62),
+    routeRail:railSamples([142.57,-2048.53],[200.92,-1919.78],.26,.42),
+  },
+  {
+    id:'rail-charlapalli-approach',name:'Charlapalli approach tracks remain visible through uneven ground',
+    kind:'rail-corridor',route:'rail-terrain',at:[1310.32,-492.39],spans:[211,90,26],angle:.56,polar:.95,time:'night',
+    mappedRail:railSamples([1254.07,-463.18],[1430.34,-554.72],.22,.42),
+  },
   {
     id:'aoc-chowk-portrait-walls',name:'AOC Chowk fountain, portrait walls and unobstructed roundabout',
     kind:'site',route:'aoc-chowk',at:[531.54,-601.44],place:'aoc-chowk',model:'aoc-chowk',
