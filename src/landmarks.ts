@@ -41,7 +41,7 @@ export const surveyedLandmarks:Readonly<Record<string,SurveyedLandmark>> = {
     rotation: 2.18,
   },
   masjid: {
-    footprintIds: ['1295b75c-0f49-461b-8e53-40a4776f038a'],
+    footprintIds: ['1295b75c-0f49-461b-8e53-40a4776f038a','eb4019ff-b2dd-45fb-82d1-9b9636d99dfe'],
     center: [87.141, 496.621],
     rotation: Math.PI/2-.084,
   },
@@ -833,6 +833,42 @@ function tomb(parent:T.Group){
   }
 }
 
+function shahiMaqbara(parent:T.Group) {
+  const x=-3.16,start=2.38,end=6.35,width=.94,length=end-start,z=(start+end)/2;
+  const stone='#bcad94', trim='#d2c6af', marble='#d8d0bf', shade='#9e8e73';
+  box(parent,width,.232,length,x,0,z,stone);
+  box(parent,width,.028,length,x,.232,z,marble);
+  box(parent,width+.06,.083,length+.05,x,.96,z,stone);
+  box(parent,width+.116,.057,length+.08,x,1.027,z,trim);
+  box(parent,width,.034,length-.04,x,1.084,z,'#ada492');
+  box(parent,.075,.7,length,x-width/2+.04,.26,z,stone);
+  box(parent,width,.7,.08,x,.26,start+.04,stone);
+
+  const arcade=new T.Group();
+  arcade.rotation.y=Math.PI/2;
+  arcade.position.set(x+width/2-.071,0,z);
+  parent.add(arcade);
+  const bays=11,bay=length/bays;
+  for(let i=0;i<bays;i++){
+    const u=(i+.5-bays/2)*bay;
+    arch(arcade,bay,.7,.239,.539,.071,u,.26,0,stone);
+    plasterRim(arcade,.264,.56,u,.26,.073,trim,.025);
+    if(i%2===0){
+      const graveZ=z-u;
+      box(parent,.355,.038,.245,x-.116,.26,graveZ,marble);
+      box(parent,.29,.047,.179,x-.116,.298,graveZ,trim);
+    }
+  }
+  for(const offset of [-.29,0,.29]){
+    arch(parent,.29,.7,.172,.53,.081,x+offset,.26,end-.081,stone);
+    plasterRim(parent,.196,.55,x+offset,.26,end+.004,trim,.021);
+  }
+  box(parent,.068,.7,.087,x-.46,.26,end-.042,shade);
+  box(parent,.068,.7,.087,x+.46,.26,end-.042,shade);
+  disc(parent,.082,.255,x-.24,1.1,start+.23,stone,.072,8);
+  dome(parent,.091,.104,x-.24,1.355,start+.23,trim,8,false);
+}
+
 function masjid(parent:T.Group){
   const granite='#a99e89', dressed='#c0b49d', edge='#d2c7b0', inner='#807663';
   const plan=[[-3.26,2.04],[3.26,2.04],[3.26,-2.02],[.72,-2.02],[.72,-3.06],
@@ -908,6 +944,8 @@ function masjid(parent:T.Group){
     disc(parent,.253,.084,x,2.771,z,edge,.218,16);
     dome(parent,.248,.298,x,2.845,z,dressed,10);
   }
+  shahiMaqbara(parent);
+
   // The small court enclosure and ablution tank are kept lower than the hall.
   box(parent,5.81,.322,3.36,0,-.145,4.73,'#b4a995');
   for(let i=-4;i<=4;i++)box(parent,.015,.002,3.35,i*.601,.178,4.73,'#a59b88');

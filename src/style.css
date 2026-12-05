@@ -230,6 +230,12 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
 .share-dialog input { width: 100%; border: 1px solid var(--rule); border-radius: 8px; padding: 9px; margin-top: 12px; color: var(--ink); background: var(--hover); }
 .primary-button { background: #285e77; color: #f9fcff; padding: 10px 14px; border-radius: 8px; margin-top: 12px; }
 .noscript { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: #efece2; }
+[data-time=sunset] {
+  --paper: #fff9f0;
+  --hover: #f6e9df;
+  --selected: #f1dbce;
+  --rule: #e9d4c8;
+}
 [data-time=night] {
   --paper: #252e3e;
   --ink: #f7f1f0;

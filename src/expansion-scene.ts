@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { facadeFor, facadeMaterial } from './building-art';
 import { createDistrictWater, createSiteWater } from './district-water';
-import type { WaterProfile } from './district-water-palettes';
+import { paintWaterColor, type WaterProfile } from './district-water-palettes';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { unpackGzip } from './map-data.mjs';
 import { buffer, conformSurface, drawRoads, drawWaterDetails, flatMesh, polygon, regionalRoadBatches,
@@ -192,6 +192,7 @@ export class ExpansionScene {
   private readonly surfaceGrid;
   private readonly motion:CityMotion;
   private mode:TimeMode='day';
+  private solar?:T.Vector4;
   private building=false;
   private groundMap?:T.Texture;
   private landBatchData:{roads:Road[];bounds:T.Box3}[];
@@ -484,6 +485,7 @@ export class ExpansionScene {
       const model=site.finish(coverage,({feature,geometry,color})=>{
         const water=createSiteWater(feature,color,this.clock);
         water.setTime(this.mode);
+        if(this.solar)water.setSolar(this.solar);
         applySiteCoverage(water.material,coverage,true);
         this.siteWaters.push(water);
         const mesh=new T.Mesh(geometry,water.material);
@@ -507,10 +509,19 @@ export class ExpansionScene {
     this.night.value=mode==='night'?1:0;
     for(const group of this.models.children)setModelNight(group,this.night.value>0);
     for(const surface of this.surfaces){
-      surface.plain.color.set(surface.profile.colors[mode].deep);
+      if(!this.solar)surface.plain.color.set(surface.profile.colors[mode].deep);
       surface.paint?.setTime(mode);
     }
     for(const water of this.siteWaters)water.setTime(mode);
+  }
+
+  setSolar(solar:T.Vector4) {
+    if(this.solar!==solar){
+      this.solar=solar;
+      for(const surface of this.surfaces)surface.paint?.setSolar(solar);
+      for(const water of this.siteWaters)water.setSolar(solar);
+    }
+    for(const {plain,profile} of this.surfaces)paintWaterColor(plain.color,profile,solar);
   }
 
   hide() {
@@ -561,6 +572,7 @@ export class ExpansionScene {
       if(amount&&!surface.paint){
         surface.paint=createDistrictWater(feature,profile,this.clock);
         surface.paint.setTime(this.mode);
+        if(this.solar)surface.paint.setSolar(this.solar);
         surface.loadedAt=time;
       }
       const paint=surface.paint;

@@ -150,8 +150,8 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
   context.restore();
 
   context.globalCompositeOperation = 'soft-light';
-  addPigment(context, 48, 17, 705);
-  addPigment(context, 1024, 15, 3029);
+  addPigment(context, 44, 23, 705);
+  addPigment(context, 384, 14, 3029);
 
   const texture = new T.CanvasTexture(canvas);
   texture.name = 'Painted Hyderabad land cover';
@@ -172,6 +172,9 @@ export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSigna
   context.save();
   context.globalCompositeOperation='source-over';
   context.drawImage(image,0,0,canvas.width,canvas.height);
+  context.globalCompositeOperation='soft-light';
+  context.globalAlpha=.56;
+  addPigment(context,44,23,705);
   context.restore();
   texture.needsUpdate=true;
   return true;

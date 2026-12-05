@@ -1,7 +1,9 @@
+import { buildCharminarMarketGround } from './charminar-market-ground';
+import { buildGulzarHouz } from './charminar-gulzar-art';
 import { pointInPolygon } from './geo.mjs';
 import { clock, doorOn, flutedColumn, wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
+import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import type { OldCityKey } from './old-city-places';
 import survey from './old-city-survey.json';
@@ -23,37 +25,80 @@ function fascia(face:Wall,text:string,y:number,background:string,letters:string,
   word(face,text,.5,y,Math.min(.026,face.length*.77/(4*text.length)),letters,false,depth+.006);
 }
 
-function streetShop(art:SiteArt,face:Wall,base:number,seed:number,market:boolean,overhang=market?.12:.076) {
+const awningCloth=[
+  ['#a55346','#d7aa83'],['#43847c','#b7c3a0'],['#596d8a','#c4c1aa'],
+  ['#b47b40','#d7be8e'],['#8d5267','#c79a9e'],['#b97153','#d6b29a'],
+] as const;
+
+function isMarketFront(p:MapPoint) {
+  for(const path of [data.paths.bazaar,data.paths.kamanRoad]){
+    for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1],[u,v]=path[i];
+      const dx=u-x,dz=v-z;
+      const t=Math.max(0,Math.min(1,((p[0]-x)*dx+(p[1]-z)*dz)/(dx*dx+dz*dz)));
+      if((p[0]-x-t*dx)**2+(p[1]-z-t*dz)**2<1.96)return true;
+    }
+  }
+  return false;
+}
+
+function canopy(art:SiteArt,face:Wall,a:number,b:number,base:number,reach:number,key:number) {
+  const [cloth,stripe]=awningCloth[key%awningCloth.length];
+  const high=base+.296, low=base+.242;
+  const strips=[3,1,5,3][key%4];
+  for(let i=0;i<strips;i++){
+    const left=a+(b-a)*i/strips,right=a+(b-a)*(i+1)/strips;
+    const color=i%2?stripe:cloth;
+    const top=[face.point(left,high,.013),face.point(left,low,reach),
+      face.point(right,low,reach),face.point(right,high,.013)];
+    art.surface(face.textDirection<0?top.reverse():top,color);
+    face.panel(left,right,low-(i%2?.022:.032),low,color,'solid',reach);
+  }
+}
+
+function streetShop(art:SiteArt,face:Wall,base:number,seed:number,market:boolean,overhang=market?.12:.076,featured=false) {
   const bays=Math.max(1,Math.min(4,Math.round(face.length/.56)));
   for(let i=0;i<bays;i++){
     const a=(i+.06)/bays,b=(i+.94)/bays,t=(a+b)*.50,key=seed*3+i;
     const open=key%5!==3, fabric=shade[key%shade.length];
     face.panel(a,b,base+.011,base+.252,open?'#514f45':'#8b897b','solid',.018);
-    face.panel(a+.022/bays,b-.027/bays,base+.055,base+.229,open?'#9c876e':'#92968b',open?'lamp':'metal',.025);
+    face.panel(a+.022/bays,b-.027/bays,base+.052,base+.229,
+      open?'#9c876e':featured?'#758d88':'#92968b',open?'lamp':'metal',.025);
     if(!open){
       for(let row=0;row<4;row++)
         face.panel(a,b,base+.064+row*.04,base+.075+row*.04,'#75786d','solid',.032);
     }
     if(open&&market){
-      for(let row=0;row<3;row++){
-        const y=base+.078+row*.052;
+      for(let row=0;row<(featured?2:3);row++){
+        const y=base+.078+row*.057;
         face.panel(a+.022,b-.022,y-.012,y,'#695a4c','solid',.041);
         for(let stack=0;stack<4;stack++){
-          const u=a+(b-a)*(.13+stack*.24);
-          face.panel(u-.026/bays,u+.048/bays,y,y+.031,bangle[(seed+i+row*2+stack)%bangle.length],'solid',.047);
+          const u=a+(b-a)*(.14+stack*.24);
+          const color=bangle[(seed+i+row*2+stack)%bangle.length];
+          face.panel(u-.044/bays,u+.057/bays,y,y+.035,color,'solid',.047);
+          if(featured)face.panel(u-.041/bays,u+.053/bays,y+.023,y+.027,'#e0bc7e','solid',.049);
         }
       }
+      if(featured){
+        const y=base+.051;
+        const shelf=[face.point(a,y,.018),face.point(a,y,.077),face.point(b,y,.077),face.point(b,y,.018)];
+        art.surface(face.textDirection<0?shelf.reverse():shelf,'#a67e59');
+        face.panel(a,b,base+.025,y,'#926b4b','solid',.077);
+      }
     }
-    if(overhang>.018)face.ledge(a,b,base+.245,base+.282,overhang,fabric);
-    if(market&&overhang>.018)for(let j=0;j<5;j++){
+    if(overhang>.018){
+      if(featured)canopy(art,face,a,b,base,Math.min(.168,overhang*1.34),key);
+      else face.ledge(a,b,base+.245,base+.282,overhang,fabric);
+    }
+    if(market&&!featured&&overhang>.018)for(let j=0;j<5;j++){
       const u=a+(b-a)*j/5;
       face.panel(u,u+(b-a)*.072,base+.249,base+.272,'#c7b08d','solid',overhang+.004);
     }
-    face.panel(a,b,base+.292,base+.338,shade[(key+3)%shade.length],'solid',.024);
-    face.panel(a+(b-a)*.22,b-(b-a)*.17,base+.313,base+.323,'#d4bf9a','solid',.032);
+    face.panel(a,b,base+.298,base+.351,featured?'#62534c':shade[(key+3)%shade.length],'solid',.024);
+    face.panel(a+(b-a)*.22,b-(b-a)*.17,base+.319,base+.331,'#d4bf9a','solid',.032);
     if(open&&key%7===0&&(market||overhang>.018)){
       const [x,,z]=face.point(t,base,Math.max(.027,overhang*.77));
-      art.glow(x,z,base+.27,1.2,2.6);
+      art.glow(x,z,base+.24,1.2,2.6);
     }
   }
 }
@@ -83,9 +128,10 @@ function* streetBlock(art:SiteArt,index:number) {
     const faces=walls(art,b.p);
     const face=edgeFacing(faces,b.f[0]-c[0],b.f[1]-c[1]);
     const market=b.k==='market';
+    const featured=index<2&&isMarketFront(b.f);
     const arcade=b.k==='arcade'&&b.h>.47&&face.length>.35;
     if(arcade)arcadeFacade(art,face,y,b.h,i);
-    else if(b.h>.42&&face.length>.28&&b.k!=='lane')streetShop(art,face,y+.039,i+index,market,b.overhang);
+    else if(b.h>.42&&face.length>.28&&b.k!=='lane')streetShop(art,face,y+.039,i+index,market,b.overhang,featured);
     const floors=Math.min(4,Math.floor(b.h/.30));
     for(const wall of faces){
       if(wall.length<.25)continue;
@@ -97,9 +143,13 @@ function* streetBlock(art:SiteArt,index:number) {
         if(!front&&bays<3)continue;
         for(let n=0;n<bays;n++){
           const lit=(n*7+row*3+i)%17===2;
-          const t=(n+.5)/bays,a=t-.20/bays,d=t+.20/bays;
-          wall.panel(a-.022/bays,d+.022/bays,h-.016,h+.176,'#d0c4af','solid',.012);
-          wall.panel(a,d,h,h+.154,lit?'#ad9673':i%4===1?'#788879':'#687875',lit?'lamp':'glass',.021);
+          const gallery=front&&featured&&row===1&&i%3!==1;
+          const t=(n+.5)/bays,width=gallery?.31:.20;
+          const a=t-width/bays,d=t+width/bays;
+          wall.panel(a-.022/bays,d+.022/bays,h-.016,h+.176,gallery?'#dec8a8':'#d0c4af','solid',.012);
+          wall.panel(a,d,h,h+.154,lit?'#ad9673':gallery?(i%2?'#747d6c':'#74685a'):i%4===1?'#788879':'#687875',
+            lit?'lamp':'glass',.021);
+          if(gallery)wall.panel(t-.014/bays,t+.014/bays,h,h+.154,'#b2a48a','solid',.025);
           if(front&&b.overhang!==0)wall.ledge(a-.04/bays,d+.04/bays,h-.023,h+.002,Math.min(b.overhang??.042,.042),'#b5a58f');
         }
         if(front&&i%3===0&&b.overhang!==0)wall.ledge(0,1,h+.197,h+.224,Math.min(b.overhang??.066,.066),plaster);
@@ -114,62 +164,18 @@ function* streetBlock(art:SiteArt,index:number) {
   }
 }
 
-function bollard(art:SiteArt,p:MapPoint) {
-  const y=art.floor(...p)+.126;
-  art.cylinder(...p,.046,.071,y,'#6f7065',8,.036);
-  art.cylinder(...p,.034,.075,y+.071,'#646759',8,.028);
-  art.cylinder(...p,.034,.015,y+.142,'#9b9b88',8,.028);
-}
-
-function* plaza(art:SiteArt) {
-  const center:MapPoint=[102.42,483.03], {circle,bazaar}=data.paths;
-  art.grade(circle,.131,'#b2aca0');
-  for(let step=0;step<4;step++){
-    const t=(step+2)/6;
-    const ring=circle.map(([x,z]):MapPoint=>[center[0]+(x-center[0])*t,center[1]+(z-center[1])*t]);
-    art.path(ring,.028,.137,step%2?'#a8a397':'#c8c1b1');
-  }
-  for(const [i,p] of circle.entries()){
-    if(i%3!==0||p[1]>481&&p[1]<483)continue;
-    bollard(art,p);
-  }
-  for(const p of [[98.64,482.04],[105.44,480.24],[105.26,486.02],[97.6,486.25]] as MapPoint[])
-    poleLight(art,...p,.68);
-  yield;
-  art.path(bazaar,.45,.114,'#a6a093');
-  art.path(data.paths.kamanRoad.slice(1,-1),.26,.105,'#a7a399');
-}
-
 function* farasha(art:SiteArt) {
   const p=data.farasha,y=art.floor(...middle(p.p))-.04;
   art.prism(p.p,y,p.h,'#c0b19b','#aea38f');
   for(const face of walls(art,p.p).filter(f=>f.length>.45)){
     if(face.nx*.17-face.nz<.1)continue;
-    streetShop(art,face,y+.02,27,true);
+    streetShop(art,face,y+.02,27,true,undefined,true);
     fascia(face,'FARASHA CAFE',y+.41,'#6c8172','#e9d4a9');
     face.panel(.13,.87,y+.525,y+.661,'#75847e','glass',.025);
     const [x,,z]=face.point(.5,y,.22);
     art.glow(x,z,y+.37,1.52,3.9);
   }
   roofEdge(art,p.p,y+p.h,'#b7a88c',.052);
-  yield;
-}
-
-function* gulzar(art:SiteArt) {
-  const x=106.19,z=462.53,y=art.floor(x,z)+.126;
-  art.grade(oval(x,z,1.14,1.08,32),.151,'#aaa69a');
-  art.cylinder(x,z,.89,.115,y,'#c6c2b0',8,.88);
-  art.cylinder(x,z,.79,.019,y+.115,'#67807b',28);
-  art.cylinder(x,z,.156,.127,y+.12,'#a19d91',12,.127);
-  art.cylinder(x,z,.255,.053,y+.248,'#bebaab',12,.231);
-  art.cylinder(x,z,.088,.062,y+.301,'#9fa49a',10,.043);
-  for(let i=0;i<24;i++){
-    const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
-    const p:MapPoint=[x+Math.cos(a)*.98,z+Math.sin(a)*.98],q:MapPoint=[x+Math.cos(b)*.98,z+Math.sin(b)*.98];
-    art.beam([p[0],y+.338,p[1]],[q[0],y+.338,q[1]],.030,'#546b55');
-    art.cylinder(...p,.016,.222,y+.126,'#536e57',6,.013);
-    if(i%6===0)art.uplight(...p,1.22,2.15);
-  }
   yield;
 }
 
@@ -392,7 +398,8 @@ export const oldCityBuilders:Record<OldCityKey,(art:SiteArt)=>Generator>={
   'old-city:0':art=>streetBlock(art,0),'old-city:1':art=>streetBlock(art,1),
   'old-city:2':art=>streetBlock(art,2),'old-city:3':art=>streetBlock(art,3),
   'old-city:4':art=>streetBlock(art,4),'old-city:5':art=>streetBlock(art,5),'old-city:6':art=>streetBlock(art,6),
-  'old-city:laad':plaza,'old-city:farasha':farasha,'old-city:gulzar':gulzar,'old-city:kaman':art=>kaman(art),
+  'old-city:laad':art=>buildCharminarMarketGround(art,data.paths),
+  'old-city:farasha':farasha,'old-city:gulzar':buildGulzarHouz,'old-city:kaman':art=>kaman(art),
   'old-city:machli':art=>kaman(art,'north'),'old-city:kali':art=>kaman(art,'east'),'old-city:sher':art=>kaman(art,'west'),
   'old-city:chowk':chowk,'old-city:nizamia':nizamia,'old-city:devdi':devdi,
 };

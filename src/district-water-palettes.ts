@@ -1,3 +1,4 @@
+import { Color, type Vector4 } from 'three';
 import { pointInPolygon } from './geo.mjs';
 import type { MapPolygon } from './region';
 import type { MapPoint } from './transit-data';
@@ -6,6 +7,16 @@ type ColorSet={deep:string;shelf:string;silt:string;ripple:string};
 type WaterProfile={
   name:string;sourceName?:string;at:MapPoint;bankRange:number;detailRange:[number,number];resolution?:number;colors:Record<'day'|'sunset'|'night',ColorSet>;
 };
+
+const paletteScratch=new Color();
+
+/** Solar components are east, south, daylight and horizon warmth. */
+export function paintWaterColor(color:Color,profile:WaterProfile,solar:Vector4) {
+  return color.set(profile.colors.day.deep)
+    .lerp(paletteScratch.set(profile.colors.sunset.deep),solar.w)
+    .lerp(paletteScratch.set(profile.colors.night.deep),1-solar.z);
+}
+
 const campusWater={
   day:{deep:'#517a73',shelf:'#728c72',silt:'#9a9574',ripple:'#b9d0c5'},
   sunset:{deep:'#5d7e73',shelf:'#819070',silt:'#aa9875',ripple:'#d6bd9b'},

@@ -20,6 +20,7 @@ export class RegionalWater {
   private point=new T.Vector2();
   private previousSpan=Infinity;
   private mode:Light='day';
+  private solar?:T.Vector4;
 
   constructor(features:MapPolygon[],private geometryFor:(feature:MapPolygon)=>T.BufferGeometry|undefined,
     elevationAt:(x:number,z:number)=>number){
@@ -49,6 +50,12 @@ export class RegionalWater {
       this.candidates.push({feature,bounds,volume,profile});
     }
     this.group.name='Close-up shoreline paint';
+  }
+
+  setSolar(solar:T.Vector4) {
+    if(this.solar===solar)return;
+    this.solar=solar;
+    for(const {water} of this.cache.values())water.setSolar(solar);
   }
 
   update(x:number,z:number,span:number,time:number,mode:Light,frustum:T.Frustum,viewChanged:boolean) {
@@ -90,6 +97,7 @@ export class RegionalWater {
     water.material.transparent=true;
     water.material.depthWrite=false;
     water.setTime(mode);
+    if(this.solar)water.setSolar(this.solar);
     this.updateSurface(missing,water,span,time);
     const mesh=new T.Mesh(geometry,water.material);
     mesh.position.y=.018;

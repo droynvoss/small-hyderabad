@@ -490,7 +490,32 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       selected:city.selected,angle:city.getOrientation().angle};
   }
 
-  Object.assign(window,{mapRegression:{prepareView,ready,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,
+  function kbrPilotMetrics() {
+    const drawCount=(root:T.Object3D|undefined,instances=false)=>{
+      if(!root?.visible)return 0;
+      let count=0;
+      root.traverseVisible(node=>{
+        if(node instanceof T.Mesh&&city['viewFrustum'].intersectsObject(node))
+          count+=instances&&node instanceof T.InstancedMesh?node.count:1;
+      });
+      return count;
+    };
+    const tiles=city['tiles'].root.children.filter(tile=>tile.visible&&tile.userData.style?.kbr);
+    const result={base:0,closeTrees:0,facades:0,coverage:0,sourceTrees:0};
+    for(const tile of tiles){
+      const {base,near,closeTrees,coverage,trees}=tile.userData.style.kbr;
+      result.sourceTrees+=trees.length;
+      result.coverage=Math.max(coverage.value,result.coverage);
+      result.base+=base.parent?.visible?drawCount(base,true):0;
+      if(near?.visible){
+        result.closeTrees+=drawCount(closeTrees,true);
+        result.facades+=drawCount(near.getObjectByName('KBR facade relief'));
+      }
+    }
+    return { ...result, time:city['mode'], span:city.getSpan() };
+  }
+
+  Object.assign(window,{mapRegression:{prepareView,ready,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
     corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
     setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
     metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});

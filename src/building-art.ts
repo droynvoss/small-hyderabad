@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { applyIllustratedMaterial } from './illustrated-material';
 import type { Building } from './region';
 
 type Facade = { floors: number; bayWidth: number; profile: number; materialKey: number };
@@ -49,6 +50,19 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
       `)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float cityWindowLight = 0.0;
+        if (facadeDetail > 0.0 && vFacade.z < .5 && vFacade.w > .5) {
+          bool tile = vFacade.w > 1.5 && vFacade.w < 2.5;
+          bool metal = vFacade.w > 2.5;
+          vec2 course = vFacade.xy * (tile ? vec2(9.0, 14.0) : metal ? vec2(2.0, 14.0) : vec2(2.1, 3.7));
+          vec2 seamPixel = max(fwidth(course), vec2(.009));
+          float maintained = 1.0 - smoothstep(.13, .58, max(seamPixel.x, seamPixel.y));
+          vec2 offset = vec2(tile ? .5*mod(floor(course.y),2.0) : 0.0, .0);
+          vec2 toSeam = abs(fract(course + offset + .5) - .5);
+          float stroke = 1.0-smoothstep(.011, .038+seamPixel.y*.52, toSeam.y);
+          float joint = 1.0-smoothstep(.008, .033+seamPixel.x*.52, toSeam.x);
+          float stripe = metal ? stroke : max(stroke,joint*(tile?.80:.44));
+          diffuseColor.rgb *= 1.0 - stripe * maintained * facadeDetail * (tile?.19:metal?.15:.116);
+        }
         if (facadeDetail > 0.0 && vFacade.z > .5) {
           vec2 edge = max(fwidth(vFacade.xy) * .66, vec2(.012));
           float resolved = 1.0 - smoothstep(.20, .58, max(edge.x, edge.y));
@@ -60,19 +74,21 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           bool shop = profile > 2.5 && profile < 3.5;
           bool shed = profile > 3.5;
 
-          float shutter = step(.48, fract(floor(vFacade.x) * .711 + floor(vFacade.y) * .431 + seed));
+          float bayTint = fract(floor(vFacade.x) * .711 + floor(vFacade.y) * .431 + seed);
+          float shutter = step(.48, bayTint);
           vec2 windowSize = office ? vec2(.37, .29) : vec2(.25 + shutter * .045, .235);
           if (shop && vFacade.y < 1.0) windowSize = vec2(.415, .34);
           if (shed) windowSize = vec2(.27, .15);
           if (finish == 1.0) windowSize = vec2(.445,.435);
           float aperture = panel(uv, vec2(.50, .57), windowSize, edge);
-          float trim = panel(uv, vec2(.50, .57), windowSize + vec2(.044,.035), edge);
+          float trim = panel(uv, vec2(.50, .562), windowSize + vec2(.046,.042), edge);
           float sill = panel(uv, vec2(.50, .57 - windowSize.y - .047), vec2(windowSize.x + .06,.024), edge);
-          float seam = 1.0 - smoothstep(.032, .047 + edge.y, uv.y);
+          float sillShade = panel(uv, vec2(.505, .57 - windowSize.y - .074), vec2(windowSize.x + .049,.019), edge);
+          float seam = 1.0 - smoothstep(.025, .048 + edge.y, uv.y);
           float mullion = aperture * (1.0 - smoothstep(.015, .033 + edge.x, abs(uv.x - .50)));
 
           vec3 paint = diffuseColor.rgb;
-          if (finish == 1.0) paint = mix(paint, vec3(.16,.29,.34), .57);
+          if (finish == 1.0) paint = mix(paint, vec3(.128,.213,.242), .57);
           if (finish == 2.0) {
             vec2 brick = vec2(vFacade.x*3.2+mod(floor(vFacade.y*6.0),2.0)*.5,vFacade.y*6.0);
             vec2 mortar = fract(brick);
@@ -81,16 +97,19 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           }
           if (finish == 3.0) paint *= 0.96 + shutter*.10;
           if (finish == 4.0) paint *= 0.91 + uv.x*.19;
-          vec3 glaze = mix(vec3(.088,.127,.137), vec3(.265,.323,.314), uv.y * .65 + shutter * .14);
-          if (office) glaze = mix(glaze, vec3(.23,.31,.335), .56);
-          if (finish == 1.0) glaze = mix(glaze,vec3(.26,.44,.50),uv.y*.52+.18);
+          vec3 glaze = mix(vec3(.067,.098,.117), vec3(.226,.289,.305), uv.y*.69 + bayTint*.20);
+          if (office) glaze = mix(glaze, vec3(.18,.257,.293), .53);
+          if (finish == 1.0) glaze = mix(glaze,vec3(.243,.385,.413),uv.y*.54+.16);
           if (shop && vFacade.y < 1.0) glaze *= .77;
           if (shed) glaze = mix(glaze, paint, .40);
 
-          vec3 colored = paint * (1.0 - seam * (office ? .11 : .07));
-          colored = mix(colored, paint * .62, trim * .52);
-          colored = mix(colored, glaze, aperture * (office ? .84 : .73));
-          colored = mix(colored, paint * 1.17, clamp(sill * .67 + mullion * .38, 0.0, 1.0));
+          float shadow = seam*(office ? .14 : .085) + sillShade*.29;
+          vec3 colored = paint * (1.0 - shadow);
+          vec3 ink = mix(paint*.66, vec3(.122,.108,.095), finish == 1.0 ? .23 : .32);
+          colored = mix(colored, ink, trim*.68);
+          colored = mix(colored, glaze, aperture*(office ? .87 : .83));
+          vec3 chalk = mix(paint*1.16, vec3(.81,.75,.65), .15);
+          colored = mix(colored, chalk, clamp(sill*.74 + mullion*.48, 0.0, 1.0));
           diffuseColor.rgb = mix(diffuseColor.rgb, colored, facadeDetail * resolved);
           float occupied = step(.76,fract(floor(vFacade.x)*.29+floor(vFacade.y)*.68+seed*2.7));
           cityWindowLight = occupied*aperture*facadeDetail*resolved*(shed?.28:.77);
@@ -101,5 +120,6 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
       `);
   };
   material.customProgramCacheKey = () => 'map-illustrated-facades';
+  applyIllustratedMaterial(material,.84);
   return material;
 }

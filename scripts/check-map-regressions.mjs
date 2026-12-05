@@ -293,6 +293,15 @@ async function run() {
             if(fixture.nightLights)assert.ok(state.lights>0,fixture.name+' has no lit facades');
           }
           if(fixture.kind==='water')await waterCheck(tab,fixture);
+          if(fixture.kind==='canopy'){
+            await until(async()=>{
+              const state=await tab.call('kbrPilotMetrics');
+              if(state.sourceTrees<200||state.time!==fixture.time)return false;
+              if(span>102)return state.base>0&&!state.closeTrees&&!state.facades&&state.coverage===0;
+              if(span<47)return state.closeTrees>0&&state.facades>0&&state.coverage===1;
+              return state.base>0&&state.closeTrees>0&&state.facades>0&&state.coverage>.12&&state.coverage<.88;
+            },fixture.name+' detail at zoom '+span);
+          }
           if(fixture.kind==='water-detail'){
             let samples;
             await until(async()=>{

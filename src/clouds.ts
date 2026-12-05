@@ -52,7 +52,7 @@ function boundaryMask(clearings:Clearing[],bounds:Bounds) {
   return map;
 }
 
-export function createCloudBank(boundary:number[][],terrainBounds:Bounds,openings:Clearing[]=[]) {
+export function createCloudBank(boundary:number[][],terrainBounds:Bounds,openings:Clearing[]=[],solar=new T.Vector4()) {
   const [west,north,east,south]=terrainBounds;
   const maskMargin=6900,margin=19000;
   const bounds:Bounds=[west-margin,north-margin,east+margin,south+margin];
@@ -79,7 +79,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
     uniforms:{mask:{value:mask},maskSize,maskShift,seconds,detail,arrival,
-      sweepAxis,cloudColor:color,skyColor:sky,groundCenter,groundSize,holes,wakes,holeCount},
+      sweepAxis,cloudColor:color,skyColor:sky,groundCenter,groundSize,holes,wakes,holeCount,solar:{value:solar}},
     vertexShader:`
       uniform vec2 maskSize;
       uniform vec2 maskShift;
@@ -98,6 +98,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
       uniform float arrival;
       uniform vec2 sweepAxis;
       uniform vec3 cloudColor;
+      uniform vec4 solar;
       uniform vec3 skyColor;
       uniform vec2 groundCenter;
       uniform vec2 groundSize;
@@ -172,7 +173,9 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
         float overTerrain=smoothstep(0.0,150.0,min(groundRoom.x,groundRoom.y));
         float clearing=opening*mix(.87,.985,overTerrain);
         float highlight=mix(body,noise2(p*1.8-vec2(.26,.45)),.48)+(grain-.5)*detail*.52;
-        vec3 base=mix(skyColor,cloudColor,.55+billows*.45);
+        float sunward=smoothstep(-.8,.8,dot((vWorld-groundCenter)*.00018,solar.xy));
+        vec3 litCloud=cloudColor*mix(vec3(.91,.95,1.03),vec3(1.05,1.00,.93),clamp(sunward*solar.w+.4,0.,1.));
+        vec3 base=mix(skyColor,litCloud,.55+billows*.45);
         vec3 shade=base*(mix(.78,1.04,smoothstep(.24,.72,highlight))-innerShade*.14);
         shade=mix(shade,cloudColor*1.09,rollingBank*.43);
         float density=alpha*(1.0-clearing);
