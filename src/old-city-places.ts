@@ -45,7 +45,7 @@ export const oldCitySites=places.map(([key,id,name,center,span,angle,lift,fact,a
   const parts=key in index?index[key as keyof typeof index]:key==='machli'?[{id:'e898c8aa-a3eb-4e81-b13c-585d213002d1',h:0}]:[];
   return {
     key:`old-city:${key}`,id,name,center,span,angle,lift,fact,aliases,category:'Old City',
-    radius:key==='devdi'?15:key==='nizamia'?10:6,
+    radius:key==='laad'?28:key==='devdi'?15:key==='nizamia'?10:6,
     detailSpan:[108,166],
     labelSpan:key==='machli'||key==='kali'||key==='sher'?43:undefined,
     clearTrees:key==='chowk'?[59.95,477.2,65.80,484.13]:key==='devdi'?[11,515,18,525]:

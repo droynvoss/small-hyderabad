@@ -1,6 +1,6 @@
 import { normalizePlaceName as normalize, rankPlaceResults } from './place-search.mjs';
 import { mountIcons } from './ui-icons';
-import { hyderabadClock, hyderabadLight } from './hyderabad-time.mjs';
+import { hyderabadClock, solarLighting } from './hyderabad-time.mjs';
 import type { City, TimeMode, TransportFocus } from './city';
 import type { Region, BuildingManifest, Road } from './region';
 import { airportLabel, type FlightRoute } from './flight-route';
@@ -32,21 +32,24 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const opening=mapOpening($('loading'));
 const modeButtons=document.querySelectorAll<HTMLButtonElement>('button[data-mode]');
 
-function updateLighting(syncCity=false) {
-  const now=new Date(),mode=lighting==='auto'?hyderabadLight(now):lighting;
-  const auto=modeButtons[0];
-  auto.title='Follow Hyderabad time · '+hyderabadClock.format(now);
-  if(mode===renderedLight&&!syncCity)return;
-  renderedLight=mode;
-  document.documentElement.dataset.time=mode;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='night'?'#252e3e':mode==='sunset'?'#edc8b7':'#f7f2e9');
-  city?.setTime(mode);
+function updateLighting(immediate=false) {
+  const now=new Date(),light=solarLighting(lighting,now);
+  const auto=modeButtons[0],{mode,sunrise,sunset}=light;
+  auto.title='Hyderabad time · '+hyderabadClock.format(now)+
+    (sunrise&&sunset?' · Sunrise '+hyderabadClock.format(sunrise)+' · Sunset '+hyderabadClock.format(sunset):'');
+  if(mode!==renderedLight){
+    renderedLight=mode;
+    document.documentElement.dataset.time=mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',
+      mode==='night'?'#252e3e':mode==='sunset'?'#efcfbd':'#f7f2e9');
+  }
+  city?.setSolarLighting(light,immediate);
 }
 
-function setTime(preference:LightingPreference) {
+function setTime(preference:LightingPreference,immediate=false) {
   lighting=preference;
   modeButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===lighting)));
-  updateLighting();
+  updateLighting(immediate);
 }
 
 modeButtons.forEach(button=>button.addEventListener('click',()=>{
@@ -512,7 +515,7 @@ function restoreLayers(layers?:Record<string,boolean>) {
 }
 function restoreView(view:NonNullable<ReturnType<typeof decodeView>>) {
   if(!city)return;
-  setTime(view.time as LightingPreference);
+  setTime(view.time as LightingPreference,true);
   setFocus(view.focus??'city');
   city.restore(view);restoreLayers(view.layers);
 }

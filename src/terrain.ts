@@ -23,6 +23,33 @@ const GROUND_PATCHES=8;
 const PATCH_SEGMENTS=64;
 const dataUrl=(name:string)=>`${import.meta.env.BASE_URL}data/${name.replace(/^\/?(?:data\/)?/,'')}`;
 
+function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']>[0]) {
+  shader.vertexShader=shader.vertexShader
+    .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;')
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nterrainXZ = position.xz;');
+  shader.fragmentShader=shader.fragmentShader
+    .replace('#include <common>',`#include <common>
+      varying vec2 terrainXZ;
+      float dryPigment(vec2 tile) {
+        vec3 state = fract(tile.xyx * vec3(.1031, .11369, .13787));
+        state += dot(state, state.yzx + 19.19);
+        return fract((state.x + state.y) * state.z);
+      }`)
+    .replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 fiber = mat2(.86,-.51,.51,.86) * terrainXZ * vec2(.72,2.4);
+      vec2 inkPixel = fwidth(fiber);
+      float grainWeight = 1.0 - smoothstep(.21,.76,max(inkPixel.x, inkPixel.y));
+      if (grainWeight > .01) {
+        float stain = dryPigment(floor(fiber));
+        float bristle = 1.0 - smoothstep(.12,.30 + inkPixel.y * .19,
+          abs(fract(fiber.y + (stain - .5) * .42) - .5));
+        float pool = dryPigment(floor(fiber * vec2(.43,.67) + vec2(.17,.36)));
+        float marks = .064 * (stain - .47) + .048 * (pool - .49)
+          - .052 * bristle * smoothstep(.44,.91,stain);
+        diffuseColor.rgb *= 1.0 + grainWeight * marks;
+      }`);
+}
+
 export class TerrainField {
   readonly datumMetres=ELEVATION_DATUM_METRES;
   readonly relief=RELIEF;
@@ -115,6 +142,8 @@ export class TerrainField {
     const shade=new T.Color();
     const normal=new T.Vector3();
     const material=new T.MeshStandardMaterial({map:painting,vertexColors:true,roughness:1});
+    material.onBeforeCompile=paintGround;
+    material.customProgramCacheKey=()=> 'terrain-dry-pigment';
     const insetMaterials=new Map<string,T.MeshStandardMaterial>();
     const groundAt=(x:number,z:number)=>{
       const local=openings.filter(({center,length,width})=>{
@@ -126,14 +155,12 @@ export class TerrainField {
       const cached=insetMaterials.get(key);
       if(cached)return cached;
       const inset=material.clone();
-      inset.customProgramCacheKey=()=>`terrain-opening-${key}`;
+      inset.customProgramCacheKey=()=>`terrain-dry-pigment-opening-${key}`;
       inset.onBeforeCompile=shader=>{
+        paintGround(shader);
         local.forEach((o,i)=>{shader.uniforms['openingCoverage'+i]=o.coverage;});
-        shader.vertexShader=shader.vertexShader
-          .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;')
-          .replace('#include <begin_vertex>','#include <begin_vertex>\nterrainXZ = position.xz;');
         shader.fragmentShader=shader.fragmentShader
-          .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;\n'+local.map((_,i)=>`uniform float openingCoverage${i};`).join('\n'))
+          .replace('#include <common>','#include <common>\n'+local.map((_,i)=>`uniform float openingCoverage${i};`).join('\n'))
           .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
             float openingThreshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
             ${local.map(({center:[cx,cz],length,width,angle},i)=>{

@@ -521,6 +521,11 @@ export const mapRegressionCases = [
     at:[-441.98,-191.95],spans:[86,28,19,14],angle:-.72,polar:.91,time:'day',
     model:'kbr-national-park',wet:[[-441.98,-191.95]],
   },
+  ...['day','night'].map((time,index)=>({
+    id:'kbr-canopy-'+time,name:'KBR canopy and Jubilee Hills façades ('+time+')',
+    kind:'canopy',route:'kbr-pilot',at:[-523,-236],spans:[390,82,31,390],
+    angle:index?-.68:.58,polar:.91,time,
+  })),
   {
     id:'kapra-water-detail',name:'Kapra Lake detail through zoom',kind:'water-detail',
     at:[939,-991],spans:[130,58,32,21,15.3],angle:1.62,polar:.9,time:'night',

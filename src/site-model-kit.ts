@@ -6,6 +6,7 @@ import type { MapPolygon } from './region';
 import type { MapPoint } from './transit-data';
 import type { CitySite } from './city-site-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+import { applyIllustratedMaterial } from './illustrated-material';
 
 export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
@@ -295,6 +296,8 @@ export class SiteArt {
         if(!material){
           material=surfaceMaterials[finish].clone();
           materials.set(finish,material);
+          if(finish==='solid'||finish==='ground'||finish==='canopy')applyIllustratedMaterial(material);
+          else if(finish==='glass'||finish==='metal')applyIllustratedMaterial(material,.4);
           if(finish==='floodlit'){
             material.onBeforeCompile=shader=>{
               shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',

@@ -21,7 +21,7 @@ type TileEntry={key:string; x:number; z:number; object?:T.Group; detail?:T.Group
 type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void>; detail:boolean};
 type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistance?:number;cacheSize?:number;
   geometryBudget?:()=>number;
-  allowDetail?:()=>boolean;
+  allowBuild?:()=>boolean;
   prepare?: (group:T.Group)=>Promise<unknown>|undefined;
   tileBounds?:Record<string,[number,number,number,number]>};
 
@@ -128,7 +128,7 @@ export class RegionTiles {
       return (gzip?await unpackGzip(response):response).json() as Promise<R>;
     };
     const [base,survey]=await Promise.all([
-      this.legacyTiles.has(key)?fetchTile<Tile>(this.options.folder??'tiles',this.region.meta.tileFormat==='gzip'):Promise.resolve({roads:[],parks:[],buildings:[]}),
+      this.legacyTiles.has(key)?fetchTile<Tile>(this.options.folder??'tiles',this.region.meta.tileFormat==='gzip'):Promise.resolve<Tile>({roads:[],parks:[],buildings:[]}),
       this.surveyTiles.has(key)?fetchTile<{buildings:Building[]}>('buildings',true).catch(()=>undefined):Promise.resolve(undefined),
     ]);
     if(survey)base.buildings=survey.buildings;
@@ -136,7 +136,7 @@ export class RegionTiles {
   }
   private nextWork() {
     for(const entry of this.wanted)if(entry.data&&!entry.object)return {entry,detail:false};
-    if(this.detailed&&this.options.allowDetail?.()!==false)
+    if(this.detailed)
       for(const entry of this.wanted)if(entry.data&&!entry.detail)return {entry,detail:true};
     return undefined;
   }
@@ -147,19 +147,16 @@ export class RegionTiles {
     this.work=undefined;
   }
   private scheduleMount() {
-    if(this.mountTimer!==undefined||this.closed||this.preparing||(!this.work&&!this.nextWork()))return;
-    if(this.work?.detail&&this.options.allowDetail?.()===false){
-      if(!this.nextWork())return;
-      this.stopWork();
-    }
+    if(this.mountTimer!==undefined||this.closed||this.preparing||this.options.allowBuild?.()===false
+      ||(!this.work&&!this.nextWork()))return;
     // Geometry can advance between draws on slow GPUs. Keep the tasks short
     // enough that input and animation still get regular main-thread time.
     this.mountTimer=window.setTimeout(()=>{
       this.mountTimer=undefined;
+      if(this.options.allowBuild?.()===false)return;
       const end=performance.now()+(this.options.geometryBudget?.()??GEOMETRY_TIME_MS);
       do {
         if(this.work&&(!this.wanted.has(this.work.entry)||(this.work.detail&&!this.detailed)))this.stopWork();
-        if(this.work?.detail&&this.options.allowDetail?.()===false)break;
         if(!this.work){
           const next=this.nextWork();
           if(!next)break;

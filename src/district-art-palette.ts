@@ -4,19 +4,19 @@ const palettes={
   safilguda:{
     bounds:[728,-686,793,-592],edge:8,
     walls:['#c8bfae','#d3c7b2','#b8b3a9','#bdbdad','#c9bbb5','#b3b9b1','#ccb99c'],
-    roofs:['#9d9b90','#b2a697','#a9a696','#a2a49c','#a1978c','#b6af9f','#a09f92'],
+    roofs:['#9b9a90','#b7a290','#a9a899','#939f9d','#a28f82','#bbb4a2','#9b9c8a'],
     main:'#6c7472',local:'#8c8e81',path:'#b8a990',shoulder:'#aba794',
   },
   waterfront:{
     bounds:[-110,-406,387,52],edge:26,
     walls:['#c9c5b4','#c6c1b0','#d4c9b6','#bdbdb0','#c4b6a4','#c1c3ba','#cbbba9'],
-    roofs:['#a5a294','#b7afa0','#aea89f','#b0b2a4','#b6a594','#9fa49a','#a5a59d'],
+    roofs:['#a0a198','#c1b8a6','#a9a4a0','#aeb0a4','#b39c88','#96a39e','#a6a3a1'],
     main:'#6a7270',local:'#8e9084',path:'#b5aa95',shoulder:'#aeaa98',
   },
   oldCity:{
     bounds:[-25,307,222,588],edge:23,
     walls:['#c9b49b','#cec0a9','#d5c9ac','#bca996','#cbb8a8','#d2c3b7','#c0b6a1'],
-    roofs:['#a59b8c','#afa697','#beb2a0','#b4a490','#aa9990','#a7a393','#bbb49d'],
+    roofs:['#a39b8b','#b4a393','#c8baa7','#b59380','#a6968a','#a5a494','#b6b29a'],
     main:'#74716c',local:'#9b9081',path:'#b8a58c',shoulder:'#aa9c86',
   },
   raidurg:{
@@ -28,8 +28,8 @@ const palettes={
 } as const;
 
 export const cityPigment={
-  walls:['#c5c2b5','#d2c7b7','#c1beb2','#bdc1b6','#d1c0b4','#c6c6ba','#c7b8a4'].map(color=>new T.Color(color)),
-  roofs:['#a6a196','#b0a798','#b4b1a2','#a5aaa0','#b2a59b','#a1a59c','#b5ab94'].map(color=>new T.Color(color)),
+  walls:['#c5c2b5','#d5c8b5','#c1bdb1','#b9c3b8','#d2bdb1','#c5c8c2','#c6b29e'].map(color=>new T.Color(color)),
+  roofs:['#a3a095','#b7a592','#bdb8a7','#98a5a1','#ae9c90','#9ca5a5','#b8ac93'].map(color=>new T.Color(color)),
   roads:{main:'#6c7372',local:'#8e9084',path:'#b4aa98',shoulder:'#ada99a'},
 };
 

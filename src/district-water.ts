@@ -48,6 +48,10 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
   const distance=bankTexture(lake,bounds,profile.bankRange,size);
   const detail={value:0},paint={value:1};
   const deep={value:new T.Color()},shelf={value:new T.Color()},silt={value:new T.Color()},ripple={value:new T.Color()};
+  const solar={value:new T.Vector4(0,0,1,-1)};
+  const swatches=(role:keyof WaterProfile['colors']['day'])=>({
+    value:(['day','sunset','night'] as const).map(mode=>new T.Color(profile.colors[mode][role])),
+  });
   const material=new T.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false});
   material.userData.waterDetail=detail;
   material.userData.waterPaint=paint;
@@ -64,6 +68,8 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
     Object.assign(shader.uniforms,{
       safBank:{value:distance},safBounds:{value:bounds},safTime:time,safDetail:detail,safPaint:paint,
       safDeep:deep,safShelf:shelf,safSilt:silt,safRipple:ripple,safBay:bay,
+      safSolar:solar,safDeepInk:swatches('deep'),safShelfInk:swatches('shelf'),
+      safSiltInk:swatches('silt'),safRippleInk:swatches('ripple'),
     });
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec2 safPoint;')
@@ -74,17 +80,35 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
         uniform sampler2D safBank;
         uniform vec4 safBounds;
         uniform float safTime, safDetail, safBay, safPaint;
-        uniform vec3 safDeep, safShelf, safSilt, safRipple;`)
+        uniform vec3 safDeep, safShelf, safSilt, safRipple;
+        uniform vec4 safSolar;
+        uniform vec3 safDeepInk[3], safShelfInk[3], safSiltInk[3], safRippleInk[3];`)
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec2 p = safPoint;
-        vec3 field = texture2D(safBank, (p - safBounds.xy) / safBounds.zw).rgb;
+        vec2 inkUV = (p - safBounds.xy) / safBounds.zw;
+        vec3 field = texture2D(safBank, inkUV).rgb;
         float bank = field.r;
         float mottling = field.g * 2.0 - 1.0;
         float pockets = field.b * 2.0 - 1.0;
         float shallows = 1.0 - smoothstep(.09, .77, bank + mottling * .073 + pockets * .094);
         float sediment = (1.0 - smoothstep(.016, .20, bank + mottling * .05 + pockets * .052)) * .55;
-        vec3 color = mix(mix(safDeep, safShelf, shallows * .79), safSilt, sediment);
+        vec3 deepInk = safDeep, shelfInk = safShelf, siltInk = safSilt, rippleInk = safRipple;
+        float daylight = clamp(safSolar.z, 0.0, 1.0);
+        float warmth = clamp(safSolar.w, 0.0, 1.0);
+        if (safSolar.w >= 0.0) {
+          deepInk = mix(safDeepInk[2], mix(safDeepInk[0], safDeepInk[1], warmth), daylight);
+          shelfInk = mix(safShelfInk[2], mix(safShelfInk[0], safShelfInk[1], warmth), daylight);
+          siltInk = mix(safSiltInk[2], mix(safSiltInk[0], safSiltInk[1], warmth), daylight);
+          rippleInk = mix(safRippleInk[2], mix(safRippleInk[0], safRippleInk[1], warmth), daylight);
+        }
+        vec3 color = mix(mix(deepInk, shelfInk, shallows * .79), siltInk, sediment);
         color *= 1.0 + .048 * mottling + .026 * pockets;
+        vec2 lakeOffset = (inkUV - .5) * safBounds.zw / max(safBounds.z, safBounds.w);
+        float sunward = smoothstep(-.26, .42, dot(lakeOffset, safSolar.xy));
+        float reflection = sunward * warmth * daylight;
+        vec3 reflectedInk = mix(vec3(.78,.39,.16), vec3(.70,.44,.39),
+          smoothstep(-.18,.18,safSolar.x));
+        color = mix(color, reflectedInk, reflection * (.055 + .065 * smoothstep(.07,.7,bank)));
         if (safBay > 0.5) {
           vec2 inlet = (p - vec2(46.0, -327.0)) / vec2(28.0, 48.0);
           float cover = 1.0 - smoothstep(.19, 1.0, dot(inlet, inlet) + .09 * pockets);
@@ -101,13 +125,14 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
           float cross = sin(p.x * 1.91 - p.y * .29 + pockets * 1.83 - wind * .48);
           float fragments = smoothstep(.25, .95, cross + .42 * mottling) * smoothstep(-.65, .55, pockets);
           float clear = smoothstep(.085, .72, bank);
-          color = mix(color, safRipple, streak * fragments * clear * .225 * safDetail);
+          rippleInk = mix(rippleInk, reflectedInk, reflection * .44);
+          color = mix(color, rippleInk, streak * fragments * clear * .225 * safDetail);
           color *= 1.0 + band * clear * .027 * safDetail;
         }
         diffuseColor.rgb = mix(diffuseColor.rgb, color, safPaint);`);
   };
-  material.customProgramCacheKey=()=> 'district-painted-water';
-  return {material,setTime,time,detail,paint,dispose:()=>distance.dispose()};
+  material.customProgramCacheKey=()=> 'district-painted-water-solar';
+  return {material,setTime,setSolar:(value:T.Vector4)=>{solar.value=value;},time,detail,paint,dispose:()=>distance.dispose()};
 }
 
 export function createSiteWater(lake:MapPolygon,color:string,time:{value:number}) {

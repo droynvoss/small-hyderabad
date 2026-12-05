@@ -4,6 +4,7 @@ import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
 import { flutedColumn } from './heritage-district-kit';
 import { poleLight } from './hitec-facade';
+import { inKbrPilot } from './kbr-pilot-area';
 
 const lime='#e4dac0', white='#f0e6cd', mortar='#b9ac91', shadow='#746d5d';
 
@@ -514,7 +515,8 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
       const r=.47+random()*1.21;
       art.rock(x,z,r,r*.38,art.floor(x,z)-.09,'#aaa18e',x);
     }
-    art.tree(x,z,.91+random()*1.06,canopy[planted%canopy.length],planted%31===0);
+    const h=.91+random()*1.06;
+    if(!inKbrPilot(x,z))art.tree(x,z,h,canopy[planted%canopy.length],planted%31===0);
     if(++planted%10===0)yield;
   }
 }
