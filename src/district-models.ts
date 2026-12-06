@@ -13,8 +13,6 @@ type ModelProfile = DistrictProfile & {data:Survey};
 const districtSurvey=survey as unknown as Record<string,Survey>;
 
 const roof='#a9aca0';
-const bright='#e5dfce';
-const brick='#a87259';
 
 function lettering(face:Wall,text:string,y:number,background:string,width=.65) {
   const size=Math.min(.064,face.length*width/(text.length*4+2));
@@ -121,7 +119,7 @@ function* cafes(art:SiteArt,profile:ModelProfile) {
   const classic=profile.site.id==='niloufer-lakdikapul';
   const premium=profile.site.id.includes('banjara');
   for(const part of profile.data.parts){
-    const p=exterior(part.p),f=frame(p),y=art.floor(...part.at)+.01;
+    const p=exterior(part.p),y=art.floor(...part.at)+.01;
     const h=part.h??1.24,top=y+h;
     art.prism(p,y-.04,h+.04,premium?'#5c6964':wall,premium?'#918c81':roof);
     roofEdge(art,p,top,trim,.050);
@@ -151,7 +149,7 @@ function* cafes(art:SiteArt,profile:ModelProfile) {
   }
 }
 
-function* orbitCafe(art:SiteArt,profile:ModelProfile) {
+function* orbitCafe(art:SiteArt) {
   const {outline,height}=skylineTowers.find(tower=>tower.key==='orbit')!.parts[2];
   const f=frame(outline),y=art.floor(f.x,f.z),top=y+height;
   const podiumFace=edgeFacing(walls(art,outline),.61,.79);

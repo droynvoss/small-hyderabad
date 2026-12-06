@@ -5,7 +5,7 @@ import { GET as getFlightRoute } from './api/flight-route.mjs';
 import { GET as getLiveFlights } from './api/live-flights.mjs';
 import { siteMetadata } from './scripts/site-metadata.mjs';
 
-const flightEnvKeys = [
+const transportEnvKeys = [
   'FLYITALY_ADSB_API_KEY',
   'AIRLABS_API_KEY',
   'AIRLABS_POSITION_INTERVAL_SECONDS',
@@ -27,7 +27,7 @@ function westernMapRevision() {
   return hash.digest('hex').slice(0, 12);
 }
 
-function addFlightEndpoints(server) {
+function addTransportEndpoints(server) {
   for (const [path, handle] of [['/api/live-flights', getLiveFlights], ['/api/flight-route', getFlightRoute]]) {
     server.middlewares.use(path, async (request, response, next) => {
       if (request.method !== 'GET') {
@@ -49,7 +49,7 @@ function addFlightEndpoints(server) {
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   if (command === 'serve') {
-    for (const key of flightEnvKeys) {
+    for (const key of transportEnvKeys) {
       if (process.env[key] === undefined && env[key] !== undefined) process.env[key] = env[key];
     }
   }
@@ -64,6 +64,7 @@ export default defineConfig(({ command, mode }) => {
         output: {
           manualChunks(id) {
             if (id.endsWith('/three/build/three.core.js')) return 'three-core';
+            if (id.endsWith('/three/build/three.module.js')) return 'three-webgl';
             const source=id.lastIndexOf('/src/');
             if (source>=0&&siteFootprintData.has(id.slice(source+5))) return 'map-site-footprints';
             if (id.endsWith('/src/city-site-places.ts')) return 'map-site-catalog';
@@ -75,9 +76,9 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       siteMetadata(env),
       {
-        name: 'hyderabad-local-flight-endpoints',
-        configureServer: addFlightEndpoints,
-        configurePreviewServer: addFlightEndpoints,
+        name: 'hyderabad-local-transport-endpoints',
+        configureServer: addTransportEndpoints,
+        configurePreviewServer: addTransportEndpoints,
       },
     ],
   };

@@ -4,7 +4,7 @@ import { edgeFacing, walls, word } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
-const wallRed='#a45444',cap='#d5cebc',plaster='#e1ddcd',iron='#55433a';
+const wallRed='#a45444',cap='#d5cebc',plaster='#e1ddcd';
 
 export const saintsWalk:Ring=[[535.94,-780.10],[536.84,-779.98],[537.66,-779.61],[538.66,-779.49],[539.82,-779.48]];
 export const wesleyWalk:Ring=[[525.73,-821.43],[526.46,-821.37],[527.08,-821.46],[527.77,-821.55],[528.48,-821.55]];
@@ -87,7 +87,7 @@ function pots(art:SiteArt,s:Yard,positions:readonly MapPoint[],seed:number) {
   }
 }
 
-function bench(art:SiteArt,s:Yard,u:number,v:number) {
+function bench(s:Yard,u:number,v:number) {
   const y=s.grade(u,v)+.04;
   for(const side of [-.18,.18])s.box(u+side,v,.033,.13,.10,y,'#b7ac99');
   for(let i=0;i<3;i++)s.box(u,v+(i-1)*.04,.46,.032,.025,y+.10,'#955b49');
@@ -172,8 +172,8 @@ export function* allSaintsYard(art:SiteArt) {
     gardenTree(art,x,z,h,i+86,i===4?'palm':'shade');
   for(const [i,[x,z]] of ([[538.75,-780.47],[537.21,-779.56],[539.43,-778.39],
     [541.80,-777.55],[543.75,-777.64],[544.97,-779.82]] as Ring).entries())fixture(art,x,z,i<2?.39:.48,'path');
-  bench(art,yard(art,539.42,-780.80,.16),0,0);
-  bench(art,yard(art,542.69,-777.26,Math.PI+.06),0,0);
+  bench(yard(art,539.42,-780.80,.16),0,0);
+  bench(yard(art,542.69,-777.26,Math.PI+.06),0,0);
   const porch=yard(art,539.65,-779.47,Math.PI/2);
   pots(art,porch,[[-.91,-.22],[-.75,-.26],[-.53,-.15],[.53,-.15],[.75,-.26],[.91,-.22]],31);
 }
@@ -198,7 +198,7 @@ export function* wesleyYard(art:SiteArt) {
   }
   for(const [i,[x,z]] of ([[526.74,-821.9],[527.65,-820.84],[528.39,-822.02],[529.22,-820.67],
     [531.51,-821.81]] as Ring).entries())fixture(art,x,z,.40+i%2*.08,'path');
-  bench(art,yard(art,527.30,-820.38,.08),0,0);
+  bench(yard(art,527.30,-820.38,.08),0,0);
   pots(art,yard(art,528.62,-821.52,Math.PI/2),[[-.51,.05],[.53,.03],[-.55,-.25],[.62,-.35]],63);
 }
 

@@ -228,7 +228,7 @@ function *lectureHalls(art:SiteArt){
 }
 
 function *sportsPavilions(art:SiteArt){
-  const ring=shape('sports'),f=frame(ring),y=art.floor(f.x,f.z)+.09;
+  const ring=shape('sports'),f=frame(ring);
   art.grade(ring,.055,'#b2b5a7');
   for(const key of ['coveredCourt','largeHall','centralHall','southHall'] as const){
     const hall=frame(shape(key)),ground=art.floor(hall.x,hall.z)+.11;

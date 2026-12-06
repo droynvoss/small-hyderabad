@@ -1,6 +1,6 @@
 import { courtPaving, gardenTree, plantedBed, stoneWalk } from './alwal-scenery';
 import { doorOn, gable, wideSteps, yard } from './heritage-district-kit';
-import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, poleLight, roofEdge, walls } from './hitec-facade';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 import outlines from './cantonment-layout.json';
 
@@ -19,7 +19,7 @@ function masonry(art:SiteArt,p:Ring,y:number,height:number,color:string) {
 
 export function* trimulgherryJail(art:SiteArt) {
   const [p]=outlines.jail as Ring[];
-  const {f,y,s}=block(art,p,.68,'#b49c86','#a27659');
+  const {f,y}=block(art,p,.68,'#b49c86','#a27659');
   masonry(art,p,y,.65,'#998470');
   roofEdge(art,p,y+.655,'#c6b298',.059);
   for(const edge of walls(art,p)){

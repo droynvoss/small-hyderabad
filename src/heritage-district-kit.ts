@@ -67,12 +67,12 @@ export function gable(art:SiteArt,s:Yard,u:number,v:number,w:number,d:number,y:n
   }
 }
 
-export function cross(art:SiteArt,s:Yard,u:number,v:number,y:number,h:number,color:string) {
+export function cross(_art:SiteArt,s:Yard,u:number,v:number,y:number,h:number,color:string) {
   s.box(u,v,h*.10,h*.12,h,y,color);
   s.box(u,v,h*.65,h*.13,h*.104,y+h*.58,color);
 }
 
-export function wideSteps(art:SiteArt,s:Yard,u:number,v:number,width:number,climb:number,run:number,
+export function wideSteps(_art:SiteArt,s:Yard,u:number,v:number,width:number,climb:number,run:number,
   start:number,color:string,count=8) {
   for(let i=0;i<count;i++){
     const h=climb*(i+1)/count;
@@ -96,8 +96,8 @@ export function clock(art:SiteArt,face:Wall,t:number,y:number,r:number,d=.056) {
   art.beam(point(0,0,d+.016),point(r*.19,r*.66,d+.016),r*.051,'#514b43');
 }
 
-export function archedWing(art:SiteArt,outline:Ring,y:number,h:number,stone:string,trim:string,flrs=2) {
-  art.prism(outline,y-.15,h+.15,stone,trim);
+export function archedWing(art:SiteArt,outline:Ring,y:number,h:number,stone:string,trim:string,flrs=2,roof?:string) {
+  art.prism(outline,y-.15,h+.15,stone,roof??trim,[],roof?'architectural':'solid');
   for(const [side,face] of walls(art,outline).entries()){
     const n=Math.max(1,Math.round(face.length/.51));
     const level=(h-.14)/flrs;

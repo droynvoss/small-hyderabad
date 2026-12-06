@@ -15,7 +15,7 @@ const parts=survey.parts as unknown as Record<string,Structure[]>;
 const grounds=survey.grounds as unknown as Record<string,Ring>;
 const riverWater=survey.water as unknown as Ring[];
 const streets=survey.streets as unknown as Record<string,{center:MapPoint;parts:Shop[]}>;
-const lime='#dbd2b8',shade='#5c5d53',warm='#d8c196',glass='#586663';
+const lime='#dbd2b8',warm='#d8c196',glass='#586663';
 
 function stepFront(art:SiteArt,face:Wall,y:number,width:number,run=.48,height=.15) {
   const [x,,z]=face.point(.5,y,.02);
@@ -301,7 +301,7 @@ function* mch(art:SiteArt){
   const [east,...rear]=parts.mch;
   const pale='#c1b496',stone='#a99a7d';
   for(const part of rear){carvedWing(art,part,[stone,'#d1bea0','#988a75'],1,false,false);yield;}
-  const {f,y,faces}=carvedWing(art,east,[pale,'#cfc0a0','#9b8d78'],2,false,false);
+  const {y,faces}=carvedWing(art,east,[pale,'#cfc0a0','#9b8d78'],2,false,false);
   const face=edgeFacing(faces,-1,-.30);
   const [x,,z]=face.point(.5,y,.14),q=yard(art,x,z,Math.atan2(-face.nx,face.nz));
   const width=face.length;

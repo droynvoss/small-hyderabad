@@ -9,7 +9,7 @@ import { along, litWalk } from './southeast-art';
 
 const easternSurvey=survey as unknown as Record<EasternAndIsbKey,{parts:SurveyPart[];boundary?:Ring}>;
 
-const cream='#dfd7bf',sand='#bcae94',ink='#46585a';
+const cream='#dfd7bf',sand='#bcae94';
 const pane=['#718d94','#7e9b9e','#597b81','#8ca1a0'];
 
 function shell(art:SiteArt,{p,at}:Pick<SurveyPart,'p'|'at'>,height:number,base:string,roof:string) {

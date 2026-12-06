@@ -1,0 +1,133 @@
+import * as T from 'three';
+import { pointInPolygon } from './geo.mjs';
+import { distanceToAirportSegment } from './rgia-airfield.ts';
+import type { Airport, MapPoint } from './transit-data';
+
+export type ApronGate={stand:MapPoint; bridge:MapPoint; outward:MapPoint; height:number};
+
+const distance=(a:MapPoint,b:MapPoint)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+export function roundedGroundPath(points:MapPoint[],radius:number) {
+  const route=new T.CurvePath<T.Vector2>();
+  const waypoints=points.filter((p,i)=>i===0||distance(p,points[i-1])>.09).map(p=>new T.Vector2(...p));
+  if(waypoints.length>3&&waypoints[0].equals(waypoints.at(-1)!)){
+    // Start inside the first straight so the closing corner is rounded like every other turn.
+    const midpoint=waypoints[0].clone().lerp(waypoints[1],.5);
+    waypoints.push(midpoint);
+    waypoints[0]=midpoint;
+  }
+  let prior=waypoints[0];
+  for(let i=1;i<waypoints.length-1;i++){
+    const [a,b,c]=waypoints.slice(i-1,i+2);
+    const trim=Math.min(radius,a.distanceTo(b)*.43,b.distanceTo(c)*.43);
+    const entry=b.clone().lerp(a,trim/a.distanceTo(b)),exit=b.clone().lerp(c,trim/b.distanceTo(c));
+    route.add(new T.LineCurve(prior,entry));
+    route.add(new T.QuadraticBezierCurve(entry,b,exit));
+    prior=exit;
+  }
+  route.add(new T.LineCurve(prior,waypoints.at(-1)!));
+  return route;
+}
+
+export function planApronShuttles(field:Airport,gate:ApronGate,available:(p:MapPoint)=>boolean=()=>true) {
+  const {stand,outward:[dx,dz]}=gate;
+  const apron=field.aprons.find(ring=>pointInPolygon(...stand,ring));
+  if(!apron)return [];
+  const at=(u:number,v:number):MapPoint=>[stand[0]+u*dz+v*dx,stand[1]-u*dx+v*dz];
+  const taxiSegments=field.taxiways.flatMap(p=>p.slice(1).map((b,i)=>[p[i],b] as const));
+  const permitted=(p:MapPoint)=>available(p)&&pointInPolygon(...p,apron)&&!field.terminals.some(ring=>pointInPolygon(...p,ring))
+    &&taxiSegments.every(([a,b])=>distanceToAirportSegment(p,a,b)>1.45)
+    &&field.runways.every(({p:runway,width})=>distanceToAirportSegment(p,runway[0],runway.at(-1)!)>width*.5+1);
+  for(const lane of [-4.75,-4.25,-3.8,-2.45,-1.7,-.85,.25])for(const side of [-1,1]){
+    const routes=[0,1,2].map(i=>{
+      const bay=side*(2.2+i*1.43),start=side*(7.1+i*1.5);
+      return roundedGroundPath([at(start,lane),at(bay+.67*side,lane),at(bay,lane+.56),at(bay,lane+1.45)],.55);
+    });
+    if(routes.every(route=>route.getSpacedPoints(32).every(p=>permitted([p.x,p.y]))))return routes;
+  }
+  return [];
+}
+
+function projectTo(p:MapPoint,a:MapPoint,b:MapPoint):{along:number;point:MapPoint} {
+  const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  const along=length>0?((p[0]-a[0])*dx+(p[1]-a[1])*dz)/length:0;
+  const fraction=length>0?Math.max(0,Math.min(1,along/length)):0;
+  return {along,point:[a[0]+fraction*dx,a[1]+fraction*dz]};
+}
+
+export function planAirportTaxi(field:Airport,gate:ApronGate,start:MapPoint,heading:MapPoint,surface:'air'|'runway'|'taxi'='air') {
+  const crossTrack=(a:MapPoint,b:MapPoint)=>Math.abs((start[0]-a[0])*(b[1]-a[1])-(start[1]-a[1])*(b[0]-a[0]))/distance(a,b);
+  const runway=field.runways.map(({p})=>{
+    const a=p[0],b=p.at(-1)!;
+    return heading[0]*(b[0]-a[0])+heading[1]*(b[1]-a[1])<0?[b,a] as const:[a,b] as const;
+  }).filter(([a,b])=>surface==='taxi'||Math.abs((heading[0]*(b[0]-a[0])+heading[1]*(b[1]-a[1]))/distance(a,b))>.88)
+    .sort(([a,b],[c,d])=>crossTrack(a,b)-crossTrack(c,d))[0];
+  if(!runway||(surface!=='taxi'&&crossTrack(...runway)>(surface==='runway'?4.7:14)))return;
+  const [threshold,far]=runway,length=distance(threshold,far);
+  const [east,south]=[(far[0]-threshold[0])/length,(far[1]-threshold[1])/length];
+  const alongStart=projectTo(start,threshold,far).along;
+  if(surface==='runway'&&(alongStart<0||alongStart>length))return;
+  const touchdown:MapPoint=surface==='air'?[threshold[0]+east*length*.11,threshold[1]+south*length*.11]:start;
+  const nodes:MapPoint[]=[];
+  const edges:Map<number,number>[]=[];
+  function node(p:MapPoint) {
+    const existing=nodes.findIndex(q=>distance(p,q)<.12);
+    if(existing>=0)return existing;
+    nodes.push(p);edges.push(new Map());return nodes.length-1;
+  }
+  function connect(a:number,b:number) {
+    if(a===b)return;
+    const span=distance(nodes[a],nodes[b]);
+    edges[a].set(b,span);edges[b].set(a,span);
+  }
+  const segments=field.taxiways.flatMap(path=>path.slice(1).map((b,i)=>[node(path[i]),node(b)] as const));
+  for(const [a,b] of segments)connect(a,b);
+  const pathNodeCount=nodes.length;
+  // Surveyed ways often end against a point in the middle of another way.
+  for(let i=0;i<pathNodeCount;i++)for(const [a,b] of segments){
+    if(a===i||b===i)continue;
+    const {point}=projectTo(nodes[i],nodes[a],nodes[b]);
+    if(distance(nodes[i],point)>.98)continue;
+    const junction=node(point);connect(i,junction);connect(junction,a);connect(junction,b);
+  }
+  const gateLead:MapPoint=[gate.stand[0]+gate.outward[0]*5.2,gate.stand[1]+gate.outward[1]*5.2];
+  const available=field.aprons.filter(p=>pointInPolygon(...gate.stand,p));
+  const link=segments.map(([a,b])=>({a,b,point:projectTo(gateLead,nodes[a],nodes[b]).point}))
+    .filter(({point})=>available.some(r=>pointInPolygon(...gateLead,r)&&[.20,.48,.76,1].every(t=>pointInPolygon(
+      gateLead[0]+(point[0]-gateLead[0])*t,gateLead[1]+(point[1]-gateLead[1])*t,r))))
+    .sort((a,b)=>distance(a.point,gateLead)-distance(b.point,gateLead))[0];
+  if(!link||distance(link.point,gateLead)>30)return;
+  const goal=node(link.point);connect(goal,link.a);connect(goal,link.b);
+  const cost=nodes.map(()=>Infinity),last=nodes.map(()=>-1),open=new Set<number>();
+  const exits=new Map<number,MapPoint>();
+  if(surface==='taxi'){
+    const nearest=segments.map(([a,b])=>({a,b,point:projectTo(start,nodes[a],nodes[b]).point}))
+      .sort((a,b)=>distance(a.point,start)-distance(b.point,start))[0];
+    if(!nearest||distance(nearest.point,start)>4.4)return;
+    const entry=node(nearest.point);
+    connect(entry,nearest.a);connect(entry,nearest.b);
+    while(cost.length<nodes.length){cost.push(Infinity);last.push(-1);}
+    cost[entry]=0;open.add(entry);exits.set(entry,start);
+  }else for(let i=0;i<pathNodeCount;i++){
+    const {along,point}=projectTo(nodes[i],threshold,far);
+    const gap=distance(nodes[i],point);
+    if(along<Math.max(length*.38,surface==='runway'?alongStart+1.2:0)||along>length*.99||gap>4)continue;
+    exits.set(i,point);cost[i]=along*.17+gap;open.add(i);
+  }
+  while(open.size){
+    let i=-1;
+    for(const next of open)if(i<0||cost[next]<cost[i])i=next;
+    open.delete(i);
+    if(i===goal)break;
+    for(const [next,span] of edges[i])if(cost[i]+span<cost[next]){
+      cost[next]=cost[i]+span;last[next]=i;open.add(next);
+    }
+  }
+  if(!Number.isFinite(cost[goal]))return;
+  const path=[gate.stand,gateLead];
+  let i=goal;
+  for(;last[i]>=0;i=last[i])path.push(nodes[i]);
+  path.push(nodes[i],exits.get(i)!);
+  path.reverse();
+  return {touchdown,path};
+}

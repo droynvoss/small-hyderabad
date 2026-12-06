@@ -11,7 +11,7 @@ const survey=raw as {
   holy:{center:MapPoint};joseph:{body:Ring};anns:Ring[];
   temple:Ring[];loyola:Ring[];loyolaPaths:Ring[];old:Ring;kotha:Ring;
 };
-const cream='#e8e3ce',wall='#d1ccb6',trim='#ede7d3',tile='#a37159',tileLight='#bd856a',plinth='#b8b8a4',green='#657e54';
+const cream='#e8e3ce',wall='#d1ccb6',trim='#ede7d3',tile='#a37159',tileLight='#bd856a',plinth='#b8b8a4';
 const rect=(x:number,z:number,w:number,d:number,angle=0):Ring=>{
   const c=Math.cos(angle),s=Math.sin(angle);
   return [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([a,b])=>[x+a*c+b*s,z-a*s+b*c]);

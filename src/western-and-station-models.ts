@@ -1,6 +1,6 @@
-import { doorOn, yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
+import { doorOn } from './heritage-district-kit';
+import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { exterior, frame, type Ring, type SiteArt } from './site-model-kit';
 import { westernProfiles, type WesternAndStationKey } from './western-and-station-sites';
 import type { MapPoint } from './transit-data';
 import survey from './western-and-station-survey.json';
@@ -8,7 +8,7 @@ import survey from './western-and-station-survey.json';
 const westernSurvey=survey as Record<WesternAndStationKey,{id:string;p:Ring;at:MapPoint;h?:number;levels?:number}[]>;
 
 type Profile=typeof westernProfiles[number];
-const cream='#d1ccbb',silver='#b1b8b2',dark='#526569';
+const cream='#d1ccbb',silver='#b1b8b2';
 
 function signage(face:Wall,text:string,height:number,width:number,ink:string,back:string) {
   const half=Math.min(.46,width/(face.length*2));

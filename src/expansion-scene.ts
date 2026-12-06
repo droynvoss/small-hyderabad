@@ -1,13 +1,15 @@
 import * as T from 'three';
-import { facadeFor, facadeMaterial } from './building-art';
-import { createDistrictWater, createSiteWater } from './district-water';
+import { brickBaseColor, facadeFor, facadeMaterial, wallStrokeProfile } from './building-art';
+import { applyWaterWash, createDistrictWater, createSiteWater } from './district-water';
+import { regionalPigment } from './district-art-palette';
+import { applyIllustratedMaterial } from './illustrated-material';
 import { paintWaterColor, type WaterProfile } from './district-water-palettes';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { unpackGzip } from './map-data.mjs';
 import { buffer, conformSurface, drawRoads, drawWaterDetails, flatMesh, polygon, regionalRoadBatches,
   roadSurfaceLift, type RoadDetail } from './map-geometry';
 import type { Expansion, ExpansionId, MapBounds } from './map-expansions';
-import { iitCampusBounds, loadExpansionPlaces, westPaintBounds } from './map-expansions';
+import { iitCampusBounds, loadExpansionPlaces } from './map-expansions';
 import { CityMotion } from './motion';
 import type { Place } from './places';
 import { disposeTile, RegionTiles, type Building, type MapPolygon, type Road, type Tile } from './region';
@@ -46,10 +48,8 @@ const models={
     .then(([campus,corridor,rail])=>[...campus.iitHyderabadModels,...corridor.nh65Models,rail.nagalapalleArtwork,rail.nagalapalleTrainArtwork]),
 };
 const turn=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
-const paintedWest=new WeakSet<T.CanvasTexture>();
 const canopyTints=['#6e895b','#7b9160','#87986d','#648355'];
 const reserveTints=['#506e49','#648155','#698653','#5c7850'];
-const stone=['#bdbaaa','#c1b7a9','#abaaa2','#b9c0bc','#b8a895','#9aaead'];
 const terrainInk:Record<string,string>={
   scrub:'#a6b38d',wood:'#829b77',forest:'#7a9770',garden:'#9eaf86',park:'#9eb28b',pitch:'#98ad7d',
   playground:'#b7aa8b',grass:'#aabd94',meadow:'#b1be94',farmland:'#b8bd96',orchard:'#99aa7d',
@@ -57,9 +57,9 @@ const terrainInk:Record<string,string>={
   recreation_ground:'#a1ad82',construction:'#b8ab8c',wetland:'#929e77',
 };
 const waters={
-  day:{deep:'#527b7c',shelf:'#7b916f',silt:'#a29c78',ripple:'#c8dcd4'},
-  sunset:{deep:'#658981',shelf:'#8b976d',silt:'#ae9a72',ripple:'#e4c49c'},
-  night:{deep:'#234251',shelf:'#3b5557',silt:'#555f53',ripple:'#7997a7'},
+  day:{deep:'#477ba1',shelf:'#7599b0',silt:'#8e9b9d',ripple:'#c8dcd4'},
+  sunset:{deep:'#637e99',shelf:'#839bb0',silt:'#9b9e9b',ripple:'#e4c49c'},
+  night:{deep:'#234251',shelf:'#405873',silt:'#566578',ripple:'#7997a7'},
 };
 const referenceDate='2026-12-03';
 const wooded=/^(forest|wood|park|garden|orchard)$/;
@@ -102,11 +102,12 @@ function plainGround() {
   return texture;
 }
 
-function joinedGround(paint:HTMLImageElement,terrain:TerrainField,cityTerrain:TerrainField,cityPaint?:T.CanvasTexture) {
+function joinedGround(paint:HTMLImageElement,terrain:TerrainField,cityTerrain:TerrainField,cityPaint?:T.CanvasTexture,annual?:HTMLImageElement) {
   const canvas=document.createElement('canvas');
   canvas.width=paint.width;canvas.height=paint.height;
   const ctx=canvas.getContext('2d')!;
   ctx.drawImage(paint,0,0);
+  if(annual)ctx.drawImage(annual,0,0,canvas.width,canvas.height);
   if(cityPaint?.image instanceof HTMLCanvasElement){
     const source=cityPaint.image;
     const [,north,,south]=terrain.bounds;
@@ -144,24 +145,17 @@ async function loadGroundPaint(id:ExpansionId,signal:AbortSignal,file='terrain-p
   catch {return undefined;}
 }
 
-export async function buildExpansion(area:Expansion,cityTerrain:TerrainField,hooks:Hooks,signal:AbortSignal,cityPaint?:T.CanvasTexture) {
-  const [manifest,artwork,places,terrain,paint,infill]=await Promise.all([
+export async function buildExpansion(area:Expansion,cityTerrain:TerrainField,hooks:Hooks,signal:AbortSignal,cityPaint?:T.CanvasTexture,cityPaintReady?:Promise<void>) {
+  const [manifest,artwork,places,terrain,paint,annual]=await Promise.all([
     loadManifest(area.id,signal),models[area.id](),loadExpansionPlaces(area.id),
     area.extendsTerrain?loadTerrainField(`extensions/${area.id}/terrain.json`,signal,8,48,cityTerrain,releaseQuery(area.id)):cityTerrain,
     loadGroundPaint(area.id,signal),
-    area.extendsTerrain?loadGroundPaint(area.id,signal,'terrain-infill.webp'):undefined,
+    area.extendsTerrain?loadGroundPaint(area.id,signal,'terrain-annual.webp'):undefined,
   ]);
+  if(area.extendsTerrain)await cityPaintReady;
   if(signal.aborted)return;
-  if(infill&&cityPaint?.image instanceof HTMLCanvasElement&&!paintedWest.has(cityPaint)){
-    const atlas=cityPaint.image,ctx=atlas.getContext('2d')!;
-    const [a,b,c,d]=cityTerrain.bounds,[west,north,east,south]=westPaintBounds;
-    const sx=atlas.width/(c-a),sz=atlas.height/(d-b);
-    ctx.drawImage(infill,(west-a)*sx,(north-b)*sz,(east-west)*sx,(south-north)*sz);
-    cityPaint.needsUpdate=true;
-    paintedWest.add(cityPaint);
-  }
   const scene=new ExpansionScene(area,manifest,terrain,artwork,hooks,signal,paint,
-    paint&&area.extendsTerrain?joinedGround(paint,terrain,cityTerrain,cityPaint):undefined);
+    paint&&area.extendsTerrain?joinedGround(paint,terrain,cityTerrain,cityPaint,annual):undefined);
   await scene.buildSurfaces();
   if(signal.aborted){scene.dispose();return;}
   for(const place of places)hooks.addPlace(place,terrain);
@@ -299,6 +293,7 @@ export class ExpansionScene {
       const label=feature.n??'Pond',area=shapeArea(feature.p);
       const plain=new T.MeshBasicMaterial({color:waters.day.deep,toneMapped:false,side:T.DoubleSide,
         polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+      applyWaterWash(plain);
       const mesh=new T.Mesh(geometry,plain);
       mesh.name=label;this.water.add(mesh);
       const range:[number,number]=area>12000?[108,355]:area>500?[55,215]:[28,105];
@@ -316,6 +311,7 @@ export class ExpansionScene {
     polygon(points,ground.p,-.019,ground.holes);
     if(!points.length)return;
     const mesh=flatMesh(conformSurface(points,this.elevation,this.surfaceGrid),tint);
+    if(mesh.material instanceof T.MeshStandardMaterial)applyIllustratedMaterial(mesh.material,.91);
     mesh.name='Extension land cover';
     return mesh;
   }
@@ -356,7 +352,7 @@ export class ExpansionScene {
 
   private *buildMassings(group:T.Group,buildings:Building[]) {
     const batches=new Map<SiteCoverage|undefined,{points:number[];colors:number[];facades:number[]}>();
-    const color=new T.Color(),roof=new T.Color(),lime=new T.Color('#e0ddca');
+    const color=new T.Color(),roof=new T.Color();
     for(const [index,building] of buildings.entries()){
       const [x,z]=footprintCenter(building.p);
       const match=this.maskedArt.find(({art,bounds})=>x>=bounds.min.x&&x<=bounds.max.x&&
@@ -366,10 +362,15 @@ export class ExpansionScene {
       if(!batch)batches.set(coverage,batch={points:[],colors:[],facades:[]});
       const height=Math.max(.2,building.h||building.estimatedHeight||(building.levels??2)*.32);
       const y=this.elevation(x,z)+height,first=batch.points.length;
-      color.set(building.facadeColor??stone[index%stone.length]);
-      roof.copy(color).lerp(lime,.37);
+      const seed=Math.abs(Math.round(x*31+z*17));
+      const {floors,bayWidth,profile,finish,materialKey}=facadeFor(building,height,seed%103/103);
+      if(building.facadeColor)color.set(building.facadeColor);
+      else{
+        regionalPigment(color,'walls',seed,x,z);
+        if(finish===2)color.lerp(brickBaseColor,.58);
+      }
       if(building.roofColor)roof.set(building.roofColor);
-      const {floors,bayWidth,profile,materialKey}=facadeFor(building,height,index%103/103);
+      else regionalPigment(roof,'roofs',seed,x,z);
       polygon(batch.points,building.p,y,building.holes);
       for(let i=first;i<batch.points.length;i+=3){
         batch.colors.push(roof.r,roof.g,roof.b);batch.facades.push(0,0,0,0);
@@ -380,8 +381,9 @@ export class ExpansionScene {
         const lowA=Math.min(y-.1,this.elevation(a,b)-.17),lowB=Math.min(y-.1,this.elevation(c,d)-.17);
         batch.points.push(a,lowA,b,a,y,b,c,y,d,a,lowA,b,c,y,d,c,lowB,d);
         const bays=Math.max(1,Math.round(Math.hypot(a-c,b-d)/bayWidth));
-        batch.facades.push(0,0,profile,materialKey,0,floors,profile,materialKey,bays,floors,profile,materialKey,
-          0,0,profile,materialKey,bays,floors,profile,materialKey,bays,0,profile,materialKey);
+        const strokeProfile=wallStrokeProfile(profile,bays);
+        batch.facades.push(0,0,strokeProfile,materialKey,0,floors,strokeProfile,materialKey,bays,floors,strokeProfile,materialKey,
+          0,0,strokeProfile,materialKey,bays,floors,strokeProfile,materialKey,bays,0,strokeProfile,materialKey);
         const shade=.82+Math.abs((a-c)/Math.hypot(a-c,b-d))*.18;
         for(let j=0;j<6;j++)batch.colors.push(color.r*shade,color.g*shade,color.b*shade);
       }

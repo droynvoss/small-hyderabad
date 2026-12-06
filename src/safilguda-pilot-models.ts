@@ -1,4 +1,3 @@
-import { rectangle } from './bolarum-landscape';
 import { addDistrictTree } from './district-tree-art';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { edgeFacing,walls } from './hitec-facade';

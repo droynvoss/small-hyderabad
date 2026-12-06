@@ -1,10 +1,10 @@
 import survey from './saidabad-survey.json';
 import { flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, equipment, poleLight, word } from './hitec-facade';
 import { type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, nightEntry, roof } from './streetscape-model-kit';
 import { along, bench, litWalk, visitors, walk } from './southeast-art';
-import { arrival, canopy, concrete, gate, parkedCar, patterns, planter, plaster, publicBlock, trees, wallLine } from './saidabad-art';
+import { arrival, canopy, gate, parkedCar, patterns, planter, plaster, publicBlock, trees, wallLine } from './saidabad-art';
 
 const blue=['#637887','#728994','#5b7280'];
 const warm=['#727f76','#86978b','#697c74'];

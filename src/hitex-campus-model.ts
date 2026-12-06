@@ -215,7 +215,7 @@ function* poolside(art:SiteArt) {
   yield;
 }
 
-function parkedCar(art:SiteArt,q:Yard,u:number,v:number,color:string) {
+function parkedCar(q:Yard,u:number,v:number,color:string) {
   const y=q.grade(u,v)+.102;
   q.box(u,v,.169,.373,.092,y,'#585c56');
   q.box(u,v,.170,.351,.065,y+.040,color);
@@ -232,7 +232,7 @@ function* parking(art:SiteArt,q:Yard,width:number,rows:number) {
     for(let i=0;i<=n;i++){
       const u=width*(i/n-.5);
       art.path([q.at(u,v-.276),q.at(u,v+.27)],.017,.107,'#d3cdb6');
-      if(i<n&&(i*11+row*7)%9<5)parkedCar(art,q,u+width/n*.51,v-.005,
+      if(i<n&&(i*11+row*7)%9<5)parkedCar(q,u+width/n*.51,v-.005,
         ['#bfc5b9','#76878c','#aaa099','#a67f73','#67776e'][(i+row)%5]);
     }
     poleLight(art,...q.at(row%2===0?-width*.53:width*.53,v+.27),.84);

@@ -2,7 +2,7 @@ import { doorOn, flutedColumn, gable, wideSteps, yard } from './heritage-distric
 import { poleLight, roofEdge, walls, word } from './hitec-facade';
 import { type Ring, type SiteArt } from './site-model-kit';
 import { block, roof } from './streetscape-model-kit';
-import { along, cream, greens, railings, stone, visitors, walk } from './southeast-art';
+import { along, greens, railings, visitors, walk } from './southeast-art';
 import plans from './southeast-survey.json';
 
 function archArcade(art:SiteArt,line:Ring,bayWidth:number,high:number,stone:string,recess=true) {

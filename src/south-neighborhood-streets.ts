@@ -2,7 +2,7 @@ import { flutedColumn, yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { roadSurfaceLift } from './map-geometry';
 import { type Ring, type SiteArt } from './site-model-kit';
-import { along, litWalk, railings, signAt, visitors, walk } from './southeast-art';
+import { litWalk, railings, signAt, visitors, walk } from './southeast-art';
 import { block, curtain, nightEntry, roof } from './streetscape-model-kit';
 import type { MapPoint } from './transit-data';
 

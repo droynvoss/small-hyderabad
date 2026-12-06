@@ -4,7 +4,7 @@ import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-k
 import type { LakesideAndCityKey } from './lakeside-and-city-sites';
 import { boulderClub, boulderVillas, golfEdge, infosysGachibowli, isbAcademic, lakesideSurvey } from './boulder-hills-models';
 
-const cream='#e2dac6',stone='#a99f90',ink='#293f43';
+const cream='#e2dac6';
 type BuildingKey=Exclude<LakesideAndCityKey,'golf'>;
 
 function sign(face:Wall,caption:string,y:number,inkColor:string,back:string,portion=.90) {

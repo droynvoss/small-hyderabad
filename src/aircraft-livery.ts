@@ -1,13 +1,14 @@
-import { Color, type BufferGeometry } from 'three';
+import { Color, type BufferGeometry, type MeshLambertMaterial } from 'three';
+import { applyReferenceLivery, type AirframePaintDimensions } from './branded-aircraft-paint';
 
-type Livery = { airline: string; tail: string; belly: string; engine: string; accent: string };
+type Livery = { airline: string; tail: string; belly: string; engine: string; accent: string; cut?: number; fin?:string };
 
 // Three-letter operator designators come from ICAO's December 2025 attribution table.
 // Palettes describe the carrier, since an ADS-B callsign does not identify an airframe's exact paint scheme.
 const LIVERIES: Readonly<Record<string, Livery>> = {
-  IGO: {airline:'IndiGo', tail:'#22218c', belly:'#22218c', engine:'#25248c', accent:'#70b5e7'},
-  AIC: {airline:'Air India', tail:'#c1213a', belly:'#f0ece5', engine:'#bb2736', accent:'#d7ad68'},
-  AXB: {airline:'Air India Express', tail:'#e75032', belly:'#ee632c', engine:'#e34e27', accent:'#269eaa'},
+  IGO: {airline:'IndiGo', tail:'#22218c', belly:'#22218c', engine:'#25248c', accent:'#70b5e7',cut:-.06},
+  AIC: {airline:'Air India', tail:'#c1213a', belly:'#f0ece5', engine:'#bb2736', accent:'#d7ad68',fin:'#57203f',cut:-.84},
+  AXB: {airline:'Air India Express', tail:'#e75032', belly:'#ee632c', engine:'#e34e27', accent:'#269eaa',fin:'#a73863',cut:-.12},
   AKJ: {airline:'Akasa Air', tail:'#ee5b25', belly:'#e96232', engine:'#ee5b25', accent:'#492266'},
   UAE: {airline:'Emirates', tail:'#c64b49', belly:'#f4f0e3', engine:'#f4f0e3', accent:'#4b9368'},
   QTR: {airline:'Qatar Airways', tail:'#731d44', belly:'#e8e4e3', engine:'#e5e0df', accent:'#9a4565'},
@@ -16,38 +17,64 @@ const LIVERIES: Readonly<Record<string, Livery>> = {
   GFA: {airline:'Gulf Air', tail:'#b98f44', belly:'#eee9de', engine:'#c2a36b', accent:'#e3c98a'},
   THA: {airline:'Thai Airways', tail:'#4f286e', belly:'#f5ede7', engine:'#533276', accent:'#dfae50'},
   SEJ: {airline:'SpiceJet', tail:'#d92836', belly:'#f1eded', engine:'#cb2337', accent:'#f8cb60'},
+  JAI: {airline:'Jet Airways', tail:'#22335c', belly:'#e4e6dc', engine:'#f1efe4', accent:'#ddab36'},
+  IAC: {airline:'Indian Airlines', tail:'#cd6432', belly:'#dfded1', engine:'#d57139', accent:'#b42b34'},
+  KFR: {airline:'Kingfisher Airlines', tail:'#b72234', belly:'#efebe2', engine:'#c02d36', accent:'#e1ad50'},
+  BDA: {airline:'Blue Dart Aviation', tail:'#22538f', belly:'#e5e9ed', engine:'#28558b', accent:'#eabe55'},
+  QAJ: {airline:'Quikjet Cargo', tail:'#264e72', belly:'#e9eeed', engine:'#3a5e7b', accent:'#68c2c6'},
+};
+
+const flightNumberPrefixes:Readonly<Record<string,string>>={
+  '6E':'IGO',AI:'AIC',IX:'AXB',QP:'AKJ',EK:'UAE',QR:'QTR',EY:'ETD',SQ:'SIA',GF:'GFA',TG:'THA',SG:'SEJ',
 };
 
 export function airlineLivery(callsign: string | null | undefined) {
-  const operator = callsign?.trim().toUpperCase().match(/^([A-Z]{3})(?=\d)/)?.[1];
-  return operator ? LIVERIES[operator] : undefined;
+  const key=callsign?.trim().toUpperCase().replaceAll(' ','');
+  const operator = key?.match(/^([A-Z]{3})(?=[A-Z]?\d|$)/)?.[1];
+  const numberPrefix=key?.match(/^([A-Z0-9]{2})(?=\d)/)?.[1];
+  return operator?LIVERIES[operator]:numberPrefix?LIVERIES[flightNumberPrefixes[numberPrefix]]:undefined;
 }
 
-function matches(actual: Color, expected: Color) {
-  return Math.abs(actual.r-expected.r) < .001 && Math.abs(actual.g-expected.g) < .001 && Math.abs(actual.b-expected.b) < .001;
-}
-
-/** Paint the existing miniature model's baked white skin, tail panel and nacelles. */
-export function paintAircraft(geometry: BufferGeometry, callsign: string | null | undefined) {
+/** Paint the airframe in local space so donor mesh base pigments do not define its livery. */
+export function paintAircraft(geometry: BufferGeometry, callsign: string | null | undefined, material?:MeshLambertMaterial) {
   const livery = airlineLivery(callsign);
   const position = geometry.getAttribute('position');
   const colors = geometry.getAttribute('color');
   if (!livery || !colors) return;
-  geometry.computeBoundingBox();
-  const bounds = geometry.boundingBox!;
-  const height = bounds.max.y - bounds.min.y;
-  const bellyLine: number = geometry.userData.bellyLine ?? bounds.min.y + height * .265;
-  const fuselage = new Color('#f6f0df'), plainTail = new Color('#4e657c'), plainEngine = new Color('#b1c1b9');
+  const shape=geometry.userData.airframe as AirframePaintDimensions|undefined;
+  if(!shape)return;
+  if(material&&(livery.airline==='IndiGo'||livery.airline==='Air India'||livery.airline==='Air India Express'
+    ||livery.airline==='Emirates'||livery.airline==='Akasa Air')){
+    const fin=(geometry.boundingBox?.max.y??shape.radius*4)-shape.center;
+    applyReferenceLivery(material,livery.airline,shape,Math.max(1.1,fin/shape.radius-.89));
+    return;
+  }
+  const {center,radius,half,span,highWing,engines}=shape;
+  const whiteGlass=new Color('#42525b');
   const white = new Color('#f8f8f5'), belly = new Color(livery.belly), tail = new Color(livery.tail);
-  const engine = new Color(livery.engine), accent = new Color(livery.accent);
+  const engine = new Color(livery.engine), accent = new Color(livery.accent), fin=new Color(livery.fin??livery.tail);
+  const full=livery.cut!==undefined||['Jet Airways','Indian Airlines','Kingfisher Airlines'].includes(livery.airline);
   const actual = new Color(), painted = new Color();
   for (let i=0;i<colors.count;i++) {
     actual.setRGB(colors.getX(i),colors.getY(i),colors.getZ(i));
-    const y = (position.getY(i) - bounds.min.y) / height;
-    if (matches(actual,plainTail)) painted.copy(y > .89 ? accent : tail);
-    else if (matches(actual,plainEngine)) painted.copy(engine);
-    else if (matches(actual,fuselage)) painted.copy(position.getY(i) < bellyLine ? belly : white);
-    else continue;
+    const x=Math.abs(position.getX(i)),y=(position.getY(i)-center)/radius,z=position.getZ(i)/half;
+    const exposedGlass=actual.r<.19&&actual.g<.25&&actual.b<.30&&y>.16&&y<.95&&z>-.82;
+    const wheel=actual.r<.1&&actual.g<.12&&actual.b<.14;
+    if(x<radius*.37&&z<-.49&&y>1.06){
+      const stripe=y+(z+.62)*1.50;
+      painted.copy(tail);
+      if(livery.fin)painted.lerp(fin,Math.max(0,Math.min(1,(-z-.72)*10)));
+      if(full)painted.lerp(accent,Math.min(1,Math.max(0,(stripe-2.38)*1.55)));
+    }
+    else if(full&&!wheel&&engines!=='single'&&x>span*.15&&x<span*(engines==='four'?.72:.47)&&z>-.38&&z<.41
+      &&(highWing?y>.09&&y<.63:y<-.65&&y>-1.96))painted.copy(engine);
+    else if(full&&x<radius*1.10&&y>-1.05&&y<1.08){
+      if(exposedGlass)painted.copy(whiteGlass);
+      else if(!wheel||y>-.70){
+        const cut=(livery.cut??-.54)+Math.max(0,-z-.62)*1.4;
+        painted.copy(white).lerp(belly,Math.max(0,Math.min(1,(cut-y)*4+.45)));
+      }else continue;
+    }else continue;
     colors.setXYZ(i,painted.r,painted.g,painted.b);
   }
   colors.needsUpdate = true;

@@ -116,7 +116,7 @@ export const infrastructureSites:CitySite[]=Object.entries(entries).map(([key,en
     detailSpan:[137,237],importance:4,labelSpan:210,footprintIds:[...new Set([...owned.map(([id])=>id),...uppalDepotFootprints])],
     clearTrees:[918.1,150.09,961.47,209.22]};
   const center=location==='ntr'?infrastructureSurvey.toyRail[1]:infrastructureSurvey.centers[location];
-  const clearTrees=location==='step'?[center[0]-2.25,center[1]-1.12,center[0]+2.25,center[1]+1.12] as [number,number,number,number]:undefined;
+  const clearTrees=location==='step'?[center[0]-2.25,center[1]-1.12,center[0]+2.25,center[1]+1.12] as [number,number,number,number]:location==='solar'?[-692.97,1753.25,-622.26,1781.75] as [number,number,number,number]:undefined;
   return {...entry,key:`infra:${location}`,center,importance:entry.importance??4,
     polar:location==='step'?.45:location==='ntr'?.72:undefined,clearTrees,
     pin:location==='step'?[center[0]-2.2,center[1]+.16]:undefined,

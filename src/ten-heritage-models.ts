@@ -1,5 +1,5 @@
 import { doorOn,flutedColumn,gable,wideSteps,yard,type Yard } from './heritage-district-kit';
-import { edgeFacing,poleLight,roofEdge,walls,word,type Wall } from './hitec-facade';
+import { edgeFacing,roofEdge,walls,type Wall } from './hitec-facade';
 import { oval,type Ring,type SiteArt } from './site-model-kit';
 import { balkampetTemple } from './balkampet-model';
 import { numaish } from './numaish-model';
@@ -9,7 +9,7 @@ export { tenHeritageSurvey } from './ten-heritage-survey';
 export { createTenHeritageActivity } from './ten-heritage-activity';
 
 type Builder = (art:SiteArt,survey:SiteSurvey)=>Generator<void,void,unknown>;
-const pale='#e3dcc3',ivory='#ede5ce',recess='#59574b';
+const ivory='#ede5ce',recess='#59574b';
 const pi=Math.PI;
 
 function slab(art:SiteArt,polygon:Ring,top:number,body:string,roof=body){

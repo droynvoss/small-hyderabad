@@ -7,7 +7,7 @@ import type { BolarumGroundKey } from './bolarum-places';
 const roofColors:Record<Roof,string>={
   tile:'#a16d56',light:'#b8b8a0',blue:'#829ca6',green:'#8f9e81',
 };
-const ivory='#e0d7bc',sill='#b9b6a3',stone='#b2aa91',timber='#6d6252',brick='#a06d58';
+const ivory='#e0d7bc',sill='#b9b6a3',stone='#b2aa91',brick='#a06d58';
 
 function hipRoof(art:SiteArt,outline:Ring,y:number,roof:Roof,rise:number) {
   const f=frame(outline),paint=roofColors[roof];

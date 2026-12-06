@@ -3,8 +3,8 @@ import { edgeFacing, poleLight, walls, word } from './hitec-facade';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
 
-const stone='#c6c1ad', warm='#e2d9c4', pale='#ede3cc', bronze='#927c64';
-const slate='#647674', glazing=['#526c73','#668089','#758889','#5c757d'];
+const pale='#ede3cc';
+const glazing=['#526c73','#668089','#758889','#5c757d'];
 
 function base(art:SiteArt,ring:Ring) {
   const [x,z]=middle(ring);
@@ -270,7 +270,7 @@ function *thepark(art:SiteArt,geo:SiteSurvey) {
       }
     }
     const a=wall[0],b=wall[1], length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    const angle=-Math.atan2(b[1]-a[1],b[0]-a[0]),nx=(a[1]-b[1])/length,nz=(b[0]-a[0])/length;
+    const nx=(a[1]-b[1])/length,nz=(b[0]-a[0])/length;
     for(let n=0;n<6;n++){
       const h=y+1+n*.331;
       const ribbon=(q:number,high:number):Point3=>[a[0]+(b[0]-a[0])*q+nx*(.06+n*.014),h+high+.07*Math.sin(q*Math.PI),a[1]+(b[1]-a[1])*q+nz*(.06+n*.014)];

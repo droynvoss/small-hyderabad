@@ -8,7 +8,7 @@ import survey from './lakdikapul-survey.json';
 import { createPedestrians } from './site-pedestrians';
 import type { SiteCoverage } from './site-detail-fade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
-import { block, bollard, curtain, footpath, lettering, nightEntry, porchStrip, roof, type StreetscapePart } from './streetscape-model-kit';
+import { block, curtain, footpath, lettering, nightEntry, porchStrip, roof, type StreetscapePart } from './streetscape-model-kit';
 import type { MapPoint } from './transit-data';
 
 const paving='#bab6a8',steel='#8c9492',warm='#f3cd94';
@@ -74,7 +74,7 @@ function busShelter(art:SiteArt,[x,z]:MapPoint,angle:number){
   s.box(0,-.105,.83,.039,.013,base+.524,warm,'lamp');
 }
 
-function stores(art:SiteArt,face:Wall,y:number,signs:string[],tones:string[]){
+function stores(face:Wall,y:number,signs:string[],tones:string[]){
   const n=signs.length;
   for(let bay=0;bay<n;bay++){
     const l=.035+bay*.93/n,r=.035+(bay+1)*.93/n;
@@ -102,7 +102,7 @@ function* street(art:SiteArt,key:'west'|'east') {
     roof(art,building,'#b4b2a8');
     const row=west?(i===0?['TRAVELS','TICKETS','PARCEL']:i===1?['PLAZA','PHARMACY','TEA']:['TRAVEL','TOURS']):
       i===1?['KALA BHAVAN']:['CAFE','STORES','OFFICES'];
-    stores(art,front,grade,row,west?['#786951','#8c8050','#647d82']:['#8d6f58','#737d65','#6d7e83']);
+    stores(front,grade,row,west?['#786951','#8c8050','#647d82']:['#8d6f58','#737d65','#6d7e83']);
     if(top-grade>1)yield* curtain(building,2,{band:'punched',pitch:.37,frame:'#b0aca0',colors:glass},.59,.16);
     else{
       for(let n=0;n<8;n++){

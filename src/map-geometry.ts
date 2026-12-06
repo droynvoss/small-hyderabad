@@ -8,7 +8,9 @@ import { pointInPolygon } from './geo.mjs';
 import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
 import { lakdikapulRoadLift } from './lakdikapul-layout';
 import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
-import { waterProfileByName,waterProfileFor } from './district-water-palettes';
+import { applyIllustratedMaterial } from './illustrated-material';
+import { applyWaterWash } from './district-water';
+import { hussainSagarDaySurface,waterProfileByName,waterProfileFor } from './district-water-palettes';
 
 export function buffer(positions:number[], colors?:number[]) {
   const geometry=new T.BufferGeometry();
@@ -352,6 +354,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       }
     }
     const material=new T.MeshStandardMaterial({color:geometry.hasAttribute('color')?'#ffffff':color,vertexColors:geometry.hasAttribute('color'),roughness:1,side:T.DoubleSide});
+    if(kind||name==='pavement'||name==='flyover fascia')applyIllustratedMaterial(material,kind==='path'?.66:.46);
     if(coverage)applySiteCoverage(material,coverage,true);
     const mesh=new T.Mesh(geometry,material);
     mesh.name=`Road ${name}`;
@@ -364,7 +367,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
   }
 }
 
-const waterPaint={area:'#6a9ea9',channel:'#779ea7',marsh:'#6a877b'};
+const waterPaint={area:'#5483a5',channel:'#628da8',marsh:'#5e8294'};
 
 function waterwayWidth(water:MapPolygon) {
   return water.k==='river'?2.5:water.k==='canal'?1.25:.63;
@@ -507,6 +510,7 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     const material=materialOverride??(districtSurfaces.has(name)
       ?new T.MeshBasicMaterial({color,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false})
       :new T.MeshStandardMaterial({color,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+    if(!materialOverride&&(material instanceof T.MeshBasicMaterial||material instanceof T.MeshStandardMaterial))applyWaterWash(material);
     const mesh=new T.Mesh(geometry,material);
     mesh.name=name;
     parent.add(mesh);
@@ -525,6 +529,7 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
 }
 
 export function createWater() {
-  const material=new T.MeshBasicMaterial({color:'#6d9fa9',side:T.DoubleSide,toneMapped:false});
+  const material=new T.MeshBasicMaterial({color:hussainSagarDaySurface,side:T.DoubleSide,toneMapped:false});
+  applyWaterWash(material);
   return {material,time:{value:0}};
 }

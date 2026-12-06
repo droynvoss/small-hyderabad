@@ -1,7 +1,10 @@
 import * as T from 'three';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+import type { PaintedAsset } from './painted-asset';
+import { applyIllustratedMaterial } from './illustrated-material';
+import { createPedestrians } from './site-pedestrians';
 import type { MapPoint } from './transit-data';
-import { zooHabitats, zooStation, type ZooSpecies } from './zoo-layout';
+import { zooHabitats, zooStation, type ZooHabitat, type ZooSpecies } from './zoo-layout';
 
 // Centreline traced from the brochure and registered to the mapped paths,
 // Singos Tank and the entrance. The lines are schematic between those anchors.
@@ -199,10 +202,54 @@ function safariBusParts():Part[] {
   return parts;
 }
 
-export function createZooActivity(origin:MapPoint, floor:(x:number,z:number)=>number, coverage:SiteCoverage, paths:MapPoint[][]) {
+type AnimalModel = ZooSpecies|'lioness';
+type AnimalDetail = {asset:PaintedAsset;proxy:number;pace:number;step:number;cadence:number;bird?:boolean};
+const animalDetail:Record<AnimalModel,AnimalDetail>={
+  elephant:{asset:'elephant',proxy:.53,pace:.080,step:.017,cadence:3.0},
+  giraffe:{asset:'giraffe',proxy:.41,pace:.090,step:.023,cadence:3.1},
+  tiger:{asset:'tiger',proxy:.46,pace:.130,step:.024,cadence:4.7},
+  'white-tiger':{asset:'tiger',proxy:.46,pace:.119,step:.022,cadence:4.5},
+  hippo:{asset:'hippo',proxy:.32,pace:.062,step:.010,cadence:2.9},
+  lion:{asset:'lion',proxy:.37,pace:.120,step:.021,cadence:4.3},
+  lioness:{asset:'lioness',proxy:.34,pace:.115,step:.019,cadence:4.7},
+  bear:{asset:'bear',proxy:.26,pace:.092,step:.016,cadence:4.2},
+  deer:{asset:'deer',proxy:.26,pace:.117,step:.017,cadence:5.1},
+  rhino:{asset:'rhino',proxy:.36,pace:.080,step:.014,cadence:3.1},
+  leopard:{asset:'leopard',proxy:.30,pace:.110,step:.013,cadence:5.2},
+  gaur:{asset:'gaur',proxy:.27,pace:.085,step:.012,cadence:3.6},
+  hyena:{asset:'hyena',proxy:.20,pace:.105,step:.010,cadence:5.0},
+  monkey:{asset:'macaque',proxy:.18,pace:.060,step:.008,cadence:5.6},
+  otter:{asset:'otter',proxy:.22,pace:.087,step:.004,cadence:5.3},
+  crocodile:{asset:'crocodile',proxy:.30,pace:.041,step:.005,cadence:3.1},
+  ostrich:{asset:'ostrich',proxy:.26,pace:.127,step:.019,cadence:4.8,bird:true},
+  rhea:{asset:'rhea',proxy:.19,pace:.110,step:.015,cadence:5.2,bird:true},
+  waterbird:{asset:'pelican',proxy:.32,pace:.040,step:.007,cadence:4.5,bird:true},
+};
+type DetailedAnimal={mesh:T.InstancedMesh<T.BufferGeometry,T.MeshStandardMaterial>; gait:T.InstancedBufferAttribute; size:T.Vector3};
+
+// A slow, continuous change of pace keeps the same stride and world position at either detail level.
+const tempo=.23;
+const paceAt=(time:number,phase:number)=>.61+.39*Math.cos(time*tempo+phase);
+const travelAt=(time:number,phase:number)=>.61*time+.39*(Math.sin(time*tempo+phase)-Math.sin(phase))/tempo;
+
+function habitatBounds(habitat:ZooHabitat,floor:(x:number,z:number)=>number) {
+  const {at,outline,rx,rz}=habitat;
+  const [x,z]=at, radius=Math.max(rx,rz)+.8;
+  const points=outline??[[x-radius,z-radius],[x+radius,z+radius]];
+  const box=new T.Box3();
+  for(const [px,pz] of [...points,at]){
+    const y=floor(px,pz);
+    box.expandByPoint(new T.Vector3(px,y,pz));
+  }
+  return box.expandByScalar(.8);
+}
+
+export function createZooActivity(origin:MapPoint, floor:(x:number,z:number)=>number, coverage:SiteCoverage,
+  paths:MapPoint[][],signal?:AbortSignal) {
   const group=new T.Group();
   group.name='zoo-activity';
   const material=new T.MeshStandardMaterial({roughness:.85});
+  applyIllustratedMaterial(material,.64,'model');
   applySiteCoverage(material,coverage,true);
   // Each family uses just two draw calls. Per-instance colour and pose carry the detail.
   function batch(capacity:number) {
@@ -218,13 +265,37 @@ export function createZooActivity(origin:MapPoint, floor:(x:number,z:number)=>nu
     return result;
   }
   const wagons=Array.from({length:4},(_,i)=>trainParts(i===0));
+  const visitors=createPedestrians({floor},origin,coverage,[
+    {path:paths[0],count:6,speed:.114,offset:.164,closed:true},
+    {path:paths[1],count:4,speed:.123,offset:.164},
+    {path:paths[3],count:11,speed:.110,offset:.164},
+    {path:paths[27],count:5,speed:.118,offset:.164},
+    {path:paths[30],count:8,speed:.112,offset:.164},
+  ]);
+  group.add(visitors.group);
   const animals=zooHabitats.flatMap((habitat,i)=>{
     if(!habitat.species||!habitat.count)return [];
-    const parts=animalParts(habitat.species);
-    return Array.from({length:habitat.count},(_,j)=>({
-      habitat,parts,slot:j,phase:i*.79+j*2.399,speed:.13+(j%3)*.026,scale:.86+(j%4)*.096,
-    }));
+    const species=habitat.species,parts=animalParts(species),bounds=habitatBounds(habitat,floor);
+    return Array.from({length:habitat.count},(_,j)=>{
+      const appearance:AnimalModel=species==='lion'&&j!==0?'lioness':species;
+      const detail=animalDetail[appearance];
+      return {habitat,bounds,appearance,detail,parts,slot:j,phase:i*.79+j*2.399,
+        speed:detail.pace*(.92+(j%3)*.083)/Math.max(.55,habitat.rx*.48),scale:.88+(j%4)*.068};
+    });
   });
+  const capacity=new Map<AnimalModel,number>();
+  for(const {appearance} of animals)capacity.set(appearance,(capacity.get(appearance)??0)+1);
+  const contactInk=new T.MeshBasicMaterial({color:'#384635',opacity:.25,transparent:true,depthWrite:false});
+  contactInk.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 zooContact;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nzooContact = position.xz;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 zooContact;')
+      .replace('#include <alphatest_fragment>','diffuseColor.a *= 1.0-smoothstep(.08,1.0,length(zooContact));\n#include <alphatest_fragment>');
+  };
+  applySiteCoverage(contactInk,coverage,true);
+  const contact=new T.InstancedMesh(new T.CircleGeometry(1,18).rotateX(-Math.PI/2),contactInk,animals.length);
+  contact.count=0;contact.frustumCulled=false;contact.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  group.add(contact);
   const fauna=batch(animals.reduce((n,a)=>n+a.parts.length,0));
   const railway=batch(wagons.reduce((n,a)=>n+a.length,0));
   const safariParts=safariBusParts(),safari=batch(safariParts.length);
@@ -233,8 +304,69 @@ export function createZooActivity(origin:MapPoint, floor:(x:number,z:number)=>nu
   const curve=zooRailCurve(),length=curve.getLength(),trackPoint=new T.Vector3(),trackTangent=new T.Vector3();
   const dummy=new T.Object3D(), pose=new T.Object3D(), matrix=new T.Matrix4();
   const box=new T.Box3(new T.Vector3(-294,-28,557),new T.Vector3(-143,42,656));
-  const area=new T.Frustum(), projection=new T.Matrix4();
-  let previousTime=NaN,previousTrain=false,previousStart=NaN;
+  const area=new T.Frustum(),projection=new T.Matrix4(),previousProjection=new T.Matrix4();
+  const requested=new Set<AnimalModel>(),models=new Map<AnimalModel,DetailedAnimal>();
+  let previousTime=NaN,previousTrain=false,previousStart=NaN,showDetailed=false,loading=0;
+
+  function load(species:AnimalModel,onReady?:()=>void) {
+    if(requested.has(species)||loading>=4)return;
+    requested.add(species);
+    loading++;
+    const settings=animalDetail[species];
+    void import('./painted-asset').then(module=>module.loadPaintedAsset(settings.asset)).then(asset=>{
+      const {geometry,material}=asset;
+      if(signal?.aborted){geometry.dispose();material.map?.dispose();material.dispose();return;}
+      const size=geometry.boundingBox!.getSize(new T.Vector3());
+      const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
+      const gait=new T.InstancedBufferAttribute(new Float32Array(capacity.get(species)!*2),2);
+      gait.setUsage(T.DynamicDrawUsage);
+      geometry.setAttribute('animalGait',gait);
+      material.onBeforeCompile=(shader,renderer)=>{
+        compile.call(material,shader,renderer);
+        shader.vertexShader=shader.vertexShader
+          .replace('#include <common>','#include <common>\nattribute vec2 animalGait;\nvarying vec3 zooPosition;')
+          .replace('#include <begin_vertex>',`#include <begin_vertex>
+            zooPosition = position;
+            float gait = sin(animalGait.x) * animalGait.y * sign(position.x${settings.bird?'':' * position.z'});
+            float legs = (1.0-smoothstep(${(size.y*.115).toFixed(4)},${(size.y*.39).toFixed(4)},position.y))
+              * (1.0-smoothstep(${(size.z*.39).toFixed(4)},${(size.z*.49).toFixed(4)},abs(position.z)))
+              * smoothstep(${(size.x*.03).toFixed(4)},${(size.x*.15).toFixed(4)},abs(position.x));
+            transformed.z += gait * legs * ${settings.step.toFixed(4)};
+            transformed.y += max(0.0,gait) * legs * ${(settings.step*.66).toFixed(4)};
+          `);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 zooPosition;');
+        if(species==='white-tiger')shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          float coat = dot(diffuseColor.rgb,vec3(.30,.60,.10));
+          diffuseColor.rgb = pow(vec3(coat),vec3(.84)) * vec3(1.09,1.06,1.01);
+        `);
+        if(species==='gaur')shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          float stockings = smoothstep(.007,.016,zooPosition.y) * (1.0 - smoothstep(.055,.076,zooPosition.y));
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.65,.58,.44),stockings*.82);
+        `);
+        if(species==='hyena')shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          vec3 sand = mix(vec3(.35,.27,.17),diffuseColor.rgb,.64);
+          float stripes = smoothstep(.58,.83,sin(zooPosition.z * 315.0 + zooPosition.y * 28.0));
+          float flank = 1.0-smoothstep(.043,.063,abs(zooPosition.z));
+          diffuseColor.rgb = sand * (1.0-stripes*flank*.72);
+        `);
+      };
+      material.customProgramCacheKey=()=>key+'|zoo:'+species;
+      applySiteCoverage(material,coverage,true);
+      const mesh=new T.InstancedMesh(geometry,material,gait.count);
+      mesh.name=`Painted zoo ${species}`;
+      mesh.count=0;mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      group.add(mesh);
+      models.set(species,{mesh,gait,size});
+    }).catch(()=>{}).finally(()=>{
+      loading--;
+      previousTime=NaN;
+      if(!signal?.aborted)onReady?.();
+    });
+  }
   function write(parts:Part[],set:typeof fauna,x:number,z:number,y:number,heading:number,scale:number,pace:number) {
     pose.position.set(x-origin[0],y,z-origin[1]);
     pose.rotation.set(0,heading,0);
@@ -250,12 +382,20 @@ export function createZooActivity(origin:MapPoint, floor:(x:number,z:number)=>nu
       mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,p.color);
     }
   }
-  function update(time:number, camera:T.Camera, showTrain:boolean, trainStart=0) {
+  function update(time:number, camera:T.Camera, showTrain:boolean, trainStart=0,span=Infinity,onReady?:()=>void,night=false) {
     projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     group.visible=area.setFromProjectionMatrix(projection).intersectsBox(box);
-    if(!group.visible||(time===previousTime&&showTrain===previousTrain&&previousStart===trainStart))return;
+    const close=span<(showDetailed?58:51);
+    if(showDetailed!==close)previousTime=NaN;
+    showDetailed=close;
+    visitors.group.visible=span<70&&!night;
+    if(!group.visible||(time===previousTime&&showTrain===previousTrain&&previousStart===trainStart&&previousProjection.equals(projection)))return;
+    previousProjection.copy(projection);
     previousTime=time;previousTrain=showTrain;previousStart=trainStart;
+    if(visitors.group.visible)visitors.update(time);
     for(const mesh of meshes)mesh.count=0;
+    contact.count=0;
+    for(const asset of models.values())asset.mesh.count=0;
     const travel=(loopDistance(time-trainStart,length,1.18,4.6)+1.7)%length;
     if(showTrain)for(const [i,parts] of wagons.entries()){
       const progress=((travel-i*.99+length)%length)/length;
@@ -267,22 +407,45 @@ export function createZooActivity(origin:MapPoint, floor:(x:number,z:number)=>nu
     safariCurve.getPointAt(busProgress,trackPoint);safariCurve.getTangentAt(busProgress,trackTangent);
     const {x,z}=trackPoint;
     write(safariParts,safari,x,z,floor(x,z)+.163,-Math.atan2(trackTangent.z,trackTangent.x),1,0);
-    for(const {habitat,parts,slot,phase,speed,scale} of animals){
-      const [a,b]=habitat.at, t=time*speed+phase;
+    for(const {habitat,bounds,appearance,detail,parts,slot,phase,speed,scale} of animals){
+      if(!area.intersectsBox(bounds))continue;
+      if(span<66)load(appearance,onReady);
+      const travel=travelAt(time,phase),t=travel*speed+phase;
+      const pace=paceAt(time,phase),strideAngle=travel*detail.cadence+phase*3.04;
+      const [a,b]=habitat.at;
       const deer=habitat.key==='deer-land',hippo=habitat.key==='hippo';
       const rx=habitat.rx*(deer?.20:.49),rz=habitat.rz*(hippo?.20:.44),c=Math.cos(habitat.angle),s=Math.sin(habitat.angle);
       const px=Math.cos(t)*rx+(deer?(slot%3-1)*habitat.rx*.54:0);
       const pz=Math.sin(t)*rz+(hippo?(slot?1:-1)*habitat.rz*.41:0);
       const x=a+px*c+pz*s,z=b-px*s+pz*c;
       const dx=-Math.sin(t)*rx,dz=Math.cos(t)*rz;
-      const stride=Math.sin(time*4.3+phase*3.04);
-      const y=floor(x,z)+(habitat.kind==='pool'?.114:habitat.kind==='moat'?.155:.105)+Math.abs(stride)*.018;
-      write(parts,fauna,x,z,y,-Math.atan2(-dx*s+dz*c,dx*c+dz*s),scale,stride);
+      const stride=Math.sin(strideAngle)*pace;
+      const inPaddockFill=habitat.kind==='paddock'&&
+        ((px+habitat.rx*.11)/(habitat.rx*.66))**2+((pz-habitat.rz*.29)/(habitat.rz*.57))**2<1;
+      const surface=habitat.kind==='pool'?.114:habitat.kind==='moat'?.157:inPaddockFill?.115:.089;
+      const y=floor(x,z)+surface;
+      const heading=-Math.atan2(-dx*s+dz*c,dx*c+dz*s);
+      const model=close?models.get(appearance):undefined;
+      if(model){
+        const i=model.mesh.count++;
+        pose.position.set(x-origin[0],y,z-origin[1]);
+        pose.rotation.set(0,heading+Math.PI/2,0);
+        pose.scale.setScalar(scale);pose.updateMatrix();
+        model.mesh.setMatrixAt(i,pose.matrix);
+        model.gait.setXY(i,strideAngle,pace);
+        if(habitat.kind!=='pool'){
+          pose.position.y-=.001;
+          pose.scale.set(model.size.x*scale*.67,1,model.size.z*scale*.47);
+          pose.updateMatrix();contact.setMatrixAt(contact.count++,pose.matrix);
+        }
+      }else write(parts,fauna,x,z,y+Math.abs(stride)*.009,heading,scale*detail.proxy,stride);
     }
     for(const mesh of meshes){
       mesh.instanceMatrix.needsUpdate=true;
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     }
+    for(const {mesh,gait} of models.values())if(mesh.count){mesh.instanceMatrix.needsUpdate=true;gait.needsUpdate=true;}
+    if(contact.count)contact.instanceMatrix.needsUpdate=true;
   }
   return {group,update};
 }

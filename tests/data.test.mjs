@@ -151,7 +151,10 @@ test('simulated transit references mapped stations and routes', () => {
   const stations = new Set(transit.stations.map((station) => station.id));
   assert.ok(stations.size > 100);
   assert.equal(transit.routes.filter((route) => route.kind === 'metro').length, 3);
-  assert.equal(transit.routes.filter((route) => route.kind === 'rail').length, 5);
+  assert.equal(transit.routes.filter((route) => route.kind === 'rail' && !route.trackOnly).length, 5);
+  assert.equal(transit.routes.filter((route) => route.kind === 'rail' && route.trackOnly).length, 3);
+  assert.deepEqual(transit.stations.filter(station=>station.offMap).map(station=>station.id).sort(),
+    ['rail-gowdavalli','rail-medchal']);
   assert.equal(transit.airport.runways.length, 2);
   for (const route of transit.routes) {
     assert.ok(route.p.length > route.stops.length);

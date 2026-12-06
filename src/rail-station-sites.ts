@@ -21,6 +21,12 @@ export type RailStationSite = {
 
 export const railStationSites: RailStationSite[] = [
   {
+    id:'rail-sanat-nagar',name:'Sanatnagar Railway Station',pin:'Sanatnagar',
+    origin:[-299.23,-630.815],heading:-1.64903,focus:[-.56,1.3],angle:.72,span:49,
+    note:'Sanatnagar (SNF) is the western terminus of the evening Ghatkesar MMTS pair, beside the Sanath Nagar rail yard.',
+    footprintIds:[],aliases:['Sanat Nagar','Sanathnagar Railway Station','SNF station'],
+  },
+  {
     id:'rail-safilguda',name:'Safilguda Railway Station',pin:'Safilguda',
     origin:[721.779,-630.625],heading:-.0077,focus:[1.45,.50],angle:.94,span:29,
     note:'Safilguda (SFX) serves the Medchal MMTS line. Its pale platform wall and forecourt face Safilguda Railway Station Road near the Mini Tank Bund.',

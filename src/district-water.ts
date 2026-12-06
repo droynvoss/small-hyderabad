@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { paintPlate } from './illustrated-material';
+import { pencilBankColor, pencilLinesEnabled } from './pencil-lines';
 import type { MapPolygon } from './region';
 import type { WaterProfile } from './district-water-palettes';
 
@@ -38,6 +40,28 @@ function bankTexture(lake:MapPolygon,bounds:T.Vector4,bankRange:number,size:numb
   texture.minFilter=T.LinearFilter;
   texture.needsUpdate=true;
   return texture;
+}
+
+export function applyWaterWash(material:T.MeshBasicMaterial|T.MeshStandardMaterial) {
+  const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.onBeforeCompile=function(shader,renderer){
+    compile.call(this,shader,renderer);
+    shader.uniforms.waterPigment={value:paintPlate()};
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>','#include <common>\nvarying vec2 waterWashPoint;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nwaterWashPoint = position.xz;');
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>',`#include <common>
+        varying vec2 waterWashPoint;
+        uniform sampler2D waterPigment;`)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        vec2 flow = mat2(.992,-.126,.126,.992) * waterWashPoint;
+        flow += vec2(9.0*sin(flow.y*.006),4.7*sin(flow.x*.013+flow.y*.023));
+        vec2 pools = texture2D(waterPigment, flow * vec2(.008,.032)).ga - .5;
+        float tide = pools.x * .28 + pools.y * .135;
+        diffuseColor.rgb *= vec3(1.0+tide*.85, 1.0+tide, 1.0+tide*1.21);`);
+  };
+  material.customProgramCacheKey=()=>key+'|water-wash';
 }
 
 export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={value:0},size=profile.resolution??96) {
@@ -91,7 +115,7 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
         float mottling = field.g * 2.0 - 1.0;
         float pockets = field.b * 2.0 - 1.0;
         float shallows = 1.0 - smoothstep(.09, .77, bank + mottling * .073 + pockets * .094);
-        float sediment = (1.0 - smoothstep(.016, .20, bank + mottling * .05 + pockets * .052)) * .55;
+        float sediment = (1.0 - smoothstep(.016, .16, bank + mottling * .05 + pockets * .052)) * .25;
         vec3 deepInk = safDeep, shelfInk = safShelf, siltInk = safSilt, rippleInk = safRipple;
         float daylight = clamp(safSolar.z, 0.0, 1.0);
         float warmth = clamp(safSolar.w, 0.0, 1.0);
@@ -102,7 +126,14 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
           rippleInk = mix(safRippleInk[2], mix(safRippleInk[0], safRippleInk[1], warmth), daylight);
         }
         vec3 color = mix(mix(deepInk, shelfInk, shallows * .79), siltInk, sediment);
-        color *= 1.0 + .048 * mottling + .026 * pockets;
+        color *= 1.0 + .082 * mottling + .061 * pockets;
+        // Edge marks are painted inside the mapped bank instead of extending onto land.
+        float bankPixel = max(.004,fwidth(bank));
+        float lip = 1.0 - smoothstep(.022, .068 + bankPixel*.6, bank);
+        float seam = 1.0 - smoothstep(.022, .056 + bankPixel*.64, abs(bank-.24-.045*pockets));
+        color *= 1.0 - lip*.21*(1.0 - smoothstep(.057,.22,bankPixel));
+        color = mix(color, shelfInk, seam*.28*smoothstep(-.74,.28,mottling));
+        ${pencilLinesEnabled?pencilBankColor:''}
         vec2 lakeOffset = (inkUV - .5) * safBounds.zw / max(safBounds.z, safBounds.w);
         float sunward = smoothstep(-.26, .42, dot(lakeOffset, safSolar.xy));
         float reflection = sunward * warmth * daylight;

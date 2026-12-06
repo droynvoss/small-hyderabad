@@ -9,6 +9,7 @@ type WaterProfile={
 };
 
 const paletteScratch=new Color();
+export const hussainSagarDaySurface='#477fa6';
 
 /** Solar components are east, south, daylight and horizon warmth. */
 export function paintWaterColor(color:Color,profile:WaterProfile,solar:Vector4) {
@@ -18,15 +19,15 @@ export function paintWaterColor(color:Color,profile:WaterProfile,solar:Vector4) 
 }
 
 const campusWater={
-  day:{deep:'#517a73',shelf:'#728c72',silt:'#9a9574',ripple:'#b9d0c5'},
-  sunset:{deep:'#5d7e73',shelf:'#819070',silt:'#aa9875',ripple:'#d6bd9b'},
-  night:{deep:'#284853',shelf:'#3b5552',silt:'#526253',ripple:'#75929b'},
+  day:{deep:'#427da3',shelf:'#78a0b8',silt:'#8f9c9d',ripple:'#c4d5dc'},
+  sunset:{deep:'#617a93',shelf:'#8199aa',silt:'#9d9d98',ripple:'#d6bd9b'},
+  night:{deep:'#284853',shelf:'#425a6d',silt:'#566676',ripple:'#75929b'},
 };
 const gardensPond:WaterProfile={
   name:'Public Gardens Pond',at:[50.68,90.87],bankRange:1.14,detailRange:[24,106],resolution:96,colors:{
-    day:{deep:'#476d62',shelf:'#788c66',silt:'#918870',ripple:'#b0c4ab'},
-    sunset:{deep:'#596e60',shelf:'#879364',silt:'#9b896b',ripple:'#c4b798'},
-    night:{deep:'#2b494c',shelf:'#475c4d',silt:'#535b50',ripple:'#768e83'},
+    day:{deep:'#416f94',shelf:'#7596ad',silt:'#8c9597',ripple:'#bacbd5'},
+    sunset:{deep:'#62768c',shelf:'#8497a8',silt:'#929898',ripple:'#c4b798'},
+    night:{deep:'#2b494c',shelf:'#475a6e',silt:'#545e6c',ripple:'#768e83'},
   },
 };
 export const districtWaterProfiles:WaterProfile[]=[
@@ -41,24 +42,24 @@ export const districtWaterProfiles:WaterProfile[]=[
   {name:'Half Moon Lake',at:[-1547,-649],bankRange:3.4,detailRange:[44,145],resolution:96,colors:campusWater},
   {name:'Gopanpally Lake',at:[-1711.4,-509.8],bankRange:4.1,detailRange:[51,174],resolution:112,colors:campusWater},
   {name:'Texas Rock Valley',at:[-769,1157],bankRange:2.9,detailRange:[47,184],resolution:96,colors:{
-    day:{deep:'#416b62',shelf:'#708770',silt:'#9a9675',ripple:'#b1c9ba'},
-    sunset:{deep:'#526f66',shelf:'#818b6e',silt:'#a99370',ripple:'#d3b797'},
-    night:{deep:'#294955',shelf:'#3e5756',silt:'#536557',ripple:'#78949c'},
+    day:{deep:'#436f91',shelf:'#6d94ad',silt:'#919a9c',ripple:'#b1c9ba'},
+    sunset:{deep:'#5e7690',shelf:'#8397a8',silt:'#979797',ripple:'#d3b797'},
+    night:{deep:'#294955',shelf:'#415873',silt:'#586878',ripple:'#78949c'},
   }},
   {name:'Safilguda Lake Park',at:[758.2,-640.7],bankRange:5.8,detailRange:[65,195],resolution:128,colors:{
-    day:{deep:'#426e72',shelf:'#788c69',silt:'#9e9a73',ripple:'#b2cbbe'},
-    sunset:{deep:'#4e7475',shelf:'#7f8f68',silt:'#a89668',ripple:'#d6bc96'},
-    night:{deep:'#203e4d',shelf:'#354e50',silt:'#505d54',ripple:'#6b8e9c'},
+    day:{deep:'#3a759f',shelf:'#739cb6',silt:'#8f9a9c',ripple:'#b2cbbe'},
+    sunset:{deep:'#5b7895',shelf:'#819aaf',silt:'#9b9b96',ripple:'#d6bc96'},
+    night:{deep:'#203e4d',shelf:'#3e536a',silt:'#556473',ripple:'#6b8e9c'},
   }},
   {name:'Hussain Sagar',at:[104,-206],bankRange:13,detailRange:[107,330],resolution:192,colors:{
-    day:{deep:'#52817d',shelf:'#6c876b',silt:'#9a9774',ripple:'#bfd2c6'},
-    sunset:{deep:'#5b8381',shelf:'#7d8d6b',silt:'#a79770',ripple:'#e4c49a'},
-    night:{deep:'#254559',shelf:'#335452',silt:'#566459',ripple:'#7b9ba4'},
+    day:{deep:'#427a9e',shelf:'#739eb8',silt:'#8b979a',ripple:'#adcbb9'},
+    sunset:{deep:'#627e9c',shelf:'#819bae',silt:'#9e9d9a',ripple:'#e4c49a'},
+    night:{deep:'#254559',shelf:'#3e596f',silt:'#536579',ripple:'#7b9ba4'},
   }},
   {name:'Durgam Cheruvu',at:[-818,-303],bankRange:5.5,detailRange:[83,232],colors:{
-    day:{deep:'#517b71',shelf:'#758865',silt:'#9e946e',ripple:'#b0bdab'},
-    sunset:{deep:'#608477',shelf:'#878763',silt:'#ad946b',ripple:'#d8be95'},
-    night:{deep:'#233f4b',shelf:'#3b544d',silt:'#555e51',ripple:'#607e83'},
+    day:{deep:'#407aa4',shelf:'#739db7',silt:'#8f9899',ripple:'#b0bdab'},
+    sunset:{deep:'#627d9a',shelf:'#8399ac',silt:'#9b9c99',ripple:'#d8be95'},
+    night:{deep:'#233f4b',shelf:'#42576e',silt:'#566577',ripple:'#607e83'},
   }},
 ];
 export const waterProfileByName=new Map(districtWaterProfiles.map(profile=>[profile.name,profile]));

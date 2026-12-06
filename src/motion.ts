@@ -2,28 +2,41 @@ import { laneOffset, roadContinuation, directionOf, roadKey } from './hyderabad-
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pointInPolygon, project, seededRandom } from './geo.mjs';
-import type { MetroTimetable } from './live-transport';
+import type { MetroTimetable } from './transit-data';
 import type { TransportFocus } from './transit-data';
 import { pavementWidth, smoothRoad } from './road-layout.mjs';
+import { createRoadTrafficGraph, roadDistance } from './road-traffic.mjs';
 import { metroTrackLift } from './metro-track-height';
 import { gibraltarFerryBerth, lumbiniFerryBerth } from './lumbini-layout';
 import { type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
+import { applyIllustratedMaterial } from './illustrated-material';
+import { createBusGeometry, createCarGeometry } from './road-vehicle-art';
+import type { PaintedAsset } from './painted-asset';
+import type { PassengerRollingStock } from './secunderabad-rolling-stock';
+import { activeExpressRun, describeExpress, expressRuns, type ExpressRun } from './express-time';
+import { describeMmts, mmtsEndpoints } from './railway-details';
+import { createRoadPace, observedLightVehicle, onReportedCorridor, roadDensityWeight, roadPaceAt, trafficClockRate } from './road-demand.mjs';
 
 type Point = readonly number[];
 type Road = { p: readonly Point[]; k?: string; n?: string; y?: number; profile?:string; oneway?: boolean | number | string; bridge?: boolean | number | string };
-type Route = { id?: string; name?:string; p: readonly Point[]; color: string; kind: 'metro' | 'rail'; stops: readonly {at: number}[] };
+type Route = { id?: string; name?:string; p: readonly Point[]; color: string; kind: 'metro' | 'rail'; stops: readonly {at: number}[]; slots?: Partial<Record<1|-1,number>>; trackOnly?:boolean };
 type MotionLayer = 'traffic' | 'boats' | 'trains';
 type MetroStatus = { available: boolean; active: number; nextDepartureAt?: number };
-type MotionInput = { roads: readonly Road[]; routes?: readonly Route[]; lake?: number[][]; metroTimetable?: MetroTimetable };
+type MotionInput = { roads: readonly Road[]; routes?: readonly Route[]; lake?: number[][]; metroTimetable?: MetroTimetable; signal?:AbortSignal; commuterInScene?:(x:number,z:number)=>boolean; railNames?:ReadonlyMap<string,string> };
 type ElevationSampler = (x: number, z: number) => number;
 type Path = { points: readonly Point[]; lengths: Float32Array; length: number; bounds: THREE.Box3 };
-type RoadPath=Path&{roads:Road[]};
-type Travel = { path: RoadPath; direction: 1 | -1; phase: number; speed: number; color: THREE.Color };
+type RoadPath=Path&{roads:Road[];closed?:boolean};
+type TimedRoadPath=RoadPath&ReturnType<typeof createRoadPace>;
+type Travel = { path: TimedRoadPath; phase: number; rate: number; color: THREE.Color; variant:number;
+  hold?:number; lastClear?: number };
+type DirectedRoad = { road:Road; reverse:boolean };
 type RoadCell = { bounds: THREE.Box3; vehicles: Travel[] };
-type RoadFleet = { bodies: THREE.InstancedMesh; details: THREE.InstancedMesh; coverage:THREE.InstancedBufferAttribute; cells: RoadCell[] };
-type TrainPart = { body: THREE.Mesh; offset: number };
+type RoadMeshes = { bodies: THREE.InstancedMesh; details: THREE.InstancedMesh };
+type RoadFleet = RoadMeshes & { type:number; variant:number; coverage:THREE.InstancedBufferAttribute;
+  cells:RoadCell[]; fine?:RoadMeshes; painted?:THREE.InstancedMesh; requested?:boolean };
+type TrainPart = { body: THREE.Object3D; offset: number; express?: {batch:TrainOverview; length:number} };
 type TrainOverview = { mesh: THREE.InstancedMesh; count: number };
-type Train = { kind:'metro'|'rail'; name:string; path: Path; direction: 1 | -1; phase: number; schedule: Schedule; parts: TrainPart[]; height: number; line?:string; timetableKey?: string; slot: number; simulated: boolean; overview: TrainOverview };
+type Train = { kind:'metro'|'rail'; name:string; path: Path; direction: 1 | -1; phase: number; schedule: Schedule; parts: TrainPart[]; height: number; line?:string; timetableKey?: string; slot: number; simulated: boolean; overview: TrainOverview; express?: ExpressRun; railTargets?:{points:THREE.Vector3[];marker:THREE.Vector3} };
 type ScheduleLeg = { from: number; to: number; end: number; travel: number };
 type Schedule = { legs: ScheduleLeg[]; duration: number };
 type Boat = { path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group; ferryStop?:number; lights:THREE.Mesh };
@@ -33,14 +46,23 @@ export const METRO_TRAIN_HEIGHT = 1.55;
 export const RAIL_TRAIN_HEIGHT = 0.15;
 
 const BIKE_PALETTE=['#922d35','#224a62','#42676f','#d1cabc','#273035','#995b36'];
-const FLEET_CLEARANCE=[.47,.38,.81,.225,.208];
+const FLEET_CLEARANCE=[.13,.26,.18,.14,.13,.34];
+const FLEET_HALF_LENGTH=[.22,.27,.57,.20,.20,.40];
+const FLEET_HALF_WHEELBASE=[.1225,.165,.284,.145,.124,.26];
 const BODY_PALETTE = ['#eff0eb', '#f6f5f1', '#cbd0d2', '#535d67', '#343b43', '#576d82', '#bac4ca', '#d5d8da', '#75413c'];
 const ROAD_CLASSES = /^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)(?:_link)?$/;
 const UP = new THREE.Vector3(0, 1, 0);
 const MODEL = new THREE.Object3D();
+const VEHICLE_BOUNDS = new THREE.Sphere(MODEL.position);
 const DARK_GLASS = '#355565';
 const FLAT: ElevationSampler = () => 0;
 const METRO_SLOTS: Record<string, number> = { 'metro-blue': 20, 'metro-red': 15, 'metro-green': 4 };
+const MMTS_COACHES=12;
+const MMTS_CAPACITY=4;
+const MMTS_CAR_SCALE={width:.52,height:.66,length:.69};
+const METRO_CAR_SCALE={width:.78,height:.82,length:.85};
+const EXPRESS_CAR_SCALE=.81;
+const coachSpacing=2.36;
 
 function makePath(points: readonly Point[], height = 0): Path | undefined {
   const valid = points.filter((point, i) => Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
@@ -77,10 +99,10 @@ function sample(path: Path, distance: number, target: THREE.Vector3, height: num
   return target.set(THREE.MathUtils.lerp(from[0], to[0], t), height, THREE.MathUtils.lerp(from[1], to[1], t));
 }
 
-function pose(path: Path, distance: number, forward: number, height: number, target: THREE.Object3D, lane = 0, lookAhead = 0.75) {
+function pose(path: Path, distance: number, forward: number, height: number, target: THREE.Object3D, lane = 0, lookAhead = 0.75, closed = false) {
   sample(path, distance, target.position, height);
-  sample(path, distance + lookAhead, tangentEnd, height);
-  sample(path, distance - lookAhead, tangentStart, height);
+  sample(path, roadDistance(distance + lookAhead,path.length,closed), tangentEnd, height);
+  sample(path, roadDistance(distance - lookAhead,path.length,closed), tangentStart, height);
   tangentEnd.sub(tangentStart).normalize().multiplyScalar(forward);
   target.position.x += tangentEnd.z * lane;
   target.position.z -= tangentEnd.x * lane;
@@ -144,12 +166,44 @@ export function trafficPath(road:Road,nearby:Map<string,Road[]>,shapes:Map<Road,
   return path?{...path,roads:sections}:undefined;
 }
 
+function directedPath(trip:{edges:DirectedRoad[];closed:boolean},shapes:Map<Road,Point[]>):TimedRoadPath|undefined {
+  const points:Point[]=[],sections:Road[]=[];
+  for(const {road,reverse} of trip.edges){
+    let shaped=shapes.get(road);
+    if(!shaped){shaped=smoothRoad(road.p,pavementWidth(road));shapes.set(road,shaped);}
+    const ordered=reverse?[...shaped].reverse():shaped;
+    if(!points.length)points.push(ordered[0]);
+    for(const point of ordered.slice(1)){
+      const [x,z]=points.at(-1)!;
+      if(Math.hypot(point[0]-x,point[1]-z)<=.002)continue;
+      points.push(point);
+      sections.push(road);
+    }
+  }
+  if(trip.closed&&points.length>2)points[points.length-1]=points[0];
+  const path=makePath(points);
+  return path&&path.points.length-1===sections.length
+    ?{...path,...createRoadPace(path.lengths,sections),roads:sections,closed:trip.closed}:undefined;
+}
+
 function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
   const random = seededRandom(196216);
+  const sampledAt=Date.now();
   const stations = new Map<string, {roads: Road[]; seen: Set<string>}>();
   const connections = new Map<string, Road[]>();
-  const pathCache = new Map<Road, RoadPath | undefined>();
+  const pathCache = new Map<DirectedRoad,TimedRoadPath|undefined>();
   const shapes = new Map<Road,Point[]>();
+  const graph = yield* createRoadTrafficGraph(roads.filter(road=>ROAD_CLASSES.test(road.k||'')));
+  const route=(road:Road,forward:boolean,via?:Road)=>{
+    const entries:DirectedRoad[]|undefined=graph.entries.get(road);
+    const edge=entries?.find(edge=>edge.reverse!==forward)??entries?.[0];
+    if(!edge)return;
+    if(!via&&pathCache.has(edge))return pathCache.get(edge);
+    const trip=graph.trip(edge,via);
+    const path=trip?.closed?directedPath(trip,shapes):undefined;
+    if(!via)pathCache.set(edge,path);
+    return path;
+  };
   // Tile-weighted seeding keeps peripheral neighbourhoods from losing all their traffic to the centre.
   let indexed=0;
   for (const road of roads) {
@@ -173,7 +227,7 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
       neighbours.push(road);
     }
   }
-  const fleets: Travel[][] = [[], [], [], [], []];
+  const fleets: Travel[][] = [[], [], [], [], [], []];
   const lake = project(78.474, 17.422);
   let seeded=0;
   for (const cell of stations.values()) {
@@ -181,32 +235,44 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
     const eligible = cell.roads;
     if (!eligible.length) continue;
     const main = eligible.filter(road => /motorway|trunk|primary|secondary/.test(road.k || ''));
+    const reported=main.filter(onReportedCorridor);
     const p = eligible[0].p[0];
     const byLake = Math.hypot(p[0] - lake[0], p[1] - lake[1]) < 300;
-    const count = Math.min(eligible.length * 3, byLake ? 12 : 5);
-    for (let i = 0; i < count; i++) {
-      const pool = i % 3 !== 2 && main.length ? main : eligible;
-      const road = pool[Math.floor(random() * pool.length)];
+    const weights=new Map(eligible.map(road=>[road,roadDensityWeight(road,sampledAt)]));
+    const busy=Math.max(...weights.values());
+    const extra=Math.min(4,reported.length);
+    const count=Math.min(eligible.length*3,Math.round((byLake?11:7)*busy)+extra);
+    let i=0;
+    for (let attempt=0; i<count&&attempt<count*4; attempt++) {
+      if(attempt&&attempt%10===0)yield;
+      const pool=attempt%3!==2&&i>=count-extra?reported:i%3!==2&&main.length?main:eligible;
+      const total=pool.reduce((sum,road)=>sum+(weights.get(road)??0),0);
+      let pick=random()*total;
+      const road=pool.find(road=>(pick-=weights.get(road)??0)<=0)??pool.at(-1);
+      if(!road)continue;
       const fast = /motorway|trunk/.test(road.k || '');
-      const oneWay = directionOf(road) !== 0;
-      if (!pathCache.has(road)) pathCache.set(road,trafficPath(road,connections,shapes));
-      const path = pathCache.get(road);
+      const forward=directionOf(road)!==0||fast||random()<.5;
+      const path = route(road,forward)??route(road,!forward);
       if (!path || path.length < 6) continue;
-      const type = !fast&&i%5===1 ? 3 : !fast&&i%7===3 ? 4 : !fast&&i%7===0 ? 1 : i%11===0 ? 2 : 0;
-      const palette=type===1?['#e7b034','#daa42c','#e6a72f']:type===2?['#a13b39','#59717f','#dddeda']:type>=3?BIKE_PALETTE:BODY_PALETTE;
-      fleets[type].push({ path, direction: oneWay || fast || random() < .5 ? 1 : -1, phase: random(),
-        speed: (fast?7:[4.1,2.8,3.35,3.8,3.25][type])*(.82+random()*.45),
-        color: new THREE.Color(palette[Math.floor(random() * palette.length)]) });
+      const sample=observedLightVehicle(road,random());
+      const sampledType=sample==='two-wheel' ? (i%3===1?4:3) : sample==='rickshaw' ? 1 : 0;
+      const baseType=!fast&&i%5===1 ? 3 : !fast&&i%7===3 ? 4 : !fast&&i%7===0 ? 1 : 0;
+      const type=fast&&i%7===2?5:i%11===0&&road.k!=='motorway'&&baseType===0 ? 2 : sample ? sampledType : baseType;
+      const palette=type===1?['#e7b034','#daa42c','#e6a72f']:type===2?['#a13b39','#59717f','#dddeda']:type===5?['#b46e41']:type>=3?BIKE_PALETTE:BODY_PALETTE;
+      const phase=random(),rate=[1,.91,.86,.98,.94,.79][type]*(.94+random()*.12);
+      const colorIndex=Math.floor(random()*palette.length);
+      const variant=type===0?phase<.13?3:colorIndex%3:type===2?colorIndex%2:0;
+      fleets[type].push({path,phase,rate,variant,color:new THREE.Color(type===2?'#ffffff':variant===3?'#eceae0':palette[colorIndex])});
+      i++;
     }
   }
   const corridorStarts:Point[]=[[348.81,-546.61],[493.8,-885.49],[557.98,-1154.1]];
   for(const [i,stop] of corridorStarts.entries()){
     const options=connections.get(roadKey(stop))??[];
     const road=options.find(option=>option.k==='primary'&&roadKey(option.p[0])===roadKey(stop));
-    const path=road&&trafficPath(road,connections,shapes);
+    const path=road&&route(road,true);
     if(!path||path.length<12)continue;
-    fleets[2].push({path,direction:1,phase:.45+i*.13,speed:2.85,
-      color:new THREE.Color(i===1?'#6e8287':'#ad3f39')});
+    fleets[2].push({path,phase:.45+i*.13,rate:.80,variant:i%2,color:new THREE.Color('#ffffff')});
   }
   for(const [i,profile] of ['saidabad-up','saidabad-down'].entries()){
     const exit=roads.find(item=>item.profile===profile);
@@ -214,14 +280,19 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
     const junction=roadKey(exit.p[0]);
     const approach=connections.get(junction)?.find(road=>
       road.k==='primary'&&(road.y??0)===i&&directionOf(road)!==-1&&roadKey(road.p.at(-1))===junction);
-    const path=trafficPath(approach??exit,connections,shapes,exit);
-    if(path)fleets[0].push({path,direction:1,phase:.23+i*.39,speed:3.93,
+    const path=route(approach??exit,true,exit);
+    if(path)fleets[0].push({path,phase:.23+i*.39,rate:.97,variant:i,
       color:new THREE.Color(i===0?'#a69684':'#777e86')});
   }
   const vehicles:RoadFleet[]=[];
   for(const [type,fleet] of fleets.entries()){
-    yield;
-    vehicles.push(roadFleet(fleet,type));
+    const variants=type===0?4:type===2?2:1;
+    for(let variant=0;variant<variants;variant++){
+      const subset=fleet.filter(vehicle=>vehicle.variant===variant);
+      if(!subset.length)continue;
+      yield;
+      vehicles.push(roadFleet(subset,type,variant));
+    }
   }
   return vehicles;
 }
@@ -257,47 +328,59 @@ function bikeParts(scooter:boolean) {
   return {colored,pieces:details};
 }
 
-function carParts(type: number) {
-  const w = [0.34, 0.31, 0.43][type];
-  const h = [0.20, 0.22, 0.40][type];
-  const l = [0.68, 0.50, 1.30][type];
+function rickshawParts() {
+  const w=.31,h=.22,l=.50;
   const colored = [box(w, h, l, 0, h / 2 + 0.06, 0, '#ffffff')];
   const glassWidth = w * 0.84;
-  const glassLength = [0.37, 0.39, 1.19][type];
-  const roofHeight = [0.30, 0.35, 0.48][type];
+  const glassLength=.39,roofHeight=.35;
   const pieces = [
     box(glassWidth, 0.14, glassLength, 0, roofHeight - 0.038, -0.024, DARK_GLASS),
-    box(glassWidth + 0.012, 0.036, glassLength + 0.02, 0, roofHeight + 0.034, -0.024, ['#dce0df','#273331','#e1e4e0'][type]),
+    box(glassWidth + 0.012, 0.036, glassLength + 0.02, 0, roofHeight + 0.034, -0.024, '#273331'),
     box(w + 0.05, 0.065, l * 0.69, 0, 0.067, 0, '#3d4746'),
   ];
   for (const side of [-1, 1]) {
     pieces.push(box(0.069, 0.061, 0.031, side * w * 0.29, 0.155, l / 2, '#fff0b3'));
     pieces.push(box(0.067, 0.052, 0.027, side * w * 0.29, 0.145, -l / 2, '#ef5d4a'));
   }
-  const axles = type === 1 ? [[-1,-0.30],[1,-0.30],[0,0.31]] : [[-1,-0.34],[1,-0.34],[-1,0.34],[1,0.34]];
-  const tyreRadius = type === 2 ? 0.096 : 0.072;
+  const axles = [[-1,-0.30],[1,-0.30],[0,0.31]];
+  const tyreRadius=.072;
   for (const [side,offset] of axles) {
     const wheel = new THREE.CylinderGeometry(tyreRadius,tyreRadius,0.056,6).rotateZ(Math.PI / 2);
     wheel.translate(side * w / 2,tyreRadius,l * offset);
     pieces.push({geometry:wheel,color:'#3e484c'});
   }
-  if (type === 2) for (let z = -0.48; z < 0.5; z += 0.23) {
-    pieces.push(box(w * 0.86, 0.13, 0.019, 0, roofHeight - 0.038, z, '#e2d6b7'));
-  }
   return {colored,pieces};
 }
 
-function roadFleet(vehicles: Travel[], type: number): RoadFleet {
-  const model = type >= 3 ? bikeParts(type === 4) : carParts(type);
-  const capacity = Math.min(vehicles.length, 750);
-  const bodies = new THREE.InstancedMesh(partsMesh(model.colored), material(), capacity);
-  const details = new THREE.InstancedMesh(partsMesh(model.pieces), material(), capacity);
-  bodies.name=['Cars','Auto-rickshaws','Buses','Motorbikes','Scooters'][type];
+function roadVehicleGeometry(type:number,variant:number,detail:boolean) {
+  if(type===0)return createCarGeometry(variant===3?2:variant,detail);
+  if(type===2)return createBusGeometry(variant,detail);
+  if(type===5){
+    const colored=[box(.242,.197,.242,0,.211,.229,'#fff'),box(.245,.17,.48,0,.188,-.135,'#fff')];
+    const trim=[box(.21,.070,.018,0,.249,.356,'#465d63'),box(.27,.056,.77,0,.084,0,'#434a47')];
+    for(const x of [-.116,.116])for(const z of [-.246,.242])trim.push({geometry:new THREE.CylinderGeometry(.051,.051,.043,8)
+      .rotateZ(Math.PI*.5).translate(x,.051,z),color:'#3d4340'});
+    return {body:partsMesh(colored),trim:partsMesh(trim)};
+  }
+  const model=type>=3?bikeParts(type===4):rickshawParts();
+  return {body:partsMesh(model.colored),trim:partsMesh(model.pieces)};
+}
+
+function roadFleet(vehicles: Travel[], type: number,variant:number): RoadFleet {
+  const {body,trim}=roadVehicleGeometry(type,variant,false);
+  const capacity = vehicles.length;
+  const bodies = new THREE.InstancedMesh(body, material(), capacity);
+  const details = new THREE.InstancedMesh(trim, material(), capacity);
+  bodies.name=['Cars','Auto-rickshaws','Buses','Motorbikes','Scooters','Trucks'][type];
   const coverage=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1).setUsage(THREE.DynamicDrawUsage);
   // Frustum-check each route below before filling the compact instance array.
   for (const mesh of [bodies, details]) {
     mesh.geometry.setAttribute('vehicleCoverage',coverage);
-    mesh.material.onBeforeCompile=shader=>{
+    const surface=mesh.material;
+    applyIllustratedMaterial(surface,.58,'model');
+    const compile=surface.onBeforeCompile,key=surface.customProgramCacheKey();
+    surface.onBeforeCompile=(shader,renderer)=>{
+      compile.call(surface,shader,renderer);
       shader.vertexShader=shader.vertexShader.replace('#include <common>',
         '#include <common>\nattribute float vehicleCoverage;\nvarying float vVehicleCoverage;')
         .replace('#include <begin_vertex>','#include <begin_vertex>\nvVehicleCoverage=vehicleCoverage;');
@@ -308,6 +391,7 @@ function roadFleet(vehicles: Travel[], type: number): RoadFleet {
           float threshold=fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
           if(vVehicleCoverage<threshold)discard;`);
     };
+    surface.customProgramCacheKey=()=>key+'|traffic-coverage';
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count = 0;
@@ -321,7 +405,21 @@ function roadFleet(vehicles: Travel[], type: number): RoadFleet {
     cell.bounds.union(vehicle.path.bounds);
     cell.vehicles.push(vehicle);
   }
-  return { bodies, details, coverage, cells:[...byArea.values()] };
+  return { bodies, details, coverage, type, variant, cells:[...byArea.values()] };
+}
+
+function roadFineMeshes(fleet:RoadFleet) {
+  const shape=roadVehicleGeometry(fleet.type,fleet.variant,true);
+  const mesh=(geometry:THREE.BufferGeometry,source:THREE.InstancedMesh)=>{
+    geometry.setAttribute('vehicleCoverage',fleet.coverage);
+    const result=new THREE.InstancedMesh(geometry,source.material,source.instanceMatrix.count);
+    result.frustumCulled=false;
+    result.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    result.count=0;
+    source.parent?.add(result);
+    return result;
+  };
+  return {bodies:mesh(shape.body,fleet.bodies),details:mesh(shape.trim,fleet.details)};
 }
 
 function inLake(points: readonly Point[], lake: number[][]) {
@@ -456,7 +554,10 @@ function makeSchedule(length: number, stops: readonly {at:number}[], direction: 
 }
 
 function trainDistance(schedule: Schedule, time: number) {
-  const t = time % schedule.duration;
+  const cycle=2*schedule.duration;
+  const elapsed=((time%cycle)+cycle)%cycle;
+  const t=Math.min(elapsed,cycle-elapsed);
+  if(t>=schedule.duration)return schedule.legs.at(-1)!.to;
   const index = schedule.legs.findIndex(leg => t < leg.end);
   const leg = schedule.legs[Math.max(0,index)];
   const localTime = t - (schedule.legs[index - 1]?.end || 0);
@@ -512,8 +613,8 @@ function metroParts(face:-1|0|1) {
   }
   return partsMesh(parts);
 }
-function commuterParts(face:-1|0|1,variant:'blue'|'lavender'|'motor'='blue') {
-  const width=.55,length=2.24,livery=variant==='lavender'?'#927099':'#416c9d';
+function commuterParts(face:-1|0|1,motor=false) {
+  const width=.55,length=2.24,livery='#416c9d';
   const slate='#5a6567',cream='#ede6d3';
   const parts=[
     box(width,.367,length,0,.270,0,cream),
@@ -534,7 +635,7 @@ function commuterParts(face:-1|0|1,variant:'blue'|'lavender'|'motor'='blue') {
     const x=side*(width/2+.013);
     for(const z of [-.66,-.39,-.11,.17,.43,.70]){
       parts.push(box(.011,.137,.207,x,.338,z,'#64848b'));
-      if(variant==='motor'&&z<-.32){
+      if(motor&&z<-.32){
         for(let stripe=0;stripe<4;stripe++)parts.push(box(.008,.012,.204,x+side*.009,.295+stripe*.026,z,'#426167'));
       }else{
         for(let stripe=0;stripe<3;stripe++)parts.push(box(.008,.010,.198,x+side*.008,.306+stripe*.035,z,'#b2b8ad'));
@@ -547,7 +648,7 @@ function commuterParts(face:-1|0|1,variant:'blue'|'lavender'|'motor'='blue') {
     }
     parts.push(box(.018,.021,length-.13,x,.266,0,'#b4afa1'));
   }
-  if(variant==='motor')pantograph(parts,-.07,.518);
+  if(motor)pantograph(parts,-.07,.518);
   if(face){
     const z=face*(length*.5+.015);
     parts.push(box(.514,.366,.050,0,.275,z,'#e3b653'),
@@ -576,12 +677,48 @@ function trainOverview(color: string) {
   ]));
 }
 
+function buildExpressTrains():Train[] {
+  const paths=new Map<ExpressRun['path'],Path>(),overviews=new Map<string,TrainOverview>();
+  const material=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
+  const trains:Train[]=[];
+  for(const run of expressRuns){
+    let path=paths.get(run.path);
+    if(!path){
+      path=makePath(run.path,RAIL_TRAIN_HEIGHT);
+      if(path)paths.set(run.path,path);
+    }
+    if(!path)continue;
+    const {number,name,consist}=run.service;
+    let overview=overviews.get(consist);
+    if(!overview){
+      const mesh=new THREE.InstancedMesh(trainOverview(consist==='icf'?'#427db2':'#a24548'),material,expressRuns.length);
+      mesh.name='Indian Railways express marker';
+      mesh.count=0;
+      mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      overview={mesh,count:0};
+      overviews.set(consist,overview);
+    }
+    trains.push({kind:'rail',name:number+' '+name,path,direction:run.direction,phase:0,
+      schedule:{legs:[],duration:0},parts:[],height:RAIL_TRAIN_HEIGHT,slot:0,simulated:false,overview,express:run,railTargets:{points:[],marker:new THREE.Vector3()}});
+  }
+  return trains;
+}
+
+function expressFormation({service}:ExpressRun):PassengerRollingStock[] {
+  const {engine,coaches,consist}=service;
+  return [engine,...Array.from({length:coaches},(_,i):PassengerRollingStock=>
+    consist==='lhb'?'lhb':i<3||i>=coaches-3?'icf-general':'icf-sleeper')];
+}
+
 function buildTrains(routes: readonly Route[]): Train[] {
   const result: Train[] = [];
+  if (!routes.length) return result;
   const overviewMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  const metroGeometries=[metroParts(-1),metroParts(0),metroParts(1)];
-  const railGeometries=[commuterParts(-1),commuterParts(0),commuterParts(1),commuterParts(0,'lavender'),commuterParts(0,'motor')];
+  const metroGeometries=routes.some(route=>route.kind==='metro')?[metroParts(-1),metroParts(0),metroParts(1)]:[];
+  const railGeometries=[commuterParts(-1),commuterParts(0),commuterParts(1),commuterParts(0,true)];
   for (const [routeIndex, route] of routes.entries()) {
+    if(route.trackOnly)continue;
     const metro = route.kind === 'metro';
     const height = metro ? METRO_TRAIN_HEIGHT : RAIL_TRAIN_HEIGHT;
     const path = makePath(route.p,height);
@@ -590,8 +727,11 @@ function buildTrains(routes: readonly Route[]): Train[] {
     const mat = material();
     const metroDemoCount = route.id === 'metro-green' ? 1 : 2;
     const metroCapacity = Math.max(metroDemoCount, METRO_SLOTS[route.id ?? ''] ?? 0);
+    const defaultCapacity = metro?metroCapacity:MMTS_CAPACITY;
+    const {slots} = route;
+    const overviewCapacity = slots?(slots[1]??0)+(slots[-1]??0):defaultCapacity*2;
     const overview = {
-      mesh: new THREE.InstancedMesh(trainOverview(route.color),overviewMaterial,(metro?metroCapacity:4)*2),count:0,
+      mesh: new THREE.InstancedMesh(trainOverview(route.color),overviewMaterial,overviewCapacity),count:0,
     };
     overview.mesh.name = metro?'Metro train marker':'MMTS train marker';
     overview.mesh.count = 0;
@@ -599,21 +739,23 @@ function buildTrains(routes: readonly Route[]): Train[] {
     overview.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (const direction of [1,-1] as const) {
       const schedule = makeSchedule(path.length, route.stops, direction, metro);
-      const carCount = metro ? 3 : routeIndex%2 ? 12 : 9;
+      const carCount = metro ? 3 : MMTS_COACHES;
+      const spacing=coachSpacing*(metro?METRO_CAR_SCALE.length:MMTS_CAR_SCALE.length);
       const serviceCount = metro ? metroDemoCount : Math.max(1, Math.min(4, Math.round(schedule.duration / 52)));
-      const timetableKey = metro && route.id ? metroKey(route.id, direction) : undefined;
-      const capacity = metro ? metroCapacity : serviceCount;
+      const timetableKey = route.id ? metroKey(route.id, direction) : undefined;
+      const capacity = slots?(slots[direction]??0):defaultCapacity;
       for (let i = 0; i < capacity; i++) {
         const parts: TrainPart[] = [];
         for (let c = 0; c < carCount; c++) {
-          const stock=c===0?2:c===carCount-1?0:!metro&&c===1?3:!metro&&c%3===2?4:1;
+          const stock=c===0?2:c===carCount-1?0:!metro&&c%3===2?3:1;
           const body = new THREE.Mesh(modelGeometries[stock],mat);
-          body.name=metro?'Hyderabad Metro car':'South Central Railway MMTS car';
+          body.name=metro?'Hyderabad Metro car':'South Central Railway MMTS EMU car';
           body.visible = false;
-          parts.push({body,offset:(c-(carCount-1)/2)*2.36});
+          parts.push({body,offset:(c-(carCount-1)/2)*spacing});
         }
         const phase = (i + (direction === 1 ? 0.2 : 0.58) + routeIndex * 0.14) * schedule.duration / serviceCount;
-        result.push({kind:route.kind,name:route.name??(metro?'Hyderabad Metro':'MMTS'),path,direction,phase,schedule,parts,height,line:route.id,timetableKey,slot:i,simulated:i < serviceCount,overview});
+        result.push({kind:route.kind,name:route.name??(metro?'Hyderabad Metro':'MMTS'),path,direction,phase,schedule,parts,height,line:route.id,timetableKey,slot:i,simulated:!slots&&i<serviceCount,overview,
+          railTargets:metro?undefined:{points:[],marker:new THREE.Vector3()}});
       }
     }
   }
@@ -629,9 +771,20 @@ export class CityMotion {
   private readonly boats: Boat[];
   private readonly trains: Train[];
   private readonly trainOverviews = new Set<TrainOverview>();
+  private readonly expressBatches:TrainOverview[]=[];
+  private readonly activeExpress=new Map<ExpressRun,ActiveMetroTrip>();
+  private expressStockRequest?:Promise<void>;
+  private retryExpressStockAt=0;
   private readonly metroSlots = new Map<string,(ActiveMetroTrip | undefined)[]>();
   private readonly trainBounds = new THREE.Sphere();
   private readonly trainPose = new THREE.Object3D();
+  private readonly railHighlight = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(1,1).rotateX(-Math.PI*.5),
+    new THREE.MeshBasicMaterial({color:'#ffc35a',transparent:true,opacity:.74,depthWrite:false,toneMapped:false}),
+    Math.max(...expressRuns.map(run=>run.service.coaches+1)),
+  );
+  private readonly highlightPose=new THREE.Object3D();
+  private highlightedTrain?:number;
   private readonly frustum = new THREE.Frustum();
   private readonly projection = new THREE.Matrix4();
   private readonly elevatedBounds = new THREE.Box3();
@@ -642,21 +795,44 @@ export class CityMotion {
   private roadWidth=pavementWidth;
   private focus: TransportFocus = 'city';
   private metroTimetable?: MetroTimetable;
+  private mmtsTimetable?: MetroTimetable;
   private metroPausedAt?: number;
   private currentMetroSecond = -1;
   private metroStatus: MetroStatus = { available: false, active: 0 };
+  private readonly signal?:AbortSignal;
+  private readonly commuterInScene:(x:number,z:number)=>boolean;
+  private readonly railNames:ReadonlyMap<string,string>;
+  private roadTick=0;
+  private trafficMinute=-1;
+  private roadRates=trafficClockRate(Date.now());
+  private cityProgress=0;
+  private highwayProgress=0;
 
-  constructor({roads,routes = [],lake,metroTimetable}: MotionInput) {
+  constructor({roads,routes = [],lake,metroTimetable,signal,commuterInScene=()=>true,railNames=new Map()}: MotionInput) {
+    this.signal=signal;
+    this.commuterInScene=commuterInScene;
+    this.railNames=railNames;
     this.root.name = 'Surface transport';
     for (const [name,group] of Object.entries(this.groups)) {
       group.name = name;
       this.root.add(group);
     }
+    this.railHighlight.name='Selected train outline';
+    this.railHighlight.count=0;
+    this.railHighlight.frustumCulled=false;
+    this.railHighlight.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.groups.trains.add(this.railHighlight);
     this.pendingRoads=buildRoadFleets(roads);
     this.boats = buildBoats(lake);
     for (const {model,wake} of this.boats) this.groups.boats.add(model,wake);
-    this.trains = buildTrains(routes);
-    for (const train of this.trains) {
+    this.trains = [];
+    this.addTrains([...buildTrains(routes),...buildExpressTrains()]);
+    this.setMetroTimetable(metroTimetable);
+  }
+
+  private addTrains(trains: Train[]) {
+    for (const train of trains) {
+      this.trains.push(train);
       for (const part of train.parts) this.groups.trains.add(part.body);
       if (!this.trainOverviews.has(train.overview)) {
         this.trainOverviews.add(train.overview);
@@ -668,8 +844,9 @@ export class CityMotion {
         slots.push(undefined);
       }
     }
-    this.setMetroTimetable(metroTimetable);
   }
+
+  get roadTrafficPending(){return this.pendingRoads!==undefined;}
 
   prepareRoadTraffic(span:number,budget=4,prepare?:(group:THREE.Group)=>Promise<unknown>|undefined,ready?:()=>void) {
     if(!this.pendingRoads||!this.enabled.traffic||this.focus!=='city'||span>=1150)return false;
@@ -715,6 +892,120 @@ export class CityMotion {
     this.currentMetroSecond = -1;
   }
 
+  setMmtsTimetable(timetable: MetroTimetable) {
+    const paths = timetable.paths?.filter(route=>route.kind==='rail'&&![1,-1].some(direction=>this.metroSlots.has(metroKey(route.id,direction)))) ?? [];
+    this.addTrains(buildTrains(paths));
+    this.mmtsTimetable=timetable;
+    this.currentMetroSecond=-1;
+  }
+
+  private requestExpressStock() {
+    if(this.expressStockRequest||this.expressBatches.length||performance.now()<this.retryExpressStockAt)return;
+    this.expressStockRequest=import('./secunderabad-rolling-stock').then(module=>module.loadPassengerRollingStock()).then(stock=>{
+      if(this.signal?.aborted){
+        for(const {geometry,material} of Object.values(stock)){geometry.dispose();material.dispose();}
+        return;
+      }
+      const trains=this.trains.flatMap(train=>train.express?[{train,formation:expressFormation(train.express)}]:[]);
+      const batches=new Map<PassengerRollingStock,TrainOverview>();
+      for(const kind of Object.keys(stock) as PassengerRollingStock[]){
+        const model=stock[kind],capacity=trains.reduce((n,{formation})=>n+formation.filter(asset=>asset===kind).length,0);
+        if(!capacity)continue;
+        const mesh=new THREE.InstancedMesh(model.geometry,model.material,capacity);
+        mesh.name=kind==='icf-general'||kind==='icf-sleeper'?'Indian Railways blue ICF coaches':`Indian Railways ${kind.toUpperCase()}`;
+        mesh.count=0;
+        mesh.frustumCulled=false;
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        const batch={mesh,count:0};
+        batches.set(kind,batch);
+        this.expressBatches.push(batch);
+        this.groups.trains.add(mesh);
+      }
+      for(const {train,formation} of trains){
+        const gap=.048*EXPRESS_CAR_SCALE;
+        let offset=-(formation.reduce((n,key)=>n+stock[key].length*EXPRESS_CAR_SCALE,0)+gap*(formation.length-1))*.5;
+        for(const kind of formation){
+          const length=stock[kind].length*EXPRESS_CAR_SCALE;
+          const body=new THREE.Object3D();
+          body.scale.setScalar(EXPRESS_CAR_SCALE);
+          train.parts.push({body,offset:offset+length*.5,express:{batch:batches.get(kind)!,length}});
+          offset+=length+gap;
+        }
+      }
+    }).catch(error=>{
+      if(!this.signal?.aborted)console.warn('Express train models unavailable',error);
+      this.retryExpressStockAt=performance.now()+30_000;
+    }).finally(()=>{this.expressStockRequest=undefined;});
+  }
+
+  getRailwayCounts(time:number,now=this.metroPausedAt??Date.now()) {
+    this.refreshMetro(now);
+    const meta=this.mmtsTimetable?.meta;
+    const year=(meta?.updated??meta?.published)?.slice(0,4);
+    const timetableLabel=year?`${year} timetable`:undefined;
+    let mmts=0;
+    for(const train of this.trains){
+      if(train.kind!=='rail'||train.express)continue;
+      const distance=this.trainDistanceAt(train,time,now);
+      if(distance===undefined)continue;
+      const {x,z}=sample(train.path,distance,this.trainBounds.center,train.height);
+      if(this.commuterInScene(x,z))mmts++;
+    }
+    return {express:this.activeExpress.size,mmts,timetableLabel};
+  }
+
+  getRailDetails(index:number,now=this.metroPausedAt??Date.now()) {
+    this.refreshMetro(now);
+    const train=this.trains[index];
+    if(train?.kind!=='rail')return;
+    const run=train.express;
+    if(run){
+      const active=this.activeExpress.get(run);
+      return active&&describeExpress(run,active,now);
+    }
+    const active=this.scheduledTrip(train);
+    return active&&describeMmts(active,now,this.railNames,train.parts.length);
+  }
+
+  getRailTrainNumber(index:number) {
+    const train=this.trains[index];
+    if(train?.kind==='rail')return train.express?.service.number??this.scheduledTrip(train)?.trip.id;
+  }
+
+  private scheduledTrip(train:Train) {
+    return train.timetableKey?this.metroSlots.get(train.timetableKey)?.[train.slot]:undefined;
+  }
+
+  setHighlightedTrain(index?:number) {
+    this.highlightedTrain=index;
+    if(index===undefined)this.railHighlight.count=0;
+  }
+
+  visitRailTargets(visit:(index:number,number:string,name:string,points:readonly THREE.Vector3[])=>void) {
+    if(!this.root.visible||!this.groups.trains.visible||this.focus==='metro')return;
+    for(const [index,train] of this.trains.entries()){
+      const {express,railTargets}=train;
+      if(!railTargets?.points.length)continue;
+      if(express)visit(index,express.service.number,train.name,railTargets.points);
+      else if(this.focus==='rail'||index===this.highlightedTrain){
+        const active=this.scheduledTrip(train);
+        if(!active?.trip.id)continue;
+        const service=mmtsEndpoints(active,this.railNames);
+        if(service)visit(index,active.trip.id,`MMTS ${active.trip.id} ${service.origin} to ${service.destination}`,railTargets.points);
+      }
+    }
+  }
+
+  private highlightRail(body:THREE.Object3D,width:number,length:number){
+    const instance=this.highlightPose;
+    instance.position.copy(body.position);
+    instance.position.y+=.026;
+    instance.quaternion.copy(body.quaternion);
+    instance.scale.set(width,1,length);
+    instance.updateMatrix();
+    this.railHighlight.setMatrixAt(this.railHighlight.count++,instance.matrix);
+  }
+
   setFocus(focus: TransportFocus) {
     this.focus = focus;
     this.root.visible = focus !== 'aircraft';
@@ -733,13 +1024,20 @@ export class CityMotion {
     const second = Math.floor(now / 1000);
     if (second === this.currentMetroSecond) return;
     this.currentMetroSecond = second;
+    this.activeExpress.clear();
+    for(const run of expressRuns){
+      const trip=activeExpressRun(run,now);
+      if(trip)this.activeExpress.set(run,trip);
+    }
     const activeMetro = this.metroTimetable && getActiveMetro(this.metroTimetable, now);
+    const activeRail = this.mmtsTimetable && getActiveMetro(this.mmtsTimetable,now,true);
     const available = activeMetro !== undefined;
     let active = 0;
     for (const [key,slots] of this.metroSlots) {
-      const trips = activeMetro?.get(key) ?? [];
+      const metro=key.startsWith('metro-');
+      const trips = (metro?activeMetro:activeRail)?.get(key) ?? [];
       assignMetroSlots(slots, trips);
-      active += trips.length;
+      if(metro)active += trips.length;
     }
     this.metroStatus = { available, active };
     if (available && !active && this.metroTimetable) this.metroStatus.nextDepartureAt = getNextMetroDeparture(this.metroTimetable, now);
@@ -758,7 +1056,17 @@ export class CityMotion {
     this.groups[layer].visible = enabled;
   }
 
-  update(time: number, span: number, camera: THREE.Camera, mode: 'day' | 'sunset' | 'night') {
+  update(time: number, span: number, camera: THREE.Camera, mode: 'day' | 'sunset' | 'night', roadTime=time) {
+    const now=Date.now(),minute=Math.floor(now/60_000);
+    if(minute!==this.trafficMinute){
+      this.trafficMinute=minute;
+      this.roadRates=trafficClockRate(now);
+    }
+    const elapsed=Math.max(0,roadTime-this.roadTick);
+    this.roadTick=roadTime;
+    // Keep both clocks advancing outside the viewport. A change of pace does not change position.
+    this.cityProgress+=elapsed*this.roadRates.city;
+    this.highwayProgress+=elapsed*this.roadRates.highway;
     if (this.focus === 'aircraft') return;
     const city = this.focus === 'city';
     this.groups.traffic.visible = city && this.enabled.traffic && span < 1150;
@@ -768,31 +1076,56 @@ export class CityMotion {
     camera.updateMatrixWorld();
     this.projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projection);
-    if (this.groups.traffic.visible) this.updateRoads(time,span,mode);
+    if (this.groups.traffic.visible) this.updateRoads(span,mode);
     if (this.groups.boats.visible) this.updateBoats(time,span,mode);
     if (this.groups.trains.visible) this.updateTrains(time,span);
   }
 
   private positionRoadVehicle(path:RoadPath,distance:number,direction:1|-1,target:THREE.Object3D) {
+    const closed=path.closed??false;
+    distance=roadDistance(distance,path.length,closed);
     const road=path.roads[segmentAt(path,distance)-1];
     // Interpolate across source joins so a change from divided to
     // two-way pavement never nudges a car sideways in a single frame.
-    const ahead=path.roads[segmentAt(path,distance+.85)-1];
-    const behind=path.roads[segmentAt(path,distance-.85)-1];
+    const prior=segmentAt(path,roadDistance(distance-.85,path.length,closed));
+    const ahead=path.roads[segmentAt(path,roadDistance(distance+.85,path.length,closed))-1];
+    const behind=path.roads[prior-1];
     let lane=laneOffset(road,this.roadWidth(road));
     if(ahead!==behind){
-      const boundary=path.lengths[segmentAt(path,distance-.85)];
-      const t=THREE.MathUtils.smoothstep(distance-boundary,-.85,.85);
+      const boundary=path.lengths[prior];
+      const delta=closed&&distance-boundary<-path.length/2?distance+path.length-boundary:distance-boundary;
+      const t=THREE.MathUtils.smoothstep(delta,-.85,.85);
       lane=THREE.MathUtils.lerp(laneOffset(behind,this.roadWidth(behind)),laneOffset(ahead,this.roadWidth(ahead)),t);
     }
-    pose(path,distance,direction,0,target,lane,.38);
+    pose(path,distance,direction,0,target,lane,.38,closed);
     target.position.y=this.roadHeightAt(target.position.x,target.position.z,road);
     return lane;
   }
 
-  private updateRoads(time: number, span: number, mode: string) {
+  private updateRoads(span: number, mode: string) {
     const scale = THREE.MathUtils.clamp(span / 92,1.0,2.8);
-    for (const [fleetIndex,fleet] of this.fleet.entries()) {
+    const coverage=1-THREE.MathUtils.smoothstep(span,920,1150);
+    for (const fleet of this.fleet) {
+      const fleetIndex=fleet.type;
+      const clearance=FLEET_CLEARANCE[fleetIndex];
+      const halfLength=FLEET_HALF_LENGTH[fleetIndex];
+      VEHICLE_BOUNDS.radius=halfLength*scale*1.52;
+      const closeName:PaintedAsset|undefined=fleetIndex===1?'rickshaw':fleetIndex===2&&fleet.variant===0?'bus'
+        :fleetIndex===5?'truck':fleetIndex===0&&fleet.variant===3?'cab':undefined;
+      if(closeName&&span<54&&!fleet.requested){
+        fleet.requested=true;
+        void import('./painted-asset').then(module=>module.loadPaintedAsset(closeName)).then(({geometry,material})=>{
+          const parent=fleet.bodies.parent;
+          if(!parent||this.signal?.aborted){geometry.dispose();material.map?.dispose();material.dispose();return;}
+          const mesh=new THREE.InstancedMesh(geometry,material,fleet.bodies.instanceMatrix.count);
+          mesh.name=`Painted ${closeName} fleet`;
+          mesh.frustumCulled=false;mesh.count=0;
+          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          parent.add(mesh);fleet.painted=mesh;
+        }).catch(()=>{});
+      }
+      const painted=span<48?fleet.painted:undefined;
+      const meshes=span<56?(fleet.fine??fleet):fleet;
       let count = 0;
       const capacity = fleet.bodies.instanceMatrix.count;
       for (const {bounds,vehicles} of fleet.cells) {
@@ -800,41 +1133,63 @@ export class CityMotion {
         if (!this.intersectsTerrain(bounds)) continue;
         for (const vehicle of vehicles) {
           if (!this.intersectsTerrain(vehicle.path.bounds)) continue;
-          const pulse = 1.85;
-          const routeTime = vehicle.path.length / vehicle.speed;
-          const runningTime = (time + vehicle.phase * (routeTime + pulse)) % (routeTime + pulse);
-          if (runningTime > routeTime) continue;
-          const d=runningTime*vehicle.speed,path=vehicle.path;
-          const distance=vehicle.direction>0?d:path.length-d;
-          const clearance=FLEET_CLEARANCE[fleetIndex]*scale;
-          const lane=this.positionRoadVehicle(path,distance,vehicle.direction,MODEL);
+          const {path}=vehicle,closed=path.closed??false;
+          const end=path.pacing.at(-1)!;
+          const clock=THREE.MathUtils.lerp(this.cityProgress,this.highwayProgress,path.highwayShare);
+          const paced=roadDistance(clock*vehicle.rate+end*vehicle.phase-(vehicle.hold??0),end,true);
+          let distance=roadPaceAt(paced,path.pacing,path.lengths);
+          let lane=this.positionRoadVehicle(path,distance,1,MODEL);
+          if(!this.frustum.intersectsSphere(VEHICLE_BOUNDS))continue;
+          const canFit=()=>!this.roadClearanceAt||this.roadClearanceAt(MODEL.position.x,MODEL.position.z,
+            MODEL.position.y,clearance+.22)>=clearance;
+          if(span<760&&!canFit()){
+            // Keep a queue at the last clear point. Losing elapsed distance here lets the
+            // vehicle pull away from the same point as soon as the lane clears.
+            const recent=vehicle.lastClear!==undefined&&roadDistance(distance-vehicle.lastClear,path.length,closed)<1.8;
+            let clearDistance:number|undefined;
+            if(recent){
+              lane=this.positionRoadVehicle(path,vehicle.lastClear!,1,MODEL);
+              if(canFit())clearDistance=vehicle.lastClear;
+            }
+            for(let i=1;clearDistance===undefined&&i<=10;i++){
+              const previous=roadDistance(distance-i*.18,path.length,closed);
+              lane=this.positionRoadVehicle(path,previous,1,MODEL);
+              if(canFit())clearDistance=previous;
+            }
+            if(clearDistance===undefined)continue;
+            distance=clearDistance;
+            const at=roadPaceAt(distance,path.lengths,path.pacing);
+            vehicle.hold=roadDistance((vehicle.hold??0)+paced-at,end,true);
+          }
+          if(span<760)vehicle.lastClear=distance;
           const {x,z}=MODEL.position;
-          if(!this.frustum.containsPoint(MODEL.position))continue;
-          const look=clearance*.82,direction=vehicle.direction;
-          const back=distance-direction*look,front=distance+direction*look;
+          const look=FLEET_HALF_WHEELBASE[fleetIndex];
+          const back=roadDistance(distance-look,path.length,closed),front=roadDistance(distance+look,path.length,closed);
           sample(path,back,axleRear,0);sample(path,front,axleFront,0);
           const normalX=tangentEnd.z*lane,normalZ=-tangentEnd.x*lane;
           const rearHeight=this.roadHeightAt(axleRear.x+normalX,axleRear.z+normalZ,path.roads[segmentAt(path,back)-1]);
           const frontHeight=this.roadHeightAt(axleFront.x+normalX,axleFront.z+normalZ,path.roads[segmentAt(path,front)-1]);
           const pitch=Math.atan2(frontHeight-rearHeight,Math.max(.1,axleRear.distanceTo(axleFront)));
           MODEL.rotateX(-THREE.MathUtils.clamp(pitch,-.32,.32));
-          if(fleetIndex>=3){
+          const road=path.roads[segmentAt(path,distance)-1],halfWidth=Math.min(.14,this.roadWidth(road)*.23);
+          const u=tangentEnd.z*halfWidth,v=-tangentEnd.x*halfWidth;
+          const roll=Math.atan2(this.roadHeightAt(x+u,z+v,road)-this.roadHeightAt(x-u,z-v,road),halfWidth*2);
+          MODEL.rotateZ(THREE.MathUtils.clamp(roll,-.19,.19));
+          if(fleetIndex===3||fleetIndex===4){
             const bend=(axleFront.x+axleRear.x-2*(x-normalX))*tangentEnd.z
               -(axleFront.z+axleRear.z-2*(z-normalZ))*tangentEnd.x;
             MODEL.rotateZ(THREE.MathUtils.clamp(bend*.5,-.14,.14));
           }
-          const ends=THREE.MathUtils.smoothstep(Math.min(d,path.length-d),.14,Math.max(1.12,clearance*2.2));
-          const open=this.roadClearanceAt&&span<760
-            ?THREE.MathUtils.smoothstep(this.roadClearanceAt(x,z,MODEL.position.y,clearance+1.05),clearance,clearance+.87)
-            :1;
-          const coverage=ends*open;
           if(coverage<.018)continue;
           MODEL.scale.setScalar(scale);
-          fleet.coverage.setX(count,coverage);
           MODEL.updateMatrix();
-          fleet.bodies.setMatrixAt(count,MODEL.matrix);
-          fleet.details.setMatrixAt(count,MODEL.matrix);
-          fleet.bodies.setColorAt(count,vehicle.color);
+          if(painted)painted.setMatrixAt(count,MODEL.matrix);
+          else{
+            fleet.coverage.setX(count,coverage);
+            meshes.bodies.setMatrixAt(count,MODEL.matrix);
+            meshes.details.setMatrixAt(count,MODEL.matrix);
+            meshes.bodies.setColorAt(count,vehicle.color);
+          }
           count++;
           if (count >= capacity) break;
         }
@@ -843,10 +1198,16 @@ export class CityMotion {
         // The few larger buses remain identifiable after most streets disappear.
         (fleet.details.material as THREE.MeshLambertMaterial).emissiveIntensity = mode === 'night' ? 0.55 : 0.13;
       }
-      fleet.bodies.count = fleet.details.count = count;
-      fleet.bodies.instanceMatrix.needsUpdate = fleet.details.instanceMatrix.needsUpdate = true;
+      if(fleet.painted)fleet.painted.count=painted?count:0;
+      if(painted)painted.instanceMatrix.needsUpdate=true;
+      fleet.bodies.count=fleet.details.count=!painted&&meshes===fleet?count:0;
+      if(fleet.fine)fleet.fine.bodies.count=fleet.fine.details.count=!painted&&meshes===fleet.fine?count:0;
+      if(!painted){
+        meshes.bodies.instanceMatrix.needsUpdate=meshes.details.instanceMatrix.needsUpdate=true;
+        if(meshes.bodies.instanceColor)meshes.bodies.instanceColor.needsUpdate=true;
+      }
       fleet.coverage.needsUpdate=true;
-      if (fleet.bodies.instanceColor) fleet.bodies.instanceColor.needsUpdate = true;
+      if(count&&span<62&&!fleet.fine&&(fleetIndex===0||fleetIndex===2))fleet.fine=roadFineMeshes(fleet);
     }
   }
 
@@ -857,7 +1218,7 @@ export class CityMotion {
       boat.model.visible = boat.wake.visible = visible;
       if (!visible) continue;
       const distance=boatDistance(boat,time);
-      pose(boat.path,distance,1,0.018 + Math.sin(1.8 * time + index) * 0.012,boat.model,0,1.15);
+      pose(boat.path,distance,1,0.018 + Math.sin(1.8 * time + index) * 0.012,boat.model,0,1.15,true);
       const water = this.waterAt(boat.model.position.x, boat.model.position.z);
       const scale = boat.size * distantScale;
       boat.model.position.y += water;
@@ -875,17 +1236,26 @@ export class CityMotion {
 
   private trainDistanceAt(train:Train,time:number,now:number) {
     if(this.focus!=='city'&&this.focus!==train.kind)return;
+    if(train.express){
+      const trip=this.activeExpress.get(train.express);
+      if(trip)return scheduledDistance(trip,now);
+      return;
+    }
+    const trip = this.scheduledTrip(train);
+    if(trip)return scheduledDistance(trip,now);
+    if(train.kind==='rail'&&this.mmtsTimetable)return;
     if (train.kind === 'metro') {
-      const trip = train.timetableKey && this.metroSlots.get(train.timetableKey)?.[train.slot];
-      if (trip) return scheduledDistance(trip,now);
-      if (this.focus !== 'metro' || this.metroStatus.active) return;
+      if (this.focus !== 'metro' || this.metroStatus.available) return;
     }
     if (!train.simulated) return;
     return trainDistance(train.schedule,time+train.phase);
   }
 
   private trainCenter(train:Train,distance:number) {
-    const buffer=Math.min(train.path.length*.5,Math.max(3.9,train.parts.at(-1)!.offset+1.22));
+    if(train.express)return distance;
+    const {length}=train.kind==='rail'?MMTS_CAR_SCALE:METRO_CAR_SCALE;
+    const endClearance=train.parts.at(-1)!.offset+coachSpacing*length*.5+.14;
+    const buffer=Math.min(train.path.length*.5,Math.max(3.9,endClearance));
     return THREE.MathUtils.clamp(distance,buffer,train.path.length-buffer);
   }
 
@@ -934,42 +1304,61 @@ export class CityMotion {
     this.refreshMetro(now);
     const distance=this.trainDistanceAt(train,time,now);
     if(distance===undefined)return false;
-    sample(train.path,this.trainCenter(train,distance),position,train.height+.34);
+    const lift=train.express?.28:train.kind==='rail'?.20:.25;
+    sample(train.path,this.trainCenter(train,distance),position,train.height+lift);
+    if(train.kind==='rail'&&!train.express&&!this.commuterInScene(position.x,position.z))return false;
     position.y+=this.elevationAt(position.x,position.z)+metroTrackLift(train.line,position.x,position.z);
     return true;
   }
 
   private updateTrains(time: number, span: number) {
-    const scale = THREE.MathUtils.clamp(span / 125,1,1.95);
+    const scale = THREE.MathUtils.clamp(span / 150,1,1.23);
     const networkFocus = this.focus !== 'city';
     const useOverview = span >= 220;
-    const markerWidth = Math.max(1.08,span/(networkFocus ? 145 : 208));
-    const markerLength = Math.max(2.72,span/(networkFocus ? 125 : 220));
-    const markerHeight = Math.min(2.05,markerWidth);
+    const markerWidth = Math.max(.90,span/(networkFocus ? 174 : 242));
+    const markerLength = Math.max(2.26,span/(networkFocus ? 151 : 248));
+    const markerHeight = Math.min(1.72,markerWidth);
     const markerLift = networkFocus ? 4 * THREE.MathUtils.smoothstep(span,500,1700) : 0;
     const marker = this.trainPose;
     const {center: position} = this.trainBounds;
     const now = this.metroPausedAt ?? Date.now();
     this.refreshMetro(now);
     for (const overview of this.trainOverviews) overview.count = 0;
-    for (const train of this.trains) {
+    for (const batch of this.expressBatches) batch.count=0;
+    this.railHighlight.count=0;
+    for (const [index,train] of this.trains.entries()) {
+      const commuter=train.kind==='rail'&&!train.express;
+      const highlighted=index===this.highlightedTrain;
+      if(train.railTargets)train.railTargets.points.length=0;
+      const target=train.express||this.focus==='rail'||highlighted?train.railTargets:undefined;
       const distance = this.trainDistanceAt(train,time,now);
       if (distance===undefined) {
         for (const part of train.parts) part.body.visible = false;
         continue;
       }
       const center = this.trainCenter(train,distance);
-      if (useOverview) {
+      if(!useOverview&&train.express&&!train.parts.length){
+        sample(train.path,center,position,train.height);
+        position.y+=this.elevationAt(position.x,position.z);
+        this.trainBounds.radius=36;
+        if(this.frustum.intersectsSphere(this.trainBounds))this.requestExpressStock();
+      }
+      if (useOverview||train.express&&!train.parts.length) {
         for (const part of train.parts) part.body.visible = false;
-        pose(train.path,center,train.direction,train.height + markerLift,marker,.23,3);
+        pose(train.path,center,train.direction,train.height + markerLift,marker,train.express?0:.23,3);
         const {x,z} = marker.position;
+        if(commuter&&!this.commuterInScene(x,z))continue;
         marker.position.y += this.elevationAt(x,z) + metroTrackLift(train.line,x,z);
         this.trainBounds.center.copy(marker.position);
         this.trainBounds.radius = 1.4 * markerLength;
         if (this.frustum.intersectsSphere(this.trainBounds)) {
-          marker.scale.set(markerWidth,markerHeight,markerLength);
+          marker.scale.set(markerWidth,markerHeight,markerLength*(train.express?1.7:1));
           marker.updateMatrix();
           train.overview.mesh.setMatrixAt(train.overview.count++,marker.matrix);
+          if(target){
+            target.points.push(target.marker.copy(marker.position));
+            if(highlighted)this.highlightRail(marker,markerWidth*.87,markerLength*(commuter?1.18:1.94));
+          }
         }
         continue;
       }
@@ -981,17 +1370,46 @@ export class CityMotion {
         for (const part of train.parts) part.body.visible = false;
         continue;
       }
-      for (const {body,offset} of train.parts) {
-        pose(train.path,center - offset * train.direction,train.direction,train.height,body,0.23,1.3);
-        body.position.y += this.elevationAt(body.position.x, body.position.z)
-          + metroTrackLift(train.line,body.position.x,body.position.z);
+      const dimensions=commuter?MMTS_CAR_SCALE:METRO_CAR_SCALE;
+      for (const {body,offset,express} of train.parts) {
+        const distance=center-offset*train.direction;
+        if(express){
+          const half=express.length*.5;
+          if(distance<half||distance>train.path.length-half)continue;
+          pose(train.path,distance,train.direction,train.height,body,0,half);
+          body.position.y+=this.elevationAt(body.position.x,body.position.z);
+          const wheelbase=express.length*.58;
+          sample(train.path,distance+wheelbase*.5*train.direction,axleFront,0);
+          sample(train.path,distance-wheelbase*.5*train.direction,axleRear,0);
+          const grade=this.elevationAt(axleFront.x,axleFront.z)-this.elevationAt(axleRear.x,axleRear.z);
+          body.rotateX(-Math.atan2(grade,wheelbase));
+          this.trainBounds.center.copy(body.position);
+          this.trainBounds.radius=half+.5;
+          if(!this.frustum.intersectsSphere(this.trainBounds))continue;
+          body.updateMatrix();
+          const {batch}=express;
+          batch.mesh.setMatrixAt(batch.count++,body.matrix);
+          target?.points.push(body.position);
+          if(highlighted)this.highlightRail(body,.54*EXPRESS_CAR_SCALE,express.length+.032);
+          continue;
+        }
+        pose(train.path,distance,train.direction,train.height,body,.23,1.42*dimensions.length);
+        const {x,z}=body.position;
+        if(commuter&&!this.commuterInScene(x,z)){
+          body.visible=false;
+          continue;
+        }
+        body.position.y += this.elevationAt(x,z)+metroTrackLift(train.line,x,z);
         body.visible = true;
-        body.scale.set(scale,scale,Math.min(scale,1.07));
+        body.scale.set(scale*dimensions.width,scale*dimensions.height,dimensions.length);
+        target?.points.push(body.position);
+        if(commuter&&highlighted)this.highlightRail(body,.71*body.scale.x,coachSpacing*dimensions.length);
       }
     }
-    for (const {mesh,count} of this.trainOverviews) {
-      mesh.count = count;
-      if (count) mesh.instanceMatrix.needsUpdate = true;
+    if(this.railHighlight.count)this.railHighlight.instanceMatrix.needsUpdate=true;
+    for (const batches of [this.trainOverviews,this.expressBatches])for(const {mesh,count} of batches){
+      mesh.count=count;
+      if(count)mesh.instanceMatrix.needsUpdate=true;
     }
   }
 

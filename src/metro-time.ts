@@ -1,9 +1,9 @@
-import type { MetroService, MetroTimetable, MetroTrip } from './live-transport';
+import type { MetroService, MetroTimetable, MetroTrip } from './transit-data';
 
-const DAY_SECONDS = 86400;
-const IST_OFFSET_MS = 330 * 60_000;
+export const DAY_SECONDS = 86400;
+export const IST_OFFSET_MS = 330 * 60_000;
 
-export type ActiveMetroTrip = { trip: MetroTrip; epochSeconds: number };
+export type ActiveMetroTrip = { trip: MetroTrip; epochSeconds: number; days?: readonly number[] };
 export type ActiveMetro = Map<string, ActiveMetroTrip[]>;
 
 function serviceRuns(service: MetroService, date: string, day: number) {
@@ -11,7 +11,7 @@ function serviceRuns(service: MetroService, date: string, day: number) {
   return service.added?.includes(date) || (date >= service.start && date <= service.end && Boolean(service.days[day]));
 }
 
-function localMidnight(now: number) {
+export function localMidnight(now: number) {
   const local = new Date(now + IST_OFFSET_MS);
   return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
 }
@@ -41,14 +41,17 @@ export function assignMetroSlots(slots: (ActiveMetroTrip | undefined)[], active:
 }
 
 /** Find overlapping trips at the Hyderabad service day and on the preceding service day after midnight. */
-export function getActiveMetro(timetable: MetroTimetable, now: number): ActiveMetro | undefined {
+export function getActiveMetro(timetable: MetroTimetable, now: number, historical=false): ActiveMetro | undefined {
   const midnight = localMidnight(now);
   const today = serviceDateKey(new Date(midnight));
-  if (today < timetable.meta.validFrom || today > timetable.meta.validTo) return;
+  if (!historical&&(today < timetable.meta.validFrom || today > timetable.meta.validTo)) return;
+  const start=timetable.meta.validFrom;
+  const archiveStart=new Date(Date.UTC(+start.slice(0,4),+start.slice(4,6)-1,+start.slice(6,8)));
   const result: ActiveMetro = new Map();
   for (const daysAgo of [0, 1]) {
     const serviceDate = new Date(midnight - daysAgo * DAY_SECONDS * 1000);
-    const key = serviceDateKey(serviceDate);
+    const replayDay=(serviceDate.getUTCDay()-archiveStart.getUTCDay()+7)%7;
+    const key = serviceDateKey(historical?new Date(archiveStart.getTime()+replayDay*DAY_SECONDS*1000):serviceDate);
     const epochSeconds = (serviceDate.getTime() - IST_OFFSET_MS) / 1000;
     const seconds = now / 1000 - epochSeconds;
     const services = Object.entries(timetable.services).filter(([, service]) => serviceRuns(service, key, serviceDate.getUTCDay()));
@@ -57,10 +60,10 @@ export function getActiveMetro(timetable: MetroTimetable, now: number): ActiveMe
         const routeKey = metroKey(route, direction);
         const active = result.get(routeKey) ?? [];
         result.set(routeKey, active);
-        for (const [service] of services) {
+        for (const [service,calendar] of services) {
           for (const trip of byService[service] ?? []) {
             if (trip.start > seconds) break;
-            if (seconds <= trip.start + trip.stops[trip.stops.length - 1][0]) active.push({ trip, epochSeconds });
+            if (seconds <= trip.start + trip.stops[trip.stops.length - 1][0]) active.push({ trip, epochSeconds, days:calendar.days });
           }
         }
       }

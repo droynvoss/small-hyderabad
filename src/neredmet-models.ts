@@ -1,4 +1,4 @@
-import {exterior,frame,middle,oval,type Point3,type Ring,type SiteArt} from './site-model-kit';
+import {exterior,frame,oval,type Point3,type Ring,type SiteArt} from './site-model-kit';
 import {masonryBoundary,rectangle} from './bolarum-landscape';
 import {edgeFacing,roofEdge,walls,word} from './hitec-facade';
 import type {MapPoint} from './transit-data';

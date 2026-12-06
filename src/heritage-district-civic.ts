@@ -1,9 +1,8 @@
 import { heritagePlans as plans } from './heritage-district-places';
-import { edgeFacing, equipment, poleLight, roofEdge, walls } from './hitec-facade';
+import { edgeFacing, poleLight, roofEdge, walls } from './hitec-facade';
 import { archedWing, clock, doorOn, flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
-import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
+import { middle, oval, type SiteArt } from './site-model-kit';
 
-const sandstone='#ad8c7d',cream='#e1d4bd',rim='#c4af94';
 
 export function* buildResidency(art:SiteArt) {
   const outline=plans.residency[0].p, s=yard(art,232.70,236.82,Math.PI-.045),y=s.grade(0,0);
@@ -154,33 +153,68 @@ export function* buildMarket(art:SiteArt) {
 export function* buildStateMuseum(art:SiteArt) {
   const [main,...sides]=plans.statemuseum;
   const s=yard(art,56.37,64.29,Math.PI/2-.14),y=s.grade(0,0);
-  archedWing(art,main.p,y,1.14,'#d8d4c6','#eee5d1',2);
+  const lime='#deded6',trim='#efeee5',roof='#969b91',stone='#a6a9a0';
+  archedWing(art,main.p,y,1.14,lime,trim,2,roof);
+  roofEdge(art,main.p,y+1.174,trim,.088);
+  for(const [u,depth,width] of [[-1.56,.10,1.04],[.02,-.11,1.55],[1.52,.05,1.04]]){
+    const outline=s.rectangle(u,depth,width,.64);
+    art.prism(outline,y+1.14,.065,'#b3b5ab','#c8c9c0',[],'architectural');
+    roofEdge(art,outline,y+1.219,'#d8d9d0',.057);
+  }
   for(const side of sides){
-    archedWing(art,side.p,y-.03,.53,'#d7cdbb','#e8dcc5',1);
+    archedWing(art,side.p,y-.03,.53,lime,trim,1,'#a9aca2');
+    roofEdge(art,side.p,y+.528,trim,.058);
+    for(const face of walls(art,side.p)){
+      if(face.length<.42||face.nx>.55)continue;
+      const bays=Math.max(1,Math.round(face.length/.19));
+      for(let i=0;i<bays;i++){
+        const [x,,z]=face.point((i+.5)/bays,y+.514,.009);
+        art.arch(x,z,y+.514,.112,.063,Math.atan2(face.nx,face.nz),trim,false);
+      }
+    }
     yield;
   }
   const entrance=s.rectangle(-.13,.78,1.02,.81);
-  art.prism(entrance,y-.05,1.50,'#e4ddcb','#d6cdb9');
+  art.prism(entrance,y-.05,1.50,lime,'#b5b8ae',[],'architectural');
   const front=edgeFacing(walls(art,entrance),-1,.08);
-  doorOn(art,front,.50,y+.128,.77,.86,'#eee4cc','#5d655c','scallop');
-  doorOn(art,front,.5,y+1.045,.37,.32,'#f0e6d1','#a69c88','round');
-  front.ledge(.02,.98,y+1.42,y+1.50,.096,'#e9dfc9');
-  wideSteps(art,s,-.13,1.63,1.02,.17,.49,y-.04,'#c8beaa',5);
+  doorOn(art,front,.50,y+.128,.77,.86,trim,'#56615c','scallop');
+  doorOn(art,front,.5,y+1.045,.37,.32,trim,'#7c8479','scallop');
+  front.ledge(.02,.98,y+1.42,y+1.50,.096,trim);
+  wideSteps(art,s,-.13,1.63,1.02,.17,.49,y-.04,stone,5);
+  const primary=edgeFacing(walls(art,main.p),-1,.12);
+  primary.ledge(.01,.99,y+.592,y+.637,.095,trim);
+  primary.ledge(.01,.99,y+1.072,y+1.103,.071,'#a9b0a7');
   for(const u of [-2.30,2.22]){
     const at=s.at(u,.35);
-    s.box(u,.35,1.0,.88,1.26,y-.02,'#e3dccb');
-    s.box(u,.35,1.09,.97,.087,y+1.20,'#cec1ab');
+    s.box(u,.35,1.0,.88,1.26,y-.02,lime,'architectural');
+    s.box(u,.35,1.09,.97,.087,y+1.20,'#bfc4ba','architectural');
+    const bay=edgeFacing(walls(art,s.rectangle(u,.35,1.0,.88)),-1,.12);
+    bay.ledge(0,1,y+.015,y+.109,.054,stone);
+    bay.ledge(.18,.82,y+.56,y+.609,.108,trim);
+    doorOn(art,bay,.50,y+.64,.387,.408,trim,'#66736e','scallop');
+    doorOn(art,bay,.50,y+.161,.33,.304,trim,'#adb1a5','round');
+    for(const t of [.22,.37,.63,.78]){
+      bay.ledge(t-.018,t+.018,y+.544,y+.615,.105,'#abaea4');
+    }
     const [x,z]=at;
-    art.cylinder(x,z,.367,.21,y+1.28,'#e4d9c4',16);
-    art.dome(x,z,.391,.48,y+1.46,'#d9cfbd');
-    art.cylinder(x,z,.047,.13,y+1.93,'#ae9d83',8,.019);
+    const supports=oval(x,z,.273,.267,8,s.angle+Math.PI/8);
+    art.cylinder(x,z,.327,.093,y+1.282,trim,8,.327,'architectural');
+    for(const [px,pz] of supports)flutedColumn(art,px,pz,y+1.36,.28,.033,trim,lime);
+    for(let i=0;i<supports.length;i++){
+      const [a,b]=supports[i],[c,d]=supports[(i+1)%supports.length];
+      art.beam([a,y+1.603,b],[c,y+1.603,d],.041,trim);
+    }
+    art.cylinder(x,z,.340,.083,y+1.60,trim,8,.323,'architectural');
+    art.dome(x,z,.327,.315,y+1.671,'#dbe0d7');
+    art.cylinder(x,z,.044,.13,y+1.98,'#a4a596',8,.015);
     for(const dv of [-1,1]){
       const [px,pz]=s.at(u+dv*.511,.425);
       art.arch(px,pz,y+.39,.37,.54,s.angle+dv*Math.PI/2,'#a79c89',true);
     }
     art.uplight(...s.at(u,.99),3.8,12.8);
   }
-  art.grade(s.rectangle(-.15,2.41,4.30,2.65),.047,'#b3a990');
+  art.grade(s.rectangle(-.15,2.41,4.30,2.65),.047,'#afb2a6');
+  for(const [u,v] of [[-.71,1.78],[.42,1.75]])art.tree(...s.at(u,v),.54,'#77946f',true);
   for(const u of [-1.54,1.28]){
     const [x,z]=s.at(u,2.32),g=art.floor(x,z);
     s.box(u,2.33,.60,.42,.065,g,'#9f927a');

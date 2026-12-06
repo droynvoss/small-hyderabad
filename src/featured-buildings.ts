@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { buffer, polygon } from './map-geometry';
+import { applyIllustratedMaterial } from './illustrated-material';
 import type { Building } from './region';
 
 const inorbitFootprint = '0edd573e-b8d2-4cff-bfe8-a9473ad4eab1';
@@ -73,9 +74,9 @@ export function buildFeaturedBuilding(building: Building, ground: number) {
   const group = new T.Group();
   group.name = 'Inorbit Mall';
   for (const [color, positions] of geometry) {
-    const mesh = new T.Mesh(buffer(positions), new T.MeshStandardMaterial({
-      color, roughness: .88, side: T.DoubleSide,
-    }));
+    const material=new T.MeshStandardMaterial({color,roughness:.88,side:T.DoubleSide});
+    applyIllustratedMaterial(material,color===glass||color===reflection?.46:.96);
+    const mesh = new T.Mesh(buffer(positions),material);
     group.add(mesh);
   }
   return group;

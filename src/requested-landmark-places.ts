@@ -1,9 +1,36 @@
 import type { CitySite } from './city-site-places';
 import index from './requested-landmark-footprint-index.json';
+import { rgiaLandmarkLabelSpan } from './rgia-layout';
 
 type Landmark=keyof typeof index;
 export type RequestedLandmarkKey=`requested-landmark:${Landmark}`;
 export const requestedFootprintIndex=index as unknown as Record<Landmark,[id:string,height:number][]>;
+export const supersededMaxQFootprints=[
+  '69239bdd-60e9-4bfb-8637-93e18ff1095f',
+  '3ba8c184-25e4-4824-8918-6cef075572a7',
+  'b8ef3830-bbe0-4692-8c45-f01a00823bb9',
+  'a5739648-3ee9-432b-9096-60c37225e947',
+];
+
+// Small source fragments inside the now surveyed campus models.
+export const supersededAerocityFootprints=[
+  '9b33a572-8eb2-4082-a067-353828e3477e','818f3ff2-fd1e-48ab-9f6f-759e96085d0a',
+  '1f1dedf9-d42e-448c-b136-f46383514a65','795b84e0-b034-43bc-9dab-877ebfb222b5',
+  '80a04c0c-6e3c-46b6-aab6-6003779c22cf','459df2f3-81c5-4393-8aaa-8cbaf4fae088',
+  '73d3799e-8085-4b23-84ec-ae62c710eabd','ff36f7b4-bf8a-4f57-81a4-d9942c536e49',
+  '8abf982c-0a16-49ab-a9f5-6a75330ea6b7','999bc0e8-a068-4790-a5a6-8b8b01a9ffa6',
+  '0ab3a2db-4f4e-460d-b503-e52c915027b0','e15206b5-cc5e-4cc0-bf48-66ae80d21430',
+  '0f392b13-77c2-407b-9810-d33d505c1382','75707986-cba4-4668-af50-726445e59f62',
+  '97e093f5-20df-4288-a0d9-5b9e9bd630e5','84c61ca1-37e9-48bd-9e4d-c73d2cd6af2e',
+  'd5680a27-217e-41e6-98e1-4c3ce3323785','6c07800f-e63a-4cd3-b529-92d30e851b0b',
+  '7f135661-7ede-4912-81c7-71e26194480f','57499943-07d4-4439-bee0-eaf1cc492d81',
+  '100d0021-e1bc-4a2b-848e-bd5b9bffae1b','8de38490-4e93-4aba-8ae9-5c9dc0dc35f8',
+  '69b15fa9-850c-49fa-8904-ff4092362058','cc47f468-7abf-4046-b0dd-14c965ba9ae4',
+  '17a3ff12-09ee-4b8e-9fe1-19a29b8db2e1','d99c78b2-4bbf-47a8-abb3-ae3ff7e3ad9c',
+  '9dc53578-321e-46d8-bf6d-6434314c8fae','fb7e32e6-d7b0-4a71-aa02-4ad7a6763928',
+];
+
+const airportLandmarkZoom={labelSpan:rgiaLandmarkLabelSpan,labelRequiresModel:true};
 
 const landmarks={
   jalavihar:{
@@ -31,7 +58,45 @@ const landmarks={
     id:'skyroot-infinity-campus',name:'Skyroot Aerospace Infinity Campus',category:'Mamillapalli · Aerospace',
     center:[100.38,1647.2],pin:[104.26,1648.1],span:32,angle:1.45,lift:3.65,radius:15,importance:4,
     clearTrees:[90.78,1640.55,108.58,1655.20],aliases:['Skyroot Aerospace','Infinity Campus','Skyroot rocket'],
-    fact:'Inaugurated in November 2025, Infinity Campus is Skyroot’s Hyderabad headquarters. A tall blue-and-white display rocket stands in front.',
+    fact:'Skyroot opened Infinity Campus in November 2025. A tall blue-and-white display rocket stands in front.',
+  },
+  'skyroot-max-q':{
+    id:'skyroot-max-q',name:'Skyroot Aerospace Max-Q Campus',category:'GMR Aerospace Park · Aerospace',
+    center:[-143.25,1863.85],pin:[-136.45,1863.62],span:28,angle:2.78,polar:.91,lift:1.2,radius:12,
+    importance:3,...airportLandmarkZoom,clearTrees:[-153.10,1860.99,-133.84,1866.02],
+    aliases:['Skyroot Max-Q','Skyroot Aerospace HQ','Skyroot at RGIA'],
+    fact:'Skyroot inaugurated its Max-Q headquarters in GMR Aerospace Park in 2023. Its long assembly hangar carries the Skyroot name on the roof.',
+  },
+  'amity-aerocity':{
+    id:'amity-university-hyderabad',name:'Amity University Hyderabad',category:'GMR Aerocity · University',
+    center:[-270.87,1777.89],pin:[-270.0,1784.65],span:44,angle:.22,polar:.99,lift:1.5,radius:22,
+    importance:4,...airportLandmarkZoom,clearTrees:[-284.4,1761.1,-264.0,1787.9],
+    aliases:['Amity Hyderabad','Amity Aerocity','Amity Campus'],
+    fact:'The Hyderabad campus includes teaching blocks, sports courts and a formal lawn behind its glass-fronted entrance.',
+  },
+  'novotel-airport':{
+    id:'novotel-hyderabad-airport',name:'Novotel Hyderabad Airport',category:'GMR Aerocity · Hotel',
+    center:[-110.65,1809.85],span:31,angle:.48,polar:1.03,lift:1.85,radius:19,
+    importance:3,...airportLandmarkZoom,clearTrees:[-116.5,1803.3,-103.75,1812.99],aliases:['Novotel RGIA','Novotel Shamshabad'],
+    fact:'The airport hotel has guest wings around a pool courtyard and sits beside GMR Convention Centre.',
+  },
+  'safran-aircraft-engines':{
+    id:'safran-aircraft-engines-hyderabad',name:'Safran Aircraft Engines',category:'GMR Aerospace Park · Manufacturing',
+    center:[-87.03,1855.81],pin:[-87.03,1860.30],span:30,angle:.53,lift:1.43,radius:15,
+    importance:3,...airportLandmarkZoom,clearTrees:[-93.4,1850.31,-80.71,1859.0],aliases:['Safran engines','Safran Hyderabad'],
+    fact:'The Aerospace Park plant manufactures parts for aircraft engines.',
+  },
+  'safran-electrical':{
+    id:'safran-electrical-power-hyderabad',name:'Safran Electrical & Power',category:'GMR Aerospace Park · Manufacturing',
+    center:[-61.06,1860.31],span:23,angle:0.52,lift:.99,radius:12,importance:3,...airportLandmarkZoom,
+    clearTrees:[-64.4,1857.0,-57.8,1863.9],aliases:['Safran wiring','Safran electrical Hyderabad'],
+    fact:'This Aerospace Park factory makes electrical wiring equipment for aircraft.',
+  },
+  'safran-mro':{
+    id:'safran-engine-services-hyderabad',name:'Safran Aircraft Engine Services India',category:'GMR Aerospace Park · Engine maintenance',
+    center:[-97.04,1888.48],pin:[-97.04,1880.14],span:42,angle:2.70,lift:1.6,radius:25,importance:3,...airportLandmarkZoom,
+    clearTrees:[-105.00,1879.91,-89.05,1897.19],aliases:['Safran MRO','SAESI','Safran LEAP engines'],
+    fact:'Safran inaugurated this LEAP engine maintenance facility in November 2025.',
   },
   rci:{
     id:'research-centre-imarat',name:'Research Centre Imarat',category:'Hyderabad · Research institution',

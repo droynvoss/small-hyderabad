@@ -1,4 +1,5 @@
 import type { MapPoint } from './transit-data';
+import { sandalwoodGeometry } from './kbr-canopy';
 import { exterior, frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { doorOn, flutedColumn, gable, wideSteps, yard, type Yard } from './heritage-district-kit';
@@ -10,8 +11,8 @@ type Key=keyof typeof index;
 type Part={p:Ring;h:number};
 type Survey={parts:Part[];street?:MapPoint;paths?:Ring[];shore?:Ring};
 const survey=shapes as unknown as Record<Key,Survey>;
-const ivory='#e1dbcb',trim='#eee6d6',shadow='#aea18e',granite='#837966',buildGrey='#959387';
-const glass='#566b6b',warmGlass='#d8ad70',brick='#aa655c',lime='#d9cbb4';
+const ivory='#e1dbcb',trim='#eee6d6',shadow='#aea18e',buildGrey='#959387';
+const glass='#566b6b',warmGlass='#d8ad70',brick='#aa655c';
 
 function schoolBlock(art:SiteArt,part:Part,wall:string,band:string,floors=2,accent=glass) {
   const f=frame(part.p),y=art.floor(f.x,f.z);
@@ -49,7 +50,7 @@ function court(art:SiteArt,q:Yard,u:number,v:number,w:number,d:number,color:stri
   q.box(u+w*.45,v,.027,.027,.147,y,'#6c7366');
   art.beam(q.point(u-w*.46,v,y+.135),q.point(u+w*.46,v,y+.135),.019,'#929082');
 }
-function bench(art:SiteArt,q:Yard,u:number,v:number) {
+function bench(q:Yard,u:number,v:number) {
   const y=q.grade(u,v);
   for(const d of [-.13,.13])q.box(u+d,v,.035,.075,.053,y,'#666960');
   q.box(u,v,.37,.112,.029,y+.052,'#9b7456');
@@ -122,7 +123,7 @@ function cupola(art:SiteArt,x:number,z:number,y:number,r:number,h:number,color:s
   art.dome(x,z,r,h*.64,y+.06+h*.37,color);
   stoneFinial(art,x,z,y+.06+h,h*.36,color);
 }
-function crenels(art:SiteArt,q:Yard,w:number,v:number,y:number,color:string,step=.24) {
+function crenels(q:Yard,w:number,v:number,y:number,color:string,step=.24) {
   const n=Math.max(2,Math.round(w/step));
   for(let i=0;i<n;i++)q.box(w*(i+.5-n/2)/n,v,step*.52,.11,.084,y,color);
 }
@@ -152,7 +153,7 @@ function* hps(art:SiteArt) {
     doorOn(art,entrance,t,fy+.91,width,.52,trim,glass,'pointed',t===.34||t===.66);
     entrance.ledge(t-.018,t+.018,fy+.12,fy+1.43,.042,'#cdbea4');
   }
-  crenels(art,front,5.22,1.38,fy+1.80,trim);
+  crenels(front,5.22,1.38,fy+1.80,trim);
   for(const u of [-1.92,1.92]){
     front.box(u,.11,.75,2.61,.34,fy+1.67,ivory);
     front.box(u,.52,.83,1.62,.094,fy+1.98,trim);
@@ -325,7 +326,7 @@ function* assembly(art:SiteArt) {
   openArcade(art,entrance,0,-.04,5.84,y+.93,.71,9,trim,false,.16);
   entrance.box(0,-.25,5.92,.85,.107,y+.82,trim);
   entrance.box(0,-.23,5.91,.79,.12,y+1.60,trim);
-  crenels(art,entrance,5.98,.13,y+1.72,trim);
+  crenels(entrance,5.98,.13,y+1.72,trim);
   for(const u of [-2.80,2.80]){
     q.box(u,1.09,.66,.76,2.03,y,ivory);
     q.box(u,1.09,.78,.85,.13,y+2.01,trim);
@@ -581,12 +582,16 @@ function* botanical(art:SiteArt) {
     plantedBed(art,x,z,.58+(i%4)*.24,['#b27575','#c49b59','#997d9c'][i%3],i);
     if(i%2===0)yield;
   }
+  for(const [i,[x,z]] of [[-1116.85,-568.75],[-1114.65,-570.89],[-1112.24,-573.34]].entries()){
+    art.coloredGeometry(sandalwoodGeometry().scale(.38+i*.047,.82+i*.09,.38)
+      .rotateY(i*2.399).translate(x,art.floor(x,z),z),'canopy');
+  }
   art.grade(ticket.rectangle(0,0,2.32,1.86),.037,'#bfb090');
   for(const s of [-1,1]){
     const x=s*.87,h=ticket.grade(x,0);
     ticket.box(x,0,.12,.20,.68,h,'#bb9a71');
     art.lamp(...ticket.at(x,.02),h+.64);
-    bench(art,ticket,x*2.46,-.81);
+    bench(ticket,x*2.46,-.81);
   }
   ticket.box(0,0,1.95,.23,.18,ticket.grade(0,0)+.67,'#678258');
   for(const p of [[-1114.4,-572.6],[-1116.3,-566.9],[-1119.6,-565.6],[-1124.0,-572.9]] as Ring)poleLight(art,...p,.44);

@@ -122,8 +122,9 @@ export class RegionTiles {
     }
   }
   private async load(key:string):Promise<Tile> {
+    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(25_000)]);
     const fetchTile=async <R>(name:string,gzip:boolean)=>{
-      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}${this.options.query??''}`,{signal:this.abort.signal,priority:'low'});
+      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}${this.options.query??''}`,{signal,priority:'low'});
       if(!response.ok)throw new Error(`Map tile ${key}: ${response.status}`);
       return (gzip?await unpackGzip(response):response).json() as Promise<R>;
     };

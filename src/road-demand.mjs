@@ -1,0 +1,153 @@
+// TomTom's 2025 Hyderabad city results supply the average and rush-hour anchors.
+// Intermediate periods are interpolated. These are historic city averages, without live positions.
+const averageCity = 600/(32+37/60);
+const meanHighway = 34.1;
+const hoursIST = 5.5;
+const realityTimeLapse = 6;
+const weekdaySpeed = [[0,25],[2,600/21],[6,24],[9.5,17.2],[13,averageCity],
+  [18,15.2],[22,20.7],[24,25]];
+
+const clamp = (value,low,high) => Math.min(high,Math.max(low,value));
+const ease = t => t*t*(3-2*t);
+
+export function typicalRoadSpeeds(now) {
+  const local = new Date(now+hoursIST*3_600_000);
+  const hour = local.getUTCHours()+local.getUTCMinutes()/60;
+  const before = weekdaySpeed.findIndex(([h])=>h>hour)-1;
+  const [start,a]=weekdaySpeed[before], [end,b]=weekdaySpeed[before+1];
+  let city=a+(b-a)*ease((hour-start)/(end-start));
+  // Sunday afternoons in the published series tend to be quicker. Saturday is still busy.
+  if(local.getUTCDay()===0) city+=ease(clamp((hour-6)/5,0,1))*(1-ease(clamp((hour-19)/4,0,1)))*2.1;
+  const highway=meanHighway+(city-averageCity)*.30;
+  return {city,highway};
+}
+
+export function trafficClockRate(now) {
+  const {city,highway}=typicalRoadSpeeds(now);
+  // Scene distances are expressed in units of roughly 10 m.
+  return {city:city*realityTimeLapse/36,highway:highway*(averageCity/meanHighway)*realityTimeLapse/36};
+}
+
+// Selected approaches to the corridors identified by Hyderabad Traffic Police.
+// Anchor lines from the map are used to match aligned arterials. The speed weights are illustrative.
+const corridors=[
+  [[-145.39,-261],[-215.22,-339.53],[-242.28,-366.68],[-280.72,-467.72]],
+  [[-130.4,20.5],[-158.2,67.7],[-308.4,102.8],[-413.2,81.7],[-522.5,69.4],[-612,49.5],[-716.3,-62.4]],
+  [[-85.4,-362.47],[121.13,-429.61],[225.62,-427.91],[280.3,-418.4],[365.4,-364.8],[429.4,-341.87]],
+  [[198.2,225.6],[266.6,266.4],[306.96,309.41],[405.46,351.27],[498.66,377.52],[644.83,405.62]],
+  [[54.81,142.24],[89.4,196.7],[116.3,250.2],[124.4,303.1],[122.6,371.9],[107.0,424.5],[105.7,466.6]],
+];
+
+const arterial = /^(trunk|primary|secondary)$/;
+const corridorWidth=7;
+const corridorLegs=corridors.flatMap((line,corridor)=>line.slice(1).map(([bx,bz],i)=>{
+  const [ax,az]=line[i],dx=bx-ax,dz=bz-az;
+  return {corridor,ax,az,dx,dz,distanceSquared:dx*dx+dz*dz,x0:Math.min(ax,bx)-corridorWidth,
+    x1:Math.max(ax,bx)+corridorWidth,z0:Math.min(az,bz)-corridorWidth,z1:Math.max(az,bz)+corridorWidth};
+}));
+const byClass={motorway:1.10,trunk:1.23,primary:1.06,secondary:.91,tertiary:.83,residential:.69,unclassified:.73};
+const speeds = new WeakMap();
+const matches = new WeakMap();
+
+// JICA ITS traffic survey, December 2011, Vol. 1, sites 24, 27, 36 and 37.
+// Positions are the mapped surface intersections. Counts are turning movements
+// across all approaches, so they set relative demand, not cars per road segment.
+const countSites = [
+  { at: [-145.39,-261], daily:305665, am:[10.5,22995], pm:[18.5,28643] },
+  { at: [225.62,-427.91], daily:232356, am:[10.5,14839], pm:[19.5,17800] },
+  { at: [1011.13,54.97], daily:326723, am:[10.5,19589], pm:[18.5,18570] },
+  { at: [338.06,-22.48], daily:207204, am:[11.5,13300], pm:[19.5,16752] },
+];
+
+/** Weight the initial traffic sample by street class and published local demand. */
+export function roadDensityWeight(road, now) {
+  const kind=road.k?.replace(/_link$/,'');
+  const weights={motorway:1.23,trunk:1.17,primary:1,secondary:.76,tertiary:.51,residential:.23,unclassified:.31};
+  const base=weights[kind]??.32;
+  if(!arterial.test(road.k??'')||(road.y??0)!==0)return base;
+  const local=new Date(now+hoursIST*3_600_000);
+  const hour=local.getUTCHours()+local.getUTCMinutes()/60;
+  const middle=road.p[Math.floor(road.p.length*.5)];
+  let measured=0;
+  for(const {at,daily,am,pm} of countSites){
+    const distance=Math.hypot(middle[0]-at[0],middle[1]-at[1]);
+    if(distance>35)continue;
+    const hourly=daily/24;
+    const pulse=([atHour,count])=>1+Math.max(0,count/hourly-1)*Math.exp(-((hour-atHour)**2)/3.3);
+    const index=Math.sqrt(hourly/9000*Math.max(pulse(am),pulse(pm)));
+    measured=Math.max(measured,(index-.65)*(1-ease(distance/35)));
+  }
+  return base+measured+(onReportedCorridor(road)?.17:0);
+}
+
+function corridorAt(road) {
+  if(matches.has(road))return matches.get(road);
+  if(!arterial.test(road.k??'') || (road.y??0)<0 || road.p.length<2)return;
+  const middle=Math.floor((road.p.length-1)*.5);
+  const [x0,z0]=road.p[middle], [x1,z1]=road.p[middle+1];
+  const dx=x1-x0,dz=z1-z0,length=Math.hypot(dx,dz);
+  if(length<.02)return;
+  const x=(x0+x1)*.5,z=(z0+z1)*.5;
+  const leg=corridorLegs.find(leg=>{
+    if(x<leg.x0||x>leg.x1||z<leg.z0||z>leg.z1)return false;
+    const {ax,az,dx:ux,dz:uz,distanceSquared:d}=leg;
+    if(Math.abs(dx*ux+dz*uz)<length*Math.sqrt(d)*.73)return false;
+    const t=clamp(((x-ax)*ux+(z-az)*uz)/d,0,1);
+    return Math.hypot(x-ax-ux*t,z-az-uz*t)<=corridorWidth;
+  });
+  const corridor=leg?.corridor;
+  matches.set(road,corridor);
+  return corridor;
+}
+
+export function onReportedCorridor(road) {
+  return corridorAt(road)!==undefined;
+}
+
+// Light traffic shares from the published 2018 field counts, Figures 4, 7 and 9.
+// Dilsukhnagar and Koti are pooled. Bus shares are sampled separately from these counts.
+const lightMix = {0:[75319,8112,16158],3:[8755+21149,5253+11046,4983+9052]};
+
+export function observedLightVehicle(road,roll) {
+  const counts=lightMix[corridorAt(road)];
+  if(!counts)return;
+  const [two,three,four]=counts,sample=roll*(two+three+four);
+  return sample<two ? 'two-wheel' : sample<two+three ? 'rickshaw' : 'car';
+}
+
+function roadFactor(road) {
+  const cached=speeds.get(road);
+  if(cached!==undefined)return cached;
+  const link=road.k?.endsWith('_link');
+  const kind=road.k?.replace(/_link$/,'');
+  const factor=(byClass[kind]??.73)*(link ? .75 : 1)*(onReportedCorridor(road) ? .82 : 1);
+  speeds.set(road,factor);
+  return factor;
+}
+
+export function createRoadPace(lengths, roads) {
+  const pacing=new Float32Array(lengths.length);
+  let highwayDistance=0;
+  for(let i=1;i<lengths.length;i++){
+    const road=roads[i-1],length=lengths[i]-lengths[i-1];
+    const motorway=road.k?.startsWith('motorway');
+    // Mixed routes remain continuous across ramps while preserving the faster motorway subsegment.
+    pacing[i]=pacing[i-1]+length/(roadFactor(road)*(motorway?meanHighway/averageCity:1));
+    if(motorway)highwayDistance+=length;
+  }
+  return {pacing,highwayShare:highwayDistance/lengths.at(-1)};
+}
+
+/** Interpolate between geometric distance and the accumulated equivalent travel distance. */
+export function roadPaceAt(value,source,target) {
+  if(value<=0)return 0;
+  let lo=1,hi=source.length-1;
+  if(value>=source[hi])return target[hi];
+  while(lo<hi){
+    const mid=(lo+hi)>>>1;
+    if(source[mid]<value)lo=mid+1;
+    else hi=mid;
+  }
+  const t=(value-source[lo-1])/(source[lo]-source[lo-1]);
+  return target[lo-1]+(target[lo]-target[lo-1])*t;
+}

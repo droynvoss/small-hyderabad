@@ -1,65 +1,109 @@
 import * as T from 'three';
+import { sampleArrival, type ArrivalMotion } from './airport-arrival-motion';
+import { fallbackDeparture, fallbackRunwaySlots } from './airport-fallback-motion';
 import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
-import { flightTrackArea, type FlightAirfield, type FlightPhase } from './flight-motion';
-import { createObservedAircraft } from './observed-aircraft';
+import { airlineLivery, paintAircraft } from './aircraft-livery';
+import { planAirportTaxi, roundedGroundPath, type ApronGate } from './airport-taxi';
+import { flightTrackArea, type FlightPhase } from './flight-motion';
+import { aircraftTypeName, createObservedAircraft } from './observed-aircraft';
+import type { Airport, MapPoint } from './transit-data';
 
-type Runway = ReturnType<typeof flightTrackArea>['runways'][number];
 type DisplayPlane = {
-  id:string;
-  runway:Runway;
-  arrival:boolean;
+  id:string; type:string; airline:string; role:'arrival'|'departure'|'overflight'; slot:number;
   model:ReturnType<typeof createObservedAircraft>;
-  label:HTMLButtonElement;
-  phase:FlightPhase;
-  ground:boolean;
+  air:ReturnType<typeof createObservedAircraft>;
+  gear?:ReturnType<typeof createObservedAircraft>;
+  label:HTMLButtonElement; phase:FlightPhase; ground:boolean;
 };
+type Runway=ReturnType<typeof flightTrackArea>['runways'][number];
+const approachSeconds=115;
 
 export class AirportFlightDemo {
   readonly group=new T.Group();
   private readonly planes:DisplayPlane[];
+  private readonly runway:Runway;
+  private readonly arrivals:ArrivalMotion[]=[];
   private readonly iconPosition=new T.Vector3();
   private readonly heading=new T.Vector3();
   private readonly trail=new T.Vector3();
   private readonly rotation=new T.Euler(0,0,0,'YXZ');
   opacity=0;
-  private time=0;
+  private time=65;
 
-  constructor(field:FlightAirfield,private readonly elevationAt:(x:number,z:number)=>number,
+  constructor(private readonly field:Airport,private readonly elevationAt:(x:number,z:number)=>number,
     labelRoot:HTMLElement,select:(id:string)=>void) {
-    const runways=flightTrackArea(field).runways;
-    this.planes=[true,false].flatMap((arrival,i)=>{
-      const runway=runways[i%runways.length];
-      if(!runway)return [];
-      const model=createObservedAircraft(i===0?'A320':'B738');
-      model.material.transparent=true;
-      model.material.depthWrite=false;
-      model.renderOrder=12;
-      model.visible=false;
-      this.group.add(model);
+    this.runway=flightTrackArea(field).runways[0];
+    const fleet=[
+      ['arrival',0,'A321','IGO'],['arrival',1,'B738','AXB'],['departure',0,'B38M','AKJ'],
+      ['overflight',0,'B77W','UAE'],['overflight',1,'B789','QTR'],['overflight',2,'A388','SIA'],
+    ] as const;
+    this.planes=fleet.map(([role,slot,type,airline],i)=>{
+      const prepare=(gear:boolean)=>{
+        const model=createObservedAircraft(type,gear);
+        paintAircraft(model.geometry,airline,model.material);
+        model.material.alphaHash=true;
+        model.renderOrder=12;
+        model.visible=false;
+        this.group.add(model);
+        return model;
+      };
+      const air=prepare(false),gear=role==='overflight'?undefined:prepare(true);
       const id='demo-rgia-'+i,label=document.createElement('button');
       label.type='button';label.hidden=true;
-      label.className='flight-pin flight-demo';
-      label.textContent=arrival?'Simulated arrival':'Simulated departure';
+      const operator=airlineLivery(airline)?.airline??aircraftTypeName(type);
+      label.className='flight-pin';
+      label.append(document.createElement('span'));
+      label.firstChild!.textContent=operator;
+      label.setAttribute('aria-label',`Focus ${operator}, ${aircraftTypeName(type)}`);
       label.addEventListener('click',()=>select(id));
       labelRoot.append(label);
-      return [{id,runway,arrival,model,label,phase:arrival?'Final approach':'Taking off',ground:false}];
+      return {id,type:aircraftTypeName(type),airline:operator,role,slot,air,gear,model:air,label,phase:'Cruise',ground:false};
     });
     this.group.name='Simulated RGIA traffic';
   }
 
+  selectArrivalStands(gates:readonly ApronGate[]) {
+    this.time=65;
+    const {origin:[x,z],dx,dz,length}=this.runway;
+    const start:MapPoint=[x-dx*1420,z-dz*1420];
+    this.arrivals.length=0;
+    for(const gate of gates){
+      if(this.arrivals.length===2)break;
+      if(this.arrivals.some(a=>a.taxi.getPoint(1).distanceTo(new T.Vector2(...gate.stand))<9))continue;
+      const near:MapPoint=[x-dx*80,z-dz*80];
+      const plan=planAirportTaxi(this.field,gate,near,[dx,dz]);
+      if(!plan)continue;
+      const [exit,...rest]=plan.path;
+      const rollEnd:MapPoint=[exit[0]-dx*2.4,exit[1]-dz*2.4];
+      const taxi=roundedGroundPath([rollEnd,exit,...rest],2.4),taxiLength=taxi.getLength();
+      const rollLength=Math.hypot(rollEnd[0]-plan.touchdown[0],rollEnd[1]-plan.touchdown[1]);
+      this.arrivals.push({time:0,start,agl:840,touchdown:plan.touchdown,rollEnd,taxi,taxiLength,taxiDelay:0,
+        taxiDuration:taxiLength/1.18,finalDuration:approachSeconds,rollDuration:T.MathUtils.clamp(rollLength/4.15,27,49)});
+    }
+    while(this.arrivals.length<2){
+      const touchdown:MapPoint=[x+dx*length*.11,z+dz*length*.11];
+      const rollEnd:MapPoint=[x+dx*length*.60,z+dz*length*.60];
+      const hold:MapPoint=[rollEnd[0]-dz*2.3,rollEnd[1]+dx*2.3];
+      const taxi=roundedGroundPath([rollEnd,hold],1);
+      this.arrivals.push({time:0,start,agl:840,touchdown,rollEnd,taxi,taxiLength:taxi.getLength(),taxiDelay:0,
+        taxiDuration:8,finalDuration:approachSeconds,rollDuration:41});
+    }
+
+  }
+
   update(active:boolean,delta:number,span:number,focused:boolean,reduced:boolean,mode:AircraftLightMode) {
-    const target=active?1:0;
-    const previous=this.opacity;
-    const seconds=Math.min(delta,.1);
+    const target=active?1:0,previous=this.opacity,seconds=Math.min(delta,.1);
     this.opacity=reduced||Math.abs(previous-target)<.01?target:T.MathUtils.damp(previous,target,4,seconds);
     this.group.visible=this.opacity>.01;
     if(!this.group.visible)return previous!==this.opacity;
     if(!reduced)this.time+=seconds;
-    const scale=T.MathUtils.clamp(span/(focused?112:138),.9,86);
+    const scale=T.MathUtils.clamp(span/(focused?112:138),.9,36);
     for(const [i,plane] of this.planes.entries()){
-      const t=((this.time+(plane.arrival?51:33))%(plane.arrival?96:110))/(plane.arrival?96:110);
-      this.place(plane,t,scale);
-      const opacity=this.opacity*.86*T.MathUtils.smoothstep(t,0,.075)*(1-T.MathUtils.smoothstep(t,.91,1));
+      plane.air.visible=false;
+      if(plane.gear)plane.gear.visible=false;
+      const fade=this.place(plane,scale);
+      if(fade<=.015)continue;
+      const opacity=this.opacity*fade;
       plane.model.material.opacity=opacity;
       plane.model.visible=opacity>.015;
       setAircraftLighting(plane.model.lights,mode,plane.phase,this.time*1000,i*.75);
@@ -69,27 +113,58 @@ export class AirportFlightDemo {
     return !reduced||previous!==this.opacity;
   }
 
-  private place(plane:DisplayPlane,t:number,scale:number) {
-    const {runway,arrival,model}=plane,{origin:[x,z],dx,dz,length}=runway;
-    const turn=arrival?.79:.24;
-    const airborne=arrival?t<turn:t>turn;
-    const air=arrival?Math.max(0,1-t/turn):Math.max(0,(t-turn)/(1-turn));
-    const lift=190*Math.pow(air,1.38);
-    const before=Math.min(1,t/turn),after=Math.max(0,(t-turn)/(1-turn));
-    const along=arrival
-      ? airborne?T.MathUtils.lerp(-2200,length*.13,before+.07*before*(1-before))
-        :T.MathUtils.lerp(length*.13,length*.91,after*(1.65-.65*after))
-      : airborne?length*.66+2350*after*(.62+.38*after)
-        :T.MathUtils.lerp(length*.04,length*.66,before*before);
-    const u=x+dx*along,v=z+dz*along;
-    const modelScale=T.MathUtils.lerp(Math.min(scale,2.6),scale,T.MathUtils.smoothstep(lift,1,19));
-    const clearance=-(model.geometry.boundingBox?.min.y??-.29)*modelScale+.13;
-    model.position.set(u,this.elevationAt(u,v)+clearance+lift,v);
-    const pitch=airborne?(arrival?-.075:.12)*T.MathUtils.smoothstep(air,0,.07):0;
-    model.quaternion.setFromEuler(this.rotation.set(-pitch,Math.atan2(dx,dz),0,'YXZ'));
-    model.scale.setScalar(modelScale);
-    plane.ground=!airborne;
-    plane.phase=arrival?(airborne?'Final approach':'Landing roll'):(airborne?'Climbing':'Taking off');
+  private place(plane:DisplayPlane,scale:number) {
+    let x:number,z:number,dx:number,dz:number,lift:number,pitch=0,gearDown=false,fade=1;
+    const period=fallbackRunwaySlots(0).duration;
+    const lap=Math.floor(this.time/period),clock=this.time-lap*period,slots=fallbackRunwaySlots(lap);
+    const {origin,length}=this.runway;
+    if(plane.role==='arrival'){
+      const approach=this.arrivals[plane.slot];
+      let elapsed=clock-slots.arrivals[plane.slot]+approachSeconds;
+      if(elapsed<0&&lap>0)elapsed=clock+period-fallbackRunwaySlots(lap-1).arrivals[plane.slot]+approachSeconds;
+      const terminal=approachSeconds+approach.rollDuration+approach.taxiDuration;
+      if(elapsed<0||elapsed>terminal+35)return 0;
+      const motion=sampleArrival(approach,elapsed*1000);
+      ({x,z,dx,dz}=motion);
+      lift=motion.agl*.10;
+      gearDown=lift<36;
+      plane.phase=motion.phase;
+      plane.ground=plane.phase!=='Final approach';
+      fade=T.MathUtils.smoothstep(elapsed,0,10)*(1-T.MathUtils.smoothstep(elapsed,terminal+19,terminal+35));
+    }else if(plane.role==='departure'){
+      const elapsed=clock-slots.departure,motion=fallbackDeparture(elapsed,length);
+      if(!motion)return 0;
+      ({dx,dz}=this.runway);
+      x=origin[0]+dx*motion.distance;z=origin[1]+dz*motion.distance;
+      ({lift,pitch}=motion);
+      gearDown=lift<11;
+      plane.ground=motion.onRunway;
+      plane.phase=motion.onRunway?'Taking off':'Climbing';
+      fade=1-T.MathUtils.smoothstep(elapsed,104,121);
+    }else{
+      const slot=plane.slot,leg=218+slot*24,t=((this.time+37+slot*82)%leg)/leg;
+      const tracks=[[1,.13,17,-55],[-.83,.55,94,84],[.48,-.88,-160,210]] as const;
+      const [u,v,cx,cz]=tracks[slot];
+      dx=u;dz=v;
+      x=cx+(2*t-1)*1510*dx;z=cz+(2*t-1)*1510*dz;
+      lift=178+slot*49;
+      plane.ground=false;
+      plane.phase='Cruise';
+      fade=T.MathUtils.smoothstep(t,0,.065)*(1-T.MathUtils.smoothstep(t,.935,1));
+    }
+    plane.model=gearDown&&plane.gear?plane.gear:plane.air;
+    const figure=plane.model;
+    const airScale=plane.role==='overflight'?scale:Math.min(scale,3);
+    const detailScale=T.MathUtils.lerp(Math.min(scale,1.25),airScale,T.MathUtils.smoothstep(lift,3,60));
+    const clearance=-(figure.geometry.boundingBox?.min.y??-.29)*detailScale+.11;
+    figure.scale.setScalar(detailScale);
+    figure.position.set(x,this.elevationAt(x,z)+clearance+lift,z);
+    figure.quaternion.setFromEuler(this.rotation.set(-pitch,Math.atan2(dx,dz),0,'YXZ'));
+    return fade;
+  }
+
+  hideInactiveLabels() {
+    for(const {label,model} of this.planes)if(!this.group.visible||!model.visible)label.hidden=true;
   }
 
   visiblePlanes() {
@@ -109,19 +184,6 @@ export class AirportFlightDemo {
     });
   }
 
-  positionLabels(camera:T.Camera,width:number,height:number,selected?:string) {
-    for(const {id,model,label} of this.planes){
-      const point=this.iconPosition.copy(model.position).project(camera);
-      const x=(point.x*.5+.5)*width,y=(.5-point.y*.5)*height;
-      label.hidden=!this.group.visible||!model.visible||Math.abs(point.z)>1||
-        x<62||x>width-62||y<80||y>height-74;
-      if(label.hidden)continue;
-      label.setAttribute('aria-pressed',String(id===selected));
-      label.style.opacity=String(model.material.opacity);
-      label.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`;
-    }
-  }
-
   sampleVisible(camera:T.Camera,visit:(position:T.Vector3,trail:T.Vector3,heading:T.Vector3,scale:number,wake:number)=>boolean|void) {
     for(const {model,ground} of this.visiblePlanes()){
       if(ground)continue;
@@ -135,12 +197,14 @@ export class AirportFlightDemo {
   }
 
   dispose() {
-    for(const {model,label} of this.planes){
+    for(const {air,gear,label} of this.planes){
       label.remove();
-      model.geometry.dispose();
-      model.material.dispose();
-      model.lights.geometry.dispose();
-      model.lights.material.dispose();
+      for(const model of gear?[air,gear]:[air]){
+        model.geometry.dispose();
+        model.material.dispose();
+        model.lights.geometry.dispose();
+        model.lights.material.dispose();
+      }
     }
   }
 }

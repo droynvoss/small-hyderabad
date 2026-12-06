@@ -1,4 +1,4 @@
-import { yard, type Yard } from './heritage-district-kit';
+import { yard } from './heritage-district-kit';
 import type { Point3, Ring, SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import data from './lallaguda-yard-layout.json';

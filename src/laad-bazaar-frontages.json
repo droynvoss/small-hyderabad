@@ -1,0 +1,10 @@
+{
+  "08d2148a-d0fe-49ba-ab35-8255a1019715": { "edge": 1, "style": "rust", "reach": 0.034, "roof": "parapet", "wallColor": "#c1ad8c", "roofColor": "#a59482" },
+  "c55a548d-629f-47f7-83fd-0b0c0b49fc27": { "edge": 2, "style": "shutters", "reach": 0.045, "roof": "parapet", "wallColor": "#afaa94", "roofColor": "#8d8e80" },
+  "75772f83-3d6a-45ae-a49f-b09309e99789": { "edge": 3, "style": "cloth", "reach": 0.048, "roof": "sheet", "wallColor": "#c3a88d", "roofColor": "#a29484" },
+  "2652809c-b271-4ea9-906f-a2cc52b5fbe1": { "edge": 0, "style": "bangles", "reach": 0.248, "roof": "terrace", "wallColor": "#a7b5a3", "roofColor": "#918e79" },
+  "e33c69b4-9af7-4960-95be-d9ff39b0f7c7": { "edge": 2, "style": "tea", "reach": 0.22, "roof": "terrace", "wallColor": "#b59b7c", "roofColor": "#a78e77" },
+  "39c4d34d-97d8-4b3d-99a0-942aae1becd1": { "edge": 3, "style": "closed", "reach": 0.13, "roof": "parapet", "wallColor": "#b4a58d", "roofColor": "#979284" },
+  "c8402cc4-f575-4e6b-a7e8-956c161f029e": { "edge": 3, "style": "workshop", "reach": 0.195, "roof": "sheet", "wallColor": "#aaa994", "roofColor": "#969180" },
+  "ab1b0508-55b4-4cac-b67a-5c319e391665": { "edge": 2, "style": "landing", "reach": 0.09, "roof": "parapet", "wallColor": "#b6aa94", "roofColor": "#a59988" }
+}

@@ -2,8 +2,9 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { places } from './places';
 import { project, seededRandom, pointInPolygon } from './geo.mjs';
+import { applyIllustratedMaterial } from './illustrated-material';
 import type { SiteLightAnchor } from './site-model-kit';
-import type { MapPoint } from './transit-data';
+import type { ApronGate } from './airport-taxi';
 
 const materials = new Map<string, T.MeshStandardMaterial>();
 const cream = '#e8d8b5';
@@ -11,7 +12,6 @@ const light = '#f1e5ca';
 const sandstone = '#bba381';
 const shadow = '#7b6c57';
 const gold = '#b7964e';
-const glass = '#63848e';
 const boxes = new T.BoxGeometry(1,1,1);
 const spheres = new T.SphereGeometry(1,14,9);
 const smallSpheres = new T.SphereGeometry(1,7,4);
@@ -48,10 +48,13 @@ export const surveyedLandmarks:Readonly<Record<string,SurveyedLandmark>> = {
 };
 
 function part(parent: T.Group, geometry: T.BufferGeometry, color: string, x: number, y: number, z: number) {
-  let material = materials.get(color);
+  const clean=parent.userData.cleanFinish||parent.parent?.userData.cleanFinish;
+  const key=clean?`clean:${color}`:color;
+  let material = materials.get(key);
   if (!material) {
     material = new T.MeshStandardMaterial({color, roughness: .94});
-    materials.set(color, material);
+    if(!clean)applyIllustratedMaterial(material,.87);
+    materials.set(key, material);
   }
   const model = new T.Mesh(geometry, material);
   model.position.set(x,y,z);
@@ -283,6 +286,15 @@ function charminar(parent:T.Group) {
       flatPane(facade,.117,.198,x,1.944,.007,shade);
       for (const offset of [-.027,.027]) box(facade,.011,.124,.017,x+offset,1.957,.068,moulding);
     }
+    // The upper gallery has small diamond reliefs below its pierced arcade.
+    for(let i=-10;i<=10;i++){
+      const x=i*.112;
+      if(turn===3&&Math.abs(i)<2)continue;
+      const inset=box(facade,.023,.023,.009,x,1.919,.143,moulding);
+      inset.rotation.z=Math.PI/4;
+      const crest=box(facade,.015,.015,.009,x-.002,1.922,.153,stucco);
+      crest.rotation.z=Math.PI/4;
+    }
     merlons(facade,2.34,21,2.371,.047,stucco,.046);
     const clock=disc(facade,.064,.011,0,1.608,.144,brass,undefined,18);
     clock.rotation.x=Math.PI/2;
@@ -330,6 +342,8 @@ function charminar(parent:T.Group) {
         box(minaret,.015,.102,.017,Math.sin(c)*r*.921,y+.073,Math.cos(c)*r*.921,moulding).rotation.y=c;
         const x=Math.sin(a)*r*.842,z=Math.cos(a)*r*.842;
         orb(minaret,x,y-.050,z,.026,.032,.027,stone);
+        const relief=box(minaret,.020,.020,.009,Math.sin(c)*r*.98,y+.168,Math.cos(c)*r*.98,moulding);
+        relief.rotation.set(0,c,Math.PI/4,'YXZ');
       }
     }
     for (let i=0; i<8; i++) {
@@ -738,6 +752,22 @@ function cyber(parent:T.Group){
         box(parent,.021,.164,.051,Math.sin(mid)*r,.247+floor*.355,Math.cos(mid)*r,steel).rotation.y=mid;
       }
     }
+    // Repeat the contrasting diamond bracing over the curved office wings.
+    // The line segments follow the façade so they stay outside its glazing.
+    const bays=14,storeys=8,diagridRadius=radius+.132;
+    const point=(at:number,level:number):[number,number,number]=>{
+      const angle=start+sweep*at/bays;
+      return [Math.sin(angle)*diagridRadius,.32+level*.435,Math.cos(angle)*diagridRadius];
+    };
+    for(let level=0;level<storeys;level++){
+      for(let bay=level%2;bay<=bays;bay+=2){
+        for(const step of [-1,1]){
+          if(bay+step<0||bay+step>bays)continue;
+          rod(parent,point(bay,level),point(bay+step*.5,level+.5),.027,trim);
+          rod(parent,point(bay+step*.5,level+.5),point(bay+step,level+1),.027,trim);
+        }
+      }
+    }
   }
 
   for(const turn of [0,2]){
@@ -834,13 +864,13 @@ function tomb(parent:T.Group){
 }
 
 function shahiMaqbara(parent:T.Group) {
-  const x=-3.16,start=2.38,end=6.35,width=.94,length=end-start,z=(start+end)/2;
-  const stone='#bcad94', trim='#d2c6af', marble='#d8d0bf', shade='#9e8e73';
+  const x=-1.94,start=2.37,end=7.12,width=.98,length=end-start,z=(start+end)/2;
+  const stone='#b9b09e', trim='#d2c9b8', marble='#d8d4c7', shade='#8d8777';
   box(parent,width,.232,length,x,0,z,stone);
   box(parent,width,.028,length,x,.232,z,marble);
   box(parent,width+.06,.083,length+.05,x,.96,z,stone);
   box(parent,width+.116,.057,length+.08,x,1.027,z,trim);
-  box(parent,width,.034,length-.04,x,1.084,z,'#ada492');
+  box(parent,width,.034,length-.04,x,1.084,z,'#787970');
   box(parent,.075,.7,length,x-width/2+.04,.26,z,stone);
   box(parent,width,.7,.08,x,.26,start+.04,stone);
 
@@ -870,15 +900,24 @@ function shahiMaqbara(parent:T.Group) {
 }
 
 function masjid(parent:T.Group){
-  const granite='#a99e89', dressed='#c0b49d', edge='#d2c7b0', inner='#807663';
+  parent.userData.cleanFinish=true;
+  const granite='#aaa394', dressed='#c3b9a6', edge='#d5cbbc', inner='#68675d';
   const plan=[[-3.26,2.04],[3.26,2.04],[3.26,-2.02],[.72,-2.02],[.72,-3.06],
     [-.68,-3.06],[-.68,-2.02],[-3.26,-2.02]] as const;
   planSlab(parent,plan,.015,.147,granite);
   planSlab(parent,plan,2.00,.212,granite);
   box(parent,6.59,.071,4.18,0,2.194,0,dressed);
-  box(parent,6.48,.032,4.09,0,2.257,0,'#a09582');
-  for(let i=-5;i<=5;i++)box(parent,.015,.002,3.89,i*.52,2.29,0,'#b0a48d');
-  for(let i=-3;i<=3;i++)box(parent,6.28,.002,.015,0,2.29,i*.499,'#b0a48d');
+  box(parent,6.48,.032,4.09,0,2.257,0,'#666861');
+  for(let i=-4;i<=4;i++)box(parent,.012,.002,3.93,i*.63,2.289,0,'#74766e');
+  for(let i=-3;i<=3;i++)box(parent,6.31,.002,.012,0,2.289,i*.52,'#74766e');
+  for(const x of [-3.22,3.22])box(parent,.089,.14,4.09,x,2.257,0,dressed);
+  // The pale arcade rises higher above the west end of the roof.
+  const west=side(parent,2,2.044);
+  for(let i=-7;i<=7;i++){
+    const u=i*.411,top=Math.abs(i)<2?.302:.217;
+    arch(west,.412,top,.166,top*.75,.080,u,2.294,0,edge);
+    box(west,.414,.037,.084,u,2.294+top-.005,0,dressed);
+  }
 
   box(parent,6.52,.064,.24,0,.096,2.11,dressed);
   box(parent,6.32,.072,.28,0,.024,2.33,granite);
@@ -946,14 +985,6 @@ function masjid(parent:T.Group){
   }
   shahiMaqbara(parent);
 
-  // The small court enclosure and ablution tank are kept lower than the hall.
-  box(parent,5.81,.322,3.36,0,-.145,4.73,'#b4a995');
-  for(let i=-4;i<=4;i++)box(parent,.015,.002,3.35,i*.601,.178,4.73,'#a59b88');
-  for(let i=0;i<5;i++)box(parent,5.81,.002,.015,0,.178,3.11+i*.683,'#a59b88');
-  const tankX=-1.09,tankZ=4.98;
-  box(parent,1.75,.021,1.43,tankX,.192,tankZ,'#758e79');
-  for(const offset of [-.747,.747])box(parent,1.96,.109,.091,tankX,.185,tankZ+offset,dressed);
-  for(const offset of [-.936,.936])box(parent,.091,.109,1.41,tankX+offset,.185,tankZ,dressed);
 }
 
 function bridge(parent:T.Group){
@@ -1122,16 +1153,25 @@ function terminalSlices(p:number[][],x:number){
   return intersections.sort((a,b)=>a-b);
 }
 
-function terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds) {
-  const rows=10,roofA:number[]=[],roofB:number[]=[];
+function terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds,originX:number) {
+  const rows=18,roofA:number[]=[],roofB:number[]=[],seams:number[]=[];
   const breaks=new Set(outline.map(point=>point[0]));
-  for(let x=bounds.minX;x<bounds.maxX;x+=.75)breaks.add(x);
+  const joints=[-429,-414.7,-397.7,-392.2,-361.5,-358.5,-332.0,-318.8].map(x=>x-originX);
+  for(const x of joints)if(x>bounds.minX&&x<bounds.maxX)breaks.add(x);
+  for(let x=bounds.minX+.45;x<bounds.maxX;x+=.53)breaks.add(x);
   const sorted=[...breaks].sort((a,b)=>a-b);
   const roofPoint=(x:number,start:number,end:number,t:number)=>{
     const z=T.MathUtils.lerp(start,end,t);
     const span=end-start;
-    const wave=Math.pow(Math.sin(t*Math.PI),1.3)*Math.min(2.28,span*.19);
+    const world=x+originX;
+    const core=T.MathUtils.smoothstep(world,-402,-397)* (1-T.MathUtils.smoothstep(world,-362,-357));
+    const wave=Math.pow(Math.sin(t*Math.PI),1.23+core*.50)*Math.min(1.68+core*.16,span*.166);
     return [x,2.48+wave,z];
+  };
+  const panel=(vertices:number[],a:number,b:number,left:number[],right:number[],j:number,t0:number,t1:number,raise=0)=>{
+    const p0=roofPoint(a,left[j],left[j+1],t0),p1=roofPoint(b,right[j],right[j+1],t0);
+    const p2=roofPoint(b,right[j],right[j+1],t1),p3=roofPoint(a,left[j],left[j+1],t1);
+    for(const point of [p0,p3,p2,p0,p2,p1])vertices.push(point[0],point[1]+raise,point[2]);
   };
   for(let i=1;i<sorted.length;i++){
     const a=sorted[i-1],b=sorted[i],width=b-a;
@@ -1140,34 +1180,48 @@ function terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds) {
     const left=terminalSlices(outline,a+inset),right=terminalSlices(outline,b-inset);
     if(left.length!==right.length)continue;
     for(let j=0;j<left.length-1;j+=2){
+      const world=(a+b)*.5+originX;
+      const wing=world<-417||world>-333;
       for(let row=0;row<rows;row++){
-        const t0=row/rows,t1=(row+1)/rows;
-        const p0=roofPoint(a,left[j],left[j+1],t0),p1=roofPoint(b,right[j],right[j+1],t0);
-        const p2=roofPoint(b,right[j],right[j+1],t1),p3=roofPoint(a,left[j],left[j+1],t1);
-        const target=i%5===0||row%5===0?roofB:roofA;
-        target.push(...p0,...p3,...p2,...p0,...p2,...p1);
+        const target=(wing&&row%6<2)||(world>-394&&world<-364&&row>11)?roofB:roofA;
+        panel(target,a,b,left,right,j,row/rows,(row+1)/rows);
+      }
+      const ribLines=wing?[.10,.22,.36,.50,.64,.78,.90]:[.075,.50,.925];
+      const span=Math.max(1,((left[j+1]-left[j])+(right[j+1]-right[j]))*.5);
+      for(const t of ribLines)
+        panel(seams,a,b,left,right,j,t-.041/span,t+.041/span,.025);
+      const structural=joints.some(x=>Math.abs(a-x)<.0001);
+      if(structural&&width>.025){
+        const end=a+.040;
+        const edge=terminalSlices(outline,Math.min(b-inset,end));
+        if(edge.length===left.length)for(let row=0;row<rows;row++)
+          panel(seams,a,Math.min(b,end),left,edge,j,row/rows,(row+1)/rows,.027);
       }
     }
   }
-  for(const [vertices,color] of [[roofA,'#e0e1d6'],[roofB,'#c8d0c9']] as const){
+  for(const [vertices,color] of [[roofA,'#bfc3b8'],[roofB,'#afb8ae'],[seams,'#89978f']] as const){
     if(!vertices.length)continue;
     const shape=new T.BufferGeometry();
     shape.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
     // Match the attribute set used by other landmark parts for material batching.
     shape.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(vertices.length/3*2),2));
     shape.computeVertexNormals();
-    part(parent,shape,color,0,0,0).material.side=T.DoubleSide;
+    const roof=part(parent,shape,color,0,0,0);
+    roof.material.side=T.DoubleSide;
+    roof.name='RGIA roof sheets';
   }
-  for(let x=bounds.minX+2.30;x<bounds.maxX-2.3;x+=4.67){
+  for(let x=-396.4-originX;x<-362.6-originX;x+=1.96){
+    if(x<bounds.minX+.2||x>bounds.maxX-.2)continue;
     const intervals=terminalSlices(outline,x);
     for(let i=0;i<intervals.length-1;i+=2){
       const w=intervals[i+1]-intervals[i];
       if(w<4)continue;
-      for(const t of [.33,.65]){
+      for(const t of [.45,.76]){
         const point=roofPoint(x,intervals[i],intervals[i+1],t);
-        const cabin=box(parent,1.69,.15,Math.min(w*.20,3.0),point[0],point[1]-.075,point[2],'#aab8b3');
+        const depth=Math.min(w*.092,1.84);
+        const cabin=box(parent,.27,.13,depth,point[0],point[1]-.062,point[2],'#9ca9a4');
         cabin.rotation.x=t<.5?.17:-.18;
-        const pane=box(parent,1.44,.07,Math.min(w*.174,2.65),point[0],point[1]+.067,point[2],'#6e939c');
+        const pane=box(parent,.172,.045,depth*.83,point[0],point[1]+.061,point[2],'#617e87');
         pane.rotation.x=cabin.rotation.x;
       }
     }
@@ -1201,7 +1255,7 @@ function terminalForecourt(originY:(x:number,z:number)=>number,lights:SiteLightA
   for(let i=0;i<9;i++){
     const run=(i+.5)/9-.5,arch=Math.cos(run*Math.PI)*.27;
     const bow=box(canopy,length,.166,depth/9+.026,0,1.29+arch,run*depth,
-      i%2===0?'#c9cec0':'#b7c4bc');
+      i%2===0?'#bfc4b6':'#b4bfb5');
     bow.rotation.x=Math.sin(run*Math.PI)*.12;
     box(canopy,length,.044,.021,0,1.452+arch,run*depth,'#a0aea8');
   }
@@ -1220,6 +1274,17 @@ function terminalForecourt(originY:(x:number,z:number)=>number,lights:SiteLightA
     box(canopy,.123,1.43,.14,u,0,front,'#aeb7ad');
     rod(canopy,[u-.26,1.24,front],[u,1.47,front+.69],.026,'#a1aeaa',.025);
     rod(canopy,[u+.26,1.24,front],[u,1.47,front+.69],.026,'#a1aeaa',.025);
+    for(let j=0;j<5;j++){
+      const v=-2.75+j*1.08,k=v+1.08;
+      const arch=(l:number)=>1.30+Math.cos(l/depth*Math.PI)*.25;
+      rod(canopy,[u,arch(v)-.15,v],[u,arch(k)-.15,k],.034,'#889994',.029);
+      rod(canopy,[u-.92,arch(v)-.11,v],[u,arch(k)-.15,k],.023,'#a0aca3',.023);
+      rod(canopy,[u+.92,arch(v)-.11,v],[u,arch(k)-.15,k],.023,'#a0aca3',.023);
+    }
+    for(const side of [-1,1]){
+      box(canopy,.045,.215,.048,u+.47*side,.063,front-.10,'#9fa9a0');
+      box(canopy,.049,.026,.052,u+.47*side,.278,front-.10,'#d6dacd');
+    }
     if(i%2===0){
       box(canopy,.61,.031,.106,u,1.27,front+.33,'#d4be8e').material=terminalFixture;
       lights.push({position:[x+u*Math.cos(turn)-2.49*Math.sin(turn),origin+1.26,z-u*Math.sin(turn)-2.49*Math.cos(turn)],
@@ -1229,6 +1294,16 @@ function terminalForecourt(originY:(x:number,z:number)=>number,lights:SiteLightA
   box(canopy,length,.115,.42,0,.01,-.82,'#9c9e91');
   for(let i=0;i<33;i++)box(canopy,.58,.018,.073,(i-16)*.940,.134,-1.01,
     i%3===0?'#c09f62':'#d4c8a5');
+  // Pale paving, darker inlays and illuminated signs from the public entry panoramas.
+  for(let i=0;i<32;i++){
+    const u=(i-15.5)*.955;
+    box(canopy,.937,.018,.76,u,.067,-2.44,i%4===0?'#a1a59c':'#c0c3b3');
+    box(canopy,.937,.018,.13,u,.068,-1.99,'#89958d');
+  }
+  for(const u of [-11.4,-3.6,3.6,11.2]){
+    box(canopy,1.58,.189,.052,u,1.09,-2.08,'#394b4b');
+    for(let i=0;i<5;i++)box(canopy,.16,.021,.016,u-.51+i*.25,1.17,-2.112,'#e9d6a3').material=terminalFixture;
+  }
   const model=batchSite(source);
   model.name='RGIA landside entrance canopy';
   model.position.set(x,0,z);
@@ -1236,7 +1311,7 @@ function terminalForecourt(originY:(x:number,z:number)=>number,lights:SiteLightA
 }
 
 function terminalFace(parent:T.Group,outline:number[][],aprons:number[][][],origin:number[],gates:{x:number;z:number}[],
-  lights:SiteLightAnchor[],stands:MapPoint[],baseY:number){
+  lights:SiteLightAnchor[],stands:ApronGate[],baseY:number){
   const winding=outline.reduce((sum,a,i)=>{
     const b=outline[(i+1)%outline.length];
     return sum+a[0]*b[1]-b[0]*a[1];
@@ -1261,9 +1336,9 @@ function terminalFace(parent:T.Group,outline:number[][],aprons:number[][][],orig
       const u=length/cols;
       const bay=offset+u*.515,lit=(n+i*7)%8!==7;
       const upperPane=box(wall,u*.84,.72,.024,bay,1.45,side*.067,'#86a09e');
-      if(lit)upperPane.material=terminalPane;
+      upperPane.material=terminalPane;
       const groundPane=box(wall,u*.84,.59,.022,bay,.49,side*.062,'#739099');
-      if(lit&&(n+i)%5!==4)groundPane.material=terminalPane;
+      if(lit||(n+i)%5!==4)groundPane.material=terminalPane;
       box(wall,u*.86,.032,.155,bay,1.375,0,'#bfc7ba');
       if(n%3===1)box(wall,u*.74,.036,.075,bay,2.207,side*.082,'#c4b389').material=terminalFixture;
     }
@@ -1285,21 +1360,21 @@ function terminalFace(parent:T.Group,outline:number[][],aprons:number[][][],orig
       pier.position.set(x,.15,z);
       pier.rotation.y=Math.atan2(outwardX,outwardZ);
       parent.add(pier);
-      box(pier,.45,.48,3.23,0,.71,1.56,'#a2b6b5');
-      for(const side of [-1,1])for(let bay=0;bay<7;bay++){
-        box(pier,.021,.236,.381,side*.229,.89,.24+bay*.42,'#8ea7a4').material=terminalPane;
-        box(pier,.029,.258,.027,side*.239,.867,.45+bay*.42,'#b3beb3');
+      box(pier,.45,.42,1.30,0,.71,.65,'#a2b6b5');
+      for(const side of [-1,1])for(let bay=0;bay<3;bay++){
+        box(pier,.021,.236,.36,side*.229,.84,.23+bay*.41,'#8ea7a4').material=terminalPane;
+        box(pier,.029,.258,.027,side*.239,.84,.42+bay*.41,'#b3beb3');
       }
-      box(pier,.54,.09,3.32,0,1.20,1.56,'#e1ddd0');
-      for(const support of [.82,2.77])disc(pier,.071,.76,0,-.03,support,'#a2a99d',.060,7);
-      box(pier,.91,.57,.66,.11,.66,3.23,'#a1b0ab');
-      box(pier,.565,.231,.026,.11,.883,3.57,'#b7b4a0').material=terminalPane;
-      box(pier,1.15,.02,4.11,.41,.013,4.37,'#bdc4af');
+      box(pier,.50,.06,1.32,0,1.12,.65,'#e1ddd0');
+      disc(pier,.071,.76,0,-.03,1.13,'#a2a99d',.060,7);
+      box(pier,.51,.31,.28,0,.84,1.4,'#a1b0ab');
       for(const offset of [-1.23,1.23]){
         box(pier,.041,.016,5.0,offset,.012,5.43,'#e1cb87');
         box(pier,.70,.017,.05,offset,.014,7.88,'#e1cb87');
       }
-      stands.push([x+origin[0]+outwardX*5.48+outwardZ*.47,z+origin[1]+outwardZ*5.48-outwardX*.47]);
+      stands.push({stand:[x+origin[0]+outwardX*6.65+outwardZ*.47,z+origin[1]+outwardZ*6.65-outwardX*.47],
+        bridge:[x+origin[0]+outwardX*1.54+outwardZ*.07,z+origin[1]+outwardZ*1.54-outwardX*.07],
+        outward:[outwardX,outwardZ],height:baseY+.98});
       box(pier,.39,.26,.75,-.79,.06,3.19,'#cda660');
       box(pier,.33,.09,.23,-.78,.32,3.37,'#6e8584');
       if(gates.length%2===1){
@@ -1320,7 +1395,7 @@ export function createAirportTerminals(footprints:number[][][],aprons:number[][]
   root.name='Rajiv Gandhi airport terminal';
   const gates:{x:number;z:number}[]=[];
   const lights:SiteLightAnchor[]=[];
-  const stands:MapPoint[]=[];
+  const stands:ApronGate[]=[];
   for(const points of footprints){
     if(points.length<4)continue;
     const worldBounds=terminalBounds(points);
@@ -1332,7 +1407,7 @@ export function createAirportTerminals(footprints:number[][][],aprons:number[][]
     part(source,base,'#b9beb1',0,.045,0).rotation.x=-Math.PI/2;
     const ceilings=new T.ExtrudeGeometry(shape,{depth:.13,bevelEnabled:false});
     part(source,ceilings,'#c0c9bd',0,2.42,0).rotation.x=-Math.PI/2;
-    terminalRoof(source,outline,terminalBounds(outline));
+    terminalRoof(source,outline,terminalBounds(outline),origin[0]);
     const localGates=gates.map(gate=>({x:gate.x-origin[0],z:gate.z-origin[1]}));
     const previousGateCount=localGates.length;
     terminalFace(source,outline,aprons,origin,localGates,lights,stands,elevation(origin[0],origin[1])-.1);
@@ -1343,6 +1418,7 @@ export function createAirportTerminals(footprints:number[][][],aprons:number[][]
   }
   root.add(terminalForecourt(elevation,lights));
   root.userData.airportLights=lights;
-  root.userData.airportStands=stands;
+  root.userData.airportGates=stands;
+  root.userData.airportStands=stands.map(gate=>gate.stand);
   return root;
 }

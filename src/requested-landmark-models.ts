@@ -1,3 +1,4 @@
+import { amityAerocity, novotelAirport, safranAircraftEngines, safranElectrical, safranMro } from './aerocity-campus-models';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { requestedFootprintIndex, type RequestedLandmarkKey } from './requested-landmark-places';
 import { exterior, frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -6,7 +7,7 @@ import { stadiumMast } from './stadium-lighting';
 import { kmitPlayground } from './kmit-grounds';
 import type { MapPoint } from './transit-data';
 import geometry from './requested-landmark-footprints.json';
-import { academyCampus, imaratEntrance, infinityCampus } from './southern-campus-models';
+import { academyCampus, imaratEntrance, infinityCampus, maxQCampus } from './southern-campus-models';
 import { createWonderlaActivity, wonderlaRecoilCurve, wonderlaWalkCurves } from './wonderla-activity';
 import { recoilOrigin, skyWheel, wonderlaCenter, wonderlaPark, wonderlaParking, wonderlaParkingAisles } from './wonderla-layout';
 
@@ -19,7 +20,7 @@ function landmarkFootprints(key:Landmark) {
   const {grounds,parts}=surveyed[key];
   return {grounds,parts:parts.map((part,i)=>({...part,h:requestedFootprintIndex[key][i][1]}))};
 }
-const concrete='#bdb8a5',stone='#d1c8af',navy='#405964',garden='#85956c',water='#6eacb6';
+const concrete='#bdb8a5',navy='#405964',garden='#85956c',water='#6eacb6';
 
 function pad(x:number,z:number,w:number,d:number,angle=0):Ring {
   const c=Math.cos(angle),s=Math.sin(angle);
@@ -744,6 +745,12 @@ export const requestedLandmarkBuilders:Record<RequestedLandmarkKey,(art:SiteArt)
   'requested-landmark:kmit':kmit,
   'requested-landmark:academy':art=>academyCampus(art,landmarkFootprints('academy').parts),
   'requested-landmark:skyroot':art=>infinityCampus(art,landmarkFootprints('skyroot').parts),
+  'requested-landmark:skyroot-max-q':maxQCampus,
+  'requested-landmark:amity-aerocity':amityAerocity,
+  'requested-landmark:novotel-airport':novotelAirport,
+  'requested-landmark:safran-aircraft-engines':safranAircraftEngines,
+  'requested-landmark:safran-electrical':safranElectrical,
+  'requested-landmark:safran-mro':safranMro,
   'requested-landmark:rci':imaratEntrance,
   'requested-landmark:microsoft':microsoft,
   'requested-landmark:waverock':waverock,

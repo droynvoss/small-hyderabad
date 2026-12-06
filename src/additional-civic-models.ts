@@ -3,7 +3,7 @@ export { createGardenActivity } from './public-gardens-model';
 import { promenades } from './additional-civic-layout';
 import type { AdditionalCivicKey } from './additional-civic-places';
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
-import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
 const paving='#b0a897', iron='#3b4842';

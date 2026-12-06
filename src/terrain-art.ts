@@ -5,6 +5,9 @@ import neredmetLandcover from './neredmet-landcover.json';
 import yapralLandcover from './yapral-landcover.json';
 import bolarumLandcover from './bolarum-landcover.json';
 import mainlandPaint from './orr-land-paint.webp';
+import annualPaint from './orr-annual-paint.webp';
+import { westPaintBounds } from './map-expansions';
+import { rgiaWoodlandOutlines } from './rgia-woodland';
 
 const atlasSize = 2048;
 const urbanCellSize = 32;
@@ -12,36 +15,36 @@ const urbanCellSize = 32;
 type LandPaint = { colors: string[]; order: number; opacity?: number };
 
 const landPaint: Record<string, LandPaint> = {
-  aerodrome: { colors: ['#b3bfab'], order: 0 },
-  military: { colors: ['#b5bbac'], order: 1 },
-  residential: { colors: ['#c4c3ba', '#c6c4bb', '#bfc2bb'], order: 2, opacity: 0.7 },
-  commercial: { colors: ['#bfc0ba', '#c3c1b8'], order: 3 },
-  industrial: { colors: ['#b6bbb7', '#b8bcb8'], order: 3 },
+  aerodrome: { colors: ['#abb7a6'], order: 0, opacity: .7 },
+  military: { colors: ['#afb6a8'], order: 1, opacity: .65 },
+  residential: { colors: ['#bdbfb8', '#c0c0b9', '#b9beb7'], order: 2, opacity: .54 },
+  commercial: { colors: ['#b8bdb7', '#bcbdb6'], order: 3, opacity: .66 },
+  industrial: { colors: ['#b1b9b5', '#b3bbb8'], order: 3, opacity: .7 },
   apron: { colors: ['#adb1ae'], order: 4 },
-  farmland: { colors: ['#b4bf9c', '#b8c39f', '#aebd9b', '#c3c7a8'], order: 5 },
-  orchard: { colors: ['#a9b998', '#9fb595', '#a9bc99'], order: 5 },
+  farmland: { colors: ['#b2ba8c', '#b7bb8a', '#acbb8d', '#c7c298'], order: 5 },
+  orchard: { colors: ['#a2b18b', '#94aa83', '#a2b68b'], order: 5 },
   meadow: { colors: ['#b6c6a3', '#b8c8a9'], order: 5 },
-  scrub: { colors: ['#b9c5aa', '#b0bfa4', '#b4c0a8'], order: 5 },
-  bare_rock: { colors: ['#b3b0a8', '#b6b2a9'], order: 5 },
+  scrub: { colors: ['#aead95', '#a5ad94', '#afb19b'], order: 5, opacity: .57 },
+  bare_rock: { colors: ['#b2a99d', '#b1a99a'], order: 5, opacity: .68 },
   grass: { colors: ['#aebf9c', '#b1c4a5'], order: 6 },
   recreation_ground: { colors: ['#a9bd9a', '#adbea0'], order: 6 },
   cemetery: { colors: ['#acb9a1', '#a7b3a0'], order: 6 },
   golf_course: { colors: ['#a0b98f', '#a9c497'], order: 6 },
-  garden: { colors: ['#91ac8a', '#9ab394'], order: 7 },
-  park: { colors: ['#8fb087', '#94b58b', '#9abb94'], order: 7 },
-  nature_reserve: { colors: ['#94ae90', '#94ae89'], order: 7 },
-  forest: { colors: ['#7da381', '#83a889', '#7a9e80'], order: 8 },
-  wood: { colors: ['#8ba78b', '#8fae94', '#88a489'], order: 8 },
+  garden: { colors: ['#668452', '#78915c'], order: 7 },
+  park: { colors: ['#618353', '#6e8b5f', '#799363'], order: 7 },
+  nature_reserve: { colors: ['#587d59', '#688955'], order: 7 },
+  forest: { colors: ['#416f48', '#537e52', '#47764c'], order: 8 },
+  wood: { colors: ['#557e58', '#5a8962', '#547a55'], order: 8 },
   pitch: { colors: ['#93b093', '#a7ba9c'], order: 9 },
   stadium: { colors: ['#a7b4a4'], order: 9 },
   neredmet_reed: { colors: ['#758b67', '#79926e'], order: 6, opacity: .85 },
   neredmet_silt: { colors: ['#aea180', '#b1a68b'], order: 6, opacity: .82 },
   corridor_wood: { colors: ['#80936e', '#798f6c', '#82976e'], order: 1, opacity: .9 },
   corridor_scrub: { colors: ['#a1ad82', '#98a67f'], order: 2, opacity: .85 },
-  corridor_dry: { colors: ['#b3a481', '#b8aa87'], order: 3, opacity: .87 },
+  corridor_dry: { colors: ['#ada393', '#b0a795'], order: 3, opacity: .78 },
   corridor_verge: { colors: ['#a3af8d', '#9fac88'], order: 2, opacity: .68 },
   cantonment_woodland: { colors: ['#819773', '#879c76', '#78916a'], order: 1 },
-  cantonment_dry: { colors: ['#afa87c', '#b8aa82'], order: 2, opacity: .84 },
+  cantonment_dry: { colors: ['#aba48f', '#b0a793'], order: 2, opacity: .75 },
   cantonment_grass: { colors: ['#9baf79', '#a2b180'], order: 2, opacity: .77 },
 };
 
@@ -80,9 +83,9 @@ function paintUrbanDensity(context: CanvasRenderingContext2D, data: Region, boun
     const row = z - firstZ;
     if (column < 0 || column >= columns || row < 0 || row >= rows) continue;
     const index = 4 * (row * columns + column);
-    pixels.data[index] = 201;
+    pixels.data[index] = 192;
     pixels.data[index + 1] = 194;
-    pixels.data[index + 2] = 185;
+    pixels.data[index + 2] = 189;
     pixels.data[index + 3] = Math.min(160, weight * 30);
   }
   density.context.putImageData(pixels, 0, 0);
@@ -109,6 +112,31 @@ function paintLand(context: CanvasRenderingContext2D, source: MapPolygon[]) {
   context.globalAlpha = 1;
 }
 
+function softGround(feature: MapPolygon) {
+  const paint=landPaint[feature.k??''];
+  return !!paint&&paint.order>=5&&paint.order<9;
+}
+
+function paintAirportWoodland(context:CanvasRenderingContext2D,bounds:readonly number[]) {
+  const [west,north,east,south]=bounds;
+  const scaleX=atlasSize/(east-west),scaleZ=atlasSize/(south-north);
+  const minX=Math.floor((-600-west)*scaleX)-4,minZ=Math.floor((1776-north)*scaleZ)-4;
+  const maxX=Math.ceil((-44-west)*scaleX)+4,maxZ=Math.ceil((1922-north)*scaleZ)+4;
+  const {canvas,context:layer}=makeCanvas(maxX-minX,maxZ-minZ);
+  layer.setTransform(scaleX,0,0,scaleZ,-west*scaleX-minX,-north*scaleZ-minZ);
+  const colors=['#5d7952','#59754c','#627f53','#4c7249'];
+  for(const [i,p] of rgiaWoodlandOutlines.entries()){
+    layer.fillStyle=colors[i%colors.length];
+    traceArea(layer,{p});
+    layer.fill();
+  }
+  context.save();
+  context.filter='blur(1.05px)';
+  context.globalAlpha=.64;
+  context.drawImage(canvas,minX,minZ);
+  context.restore();
+}
+
 function addPigment(context: CanvasRenderingContext2D, size: number, contrast: number, seed: number) {
   const grain = makeCanvas(size, size);
   const pixels = grain.context.createImageData(size, size);
@@ -131,24 +159,30 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
   const xScale = atlasSize / (east - west);
   const zScale = atlasSize / (south - north);
 
-  context.fillStyle = '#c1cdb2';
+  context.fillStyle = '#bfc1b8';
   context.fillRect(0, 0, atlasSize, atlasSize);
   context.save();
   context.setTransform(xScale, 0, 0, zScale, -west * xScale, -north * zScale);
   paintUrbanDensity(context, data, bounds);
-  paintLand(context, data.parks);
-  paintLand(context, bolarumLandcover);
-  paintLand(context, yapralLandcover);
-  paintLand(context, neredmetLandcover);
-  for(const region of districtGroundOutlines){
-    context.globalAlpha=.58;
-    context.fillStyle=districtGroundPaint[region.k??''];
-    traceArea(context,region);
-    context.fill('evenodd');
-  }
-  context.globalAlpha=1;
+  paintLand(context, data.parks.filter(feature=>!softGround(feature)));
   context.restore();
 
+  const district=makeCanvas(atlasSize,atlasSize);
+  district.context.setTransform(xScale,0,0,zScale,-west*xScale,-north*zScale);
+  paintLand(district.context,[...data.parks.filter(softGround),...bolarumLandcover,...yapralLandcover,...neredmetLandcover]);
+  for(const region of districtGroundOutlines){
+    district.context.globalAlpha=.76;
+    district.context.fillStyle=districtGroundPaint[region.k??''];
+    traceArea(district.context,region);
+    district.context.fill('evenodd');
+  }
+  context.save();
+  context.filter='blur(5px)';
+  context.globalAlpha=.79;
+  context.drawImage(district.canvas,0,0);
+  context.restore();
+
+  paintAirportWoodland(context,bounds);
   context.globalCompositeOperation = 'soft-light';
   addPigment(context, 44, 23, 705);
   addPigment(context, 384, 14, 3029);
@@ -160,18 +194,33 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
   return texture;
 }
 
-export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSignal) {
+async function loadPaint(source: string) {
   const image=new Image();
   image.decoding='async';
   image.fetchPriority='low';
-  image.src=mainlandPaint;
+  image.src=source;
   await image.decode();
-  if(signal.aborted)return false;
+  return image;
+}
+
+export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSignal,bounds:readonly number[]) {
+  const revision=import.meta.env.WEST_MAP_REVISION;
+  const westInfill=`${import.meta.env.BASE_URL}data/extensions/iit-hyderabad/terrain-infill.webp${revision?`?v=${revision}`:''}`;
+  const [base,west,annual]=await Promise.allSettled([loadPaint(mainlandPaint),loadPaint(westInfill),loadPaint(annualPaint)]);
+  const paints=[base,west,annual];
+  if(signal.aborted||paints.every(paint=>paint.status==='rejected'))return false;
   const canvas=texture.image as HTMLCanvasElement;
   const context=canvas.getContext('2d')!;
   context.save();
   context.globalCompositeOperation='source-over';
-  context.drawImage(image,0,0,canvas.width,canvas.height);
+  if(base.status==='fulfilled')context.drawImage(base.value,0,0,canvas.width,canvas.height);
+  if(west.status==='fulfilled'){
+    const [x0,z0,x1,z1]=bounds,[left,top,right,bottom]=westPaintBounds;
+    const sx=canvas.width/(x1-x0),sz=canvas.height/(z1-z0);
+    context.drawImage(west.value,(left-x0)*sx,(top-z0)*sz,(right-left)*sx,(bottom-top)*sz);
+  }
+  if(annual.status==='fulfilled')context.drawImage(annual.value,0,0,canvas.width,canvas.height);
+  paintAirportWoodland(context,bounds);
   context.globalCompositeOperation='soft-light';
   context.globalAlpha=.56;
   addPigment(context,44,23,705);

@@ -1,17 +1,24 @@
-import { buildCharminarMarketGround } from './charminar-market-ground';
+import { buildCharminarMarketGround, createMarketPedestrians } from './charminar-market-ground';
 import { buildGulzarHouz } from './charminar-gulzar-art';
+import type { CitySite } from './city-site-places';
 import { pointInPolygon } from './geo.mjs';
 import { clock, doorOn, flutedColumn, wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
+import { drawLaadFront, drawLaadRoof, frontageFace, laadFrontage } from './laad-bazaar-frontage';
+import { OldCityPaint } from './old-city-painted-surfaces';
+import { drawRouteFront, drawRouteTerrace, routeFrontage, routePalette } from './old-city-route-facades';
+import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
+import type { SiteCoverage } from './site-detail-fade';
 import type { MapPoint } from './transit-data';
 import type { OldCityKey } from './old-city-places';
 import survey from './old-city-survey.json';
+import paths from './old-city-paths.json';
+import kamanInfill from './old-city-kaman-infill.json';
 
 type Part={p:Ring;h:number};
-type Frontage=Part&{f:MapPoint;k:'market'|'street'|'lane'|'arcade';overhang?:number};
-const data=survey as unknown as {
-  zones:Frontage[][];paths:Record<keyof typeof survey.paths,Ring>;
+type Frontage=Part&{id:string;f:MapPoint;k:'market'|'street'|'lane'|'arcade';overhang?:number};
+const data={...survey,paths} as unknown as {
+  zones:Frontage[][];paths:Record<keyof typeof paths,Ring>;
   devdi:Part;chowkMosque:Part;nizamia:Part[];farasha:Part;
 };
 const wallsColor=['#bcb6aa','#bcaa96','#c2b0a5','#b6bcb4','#c3b9a8','#b9aa91','#b3b0a6','#c5ae96'];
@@ -121,21 +128,31 @@ function arcadeFacade(art:SiteArt,face:Wall,y:number,height:number,seed:number) 
 }
 
 function* streetBlock(art:SiteArt,index:number) {
-  for(const [i,b] of data.zones[index].entries()){
+  const paint=new OldCityPaint();
+  const parts=index===1?[...data.zones[index],...kamanInfill as unknown as Frontage[]]:data.zones[index];
+  for(const [i,b] of parts.entries()){
     const c=middle(b.p),y=art.floor(...c)-.053,top=y+b.h;
-    const plaster=wallsColor[(i*7+index*3)%wallsColor.length],roof=roofColor[(i+index*2)%roofColor.length];
+    const pilot=laadFrontage(b.id);
+    const route=b.h>=.43?routeFrontage(index,b.id,c,b.f,b.k):undefined;
+    const colors=route&&routePalette(route);
+    const plaster=pilot?.paint.wall??colors?.wall??wallsColor[(i*7+index*3)%wallsColor.length];
+    const roof=pilot?.paint.roof??colors?.roof??roofColor[(i+index*2)%roofColor.length];
     art.prism(b.p,y,b.h,plaster,roof);
     const faces=walls(art,b.p);
-    const face=edgeFacing(faces,b.f[0]-c[0],b.f[1]-c[1]);
+    const dx=b.f[0]-c[0],dz=b.f[1]-c[1];
+    const face=pilot?frontageFace(faces,pilot,dx,dz):edgeFacing(faces,dx,dz);
     const market=b.k==='market';
     const featured=index<2&&isMarketFront(b.f);
     const arcade=b.k==='arcade'&&b.h>.47&&face.length>.35;
-    if(arcade)arcadeFacade(art,face,y,b.h,i);
+    if(pilot)drawLaadFront(art,face,top,pilot);
+    else if(route&&face.length>.26)drawRouteFront(art,paint,face,y,top,route,b.overhang??.14);
+    else if(arcade)arcadeFacade(art,face,y,b.h,i);
     else if(b.h>.42&&face.length>.28&&b.k!=='lane')streetShop(art,face,y+.039,i+index,market,b.overhang,featured);
     const floors=Math.min(4,Math.floor(b.h/.30));
     for(const wall of faces){
       if(wall.length<.25)continue;
       const front=wall===face;
+      if((pilot||route&&face.length>.26)&&front)continue;
       const bays=Math.min(8,Math.max(1,Math.round(wall.length/.30)));
       const start=front?(arcade?2:b.k==='lane'?0:1):0;
       for(let row=start;row<floors;row++){
@@ -155,13 +172,16 @@ function* streetBlock(art:SiteArt,index:number) {
         if(front&&i%3===0&&b.overhang!==0)wall.ledge(0,1,h+.197,h+.224,Math.min(b.overhang??.066,.066),plaster);
       }
     }
-    if(i%4!==1)roofEdge(art,b.p,top+.023,plaster,.041);
-    if(b.h>.58&&i%3===0&&pointInPolygon(...c,b.p)){
+    if(pilot||!route&&i%4!==1)roofEdge(art,b.p,top+.023,pilot?.paint.trim??plaster,.041);
+    if(pilot)drawLaadRoof(art,face,top,pilot);
+    else if(route)drawRouteTerrace(art,paint,face,b.p,top,route);
+    else if(b.h>.58&&i%3===0&&pointInPolygon(...c,b.p)){
       art.cylinder(...c,.085,.11,top+.007,i%2?'#676963':'#a39880',9);
       art.cylinder(...c,.094,.018,top+.113,'#7e7c6b',9);
     }
     if(i%9===0)yield;
   }
+  paint.finish(art);
 }
 
 function* farasha(art:SiteArt) {
@@ -182,7 +202,7 @@ function* farasha(art:SiteArt) {
 function* kaman(art:SiteArt,variant:'south'|'north'|'east'|'west'='south') {
   const original=frame(data.paths.kaman);
   const gate={
-    south:[original.x,original.z,-original.angle,original.w,original.d*.88,2.16,'#b9b095','#d5c8a7'],
+    south:[original.x,original.z,-original.angle,original.w,original.d*.88,2.16,'#c8b69d','#e3d1ad'],
     north:[108.52,452.04,.19,2.48,.77,1.84,'#d3c7ae','#e1d2b5'],
     east:[116.35,467.14,1.68,2.08,.68,1.73,'#b4aa97','#dfd1b6'],
     west:[95.42,460.78,1.73,2.04,.74,1.83,'#c1b89a','#ded1af'],
@@ -190,6 +210,8 @@ function* kaman(art:SiteArt,variant:'south'|'north'|'east'|'west'='south') {
   const [x,z,turn,width,depth,height,body,trim]=gate[variant];
   const s=yard(art,x,z,turn),y=art.floor(x,z)+.079;
   const gap=width*(variant==='east'?.70:.65),wallTop=height-.19;
+  const south=variant==='south';
+  const paint=new OldCityPaint();
   for(const side of [-1,1]){
     const pier=width*.5-gap*.5;
     s.box(side*(gap/2+pier/2),0,pier,depth,wallTop,y,body);
@@ -197,7 +219,16 @@ function* kaman(art:SiteArt,variant:'south'|'north'|'east'|'west'='south') {
       s.box(side*(gap/2+pier/2),0,pier+.045,depth+.05,.045,y+h*wallTop,trim);
     for(const v of [-depth*.52,depth*.52]){
       const [x,z]=s.at(side*width*.40,v);
-      art.arch(x,z,y+.34,pier*.52,height*.30,s.angle,'#807764',true);
+      if(south){
+        const a=side*(gap/2+.027),b=side*(width/2-.022);
+        const face=v*1.019;
+        paint.quad([s.point(a,face,y+.03),s.point(b,face,y+.03),
+          s.point(b,face,y+1.02),s.point(a,face,y+1.02)],'lime','#f4ede1');
+        const [px,pz]=s.at(side*width*.40,v*1.033);
+        art.arch(px,pz,y+.310,pier*.65,height*.324,s.angle,'#e0c9a2',true);
+      }
+      const [nx,nz]=south?s.at(side*width*.40,v*1.046):[x,z];
+      art.arch(nx,nz,y+.34,pier*.52,height*.30,s.angle,south?'#655748':'#807764',true);
       art.uplight(...s.at(side*width*.43,v*1.31),2.6,6.2);
     }
   }
@@ -208,14 +239,24 @@ function* kaman(art:SiteArt,variant:'south'|'north'|'east'|'west'='south') {
     for(const side of [-1,1]){
       art.surface([s.point(u,side*depth*.5,a),s.point(v,side*depth*.5,b),
         s.point(v,side*depth*.5,y+wallTop),s.point(u,side*depth*.5,y+wallTop)],body);
-      art.beam(s.point(u,side*(depth*.5+.027),a+.042),s.point(v,side*(depth*.5+.027),b+.042),.071,trim);
+      if(south)art.beam(s.point(u,side*(depth*.5+.012),a+.020),s.point(v,side*(depth*.5+.012),b+.020),.036,'#89755e');
+      const border=south?.064:.042;
+      art.beam(s.point(u,side*(depth*.5+.027),a+border),s.point(v,side*(depth*.5+.027),b+border),.071,trim);
       if(i%2===0)art.beam(s.point(u,side*(depth*.5+.035),a+.093),s.point(v,side*(depth*.5+.035),b+.093),.023,trim);
     }
     art.surface([s.point(u,-depth*.5,a),s.point(v,-depth*.5,b),s.point(v,depth*.5,b),s.point(u,depth*.5,a)],'#a79a83');
   }
   for(const [w,d,h,offset] of [[1.03,1.05,.063,0],[1.09,1.12,.057,.054],[1.02,1.06,.079,.111]])
     s.box(0,0,width*w,depth*d,h,y+wallTop+offset,trim);
-  for(let i=0;i<13;i++)s.box((i-6)*width*.073,0,.079,depth*.88,.055,y+height-.034,body);
+  if(south){
+    s.box(0,0,width*1.058,depth*1.095,.033,y+wallTop+.041,'#9c8064');
+    paint.quad([s.point(-width*.49,-depth*.43,y+height+.004),s.point(width*.49,-depth*.43,y+height+.004),
+      s.point(width*.49,depth*.43,y+height+.004),s.point(-width*.49,depth*.43,y+height+.004)],'terrace','#f5e4ce');
+    for(const v of [-depth*.47,depth*.47])s.box(0,v,width*.994,.055,.054,y+height,trim);
+    paint.finish(art);
+  }else{
+    for(let i=0;i<13;i++)s.box((i-6)*width*.073,0,.079,depth*.88,.055,y+height-.034,body);
+  }
   yield;
 }
 
@@ -398,8 +439,12 @@ export const oldCityBuilders:Record<OldCityKey,(art:SiteArt)=>Generator>={
   'old-city:0':art=>streetBlock(art,0),'old-city:1':art=>streetBlock(art,1),
   'old-city:2':art=>streetBlock(art,2),'old-city:3':art=>streetBlock(art,3),
   'old-city:4':art=>streetBlock(art,4),'old-city:5':art=>streetBlock(art,5),'old-city:6':art=>streetBlock(art,6),
-  'old-city:laad':art=>buildCharminarMarketGround(art,data.paths),
+  'old-city:laad':buildCharminarMarketGround,
   'old-city:farasha':farasha,'old-city:gulzar':buildGulzarHouz,'old-city:kaman':art=>kaman(art),
   'old-city:machli':art=>kaman(art,'north'),'old-city:kali':art=>kaman(art,'east'),'old-city:sher':art=>kaman(art,'west'),
   'old-city:chowk':chowk,'old-city:nizamia':nizamia,'old-city:devdi':devdi,
 };
+
+export function createOldCityActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage,signal?:AbortSignal) {
+  if(site.key==='old-city:laad')return createMarketPedestrians(art,site.center,coverage,signal);
+}

@@ -30,8 +30,7 @@ def pixels(ring):
 rgb, alpha = pigments(cover, (size, size))
 
 # Use recent map outlines whenever they describe managed surfaces or water.
-authoritative = {"aerodrome", "apron", "commercial", "industrial", "residential",
-                 "pitch", "stadium", "bare_rock", "golf_course"}
+authoritative = {"apron", "pitch", "stadium"}
 features = [p for p in region["parks"] if p.get("k") in authoritative]
 features += region["water"]
 for district in ("reservoirs", "ramoji"):
@@ -49,11 +48,8 @@ for feature in features:
     for hole in feature.get("holes", []):
         draw.polygon(pixels(hole), fill=0)
 
-# Protect the previous Sentinel-ground treatments and their nearby approach.
-for bounds in [(-155, -450, 425, 95), (-65, 272, 264, 625), (-1169, -486, -708, 16),
-               (692, -717, 828, -561), (375, -1280, 1000, -665)]:
-    x, z, right, bottom = bounds
-    draw.rectangle(pixels([(x, z), (right, bottom)]), fill=255)
+# Survey patches are transparent. Painting rectangular gaps beneath them
+# exposes bare paper between the two vegetation datasets.
 editable = 1 - np.asarray(protect.filter(ImageFilter.GaussianBlur(1.45)), dtype=np.float32) / 255
 
 park = json.loads((root / "src" / "mrugavani-survey.json").read_text(encoding="utf-8"))

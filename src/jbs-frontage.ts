@@ -9,7 +9,7 @@ import { lettering } from './streetscape-model-kit';
 
 export { createTerminalBuses } from './bus-models';
 
-const blue='#537889',ivory='#d2c0a1',metal='#767f79',warm='#f1d5a3',yellow='#cfac63';
+const blue='#537889',metal='#767f79',warm='#f1d5a3';
 const footway:Ring=[[335.18,-481.17],[335.07,-479.04],[334.90,-476.55],[334.66,-474.0],
   [334.46,-471.99],[334.31,-470.19]];
 const storefront:Ring=[[337.14,-476.03],[337.10,-474.62],[337.03,-473.30],[336.91,-471.42]];

@@ -16,7 +16,6 @@ const shapes=survey as Record<Outline,Ring>;
 
 const ivory='#e8dcc1';
 const marble='#e6e4d9';
-const sandstone='#af7351';
 const terracotta='#b5543c';
 const red='#a94132';
 const gold='#dbad61';
@@ -511,7 +510,7 @@ function pagodaRoof(art:SiteArt,p:MapPoint,y:number,w:number,d:number,angle:numb
 }
 
 function* japanese(art:SiteArt) {
-  const {angle,at,x,z,w,d}=frame(shapes.japanHouse), p:MapPoint=[x,z];
+  const {angle,x,z,w,d}=frame(shapes.japanHouse), p:MapPoint=[x,z];
   const pond=shapes.japanWater, y=art.floor(x,z);
   art.water(pond,.064,'#619e9b');
   art.path([...pond,pond[0]],.064,.08,'#b0b09b');

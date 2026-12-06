@@ -1,4 +1,4 @@
-import { edgeFacing, poleLight, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, poleLight, walls, type Wall } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, footpath, lettering, nightEntry, roof } from './streetscape-model-kit';
 import type { MapPoint } from './transit-data';
@@ -8,7 +8,6 @@ import { nimsExpansion } from './nims-construction';
 
 export { createTenPublicActivity } from './nims-construction';
 
-const cream='#d3c9af';
 const pathGray='#a7a39a';
 const foliage='#748a56';
 

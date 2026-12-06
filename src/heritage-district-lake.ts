@@ -56,6 +56,23 @@ export function* buildBirla(art:SiteArt) {
     face.ledge(.02,.98,base-.228,base-.190,.043,'#b5b5a7');
     if(edge%4===2)yield;
   }
+  // Recessed masonry under the entry terrace follows the slope beneath the marble walk.
+  for(const edge of [5,6,7]){
+    const face=walls(art,roofTerrace)[edge];
+    const count=Math.max(1,Math.round(face.length/.63));
+    for(let i=0;i<count;i++){
+      const t=(i+.5)/count;
+      const [x,,z]=face.point(t,base,.018);
+      const [a,,b]=face.point(t,base,.031);
+      const span=Math.min(.37,face.length*.64/count);
+      const ground=art.floor(x,z),y=Math.max(ground+.045,base-.59);
+      const height=Math.min(.49,base-y-.09);
+      if(height<.13)continue;
+      const angle=Math.atan2(face.nx,face.nz);
+      art.arch(x,z,y,span,height,angle,'#d8d5c8');
+      art.arch(a,b,y+.037,span*.76,height*.80,angle,'#807e73');
+    }
+  }
   const upper=base+.11;
   s.box(-1.33,-.76,1.68,1.50,.41,upper,marble);
   s.box(-1.33,-.76,1.75,1.54,.045,upper+.391,shade);

@@ -16,6 +16,33 @@ const roads=alignHyderabadFlyovers(data('road-centerlines.json'));
 const index=roadIndex(roads);
 const region=data('region.json');
 
+test('Laad Bazaar pilot awnings face the surveyed passage and clear adjacent buildings',()=>{
+  const readSource=name=>JSON.parse(readFileSync(new URL('../src/'+name,import.meta.url),'utf8'));
+  const {zones,farasha}=readSource('old-city-survey.json');
+  const {bazaar}=readSource('old-city-paths.json');
+  const neighboring=[...zones.slice(0,3).flat(),farasha];
+  const corridor=bazaar.slice(bazaar.findIndex(([x])=>x===88.94));
+  for(const [id,{edge,reach,style}] of Object.entries(readSource('laad-bazaar-frontages.json'))){
+    const building=neighboring.find(part=>part.id===id);
+    assert.ok(building,style+' matches a surveyed footprint');
+    const {p}=building;
+    const [x,z]=p[edge],[u,v]=p[edge+1];
+    const length=Math.hypot(v-z,u-x);
+    const sign=Math.sign(p.slice(1).reduce((area,[bx,bz],i)=>area+p[i][0]*bz-p[i][1]*bx,0));
+    const point=(t,d)=>[x+(u-x)*t+(v-z)*sign*d/length,z+(v-z)*t+(x-u)*sign*d/length];
+    const outside=point(.5,.025),inside=point(.5,-.025);
+    assert.ok(pointInPolygon(...inside,p)&&!pointInPolygon(...outside,p),style+' faces outward');
+    const lip=[point(.02,reach+.005),point(.98,reach+.005)];
+    const apron=[point(.02,.002),lip[0],lip[1],point(.98,.002),point(.02,.002)];
+    assert.ok(!intersectingPaths(apron,corridor),style+' keeps its awning outside the surveyed center');
+    for(const other of neighboring){
+      if(other===building)continue;
+      assert.ok(!intersectingPaths(apron,other.p)&&!lip.some(point=>pointInPolygon(...point,other.p)),
+        style+' clears neighboring '+other.id);
+    }
+  }
+});
+
 test('regression replay links restore the surveyed camera, lighting, and layers',()=>{
   for(const fixture of mapRegressionCases){
     assert.equal(mapRegressionCases.filter(other=>other.id===fixture.id).length,1);

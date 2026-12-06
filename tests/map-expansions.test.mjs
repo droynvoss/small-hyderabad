@@ -32,6 +32,18 @@ test('both reservoirs keep their entire surveyed shoreline and dry islands',()=>
   assert.equal(himayat.holes.length,2);
 });
 
+test('Pāta Cheruvu keeps its full shoreline inside the west cloud opening',()=>{
+  const {water}=manifest('iit-hyderabad');
+  const lake=water.find(shape=>shape.n==='Pāta Cheruvu');
+  assert.ok(lake);
+  const layout=JSON.parse(readFileSync(new URL('../src/west-map-layout.json',import.meta.url),'utf8'));
+  const opening=layout.opening.map(point=>project(...point));
+  assert.ok(lake.p.every(point=>pointInPolygon(...point,opening)));
+  for(const point of [[78.109,17.593],[78.1085,17.591],[78.11335,17.5876]]){
+    assert.deepEqual(water.filter(({p,line})=>!line&&pointInPolygon(...project(...point),p)),[lake]);
+  }
+});
+
 test('the Ramoji roads join both NH65 carriageways at the ORR boundary',()=>{
   const city=JSON.parse(readFileSync(data('road-centerlines.json'),'utf8'));
   const {roads,water}=manifest('ramoji');

@@ -1,9 +1,9 @@
 import { pointInPolygon } from './geo.mjs';
 import { hitecBuildingSites as sites } from './hitec-fill-places';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
-import { frame, middle, oval, type Point3, type SiteArt } from './site-model-kit';
+import { frame, middle, type Point3, type SiteArt } from './site-model-kit';
 
-const cream='#ded4c0',oxide='#9f594e',slate='#58666d';
+const oxide='#9f594e';
 
 export function* buildIkea(art:SiteArt) {
   const {outline,height}=sites.ikea.parts[0];

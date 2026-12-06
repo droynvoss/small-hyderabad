@@ -7,7 +7,7 @@ export type PedestrianRoute={path:Ring;count:number;speed:number;offset:number;c
 const shirts=['#ae6a59','#4d8583','#d0ae68','#d5c7ac','#70845c','#8f7185','#ac7c58','#477888'];
 const complexions=['#c18e68','#9e6c50','#865b43','#ddb18b'];
 
-export function createPedestrians(art:SiteArt,center:MapPoint,coverage:SiteCoverage,routes:PedestrianRoute[]){
+export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,coverage:SiteCoverage,routes:PedestrianRoute[]){
   const group=new T.Group();
   group.name='site-activity';
   const count=routes.reduce((sum,route)=>sum+route.count,0);

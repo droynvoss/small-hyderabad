@@ -1,5 +1,5 @@
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
-import { doorOn, gable, wideSteps, yard } from './heritage-district-kit';
+import { doorOn, gable, yard } from './heritage-district-kit';
 import { roadSurfaceLift } from './map-geometry';
 import { frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';

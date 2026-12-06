@@ -4,7 +4,6 @@ import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, lettering, porchStrip, roof } from './streetscape-model-kit';
 import { buildSaroornagarStreet } from './saroornagar-streets';
 import type { CitySite } from './city-site-places';
-import type { MapPoint } from './transit-data';
 import survey from './saroornagar-survey.json';
 
 const pathStone='#b5a080',trim='#ddd0b5';
@@ -322,7 +321,7 @@ function* victoria(art:SiteArt){
 }
 
 function* temple(art:SiteArt){
-  const ivory='#dedacc',plaster='#eeeadc',groove='#b3afa0',gold='#b79d5c';
+  const ivory='#dedacc',plaster='#eeeadc',gold='#b79d5c';
   const [main,...wings]=survey.temple;
   const shrine=block(art,{p:main.p as Ring,h:.69},ivory,'#bdbfb7',[-.20,1]);
   roof(art,shrine,plaster,false);

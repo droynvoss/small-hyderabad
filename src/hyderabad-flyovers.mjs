@@ -117,7 +117,7 @@ export function indexRoadMarkings(roads,tileSize) {
 }
 
 export function laneOffset(road,width=pavementWidth(road)) {
-  return road.oneway===1||road.oneway===-1?0:Math.min(.25,width*.22);
+  return directionOf(road)!==0?0:Math.min(.25,width*.22);
 }
 
 export function directionOf(road) {

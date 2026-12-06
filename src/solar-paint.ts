@@ -1,11 +1,12 @@
 import { Color, MathUtils, Vector3, Vector4 } from 'three';
 import type { solarLighting } from './hyderabad-time.mjs';
+import { hussainSagarDaySurface } from './district-water-palettes';
 
 export type SolarLighting = ReturnType<typeof solarLighting>;
 
 const pigments={
-  night:['#253046','#cbd7f4','#a4bad8','#7e818c','#52647d','#284653'],
-  day:['#eeeae0','#fff4de','#faf6e9','#a5a18d','#fffaf0','#789fa4'],
+  night:['#242d43','#cbd7f4','#a1b5d6','#747888','#52647d','#2b4955'],
+  day:['#e9edf0','#fff9ee','#edf3fa','#a6a6a1','#fafbfd',hussainSagarDaySurface],
   dawn:['#e5cbd0','#ffd2a9','#e6d7e4','#8b8e9a','#f3d9cd','#8296a5'],
   dusk:['#e8c2a6','#ffb977','#ecd4ed','#98868e','#fbe1c0','#8c9da1'],
 } as const;
@@ -69,4 +70,3 @@ export class SolarPaint {
   }
 }
 const moonDirection=new Vector3(-.52,.67,.37).normalize();
-

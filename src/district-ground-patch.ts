@@ -32,7 +32,15 @@ export async function createDistrictGroundPatch(area:ArtDistrict,terrain:Terrain
     uv.setXY(i,(a-x)/w,1-(b-z)/d);
   }
   geometry.computeVertexNormals();geometry.computeBoundingSphere();
-  const material=new T.MeshStandardMaterial({map:texture,roughness:1,transparent:true,depthWrite:false,alphaTest:.028});
+  const material=new T.MeshStandardMaterial({map:texture,roughness:1,transparent:true,depthWrite:false,opacity:.76});
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      vec2 edge=min(vMapUv,vec2(1.0)-vMapUv);
+      diffuseColor.a*=smoothstep(0.0,.12,edge.x)*smoothstep(0.0,.12,edge.y);
+    `);
+  };
+  material.customProgramCacheKey=()=> 'feathered-district-ground';
   applySiteCoverage(material,coverage,true);
   const mesh=new T.Mesh(geometry,material);
   mesh.name='Surveyed ground cover';

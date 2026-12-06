@@ -6,8 +6,40 @@ import { alignHyderabadFlyovers, flyoverWidthAt, indexRoadMarkings, laneOffset, 
 import { lbNagarRoadDepth } from '../src/lb-nagar-roads.mjs';
 import { RoadClearance } from '../src/road-clearance.ts';
 import { isCharminarPlazaRoad } from '../src/charminar-pedestrian.mjs';
+import { createRoadTrafficGraph, roadDistance, splitRoadJunctions, travelDistance } from '../src/road-traffic.mjs';
 
 const readCenterlines=()=>JSON.parse(readFileSync(new URL('../public/data/road-centerlines.json',import.meta.url),'utf8'));
+
+test('traffic uses exact same-level junctions and leaves overpasses separate',()=>{
+  const through={k:'primary',p:[[0,0],[4,0],[8,0]]};
+  const branch={k:'residential',p:[[4,0],[4,6]]};
+  const deck={k:'primary',y:1,p:[[4,-4],[4,0],[4,4]]};
+  const roads=splitRoadJunctions([through,branch,deck]);
+  assert.deepEqual(roads.slice(0,2).map(road=>road.p),[[[0,0],[4,0]],[[4,0],[8,0]]]);
+  assert.equal(roads.at(-1),deck);
+});
+
+test('road trips close on the same directed lane or stop at a genuine network boundary',()=>{
+  const first={k:'primary',oneway:1,p:[[0,0],[8,0]]};
+  const turn={k:'residential',p:[[8,0],[8,6]]};
+  const returnRoad={k:'residential',p:[[8,6],[0,6]]};
+  const last={k:'residential',p:[[0,6],[0,0]]};
+  const deadEnd={k:'primary',oneway:1,p:[[40,0],[50,0]]};
+  const differentLevel={k:'secondary',y:1,p:[[8,0],[8,-6]]};
+  const work=createRoadTrafficGraph([first,turn,returnRoad,last,deadEnd,differentLevel]);
+  let result=work.next();
+  while(!result.done)result=work.next();
+  const graph=result.value;
+  const trip=graph.trip(graph.entries.get(first)[0]);
+  assert.equal(trip.closed,true);
+  assert.deepEqual(trip.edges.map(edge=>edge.road),[first,turn,returnRoad,last]);
+  assert.equal(trip.edges.at(-1).end,trip.edges[0].start);
+  assert.equal(graph.trip(graph.entries.get(deadEnd)[0]).closed,false);
+  assert.equal(travelDistance(80,10,3,0,false),10);
+  assert.equal(travelDistance(19,28,2,0,true),10);
+  assert.equal(roadDistance(-.25,28,true),27.75);
+  assert.equal(roadDistance(-.25,28,false),0);
+});
 
 test('road curves round bends within the mapped corridor and keep seam endpoints', () => {
   const points=[[0,0],[4,0],[4,4]];

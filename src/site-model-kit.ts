@@ -7,18 +7,21 @@ import type { MapPoint } from './transit-data';
 import type { CitySite } from './city-site-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { applyIllustratedMaterial } from './illustrated-material';
+import { oldCityPaintAtlas } from './old-city-painted-surfaces';
 
 export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
 export type SiteLightAnchor = { position:Point3; range:number; power:number };
 type SiteWater={feature:MapPolygon;geometry:T.BufferGeometry;color:string};
-type Finish = 'solid'|'glass'|'ground'|'canopy'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit';
+type Finish = 'solid'|'architectural'|'glass'|'ground'|'canopy'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit'|'old-city-paint';
 
 const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   solid:new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide}),
-  glass:new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.12,side:T.DoubleSide}),
+  architectural:new T.MeshStandardMaterial({vertexColors:true,roughness:.88,side:T.DoubleSide}),
+  glass:new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.12,side:T.DoubleSide,emissive:'#e6c09a',emissiveIntensity:0}),
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.23,side:T.DoubleSide}),
   ground:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
+  'old-city-paint':new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
   canopy:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
   gold:new T.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.23,emissive:'#ce8433',emissiveIntensity:.015}),
   floodlight:new T.MeshStandardMaterial({vertexColors:true,roughness:.52,emissive:'#f3f1df',emissiveIntensity:0}),
@@ -40,6 +43,7 @@ export function setModelNight(model:T.Object3D,night:boolean) {
     if(mesh.name==='lamp')mesh.material.emissiveIntensity=night?1.8:.12;
     if(mesh.name==='accent-lamp')mesh.material.emissiveIntensity=night?1.15:.018;
     if(mesh.name==='window-light')mesh.visible=night;
+    if(mesh.name==='glass')mesh.material.emissiveIntensity=night?.44:0;
     if(mesh.name==='gold')mesh.material.emissiveIntensity=night?.88:.015;
     if(mesh.name==='floodlight')mesh.material.emissiveIntensity=night?2.55:0;
     if(mesh.name==='floodlit')mesh.material.emissiveIntensity=night?.36:0;
@@ -112,7 +116,7 @@ export class SiteArt {
   private add(geometry:T.BufferGeometry,color:string|null,finish:Finish='solid') {
     const piece=!this.batchSize&&geometry.index?geometry.toNonIndexed():geometry;
     if(geometry!==piece)geometry.dispose();
-    piece.deleteAttribute('uv');
+    if(finish!=='old-city-paint')piece.deleteAttribute('uv');
     const count=piece.getAttribute('position').count;
     if(color!==null){
       const tint=new T.Color(color);
@@ -213,11 +217,11 @@ export class SiteArt {
     this.add(new T.ShapeGeometry(shape,6).rotateY(angle).translate(x,y,z),color,finish);
   }
 
-  prism(points:Ring,y:number,height:number,wall:string,roof=wall,holes:Ring[]=[]) {
+  prism(points:Ring,y:number,height:number,wall:string,roof=wall,holes:Ring[]=[],finish:Finish='solid') {
     const ring=exterior(points), top=y+height;
     const triangles:number[]=[];
     polygon(triangles,ring,top,holes.map(exterior));
-    this.triangles(triangles,roof);
+    this.triangles(triangles,roof,finish);
     const sides:number[]=[];
     for(const edge of [ring,...holes.map(exterior)]){
       for(let i=0;i<edge.length;i++){
@@ -225,7 +229,7 @@ export class SiteArt {
         sides.push(x,y,z,a,y,b,a,top,b,x,y,z,a,top,b,x,top,z);
       }
     }
-    this.triangles(sides,wall);
+    this.triangles(sides,wall,finish);
   }
 
   grade(points:Ring,offset:number,color:string,holes:Ring[]=[],finish:'ground'|'floodlit'='ground') {
@@ -298,6 +302,17 @@ export class SiteArt {
           materials.set(finish,material);
           if(finish==='solid'||finish==='ground'||finish==='canopy')applyIllustratedMaterial(material);
           else if(finish==='glass'||finish==='metal')applyIllustratedMaterial(material,.4);
+          if(finish==='old-city-paint')material.map=oldCityPaintAtlas();
+          if(finish==='glass'){
+            const compile=material.onBeforeCompile;
+            const key=material.customProgramCacheKey();
+            material.onBeforeCompile=function(shader,renderer){
+              compile.call(this,shader,renderer);
+              shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+                '#include <emissivemap_fragment>\n totalEmissiveRadiance *= .35 + .62*clamp(dot(vColor.rgb,vec3(.35,.45,.2))*2.4,0.0,1.0);');
+            };
+            material.customProgramCacheKey=()=>`${key}|building-interior`;
+          }
           if(finish==='floodlit'){
             material.onBeforeCompile=shader=>{
               shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
