@@ -1,3 +1,4 @@
+import type {createVanGoghProjection} from './van-gogh-model';
 import type { createLowerTankBundActivity } from './lower-tank-bund-activity';
 import type { createInfrastructureActivity } from './infrastructure-activity';
 import type { Workyard } from './workyard-places';
@@ -37,6 +38,7 @@ const easternAndIsbKeys=new Set(easternAndIsbSites.map(site=>site.key));
 const lakesideAndCityKeys=new Set(lakesideAndCitySites.map(site=>site.key));
 type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurvey>>;batchSize?:number;
   createActivity?:(site:CitySite,art:SiteArt,coverage:SiteCoverage,signal?:AbortSignal)=>SiteActivity|undefined;
+  createProjection?:typeof createVanGoghProjection;
   createTerminalBuses?:typeof createTerminalBuses;
   createZooActivity?:typeof createZooActivity;
   createUppalCricket?:typeof createUppalCricket;
@@ -79,6 +81,7 @@ let mahindraSurroundings:Promise<SiteModels>|undefined;
 let civicAndSchoolModels:Promise<SiteModels>|undefined;
 let savedPlaceModels:Promise<SiteModels>|undefined;
 let hitexModels:Promise<SiteModels>|undefined;
+let vanGoghModels:Promise<SiteModels>|undefined;
 let campusVenueModels:Promise<SiteModels>|undefined;
 let diningModels:Promise<SiteModels>|undefined;
 let busModels:Promise<SiteModels>|undefined;
@@ -305,7 +308,10 @@ function modelsFor(key:CitySiteKey) {
       builders:busBuilders,createTerminalBuses,createActivity:createMgbsPassengers,
     }))
     .catch(error=>{busModels=undefined;throw error;});
-  if(key==='venue:hitex'||key==='venue:vanGogh')return hitexModels??=import('./hitex-model')
+  if(key==='venue:vanGogh')return vanGoghModels??=import('./van-gogh-model')
+    .then<SiteModels>(({vanGoghBuilders,createVanGoghProjection})=>({builders:vanGoghBuilders,createProjection:createVanGoghProjection}))
+    .catch(error=>{vanGoghModels=undefined;throw error;});
+  if(key==='venue:hitex')return hitexModels??=import('./hitex-model')
     .then<SiteModels>(({hitexBuilders})=>({builders:hitexBuilders}))
     .catch(error=>{hitexModels=undefined;throw error;});
   if(key==='venue:hicc'||key==='venue:novotel'||key==='venue:hitexGrounds')return campusVenueModels??=import('./hitex-campus-model')
@@ -405,6 +411,13 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     const beforeFinish=waitForDetail?.();
     if(beforeFinish)await beforeFinish;
     if(signal.aborted)return;
+    const projection=models.createProjection&&await models.createProjection(site.center,art,coverage,signal);
+    if(signal.aborted){
+      projection?.geometry.dispose();
+      projection?.material.map?.dispose();
+      projection?.material.dispose();
+      return;
+    }
     const waters:ReturnType<typeof createSiteWater>[]=[];
     const model=art.finish(coverage,({feature,geometry,color})=>{
       const water=createSiteWater(feature,color,waterTime);
@@ -414,6 +427,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       waters.push(water);
       return mesh;
     });
+    if(projection)model.add(projection);
     if(waters.length)model.userData.waterSurfaces=waters;
     if(models.createDistrictGroundPatch&&site.key!=='district-art:ridge'){
       model.userData.districtCanopies=model.children.slice();

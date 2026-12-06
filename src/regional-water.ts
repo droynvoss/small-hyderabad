@@ -58,7 +58,7 @@ export class RegionalWater {
     for(const {water} of this.cache.values())water.setSolar(solar);
   }
 
-  update(x:number,z:number,span:number,time:number,mode:Light,frustum:T.Frustum,viewChanged:boolean) {
+  update(x:number,z:number,span:number,time:number,mode:Light,frustum:T.Frustum,viewChanged:boolean,allowArtwork:boolean) {
     this.group.visible=span<245;
     if(!this.group.visible){
       this.previousSpan=Infinity;
@@ -83,6 +83,7 @@ export class RegionalWater {
       if(lightChanged)water.setTime(mode);
       if(visible)this.updateSurface(lake,water,span,time);
     }
+    if(!allowArtwork)return changed;
     const missing=this.active.find(lake=>!this.cache.has(lake));
     if(!missing)return changed;
     const inactive=[...this.cache.keys()].find(lake=>!this.active.includes(lake));

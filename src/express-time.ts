@@ -1,28 +1,55 @@
+import { additionalHyderabadExpress } from './hyderabad-express-services.ts';
+import roster from './express-service-roster.json' with {type:'json'};
+import type { ExpressRollingStock } from './secunderabad-rolling-stock.ts';
 import corridors from './express-rail-corridors.json' with {type:'json'};
-import {DAY_SECONDS, IST_OFFSET_MS, localMidnight, scheduledDistance, type ActiveMetroTrip} from './metro-time.ts';
+import {DAY_SECONDS, IST_OFFSET_MS, localMidnight, scheduledSpeedKmh, type ActiveMetroTrip} from './metro-time.ts';
+
+import { METRES_PER_MAP_UNIT } from './geo.mjs';
+
+// The reopened Lallaguda chord stitches these two mapped yard approaches.
+export const lallagudaChord={p:corridors['east-south-direct'].p.slice(61,74),k:'rail'};
 
 type Corridor=keyof typeof corridors;
 type Stop=[station:string,arrival:string,departure?:string];
 type OperatingDay=0|1|2|3|4|5|6;
-export type ExpressService={
+type VandeLivery='white-blue'|'saffron';
+const engineNames={
+  wap4:'WAP-4',wap7:'WAP-7',wag9:'WAG-9','lhb-wap5':'WAP-5','lhb-wdp4d':'WDP-4D',
+  'lhb-amrit-wap5':'WAP-5','lhb-amrit-wap7':'WAP-7',
+};
+type ExpressEngine=keyof typeof engineNames;
+type ExpressEquipment={consist:'icf';engine:ExpressEngine}|
+  {consist:'lhb';engine:ExpressEngine;coachLivery?:'shatabdi'|'humsafar'|'amrit'}|
+  {consist:'memu'|'demu';formation:readonly ExpressRollingStock[]}|
+  {consist:'vande-bharat';livery:VandeLivery};
+type TemporaryStops={from:string;through:string;stops:readonly Stop[]};
+export type ExpressService=ExpressEquipment&{
   number:string;
   name:string;
-  consist:'icf'|'lhb';
-  engine:'wap4'|'wap7';
+  operator?:string;
+  kind?:string;
+  origin?:string;
+  destination?:string;
+  formation?:readonly ExpressRollingStock[];
   coaches:number;
   corridor:Corridor;
   days:readonly OperatingDay[];
   from:string;
   stops:readonly Stop[];
+  temporaryStops?:TemporaryStops;
 };
 export type ExpressRun={
   service:ExpressService;
   trip:ActiveMetroTrip['trip'];
+  temporaryTrip?:ActiveMetroTrip['trip'];
   path:readonly number[][];
   direction:1|-1;
 };
 
 const daily:[0,1,2,3,4,5,6]=[0,1,2,3,4,5,6];
+const exceptTuesday=[0,1,3,4,5,6] as const;
+const exceptWednesday=[0,1,2,4,5,6] as const;
+const longDistanceReview='2026-12-06';
 const [CHZ,SC,BMT,LPI,HYB,KCG]=['charlapalli','secunderabad-junction','begumpet','lingampalli',
   'hyderabad-deccan-nampally','kacheguda'];
 
@@ -60,17 +87,42 @@ export const expressServices:readonly ExpressService[]=[
     corridor:'south',days:daily,from:'2026-08-25',stops:[[KCG,'19:42','19:45'],['south-edge','20:10']]},
   {number:'12786',name:'Ashokapuram–Kacheguda Express',consist:'lhb',engine:'wap7',coaches:22,
     corridor:'south',days:daily,from:'2026-08-27',stops:[['south-edge','04:16'],[KCG,'04:45','04:48']]},
+  // Published city stops from the December timetable review. Edge times approximate the pass near the map boundary.
+  {number:'20833',name:'Visakhapatnam–Secunderabad Vande Bharat Express',operator:'South Coast Railway',consist:'vande-bharat',livery:'saffron',coaches:20,
+    corridor:'through',days:exceptTuesday,from:longDistanceReview,stops:[['east-edge','14:01'],[SC,'14:20','14:23']]},
+  {number:'20834',name:'Secunderabad–Visakhapatnam Vande Bharat Express',operator:'South Coast Railway',consist:'vande-bharat',livery:'saffron',coaches:20,
+    corridor:'through',days:exceptTuesday,from:longDistanceReview,stops:[[SC,'14:57','15:00'],['east-edge','15:14']]},
+  {number:'20101',name:'Nagpur–Secunderabad Vande Bharat Express',operator:'Central Railway',consist:'vande-bharat',livery:'white-blue',coaches:8,
+    corridor:'through',days:exceptTuesday,from:longDistanceReview,stops:[['east-edge','11:55'],[SC,'12:15','12:18']]},
+  {number:'20102',name:'Secunderabad–Nagpur Vande Bharat Express',operator:'Central Railway',consist:'vande-bharat',livery:'white-blue',coaches:8,
+    corridor:'through',days:exceptTuesday,from:longDistanceReview,stops:[[SC,'12:57','13:00'],['east-edge','13:14']]},
+  {number:'20703',name:'Kacheguda–Yesvantpur Vande Bharat Express',operator:'South Central Railway',consist:'vande-bharat',livery:'white-blue',coaches:16,
+    corridor:'south',days:exceptWednesday,from:longDistanceReview,stops:[[KCG,'05:42','05:45'],['south-edge','06:00']]},
+  {number:'20704',name:'Yesvantpur–Kacheguda Vande Bharat Express',operator:'South Central Railway',consist:'vande-bharat',livery:'white-blue',coaches:16,
+    corridor:'south',days:exceptWednesday,from:longDistanceReview,stops:[['south-edge','22:38'],[KCG,'23:00','23:03']]},
+  {number:'18045',name:'Shalimar–Charlapalli East Coast Express',operator:'South Eastern Railway',consist:'lhb',engine:'wap7',coaches:21,
+    corridor:'through',days:daily,from:longDistanceReview,stops:[['east-edge','17:02'],[CHZ,'17:20','17:23']]},
+  {number:'18046',name:'Charlapalli–Shalimar East Coast Express',operator:'South Eastern Railway',consist:'lhb',engine:'wap7',coaches:21,
+    corridor:'through',days:daily,from:longDistanceReview,stops:[[CHZ,'08:37','08:40'],['east-edge','08:47']]},
+  {number:'12603',name:'Chennai Central–Charlapalli Superfast Express',operator:'Southern Railway',consist:'lhb',engine:'wap7',coaches:22,
+    corridor:'through',days:daily,from:longDistanceReview,stops:[['east-edge','04:05'],[CHZ,'05:05','05:08']]},
+  {number:'12604',name:'Charlapalli–Chennai Central Superfast Express',operator:'Southern Railway',consist:'lhb',engine:'wap7',coaches:22,
+    corridor:'through',days:daily,from:longDistanceReview,stops:[[CHZ,'17:22','17:25'],['east-edge','17:31']]},
+  {number:'20915',name:'Charlapalli–Indore Humsafar Express',operator:'Western Railway',consist:'lhb',coachLivery:'humsafar',engine:'wap7',coaches:20,
+    corridor:'through',days:[0],from:longDistanceReview,stops:[[CHZ,'20:42','20:45'],[SC,'21:10','21:15'],[LPI,'22:03','22:05'],['west-edge','22:12']]},
+  {number:'20916',name:'Indore–Charlapalli Humsafar Express',operator:'Western Railway',consist:'lhb',coachLivery:'humsafar',engine:'wap7',coaches:20,
+    corridor:'through',days:[0],from:longDistanceReview,stops:[['west-edge','12:02'],[LPI,'12:08','12:10'],[SC,'13:05','13:10'],[CHZ,'14:15','14:18']]},
+  ...additionalHyderabadExpress,
+  ...roster as unknown as readonly ExpressService[],
 ];
 
 function seconds([hour,minute]:number[]) {
   return hour*3600+minute*60;
 }
 
-export const expressRuns=expressServices.map((service):ExpressRun=>{
-  const corridor=corridors[service.corridor],at=corridor.at as Record<string,number>;
-  const direction=at[service.stops[1][0]]>at[service.stops[0][0]]?1:-1;
+function scheduleTrip(stops:readonly Stop[],at:Record<string,number>):ActiveMetroTrip['trip'] {
   let dayShift=0,prior=-1;
-  const arrivals=service.stops.map(([station,arrival,departure=arrival]):[number,number,number]=>{
+  const arrivals=stops.map(([station,arrival,departure=arrival]):[number,number,number]=>{
     const a=seconds(arrival.split(':').map(Number)),d=seconds(departure.split(':').map(Number));
     if(a<prior)dayShift+=DAY_SECONDS;
     const arrivalAt=a+dayShift;
@@ -83,37 +135,87 @@ export const expressRuns=expressServices.map((service):ExpressRun=>{
     return [arrivalAt,departureAt,position];
   });
   const start=arrivals[0][0];
-  return {service,path:corridor.p,direction,trip:{start,stops:arrivals.map(([a,d,x])=>[a-start,d-start,x])}};
-});
-
-function operates(service:ExpressService,day:number) {
-  const date=new Date(day);
-  return service.days.includes(date.getUTCDay() as OperatingDay)&&date.toISOString().slice(0,10)>=service.from;
+  const calls=arrivals.map(([a,d,x]):[number,number,number]=>[a-start,d-start,x]);
+  const motionStops=[calls[0]];
+  for(let i=1;i<calls.length;i++){
+    const [,depart,from]=calls[i-1], [arrive,,to]=calls[i];
+    const span=arrive-depart;
+    const travel=Math.ceil(Math.abs(to-from)*METRES_PER_MAP_UNIT*3.6/32);
+    // Use an estimated approach hold for unusually padded runs. Passenger
+    // calls and boarding times stay tied to the published schedule.
+    if(travel>0&&span>=600&&span>=travel*2){
+      const approach=Math.round(travel*.78);
+      motionStops.push([depart+approach,arrive-(travel-approach),from+(to-from)*.78]);
+    }
+    motionStops.push(calls[i]);
+  }
+  return {start,stops:calls,motionStops};
 }
 
-export function activeExpressRun({service,trip}:ExpressRun,now:number):ActiveMetroTrip|undefined {
-  const day=localMidnight(now),end=trip.start+trip.stops[trip.stops.length-1][1];
-  for(const candidate of [day,day-DAY_SECONDS*1000]){
-    const epochSeconds=(candidate-IST_OFFSET_MS)/1000,elapsed=now/1000-epochSeconds;
-    if(elapsed>=trip.start&&elapsed<=end&&operates(service,candidate))return {trip,epochSeconds};
+export const expressRuns=expressServices.map((service):ExpressRun=>{
+  const corridor=corridors[service.corridor],at=corridor.at as Record<string,number>;
+  const direction=at[service.stops[1][0]]>at[service.stops[0][0]]?1:-1;
+  return {service,path:corridor.p,direction,trip:scheduleTrip(service.stops,at),
+    temporaryTrip:service.temporaryStops&&scheduleTrip(service.temporaryStops.stops,at)};
+});
+
+function expressDay(midnight:number) {
+  const day=new Date(midnight);
+  return {date:day.toISOString().slice(0,10),weekday:day.getUTCDay() as OperatingDay,
+    epochSeconds:(midnight-IST_OFFSET_MS)/1000};
+}
+
+function tripOn(run:ExpressRun,date:string) {
+  const temporary=run.service.temporaryStops;
+  if(run.temporaryTrip&&temporary&&date>=temporary.from&&date<=temporary.through)return run.temporaryTrip;
+  return run.trip;
+}
+
+function operates(service:ExpressService,{date,weekday}:ReturnType<typeof expressDay>) {
+  return service.days.includes(weekday)&&date>=service.from;
+}
+
+function activeOn(run:ExpressRun,day:ReturnType<typeof expressDay>,seconds:number):ActiveMetroTrip|undefined {
+  const trip=tripOn(run,day.date);
+  const elapsed=seconds-day.epochSeconds;
+  if(elapsed>=trip.start&&elapsed<=trip.start+trip.stops.at(-1)![1]&&operates(run.service,day)){
+    return {trip,epochSeconds:day.epochSeconds};
+  }
+}
+
+export function activeExpressRun(run:ExpressRun,now:number):ActiveMetroTrip|undefined {
+  const day=localMidnight(now),seconds=now/1000;
+  return activeOn(run,expressDay(day),seconds)??activeOn(run,expressDay(day-DAY_SECONDS*1000),seconds);
+}
+
+/** Refresh the map once per tick, sharing the two Hyderabad service dates across the roster. */
+export function refreshActiveExpress(active:Map<ExpressRun,ActiveMetroTrip>,now:number) {
+  const midnight=localMidnight(now),seconds=now/1000;
+  const today=expressDay(midnight),yesterday=expressDay(midnight-DAY_SECONDS*1000);
+  active.clear();
+  for(const run of expressRuns){
+    const trip=activeOn(run,today,seconds)??activeOn(run,yesterday,seconds);
+    if(trip)active.set(run,trip);
   }
 }
 
 export function expressStatus(now:number) {
-  const active=expressRuns.filter(run=>activeExpressRun(run,now)).length;
-  const today=localMidnight(now);
+  const active=new Map<ExpressRun,ActiveMetroTrip>();
+  refreshActiveExpress(active,now);
+  const midnight=localMidnight(now);
   let earliest=Infinity;
   for(let i=0;i<8;i++){
-    const day=today+i*DAY_SECONDS*1000;
+    const day=expressDay(midnight+i*DAY_SECONDS*1000);
     for(const run of expressRuns){
       const firstStop=run.service.stops[0];
       if(firstStop[0].endsWith('-edge')||!operates(run.service,day))continue;
-      const start=day-IST_OFFSET_MS+(run.trip.start+run.trip.stops[0][1])*1000;
+      const trip=tripOn(run,day.date);
+      const start=(day.epochSeconds+trip.start+trip.stops[0][1])*1000;
       if(start>=now)earliest=Math.min(earliest,start);
     }
     if(Number.isFinite(earliest))break;
   }
-  return {active,nextDepartureAt:Number.isFinite(earliest)?earliest:undefined};
+  return {active:active.size,nextDepartureAt:Number.isFinite(earliest)?earliest:undefined};
 }
 
 const scheduleNotices:Readonly<Record<string,number>>={
@@ -126,24 +228,29 @@ const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Sat
 export function describeExpress(run:ExpressRun,active:ActiveMetroTrip,now:number) {
   const {service}=run;
   const seconds=now/1000-active.epochSeconds-active.trip.start;
-  const calls=service.stops.flatMap(([id,arrival,departure],i)=>{
+  const stops=active.trip===run.temporaryTrip?service.temporaryStops!.stops:service.stops;
+  const calls=stops.flatMap(([id,arrival,departure],i)=>{
     if(id.endsWith('-edge'))return [];
     const [a,d]=active.trip.stops[i];
-    return [{id,arrival:i===0?undefined:arrival,departure:i===service.stops.length-1?undefined:departure,
+    return [{id,arrival:i===0?undefined:arrival,departure:i===stops.length-1?undefined:departure,
       current:seconds>=a&&seconds<=d,a,d}];
   });
   const current=calls.find(call=>call.current);
   const next=calls.find(call=>seconds<call.a);
   const previous=calls.filter(call=>seconds>call.d).at(-1);
-  const kmh=Math.round(Math.abs(scheduledDistance(active,now+1000)-scheduledDistance(active,now-1000))*18);
+  const kmh=current?0:scheduledSpeedKmh(active,now);
   const notice=scheduleNotices[service.number];
-  const [origin,destination]=service.name.replace(/ (Express|Intercity)$/,'').split('–');
+  const [namedOrigin,namedDestination]=service.name.replace(/ (?:(?:Vande Bharat|East Coast|Superfast|Humsafar|Shatabdi|Falaknuma|Rajdhani|Telangana|Dakshin|Godavari|Charminar|Hussainsagar|Devagiri|Ajanta) )?(?:Express|Intercity)$/,'').split('–');
   return {
-    number:service.number,name:service.name,kind:service.name.endsWith('Intercity')?'Intercity Express':'Express',
-    origin,destination,calls,current:current?.id,previous:previous?.id,next:next?.id,speedKmh:current?0:kmh,
-    coachCount:service.coaches,coachType:service.consist.toUpperCase(),locomotive:service.engine==='wap4'?'WAP-4':'WAP-7',
+    number:service.number,name:service.name,operator:service.operator??'South Central Railway',
+    kind:service.kind??(service.consist==='vande-bharat'?'Vande Bharat Express':service.name.endsWith('Intercity')?'Intercity Express':
+      service.name.match(/(?:Shatabdi|Rajdhani|Humsafar) Express$/)?.[0]??'Express'),
+    origin:service.origin??namedOrigin,destination:service.destination??namedDestination,calls,current:current?.id,previous:previous?.id,next:next?.id,speedKmh:kmh,
+    coachCount:service.coaches,coachType:service.consist==='vande-bharat'?'Vande Bharat':service.consist.toUpperCase(),
+    locomotive:'engine' in service?engineNames[service.engine]:undefined,
     runningDays:service.days.length===7?'Daily':service.days.map(day=>weekdays[day]).join(', '),
-    scheduleUrl:notice?'https://scr.indianrailways.gov.in/documents/press-release/preview/'+notice:boardCircular,
+    scheduleUrl:service.operator?'https://erail.in/train-enquiry/'+service.number
+      :notice?'https://scr.indianrailways.gov.in/documents/press-release/preview/'+notice:boardCircular,
   };
 }
 

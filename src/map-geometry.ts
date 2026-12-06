@@ -74,7 +74,7 @@ function stripStations(points:number[][],radius:number,padding:number):StripStat
   });
 }
 
-function visitStrip(points:number[][],width:number,y:number,options:StripOptions,face:StripFace) {
+export function visitStrip(points:number[][],width:number,y:number,options:StripOptions,face:StripFace) {
   const {elevationAt,maxSegment=Infinity,endPadding=0,omitAt,marks,widthAt}=options;
   const stations=stripStations(points,width*.5,endPadding);
   const totalLength=marks?stations.reduce((length,b,i)=>i?length+Math.hypot(b.x-stations[i-1].x,b.z-stations[i-1].z):0,0):0;
@@ -318,7 +318,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     }
     const lakdikapulBridge=!detail&&grade===1&&kind==='trunk'&&
       centerline.p.some(([x,z])=>(lakdikapulRoadLift(x,z,centerline)??0)>.1);
-    if(!detail&&grade>0&&(road.pavement||lakdikapulBridge)&&!road.mergeAt){
+    if(!detail&&grade>0&&(road.pavement||lakdikapulBridge)&&!road.mergeAt&&road.profile!=='rk-puram-flyover'){
       addFlyoverSides(shaped,width,{...options,maxSegment:1.4});
     }
     if(detail&&main&&!pavedSquare&&!road.k.endsWith('_link')&&paint.priority>=3&&width>=.55){

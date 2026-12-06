@@ -39,7 +39,7 @@ export interface TransitData {
 }
 
 export type MetroStopTime = [arrival: number, departure: number, distance: number];
-export type MetroTrip = { id?: string; start: number; stops: MetroStopTime[]; stations?: string[] };
+export type MetroTrip = { id?: string; start: number; stops: MetroStopTime[]; motionStops?: MetroStopTime[]; stations?: string[] };
 export type MetroDirection = { direction: 1 | -1; byService: Record<string, MetroTrip[]> };
 export type MetroService = { start: string; end: string; days: number[]; added?: string[]; removed?: string[] };
 export type MetroTimetable = {

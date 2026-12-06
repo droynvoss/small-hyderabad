@@ -19,6 +19,12 @@ const siteFootprintData=new Set([
   'musi-footprints.json','nizampet-footprints.json','west-campus-index.json','workyard-index.json',
 ]);
 
+const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);
+const transportRenderers=new Set([
+  'motion.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
+  'airport-activity.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
+]);
+
 function westernMapRevision() {
   const directory = new URL('./public/data/extensions/iit-hyderabad/', import.meta.url);
   const hash = createHash('sha256');
@@ -66,9 +72,14 @@ export default defineConfig(({ command, mode }) => {
             if (id.endsWith('/three/build/three.core.js')) return 'three-core';
             if (id.endsWith('/three/build/three.module.js')) return 'three-webgl';
             const source=id.lastIndexOf('/src/');
-            if (source>=0&&siteFootprintData.has(id.slice(source+5))) return 'map-site-footprints';
-            if (id.endsWith('/src/city-site-places.ts')) return 'map-site-catalog';
-            if (id.endsWith('/src/places.ts')) return 'map-places';
+            if (source<0) return;
+            const file=id.slice(source+5);
+            if (siteFootprintData.has(file)) return 'map-site-footprints';
+            if (vegetationData.has(file)) return 'map-vegetation-data';
+            if (transportRenderers.has(file)) return 'map-transport';
+            if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
+            if (file==='city-site-places.ts') return 'map-site-catalog';
+            if (file==='places.ts') return 'map-places';
           },
         },
       },

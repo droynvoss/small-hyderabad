@@ -1,3 +1,4 @@
+import { METRES_PER_MAP_UNIT } from './geo.mjs';
 import type { MetroService, MetroTimetable, MetroTrip } from './transit-data';
 
 export const DAY_SECONDS = 86400;
@@ -12,8 +13,8 @@ function serviceRuns(service: MetroService, date: string, day: number) {
 }
 
 export function localMidnight(now: number) {
-  const local = new Date(now + IST_OFFSET_MS);
-  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  const dayMs = DAY_SECONDS * 1000;
+  return Math.floor((now + IST_OFFSET_MS) / dayMs) * dayMs;
 }
 
 function serviceDateKey(date: Date) {
@@ -96,25 +97,33 @@ export function getNextMetroDeparture(timetable: MetroTimetable, now: number) {
   return Number.isFinite(earliest) ? earliest : undefined;
 }
 
-export function easedRailProgress(u: number) {
-  const blend = 0.16;
+export function easedRailProgress(u: number, blend = 0.16) {
   return u < blend ? u * u / (2 * blend * (1 - blend)) : u > 1 - blend ?
     1 - (1 - u) ** 2 / (2 * blend * (1 - blend)) : (u - blend / 2) / (1 - blend);
 }
 
 export function scheduledDistance({ trip, epochSeconds }: ActiveMetroTrip, now: number) {
   const seconds = now / 1000 - epochSeconds - trip.start;
-  const last = trip.stops[trip.stops.length - 1];
-  if (seconds <= 0) return trip.stops[0][2];
+  const stops = trip.motionStops ?? trip.stops;
+  const last = stops[stops.length - 1];
+  if (seconds <= 0) return stops[0][2];
   if (seconds >= last[0]) return last[2];
-  for (let i = 1; i < trip.stops.length; i++) {
-    const [arrival, departure, distance] = trip.stops[i];
-    const [, priorDeparture, priorDistance] = trip.stops[i - 1];
+  for (let i = 1; i < stops.length; i++) {
+    const [arrival, departure, distance] = stops[i];
+    const [, priorDeparture, priorDistance] = stops[i - 1];
     if (seconds < arrival) {
-      const progress = Math.max(0, (seconds - priorDeparture) / Math.max(1, arrival - priorDeparture));
-      return priorDistance + (distance - priorDistance) * easedRailProgress(progress);
+      const duration = Math.max(1, arrival - priorDeparture);
+      const progress = Math.max(0, (seconds - priorDeparture) / duration);
+      const blend = trip.motionStops ? Math.min(.16, 16 / duration) : .16;
+      return priorDistance + (distance - priorDistance) * easedRailProgress(progress, blend);
     }
     if (seconds <= departure) return distance;
   }
   return last[2];
+}
+
+export function scheduledSpeedKmh(trip: ActiveMetroTrip, now: number, visibleDistance = (distance: number) => distance) {
+  const before = visibleDistance(scheduledDistance(trip, now - 500));
+  const after = visibleDistance(scheduledDistance(trip, now + 500));
+  return Math.round(Math.abs(after - before) * METRES_PER_MAP_UNIT * 3.6);
 }

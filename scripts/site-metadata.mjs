@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const SITE_NAME = 'Small Hyderabad';
-const DESCRIPTION = 'Explore Hyderabad in miniature, from Hussain Sagar to the Outer Ring Road, with illustrated landmarks, moving trains, and live flights.';
+const DESCRIPTION = 'Explore Hyderabad in miniature. Follow the lanes around Charminar, watch trains and planes cross the city, and see the lights come on at dusk.';
 const SOCIAL_IMAGE = '/social/small-hyderabad.jpg';
 const IMAGE_ALT = 'Hussain Sagar on the isometric map, with the Gecko mascot and block-letter Small Hyderabad title.';
 

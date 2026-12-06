@@ -1,4 +1,5 @@
 export const ORIGIN = [78.465, 17.405];
+export const METRES_PER_MAP_UNIT = 10;
 export function project(lon, lat) { return [(lon - ORIGIN[0]) * 10620, (ORIGIN[1] - lat) * 11132]; }
 export function unproject(x, z) { return [x / 10620 + ORIGIN[0], ORIGIN[1] - z / 11132]; }
 export function simplify(points, tolerance = 0.4) {
