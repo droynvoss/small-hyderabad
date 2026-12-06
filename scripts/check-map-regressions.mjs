@@ -269,8 +269,15 @@ async function run() {
               if(!points)continue;
               await until(async()=>{
                 const levels=await tab.call('railwayClearance',points,layer);
-                return levels.every(level=>level!==null&&level>=min&&level<=.18);
+                const expected=fixture.railwayUnderpass?[.71,.84]:[min,.18];
+                return levels.every(level=>level!==null&&level>=expected[0]&&level<=expected[1]);
               },fixture.name+' '+layer+' track above the terrain');
+            }
+            for(const point of fixture.railwayUnderpass??[]){
+              await until(async()=>{
+                const gap=await tab.call('railwayOverpassGap',point);
+                return gap!==null&&gap<-.50&&gap>-.78;
+              },fixture.name+' rail clearance at '+point.join(', '));
             }
             if(fixture.railwayOverpass){
               await until(async()=>{
@@ -307,11 +314,17 @@ async function run() {
             await until(async()=>{
               samples=await tab.call('waterDetailAt',fixture.wet);
               const surface=fixture.waterName??(fixture.model?'site-water':undefined);
-              return samples.every(sample=>sample.strength>.005&&(!surface||sample.name===surface));
+              const closeUp=fixture.wideSpan&&span===fixture.spans.at(-1);
+              return samples.every(sample=>sample.strength>.005&&(!surface||sample.name===surface)&&
+                (!closeUp||sample.blend>.97));
             },fixture.name+' top water shader',7500).catch(error=>{
               throw Error(error.message+' '+JSON.stringify(samples));
             });
             if(fixture.dry){
+              if(fixture.id==='ramakrishnapuram-water-detail'){
+                const {dry}=await tab.call('waterMetrics',[],fixture.dry);
+                assert.ok(dry.every(sample=>!sample.water),fixture.name+' covers the shore roads');
+              }
               const island=await tab.call('waterDetailAt',fixture.dry);
               assert.ok(island.every(sample=>sample.name!==fixture.waterName),fixture.name+' covers dry ground');
             }
@@ -424,7 +437,7 @@ async function run() {
           }
         }
         if(fixture.wideSpan){
-          assert.ok(firstBlend>.02&&firstBlend<.97&&lastBlend>.97,fixture.name+' has no intermediate fade');
+          assert.ok(firstBlend>.02&&firstBlend<.97,fixture.name+' has no intermediate fade');
           await tab.call('prepareView',caseView(fixture,fixture.spans[0]));
           await until(async()=>{
             const samples=await tab.call('waterDetailAt',fixture.wet);

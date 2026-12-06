@@ -108,6 +108,19 @@ export const mapRegressionCases = [
     railwayOverpass:[532.4376,-1099.8488],
   },
   {
+    id:'rail-rk-puram-overbridge',name:'Ramakrishnapuram flyover clears both railway tracks',
+    kind:'rail-corridor',route:'rail-terrain',at:[676.82,-805.24],spans:[84,42,24],angle:1.04,polar:.94,time:'day',
+    mappedRail:[[676.70,-805.17],[677.05,-805.36]],
+    railwayOverpass:[676.70,-805.17],
+  },
+  {
+    id:'rail-neredmet-overbridge',name:'Neredmet tracks clear both carriageways at the RK Puram approach',
+    kind:'rail-corridor',route:'rail-terrain',at:[718.30,-829.40],spans:[72,34,18],angle:-.08,polar:.95,time:'day',
+    mappedRail:[[717.8944,-829.2971],[718.5924,-829.8968],[718.4334,-829.1593],[719.2035,-829.7495]],
+    routeRail:[[717.8944,-829.2971],[718.4334,-829.1593]],
+    railwayUnderpass:[[717.8944,-829.2971],[718.5924,-829.8968],[718.4334,-829.1593],[719.2035,-829.7495]],
+  },
+  {
     id:'rail-medchal-ridge',name:'Medchal corridor rails remain continuous across a terrain crest',
     kind:'rail-corridor',route:'rail-terrain',at:[162,-2005.5],spans:[234,108,32],angle:1.1,polar:.93,time:'day',
     mappedRail:railSamples([70.28,-2209.22],[230.78,-1852.84],.50,.62),
@@ -117,6 +130,11 @@ export const mapRegressionCases = [
     id:'rail-charlapalli-approach',name:'Charlapalli approach tracks remain visible through uneven ground',
     kind:'rail-corridor',route:'rail-terrain',at:[1310.32,-492.39],spans:[211,90,26],angle:.56,polar:.95,time:'night',
     mappedRail:railSamples([1254.07,-463.18],[1430.34,-554.72],.22,.42),
+  },
+  {
+    id:'hitex-van-gogh-2024',name:'Van Gogh exhibition cutaway, gallery paintings and lit entrance',
+    kind:'site',route:'hitex-exhibition',at:[-954.28,-733.62],spans:[31,20,14],angle:2.20,polar:.63,time:'night',
+    place:'hitex-van-gogh-2024',model:'hitex-van-gogh-2024',nightLights:true,
   },
   {
     id:'aoc-chowk-portrait-walls',name:'AOC Chowk fountain, portrait walls and unobstructed roundabout',
@@ -554,7 +572,9 @@ export const mapRegressionCases = [
   ]),
   {
     id:'ramakrishnapuram-water-detail',name:'Ramakrishnapuram Cheruvu detail through zoom',kind:'water-detail',
-    at:[734,-791],wet:[[734,-791]],spans:[118,54,22,15.3],wideSpan:255,angle:1.21,polar:.9,time:'night',
+    at:[718.8,-789],wet:[[718.8,-789],[720.5,-792],[719.3,-803],[725.5,-799.4],[721,-778]],
+    dry:[[710.33,-793.51],[705.92,-782.14],[700.79,-804.69],[700.18,-816.99]],
+    waterName:'Ramakrishnapuram Cheruvu',spans:[118,54,22,15.3],wideSpan:255,angle:1.21,polar:.9,time:'night',
     viewport:{width:390,height:780,mobile:true},
   },
   {

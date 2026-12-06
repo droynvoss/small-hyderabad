@@ -287,7 +287,7 @@ function showRailTrain(train:RailwayDetails) {
     const heading=`${train.number} ${train.name}`;
     inspectedFlight=undefined;
     inspectedPlace=undefined;
-    showMapDetail(heading,`South Central Railway · ${train.kind}`,note);
+    showMapDetail(heading,`${train.operator} · ${train.kind}`,note);
     inspectedTrain=train.number;
     $('rail-route-panel').hidden=false;
     $('rail-route-endpoints').textContent=`${train.origin} → ${train.destination}`;
@@ -529,7 +529,44 @@ document.querySelectorAll<HTMLInputElement>('input[name="transport-focus"]').for
   });
 });
 const about=$<HTMLDialogElement>('about-dialog'),shareDialog=$<HTMLDialogElement>('share-dialog');
-$('about-button').addEventListener('click',()=>about.showModal());
+const aboutTablist=about.querySelector<HTMLElement>('[role="tablist"]')!;
+const aboutTabs=[...aboutTablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+const aboutPanels=[...about.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+function selectAboutTab(tab:HTMLButtonElement) {
+  for(const button of aboutTabs){
+    const selected=button===tab;
+    button.setAttribute('aria-selected',String(selected));
+    button.tabIndex=selected?0:-1;
+  }
+  for(const panel of aboutPanels){
+    const selected=panel.getAttribute('aria-labelledby')===tab.id;
+    panel.hidden=!selected;
+    if(selected)panel.tabIndex=0;
+    else panel.removeAttribute('tabindex');
+  }
+}
+for(const tab of aboutTabs)tab.addEventListener('click',()=>selectAboutTab(tab));
+aboutTablist.addEventListener('keydown',event=>{
+  const current=aboutTabs.findIndex(tab=>tab===event.target);
+  if(current<0||event.altKey||event.ctrlKey||event.metaKey)return;
+  const last=aboutTabs.length-1;
+  let next:number;
+  switch(event.key){
+    case 'ArrowLeft':next=current===0?last:current-1;break;
+    case 'ArrowRight':next=current===last?0:current+1;break;
+    case 'Home':next=0;break;
+    case 'End':next=last;break;
+    default:return;
+  }
+  event.preventDefault();
+  const tab=aboutTabs[next];
+  selectAboutTab(tab);
+  tab.focus();
+});
+$('about-button').addEventListener('click',()=>{
+  selectAboutTab(aboutTabs[0]);
+  about.showModal();
+});
 for(const d of [about,shareDialog])d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
 function shareURL() {const url=new URL(location.href),view=currentView();if(view)url.hash=encodeView(view);return url.href;}
 async function share() {
@@ -633,16 +670,12 @@ async function start() {
     buildSearchIndex(transit);
     const view=decodeView(location.hash);
     if(view)restoreView(view);else selectPlace(places[0],true);
-    const stats=city.getStats();
-    $('data-stats').textContent=`${stats.buildings.toLocaleString('en-IN')} building records · ${surveys?`Overture ${surveys.release}`:'OpenStreetMap'} · ${transit.stations.length} stations`;
     $('overture-credit').hidden=!surveys;
-    $('building-credits').textContent=surveys
-      ? `Footprints by Overture Maps Foundation, including Google Open Buildings, Microsoft ML Buildings and OpenStreetMap. Heights use published measurements or floor counts where available.${surveys.withEstimatedHeight? ` ${surveys.withEstimatedHeight.toLocaleString('en-IN')} heights are satellite-based estimates from Google Research Open Buildings 2.5D (June 2023).`:''} Footprints without height data use a low placeholder.`
-      : 'Footprints without height data use a low placeholder.';
+    $('building-credits').hidden=!surveys;
+    $('building-height-credits').hidden=!surveys?.withEstimatedHeight;
     $('earth-credit').hidden=!terrain.hasData;
-    $('earth-credits').textContent=terrain.hasData?`Relief is shown at ${terrain.relief}× vertical scale. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.`:'';
-    $('transport-detail').textContent='Road traffic and boats are simulated. Metro uses timetable estimates. MMTS replays the published timetable on mapped track sections. Selected express trains follow South Central Railway timetables, with positions estimated between stops.';
-    $('transport-credits').textContent='Aircraft show the age of their latest ADS-B report. Contains schedule data provided by Hyderabad Metro Rail Ltd. MMTS and express services use published South Central Railway schedules.';
+    $('earth-credits').hidden=!terrain.hasData;
+    $('transport-detail').textContent='Road traffic and boats are simulated. Metro uses timetable estimates. MMTS replays the published timetable on mapped track sections. Regular express trains follow their published timetables, with positions estimated between stops.';
     const introView=opening.active&&!view?.focus?readyCity.prepareIntroduction():undefined;
     requestAnimationFrame(()=>{
       void opening.reveal(introView);

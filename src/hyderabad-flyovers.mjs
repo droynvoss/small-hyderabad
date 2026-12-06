@@ -47,6 +47,7 @@ const chandrayanguttaDecks=new Set([
 ]);
 const greenlandsMain=sectionKey([-95,-307.24],[-76,-407.14]);
 const greenlandsGore=[-84.34,-373.49];
+const rkPuramDeck=sectionKey([653.22,-796.13],[715.95,-827.76]);
 const alwalDeck=sectionKey([530.19,-1096.84],[533.94,-1101.86]);
 const alwalApproaches=new Set([
   sectionKey([522.82,-1086.19],[530.19,-1096.84]),
@@ -59,15 +60,25 @@ export function alwalFlyoverLift(x,z) {
   return .87*(1-t*t*(3-2*t));
 }
 
+export function rkPuramFlyoverLift(x) {
+  const smooth=t=>t*t*(3-2*t);
+  const west=Math.max(0,Math.min(1,(x-653.22)/(671.5-653.22)));
+  const east=Math.max(0,Math.min(1,(715.95-x)/(715.95-684.7)));
+  return .88*smooth(Math.min(west,east));
+}
+
 export function alignHyderabadFlyovers(roads) {
   return addSaidabadRoads(roads.flatMap(road=>{
     if(road.p.length<2)return [road];
+    const id=keyOf(road);
+    if(road.k==='secondary'&&road.y===1&&id===rkPuramDeck)
+      return [{...road,profile:'rk-puram-flyover',pavement:1.03}];
     if(road.k==='trunk'){
       if(road.y===1&&chandrayanguttaDecks.has(keyOf(road)))return [{...road,pavement:.62,oneway:1}];
       return [alignLbNagarSection(road)??road];
     }
     if(!/^primary(?:_link)?$/.test(road.k))return [road];
-    const id=keyOf(road),section=surveyed.get(id);
+    const section=surveyed.get(id);
     if(id===alwalDeck||alwalApproaches.has(id)){
       return [{...road,profile:'alwal-flyover',pavement:pavementWidth(road)}];
     }

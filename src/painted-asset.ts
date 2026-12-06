@@ -2,9 +2,16 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyIllustratedMaterial } from './illustrated-material';
 
+export type VandeCar='vande-cab'|'vande-coach'|'vande-pantograph';
+export type VandeAsset=VandeCar|`${VandeCar}-saffron`;
+
+export type SpecialLhbAsset='lhb-shatabdi'|'lhb-eog'|'lhb-vistadome'|'lhb-humsafar'
+  |'lhb-amrit-brake'|'lhb-amrit-general'|'lhb-amrit-pantry'|'lhb-amrit-sleeper'|'lhb-amrit-wap5'|'lhb-amrit-wap7'|'lhb-brake'|'lhb-duronto'|'lhb-economy'|'lhb-general'|'lhb-pantry'|'lhb-power'|'lhb-sleeper'|'lhb-wap5'|'lhb-wdp4d';
+
 export type PaintedAsset = 'elephant'|'giraffe'|'tiger'|'hippo'|'rickshaw'|'scooter'
   |'lion'|'lioness'|'bear'|'deer'|'rhino'|'leopard'|'gaur'|'hyena'|'macaque'
-  |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'bus'|'cab'|'truck'|'wap4'|'wap7'|'wag9'|'lhb'|'icf-sleeper'|'icf-general';
+  |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'bus'|'cab'|'truck'|'wap4'|'wap7'|'wag9'|'lhb'|'icf-sleeper'|'icf-general'
+  |VandeAsset|SpecialLhbAsset;
 
 export async function loadPaintedAsset(name:PaintedAsset) {
   const loader=new GLTFLoader();

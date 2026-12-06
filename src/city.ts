@@ -105,7 +105,8 @@ import { bindMapTouch, type TouchFrame } from './map-touch';
 import { easedZoom, wheelZoomDelta } from './map-zoom.mjs';
 import { splitRoadJunctions } from './road-traffic.mjs';
 import { RegionalSurfacePreparation } from './regional-surface-preparation';
-import { batchRailways, buildRailwaySurfaces, railwayHighlightBands, type RailwayPath } from './rail-surfaces';
+import { lallagudaChord } from './express-time';
+import { batchRailways, buildRailwayDetail, buildRailwaySurfaces, createRailwayDetailTexture, railwayHighlightBands, type RailwayPath } from './rail-surfaces';
 import { project, unproject, seededRandom, pointInPolygon } from './geo.mjs';
 import { places, neighbourhoods, stationPlace, type Place } from './places';
 import { CityMotion, METRO_TRAIN_HEIGHT } from './motion';
@@ -124,7 +125,9 @@ import { karmanghatTankOpening } from './eastern-and-isb-sites';
 import { supersededMcemeFootprints } from './alwal-places';
 import { supersededSaidabadFootprints } from './saidabad-places';
 import { saidabadRoadLift } from './saidabad-roads.mjs';
-import { alignHyderabadFlyovers, alwalFlyoverLift, indexRoadMarkings } from './hyderabad-flyovers.mjs';
+import { buildRailCrossings, railwayUnderpassLift, railwayUnderpassOpenings } from './rail-crossing-models';
+import { alignRkPuramShoreline } from './rk-puram';
+import { alignHyderabadFlyovers, alwalFlyoverLift, indexRoadMarkings, rkPuramFlyoverLift } from './hyderabad-flyovers.mjs';
 import { lbNagarRoadDepth } from './lb-nagar-roads.mjs';
 import { createRoadGrades, fitParallelRoads, isMainRoad } from './road-layout.mjs';
 import { RoadClearance } from './road-clearance';
@@ -200,6 +203,9 @@ export class City {
   private readonly groundRail=new T.Group();
   private regionalRoadPreparation?:RegionalSurfacePreparation<Road>;
   private railwayPreparation?:RegionalSurfacePreparation<RailwayPath>;
+  private readonly railDetail=new T.Group();
+  private railDetailPreparation?:RegionalSurfacePreparation<RailwayPath>;
+  private railDetailTexture?:T.Texture;
   private railHighlightPreparation?:{near:RegionalSurfacePreparation<RailwayPath>;far:RegionalSurfacePreparation<RailwayPath>};
   private readonly viewFrustum=new T.Frustum();
   private readonly viewProjection=new T.Matrix4();
@@ -236,8 +242,10 @@ export class City {
       ??auditoriumPavementCut(road)??mmtsFootbridgePavementCut(road);
   };
   private readonly roadHeightAt=(x:number,z:number,road:{p:readonly (readonly number[])[];k?:string;y?:number;profile?:string})=>{
+    if(road.profile==='rk-puram-flyover')return this.elevationAt(x,z)+rkPuramFlyoverLift(x)+roadSurfaceLift(road);
     const grade=road.profile==='alwal-flyover'?alwalFlyoverLift(x,z):
-      rgiaDepartureLift(x,road)??saidabadRoadLift(x,z,road)??lakdikapulRoadLift(x,z,road)??this.roadGradeAt(x,z,road);
+      rgiaDepartureLift(x,road)??saidabadRoadLift(x,z,road)??lakdikapulRoadLift(x,z,road)??
+      railwayUnderpassLift(x,z,road)??this.roadGradeAt(x,z,road);
     const terrain=this.elevationAt(x,z)+grade+roadSurfaceLift(road);
     if(road.profile==='lb-nagar-underpass')return terrain+lbNagarRoadDepth(x,z);
     const musi=musiRoadDeck(x,z,road.k,road.y,this.elevationAt);
@@ -419,9 +427,10 @@ export class City {
   private expansionWake?:number;
   mode:TimeMode='day';
   selected='hussain-sagar';
-  constructor(private container:HTMLElement,private data:Region,transit:TransitData,private terrain:TerrainField,private surveys:BuildingManifest|undefined,metroTimetable:MetroTimetable|undefined,onView:()=>void,drivable:Road[]=data.roads) {
+  constructor(private container:HTMLElement,private data:Region,transit:TransitData,private terrain:TerrainField,surveys:BuildingManifest|undefined,metroTimetable:MetroTimetable|undefined,onView:()=>void,drivable:Road[]=data.roads) {
     this.onView=onView;
-    this.data=data={...data,roads:data.roads.filter(keepRgiaRoad),water:data.water.filter(area=>!falseRgiaWater(area)),
+    this.data=data={...data,rail:[...data.rail,lallagudaChord],
+      roads:data.roads.filter(keepRgiaRoad),water:data.water.filter(area=>!falseRgiaWater(area)).map(alignRkPuramShoreline),
       parks:data.parks.filter(area=>area.k!=='apron'||!plannedRgiaApron(area.p))};
     drivable=splitRoadJunctions(alignHyderabadFlyovers(drivable.filter(keepRgiaRoad).map(rgiaDepartureRoad)));
     this.roadMarkings=indexRoadMarkings(drivable,data.meta.tileSize);
@@ -619,7 +628,9 @@ export class City {
     else this.gestureZoom=undefined;
   }
   private markMobileMotion() {
-    if(this.mobileViewport)this.mobileMotionUntil=performance.now()+160;
+    if(!this.mobileViewport)return;
+    if(!this.mobileMotionUntil)this.railDetailPreparation?.pause();
+    this.mobileMotionUntil=performance.now()+160;
   }
   private get mobileInputActive() {
     return this.mobileViewport&&(this.gestureZoom!==undefined||performance.now()<this.mobileMotionUntil);
@@ -640,6 +651,7 @@ export class City {
     this.mobileDetailWait?.resume();
     this.mobileDetailWait=undefined;
     this.tiles.resumeGeometry();
+    this.labelsDirty=true;
     this.needsRender=true;
   }
   private prepareMobileArtwork=(group:T.Group):Promise<void>|undefined=>{
@@ -1077,6 +1089,7 @@ export class City {
     const tombs=this.siteDetails.find(detail=>detail.site.key==='tombs');
     const karmanghat=this.siteDetails.find(detail=>detail.site.id==='karmanghat-hanuman-temple');
     this.root.add(this.terrain.makeGround(painting,[
+      ...railwayUnderpassOpenings(),
       ...(well?[{...stepwellOpening,coverage:well.coverage}]:[]),
       ...(karmanghat?[{...karmanghatTankOpening,coverage:karmanghat.coverage}]:[]),
       ...(tombs?qutbBaolis.map(baoli=>({...baoli,coverage:tombs.coverage})):[]),
@@ -1105,7 +1118,9 @@ export class City {
     const hussainSurface=new T.Mesh(buffer(hussain),this.water.material);
     hussainSurface.name='Hussain Sagar open water';
     this.detailedWater.add(hussainSurface);
-    this.root.add(this.groundRail,this.regionRoads,this.detailedWater);
+    const crossings=buildRailCrossings(this.terrain,drivable,this.roadHeightAt,this.roadWidth);
+    this.railDetail.add(...crossings.details);
+    this.root.add(this.groundRail,this.railDetail,this.regionRoads,this.detailedWater,...crossings.underpasses);
     for(const profile of districtWaterProfiles){
       const feature=data.water.find(area=>!area.line&&waterProfileFor(area)===profile);
       const bank=lakeSurfaces.get(profile.name);
@@ -1812,6 +1827,7 @@ export class City {
     const railFocus=this.transportFocus==='metro'||this.transportFocus==='rail';
     this.tracks.visible=this.transportFocus==='city'?span<1850:railFocus&&span<105;
     this.groundRail.visible=span<2400;
+    this.railDetail.visible=span<178;
     for(const kind of ['metro','rail'] as const){
       const {near,far}=this.transitHighlights[kind],active=this.transportFocus===kind;
       near.visible=active&&span>=105&&span<=750;
@@ -1959,17 +1975,17 @@ export class City {
     }
   }
   private scheduleRoadTraffic() {
-    if(this.roadTrafficTimer!==undefined||!this.motion.roadTrafficPending||document.hidden
+    if(this.roadTrafficTimer!==undefined||!this.motion.roadTrafficPending||document.hidden||this.mobileInputActive
       ||this.transportFocus!=='city'||!this.layerState.traffic||this.getSpan()>=1150)return;
     this.roadTrafficTimer=window.setTimeout(()=>{
       this.roadTrafficTimer=undefined;
-      if(this.disposed||document.hidden)return;
-      if(this.motion.prepareRoadTraffic(this.getSpan(),this.mobileInputActive?1:10,this.prepareMobileArtwork,
+      if(this.disposed||document.hidden||this.mobileInputActive)return;
+      if(this.motion.prepareRoadTraffic(this.getSpan(),this.mobileViewport?4:10,this.prepareMobileArtwork,
         ()=>{this.needsRender=true;})){
         if(this.motion.roadTrafficPending)this.scheduleRoadTraffic();
         else this.needsRender=true;
       }
-    },this.mobileInputActive?28:12);
+    },12);
   }
   private tick=(time:number)=>{
     if(this.disposed)return;
@@ -2053,6 +2069,16 @@ export class City {
       this.regionalRoadPreparation?.update(this.viewFrustum,this.controls.target,span);
       if(this.groundRail.visible)this.railwayPreparation?.update(this.viewFrustum,this.controls.target,span);
       else this.railwayPreparation?.pause();
+      if(this.railDetail.visible&&!this.mobileInputActive){
+        if(!this.railDetailPreparation){
+          const texture=this.railDetailTexture=createRailwayDetailTexture();
+          this.railDetailPreparation=new RegionalSurfacePreparation(
+            batchRailways(this.data.rail,[],this.terrain.elevationRange,165,94),
+            this.railDetail,(paths,part)=>buildRailwayDetail(paths,part,this.terrain,texture),
+            ()=>{this.needsRender=true;},this.surfacePreparationBudget);
+        }
+        this.railDetailPreparation.update(this.viewFrustum,this.controls.target,span);
+      }else this.railDetailPreparation?.pause();
       if(this.railHighlightPreparation)for(const level of ['near','far'] as const){
         const preparation=this.railHighlightPreparation[level];
         if(this.transitHighlights.rail[level].visible)preparation.update(this.viewFrustum,this.controls.target,span);
@@ -2280,10 +2306,11 @@ export class City {
   }
   private updateRegionalWater(span:number,time:number) {
     const {x,z}=this.controls.target;
+    const allowArtwork=!this.mobileInputActive;
     if(this.regionalWater){
-      return this.regionalWater.update(x,z,span,this.motionQuery.matches?0:this.simTime,this.mode,this.viewFrustum,this.labelsDirty);
+      return this.regionalWater.update(x,z,span,this.paused?0:this.simTime,this.mode,this.viewFrustum,this.labelsDirty,allowArtwork);
     }
-    if(time<this.regionalPaintAfter||span>=245||time<this.regionalWaterRetryAt)return false;
+    if(!allowArtwork||time<this.regionalPaintAfter||span>=245||time<this.regionalWaterRetryAt)return false;
     this.regionalWaterRetryAt=Infinity;
     void import('./regional-water').then(({RegionalWater})=>{
       if(this.disposed||!this.lakeGeometry)return;
@@ -2314,7 +2341,7 @@ export class City {
         if(amount>0&&arrival<1)fading=true;
         continue;
       }
-      if(!close||lake.retryAt>time||this.terrainPaint)continue;
+      if(!close||lake.retryAt>time||this.terrainPaint||this.mobileInputActive)continue;
       lake.retryAt=Infinity;
       void Promise.resolve().then(()=>{
         if(this.disposed)return;
@@ -2345,7 +2372,9 @@ export class City {
     this.mobileViewport=w<=680||h<=540&&matchMedia('(pointer: coarse)').matches;
     this.resumeMobileDetail(performance.now());
     if(!w||!h)return;
-    const ratio=Math.min(devicePixelRatio,1.75),size=this.renderer.getSize(this.drawingSize);
+    // Avoid resizing the WebGL buffer during touch gestures. Cap it at the
+    // viewport's normal drawing density so high-DPI phones shade fewer pixels.
+    const ratio=Math.min(devicePixelRatio,this.mobileViewport?1.5:1.75),size=this.renderer.getSize(this.drawingSize);
     if(size.x!==w||size.y!==h||this.renderer.getPixelRatio()!==ratio)
       this.renderer.setDrawingBufferSize(w,h,ratio);
     const aspect=w/h,span=w<640?520:465;
@@ -2374,7 +2403,6 @@ export class City {
   getSpan() {return(this.camera.top-this.camera.bottom)/this.camera.zoom;}
   getOrientation() {return {angle:this.controls.getAzimuthalAngle(),polar:this.controls.getPolarAngle()};}
   contains(lon:number,lat:number) {const [x,z]=project(lon,lat);return pointInPolygon(x,z,this.data.boundary)||inExpansion(x,z);}
-  getStats(){return {buildings:this.surveys?.footprints??this.data.meta.detailBuildingCount??this.data.meta.buildingCount,roads:this.data.meta.streetSegments};}
   releaseAircraft(returnToView=false) {
     if(!this.trackedFlight)return;
     this.trackedFlight=undefined;
@@ -2903,6 +2931,7 @@ export class City {
     this.mapInputAbort.abort();
     this.regionalRoadPreparation?.dispose();
     this.railwayPreparation?.dispose();
+    this.railDetailPreparation?.dispose();
     this.railHighlightPreparation?.near.dispose();
     this.railHighlightPreparation?.far.dispose();
     if(this.minimapFrame!==undefined)cancelAnimationFrame(this.minimapFrame);
@@ -2916,7 +2945,13 @@ export class City {
       materials.add(lake.base);
       if(lake.water){materials.add(lake.water.material);lake.water.dispose();}
     }
-    for(const material of materials){if(material instanceof T.MeshStandardMaterial||material instanceof T.MeshBasicMaterial)material.map?.dispose();material.dispose();}
+    const textures=new Set<T.Texture>();
+    if(this.railDetailTexture)textures.add(this.railDetailTexture);
+    for(const material of materials){
+      if((material instanceof T.MeshStandardMaterial||material instanceof T.MeshBasicMaterial)&&material.map)textures.add(material.map);
+      material.dispose();
+    }
+    for(const texture of textures)texture.dispose();
     for(const model of this.siteModels.children)
       for(const water of (model.userData.waterSurfaces??[]) as ReturnType<typeof createDistrictWater>[])water.dispose();
     this.water.material.dispose();this.clouds.dispose();this.renderer.dispose();this.labelRoot.remove();this.flightLabels.remove();this.railPins.dispose();this.renderer.domElement.remove();

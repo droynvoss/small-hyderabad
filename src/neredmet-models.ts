@@ -343,7 +343,9 @@ function* lakePark(art:SiteArt){
 function* easternLake(art:SiteArt,key:'lake'|'banda'){
   const paths=key==='lake'?survey.edgeRk:survey.pathsBanda;
   yield* bank(art,paths,key==='lake'?'#ae9d7e':'#a89f87');
-  const patches=key==='lake'?survey.reedPatches.filter(({p})=>p[0][1]<-725):survey.reedPatches.filter(({p})=>p[0][1]>=-725);
+  // Keep RK Puram's water clear at close zoom. Its old reed and silt slabs
+  // sat almost coplanar with the lake, breaking up the rendered surface.
+  const patches=key==='banda'?survey.reedPatches.filter(({p})=>p[0][1]>=-725):[];
   for(const [i,{k,p}] of patches.entries()){
     art.grade(p,.093,k==='neredmet_reed'?'#728560':'#9c9076');
     if(i%2===0)yield;

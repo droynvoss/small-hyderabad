@@ -6,7 +6,7 @@ import data from './venue-survey.json';
 
 type Part={p:Ring;h:number};
 const parts=data.hitex.parts as unknown as Part[];
-const slate='#596a71',limestone='#c6bbab',metal='#aeb4af',nightBlue='#284568',gold='#dcb879';
+const slate='#596a71',limestone='#c6bbab',metal='#aeb4af';
 
 const hallNumbers=[1,2,3,4];
 const courtFacing:MapPoint[]=[[.30,-.95],[-.30,.95],[.30,-.95],[-.30,.95]];
@@ -192,129 +192,8 @@ function* hitex(art:SiteArt) {
   }
 }
 
-function starRibbon(art:SiteArt,q:Yard,y:number,u:number,v:number,w:number,phase:number) {
-  const stripes=['#456f9c','#538bb0','#84b5bf','#98aca3','#4e77a0'];
-  for(let band=0;band<stripes.length;band++){
-    const radius=(1+band*.33)*w;
-    for(let i=0;i<19;i++){
-      const a=phase+i*.181,b=a+.17;
-      const point=(r:number,t:number)=>q.point(u+Math.cos(t)*r,v+Math.sin(t)*r*.59,y+.001*band);
-      art.surface([point(radius,a),point(radius,b),point(radius+.076,b),point(radius+.076,a)],stripes[band],'accent-lamp');
-    }
-  }
-}
-function sunflower(art:SiteArt,q:Yard,u:number,v:number,y:number,height:number) {
-  art.beam(q.point(u,v,y),q.point(u+.035,v,y+height),.042,'#748153');
-  const p=q.at(u+.035,v),r=height*.24;
-  for(let i=0;i<9;i++){
-    const a=i*Math.PI*2/9,dx=Math.cos(a)*r,dz=Math.sin(a)*r;
-    art.rock(p[0]+dx,p[1]+dz,r*.54,.057,y+height,'#d5ab58',a);
-  }
-  art.cylinder(...p,r*.63,.06,y+height-.006,'#876748',9);
+export function hallThreeCourt(art:SiteArt) {
+  return hallFront(art,walls(art,parts[2].p),courtFacing[2]).entry;
 }
 
-function smallCouple(art:SiteArt,entry:ReturnType<typeof yard>) {
-  const q=yard(art,...entry.at(1.15,2.07),entry.turn),base=q.grade(0,0)+.037;
-  for(const [i,u] of [-.081,.076].entries()){
-    const skin=i?'#b9826b':'#9d6e57',top=i?'#e6c257':'#357b7b',legs=i?'#5c4656':'#434858';
-    q.box(u,0,.067,.041,.085,base+.089,top);
-    art.ellipsoid(...q.at(u+(i?-.005:.006),0),base+.191,.029,.033,.026,skin,q.angle);
-    art.ellipsoid(...q.at(u+(i?-.006:.006),-.004),base+.205,.030,.022,.028,'#493d3c',q.angle);
-    for(const side of [-1,1]){
-      q.box(u+side*.020,-.008,.033,.033,.079,base+.018,legs);
-      q.box(u+side*.019,.001,.037,.060,.019,base+.001,'#45474e');
-    }
-    const outside=i?1:-1;
-    art.beam(q.point(u+outside*.042,0,base+.158),q.point(u+outside*.052,.011,base+.096),.018,top);
-    art.beam(q.point(u-outside*.036,.003,base+.151),q.point(0,.026,base+.105),.020,top);
-  }
-  art.ellipsoid(...q.at(0,.029),base+.105,.017,.017,.015,'#ba8771',q.angle);
-  const heart='#d45d75',y=base+.326;
-  for(const offset of [-.028,.028])art.ellipsoid(...q.at(offset,0),y+.021,.041,.036,.019,heart,q.angle);
-  for(const side of [-1,1])art.surface([
-    q.point(-.065,side*.009,y+.019),q.point(.065,side*.009,y+.019),q.point(0,side*.012,y-.065)
-  ],heart,'accent-lamp');
-}
-
-function* vanGogh(art:SiteArt) {
-  const {entry}=hallFront(art,walls(art,parts[2].p),courtFacing[2]);
-  const y=entry.grade(0,.98);
-  const margin=1.91;
-  for(const s of [-1,1]){
-    entry.box(s*margin,1.18,.34,.28,1.36,y,nightBlue);
-    entry.box(s*margin,1.33,.23,.026,1.23,y+.070,'#557997','accent-lamp');
-    for(let i=0;i<7;i++){
-      const x=s*margin+Math.sin(i*3.1)*.079;
-      entry.box(x,1.35,.065,.022,.055,y+.15+i*.15,gold,i%3===0?'lamp':'solid');
-    }
-    art.uplight(...entry.at(s*margin,1.46),2.8,4.9);
-  }
-  entry.box(0,1.18,4.18,.30,.53,y+1.30,nightBlue);
-  entry.box(0,1.343,4.16,.041,.051,y+1.74,'#7692aa','accent-lamp');
-  const sign=walls(art,entry.rectangle(0,1.18,4.18,.30))[2];
-  word(sign,'THE REAL VAN GOGH',.50,y+1.60,.041,'#f0d192',false,.035,'lamp');
-  word(sign,'IMMERSIVE EXPERIENCE',.50,y+1.41,.022,'#e2ca9e',false,.038,'lamp');
-  for(const v of [2.05,2.72,3.49]){
-    for(const side of [-1,1]){
-      const a=entry.at(side*.71,v);
-      art.cylinder(...a,.032,.27,entry.grade(side*.71,v),'#6b716e',7);
-      art.cylinder(...a,.065,.028,entry.grade(side*.71,v),'#7f827d',8);
-    }
-  }
-  const walk=[entry.at(0,1.27),entry.at(0,4.46)];
-  art.path(walk,1.30,.048,'#254873');
-  smallCouple(art,entry);
-  for(let t=0;t<5;t++){
-    const v=1.68+t*.56,base=entry.grade(0,v);
-    starRibbon(art,entry,base+.059,(t%2===0?1:-1)*.12,v,.196,t*.98);
-  }
-  for(const [u,v] of [[-5.84,2.42],[3.46,2.38],[6.1,2.32],[9.06,2.37]]){
-    const ground=entry.grade(u,v);
-    entry.box(u,v,.052,.052,1.48,ground,'#727d79');
-    entry.box(u+.20,v,.44,.034,.90,ground+.49,nightBlue);
-    const banner=edgeFacing(walls(art,entry.rectangle(u+.20,v,.44,.034)),-Math.sin(entry.turn),Math.cos(entry.turn));
-    word(banner,'VAN',.50,ground+1.01,.026,gold,false,.011);
-    word(banner,'GOGH',.50,ground+.79,.021,gold,false,.011);
-    banner.panel(.16,.84,ground+.55,ground+.61,'#678aab','glass',.014);
-  }
-  yield;
-
-  const q=yard(art,...entry.at(-3.02,2.26),entry.turn);
-  const floor=q.grade(0,0);
-  q.box(0,0,2.14,1.56,.081,floor+.01,'#203b5e');
-  q.box(0,-.71,2.14,.13,1.18,floor+.072,'#263d62');
-  q.box(-1.02,0,.13,1.44,.88,floor+.072,'#2d496d');
-  q.box(0,-.634,1.99,.027,.98,floor+.16,'#345574','glass');
-  const canvas=edgeFacing(walls(art,q.rectangle(0,-.634,1.99,.027)),-Math.sin(q.turn),Math.cos(q.turn));
-  for(let i=0;i<27;i++){
-    const t=(i+.5)/27,lo=floor+.357+.125*Math.sin(i*.35)+.060*Math.sin(i*.88);
-    canvas.panel(t-.020,t+.020,floor+.161,lo,['#294463','#456979','#567878'][i%3],'solid',.014);
-  }
-  for(const [t,v,turn] of [[.39,.76,-.65],[.61,.63,.86]]){
-    const point=(r:number,a:number)=>canvas.point(t+Math.cos(a)*r/canvas.length,floor+v+Math.sin(a)*r*.51,.028);
-    for(let band=0;band<3;band++){
-      const hue=['#82a9b3','#6498ad','#537d9c'][band];
-      for(let i=0;i<20;i++){
-        const a=turn+i*.19,b=a+.19,r=.10+i*.009+band*.057;
-        art.surface([point(r,a),point(r+.021,a),point(r+.030,b),point(r+.009,b)],hue,'accent-lamp');
-      }
-    }
-  }
-  for(const [j,[t,v,r]] of [[.14,.80,.077],[.27,.93,.074],[.56,1.01,.067],[.74,.82,.082],[.90,.95,.111]].entries()){
-    for(let i=0;i<17;i++){
-      const a=i*Math.PI*2/17,b=a+.34;
-      const p=(radius:number,theta:number)=>canvas.point(t+Math.cos(theta)*radius/canvas.length,floor+v+Math.sin(theta)*radius,.036);
-      art.surface([p(r,a),p(r,b),p(r*.52,b),p(r*.52,a)],j%2?'#dcb978':'#c1c29a','accent-lamp');
-    }
-    canvas.panel(t-.013,t+.013,floor+v-.022,floor+v+.022,'#e3bd6f','lamp',.039);
-  }
-  for(let i=0;i<5;i++)starRibbon(art,q,floor+.10,-.51+i*.247,.16+i*.071,.20,i*.85);
-  for(const s of [-1,1]){
-    q.box(s*.45,.39,.61,.091,.12,floor+.09,'#8b7658');
-    const [x,z]=q.at(s*.57,-.46);
-    art.glow(x,z,floor+.36,1.25,2.05);
-  }
-  for(let i=0;i<6;i++)sunflower(art,entry,2.39+i*.118,2.54+(i%2)*.19,y,.31+(i%3)*.079);
-}
-
-export const hitexBuilders={'venue:hitex':hitex,'venue:vanGogh':vanGogh};
+export const hitexBuilders={'venue:hitex':hitex};

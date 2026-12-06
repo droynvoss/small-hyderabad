@@ -2,7 +2,8 @@ import * as T from 'three';
 import { elevationSamples, unpackGzip } from './map-data.mjs';
 import { paintPlate } from './illustrated-material';
 
-type GroundOpening = {center:[number,number];angle:number;length:number;width:number;coverage:{value:number}};
+type GroundOpening = {center:[number,number];angle:number;length:number;width:number;coverage:{value:number};
+  profile?:{along:number;low:number;high:number}[]};
 
 interface TerrainMetadata {
   width:number;
@@ -182,7 +183,7 @@ export class TerrainField {
         return Math.abs(center[0]-x)<=reach+(east-west)/divisions*.5&&Math.abs(center[1]-z)<=reach+depth*.5;
       });
       if(!local.length)return material;
-      const key=local.map(o=>[...o.center,o.length,o.width,o.angle].join(',')).join('|');
+      const key=JSON.stringify(local.map(({center,length,width,angle,profile})=>[center,length,width,angle,profile]));
       const cached=insetMaterials.get(key);
       if(cached)return cached;
       const inset=material.clone();
@@ -194,12 +195,20 @@ export class TerrainField {
           .replace('#include <common>','#include <common>\n'+local.map((_,i)=>`uniform float openingCoverage${i};`).join('\n'))
           .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
             float openingThreshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
-            ${local.map(({center:[cx,cz],length,width,angle},i)=>{
+            ${local.map(({center:[cx,cz],length,width,angle,profile},i)=>{
               const c=Math.cos(angle).toFixed(8),s=Math.sin(angle).toFixed(8);
+              const f=(value:number)=>value.toFixed(5);
+              const clipped=profile?.slice(1).map((end,index)=>{
+                const start=profile[index];
+                const weight=`((inset.x - (${f(start.along)})) / ${f(end.along-start.along)})`;
+                return `(inset.x >= ${f(start.along)} && inset.x <= ${f(end.along)} && `+
+                  `inset.y > mix(${f(start.low)}, ${f(end.low)}, ${weight}) && `+
+                  `inset.y < mix(${f(start.high)}, ${f(end.high)}, ${weight}))`;
+              }).join(' || ')??`all(lessThan(abs(inset),vec2(${f(length/2)},${f(width/2)})))`;
               return `if (openingThreshold < openingCoverage${i}) {
                 vec2 delta = terrainXZ - vec2(${cx.toFixed(5)}, ${cz.toFixed(5)});
                 vec2 inset = mat2(${c}, -(${s}), ${s}, ${c}) * delta;
-                if (all(lessThan(abs(inset),vec2(${(length/2).toFixed(5)},${(width/2).toFixed(5)})))) discard;
+                if (${clipped}) discard;
               }`;
             }).join('\n')}`);
       };

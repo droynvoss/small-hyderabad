@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createRoadGrades, fitParallelRoads, pavementWidth, roadJunctions, smoothRoad, uniqueRoadEdges } from '../src/road-layout.mjs';
-import { alignHyderabadFlyovers, flyoverWidthAt, indexRoadMarkings, laneOffset, roadContinuation } from '../src/hyderabad-flyovers.mjs';
+import { alignHyderabadFlyovers, flyoverWidthAt, indexRoadMarkings, laneOffset, rkPuramFlyoverLift, roadContinuation } from '../src/hyderabad-flyovers.mjs';
 import { lbNagarRoadDepth } from '../src/lb-nagar-roads.mjs';
 import { RoadClearance } from '../src/road-clearance.ts';
 import { isCharminarPlazaRoad } from '../src/charminar-pedestrian.mjs';
@@ -39,6 +39,29 @@ test('road trips close on the same directed lane or stop at a genuine network bo
   assert.equal(travelDistance(19,28,2,0,true),10);
   assert.equal(roadDistance(-.25,28,true),27.75);
   assert.equal(roadDistance(-.25,28,false),0);
+});
+
+test('RK Puram uses the mapped overbridge in both directions and joins smoothly at grade',()=>{
+  const roads=splitRoadJunctions(alignHyderabadFlyovers(readCenterlines().filter(
+    r=>r.p.some(([x,z])=>x>640&&x<725&&z>-840&&z<-779))));
+  const deck=roads.find(road=>road.profile==='rk-puram-flyover');
+  assert.ok(deck);
+  assert.equal(rkPuramFlyoverLift(deck.p[0][0]),0);
+  assert.equal(rkPuramFlyoverLift(deck.p.at(-1)[0]),0);
+  assert.ok(rkPuramFlyoverLift(676.82)>.8);
+  const work=createRoadTrafficGraph(roads);
+  let state=work.next();
+  while(!state.done)state=work.next();
+  const graph=state.value;
+  const approaches=graph.entries.get(deck);
+  assert.equal(approaches.length,2);
+  for(const direction of approaches){
+    const trip=graph.trip(direction);
+    assert.ok(trip.edges.length>=2);
+    assert.equal(trip.edges[1].road.k,'secondary');
+    assert.equal(trip.edges[1].road.y,undefined);
+    assert.equal(trip.edges[1].start,direction.end);
+  }
 });
 
 test('road curves round bends within the mapped corridor and keep seam endpoints', () => {
