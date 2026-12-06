@@ -1,6 +1,5 @@
 import { addDistrictTree } from './district-tree-art';
-import { oval, type Ring, type SiteArt } from './site-model-kit';
-import { districtGroundOutlines, districtGroundPaint } from './district-ground';
+import { oval, type SiteArt } from './site-model-kit';
 import type { DistrictArtKey } from './district-art-places';
 export { createDistrictGroundPatch } from './district-ground-patch';
 import raw from './district-scenery-survey.json';
@@ -14,10 +13,6 @@ type Recipe={
 const recipes=raw as unknown as Record<ArtZone,Recipe>;
 
 function* ridgeArt(art:SiteArt){
-  for(const feature of districtGroundOutlines){
-    art.grade(feature.p as Ring,.027,districtGroundPaint[feature.k??'']);
-    yield;
-  }
   for(const [x,z,r,angle] of recipes.raidurg.rocks){
     const y=art.floor(x,z);
     art.rock(x,z,r,r*.31,y-.06,'#a39886',angle);

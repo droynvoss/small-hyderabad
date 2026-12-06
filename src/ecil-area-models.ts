@@ -4,7 +4,7 @@ import { ecilAreaFootprintIndex, type EcilAreaKey } from './ecil-area-places';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { exterior, frame, oval, type Ring, type SiteArt } from './site-model-kit';
+import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import data from './ecil-area-footprints.json';
 
@@ -13,7 +13,7 @@ export { createTerminalBuses };
 type Location=keyof typeof data;
 type Part={p:Ring;holes?:Ring[];height:number};
 const survey=data as unknown as Record<Location,Omit<Part,'height'>[]>;
-const asphalt='#90958d',cream='#c8c0ad',dark='#4b5554',metal='#82958f',walkway='#c1b49c';
+const asphalt='#90958d',walkway='#c1b49c';
 
 function parts(key:Location):Part[] {
   return survey[key].map((part,i)=>({...part,height:ecilAreaFootprintIndex[key][i][1]}));

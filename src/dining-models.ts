@@ -8,7 +8,7 @@ import data from './venue-survey.json';
 type DiningKey=Exclude<keyof typeof data,'hitex'|'vanGogh'>;
 type Part={p:Ring;h:number};
 const survey=data as unknown as Record<DiningKey,{parts:Part[]}>;
-const cream='#e4d7be',glass='#678488',warm='#c9ab7e',blue='#466e90',ink='#3e4543',leaf='#6d8457';
+const cream='#e4d7be',glass='#678488',warm='#c9ab7e',leaf='#6d8457';
 
 function sign(face:Wall,label:string,y:number,start:number,end:number,tone:string,text:string,depth=.061) {
   const center=(start+end)/2;

@@ -1,7 +1,7 @@
 import { pointInPolygon, seededRandom } from './geo.mjs';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, equipment, poleLight, roofEdge, walls } from './hitec-facade';
 import { gable, yard, type Yard } from './heritage-district-kit';
-import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { workyardKinds, type Workyard, type WorkyardKey } from './workyard-places';
 import { workPlans, type WorkBuilding } from './workyard-layout';
 import type { MapPoint } from './transit-data';
@@ -11,10 +11,6 @@ const roofTones=['#879b9c','#aeb0a6','#a8a99b','#a28375','#809694','#908e87','#9
 const siding=['#b7b197','#aaa69a','#c7bda8','#a9b5aa','#b6ac98','#b39c8d'];
 const containerTones=['#9f6657','#577982','#7b886c','#b29761','#879b97','#a97461'];
 
-function caption(face:Wall,text:string,y:number,tone:string,fraction=.84) {
-  face.ledge(.5-fraction/2,.5+fraction/2,y-.13,y+.13,.063,tone);
-  word(face,text,.5,y,Math.min(.038,face.length*fraction/(text.length*4.95)),'#e8dfc9',false,.067,'lamp');
-}
 
 function building(art:SiteArt,block:WorkBuilding,i:number,key:Workyard) {
   const center=middle(block.p), y=art.floor(...center)+.032;

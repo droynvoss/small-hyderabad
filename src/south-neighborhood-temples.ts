@@ -1,5 +1,5 @@
 import { doorOn, flutedColumn, wideSteps, yard, type Yard } from './heritage-district-kit';
-import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, roofEdge, walls, word } from './hitec-facade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { along, litWalk, railings, visitors, walk } from './southeast-art';
 

@@ -457,6 +457,46 @@ function* pahadiShareef(art:SiteArt) {
   }
 }
 
+function* qutbShahiIdgah(art:SiteArt){
+  // The 25 m qibla wall sits immediately north of Idgah Baoli.
+  const q=yard(art,-742.46,125.75,-Math.PI/2+.039);
+  const base=q.grade(0,0)+.10;
+  const lime='#e9dfc7',molding='#d2c5a9',ashlar='#9c9990';
+  q.box(0,0,2.48,.31,.465,base,lime);
+  q.box(0,0,2.51,.355,.042,base+.460,molding);
+  q.box(0,0,2.51,.366,.026,base+.502,lime);
+  for(let i=-3;i<=3;i++){
+    const u=i*.303,central=i===0;
+    const [x,z]=q.at(u,.162),[a,b]=q.at(u,.176),[c,d]=q.at(u,.187);
+    const width=central?.253:.216,height=central?.397:.338;
+    art.arch(x,z,base+.025,width,height,q.angle,'#c3b69c');
+    art.arch(a,b,base+.052,width*.83,height*.83,q.angle,'#f6e8c7');
+    art.arch(c,d,base+.056,width*.65,height*.73,q.angle,'#b1a489');
+    for(const sign of [-1,1]){
+      const [mx,mz]=q.at(u+sign*.083,.182);
+      art.ellipsoid(mx,mz,base+.392,.019,.019,.009,molding,q.angle);
+    }
+  }
+  for(const u of [-1.19,1.19]){
+    const [x,z]=q.at(u,0);
+    art.cylinder(x,z,.173,.507,base,ashlar,20,.169);
+    art.cylinder(x,z,.177,.038,base+.501,molding,20);
+    art.dome(x,z,.176,.158,base+.539,lime);
+    art.cylinder(x,z,.013,.044,base+.685,brass,8,.007);
+  }
+  for(let i=0;i<44;i++){
+    const u=(i-21.5)*.049;
+    q.box(u,.137,.028,.035,.054,base+.525,lime);
+    q.box(u,-.137,.028,.035,.054,base+.525,lime);
+  }
+  for(const u of [-.96,-.65,-.32,0,.32,.65,.96]){
+    const [x,z]=q.at(u,.11);
+    art.cylinder(x,z,.021,.083,base+.54,lime,9,.013);
+  }
+  wideSteps(art,q,0,.245,.205,.106,.22,base-.05,molding,5);
+  yield;
+}
+
 export const additionalHeritageBuilders:Record<AdditionalHeritageKey,Builder> = {
   'additional-heritage:asman-garh':asmanGarh,
   'additional-heritage:bella-vista':bellaVista,
@@ -465,5 +505,6 @@ export const additionalHeritageBuilders:Record<AdditionalHeritageKey,Builder> = 
   'additional-heritage:pahadi-shareef':pahadiShareef,
   'additional-heritage:khairatabad-mosque':khairatabad,
   'additional-heritage:toli-masjid':toliMasjid,
+  'additional-heritage:qutb-shahi-idgah':qutbShahiIdgah,
 };
 

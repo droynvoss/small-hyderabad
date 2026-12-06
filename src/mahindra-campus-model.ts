@@ -81,7 +81,7 @@ function mass(art:SiteArt,plan:Ring,holes:Ring[],base:number,height:number,kind:
   return {faces,front};
 }
 
-function stoneWall(art:SiteArt,s:Yard,start:number,end:number,v:number,height:number) {
+function stoneWall(s:Yard,start:number,end:number,v:number,height:number) {
   const pieces=Math.ceil((end-start)/.26);
   const tones=['#817d71','#888577','#77786f','#999588','#8a8575','#89877e'];
   for(let i=0;i<pieces;i++){
@@ -107,8 +107,8 @@ function universityGate(art:SiteArt) {
     gate.box(0,depth,1.43,.21,.13,y+.67,ivory);
     gate.box(0,depth+.008,1.15,.082,.027,y+.666,'#bfb29b','lamp');
   }
-  stoneWall(art,gate,-2.43,-.79,0,.23);
-  stoneWall(art,gate,.79,2.33,0,.23);
+  stoneWall(gate,-2.43,-.79,0,.23);
+  stoneWall(gate,.79,2.33,0,.23);
   const sign=gate.rectangle(-1.48,-.08,1.20,.155);
   art.prism(sign,y+.07,.148,'#716e62');
   const signFront=edgeFacing(walls(art,sign),-1,0);

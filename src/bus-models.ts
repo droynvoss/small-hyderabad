@@ -7,46 +7,23 @@ import type { TerrainField } from './terrain';
 import type { BusSiteKey } from './bus-places';
 import { busOutlines } from './bus-places';
 import { pointInPolygon } from './geo.mjs';
-import { doorOn, flutedColumn, yard, type Yard } from './heritage-district-kit';
+import { doorOn, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
+import { createBusGeometry } from './road-vehicle-art';
 
 const asphalt='#909691', platform='#c6bfb0', curb='#d4c9b4', iron='#626d6b';
-const paint='#e3cd99', cement='#c6c2b6', shadow='#777e75', silver='#b7c0ba';
+const paint='#e3cd99', cement='#c6c2b6', shadow='#777e75';
 const depotOffice=[[635.99,397.37],[639.3,397.46],[639.27,398.85],[636,398.72]] as Ring;
-const liveries=[
-  {base:'#ded8b5',skirt:'#64866c',band:'#a4a16c',roof:'#ede9cd'},
-  {base:'#dddcd2',skirt:'#a75b55',band:'#aa6156',roof:'#e1d9c3'},
-  {base:'#e4ded3',skirt:'#707c9c',band:'#ad8b93',roof:'#d9ded8'},
-  {base:'#e2ded0',skirt:'#57856f',band:'#7aabb0',roof:'#e9e4d4'},
-];
+const terminalBusGeometry=new Map<number,ReturnType<typeof createBusGeometry>>();
 
 export function bus(art:SiteArt,x:number,z:number,turn:number,type:number,base=art.floor(x,z)+.112) {
-  const q=yard(art,x,z,turn),y=base,l=liveries[type%liveries.length];
-  q.box(0,0,1.10,.255,.210,y+.048,l.base);
-  q.box(.005,0,1.08,.260,.058,y+.061,l.skirt);
-  q.box(-.02,0,1.04,.246,.025,y+.253,l.roof);
-  q.box(-.13,0,.34,.14,.026,y+.271,'#acb1aa');
-  q.box(-.22,0,.12,.15,.016,y+.282,'#7c8684');
-  q.box(0,0,1.045,.258,.018,y+.132,l.band);
-  for(const side of [-1,1]){
-    for(let i=0;i<6;i++){
-      const u=-.444+i*.158;
-      q.box(u,.129*side,.135,.011,.084,y+.155,i===3?'#536466':'#40565b','glass');
-    }
-    q.box(.443,.130*side,.132,.012,.152,y+.091,'#3f4f51','glass');
-    q.box(.558,.095*side,.012,.039,.027,y+.075,'#fff0c9','lamp');
-    q.box(-.556,.098*side,.014,.035,.035,y+.085,'#d78475','accent-lamp');
-    for(const u of [-.337,.332]){
-      art.taperedRod(q.point(u,.095*side,y+.048),q.point(u,.139*side,y+.048),.049,.048,'#333c3b',9);
-      art.taperedRod(q.point(u,.139*side,y+.048),q.point(u,.143*side,y+.048),.024,.022,'#838985',8);
-    }
+  const variant=type%2;
+  let model=terminalBusGeometry.get(variant);
+  if(!model){model=createBusGeometry(variant,true);terminalBusGeometry.set(variant,model);}
+  for(const geometry of [model.body,model.trim]) {
+    art.coloredGeometry(geometry.clone().rotateY(Math.PI/2-turn).translate(x,base,z));
   }
-  q.box(.55,0,.016,.211,.101,y+.146,'#3c525c','glass');
-  q.box(-.554,0,.013,.205,.061,y+.163,'#51686d','glass');
-  q.box(.559,0,.013,.116,.028,y+.222,'#525953');
-  q.box(.567,0,.008,.092,.010,y+.229,'#f2cc80','lamp');
-  q.box(.563,0,.017,.146,.025,y+.057,'#7c8279');
 }
 
 function sawtooth(art:SiteArt,q:Yard,u:number,v:number,w:number,d:number,y:number,solar=false) {
@@ -123,7 +100,7 @@ function* mgbs(art:SiteArt) {
     let started:number|undefined;
     for(let u=-15;u<=15.3;u+=.25){
       const inside=[[-.105,-.49],[.105,-.49],[.105,.49],[-.105,.49]]
-        .every(([dx,dz])=>pointInPolygon(...q.at(u+dx,v),outline));
+        .every(([dx])=>pointInPolygon(...q.at(u+dx,v),outline));
       if(inside){started??=u;continue;}
       if(started!==undefined&&u-started>.72)sawtooth(art,q,(u+started-.25)*.5,v,u-started-.22,.95,base+.584,v<-.7&&u<9);
       started=undefined;
@@ -471,8 +448,8 @@ export function createMgbsPassengers(site:CitySite,art:SiteArt,coverage:SiteCove
   return {...activity,maxSpan:67};
 }
 
-export function createTerminalBuses(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage) {
-  return createBusActivity(key,terrain,coverage,(art,type)=>bus(art,0,0,0,type,0));
+export function createTerminalBuses(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage,signal?:AbortSignal) {
+  return createBusActivity(key,terrain,coverage,(art,type)=>bus(art,0,0,0,type,0),signal);
 }
 
 export const busBuilders={

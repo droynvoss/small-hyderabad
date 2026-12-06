@@ -25,7 +25,8 @@ export class Minimap {
     const frame = [scope, width, height, pixelRatio, x, z, angle, span].join(',');
     if (frame === this.frame) return;
 
-    const ctx = this.canvas.getContext('2d');
+    // Keep both minimap canvases CPU-backed to avoid GPU raster context loss beside the WebGL map.
+    const ctx = this.canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     this.frame = frame;
     const pixelWidth = Math.round(width * pixelRatio), pixelHeight = Math.round(height * pixelRatio);
@@ -73,7 +74,7 @@ export class Minimap {
     const scale = 384 / Math.max(east - west, south - north);
     canvas.width = Math.ceil((east - west) * scale);
     canvas.height = Math.ceil((south - north) * scale);
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     const scaleX = canvas.width / (east - west), scaleY = canvas.height / (south - north);
     const path = (points: number[][]) => {
       ctx.beginPath();

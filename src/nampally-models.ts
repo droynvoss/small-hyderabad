@@ -1,7 +1,7 @@
 import { yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
-import { corridorBoundary, corridorWalks } from './nampally-layout';
+import { corridorWalks } from './nampally-layout';
 import { createPedestrians } from './site-pedestrians';
 import type { SiteCoverage } from './site-detail-fade';
 import type { CitySite } from './city-site-places';
@@ -87,30 +87,6 @@ function pavers(art:SiteArt,path:Ring,index:number){
   art.path(path,width,.071,index%2===0?'#b8ad9b':'#b8b3a4');
 }
 
-function perimeter(art:SiteArt){
-  const cap='#d2c9b1', base='#b7af9a',steel='#4c5d50';
-  for(const path of corridorBoundary){
-    for(let i=1;i<path.length;i++){
-      const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz);
-      const count=Math.max(1,Math.ceil(length/.86));
-      for(let j=0;j<count;j++){
-        const t=j/count,next=(j+1)/count;
-        const a:[number,number]=[ax+t*dx,az+t*dz],b:[number,number]=[ax+next*dx,az+next*dz];
-        const ya=art.floor(...a),yb=art.floor(...b);
-        for(const [h,w,color] of [[.095,.137,base],[.188,.112,cap],[.352,.027,steel]] as const){
-          art.beam([a[0],ya+h,a[1]],[b[0],yb+h,b[1]],w,color,w);
-        }
-        art.box(...a,.145,.147,.351,ya,base);
-        art.box(...a,.171,.172,.033,ya+.337,cap);
-        for(let s=1;s<5;s++){
-          const f=s/5,x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f;
-          art.box(x,z,.017,.017,.193,art.floor(x,z)+.183,steel);
-        }
-      }
-    }
-  }
-}
-
 const lampPoints:Record<CorridorPart,Ring>={
   fair:[[77.26,201.91],[75.44,198.20],[69.91,190.07],[64.51,182.08],[58.35,173.43],[55.56,168.93],[51.69,156.74]],
   station:[[31.6,149.39],[39.42,144.86],[48.93,142.64],[54.16,119.66]],
@@ -120,7 +96,6 @@ const lampPoints:Record<CorridorPart,Ring>={
 function* corridor(art:SiteArt,part:CorridorPart){
   for(const [i,path] of corridorWalks[part].entries())pavers(art,path,i);
   for(const [x,z] of lampPoints[part])poleLight(art,x,z,.78);
-  if(part==='gardens')perimeter(art);
   if(part==='station'){
     crossing(art,40.4,144.79,-1.42,.64);
     crossing(art,45.88,142.57,-.09,.60);

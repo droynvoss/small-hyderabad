@@ -1,4 +1,4 @@
-"""Import the January 2026 Hyderabad Metro Rail Ltd. GTFS snapshot."""
+"""Import an HMRL schedule into the map's on-track trip representation."""
 
 import argparse
 import csv
@@ -14,10 +14,14 @@ from zipfile import ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ('https://raw.githubusercontent.com/surajreddykarra/interactive-gtfs/main/data/'
-          'Telangana_opendata_gtfs_hmrl_03_January_2026.zip')
-SOURCE_SHA256 = 'a231d9675aaaf321da01adb90dc36e06b216bcd80cd992a8891a5f03e06df2d6'
+SOURCE = 'https://metroroute.net/d/hyderabad.f8fd509643.json'
+SOURCE_SHA256 = 'f8fd5096433d054029880ba78818d88dda5b1d35652d2f913393ac2a5f6ba173'
 WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+
+def mapped_paths():
+    transit = json.loads((ROOT / 'public/data/transit.json').read_text(encoding='utf-8'))
+    return {route['id']: route['p'] for route in transit['routes'] if route['kind'] == 'metro'}
 
 
 def table(archive, name):
@@ -61,8 +65,7 @@ def distances(points, stops):
 
 
 def convert(archive):
-    paths = json.loads((ROOT / 'public/data/transit.json').read_text(encoding='utf-8'))['routes']
-    paths = {route['id']: route['p'] for route in paths if route['kind'] == 'metro'}
+    paths = mapped_paths()
     stops = {stop['stop_id']: stop for stop in table(archive, 'stops.txt')}
     trips = table(archive, 'trips.txt')
     stop_times = defaultdict(list)
@@ -114,15 +117,62 @@ def convert(archive):
     }
 
 
+def convert_network(network):
+    """Convert the public MetroRoute mirror of the July 2026 HMRL schedule."""
+    if network['city'] != 'hyderabad' or network['feed']['feed_publisher_name'] != 'Open Data Telangana':
+        raise ValueError('The network file is not the Hyderabad Metro Rail schedule')
+    paths = mapped_paths()
+    stations = {key: {'stop_lat': stop['lat'], 'stop_lon': stop['lon']} for key, stop in network['stations'].items()}
+    patterns = network['patterns']
+    route_stops = defaultdict(set)
+    for pattern in patterns:
+        route_stops['metro-'+pattern['line'].lower()].update(pattern['stations'])
+    snapped = {route: distances(paths[route], {key:stations[key] for key in ids}) for route, ids in route_stops.items()}
+    if 'PRG' in snapped.get('metro-green', {}):
+        # The mirror combines the two interchange stops. Retain the surveyed
+        # JBS platform on Green and the separate Parade Grounds platform on Blue.
+        transit = json.loads((ROOT / 'public/data/transit.json').read_text(encoding='utf-8'))
+        green = next(route for route in transit['routes'] if route['id'] == 'metro-green')
+        snapped['metro-green']['PRG'] = next(stop['at'] for stop in green['stops'] if stop['id'] == 'metro-jbs')
+    services = {key: {'start': service['start'], 'end': service['end'],
+                      'days': [int(day[:3] in service['days']) for day in WEEK]}
+                for key,service in network['services'].items()}
+    for key, date, kind in network['exceptions']:
+        services[key].setdefault('added' if kind == 1 else 'removed', []).append(date)
+    directions = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for service, trips in network['trips'].items():
+        for index, start in trips:
+            pattern = patterns[index]
+            route = 'metro-'+pattern['line'].lower()
+            rows = [[arrival, departure, snapped[route][key]] for key,arrival,departure
+                    in zip(pattern['stations'], pattern['arr'], pattern['dep'], strict=True)]
+            direction = 1 if rows[-1][2] > rows[0][2] else -1
+            if any((second[2]-first[2])*direction < -.1 for first,second in zip(rows,rows[1:])):
+                raise ValueError(f'Train reverses unexpectedly within the mirrored pattern {index}')
+            directions[route][direction][service].append({'start':start,'stops':rows})
+
+    routes = {route:[{'direction':d,'byService':{s:sorted(group,key=lambda trip:trip['start']) for s,group in groups.items()}}
+                     for d,groups in sorted(route_dirs.items())] for route,route_dirs in sorted(directions.items())}
+    feed = network['feed']
+    return {'meta':{'source':'Contains data provided by Hyderabad Metro Rail Ltd.', 'mirror':SOURCE,
+                    'published':datetime.strptime(feed['feed_start_date'],'%Y%m%d').date().isoformat(),
+                    'validFrom':feed['feed_start_date'],'validTo':feed['feed_end_date']}, 'services':services,'routes':routes}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--zip', type=Path, help='Use a local copy of the pinned GTFS archive')
+    inputs=parser.add_mutually_exclusive_group()
+    inputs.add_argument('--zip', type=Path, help='Use a local copy of the GTFS archive')
+    inputs.add_argument('--network-json', type=Path, help='Use the published MetroRoute network export')
     args = parser.parse_args()
-    archive = args.zip.read_bytes() if args.zip else urlopen(SOURCE, timeout=25).read()
-    if not args.zip and sha256(archive).hexdigest() != SOURCE_SHA256:
-        raise ValueError('Downloaded timetable hash differs from the January 2026 archive')
-    with ZipFile(io.BytesIO(archive)) as data:
-        timetable = convert(data)
+    if args.zip:
+        with ZipFile(args.zip) as data:
+            timetable = convert(data)
+    else:
+        source = args.network_json.read_bytes() if args.network_json else urlopen(SOURCE, timeout=25).read()
+        if not args.network_json and sha256(source).hexdigest() != SOURCE_SHA256:
+            raise ValueError('Downloaded schedule differs from the pinned July 2026 mirror')
+        timetable = convert_network(json.loads(source))
     path = ROOT / 'public/data/metro-timetable.json'
     path.write_text(json.dumps(timetable, separators=(',', ':')) + '\n', encoding='utf-8')
     count = sum(len(group) for route in timetable['routes'].values() for direction in route for group in direction['byService'].values())

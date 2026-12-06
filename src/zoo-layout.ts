@@ -64,7 +64,7 @@ export type ZooHabitat = {
   kind:'safari'|'paddock'|'moat'|'pool'|'primate'|'aviary'|'garden';
   species?:ZooSpecies; count?:number; outline?:MapPoint[];
 };
-const habitatPlans:Omit<ZooHabitat,'at'>[]=[
+const habitatPlans:(Omit<ZooHabitat,'at'>&{at?:MapPoint})[]=[
   {key:'tiger-safari',kind:'safari',rx:11.5,rz:8.7,angle:-.20,species:'tiger',count:3,
     outline:[[-288,577],[-282,565],[-275,560],[-265,561],[-257,566],[-253,573],[-257,580],[-264,583],[-275,583],[-283,586]]},
   {key:'lion-safari',kind:'safari',rx:10.9,rz:7.4,angle:.09,species:'lion',count:4,
@@ -78,8 +78,10 @@ const habitatPlans:Omit<ZooHabitat,'at'>[]=[
   {key:'deer',kind:'paddock',rx:3.85,rz:3.08,angle:-.28,species:'deer',count:7},
   {key:'deer-land',kind:'paddock',rx:5.7,rz:2.62,angle:-.20,species:'deer',count:5,
     outline:[[-202.15,565.14],[-199.42,564.13],[-194.03,564.76],[-191.32,566.34],[-191.80,570.21],[-196.13,570.37],[-201.52,568.73]]},
-  {key:'giraffe',kind:'paddock',rx:4.8,rz:3.1,angle:.03,species:'giraffe',count:3,
-    outline:[[-186.05,566.05],[-184.77,564.98],[-178.22,564.75],[-176.61,566.45],[-177.4,569.71],[-180.26,570.65],[-184.81,570.32],[-186.31,568.9]]},
+  // Esri World Imagery shows the east–west visitor trail between the north
+  // paddock and the south grove. Keep the marker at the visitor approach.
+  {key:'giraffe',kind:'paddock',at:[-181.38,566.12],rx:4.65,rz:1.55,angle:.03,species:'giraffe',count:3,
+    outline:[[-186.02,566.02],[-184.78,564.94],[-178.19,564.70],[-176.67,566.25],[-177.18,567.48],[-181.30,567.52],[-185.40,567.59]]},
   {key:'rhino',kind:'paddock',rx:1.63,rz:1.39,angle:.38,species:'rhino',count:1,
     outline:[[-207.86,597.56],[-206.3,597.13],[-204.79,597.54],[-204.4,598.63],[-205.13,600.08],[-207.08,600.21],[-207.67,599.50]]},
   {key:'hippo',kind:'pool',rx:1.72,rz:1.38,angle:.47,species:'hippo',count:2},
@@ -106,4 +108,4 @@ const habitatPlans:Omit<ZooHabitat,'at'>[]=[
   {key:'crocodiles',kind:'pool',rx:2.9,rz:1.88,angle:-.19,species:'crocodile',count:3},
 ];
 
-export const zooHabitats:ZooHabitat[]=habitatPlans.map(habitat=>({...habitat,at:zooExhibits[habitat.key][1]}));
+export const zooHabitats:ZooHabitat[]=habitatPlans.map(habitat=>({...habitat,at:habitat.at??zooExhibits[habitat.key][1]}));

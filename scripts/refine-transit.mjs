@@ -9,6 +9,8 @@ const stationPositions = {
   'metro-parade-grounds': project(78.4974687, 17.4431943),
   'metro-jbs': project(78.4975840, 17.4444775),
 };
+const mmtsLinks = JSON.parse(await readFile(new URL('./mmts-track-links.json',import.meta.url),'utf8'));
+const offMapStations = new Set(['rail-gowdavalli','rail-medchal']);
 const round = (value, digits=2) => Number(value.toFixed(digits));
 const roundPoint = point => point.map(coord => round(coord, 4));
 const distance = (a,b) => Math.hypot(b[0]-a[0], b[1]-a[1]);
@@ -61,8 +63,23 @@ function smoothPath(points) {
   return result.filter((p,i)=>i===0||distance(p,result[i-1])>.001);
 }
 
+function addMmtsLinks(data) {
+  if(data.meta.mmtsLinks===1)return data;
+  data.stations.push(mmtsLinks.station);
+  data.routes.push(...mmtsLinks.routes);
+  const stations=new Map(data.stations.map(station=>[station.id,station]));
+  for(const id of offMapStations)stations.get(id).offMap=true;
+  for(const route of mmtsLinks.routes)for(const {id} of route.stops){
+    const station=stations.get(id);
+    if(!station.lines.includes(route.id))station.lines.push(route.id);
+  }
+  data.meta.mmtsLinks=1;
+  data.meta.notes.push(mmtsLinks.source);
+  return data;
+}
+
 export function refineTransit(data) {
-  if(data.meta.platformGeometry===1) return data;
+  if(data.meta.platformGeometry===1) return addMmtsLinks(data);
   const stations=new Map(data.stations.map(station=>[station.id,station]));
   const parade=stations.get('metro-parade-grounds');
   if(parade) parade.name='Parade Ground';
@@ -99,7 +116,7 @@ export function refineTransit(data) {
   data.meta.platformGeometry=1;
   data.meta.notes.push('Parade Ground and JBS Parade Ground use separate platforms corroborated by the January 2026 Hyderabad Metro Rail Ltd. GTFS, stops PRG1/2 and PRG4.');
   data.meta.notes.push('Mapped rail bends are rounded within the surveyed alignment and platforms are snapped along each route.');
-  return data;
+  return addMmtsLinks(data);
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {

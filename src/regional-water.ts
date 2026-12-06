@@ -4,9 +4,9 @@ import { waterProfileByName, type WaterProfile } from './district-water-palettes
 import type { MapPolygon } from './region';
 
 const colors:WaterProfile['colors']={
-  day:{deep:'#527e7c',shelf:'#7a9173',silt:'#a19a78',ripple:'#afc8bb'},
-  sunset:{deep:'#60847e',shelf:'#8a936e',silt:'#ad986f',ripple:'#d1b991'},
-  night:{deep:'#244652',shelf:'#365752',silt:'#53645a',ripple:'#648895'},
+  day:{deep:'#467da7',shelf:'#759db8',silt:'#909b9c',ripple:'#afc8bb'},
+  sunset:{deep:'#627f9b',shelf:'#8199ae',silt:'#9e9d9a',ripple:'#d1b991'},
+  night:{deep:'#244652',shelf:'#41586e',silt:'#566878',ripple:'#648895'},
 };
 type Candidate={feature:MapPolygon;bounds:T.Box2;volume:T.Box3;profile:WaterProfile};
 type Surface={mesh:T.Mesh;water:ReturnType<typeof createDistrictWater>};

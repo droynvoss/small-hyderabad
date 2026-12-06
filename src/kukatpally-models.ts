@@ -1,9 +1,8 @@
 import { pointInPolygon } from './geo.mjs';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { yard } from './heritage-district-kit';
-import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
+import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import type { KukatpallyBlock, KukatpallyKey } from './kukatpally-places';
-import type { MapPoint } from './transit-data';
 import survey from './kukatpally-survey.json';
 
 const residential={

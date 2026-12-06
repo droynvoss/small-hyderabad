@@ -1,23 +1,26 @@
 import * as T from 'three';
 import { conformSurface, flatMesh, polygon, strip } from './map-geometry';
+import { applyIllustratedMaterial } from './illustrated-material';
 import type { MapPolygon, Road } from './region';
 import type { TerrainField } from './terrain';
 
 const paints:Record<string,string> = {
-  grass:'#afc3a0', meadow:'#b6c4a2', golf_course:'#a0b98f', apron:'#adb1ae', sand:'#d8ccb0',
-  garden:'#94ad8a', park:'#94b58b', pitch:'#93b093', scrub:'#b6c2a7', bare_rock:'#b8b4a9',
-  forest:'#83a889', wood:'#8ba78b', cemetery:'#afbea3',
+  apron:'#a6aaa3', sand:'#ddc5a0', pitch:'#8aac8c',
 };
 const order=['golf_course','meadow','scrub','bare_rock','grass','park','garden','cemetery','forest','wood','pitch','sand','apron'];
 
 function surfaceLayer(batches:Map<string,number[]>,terrain:TerrainField) {
   const group=new T.Group(),grid={bounds:terrain.bounds,segments:terrain.surfaceSegments};
-  for(const [color,positions] of batches)if(positions.length)group.add(flatMesh(conformSurface(positions,
-    (x,z)=>terrain.sampleSurface(x,z),grid),color));
+  for(const [color,positions] of batches)if(positions.length){
+    const paint=flatMesh(conformSurface(positions,(x,z)=>terrain.sampleSurface(x,z),grid),color);
+    if(paint.material instanceof T.MeshStandardMaterial)applyIllustratedMaterial(paint.material,.91);
+    group.add(paint);
+  }
   return group;
 }
 
 export function drawLocalLand(features:MapPolygon[],terrain:TerrainField) {
+  // Vegetation and exposed rock are feathered in the terrain atlas.
   const batches=new Map<string,number[]>();
   for(const area of features){
     const kind=area.k??'',color=paints[kind];

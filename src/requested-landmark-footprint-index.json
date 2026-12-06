@@ -274,5 +274,19 @@
       1.82
     ]
   ],
-  "rci": []
+  "skyroot-max-q": [
+    ["b441a488-3a3d-404c-b122-bb1ada45df76", 1.28]
+  ],
+  "rci": [],
+  "amity-aerocity": [],
+  "novotel-airport": [
+    ["c8c70c31-a2e2-4d99-bea8-13c7f93e59dc", 1.82],
+    ["9171446f-c72a-47a3-9497-1de0c5de8279", 1.65],
+    ["b4093769-04a3-475e-89df-f258b8652b03", 0.82],
+    ["0737bb22-a19b-431f-938d-aee52d75df93", 1.12],
+    ["a4d83560-1e6f-40f5-b286-b6a0ca536579", 0.40]
+  ],
+  "safran-aircraft-engines": [["de0e1f34-108c-4999-af04-aad7c2154ffc", 1.64]],
+  "safran-electrical": [["003089ce-794d-4413-8c52-5b5724eef92f", 1.31]],
+  "safran-mro": []
 }

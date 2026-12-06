@@ -7,7 +7,7 @@ import outlines from './cantonment-layout.json';
 const colors=['#ad5e44','#6e8286','#aa805b','#6a8270','#a69579','#806960'];
 const fruit=['#b86443','#dab156','#887957','#77945e','#c48050'];
 const ivory='#dfdcd0',blue='#658da0';
-const brick='#b38d75',cement='#b4ab98',glass='#52666b';
+const glass='#52666b';
 
 export const lalWalk:Ring=[[499.30,-824.85],[502.58,-824.47],[506.16,-824.56],[507.69,-824.53],[509.47,-824.64],[512.52,-824.33],[515.22,-824.13],[518.17,-824.08]];
 export const marketWalk:Ring=[[529.72,-1124.63],[530.22,-1126.97],[531.26,-1129.31],[532.27,-1130.85],[533.31,-1131.52]];

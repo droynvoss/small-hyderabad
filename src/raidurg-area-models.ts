@@ -171,7 +171,7 @@ function* pearl(art:SiteArt,{parts}:StreetscapeSurvey){
       face.ledge(.01,.99,top-.096,top+.026,.16,'#beb8a6');
       face.ledge(.025,.975,top-.143,top-.107,.116,'#a29e8c');
     }
-    const y=forecourt(art,outer,i===0?'CYBER PEARL I':'CYBER PEARL II','#a6a293',.61);
+    forecourt(art,outer,i===0?'CYBER PEARL I':'CYBER PEARL II','#a6a293',.61);
     lettering(front,i===0?'CYBER PEARL I':'CYBER PEARL II',top-.064,'#e9e7d7',.049,.5,.176);
     roof(art,outer,'#c2b6a2',i===0);
     const [x,z]=axis.at(-axis.w*.29,axis.d*.31);

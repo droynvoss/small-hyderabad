@@ -2,8 +2,13 @@ import * as T from 'three';
 import { seededRandom } from './geo.mjs';
 
 let pigmentPlate: T.DataTexture | undefined;
+const daylightPigment={value:1};
 
-function paintPlate() {
+export function setPigmentDaylight(daylight:number) {
+  daylightPigment.value=daylight;
+}
+
+export function paintPlate() {
   if (pigmentPlate) return pigmentPlate;
   const size=64, grid=8;
   const random=seededRandom(414079);
@@ -21,8 +26,9 @@ function paintPlate() {
     const offset=(y*size+x)*4;
     pixels[offset]=(random()*.63+fibre*.37)*255;
     pixels[offset+1]=wash*255;
-    pixels[offset+2]=255;
-    pixels[offset+3]=255;
+    pixels[offset+2]=(Math.sin((x*.69-y*.53)*Math.PI/4+wash*4)*.5+.5)*255;
+    const pooled=Math.cos(x*Math.PI/8 + y*Math.PI/16 + 6*wash)*.5+.5;
+    pixels[offset+3]=255*(.65*wash+.35*pooled);
   }
   pigmentPlate=new T.DataTexture(pixels,size,size,T.RGBAFormat);
   pigmentPlate.name='Paint grain';
@@ -34,13 +40,14 @@ function paintPlate() {
   return pigmentPlate;
 }
 
-export function applyIllustratedMaterial(material:T.MeshStandardMaterial,strength=1) {
+export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshLambertMaterial,strength=1,space:'world'|'model'='world') {
   const compile=material.onBeforeCompile;
   const key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
     compile.call(this,shader,renderer);
     shader.uniforms.paintPlate={value:paintPlate()};
     shader.uniforms.paintStrength={value:strength};
+    shader.uniforms.paintDaylight=daylightPigment;
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec3 vPaintPoint;')
       .replace('#include <project_vertex>',`
@@ -48,25 +55,57 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial,strengt
         #ifdef USE_INSTANCING
           paintPoint = instanceMatrix * paintPoint;
         #endif
-        vPaintPoint = (modelMatrix * paintPoint).xyz;
+        vPaintPoint = ${space==='model'?'transformed':'(modelMatrix * paintPoint).xyz'};
         #include <project_vertex>
       `);
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <common>',`#include <common>
         varying vec3 vPaintPoint;
         uniform sampler2D paintPlate;
-        uniform float paintStrength;
+        uniform float paintStrength, paintDaylight;
       `)
       .replace('#include <alphamap_fragment>',`
         #include <alphamap_fragment>
         vec3 paintNormal = abs(cross(dFdx(vPaintPoint), dFdy(vPaintPoint)));
         float paintUp = paintNormal.y / max(dot(paintNormal, vec3(1.0)), .00001);
         vec2 paintWall = vec2(dot(vPaintPoint.xz, vec2(.63, .77)), vPaintPoint.y);
-        vec2 paintUv = mix(paintWall, vPaintPoint.xz, step(.53, paintUp));
-        vec2 pigment = texture2D(paintPlate, paintUv * .64).rg - .5;
-        float fleck = pigment.x * .17 + pigment.y * .14;
-        diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb * (1.0 + fleck * paintStrength));
+        float upper = smoothstep(.38, .68, paintUp);
+        vec2 paintUv = mix(paintWall, vPaintPoint.xz, upper);
+        float textureScale = ${space==='model'?'4.0':'.64'};
+        vec2 brushUv = paintUv * textureScale;
+        vec3 pigment = texture2D(paintPlate, brushUv).rgb - .5;
+        float resolved = 1.0 - smoothstep(.05, .22, length(fwidth(brushUv)));
+        float dryBrush = max(0.0, pigment.z * .94 + pigment.y * .46 - .22) * resolved;
+        float fleck = pigment.x * .14 + pigment.y * .19 - dryBrush * (.20 - .11 * upper);
+        ${space==='world'?`
+          // The larger pools survive the detail grain at district zoom.
+          vec2 washUV = mat2(.88,-.48,.48,.88) * paintUv * vec2(.046,.085);
+          vec2 wash = texture2D(paintPlate, washUV).ga - .5;
+          float gathered = smoothstep(.02,.23,wash.x + wash.y*.27);
+          fleck += wash.x * .24 + (wash.y * .13 - gathered * .052);
+        `:''}
+        vec3 groundInk = ${space==='model'?'vec3(.973, .997, 1.045)':'vec3(.928, .966, 1.044)'};
+        vec3 sunPigment = ${space==='model'?'vec3(1.021, 1.007, .985)':'vec3(1.024, 1.012, .982)'};
+        vec3 tone = mix(groundInk, sunPigment, upper);
+        diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb * mix(vec3(1.0), tone, .77*paintStrength)
+          * (1.0 + fleck * paintStrength));
       `);
+    if(space==='world')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      if (paintDaylight > .01) {
+        vec3 luminosity = vec3(.2126,.7152,.0722);
+        float directWash = dot(reflectedLight.directDiffuse,luminosity) / max(.025,dot(diffuseColor.rgb,luminosity));
+        float penumbra = 1.0 - smoothstep(.15,.46,directWash);
+        float inkCoverage = clamp(penumbra * paintDaylight * paintStrength * (1.0-upper*.63), 0.0, 1.0);
+        float strokePhase = dot(paintUv,vec2(.72,1.94)) + wash.x*.43;
+        float strokePixel = fwidth(strokePhase);
+        float stroke = 1.0 - smoothstep(.032, .11 + strokePixel*.52, abs(fract(strokePhase+.5)-.5));
+        stroke *= (1.0 - smoothstep(.19,.44,strokePixel)) * smoothstep(-.01,.15,wash.y);
+        vec3 shaded = max(vec3(0.0),outgoingLight-totalEmissiveRadiance);
+        vec3 ink = shaded * vec3(.58,.78,.84) * (1.0-stroke*.43);
+        outgoingLight = mix(outgoingLight,ink+totalEmissiveRadiance,inkCoverage);
+      }
+      #include <opaque_fragment>
+    `);
   };
-  material.customProgramCacheKey=()=>key+'|paint-grain';
+  material.customProgramCacheKey=()=>key+'|pigment-plate:'+space;
 }

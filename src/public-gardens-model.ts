@@ -3,6 +3,8 @@ import { addDistrictTree } from './district-tree-art';
 import { flutedColumn, wideSteps, yard } from './heritage-district-kit';
 import { poleLight } from './hitec-facade';
 import { publicGardensGate, sideGardenGate } from './nampally-garden-gate';
+import { buildFrontage } from './landmark-boundaries';
+import { corridorBoundary } from './nampally-layout';
 import { createPedestrians } from './site-pedestrians';
 import type { SiteCoverage } from './site-detail-fade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -156,6 +158,18 @@ function lakeEdge(art:SiteArt){
 export function* publicGardens(art:SiteArt){
   publicGardensGate(art);
   sideGardenGate(art);
+  // The roadside survey meets the mapped park edge at the two gate openings.
+  const [north,front,...roadside]=corridorBoundary;
+  const west:Ring=[[33.62,95.94],[31.15,88.85],[34.26,74.44],[34.36,58.15],[44.20,52.03],
+    north.at(-1)!];
+  const [museumNorth,museumSouth,...lakesideRuns]=roadside;
+  yield* buildFrontage(art,[[...front,museumNorth[0]],museumSouth.slice(-1).concat(...lakesideRuns.slice(0,-1)),[...roadside.at(-1)!,...west]],
+    {masonry:'#b7af9a',cap:'#d2c9b1',iron:'#4c5d50',base:.153,rail:.193,pitch:.76});
+  // The museum uses the existing Public Gardens wall on Public Garden Road.
+  // Street View shows a pale plinth, spaced masonry piers and dark vertical iron here.
+  yield* buildFrontage(art,[museumNorth.concat(museumSouth)],
+    {masonry:'#afb0a5',cap:'#cdcec3',iron:'#4c5350',base:.101,rail:.246,pitch:.69,picketSpacing:.038});
+  yield;
   art.grade(lawn,.032,'#89975f');
   art.grade([[36.52,66.01],[46.53,66.41],[46.36,73.45],[36.56,73.72]],.039,'#939f62');
   for(const [path,width] of gardenWalks){

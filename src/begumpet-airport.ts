@@ -99,6 +99,7 @@ export function createBegumpetTerminal(terrain:TerrainField) {
   }
   // Small parked aircraft sit along the surveyed apron stand lines.
   for(const [index,path] of airfield.stands.entries()){
+    if(index===0)continue; // The training aircraft uses this stand.
     const firstIsStand=path[0][1]>path.at(-1)![1];
     const end=firstIsStand?path[0]:path.at(-1)!,from=firstIsStand?path[1]:path.at(-2)!;
     const angle=Math.atan2(end[0]-from[0],end[1]-from[1]);

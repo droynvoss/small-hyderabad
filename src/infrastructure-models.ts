@@ -1,16 +1,16 @@
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { gable, yard, type Yard } from './heritage-district-kit';
 import { poleLight, walls, word } from './hitec-facade';
-import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { infrastructureSurvey as survey, healthwaySectionFor, stepwellOpening, type InfrastructureKey } from './infrastructure-places';
 import { infrastructurePoint, healthwayFrames, toyRailCurve, yachtPier, lakeLevelAt, yachtCourses } from './infrastructure-paths';
+import { buildFrontage } from './landmark-boundaries';
 
 const stone=['#af9c82','#bdaa8d','#a79680','#c0ab8b','#a2917b'];
 const gravel='#c1b4a1';
 const rails='#646e6c';
-const dark='#4a5350';
 const panelColors=['#314e69','#3b5b77','#426582','#395675'];
 
 function warmStrip(art:SiteArt,a:Point3,b:Point3,width:number) {
@@ -206,7 +206,7 @@ function* wind(art:SiteArt) {
   yield;
 }
 
-function rectangularBasin(art:SiteArt,s:Yard,u:number,v:number,w:number,d:number,water:string,divisions=1) {
+function rectangularBasin(s:Yard,u:number,v:number,w:number,d:number,water:string,divisions=1) {
   const y=s.grade(u,v),thick=.16;
   s.box(u,v,w,d,.21,y-.11,'#a39683');
   for(let i=0;i<divisions;i++){
@@ -236,10 +236,10 @@ function* filter(art:SiteArt) {
   const beds=yard(art,...infrastructurePoint(78.43595,17.39979),.23);
   art.grade(s.rectangle(-2.3,0,12.4,12.2),.028,'#a49a81');
   art.grade(beds.rectangle(.37,0,9.6,4.4),.034,'#aa9e87');
-  for(const side of [-1,1])rectangularBasin(art,s,-2.3+side*3.06,side*.14,4.7,8.8,side>0?'#41665d':'#4d7165',2);
+  for(const side of [-1,1])rectangularBasin(s,-2.3+side*3.06,side*.14,4.7,8.8,side>0?'#41665d':'#4d7165',2);
   clarifier(art,...infrastructurePoint(78.43508,17.40044),1.47,'#46695f',.20);
-  rectangularBasin(art,beds,.65,.38,6.6,3.1,'#476c64',4);
-  rectangularBasin(art,beds,.65,-4.66,6.9,3.4,'#52736a',1);
+  rectangularBasin(beds,.65,.38,6.6,3.1,'#476c64',4);
+  rectangularBasin(beds,.65,-4.66,6.9,3.4,'#52736a',1);
   smallUtility(art,beds,.57,-2.55,7.3,.87,.47,'#a48470');
   smallUtility(art,s,-1.2,7.0,5.3,1.3,.51,'#a7836a');
   smallUtility(art,s,2.64,-7.0,4.4,1.3,.53);
@@ -254,15 +254,15 @@ function* amber(art:SiteArt) {
   const lagoon=yard(art,...infrastructurePoint(78.53307,17.38328),-.65);
   art.grade(survey.amberBoundary,.017,'#939f7c');
   for(let row=0;row<2;row++)for(let col=0;col<3;col++){
-    rectangularBasin(art,lagoon,(col-1)*9.25,(row-.42)*7.7,8.83,7.18,row%2?'#53776b':'#4b6f65',2);
+    rectangularBasin(lagoon,(col-1)*9.25,(row-.42)*7.7,8.83,7.18,row%2?'#53776b':'#4b6f65',2);
     yield;
   }
   for(let i=0;i<3;i++){
     clarifier(art,...s.at(-9.8+i*5.7,-4.6),2.50,i%2?'#597986':'#567972',.11+i*.24);
     yield;
   }
-  rectangularBasin(art,s,9.85,2.15,7.2,9.9,'#456a67',3);
-  rectangularBasin(art,s,1.75,3.3,5.9,5.3,'#628474',2);
+  rectangularBasin(s,9.85,2.15,7.2,9.9,'#456a67',3);
+  rectangularBasin(s,1.75,3.3,5.9,5.3,'#628474',2);
   smallUtility(art,s,-5.8,3.1,4.8,2.17,.86,'#8c9d94');
   smallUtility(art,s,-11.5,1.0,3.15,2.15,.69,'#b1a491');
   art.path([s.at(-14,5.25),s.at(5.18,5.25),s.at(5.15,-10.9),lagoon.at(-13.9,4.9)],.64,.05,'#aaa795');
@@ -399,6 +399,26 @@ function* yacht(art:SiteArt) {
 }
 
 function* ntr(art:SiteArt) {
+  // Start and finish at the NTR Marg entrance. The rear turns follow the mapped
+  // garden boundary around the separate cinema and memorial properties.
+  const serviceGate:Ring=[[34.85,-68.95],[35.33,-69.07]];
+  yield* buildFrontage(art,[[
+    [19.95,-62.89],[29.57,-67.83],serviceGate[0],
+  ],[
+    serviceGate[1],[43.09,-70.85],[65.41,-71.68],[61.89,-92.08],
+    [59.98,-95.71],[55.31,-98.85],[52.29,-99.54],[47.75,-99.98],[20.72,-102.06],
+    [20.27,-97.96],[19.01,-98.04],[18.93,-97.02],[19.48,-96.49],[19.32,-94.84],
+    [18.76,-94.58],[18.67,-93.62],[19.46,-93.56],[19.33,-87.87],[17.71,-82.18],
+    [16.58,-80.38],[12.47,-78.68],[6.50,-77.76],[2.16,-77.63],[.75,-70.58],
+    [1.40,-65.42],[3.46,-62.36],[11.60,-62.68],[18.60,-62.55],
+  ]],{masonry:'#a9a28b',cap:'#c8bfaa',iron:'#4e594d',base:.092,rail:.201,pitch:.68,picketSpacing:.047});
+  // OpenStreetMap node 3249939439 marks the separate private service gate.
+  const [left,right]=serviceGate,gate=yard(art,(left[0]+right[0])*.5,(left[1]+right[1])*.5,
+    Math.atan2(right[1]-left[1],right[0]-left[0]));
+  const grade=gate.grade(0,0);
+  for(const h of [.04,.22])gate.box(0,0,.43,.019,.023,grade+h,'#455249');
+  for(let i=-5;i<=5;i++)gate.box(i*.037,0,.010,.014,.215,grade+.028,'#455249');
+  yield;
   const curve=toyRailCurve(art.floor);
   const points=curve.getSpacedPoints(Math.ceil(curve.getLength()/.62)).map(p=>[p.x,p.z] as MapPoint);
   track(art,points,.110,.29,.36);

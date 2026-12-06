@@ -4,10 +4,175 @@ import { test } from 'node:test';
 import { parseAirLabsRoute } from '../api/flight-route.mjs';
 import { flightRefreshSeconds, parseAirLabsSnapshot, parseFlightSnapshot, parseFlightTrace } from '../api/live-flights.mjs';
 import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight } from '../src/flight-motion.ts';
-import { unproject } from '../src/geo.mjs';
+import { pointInPolygon, unproject } from '../src/geo.mjs';
 import { assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
+import { describeMmts } from '../src/railway-details.ts';
+import { planAirportTaxi, planApronShuttles, roundedGroundPath } from '../src/airport-taxi.ts';
+import { airportPavementClearance, airportRoadClearance, distanceToAirportSegment, keepRgiaRoad, obsoleteNorthApronFootprint, obsoleteRgiaRotaryFootprint,
+  rgiaDepartureLift, rgiaDepartureRoad, surveyedRgiaAirport } from '../src/rgia-airfield.ts';
+import { insideKartainment, kartainmentCourse, rgiaCargoBuildings, rgiaCargoDrives, rgiaTerminalParking } from '../src/rgia-layout.ts';
+import { reserveArrival, reservationsConflict, sampleArrival } from '../src/airport-arrival-motion.ts';
+import { fallbackDeparture, fallbackRunwaySlots } from '../src/airport-fallback-motion.ts';
 
 const metro = JSON.parse(readFileSync(new URL('../public/data/metro-timetable.json', import.meta.url), 'utf8'));
+const mmts = JSON.parse(readFileSync(new URL('../public/data/mmts-timetable.json', import.meta.url), 'utf8'));
+
+test('RGIA gate turns finish facing the terminal and three shuttles stay clear of the aircraft pavement', () => {
+  const {airport:source}=JSON.parse(readFileSync(new URL('../public/data/transit.json', import.meta.url), 'utf8'));
+  const airport=surveyedRgiaAirport(source);
+  const gate={stand:[-382.232585,1899.796284],bridge:[-382.670940,1894.689431],outward:[.007508,.999972],height:.88};
+  const plan=planAirportTaxi(airport,gate,[-581,1964.1],[1,0]);
+  assert.ok(plan);
+  const turn=roundedGroundPath(plan.path,2.4);
+  const parkingHeading=turn.getTangent(1);
+  assert.ok(parkingHeading.x*-gate.outward[0]+parkingHeading.y*-gate.outward[1]>.999);
+  assert.ok(turn.getPoint(1).distanceTo({x:gate.stand[0],y:gate.stand[1]})<1e-6);
+
+  const shuttles=planApronShuttles(airport,gate);
+  assert.equal(shuttles.length,3);
+  for(const route of shuttles){
+    assert.ok(route.getLength()>4);
+    for(const {x,y} of route.getPoints(48)){
+      for(const path of airport.taxiways)for(let i=1;i<path.length;i++){
+        assert.ok(distanceToAirportSegment([x,y],path[i-1],path[i])>1.4);
+      }
+    }
+  }
+});
+
+test('RGIA uses only the surveyed airfield and keeps a continuous departures ramp', () => {
+  const {airport:source}=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url),'utf8'));
+  const {parks}=JSON.parse(readFileSync(new URL('../public/data/region.json',import.meta.url),'utf8'));
+  const boundary=parks.find(p=>p.k==='aerodrome'&&p.n===source.name).p;
+  const field=surveyedRgiaAirport(source);
+  assert.equal(field.aprons.length,6);
+  assert.equal(field.taxiways.length,160);
+  assert.equal(field.runways,source.runways);
+  for(const taxiway of field.taxiways)for(let i=1;i<taxiway.length;i++){
+    const [a,b]=[taxiway[i-1],taxiway[i]];
+    for(const t of [0,.25,.50,.75,1])
+      assert.ok(pointInPolygon(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,boundary),'taxi pavement stays on campus');
+  }
+  const lane=rgiaDepartureRoad({k:'tertiary',y:1,p:[[-410.29,1866.17],[-380,1872],[-351.5,1866.99]]});
+  assert.equal(rgiaDepartureLift(-410.29,lane),0);
+  assert.equal(rgiaDepartureLift(-380,lane),.9);
+  assert.equal(rgiaDepartureLift(-351.5,lane),0);
+  assert.equal(keepRgiaRoad({k:'footway',y:1,p:[[-420,1883],[-420,1878]]}),false);
+  assert.ok(keepRgiaRoad({k:'tertiary',p:[[-420,1826],[-412,1827]]}));
+});
+
+test('RGIA reference aircraft fit on the terminal apron without occupying an adjacent stand', () => {
+  const {airport:source}=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url),'utf8'));
+  const {aprons}=surveyedRgiaAirport(source);
+  for(const [i,plane] of rgiaTerminalParking.entries()){
+    assert.ok(aprons.some(ring=>pointInPolygon(...plane.p,ring)),'parked aircraft lies on the terminal apron');
+    for(const other of rgiaTerminalParking.slice(i+1)){
+      assert.ok(Math.hypot(plane.p[0]-other.p[0],plane.p[1]-other.p[1])>3.6,'parked aircraft have separate stands');
+    }
+  }
+});
+
+test('RGIA pavement rejects a footprint crossing a taxiway even when its centre is elsewhere', () => {
+  const overlaps=airportPavementClearance({runways:[],taxiways:[[[0,-20],[0,20]]]});
+  assert.ok(overlaps([[-2,1],[8,1],[8,4],[-2,4]]));
+  assert.ok(overlaps([[.5,1],[8,1],[8,4],[.5,4]]));
+  assert.equal(overlaps([[2,1],[8,1],[8,4],[2,4]]),false);
+});
+
+test('RGIA street pavement is masked at stands and rotary interiors while public access remains', () => {
+  const {airport:source}=JSON.parse(readFileSync(new URL('../public/data/transit.json', import.meta.url), 'utf8'));
+  const omit=airportRoadClearance(surveyedRgiaAirport(source));
+  assert.ok(rgiaTerminalParking.every(({p})=>omit(...p)));
+  assert.ok(omit(-457.76,1828.86));
+  assert.equal(omit(-457.76,1832.37),false);
+  assert.equal(omit(-411.0,1844.5),false);
+  assert.ok(obsoleteRgiaRotaryFootprint([[-466,1827.55],[-459,1827.55],[-459,1828],[-466,1828]]));
+  assert.equal(obsoleteRgiaRotaryFootprint([[-466,1824.2],[-459,1824.2],[-459,1825],[-466,1825]]),false);
+});
+
+test('Kartainment has a continuous daytime course contained in the circuit grounds', () => {
+  const route=roundedGroundPath(kartainmentCourse,.53);
+  assert.ok(route.getPoint(0).distanceTo(route.getPoint(1))<1e-5);
+  assert.ok(route.getTangent(0).dot(route.getTangent(1))>.999);
+  const points=Array.from({length:401},(_,i)=>route.getPoint(i/400));
+  assert.ok(points.every(({x,y})=>insideKartainment(x,y)));
+  const side=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    for(let j=i+2;j<points.length;j++){
+      const c=points[j-1],d=points[j];
+      assert.ok(side(a,b,c)*side(a,b,d)>=0||side(c,d,a)*side(c,d,b)>=0,'the racing line does not cross itself');
+    }
+  }
+});
+
+test('RGIA truck circuits close and clear the cargo buildings, with old north apron footprints filtered', () => {
+  for(const path of rgiaCargoDrives){
+    const route=roundedGroundPath(path,1.3);
+    assert.ok(route.getPoint(0).distanceTo(route.getPoint(1))<1e-5);
+    assert.ok(route.getTangent(0).dot(route.getTangent(1))>.999,'cargo truck heading stays continuous at the loop seam');
+    for(const {x,y:z} of route.getPoints(320)){
+      assert.ok(Math.hypot(x+458,z-1828.45)>2.55,'cargo traffic clears the rotary island');
+      for(const building of rgiaCargoBuildings){
+        assert.ok(Math.abs(x-building.x)>building.width/2+.16||Math.abs(z-building.z)>building.depth/2+.16,
+          `cargo route clears ${building.name}`);
+      }
+    }
+  }
+  assert.ok(obsoleteNorthApronFootprint(-438.6,1883.2));
+  assert.ok(obsoleteNorthApronFootprint(-310.5,1868.2));
+  assert.equal(obsoleteNorthApronFootprint(-481.3,1888.3),false);
+});
+
+test('RGIA reservations separate dependent runways and catch intersecting taxi routes', () => {
+  const motion=(points,time,rollDuration=0)=>{
+    const taxi=roundedGroundPath(points,2);
+    return {time,start:points[0],touchdown:points[0],rollEnd:points[0],agl:0,taxi,taxiLength:taxi.getLength(),
+      finalDuration:0,rollDuration,taxiDuration:20,taxiDelay:0};
+  };
+  const east=motion([[-10,0],[10,0]],0),north=motion([[0,-10],[0,10]],0);
+  const reserve=(a)=>reserveArrival(a,2,a.time+30_000);
+  assert.ok(reservationsConflict(reserve(east),reserve(north)));
+  assert.equal(reservationsConflict(reserve(east),reserve({...north,time:30_000})),false);
+  const rollWest=motion([[-28,0],[-8,0]],0,12),rollEast=motion([[0,25],[20,25]],5000,12);
+  assert.ok(reservationsConflict(reserve(rollWest),reserve(rollEast)));
+  assert.equal(sampleArrival(east,22_000).phase,'Parked');
+  assert.equal(sampleArrival(east,22_000).pace,0);
+});
+
+test('donor aircraft meshes contain no repeated front-facing triangles', () => {
+  const meshes=JSON.parse(readFileSync(new URL('../src/airframe-meshes.json',import.meta.url),'utf8'));
+  for(const [type,{xyz,color,index}] of Object.entries(meshes)){
+    assert.equal(xyz.length,color.length,type);
+    assert.equal(index.length%3,0,type);
+    const seen=new Set();
+    for(let i=0;i<index.length;i+=3){
+      const corners=index.slice(i,i+3).map(vertex=>{
+        assert.ok(Number.isInteger(vertex)&&vertex>=0&&vertex*3+2<xyz.length,type);
+        return xyz.slice(vertex*3,vertex*3+3).join(',');
+      });
+      const first=corners.indexOf([...corners].sort()[0]);
+      const face=[...corners.slice(first),...corners.slice(0,first)].join('|');
+      assert.ok(!seen.has(face),`${type} has a repeated face at triangle ${i/3}`);
+      seen.add(face);
+    }
+  }
+});
+
+test('fallback separates both landing rolls from the full takeoff roll across cycles', () => {
+  for(let i=0;i<20;i++){
+    const slots=fallbackRunwaySlots(i);
+    assert.ok(slots.arrivals[0]+49<slots.departure);
+    assert.ok(slots.departure+43<slots.arrivals[1]);
+    assert.ok(slots.arrivals[1]+49<slots.duration);
+  }
+  const start=fallbackDeparture(0,425),middle=fallbackDeparture(20,425),rotate=fallbackDeparture(43,425);
+  const climb=fallbackDeparture(46,425);
+  assert.equal(start.distance,0);
+  assert.ok(middle.onRunway&&middle.distance>0&&middle.distance<rotate.distance);
+  assert.equal(rotate.lift,0);
+  assert.ok(!climb.onRunway&&climb.distance>rotate.distance&&climb.lift>0);
+});
 
 test('ADS-B observations retain position timestamps and remove stale or invalid rows', () => {
   const now = Date.parse('2026-11-30T04:30:00Z');
@@ -63,6 +228,7 @@ test('flight tracks distinguish observed landing roll, taxi and parked phases', 
 
 test('Metro uses date-aware IST weekday and weekend schedules from all three lines', () => {
   assert.equal(metro.meta.source, 'Contains data provided by Hyderabad Metro Rail Ltd.');
+  assert.equal(metro.meta.published, '2026-07-03');
   assert.equal(Object.keys(metro.routes).length, 3);
   const monday = getActiveMetro(metro, Date.parse('2026-11-30T08:30:00+05:30'));
   const sunday = getActiveMetro(metro, Date.parse('2026-11-29T08:30:00+05:30'));
@@ -75,6 +241,86 @@ test('Metro uses date-aware IST weekday and weekend schedules from all three lin
   const closed = getActiveMetro(metro, Date.parse('2026-11-30T03:30:00+05:30'));
   assert.ok([...closed.values()].every(group => group.length === 0));
   assert.equal(getActiveMetro(metro, Date.parse('2031-11-30T08:30:00+05:30')), undefined);
+});
+
+test('MMTS replays the archived weekday pattern on the current IST clock', () => {
+  const now=Date.parse('2026-12-07T08:00:00+05:30');
+  assert.equal(getActiveMetro(mmts,now),undefined);
+  const active=[...getActiveMetro(mmts,now,true).values()].flat();
+  assert.ok(active.length>0);
+  assert.ok(active.every(({trip})=>/^47\d{3}$/.test(trip.id)));
+  assert.ok(active.some(trip=>scheduledDistance(trip,now)!==scheduledDistance(trip,now+10_000)));
+});
+
+test('MMTS uses the current service days and follows published times across junctions and midnight', () => {
+  assert.equal(mmts.meta.published, '2025-01-01');
+  assert.equal(mmts.meta.updated, '2026-12-05');
+  const trips = Object.values(mmts.routes).flatMap(directions=>
+    directions.flatMap(({byService})=>Object.values(byService).flat()));
+  assert.equal(trips.length, 88);
+  assert.equal(new Set(trips.map(trip=>trip.id)).size, 88);
+  const at = local=>getActiveMetro(mmts,Date.parse(local+'+05:30'),true);
+  const has = (local,id)=>[...at(local).values()].flat().some(({trip})=>trip.id===id);
+  assert.equal(has('2026-12-07T06:10:00','47150'),true);
+  assert.equal(has('2026-12-05T06:10:00','47150'),false);
+  assert.equal(has('2026-12-06T06:10:00','47150'),false);
+  assert.equal(has('2026-12-07T00:20:00','47220'),true);
+  assert.equal(has('2026-12-07T00:46:00','47220'),false);
+
+  const route=mmts.paths.find(path=>path.id==='mmts-through-ghatkesar');
+  const train=at('2026-12-07T09:15:00').get(`${route.id}:1`).find(({trip})=>trip.id==='47253');
+  const sameTrain=at('2026-12-07T09:26:00').get(`${route.id}:1`).find(({trip})=>trip.id==='47253');
+  assert.equal(train.trip,sameTrain.trip);
+  assert.equal(scheduledDistance(train,Date.parse('2026-12-07T09:15:00+05:30')),
+    route.stops.find(stop=>stop.id==='rail-lingampalli').at);
+  assert.equal(scheduledDistance(train,Date.parse('2026-12-07T09:26:00+05:30')),
+    route.stops.find(stop=>stop.id==='rail-telapur').at);
+});
+
+test('the completed MMTS links carry through services to both scheduled terminals', () => {
+  const terminals={
+    '47201':['falaknuma','hyderabad-deccan-nampally'],
+    '47206':['secunderabad-junction','hyderabad-deccan-nampally'],
+    '47233':['medchal','hyderabad-deccan-nampally'],
+    '47234':['hyderabad-deccan-nampally','medchal'],
+    '47235':['ghatkesar','sanat-nagar'],
+    '47236':['sanat-nagar','ghatkesar'],
+    '47156':['falaknuma','medchal'],
+    '47244':['falaknuma','medchal'],
+    '47185':['medchal','falaknuma'],
+    '47241':['medchal','falaknuma'],
+    '47251':['medchal','falaknuma'],
+  };
+  for(const [number,expected] of Object.entries(terminals)){
+    const path=mmts.paths.find(({id})=>mmts.routes[id].some(({byService})=>
+      Object.values(byService).flat().some(trip=>trip.id===number)));
+    assert.ok(path,number);
+    const trip=mmts.routes[path.id].flatMap(({byService})=>Object.values(byService).flat()).find(trip=>trip.id===number);
+    const callAt=new Map(path.stops.map(({id,at})=>[at,id.slice(5)]));
+    assert.deepEqual([callAt.get(trip.stops[0][2]),callAt.get(trip.stops.at(-1)[2])],expected,number);
+    for(let i=2;i<path.p.length;i++){
+      const [a,b,c]=path.p.slice(i-2,i+1);
+      const dx=b[0]-a[0], dz=b[1]-a[1], ex=c[0]-b[0], ez=c[1]-b[1];
+      if(Math.min(Math.hypot(dx,dz),Math.hypot(ex,ez))>.03)assert.ok(dx*ex+dz*ez>0,path.id);
+    }
+  }
+});
+
+test('MMTS details identify the selected EMU and keep overnight stop times in IST', () => {
+  const transit=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url),'utf8'));
+  const names=new Map(transit.stations.filter(station=>station.kind==='rail').map(station=>[station.id.slice(5),station.name]));
+  const now=Date.parse('2026-12-07T00:20:00+05:30');
+  const run=[...getActiveMetro(mmts,now,true).values()].flat().find(({trip})=>trip.id==='47220');
+  const info=describeMmts(run,now,names,12);
+  assert.equal(info.kind,'MMTS');
+  assert.equal(info.number,'47220');
+  assert.equal(info.origin,'Falaknuma');
+  assert.equal(info.destination,'Lingampalli');
+  assert.equal(info.coachType,'EMU');
+  assert.equal(info.coachCount,12);
+  assert.equal(info.runningDays,'Daily');
+  assert.equal(info.calls.at(-1).arrival,'00:45');
+  assert.equal(info.calls.at(-1).departure,undefined);
 });
 
 test('Metro interpolation observes platform dwell and supports post-midnight trips', () => {

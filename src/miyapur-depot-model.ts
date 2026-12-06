@@ -13,7 +13,7 @@ import { frame, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, roof } from './streetscape-model-kit';
 import type { MapPoint } from './transit-data';
 
-const steel='#666c69',slab='#bbb8aa',light='#efdbb5';
+const slab='#bbb8aa',light='#efdbb5';
 const forecourt=survey.apron as Ring;
 const main=frame(survey.workshop as Ring);
 const covered=frame(survey.stabling as Ring);

@@ -53,6 +53,15 @@ def area(record):
     return make_valid(Polygon(record["p"], record.get("holes", [])))
 
 
+def restore_west_water(water):
+    # OSM way 747900030 was split at the original campus extract's west edge.
+    path = Path(__file__).with_name("pata-cheruvu.json")
+    lake = json.loads(path.read_text(encoding="utf-8"))
+    shoreline = prep(area(lake).buffer(.02))  # Allow for rounding at the old clip line.
+    return [feature for feature in water
+            if feature.get("line") or not shoreline.covers(area(feature))] + [lake]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("id", choices=["reservoirs", "ramoji", "iit-hyderabad"])
@@ -148,7 +157,8 @@ def main():
             if polygon.area < 150 or feature.get("k") in {"park", "forest", "wood", "garden"}:
                 add("parks", feature, polygon)
 
-    for feature in source["water"]:
+    water_features = restore_west_water(source["water"]) if args.id == "iit-hyderabad" else source["water"]
+    for feature in water_features:
         geometry = LineString(feature["p"]) if feature.get("line") else area(feature)
         if city_check.intersects(geometry):
             geometry = geometry.difference(city)

@@ -14,7 +14,7 @@ const plans=plansJson as unknown as Record<string,Building[]>;
 const grounds=groundsJson as unknown as {sports:{kind:CourtKind;p:Ring}[];parks:Ring[];paths:Ring[];pool:Ring;fittings:MapPoint[];hillScrub:Planting[];campusScrub:Planting[]};
 type Planting=[x:number,z:number,variation:number];
 
-const offWhite='#e0d8c4', shadedWhite='#cfc9b8', sandstone='#b9aa91', paving='#b9b09b';
+const offWhite='#e0d8c4', shadedWhite='#cfc9b8', paving='#b9b09b';
 const glazing='#647a7d', warm='#e2c69b';
 const grass='#7f9269', grassShade='#6f8865', lineWhite='#e0dcca';
 
@@ -39,7 +39,6 @@ function branded(face:Wall,label:string,y:number,start:number,end:number,color:s
 }
 
 function* tower(art:SiteArt,block:Building,index:number) {
-  const center=middle(block.p);
   const y=founded(art,block,index%4===1?'#d0c7b2':'#ded8c7','#bbb8ab');
   const fronts=walls(art,block.p);
   const accent=edgeFacing(fronts,index%2===0?.8:-.55,index%2===0?.65:-.72);

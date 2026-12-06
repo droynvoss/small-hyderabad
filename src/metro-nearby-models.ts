@@ -7,7 +7,7 @@ import survey from './metro-nearby-survey.json';
 const metroNearbySurveys=survey as unknown as ContextSpec[];
 
 const gardens=['#7d9067','#879574','#71875f'];
-const warm='#dbc49c',mullion='#b6b7aa',metal='#8b9791';
+const warm='#dbc49c',mullion='#b6b7aa';
 type Finish='solid'|'glass'|'lamp';
 type Profile={wall:string;trim:string;roof:string;glass:string;spacing:number;floor:number};
 const profiles:Partial<Record<ContextSpec['style'],Profile>>={

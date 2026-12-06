@@ -3,7 +3,7 @@ import type { MapPoint } from './transit-data';
 import type { BusSiteKey } from './bus-places';
 import { SiteArt, setModelNight } from './site-model-kit';
 import { smoothRoad } from './road-layout.mjs';
-import type { SiteCoverage } from './site-detail-fade';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import { mgbsOutdoorBays } from './mgbs-layout';
 import { musiRoadDeck } from './musi-bridges';
@@ -79,7 +79,7 @@ function busPath(route:BusRoute) {
 }
 
 export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage,
-  build:(art:SiteArt,type:number)=>void) {
+  build:(art:SiteArt,type:number)=>void,signal?:AbortSignal) {
   const group=new T.Group(),p=new T.Vector3(),tip=new T.Vector3();
   group.name='terminal-bus-activity';
   const floor=(x:number,z:number)=>terrain.sampleSurface(x,z);
@@ -87,14 +87,30 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
     const art=new SiteArt({id:'TGSRTC bus',center:[0,0]},terrain);
     const meshCoverage={value:0};
     build(art,route.livery);
-    const model=art.finish(meshCoverage),path=busPath(route);
+    const model=new T.Group(),proxy=art.finish(meshCoverage),path=busPath(route);
+    model.add(proxy);
     const duration=Math.max(13,path.getLength()/1.48);
     group.add(model);
-    return {model,route,path,duration,meshCoverage};
+    return {model,proxy,route,path,duration,meshCoverage,detail:undefined as T.Mesh|undefined};
   });
-  const setNight=(night:boolean)=>fleet.forEach(({model})=>setModelNight(model,night));
-  const update=(seconds:number,animate=true)=>{
-    for(const {model,route,path,duration,meshCoverage} of fleet){
+  const cityBus=key==='bus:jbs'?fleet.find(({route})=>route.livery===0):undefined;
+  let requested=false;
+  const setNight=(night:boolean)=>fleet.forEach(({proxy})=>setModelNight(proxy,night));
+  const update=(seconds:number,animate=true,span=Infinity)=>{
+    if(cityBus&&span<54&&!requested){
+      requested=true;
+      void import('./painted-asset').then(({loadPaintedAsset})=>loadPaintedAsset('bus')).then(({geometry,material})=>{
+        if(signal?.aborted){geometry.dispose();material.map?.dispose();material.dispose();return;}
+        applySiteCoverage(material,cityBus.meshCoverage,true);
+        const detail=new T.Mesh(geometry,material);
+        detail.name='JBS close city bus';
+        detail.rotation.y=Math.PI/2;
+        detail.visible=false;
+        cityBus.model.add(detail);
+        cityBus.detail=detail;
+      }).catch(()=>{});
+    }
+    for(const {model,proxy,detail,route,path,duration,meshCoverage} of fleet){
       const cycle=duration+31;
       const t=animate?((seconds+route.offset)%cycle+cycle)%cycle:8;
       const exit=t-11;
@@ -109,6 +125,10 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
       const visibility=T.MathUtils.smoothstep(t,0,2)*(1-T.MathUtils.smoothstep(exit,duration-3,duration));
       meshCoverage.value=coverage.value*visibility;
       model.visible=meshCoverage.value>.01;
+      if(detail){
+        detail.visible=span<48;
+        proxy.visible=!detail.visible;
+      }
     }
   };
   return {group,update,setNight};

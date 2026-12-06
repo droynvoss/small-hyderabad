@@ -2,7 +2,7 @@ import { buildLallagudaYard } from './lallaguda-yard';
 import { pointInPolygon } from './geo.mjs';
 import { doorOn, gable, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import type { IndustrialLandmark, IndustrialLandmarkKey } from './industrial-landmark-places';
 import survey from './industrial-landmark-survey.json';
@@ -418,25 +418,6 @@ function* dukes(art:SiteArt) {
   }
 }
 
-function aircraft(art:SiteArt,s:Yard,u:number,v:number,y:number) {
-  const body='#e1e1d9',metal='#bdc4c1';
-  art.taperedRod(s.point(u,v-1.39,y+.27),s.point(u,v+1.39,y+.27),.137,.143,body,12);
-  art.ellipsoid(...s.at(u,v+1.39),y+.277,.143,.127,.29,body,s.angle);
-  art.ellipsoid(...s.at(u,v-1.38),y+.271,.13,.125,.27,body,s.angle);
-  for(const side of [-1,1]){
-    const wing:Point3[]=[[0,.35],[side*1.45,-.30],[side*1.51,-.49],[side*.06,-.18]]
-      .map(([u0,v0])=>s.point(u+u0,v+v0,y+.25));
-    art.surface(wing,metal);
-    art.surface([s.point(u,v-1.05,y+.326),s.point(u+side*.54,v-1.41,y+.33),
-      s.point(u+side*.54,v-1.54,y+.33),s.point(u,v-1.46,y+.326)],metal);
-    art.taperedRod(s.point(u+side*.63,v+.14,y+.195),s.point(u+side*.63,v+.57,y+.195),.109,.105,body,10);
-    for(let i=0;i<17;i++)s.box(u+side*.132,v+.989-i*.129,.013,.049,.031,y+.325,'#657981','glass');
-  }
-  art.surface([s.point(u,v-1.01,y+.34),s.point(u,v-1.40,y+.76),s.point(u,v-1.55,y+.76),
-    s.point(u,v-1.62,y+.325)],'#5d8188');
-  s.box(u,v+1.43,.185,.052,.039,y+.355,'#536d75','glass');
-}
-
 function airDome(art:SiteArt,[x,z,w,d]:Frame) {
   const s=yard(art,x,z),y=s.grade(0,0)+.063;
   const rib=(v:number)=>Array.from({length:19},(_,i)=>{
@@ -465,7 +446,6 @@ function* gmr(art:SiteArt) {
       const apron=yard(art,-155.2,1899.51);
       for(const [n,u] of [-7.84,-2.44,3.56].entries()){
         const [x,z]=apron.at(u,0),base=art.floor(x,z)+.094;
-        aircraft(art,apron,u,0,base);
         art.path([apron.at(u,-1.94),apron.at(u,1.50)],.031,.139,'#c9af71');
         if(n!==0)truck(art,apron,u+1.22,1.21,'#d1ae73',false);
         art.glow(x,z,base+.59,2.14,4.1);

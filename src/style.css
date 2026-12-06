@@ -321,11 +321,21 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
 .map-detail h2 { font-size: 16px; }
 .map-detail p { font-size: 13px; line-height: 1.46; margin-top: 5px; }
 #map-detail-type { font-weight: 500; }
-#flight-route-panel { border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 10px; }
-#flight-route-panel p { margin: 3px 0; }
-#flight-route-endpoints { font-size: 14px; font-weight: 600; }
+:is(#flight-route-panel,#rail-route-panel) { border-top: 1px solid var(--rule); padding-top: 8px; margin-top: 10px; }
+:is(#flight-route-panel,#rail-route-panel) p { margin: 3px 0; }
+:is(#flight-route-endpoints,#rail-route-endpoints) { font-size: 14px; font-weight: 600; }
 #flight-route-panel #flight-route-summary, #flight-route-panel #flight-route-loading { font-size: 12px; }
-#flight-route-summary { color: var(--muted); }
+#flight-route-summary,#rail-route-summary { color: var(--muted); }
+#rail-route-panel h3 { font-size: 12px; margin: 8px 0 4px; }
+#rail-route-panel a { font-size: 12px; color: var(--ink); }
+#rail-route-stops { padding: 0 0 0 1.3em; margin: 0 0 7px; font-size: 12px; color: var(--muted); }
+#rail-route-stops li { padding: 3px 5px; border-radius: 4px; }
+#rail-route-stops li span:last-child { float: right; margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+#rail-route-stops li:is(.next-stop,[aria-current]) { color: var(--ink); background: var(--selected); }
+.city-canvas.over-train { cursor: pointer; }
+.rail-pin { z-index: 5; }
+.rail-pin[aria-pressed=true] { z-index: 6; outline: 2px solid #ffc35a; }
+
 #station-access { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 8px; }
 #station-access summary {
   display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 6px;
@@ -368,7 +378,6 @@ dialog .data-stats { padding: 9px 10px; background: var(--hover); border-radius:
 .flight-pin { pointer-events: auto; translate: -50% calc(-100% - 12px); }
 .flight-pin:hover, .flight-pin:focus-visible, .flight-pin[aria-pressed=true] { background: #fcfbf6; color: #214958; }
 .flight-pin.flight-stale:not(.flight-compact) { border-style: dashed; }
-.flight-pin.flight-demo { border-style: dashed; }
 .flight-pin { min-width: 24px; min-height: 24px; }
 .flight-compact { translate: -50% -50%; width: 32px; height: 32px; padding: 0; border: 0;
   background: transparent; box-shadow: none; border-radius: 50%; }

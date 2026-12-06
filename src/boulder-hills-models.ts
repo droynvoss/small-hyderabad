@@ -4,7 +4,7 @@ import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } f
 import type { LakesideAndCityKey } from './lakeside-and-city-sites';
 import survey from './lakeside-and-city-survey.json';
 
-const sandstone='#c7b99f', limestone='#ded4bd', wood='#805c47', bronze='#6f7669';
+const sandstone='#c7b99f', limestone='#ded4bd', wood='#805c47';
 const tiles=['#ab755e','#a16954','#ad7d66','#a46f58','#b17a60'];
 
 type Building = {id:string;p:Ring;holes?:Ring[]};

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { elevationSamples, unpackGzip } from './map-data.mjs';
+import { paintPlate } from './illustrated-material';
 
 type GroundOpening = {center:[number,number];angle:number;length:number;width:number;coverage:{value:number}};
 
@@ -24,30 +25,46 @@ const PATCH_SEGMENTS=64;
 const dataUrl=(name:string)=>`${import.meta.env.BASE_URL}data/${name.replace(/^\/?(?:data\/)?/,'')}`;
 
 function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']>[0]) {
+  shader.uniforms.terrainPigment={value:paintPlate()};
   shader.vertexShader=shader.vertexShader
-    .replace('#include <common>','#include <common>\nvarying vec2 terrainXZ;')
-    .replace('#include <begin_vertex>','#include <begin_vertex>\nterrainXZ = position.xz;');
+    .replace('#include <common>',`#include <common>
+      varying vec2 terrainXZ;
+      varying vec2 contourHeightSlope;`)
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+      terrainXZ = position.xz;
+      contourHeightSlope = vec2((position.y + .36) / 3.30, 1.0 - normal.y);`);
   shader.fragmentShader=shader.fragmentShader
     .replace('#include <common>',`#include <common>
       varying vec2 terrainXZ;
-      float dryPigment(vec2 tile) {
-        vec3 state = fract(tile.xyx * vec3(.1031, .11369, .13787));
-        state += dot(state, state.yzx + 19.19);
-        return fract((state.x + state.y) * state.z);
-      }`)
+      varying vec2 contourHeightSlope;
+      uniform sampler2D terrainPigment;`)
     .replace('#include <color_fragment>',`#include <color_fragment>
-      vec2 fiber = mat2(.86,-.51,.51,.86) * terrainXZ * vec2(.72,2.4);
-      vec2 inkPixel = fwidth(fiber);
-      float grainWeight = 1.0 - smoothstep(.21,.76,max(inkPixel.x, inkPixel.y));
-      if (grainWeight > .01) {
-        float stain = dryPigment(floor(fiber));
-        float bristle = 1.0 - smoothstep(.12,.30 + inkPixel.y * .19,
-          abs(fract(fiber.y + (stain - .5) * .42) - .5));
-        float pool = dryPigment(floor(fiber * vec2(.43,.67) + vec2(.17,.36)));
-        float marks = .064 * (stain - .47) + .048 * (pool - .49)
-          - .052 * bristle * smoothstep(.44,.91,stain);
-        diffuseColor.rgb *= 1.0 + grainWeight * marks;
-      }`);
+      vec2 fiber = mat2(.86,-.51,.51,.86) * terrainXZ;
+      vec2 wash = texture2D(terrainPigment, fiber * vec2(.013,.029)).ga - .5;
+      vec3 tooth = texture2D(terrainPigment, fiber * vec2(.37,.88)).rgb - .5;
+      float medium = 1.0 - smoothstep(.24,.65,length(fwidth(fiber * vec2(.37,.88))));
+      float groundWash = wash.x*.24 + wash.y*.15 + medium*(tooth.x*.12 + tooth.z*.11);
+      float slope = smoothstep(.006,.13,contourHeightSlope.y);
+      float height = contourHeightSlope.x;
+      float styleWidth = fwidth(height);
+      float line = 1.0 - smoothstep(.012, .026 + styleWidth*.66, abs(fract(height+.5)-.5));
+      float visibleLine = (1.0 - smoothstep(.14,.44,styleWidth)) * slope * line;
+      // A heavier stroke every third contour carries the real relief into the overview.
+      float indexLevel = height/3.0;
+      float indexWidth = fwidth(indexLevel);
+      float indexLine = 1.0 - smoothstep(.009,.019 + indexWidth*.57,abs(fract(indexLevel+.5)-.5));
+      float visibleIndex = indexLine * (1.0 - smoothstep(.065,.34,indexWidth))
+        * smoothstep(.002,.038,contourHeightSlope.y);
+      // The land-cover raster carries its own warm soil colors. Soften the
+      // warmest neutral ground without flattening the mapped vegetation.
+      vec3 terrainColor = diffuseColor.rgb;
+      float dryBias = max(0.0,min(terrainColor.r,terrainColor.g)-terrainColor.b);
+      float vegetation = smoothstep(.025,.12,terrainColor.g-terrainColor.r);
+      diffuseColor.rgb += dryBias*(1.0-vegetation)*vec3(-.19,-.10,.29);
+      vec3 rockWash = mix(vec3(1.009,1.007,1.001),vec3(.965,.950,.943),slope);
+      float highGround = smoothstep(.8,8.0,height);
+      rockWash *= mix(vec3(1.0),vec3(1.01,1.0,.995),highGround);
+      diffuseColor.rgb *= rockWash * (1.0 + groundWash*.63 - max(visibleLine*.16,visibleIndex*.24));`);
 }
 
 export class TerrainField {
@@ -138,12 +155,26 @@ export class TerrainField {
     const grid=this.hasData?this.patchSegments:1;
     const divisions=this.hasData?this.patches:1;
     const width=(east-west)/divisions,depth=(south-north)/divisions;
-    const paper=new T.Color('#ffffff'),granite=new T.Color('#b5b1a7');
+    const stride=grid+1,count=stride*stride;
+    const indices=count>65536?new Uint32Array(grid*grid*6):new Uint16Array(grid*grid*6);
+    let triangle=0;
+    for(let row=0;row<grid;row++)for(let col=0;col<grid;col++){
+      const northWest=row*stride+col,southWest=northWest+stride;
+      indices[triangle++]=northWest;
+      indices[triangle++]=southWest;
+      indices[triangle++]=northWest+1;
+      indices[triangle++]=southWest;
+      indices[triangle++]=southWest+1;
+      indices[triangle++]=northWest+1;
+    }
+    // Every patch has the same triangles. Build the attributes in world space in one pass.
+    const index=new T.BufferAttribute(indices,1);
+    const paper=new T.Color('#ffffff'),granite=new T.Color('#b5b3ab');
     const shade=new T.Color();
     const normal=new T.Vector3();
     const material=new T.MeshStandardMaterial({map:painting,vertexColors:true,roughness:1});
     material.onBeforeCompile=paintGround;
-    material.customProgramCacheKey=()=> 'terrain-dry-pigment';
+    material.customProgramCacheKey=()=> 'terrain-pigment-contours';
     const insetMaterials=new Map<string,T.MeshStandardMaterial>();
     const groundAt=(x:number,z:number)=>{
       const local=openings.filter(({center,length,width})=>{
@@ -155,7 +186,7 @@ export class TerrainField {
       const cached=insetMaterials.get(key);
       if(cached)return cached;
       const inset=material.clone();
-      inset.customProgramCacheKey=()=>`terrain-dry-pigment-opening-${key}`;
+      inset.customProgramCacheKey=()=>`terrain-pigment-contours-opening-${key}`;
       inset.onBeforeCompile=shader=>{
         paintGround(shader);
         local.forEach((o,i)=>{shader.uniforms['openingCoverage'+i]=o.coverage;});
@@ -176,25 +207,35 @@ export class TerrainField {
       return inset;
     };
     for(let row=0;row<divisions;row++)for(let col=0;col<divisions;col++){
-      const geometry=new T.PlaneGeometry(width,depth,grid,grid);
-      geometry.rotateX(-Math.PI/2);
-      geometry.translate(west+(col+.5)*width,0,north+(row+.5)*depth);
-      const vertices=geometry.getAttribute('position'),uv=geometry.getAttribute('uv'),normals=geometry.getAttribute('normal');
-      const colors:number[]=[];
-      for(let i=0;i<vertices.count;i++){
-        const x=vertices.getX(i),z=vertices.getZ(i);
-        const surfaceRow=row*grid+Math.floor(i/(grid+1)),surfaceCol=col*grid+i%(grid+1);
-        const y=this.surfaceElevations[surfaceRow*this.surfaceSize+surfaceCol];
-        vertices.setY(i,y-.36);
-        uv.setXY(i,(x-west)/(east-west),1-(z-north)/(south-north));
-        normal.set(this.sample(x-5,z)-this.sample(x+5,z),10,this.sample(x,z-5)-this.sample(x,z+5)).normalize();
-        normals.setXYZ(i,normal.x,normal.y,normal.z);
-        shade.copy(paper).lerp(granite,T.MathUtils.smoothstep(1-normal.y,.006,.14)*.64);
-        colors.push(shade.r,shade.g,shade.b);
+      const centerX=west+(col+.5)*width,centerZ=north+(row+.5)*depth;
+      const geometry=new T.BufferGeometry();
+      const vertices=new Float32Array(count*3),normals=new Float32Array(count*3);
+      const uv=new Float32Array(count*2),colors=new Float32Array(count*3);
+      for(let iz=0;iz<stride;iz++){
+        const z=Math.fround(Math.fround(iz*(depth/grid)-depth*.5)+centerZ);
+        const v=1-(z-north)/(south-north);
+        const surfaceRow=(row*grid+iz)*this.surfaceSize+col*grid;
+        for(let ix=0;ix<stride;ix++){
+          const x=Math.fround(Math.fround(ix*(width/grid)-width*.5)+centerX);
+          const vertex=iz*stride+ix,position=vertex*3;
+          vertices[position]=x;
+          vertices[position+1]=this.surfaceElevations[surfaceRow+ix]-.36;
+          vertices[position+2]=z;
+          uv[vertex*2]=(x-west)/(east-west);
+          uv[vertex*2+1]=v;
+          normal.set(this.sample(x-5,z)-this.sample(x+5,z),10,this.sample(x,z-5)-this.sample(x,z+5)).normalize();
+          normal.toArray(normals,position);
+          shade.copy(paper).lerp(granite,T.MathUtils.smoothstep(1-normal.y,.006,.14)*.64);
+          shade.toArray(colors,position);
+        }
       }
-      geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      geometry.setIndex(index);
+      geometry.setAttribute('position',new T.BufferAttribute(vertices,3));
+      geometry.setAttribute('normal',new T.BufferAttribute(normals,3));
+      geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+      geometry.setAttribute('color',new T.BufferAttribute(colors,3));
       geometry.computeBoundingSphere();
-      result.add(new T.Mesh(geometry,groundAt(west+(col+.5)*width,north+(row+.5)*depth)));
+      result.add(new T.Mesh(geometry,groundAt(centerX,centerZ)));
     }
     return result;
   }

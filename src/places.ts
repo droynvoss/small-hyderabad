@@ -9,9 +9,10 @@ import { secunderabadOverview } from './secunderabad-sites';
 import { oldCityOverview } from './old-city-places';
 import { zooPlaces } from './zoo-layout';
 import { expansionEntrances } from './map-expansions';
+import { rgiaCargoLandmarks, rgiaLandmarkLabelSpan } from './rgia-layout';
 export type Place = {
   id: string; name: string; local?: string; category: string; lon: number; lat: number;
-  description: string; fact: string; span: number; model?: string; lift?: number; aliases?: string[]; angle?:number; polar?:number;
+  description: string; fact: string; span: number; model?: string; lift?: number; aliases?: string[]; angle?:number; polar?:number; labelSpan?:number;
 };
 const [secunderabadLon,secunderabadLat]=unproject(...secunderabadOverview.center);
 const [oldCityLon,oldCityLat]=unproject(...oldCityOverview.center);
@@ -42,8 +43,17 @@ const mappedPlaces: Place[] = [
   {id:'durgam-cheruvu',name:'Durgam Cheruvu',category:'The secret lake',lon:78.3890,lat:17.4325,span:260,
     description:'Water tucked between granite and the western city. Its sweeping cable bridge connects the lake’s two urban shores.',fact:'A lake in the granite landscape'},
   {id:'airport',name:'Rajiv Gandhi International Airport',category:'Airport · HYD',lon:78.4295,lat:17.2377,span:160,lift:6,description:'',fact:'Aero Plaza sits between the arrivals forecourt and the car parks. The runway alignment runs east–west.'},
+  ...rgiaCargoLandmarks.map(({building,id,name,span,fact,aliases})=>{
+    const [lon,lat]=unproject(building.x,building.z);
+    return {id,name,span,fact,aliases:[...aliases],lon,lat,lift:building.height,category:'RGIA · Cargo',description:'',
+      labelSpan:rgiaLandmarkLabelSpan};
+  }),
+  {id:'kartainment-rgia',name:'Kartainment',category:'RGIA · Go-kart track',lon:78.428172,lat:17.239413,span:21,lift:.42,
+    description:'',fact:'The outdoor kart track is just north of the passenger car parks.',aliases:['Airport go kart','Airport karting']},
   {id:'begumpet-airport',name:'Begumpet Airport',category:'Airport · BPM',lon:78.46870,lat:17.45215,span:260,lift:4,
     description:'',fact:'Runway 09/27 is 3,230 metres long. The original Hyderabad airport hosts Wings India.',aliases:['Hyderabad Old Airport','VOHY','Begumpet Aerodrome']},
+  {id:'hakimpet-airfield',name:'Hakimpet Air Force Station',category:'Bolarum area · Airfield',lon:78.52121,lat:17.55188,span:48,lift:1,
+    description:'',fact:'Hakimpet has a long history as an Indian Air Force training station.',aliases:['VOHK','Hakimpet','Bolarum airfield']},
   {id:'mecca-masjid',name:'Mecca Masjid',category:'Old City',lon:78.47320537,lat:17.36038798,span:44,lift:17,model:'masjid',description:'',fact:''},
   {id:'inorbit-mall',name:'Inorbit Mall',category:'Madhapur',lon:78.38670269,lat:17.43407271,span:48,description:'',fact:''},
   {id:'durgam-bridge',name:'Durgam Cheruvu Bridge',category:'Cable-stayed bridge',lon:78.3900939,lat:17.43176067,span:60,lift:12,model:'bridge',description:'',fact:'Two pylons and 52 stays support the concrete deck. Its main span is 233.85 metres.'},
@@ -247,7 +257,9 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'kattedan-industrial-estate':['dukes-ravi-foods-kattedan'],
   'dukes-ravi-foods-kattedan':['kattedan-industrial-estate'],
   'gmr-aero-technic-hangars':['airport'],
-  'airport':['gmr-aero-technic-hangars'],
+  'airport':['blue-dart-rgia','amazon-cargo-rgia','kartainment-rgia','novotel-hyderabad-airport','amity-university-hyderabad','gmr-aero-technic-hangars','skyroot-max-q'],
+  'skyroot-max-q':['airport','skyroot-infinity-campus'],
+  'skyroot-infinity-campus':['skyroot-max-q'],
   'mahindra-university':['jeedimetla-industrial-area'],
   'hill-county-nizampet':['ganges-valley-school'],
   'ganges-valley-school':['hill-county-nizampet'],

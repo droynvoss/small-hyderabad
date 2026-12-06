@@ -7,7 +7,7 @@ import { lettering } from './streetscape-model-kit';
 const ballast='#a39d8d',steel='#666c69',slab='#bbb8aa',siding='#d6d5cb',railRed='#a66554';
 const gauge=.082,light='#efdbb5';
 
-export function* depotRails(art:SiteArt,line:T.Curve<T.Vector3>,elevated=(x:number,z:number)=>false){
+export function* depotRails(art:SiteArt,line:T.Curve<T.Vector3>,elevated: (x:number,z:number)=>boolean = ()=>false){
   const n=Math.max(1,Math.ceil(line.getLength()/.60));
   const a=new T.Vector3(),tangent=new T.Vector3(),b=new T.Vector3();
   const point=(offset:number,height:number):Point3=>[a.x-tangent.z*offset,a.y+height,a.z+tangent.x*offset];

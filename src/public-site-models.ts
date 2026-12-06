@@ -1,10 +1,10 @@
-import { pointInPolygon, seededRandom } from './geo.mjs';
 import { exterior, frame, middle, oval, type Ring, type SiteArt, type Point3 } from './site-model-kit';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
 import { createZooActivity, zooRailCurve, zooSafariCurve } from './zoo-activity';
 import { buildZooEnclosures, buildZooEntrance, buildZooPerimeter, buildZooVisitorDetails, zooBoundary } from './zoo-enclosures';
 import { zooExhibits, zooHabitats, zooStation } from './zoo-layout';
+import { buildZooGrove } from './zoo-planting';
 import { createUppalCricket, measureUppalGround } from './uppal-cricket';
 import { stadiumMast } from './stadium-lighting';
 
@@ -152,7 +152,7 @@ function *zooTrack(art:SiteArt) {
 }
 
 function *zoo(art:SiteArt,geo:SiteSurvey) {
-  const border=geo.grounds![0],water=geo.water![0],random=seededRandom(910262);
+  const border=geo.grounds![0],water=geo.water![0];
   for(const [index,trail] of geo.paths!.entries()){
     const main=[0,1,2,3,18,23,24,25,27,28,30].includes(index);
     const safari=index>=4&&index<=8;
@@ -167,26 +167,13 @@ function *zoo(art:SiteArt,geo:SiteSurvey) {
   const plaza=middle(exterior(geo.paths![0]));
   const play:MapPoint=[-157.39,608.07],dinosaurSite=zooExhibits['dinosaur-park'][1];
   const jubilee:MapPoint=[-148.79,602.46];
-  const attractions=[[-140.52,604.45],plaza,play,jubilee,...Object.values(zooExhibits).map(p=>p[1])];
+  const structures:MapPoint[]=[[-140.52,604.45],plaza,play,jubilee,zooStation,...Object.values(zooExhibits).map(p=>p[1])];
   const enclosureRings=zooHabitats.map(zooBoundary);
-  yield* buildZooEnclosures(art,safariRoad);
+  yield* buildZooEnclosures(art,safariRoad,geo.paths!,railPath);
   buildZooEntrance(art);
   yield* buildZooPerimeter(art,border);
   yield* buildZooVisitorDetails(art,geo.paths!,water);
-  for(let i=0,planted=0;i<3250&&planted<730;i++){
-    const x=-301+random()*168,z=555+random()*105;
-    if(!pointInPolygon(x,z,border)||pointInPolygon(x,z,water))continue;
-    if(Math.cos(x*.18+z*.21)+Math.sin(z*.19-x*.13)<-.63)continue;
-    if(enclosureRings.some(ring=>pointInPolygon(x,z,ring)))continue;
-    if(railPath.some(p=>(p.x-x)**2+(p.z-z)**2<1.10))continue;
-    if(safariRoad(x,z,1.1))continue;
-    if(attractions.some(([a,b])=>Math.hypot(x-a,z-b)<2.85))continue;
-    if(geo.paths!.some(p=>p.some(([sx,sz])=>(sx-x)**2+(sz-z)**2<2.5)))continue;
-    if(x>-163&&z>591&&z<611)continue;
-    art.tree(x,z,1.2+random()*1.55,['#647f58','#6e875d','#758d66','#86996f'][planted%4],planted%21===0);
-    if(planted%3===0)art.rock(x+.19,z+.16,.28,.38,art.floor(x+.19,z+.16),'#7a9066',planted);
-    if(++planted%12===0)yield;
-  }
+  yield* buildZooGrove(art,geo.paths!,railPath,safariRoad,enclosureRings,structures,water);
   const fyPlaza=art.floor(...plaza);
   art.grade(oval(...plaza,1.45,1.10,20),.16,'#c3b496');
   art.cylinder(...plaza,.63,.15,fyPlaza+.14,'#bfad92',24);

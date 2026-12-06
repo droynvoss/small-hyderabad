@@ -11,7 +11,7 @@ type Campus = keyof typeof sainikpuriEducationFootprints;
 type AcademicBlock = {ring:Ring;height:number};
 type Palette = {wall:string;render:string;roof:string;trim:string;shadow:string;awning:string};
 
-const stone='#d8cbb1',plant='#74865e',shade='#526a50',road='#a69a86',fence='#595e5a';
+const stone='#d8cbb1',plant='#74865e',shade='#526a50',fence='#595e5a';
 const schoolPaint:Palette={wall:'#d7c6a0',render:'#ded1af',roof:'#c0b39b',trim:'#b3ac9a',shadow:'#545d57',awning:'#a7674e'};
 const collegePaint:Palette={wall:'#d5cbb6',render:'#e2d6bc',roof:'#b8ad96',trim:'#c6b99f',shadow:'#53645d',awning:'#8d9a80'};
 const indusPaint:Palette={wall:'#ede2cb',render:'#f0e8d8',roof:'#c8c4b4',trim:'#dcd2ba',shadow:'#52636a',awning:'#c5bea9'};

@@ -1,7 +1,7 @@
 import type {Group} from 'three';
 import {pointInPolygon,seededRandom} from './geo.mjs';
 import {edgeFacing,poleLight,walls,word} from './hitec-facade';
-import {frame,middle,oval,type Point3,type Ring,type SiteArt} from './site-model-kit';
+import {frame,middle,type Point3,type Ring,type SiteArt} from './site-model-kit';
 import type {MapPoint} from './transit-data';
 import survey from './mrugavani-survey.json';
 

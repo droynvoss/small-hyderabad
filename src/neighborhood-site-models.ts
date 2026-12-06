@@ -5,6 +5,7 @@ import type { MapPoint } from './transit-data';
 import { flutedColumn } from './heritage-district-kit';
 import { poleLight } from './hitec-facade';
 import { inKbrPilot } from './kbr-pilot-area';
+import { buildFrontage } from './landmark-boundaries';
 
 const lime='#e4dac0', white='#f0e6cd', mortar='#b9ac91', shadow='#746d5d';
 
@@ -381,7 +382,7 @@ function *falak(art:SiteArt,geo:SiteSurvey) {
 function *vihara(art:SiteArt,geo:SiteSurvey) {
   const ring=geo.shapes![0],f=frame(ring), y=Math.max(...ring.map(p=>art.floor(...p)))+.04;
   const low=Math.min(...ring.map(p=>art.floor(...p)))-.16;
-  const cream='#cdb394', border='#dbc09c', brown='#9b7b60', window='#667d78';
+  const cream='#cdb394', border='#dbc09c', window='#667d78';
   const court:Ring=[f.at(-f.w*.66,-f.d*.64),f.at(f.w*.52,-f.d*.71),f.at(f.w*.83,f.d*.13),
     f.at(f.w*.63,f.d*.64),f.at(-f.w*.76,f.d*.52),f.at(-f.w*.86,-f.d*.20)];
   art.grade(court,.09,'#bfb397');
@@ -498,6 +499,17 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
   const gy=art.floor(gx,gz);
   const gate=([x,z]:MapPoint)=>{art.box(x,z,.32,.30,.57,gy,'#ad9c83',.75);art.box(x,z,.37,.35,.08,gy+.55,white,.75);};
   for(const u of [-.58,.58])gate([gx+u*.73,gz-u*.68]);
+  const side=(u:number):MapPoint=>[gx+u*.73,gz-u*.68];
+  const grounds=exterior(forest);
+  const gateEast=grounds.findIndex(([x,z])=>x>-410&&x<-409&&z>-199&&z<-198);
+  const compound=[...grounds.slice(gateEast),...grounds.slice(0,gateEast)];
+  const finish={masonry:'#948572',cap:'#c1ae90',iron:'#444f44',base:.115,rail:.236,pitch:1.16,picketSpacing:.072};
+  if(gateEast>=0){
+    // Turn the wall into the entrance forecourt and close the rest of the ring.
+    yield* buildFrontage(art,[[side(.73),side(2.64),...compound.slice(0,-1),[-414.80,-200.84],
+      [-414.28,-196.22],side(-2.64),side(-.73)]],finish);
+    yield;
+  }
   art.box(gx,gz,1.55,.28,.076,gy+.53,'#9b9c85',.75);
   for(const pond of waters){
     if(!pointInPolygon(...middle(pond),forest))continue;

@@ -1,7 +1,6 @@
 import * as T from 'three';
 import { neredmetRailLayouts } from './neredmet-rail-models';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { MapPoint } from './transit-data';
 import { kazipetBridge, railStationPoint, type RailStationSite } from './rail-station-sites';
 import type { SiteLightAnchor } from './site-model-kit';
 import { buildSecunderabadRedevelopment } from './secunderabad-junction-model';
@@ -638,7 +637,7 @@ function nampallyWorks(b:StationBuilder){
 }
 
 function nampallyForecourt(b:StationBuilder){
-  const roof='#7394a3',steel='#747f7d',paving='#c7ba9f',x=3.48;
+  const roof='#7394a3',paving='#c7ba9f',x=3.48;
   const z=18.19,y=b.ground(x,z);
   b.paving(2.45,16.66,4.29,19.86,paving,.086);
   b.roof(x,z,1.42,2.87,y+.67,.10,roof,10);
@@ -989,6 +988,12 @@ function builtSanjeevaiah(b:StationBuilder) {
   for(let z=-3;z<=16;z+=6.3) masts(b,-1.9,2.05,z);
 }
 
+function builtSanatnagar(b:StationBuilder) {
+  // The long platform at SNF runs along the north side of the MMTS stopping track.
+  b.platform({offset:-.73,length:43,width:.58,center:1.2,painted:true});
+  for(const z of [-17,18])b.nameboard(-.77,z,b.ground(-.77,z)+.26,1.72,Math.PI/2);
+}
+
 function masts(b:StationBuilder,left:number,right:number,z:number) {
   const y=Math.max(b.ground(left,z),b.ground(right,z))+1.09;
   for(const x of [left,right]){
@@ -1021,6 +1026,7 @@ const layouts:Record<string,StationPlan> = {
   'rail-alwal': {draw:builtAlwal,trackRange:[-.95,.70,13],sign:'Alwal'},
   'rail-bolarum': {draw:builtBolarum,trackRange:[-2.8,.39,27],sign:'Bolarum'},
   'rail-sanjeevaiah-park': {draw:builtSanjeevaiah,trackRange:[-.5,1.6,19],sign:'Sanjivaiah Park'},
+  'rail-sanat-nagar': {draw:builtSanatnagar,trackRange:[-3.2,4.6,25],sign:'Sanat Nagar'},
 };
 
 export function createRailStation(site:RailStationSite,elevationAt:ElevationAt,mappedRail:{p:number[][]}[]) {

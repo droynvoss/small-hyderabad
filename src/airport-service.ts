@@ -11,7 +11,7 @@ type ServiceField = Pick<Airport,'name'|'runways'|'taxiways'|'aprons'|'terminals
   vehicleLimit?:number;
 };
 type SeparateLight = T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;
-type VehicleType='tug'|'bus'|'luggage'|'catering'|'stairs'|'operations';
+type VehicleType='tug'|'bus'|'luggage'|'catering'|'stairs'|'operations'|'truck';
 type VehiclePath={loop:T.CurvePath<T.Vector2>;parking:MapPoint;heading:number;length:number;terminalSide:boolean};
 const steel='#6d7675',rubber='#40494b',glass='#547078',cream='#e0e3d8',amber='#c99c4f';
 
@@ -68,6 +68,19 @@ function createVehicle(kind:VehicleType) {
       wheel(side*w*.52,.39,.068);wheel(side*w*.52,-.37,.068);
     }
     lights(w,d*.506,-d*.506,.13);
+  }else if(kind==='truck'){
+    const w=.285;
+    box(w,.074,1.10,0,.108,0,steel);
+    box(w*.97,.298,.71,0,.273,-.168,cream);
+    box(w*.95,.204,.302,0,.206,.365,'#779493');
+    box(w*.83,.081,.019,0,.238,.521,glass);
+    box(w*.91,.042,.018,0,.119,.519,'#8f9894');
+    for(const side of [-1,1]){
+      box(.012,.068,.155,side*.140,.244,.38,glass);
+      box(.019,.066,.12,side*.152,.185,.44,'#4a5c61');
+      for(const z of [-.375,-.247,.374])wheel(side*.141,z,.062);
+    }
+    lights(w,.533,-.54,.139);
   }else{
     const large=kind==='catering'||kind==='stairs',length=large?.84:.59,width=large?.265:.236;
     box(width,.070,length,0,.096,0,steel);
@@ -116,6 +129,43 @@ function createVehicle(kind:VehicleType) {
     if(combined)vehicle.add(new T.Mesh(combined,material));
   }
   return vehicle;
+}
+
+let apronShuttleTemplate:T.Group|undefined;
+const shuttleBandGeometry=new T.BoxGeometry(.296,.037,1.135);
+export function createAirportShuttles(count:number) {
+  const template=(apronShuttleTemplate??=createVehicle('bus')).clone();
+  const paint=new T.MeshStandardMaterial({color:'#638985',roughness:.75});
+  const band=new T.Mesh(shuttleBandGeometry,paint);
+  band.position.y=.133;
+  template.add(band);
+  return {paint,buses:Array.from({length:count},()=>template.clone())};
+}
+
+export function createCargoTrucks(drives:readonly T.CurvePath<T.Vector2>[],elevation:Elevation) {
+  const group=new T.Group(),template=createVehicle('truck');
+  group.name='RGIA cargo truck circulation';
+  const traffic=drives.flatMap((route,routeIndex)=>{
+    const length=route.getLength();
+    const count=routeIndex===0?5:3;
+    return Array.from({length:count},(_,i)=>{
+      const truck=template.clone();
+      const material=new T.MeshStandardMaterial({color:['#416583','#557a7d','#ae9067','#647777','#819293'][i],roughness:.76});
+      const band=new T.Mesh(new T.BoxGeometry(.289,.056,.684),material);
+      band.position.set(0,.245,-.168);truck.add(band);group.add(truck);
+      return {truck,route,length,offset:i/count+routeIndex*.08,speed:routeIndex===0?.94:1.17};
+    });
+  });
+  const sample=new T.Vector2();
+  const update=(time:number)=>{
+    for(const {truck,route,length,offset,speed} of traffic){
+      const u=(time*speed/length+offset)%1,p=route.getPoint(u,sample),tangent=route.getTangent(u);
+      truck.position.set(p.x,elevation(p.x,p.y)+.11,p.y);
+      truck.rotation.y=Math.atan2(tangent.x,tangent.y);
+    }
+  };
+  update(0);
+  return {group,update,setNight:(night:boolean)=>setAirportNight(group,night)};
 }
 
 function servicePaths(field:ServiceField,parkedAircraft:readonly MapPoint[]):VehiclePath[] {

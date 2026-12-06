@@ -29,7 +29,6 @@ type WindowWall = {
 const blue=['#436575','#527789','#587d8a','#426073','#4c7080'];
 const teal=['#3c626b','#4a767c','#537e84','#2e5663','#507478'];
 const dark=['#45565b','#506367','#566d71','#394d55'];
-const white='#d8d6c8';
 const purple='#544572';
 const signBlue='#345b83';
 const centre:[[number,number]]=[[.20,.80]];

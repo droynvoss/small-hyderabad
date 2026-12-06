@@ -39,6 +39,8 @@ export const supersededHeritageFootprints=new Set([
   'b65fae0b-2b0b-4098-a0af-22d8476d838f','23f45ec2-32f3-4c3e-9e47-bdced0a7af4a','940527e3-a7a7-4c6d-b932-a1c1fa4b5bcf',
   'b01eae2a-d4ca-4d70-8f48-7e244200ae40',
   '3d0cbbb6-f99c-4b96-a47a-fd54872bfe97','ae856b45-02b7-4e93-a850-d84938fd8db4','4465dcfb-c6a3-4fac-ae4f-55bd4e09bbe3',
+  // The modeled Birla Mandir terrace includes this overlapping survey footprint.
+  '6ae1a4dc-9a33-4a95-9442-fa24a235ce4f',
 ]);
 
 const mapped=(key:MappedKey,footprintHeights:number[],site:Omit<CitySite,'key'|'footprintIds'|'footprintHeights'>):CitySite=>({

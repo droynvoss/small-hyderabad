@@ -17,7 +17,6 @@ type Finish={wall:string;trim:string;glass:string;roof:string;floor:number;bands
 const warm='#ddc8a3';
 const paper='#e4dcc9';
 const glass='#617c88';
-const roof='#a9a89c';
 const finishes:Record<string,Finish>={
   aquantis:{wall:'#bdc1bb',trim:'#e5e2d7',glass:'#687b82',roof:'#a8aaa2',floor:.325,bands:4,light:warm},
   vivantis:{wall:'#c8c7be',trim:'#e5e1d1',glass:'#657b81',roof:'#aeb2a5',floor:.325,bands:3,light:warm},
@@ -254,7 +253,6 @@ function *complex(art:SiteArt,s:Survey,id:string){
       label(face,'MGIT',top+.06,'#d5c3ad');
     }
     if(id==='malla-reddy-narayana-hospital'&&i===0){
-      const q=yard(art,mass.f.x,mass.f.z,-mass.f.angle);
       for(const t of [.10,.28,.72,.90])face.panel(t-.067,t+.067,y+.42,top-.063,'#b36a59','solid',.042);
       face.ledge(.57,.97,y+.45,y+.54,.28,'#454741');
       label(face,'EMERGENCY',y+.52,'#de7159',.76);

@@ -8,6 +8,7 @@ export interface Station {
   p: MapPoint;
   lines: string[];
   kind: TransitKind;
+  offMap?: boolean;
   platforms?: {line: string; p: MapPoint; heading: number}[];
 }
 
@@ -16,6 +17,7 @@ export interface Route {
   name: string;
   color: string;
   kind: TransitKind;
+  trackOnly?: boolean;
   p: MapPoint[];
   stops: { id: string; at: number }[];
 }
@@ -34,4 +36,26 @@ export interface TransitData {
   stations: Station[];
   routes: Route[];
   airport: Airport;
+}
+
+export type MetroStopTime = [arrival: number, departure: number, distance: number];
+export type MetroTrip = { id?: string; start: number; stops: MetroStopTime[]; stations?: string[] };
+export type MetroDirection = { direction: 1 | -1; byService: Record<string, MetroTrip[]> };
+export type MetroService = { start: string; end: string; days: number[]; added?: string[]; removed?: string[] };
+export type MetroTimetable = {
+  meta: { source: string; published: string; updated?: string; validFrom: string; validTo: string };
+  services: Record<string, MetroService>;
+  routes: Record<string, MetroDirection[]>;
+  paths?: (Route & { slots: Partial<Record<1|-1,number>> })[];
+};
+
+export async function loadMetroTimetable(kind:'metro'|'mmts'='metro'): Promise<MetroTimetable | undefined> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}data/${kind}-timetable.json`, { signal: AbortSignal.timeout(15_000), priority: 'low' });
+    if (!response.ok) return;
+    const data: MetroTimetable = await response.json();
+    if (typeof data.meta?.validFrom === 'string' && data.services && data.routes) return data;
+  } catch {
+    // Metro mode can still show a demonstration if the timetable is unavailable.
+  }
 }

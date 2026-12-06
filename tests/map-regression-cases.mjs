@@ -17,6 +17,13 @@ const railSamples=(a,b,start,end)=>Array.from({length:33},(_,i)=>{
 
 export const mapRegressionCases = [
   {
+    id:'skyroot-max-q',name:'Skyroot Max-Q hangar, lit frontage and cleared yard',
+    kind:'site',route:'rgia-campus',place:'skyroot-max-q',model:'skyroot-max-q',
+    at:[-143.25,1863.85],spans:[66,37,22],angle:2.78,polar:.91,time:'night',nightLights:true,
+    ground:[[-146.5,1862.05],[-137.0,1862.15]],
+    clearEntrance:[[-152.00,1863.07],[-152.71,1866.02],[-138.27,1866.18],[-138.55,1866.49]],
+  },
+  {
     id:'mgbs-platforms-and-bus-link',name:'MGBS platforms, bus terminal link and moving departures',
     kind:'metro-structures',route:'mgbs-riverfront',place:'metro-mahatma-gandhi-bus-station',
     at:[222.1,286.1],spans:[63,40,27],angle:-.49,polar:.96,time:'night',mgbs:true,

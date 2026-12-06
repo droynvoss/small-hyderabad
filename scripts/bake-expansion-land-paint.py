@@ -54,7 +54,9 @@ def paint_infill(source, directory, boundary):
         ((78.465 + x / 10620 - west) * width / (east - west),
          (north - (17.405 - z / 11132)) * height / (north - south))
         for x, z in boundary], fill=255)
-    outside = 1 - np.asarray(city.filter(ImageFilter.GaussianBlur(9)), dtype=np.float32) / 255
+    # The surveyed boundary follows the ORR in places. Blend the two paint
+    # sources across the surrounding land so the road cannot read as a color edge.
+    outside = 1 - np.asarray(city.filter(ImageFilter.GaussianBlur(29)), dtype=np.float32) / 255
     x = np.clip((width - 1 - np.arange(width)) / (width * .14), 0, 1)
     y = np.clip(np.minimum(np.arange(height), np.arange(height)[::-1]) / (height * .095), 0, 1)
     edge = np.minimum(x[None, :], y[:, None])

@@ -1,77 +1,52 @@
-import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, Object3D } from 'three';
 import survey from './old-city-survey.json';
-import type { Point3, Ring, SiteArt } from './site-model-kit';
+import kamanInfill from './old-city-kaman-infill.json';
+import { atMarketStation as at, gulzarLanding, kamanLaneHeight, marketFootprintEdges, marketLaneHeight as marketHeight,
+  marketPlaza as circle, marketPlazaHeight as plazaHeight, marketRoutes, marketRouteStations, roadwayAt,
+  routePaint } from './charminar-market-layout';
+import type { Point3, SiteArt } from './site-model-kit';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+import { createPedestrians } from './site-pedestrians';
+import { marketPropMesh } from './market-prop-mesh';
 import type { MapPoint } from './transit-data';
 
-type Edge = [MapPoint, MapPoint];
-type Station = {
-  center:MapPoint;
-  normal:MapPoint;
-  width:[number,number];
-  distance:number;
-};
-type Route = { points:Ring; market:boolean };
-
 const paving = {
-  market: ['#a8947f','#b29d86','#b5a18a','#a48c75','#af9b85'],
-  spine: ['#b2aa9a','#b6af9f','#aca799','#b9b1a2','#b1a99b'],
-  red: ['#a07e68','#ab866d','#a4836c','#b18c73'],
-  kerb: ['#b8ab96','#b4a591','#b0a18f'],
+  market: [routePaint.bazaar,'#c5ab87','#b79b7c','#c1a783','#be9b7a'],
+  spine: [routePaint.kaman,'#b5a384','#b7aa8f','#bdaf91','#a9987f'],
+  red: [routePaint.bazaarEdge,'#a7795c','#9c6b57','#af8666'],
+  kerb: [routePaint.kerb,'#ae9578','#ae9d85','#bfa98a'],
 };
 const clothes=['#a65443','#658980','#596c81','#cead72','#a4768c','#ddd1b4'];
 const joint='#928c7f';
-const plazaHeight=.148;
-const marketHeight=.137;
 
-function footprintEdges():Edge[] {
-  return [...survey.zones.slice(0,3).flat(),survey.farasha]
-    .filter(({p})=>p.some(([x,z])=>x>72&&x<109&&z>462&&z<485))
-    .flatMap(({p})=>p.slice(1).map((point,i):Edge=>[p[i] as MapPoint,point as MapPoint]));
+function routeEdges() {
+  return marketFootprintEdges([...survey.zones.slice(0,3).flat(),survey.farasha,...kamanInfill]);
 }
 
-function clearWidth([x,z]:MapPoint,[nx,nz]:MapPoint,max:number,edges:Edge[]) {
-  let nearest=max+.04;
-  for(const [[ax,az],[bx,bz]] of edges){
-    if(Math.min(ax,bx)>x+nearest||Math.max(ax,bx)<x-nearest||
-      Math.min(az,bz)>z+nearest||Math.max(az,bz)<z-nearest)continue;
-    const dx=bx-ax,dz=bz-az,det=nx*dz-nz*dx;
-    if(Math.abs(det)<.00001)continue;
-    const crossDistance=((ax-x)*dz-(az-z)*dx)/det;
-    const along=((ax-x)*nz-(az-z)*nx)/det;
-    if(crossDistance>0&&crossDistance<nearest&&along>=0&&along<=1)nearest=crossDistance;
-  }
-  return Math.max(.11,nearest-.04);
-}
-
-function routeStations({points,market}:Route,edges:Edge[]):Station[] {
-  const sampled:MapPoint[]=[points[0]];
-  for(let i=1;i<points.length;i++){
-    const [x,z]=points[i-1],[endX,endZ]=points[i];
-    const parts=Math.max(1,Math.ceil(Math.hypot(endX-x,endZ-z)/(market?.69:.71)));
-    for(let step=1;step<=parts;step++) {
-      const t=step/parts;
-      sampled.push([x+(endX-x)*t,z+(endZ-z)*t]);
+export function createMarketPedestrians(art:SiteArt,center:MapPoint,coverage:SiteCoverage,signal?:AbortSignal) {
+  const edges=routeEdges();
+  const bazaar=marketRouteStations(marketRoutes[0],edges).filter(({center:[x]})=>x>91.6&&x<99.12);
+  const gate=marketRouteStations(marketRoutes[1],edges).filter(({center:[,z]})=>z<477.5&&z>471.7);
+  const activity=createPedestrians(art,center,coverage,[
+    {path:bazaar.map(station=>at(station,.43*station.width[1])),count:6,speed:.116,offset:marketHeight},
+    {path:gate.map(station=>at(station,-.37*station.width[0])),count:4,speed:.132,offset:kamanLaneHeight},
+  ]);
+  const parking=bazaar.filter(({width},i)=>i%4===1&&width[i%3===0?0:1]>.47);
+  if(parking.length)void import('./painted-asset').then(module=>module.loadPaintedAsset('scooter')).then(({geometry,material})=>{
+    if(signal?.aborted){geometry.dispose();material.map?.dispose();material.dispose();return;}
+    applySiteCoverage(material,coverage,true);
+    const scooters=new InstancedMesh(geometry,material,parking.length),pose=new Object3D();
+    scooters.name='Painted Laad Bazaar scooters';
+    for(const [i,station] of parking.entries()){
+      const index=bazaar.indexOf(station)%3===0?0:1;
+      const [x,z]=at(station,(index===0?-1:1)*station.width[index]*.84);
+      pose.position.set(x-center[0],art.floor(x,z)+marketHeight,z-center[1]);
+      pose.rotation.set(0,Math.atan2(station.normal[1],-station.normal[0])+(i%2?2.82:.46),.07);
+      pose.updateMatrix();scooters.setMatrixAt(i,pose.matrix);
     }
-  }
-  let distance=0;
-  return sampled.map((center,i)=>{
-    const before=sampled[Math.max(0,i-1)],after=sampled[Math.min(i+1,sampled.length-1)];
-    const dx=after[0]-before[0],dz=after[1]-before[1],length=Math.hypot(dx,dz);
-    const normal:MapPoint=[-dz/length,dx/length];
-    distance+=Math.hypot(center[0]-before[0],center[1]-before[1]);
-    const cap=market?.54:Math.abs(center[1]-473.45)<.70?.46:.62;
-    return {center,normal,distance,width:[
-      clearWidth(center,[-normal[0],-normal[1]],cap,edges),
-      clearWidth(center,normal,cap,edges),
-    ]};
-  });
-}
-
-function at(station:Station,lateral:number):MapPoint {
-  return [
-    station.center[0]+station.normal[0]*lateral,
-    station.center[1]+station.normal[1]*lateral,
-  ];
+    activity.group.add(scooters);
+  }).catch(()=>{});
+  return {...activity,maxSpan:24};
 }
 
 function pavingMesh(art:SiteArt) {
@@ -124,36 +99,104 @@ function lamp(art:SiteArt,[x,z]:MapPoint,offset:number) {
   art.glow(x,z,y+.393,1.7,4.5);
 }
 
-function* layRoute(art:SiteArt,route:Route,edges:Edge[]) {
-  const stations=routeStations(route,edges);
-  const slabs=pavingMesh(art),offset=route.market?marketHeight:.139;
-  const center=route.market?paving.market:paving.spine;
+function roadsideStall(art:SiteArt,[x,z]:MapPoint,offset:number,seed:number,angle:number) {
+  const shadow='#51463e', cloth=seed%2?'#466a8c':'#bf9650';
+  const y=art.floor(x,z)+offset;
+  const point=(u:number,v:number,h:number):Point3=>[x+Math.cos(angle)*u+Math.sin(angle)*v,y+h,z-Math.sin(angle)*u+Math.cos(angle)*v];
+  art.box(x,z,.171,.105,.017,y+.095,'#a58969',angle);
+  for(const u of [-.076,.076])for(const v of [-.046,.046]){
+    art.beam(point(u,v,0),point(u,v,.206),.008,shadow);
+  }
+  art.surface([point(-.103,-.062,.235),point(-.103,.070,.206),point(.103,.070,.207),point(.103,-.062,.228)],cloth);
+  art.surface([point(-.103,.070,.206),point(-.103,.070,.183),point(.103,.070,.184),point(.103,.070,.207)],cloth);
+  for(let i=-1;i<=1;i++){
+    const [a,,b]=point(i*.047,0,0);
+    art.box(a,b,.036,.063,.016,y+.111,clothes[(seed+i+clothes.length)%clothes.length],angle);
+  }
+}
+
+function autoRickshaw(art:SiteArt,[x,z]:MapPoint,offset:number,angle:number,blue:boolean) {
+  const y=art.floor(x,z)+offset;
+  const body=blue?'#cec7b0':'#d1a040', hood=blue?'#425c77':'#434a48';
+  const point=(u:number,v:number):MapPoint=>[x+Math.cos(angle)*u+Math.sin(angle)*v,z-Math.sin(angle)*u+Math.cos(angle)*v];
+  art.box(x,z,.119,.233,.038,y+.025,body,angle);
+  art.box(...point(0,.026),.123,.111,.093,y+.058,hood,angle);
+  art.box(...point(0,.041),.129,.109,.022,y+.148,hood,angle);
+  art.box(...point(0,-.070),.090,.063,.054,y+.072,'#6e8a8c',angle);
+  art.box(...point(0,-.111),.078,.033,.034,y+.046,body,angle);
+  for(const [u,v] of [[-.056,.068],[.056,.068],[0,-.103]]){
+    art.rock(...point(u,v),.028,.042,y,'#353c3b',angle);
+  }
+}
+
+function* layRoute(art:SiteArt,route:(typeof marketRoutes)[number],edges:ReturnType<typeof marketFootprintEdges>) {
+  const stations=marketRouteStations(route,edges);
+  const slabs=pavingMesh(art),offset=route.market?marketHeight:kamanLaneHeight;
   for(let i=1;i<stations.length;i++){
-    const a=stations[i-1],b=stations[i],tint=(i*7+Math.floor(i/3))%center.length;
+    const a=stations[i-1],b=stations[i];
+    const road=!route.market&&roadwayAt((a.center[1]+b.center[1])/2);
+    const center=route.market?paving.market:paving.spine;
+    const tint=(i*7+Math.floor(i/3))%center.length;
+    const len=Math.hypot(a.center[0]-b.center[0],a.center[1]-b.center[1]);
     for(const side of [-1,1] as const){
       const sideIndex=side===-1?0:1,wa=a.width[sideIndex],wb=b.width[sideIndex];
-      const split=(i+side)%3===0?.32:.42,end=route.market?.71:.82;
-      const strip=(left:number,right:number,color:string)=>slabs.quad(
+      const split=(i+side)%3===0?.32:.42,end=route.market?.72:road?.80:.66;
+      const strip=(left:number,right:number,color:string,lift=0)=>slabs.quad(
         at(a,wa*(side===1?left:-right)),at(b,wb*(side===1?left:-right)),
-        at(b,wb*(side===1?right:-left)),at(a,wa*(side===1?right:-left)),offset,color,
+        at(b,wb*(side===1?right:-left)),at(a,wa*(side===1?right:-left)),offset+lift,color,
       );
-      strip(0,split,center[(tint+side+center.length)%center.length]);
-      strip(split,end,center[(tint+side+1+center.length)%center.length]);
-      strip(end,1,route.market?paving.red[i%paving.red.length]:paving.kerb[i%paving.kerb.length]);
-      if(i%3===0&&Math.min(wa,wb)>.23){
-        const lo=at(b,side*wb*.11),hi=at(b,side*wb*.97);
-        const [x,z]=a.center,[bx,bz]=b.center,len=Math.hypot(x-bx,z-bz);
-        if(len>.03){
-          const dx=(x-bx)/len*.014,dz=(z-bz)/len*.014;
-          slabs.quad(lo,[lo[0]+dx,lo[1]+dz],[hi[0]+dx,hi[1]+dz],hi,offset+.004,joint);
+      if(road)strip(0,end,routePaint.roadway);
+      else{
+        strip(0,split,center[(tint+side+center.length)%center.length]);
+        strip(split,end,center[(tint+side+1+center.length)%center.length]);
+      }
+      const edge=route.market?paving.red:paving.kerb;
+      strip(end,1,edge[i%edge.length]);
+      if(Math.min(wa,wb)>.24){
+        strip(end-.038,end+.023,road?'#71695b':'#806854',.003);
+        strip(end+.023,end+.065,road?'#c6b398':'#d4b897',.006);
+      }
+      if(len>.20){
+        const interpolate=(lateral:number,t:number):MapPoint=>{
+          const start=at(a,side*wa*lateral),end=at(b,side*wb*lateral);
+          return [start[0]+(end[0]-start[0])*t,start[1]+(end[1]-start[1])*t];
+        };
+        const jointAt=(t:number,lateralA:number,lateralB:number,swatch:string)=>{
+          const end=t+.013/len;
+          slabs.quad(interpolate(lateralA,t),interpolate(lateralA,end),
+            interpolate(lateralB,end),interpolate(lateralB,t),offset+.003,swatch);
+        };
+        const stagger=.25+(i%3)*.075+side*.060;
+        if(!road){
+          jointAt(stagger,.01,.55,'#a1856c');
+          jointAt(stagger+.24,.55,end,'#a18a72');
+          jointAt(.94,.01,.96,joint);
+        }else if(i%4===2+side&&len>.36){
+          slabs.quad(interpolate(.22,.18),interpolate(.28,.69),interpolate(.61,.76),
+            interpolate(.55,.08),offset+.002,i%3===0?'#8e8474':'#7b7366');
+        }
+        jointAt(stagger+.24,end+.061,.98,'#896f5c');
+        if(i%3===side+1&&Math.min(wa,wb)>.39){
+          const edgeStart=end+.076, edgeEnd=Math.min(end+.18,.98);
+          slabs.quad(interpolate(edgeStart,.14),interpolate(edgeStart,.28),
+            interpolate(edgeEnd,.28),interpolate(edgeEnd,.14),offset+.008,'#6f665a');
         }
       }
-      if(i%10===3+side&&i<stations.length-3&&b.distance>1.7&&Math.abs(b.center[1]-473.45)>.9&&wb>.36){
+      if(i<stations.length-2&&b.distance>1.42&&Math.abs(b.center[1]-473.45)>1.20&&wb>.38){
         const angle=Math.atan2(-b.normal[1],b.normal[0]);
-        person(art,at(b,side*wb*.78),offset,i,angle);
-        if(route.market&&i%20===3+side&&wb>.45)
-          handcart(art,at(a,side*wa*.84),offset,i,angle);
-        if(!route.market&&i%20===3+side&&wb>.50)lamp(art,at(b,side*wb*.98),offset);
+        if(i%5===2+side)person(art,at(b,side*wb*.79),offset,i,angle);
+        if(!road&&i%12===6+side&&wa>.47){
+          const [x,z]=at(a,side*wa*.84);
+          if(route.market&&wa>.66&&side===1)art.coloredGeometry(marketPropMesh('stall').rotateY(angle).translate(x,art.floor(x,z)+offset,z));
+          else handcart(art,[x,z],offset,i,angle);
+        }
+        if(road&&i%7===3+side&&wa>.74){
+          const [x,z]=at(a,side*wa*.88);
+          if(i%2===0)art.coloredGeometry(marketPropMesh('stall').rotateY(angle).translate(x,art.floor(x,z)+offset,z));
+          else roadsideStall(art,[x,z],offset,i,angle);
+        }
+        if(road&&i%13===5+side&&wb>.80)autoRickshaw(art,at(b,side*wb*.67),offset,angle,i%2===0);
+        if(!route.market&&i%10===5+side&&wb>.57)lamp(art,at(b,side*wb*.95),offset);
       }
     }
     if(i%14===0)yield;
@@ -161,11 +204,11 @@ function* layRoute(art:SiteArt,route:Route,edges:Edge[]) {
   slabs.finish();
 }
 
-export function* buildCharminarMarketGround(art:SiteArt,paths:{circle:Ring;bazaar:Ring;kamanRoad:Ring}) {
-  art.grade(paths.circle,plazaHeight,'#b8b0a1');
-  for(const scale of [.83,.91]){
-    const rim=paths.circle.map(([x,z]):MapPoint=>[102.42+(x-102.42)*scale,483.03+(z-483.03)*scale]);
-    art.path(rim,.043,plazaHeight+.008,scale>.9?'#9e9789':'#c4bbab');
+export function* buildCharminarMarketGround(art:SiteArt) {
+  art.grade(circle,plazaHeight,routePaint.plaza);
+  for(const scale of [.64,.77,.90,.957]){
+    const rim=circle.map(([x,z]):MapPoint=>[102.42+(x-102.42)*scale,483.03+(z-483.03)*scale]);
+    art.path(rim,scale>.9?.041:.018,plazaHeight+.008,scale>.91?'#977951':scale>.85?'#d5b990':'#a58c6e');
   }
   for(const p of [[100.05,481.27],[101.32,480.24],[104.08,480.48],[104.91,481.24],
     [100.10,484.29],[101.45,485.44],[103.65,485.49],[104.90,484.37]] as MapPoint[]){
@@ -179,10 +222,13 @@ export function* buildCharminarMarketGround(art:SiteArt,paths:{circle:Ring;bazaa
   person(art,[101.49,484.91],plazaHeight,1,.3);
   person(art,[104.35,482.01],plazaHeight,0,-1.4);
   person(art,[104.68,482.16],plazaHeight,4,1.4);
+  const [fx,fz]=gulzarLanding;
+  const kerb=Array.from({length:13},(_,i):MapPoint=>{
+    const theta=.30+(Math.PI-.60)*i/12;
+    return [fx+Math.cos(theta)*1.32,fz+Math.sin(theta)*1.19];
+  });
+  art.path(kerb,.054,.153,'#c2ad91');
   yield;
-  const edges=footprintEdges();
-  const west:Ring=[...paths.bazaar,[99.56,482.42]];
-  yield* layRoute(art,{points:west,market:true},edges);
-  const north:Ring=[[102.68,479.74],[103.02,478.13],...paths.kamanRoad.slice(0,4),[106.18,463.55]];
-  yield* layRoute(art,{points:north,market:false},edges);
+  const edges=routeEdges();
+  for(const route of marketRoutes)yield* layRoute(art,route,edges);
 }

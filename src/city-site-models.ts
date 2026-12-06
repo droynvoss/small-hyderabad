@@ -36,7 +36,7 @@ const westernAndStationKeys=new Set(westernAndStationSites.map(site=>site.key));
 const easternAndIsbKeys=new Set(easternAndIsbSites.map(site=>site.key));
 const lakesideAndCityKeys=new Set(lakesideAndCitySites.map(site=>site.key));
 type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurvey>>;batchSize?:number;
-  createActivity?:(site:CitySite,art:SiteArt,coverage:SiteCoverage)=>SiteActivity|undefined;
+  createActivity?:(site:CitySite,art:SiteArt,coverage:SiteCoverage,signal?:AbortSignal)=>SiteActivity|undefined;
   createTerminalBuses?:typeof createTerminalBuses;
   createZooActivity?:typeof createZooActivity;
   createUppalCricket?:typeof createUppalCricket;
@@ -351,7 +351,7 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({musiBuilders})=>({builders:musiBuilders}))
     .catch(error=>{musiModels=undefined;throw error;});
   if(key.startsWith('old-city:'))return oldCityModels??=import('./old-city-models')
-    .then<SiteModels>(({oldCityBuilders})=>({builders:oldCityBuilders}))
+    .then<SiteModels>(({oldCityBuilders,createOldCityActivity})=>({builders:oldCityBuilders,createActivity:createOldCityActivity}))
     .catch(error=>{oldCityModels=undefined;throw error;});
   if(key.startsWith('secunderabad:')||key==='alfa')return secunderabadModels??=import('./secunderabad-models')
     .then<SiteModels>(({secunderabadBuilders})=>({builders:secunderabadBuilders}))
@@ -424,7 +424,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       }
     }
     const siteActivity=lakeWalk?.createSafilgudaPedestrians(site.center,art,coverage)
-      ??models.createActivity?.(site,art,coverage)
+      ??models.createActivity?.(site,art,coverage,signal)
       ??pedestrianModule?.createAlwalPedestrians(site,art,coverage);
     if(siteActivity){
       model.userData.siteActivity=siteActivity;
@@ -436,7 +436,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       model.add(activity.group);
     }
     if(site.key==='zoo'&&models.createZooActivity&&survey.paths){
-      const activity=models.createZooActivity(site.center,art.floor,coverage,survey.paths);
+      const activity=models.createZooActivity(site.center,art.floor,coverage,survey.paths,signal);
       model.userData.zooActivity=activity;
       model.add(activity.group);
     }
@@ -447,7 +447,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     }
     if((site.key==='bus:jbs'||site.key==='bus:mgbs'||site.key==='ecil-area:depot'||site.key==='southeast:bus'||site.key==='southeast:depots'||
       site.key==='uppal-east:uppal-bus'||site.key==='uppal-east:chengicherla-bus')&&models.createTerminalBuses){
-      const activity=models.createTerminalBuses(site.key,terrain,coverage);
+      const activity=models.createTerminalBuses(site.key,terrain,coverage,signal);
       activity.group.position.set(-site.center[0],0,-site.center[1]);
       model.userData.busActivity=activity;
       model.add(activity.group);

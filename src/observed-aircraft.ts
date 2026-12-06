@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createAircraftLights } from './aircraft-lights';
+import { modeledAirframe } from './airframe-mesh';
+import { rafaleModel } from './rafale-model';
 
 type Airframe = {
   name:string; length:number; span:number; diameter:number; sweep:number; fin:number;
@@ -14,26 +16,29 @@ const business:Airframe={name:'Business jet',length:20.9,span:19.6,diameter:2.5,
 
 function identify(type:string|null):Airframe {
   const code=type?.toUpperCase()??'';
-  if(/^A21/.test(code))return code==='A21N'
+  if(code==='A321'||code==='A21N')return code==='A21N'
     ?{...a320,name:'Airbus A321neo',length:44.5,span:35.8,winglet:.25,tip:'swept'}
     :{...a320,name:'Airbus A321',length:44.5};
-  if(/^A(18|19)/.test(code))return {...a320,name:code==='A318'?'Airbus A318':'Airbus A319',length:code==='A318'?31.4:33.8};
-  if(/^A20/.test(code))return code==='A20N'?{...a320,name:'Airbus A320neo',span:35.8,winglet:.25,tip:'swept'}:a320;
-  if(/^B3[789]M/.test(code))return {...b737,name:'Boeing 737 MAX',length:code==='B39M'?42.2:code==='B37M'?35.6:39.5,winglet:.34,tip:'split'};
+  if(code==='A318'||code==='A319'||code==='A19N')return {...a320,name:code==='A318'?'Airbus A318':'Airbus A319',length:code==='A318'?31.4:33.8};
+  if(code==='A320'||code==='A20N')return code==='A20N'?{...a320,name:'Airbus A320neo',span:35.8,winglet:.25,tip:'swept'}:a320;
+  if(/^B3[789X]M/.test(code))return {...b737,name:'Boeing 737 MAX',length:code==='B3XM'?43.8:code==='B39M'?42.2:code==='B37M'?35.6:39.5,winglet:.34,tip:'split'};
   if(/^B73/.test(code))return {...b737,length:code==='B739'?42.1:code==='B737'?33.6:39.5,tip:'swept'};
+  if(/^B75/.test(code))return {...a320,name:'Boeing 757',length:code==='B753'?54.5:47.3,span:38.1,diameter:3.76,sweep:.32,fin:10.3,winglet:.31,tip:'swept'};
   if(/^B77/.test(code))return {name:'Boeing 777',length:/^B77[2L]/.test(code)?63.7:73.9,span:64.8,diameter:6.2,sweep:.36,fin:14,engines:'wing',winglet:0,tip:'raked'};
   if(/^B78/.test(code))return {name:'Boeing 787 Dreamliner',length:code==='B788'?56.7:code==='B78X'?68.3:63,span:60.1,diameter:5.77,sweep:.39,fin:12,engines:'wing',winglet:.075,tip:'raked'};
   if(/^A35/.test(code))return {name:'Airbus A350',length:code==='A35K'?73.8:66.8,span:64.75,diameter:5.96,sweep:.38,fin:13,engines:'wing',winglet:.27,tip:'swept'};
   if(/^A33/.test(code))return {name:'Airbus A330',length:code==='A332'?58.8:63.7,span:60.3,diameter:5.64,sweep:.36,fin:13,engines:'wing',winglet:.22};
   if(/^A38/.test(code))return {name:'Airbus A380',length:72.7,span:79.75,diameter:7.15,sweep:.32,fin:16,engines:'four',winglet:.10};
   if(/^B74/.test(code))return {name:'Boeing 747',length:70.7,span:64.4,diameter:6.50,sweep:.38,fin:14,engines:'four',winglet:.23};
-  if(/^AT[47]/.test(code))return code.startsWith('AT4')?{...atr,name:'ATR 42',length:22.7,span:24.6}:atr;
+  if(/^AT[47]/.test(code))return code.startsWith('AT4')?{...atr,name:'ATR 42',length:22.7,span:24.6}
+    :code==='AT76'?{...atr,name:'ATR 72-600'}:atr;
   if(/^DH8/.test(code))return {...atr,name:'Dash 8',length:32.8,span:28.4,diameter:2.69,fin:7.2,sweep:.07};
   if(/^E(17|19|2)/.test(code))return {...a320,name:'Embraer E-Jet',length:35.6,span:28.7,diameter:3.0,fin:7.6,winglet:.24};
   if(/^CRJ/.test(code))return {...business,name:'Bombardier CRJ',length:32.5,span:23.2,diameter:2.7};
   if(/^CL[356]/.test(code))return {...business,name:'Bombardier Challenger'};
   if(/^GL[567XF]/.test(code))return {...business,name:/^GLF/.test(code)?'Gulfstream':'Bombardier Global',length:29.5,span:28.3,diameter:2.8};
-  if(/^C(17|18|20)|^PA/.test(code))return {name:'Light aircraft',length:8.3,span:10.9,diameter:1.45,sweep:.05,fin:2.1,engines:'single',winglet:0,highWing:code.startsWith('C')};
+  if(/^C(17|18|20)|^PA/.test(code))return {name:code==='C172'?'Cessna 172':'Light aircraft',length:8.3,span:10.9,diameter:1.45,sweep:.05,fin:2.1,engines:'single',winglet:0,highWing:code.startsWith('C')};
+  if(code==='RFAL')return {...business,name:'Dassault Rafale',length:15.3,span:10.9,diameter:1.75,sweep:.61,fin:3.5,winglet:0};
   return {...a320,name:code||'Aircraft',engines:'wing'};
 }
 
@@ -41,10 +46,102 @@ export function aircraftTypeName(type:string|null) {
   return identify(type).name;
 }
 
+export function aircraftGroundRadius(type:string) {
+  const shape=identify(type);
+  return Math.max(shape.span,shape.length)*.109*.5;
+}
+
+type Lamp=Parameters<typeof createAircraftLights>[0][number];
+const fittedLamps=new Map<string,Lamp[]>();
+
+function fitLampsToAirframe(geometry:T.BufferGeometry,lamps:Lamp[]) {
+  const vertices=geometry.getAttribute('position'),triangle=new T.Triangle(),sample=new T.Vector3();
+  return lamps.map(lamp=>{
+    const target=new T.Vector3(...lamp.position),best=new T.Vector3();
+    let closest=Infinity;
+    for(let i=0;i<vertices.count;i+=3){
+      triangle.a.fromBufferAttribute(vertices,i);
+      triangle.b.fromBufferAttribute(vertices,i+1);
+      triangle.c.fromBufferAttribute(vertices,i+2);
+      const distance=triangle.closestPointToPoint(target,sample).distanceToSquared(target);
+      if(distance>=closest)continue;
+      closest=distance;
+      best.copy(sample);
+    }
+    const outward=target.sub(best);
+    if(outward.lengthSq()<1e-8)outward.set(Math.sign(best.x),1,0);
+    const position=best.addScaledVector(outward.normalize(),.014).toArray() as Lamp['position'];
+    return {...lamp,position};
+  });
+}
+
+type WindshieldVertices=[front:number[],side:number[]];
+const windshields=new Map<string,WindshieldVertices>();
+
+function fitWindshield(body:T.BufferAttribute|T.InterleavedBufferAttribute,center:number,radius:number,half:number,
+  form:'cessna'|'light'|'double-deck'|'standard'):WindshieldVertices {
+  const panes:WindshieldVertices=[[],[]];
+  const cessna=form==='cessna';
+  const panels=cessna
+    ?[[.05,.68,.523,.597,.516,.573],[.91,1.38,.225,.537,.210,.485]]
+    :form==='light'
+      ?[[.035,.73,.72,.87,.70,.84],[.80,1.36,.40,.76,.38,.69]]
+      :[[.035,.55,.85,.912,.836,.897],[.607,1.01,.812,.895,.796,.875],[1.062,1.31,.767,.865,.766,.826]];
+  const shift=form==='double-deck'?.022:0;
+  const minimumZ=(panels.at(-1)![4]+shift)*half,maximumZ=(panels[0][3]+shift)*half;
+  const triangles:T.Triangle[]=[];
+  const indices=body.count;
+  for(let i=0;i<indices;i+=3){
+    const a=body.getZ(i),b=body.getZ(i+1),c=body.getZ(i+2);
+    if(Math.max(a,b,c)<minimumZ||Math.min(a,b,c)>maximumZ)continue;
+    const vertex=(index:number)=>new T.Vector3().fromBufferAttribute(body,index);
+    triangles.push(new T.Triangle(vertex(i),vertex(i+1),vertex(i+2)));
+  }
+
+  const ray=new T.Ray(),hit=new T.Vector3();
+  function point(side:number,angle:number,z:number){
+    const x=Math.sin(angle)*side,y=Math.cos(angle),datum=cessna?center+radius*.32:center;
+    ray.origin.set(x*radius*3,datum+y*radius*3,(z+shift)*half);
+    ray.direction.set(-x,-y,0);
+    let distance=Infinity;
+    for(const {a,b,c} of triangles){
+      if(!ray.intersectTriangle(a,b,c,false,hit))continue;
+      if(cessna&&(Math.abs(hit.x)>radius*.92||hit.y>center+radius*1.03))continue;
+      const candidate=ray.origin.distanceToSquared(hit);
+      if(candidate<distance)distance=candidate;
+    }
+    if(!Number.isFinite(distance))return;
+    // Follow the facets of the airframe with a small offset for the glazing.
+    return ray.at(Math.sqrt(distance)-radius*.052,new T.Vector3());
+  }
+
+  const angularSteps=8,depthSteps=6;
+  for(const side of [-1,1])for(const [index,[inner,outer,backIn,frontIn,backOut,frontOut]] of panels.entries()){
+    const samples=Array.from({length:angularSteps+1},(_,column)=>{
+      const u=column/angularSteps,angle=T.MathUtils.lerp(inner,outer,u);
+      return Array.from({length:depthSteps+1},(_,row)=>{
+        const v=row/depthSteps;
+        return point(side,angle,T.MathUtils.lerp(T.MathUtils.lerp(backIn,backOut,u),T.MathUtils.lerp(frontIn,frontOut,u),v));
+      });
+    });
+    const panel=panes[index===0?0:1];
+    for(let column=0;column<angularSteps;column++)for(let row=0;row<depthSteps;row++){
+      const a=samples[column][row],b=samples[column][row+1],c=samples[column+1][row+1],d=samples[column+1][row];
+      if(!a||!b||!c||!d)continue;
+      const order=side>0?[a,b,c,a,c,d]:[a,c,b,a,d,c];
+      for(const p of order)panel.push(p.x,p.y,p.z);
+    }
+  }
+  return panes;
+}
+
 function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
   const shape=identify(type);
+  const code=type?.toUpperCase()??'';
   const units=stored?.1:.109;
   const half=shape.length*units/2,r=shape.diameter*units/2,span=shape.span*units/2;
+  const center=r*.25,wingY=shape.highWing?r*.75:-r*.17;
+  const imported=stored?undefined:code==='RFAL'?rafaleModel(units,center):modeledAirframe(code,half*2,span*2,center);
   const cockpit='#354d58',skin=stored?'#e1dccb':'#f6f0df',wing=stored?'#c9c9bd':'#d3d9d5',trim='#a0b1b2';
   const parts:T.BufferGeometry[]=[];
   const lamps:Parameters<typeof createAircraftLights>[0]=[];
@@ -92,106 +189,131 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
     surface(triangles,wing);
     surface(controls,'#bec8c6');
   }
-  const center=r*.25,wingY=shape.highWing?r*.75:-r*.17;
-  const noseProfile=[[.73,.98],[.83,.88],[.927,.62],[.981,.30],[1,0]];
-  function windshield(z:number,angle:number,side:number):[number,number,number] {
-    const next=noseProfile.findIndex(([p])=>p>=z);
-    const [z0,r0]=noseProfile[next-1],[z1,r1]=noseProfile[next];
-    const radius=(T.MathUtils.lerp(r0,r1,(z-z0)/(z1-z0))+.019)*r;
-    return [side*Math.sin(angle)*radius,center+Math.cos(angle)*radius,half*z];
-  }
-  shell([[0,-half],[r*.20,-half*.98],[r*.56,-half*.875],[r*.91,-half*.68],[r,-half*.48],
-    [r,half*.61],...noseProfile.map(([z,radius])=>[r*radius,half*z])],
-    0,center,0,skin);
-  const horizontal=new T.Matrix4().makeRotationX(Math.PI/2);
-  const vertical=new T.Matrix4().makeRotationY(-Math.PI/2);
-  const tailZ=-half*.78, fin=shape.fin*units*.84;
-  profile([[tailZ-.29*r,center],[tailZ-.47*r,center+fin],[tailZ+r*.75,center+fin],
-    [tailZ+r*2.8,center+fin*.24],[tailZ+r*3.6,center]],r*.20,vertical,r*.10,0,0,stored?'#a25652':'#4e657c');
-  // Looking forward along local +Z, +X points to the aircraft's port side.
-  for(const side of [-1,1]){
-    const root=half*.23,raked=shape.tip==='raked';
-    const tip=root-span*shape.sweep-(raked?half*.04:0),wingChord=Math.max(.25,half*.28);
-    const tipY=wingY+span*(raked?.103:shape.highWing?.016:.056);
-    foil([
-      [r*.7,root,root-wingChord*1.50,wingY,r*.44],
-      [span*.37,root-span*shape.sweep*.30,root-wingChord-span*shape.sweep*.23,wingY+span*.024,r*.31],
-      [span*.72,root-span*shape.sweep*.70,tip-wingChord*.45,wingY+span*.038,r*.21],
-      [span,tip,tip-wingChord*(raked?.09:.19),tipY,r*.085],
-    ],side);
-    profile([[r*.45,tailZ+r*.95],[span*.27,tailZ-r*.45],[span*.27,tailZ-r*.84],[r*.43,tailZ-r*.50]]
-      .map(([x,z])=>[x*side,z]),r*.105,horizontal,0,shape.tTail?center+fin*.96:center+r*.23,0,stored?'#a76258':wing);
-    if(shape.winglet&&!raked){
-      const height=shape.winglet;
-      profile([[tip-wingChord*.23,tipY],[tip-wingChord*.40,tipY+height],
-        [tip-wingChord*.25,tipY+height*.97],[tip,tipY]],r*.09,vertical,span*side+(.045*r),0,0,trim);
-      if(shape.tip==='split'||shape.tip==='fence')profile([[tip-wingChord*.18,tipY],[tip-wingChord*.36,tipY-height*.53],
-        [tip-wingChord*.26,tipY-height*.49],[tip-wingChord*.07,tipY]],r*.08,vertical,span*side+(.04*r),0,0,trim);
-    }
-    if(!shape.highWing){
-      for(const station of [.29,.46,.63]){
-        const position=station*span,back=root-span*shape.sweep*station-wingChord*(1.14-station*.52);
-        shell([[0,-.21*r],[.19*r,.21*r],[.12*r,.92*r],[0,1.05*r]],position*side,wingY-.11*r,back,'#bdc4c0');
-      }
-    }
-    const engineRadius=r*(shape.engines==='prop'?.43:shape.engines==='rear'?.46:shape.diameter>5?.59:.54);
-    const engineLength=r*(shape.engines==='rear'?2.1:1.86),prop=shape.engines==='prop';
-    const positions=shape.engines==='four'?[.29,.58]:shape.engines==='single'?[]:[shape.engines==='rear'?0.86/span:.33];
-    for(const station of positions){
-      const x=(shape.engines==='rear'?Math.min(.51,r*1.47):span*station)*side;
-      const y=shape.engines==='rear'?r*.53:wingY-engineRadius*.76;
-      const z=shape.engines==='rear'?-half*.62:root-span*shape.sweep*station+.07;
-      if(!prop){
-        block(engineRadius*.53,engineRadius*.87,engineLength*.49,x,y+engineRadius*.65,z-engineLength*.17,trim);
-      }
-      shell([[0,-engineLength*.51],[engineRadius*.67,-engineLength*.51],[engineRadius*.98,-engineLength*.32],
-        [engineRadius,engineLength*.31],[engineRadius*.88,engineLength*.48],[engineRadius*.65,engineLength*.48],
-        [engineRadius*.60,engineLength*.38]],x,y,z,stored?'#8b6358':'#b1c1b9');
-      put(new T.CircleGeometry(engineRadius*.70,12).translate(x,y,z+engineLength*.38),cockpit);
-      shell([[engineRadius*.87,engineLength*.453],[engineRadius*.86,engineLength*.488],
-        [engineRadius*.667,engineLength*.488]],x,y,z,'#c7ccc6');
-      shell([[engineRadius*.42,-engineLength*.57],[engineRadius*.63,-engineLength*.54],
-        [engineRadius*.66,-engineLength*.48]],x,y,z,'#848f8f');
-      put(new T.CircleGeometry(engineRadius*.46,12).rotateY(Math.PI).translate(x,y,z-engineLength*.56),cockpit);
-      shell([[0,engineLength*.39],[engineRadius*.25,engineLength*.44],[0,engineLength*.53]],x,y,z,trim);
-      if(prop&&!stored)for(let blade=0;blade<6;blade++){
-        const angle=blade*Math.PI/3,sx=Math.sin(angle),sy=Math.cos(angle);
-        put(new T.BoxGeometry(engineRadius*.22,engineRadius*1.99,.016)
-          .rotateZ(-angle).translate(x+sx*engineRadius*1.12,y+sy*engineRadius*1.12,z+engineLength*.535),cockpit);
-        block(engineRadius*.15,engineRadius*.16,.016,x+sx*engineRadius*2.02,y+sy*engineRadius*2.02,z+engineLength*.536,'#d4c4a3');
-      }
-    }
+  function wingLights(side:number,wingTip:[number,number,number],strobeOffset:number,root:number) {
     const nav=side>0?'#ff4444':'#72ff9d';
-    const wingTip:[number,number,number]=[side*span*.994,tipY+r*.074,tip-wingChord*.045];
-    block(r*.21,r*.14,r*.18,...wingTip,stored?'#aea59a':nav);
     lamps.push({position:[wingTip[0],wingTip[1]+r*.12,wingTip[2]],color:nav,size:8,kind:'position'},
-      {position:[side*span,wingTip[1]+r*.04,wingTip[2]-wingChord*.10],color:'#eef4ff',size:12,kind:'strobe'},
+      {position:[wingTip[0],wingTip[1]+r*.04,wingTip[2]-strobeOffset],color:'#eef4ff',size:12,kind:'strobe'},
       {position:[side*r*1.64,wingY+r*.08,root+r*.020],color:'#fff0c1',size:12,kind:'landing'});
-    const row=(height:number,start:number,end:number)=>{
-      const count=Math.min(43,Math.max(5,Math.round((end-start)/.105)));
-      for(let i=0;i<count;i++){
-        const z=start+(i+.5)*(end-start)/count;
-        block(.025,r*.22,Math.min(.055,(end-start)/count*.64),side*Math.sqrt(r*r-height*height),center+height,z,cockpit);
-      }
-    };
-    row(r*.30,-half*.61,half*.65);
-    if(/^A38/i.test(type??''))row(r*.67,-half*.51,half*.65);
-    for(const z of [-half*.65,half*.69]){
-      block(.022,r*.34,.040,side*r*.96,center+r*.12,z,trim);
-      block(.024,r*.016,.092,side*r*.97,center-r*.025,z,trim);
-    }
-    const pane=(z:number,angle:number)=>windshield(z,angle,side);
-    for(const [a,b,back,front] of [[.07,.58,.867,.919],[.63,1.14,.852,.912]]){
-      const p=[pane(back,a),pane(front,a+.023),pane(front-.013,b),pane(back-.007,b)];
-      surface((side>0?[p[0],p[1],p[2],p[0],p[2],p[3]]
-        :[p[0],p[2],p[1],p[0],p[3],p[2]]).flat(),cockpit);
-    }
   }
-  if(shape.engines==='single')put(new T.BoxGeometry(.021,r*3.1,.013).rotateZ(Math.PI*.18)
-    .translate(0,center,half+.012),cockpit);
-  if(/^B74/i.test(type??''))put(new T.SphereGeometry(1,16,7).scale(r*.76,r*.57,half*.51)
-    .translate(0,center+r*.64,half*.42),skin);
-  if(ground){
+  function proceduralAirframe() {
+    const noseProfile=[[.73,.98],[.83,.88],[.927,.62],[.981,.30],[1,0]];
+    const fuselageProfile=[[0,-half],[r*.20,-half*.98],[r*.56,-half*.875],[r*.91,-half*.68],[r,-half*.48],
+      [r,half*.61],...noseProfile.map(([z,radius])=>[r*radius,half*z])];
+    const fuselage=new T.LatheGeometry(fuselageProfile.map(([radius,z])=>new T.Vector2(radius,z)),24)
+      .rotateX(Math.PI/2).translate(0,center,0);
+    if(code.startsWith('B74')){
+      const positions=fuselage.getAttribute('position');
+      for(let i=0;i<positions.count;i++){
+        const z=positions.getZ(i)/half, y=(positions.getY(i)-center)/r;
+        const deck=T.MathUtils.smoothstep(z,-.10,.64)*(1-T.MathUtils.smoothstep(z,.84,1));
+        positions.setY(i,positions.getY(i)+r*.59*deck*Math.max(0,y)**1.4);
+      }
+      fuselage.computeVertexNormals();
+    }
+    put(fuselage,skin);
+    const horizontal=new T.Matrix4().makeRotationX(Math.PI/2);
+    const vertical=new T.Matrix4().makeRotationY(-Math.PI/2);
+    const tailZ=-half*.78, fin=shape.fin*units*.84;
+    profile([[tailZ-.29*r,center],[tailZ-.47*r,center+fin],[tailZ+r*.75,center+fin],
+      [tailZ+r*2.8,center+fin*.24],[tailZ+r*3.6,center]],r*.20,vertical,r*.10,0,0,stored?'#a25652':'#4e657c');
+    // Looking forward along local +Z, +X points to the aircraft's port side.
+    for(const side of [-1,1]){
+      const root=half*.23,raked=shape.tip==='raked';
+      const tip=root-span*shape.sweep-(raked?half*.04:0),wingChord=Math.max(.25,half*.28);
+      const tipY=wingY+span*(raked?.103:shape.highWing?.016:.056);
+      foil([
+        [r*.7,root,root-wingChord*1.50,wingY,r*.44],
+        [span*.37,root-span*shape.sweep*.30,root-wingChord-span*shape.sweep*.23,wingY+span*.024,r*.31],
+        [span*.72,root-span*shape.sweep*.70,tip-wingChord*.45,wingY+span*.038,r*.21],
+        [span,tip,tip-wingChord*(raked?.09:.19),tipY,r*.085],
+      ],side);
+      profile([[r*.45,tailZ+r*.95],[span*.27,tailZ-r*.45],[span*.27,tailZ-r*.84],[r*.43,tailZ-r*.50]]
+        .map(([x,z])=>[x*side,z]),r*.105,horizontal,0,shape.tTail?center+fin*.96:center+r*.23,0,stored?'#a76258':wing);
+      if(shape.winglet&&!raked){
+        const height=shape.winglet;
+        profile([[tip-wingChord*.23,tipY],[tip-wingChord*.40,tipY+height],
+          [tip-wingChord*.25,tipY+height*.97],[tip,tipY]],r*.09,vertical,span*side+(.045*r),0,0,trim);
+        if(shape.tip==='split'||shape.tip==='fence')profile([[tip-wingChord*.18,tipY],[tip-wingChord*.36,tipY-height*.53],
+          [tip-wingChord*.26,tipY-height*.49],[tip-wingChord*.07,tipY]],r*.08,vertical,span*side+(.04*r),0,0,trim);
+      }
+      if(!shape.highWing){
+        for(const station of [.29,.46,.63]){
+          const position=station*span,back=root-span*shape.sweep*station-wingChord*(1.14-station*.52);
+          shell([[0,-.21*r],[.19*r,.21*r],[.12*r,.92*r],[0,1.05*r]],position*side,wingY-.11*r,back,'#bdc4c0');
+        }
+      }
+      const engineRadius=r*(shape.engines==='prop'?.43:shape.engines==='rear'?.46:shape.diameter>5?.59:.54);
+      const engineLength=r*(shape.engines==='rear'?2.1:1.86),prop=shape.engines==='prop';
+      const positions=shape.engines==='four'?[.29,.58]:shape.engines==='single'?[]:[shape.engines==='rear'?0.86/span:.33];
+      for(const station of positions){
+        const x=(shape.engines==='rear'?Math.min(.51,r*1.47):span*station)*side;
+        const y=shape.engines==='rear'?r*.53:wingY-engineRadius*.76;
+        const z=shape.engines==='rear'?-half*.62:root-span*shape.sweep*station+.07;
+        if(!prop){
+          block(engineRadius*.53,engineRadius*.87,engineLength*.49,x,y+engineRadius*.65,z-engineLength*.17,trim);
+        }
+        shell([[0,-engineLength*.51],[engineRadius*.67,-engineLength*.51],[engineRadius*.98,-engineLength*.32],
+          [engineRadius,engineLength*.31],[engineRadius*.88,engineLength*.48],[engineRadius*.65,engineLength*.48],
+          [engineRadius*.60,engineLength*.38]],x,y,z,stored?'#8b6358':'#b1c1b9');
+        put(new T.CircleGeometry(engineRadius*.70,12).translate(x,y,z+engineLength*.38),cockpit);
+        shell([[engineRadius*.87,engineLength*.453],[engineRadius*.86,engineLength*.488],
+          [engineRadius*.667,engineLength*.488]],x,y,z,'#c7ccc6');
+        shell([[engineRadius*.42,-engineLength*.57],[engineRadius*.63,-engineLength*.54],
+          [engineRadius*.66,-engineLength*.48]],x,y,z,'#848f8f');
+        put(new T.CircleGeometry(engineRadius*.46,12).rotateY(Math.PI).translate(x,y,z-engineLength*.56),cockpit);
+        shell([[0,engineLength*.39],[engineRadius*.25,engineLength*.44],[0,engineLength*.53]],x,y,z,trim);
+        if(prop&&!stored)for(let blade=0;blade<6;blade++){
+          const angle=blade*Math.PI/3,sx=Math.sin(angle),sy=Math.cos(angle);
+          put(new T.BoxGeometry(engineRadius*.22,engineRadius*1.99,.016)
+            .rotateZ(-angle).translate(x+sx*engineRadius*1.12,y+sy*engineRadius*1.12,z+engineLength*.535),cockpit);
+          block(engineRadius*.15,engineRadius*.16,.016,x+sx*engineRadius*2.02,y+sy*engineRadius*2.02,z+engineLength*.536,'#d4c4a3');
+        }
+      }
+      const nav=side>0?'#ff4444':'#72ff9d';
+      const wingTip:[number,number,number]=[side*span*.994,tipY+r*.074,tip-wingChord*.045];
+      block(r*.21,r*.14,r*.18,...wingTip,stored?'#aea59a':nav);
+      wingLights(side,wingTip,wingChord*.10,root);
+      const row=(height:number,start:number,end:number)=>{
+        const count=Math.min(43,Math.max(5,Math.round((end-start)/.105)));
+        for(let i=0;i<count;i++){
+          const z=start+(i+.5)*(end-start)/count;
+          block(.025,r*.22,Math.min(.055,(end-start)/count*.64),side*Math.sqrt(r*r-height*height),center+height,z,cockpit);
+        }
+      };
+      row(r*.30,-half*.61,half*.65);
+      if(/^A38/i.test(type??''))row(r*.67,-half*.51,half*.65);
+      for(const z of [-half*.65,half*.69]){
+        block(.022,r*.34,.040,side*r*.96,center+r*.12,z,trim);
+        block(.024,r*.016,.092,side*r*.97,center-r*.025,z,trim);
+      }
+    }
+    if(shape.engines==='single')put(new T.BoxGeometry(.021,r*3.1,.013).rotateZ(Math.PI*.18)
+      .translate(0,center,half+.012),cockpit);
+  }
+  if(imported){
+    parts.push(imported);
+    const positions=imported.getAttribute('position');
+    let port=0,starboard=0;
+    for(let i=1;i<positions.count;i++){
+      if(positions.getX(i)>positions.getX(port))port=i;
+      if(positions.getX(i)<positions.getX(starboard))starboard=i;
+    }
+    for(const [side,i] of [[1,port],[-1,starboard]]){
+      wingLights(side,[positions.getX(i),positions.getY(i),positions.getZ(i)],r*.27,half*.23);
+    }
+  }else proceduralAirframe();
+  if(code!=='RFAL'){
+    const body=parts[0].getAttribute('position');
+    const key=imported?code+'-mesh':stored?code+'-stored':code;
+    let panes=windshields.get(key);
+    if(!panes){
+      const form=shape.engines==='single'?(imported?'cessna':'light'):code.startsWith('A38')?'double-deck':'standard';
+      panes=fitWindshield(body,center,r,half,form);
+      windshields.set(key,panes);
+    }
+    for(const [index,vertices] of panes.entries())if(vertices.length)surface(vertices,index===0?'#405865':'#304550');
+  }
+  if(ground&&!(imported&&code==='C172')){
     for(const [x,z,size] of [[0,half*.59,.64],[-r*.71,-half*.105,1],[r*.71,-half*.105,1]]){
       const tyre=r*.27*size,axle=center-r*1.95+tyre;
       block(r*.09,r*.93,r*.12,x,axle+r*.39,z,'#9da7a9');
@@ -206,14 +328,21 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
   lamps.push(
     {position:[0,center+r*.12,-half*1.007],color:'#fff6e7',size:8,kind:'position'},
     {position:[0,center+r*1.027,half*.035],color:'#ff594b',size:11,kind:'beacon'},
-    {position:[0,center-r*1.027,half*.055],color:'#ff594b',size:10,kind:'beacon'},
-    {position:[0,center-r*1.27,half*.615],color:'#fff5d0',size:11,kind:'taxi'},
-    {position:[0,center-r*1.23,half*1.105],color:'#eacb87',size:6,kind:'taxi'});
+    {position:[0,center-r*1.027,half*.055],color:'#ff594b',size:10,kind:'beacon'});
+  if(ground)lamps.push({position:code==='C172'?[0,center-r*.24,half*.95]:[0,center-r*1.47,half*.59+r*.065],
+    color:'#fff5d0',size:8,kind:'taxi'});
   const geometry=mergeGeometries(parts)!;
   for(const part of parts)part.dispose();
   geometry.computeBoundingBox();
   geometry.userData.bellyLine=center+r*.14;
-  return {geometry,lamps};
+  geometry.userData.airframe={center,radius:r,half,span,highWing:shape.highWing??false,engines:shape.engines};
+  const key=`${code}/${ground}`;
+  let attached=stored?[]:fittedLamps.get(key);
+  if(!attached){
+    attached=fitLampsToAirframe(geometry,lamps);
+    fittedLamps.set(key,attached);
+  }
+  return {geometry,lamps:attached};
 }
 
 export function createStoredKingfisherGeometry() {

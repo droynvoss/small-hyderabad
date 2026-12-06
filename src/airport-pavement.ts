@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { conformSurface, flatMesh, polygon, strip } from './map-geometry';
+import { rgiaTaxiwaySigns } from './rgia-airfield';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
 
@@ -17,6 +18,7 @@ type Field = {
   taxiways: [width:number,path:MapPoint[]][];
   stands?: MapPoint[][];
   taxiCentreLights: boolean;
+  signs?: typeof rgiaTaxiwaySigns;
 };
 type AddLight = (point:MapPoint,color:string,strength:number) => void;
 const runwayLevel=.134, whiteLevel=.148, taxiLevel=.078, taxiPaint=.099;
@@ -24,7 +26,33 @@ const glyphs:Record<string,string[]>={
   '0':['111','101','101','101','111'],'9':['111','101','111','001','111'],
   '2':['111','001','111','100','111'],'7':['111','001','010','010','010'],
   L:['100','100','100','100','111'],R:['110','101','110','101','101'],
+  '1':['010','110','010','010','111'],'3':['111','001','011','001','111'],
+  '4':['101','101','111','001','001'],'5':['111','100','111','001','111'],
+  '6':['111','100','111','101','111'],'8':['111','101','111','101','111'],
+  A:['010','101','111','101','101'],B:['110','101','110','101','110'],
+  E:['111','100','110','100','111'],K:['101','101','110','101','101'],M:['10101','11011','10101','10001','10001'],
 };
+
+function paintTaxiwaySigns(signs:NonNullable<Field['signs']>) {
+  const panels:number[]=[],letters:number[]=[];
+  const cell=.29;
+  const rectangle=(out:number[],x:number,z:number,w:number,h:number,y:number)=>
+    polygon(out,[[x,z],[x+w,z],[x+w,z+h],[x,z+h]],y);
+  for(const [ref,x,z] of signs){
+    const word=[...ref].map(letter=>glyphs[letter]);
+    const units=word.reduce((sum,glyph)=>sum+glyph[0].length+1,0)-1;
+    const left=x-units*cell/2,top=z-2.5*cell;
+    rectangle(panels,left-.26,top-.25,units*cell+.52,5*cell+.5,.176);
+    let col=0;
+    for(const glyph of word){
+      for(const [row,pixels] of glyph.entries())for(const [i,on] of [...pixels].entries()){
+        if(on==='1')rectangle(letters,left+(col+i)*cell,top+row*cell,cell,cell,.186);
+      }
+      col+=glyph[0].length+1;
+    }
+  }
+  return {panels,letters};
+}
 
 function axis([west,east]:[MapPoint,MapPoint]) {
   const length=Math.hypot(east[0]-west[0],east[1]-west[1]);
@@ -161,6 +189,13 @@ export function createAirportPavement(field:Field,terrain:TerrainField) {
   const mesh=(entries:number[],color:string)=>flatMesh(conformSurface(entries,terrain.sampleSurface.bind(terrain),grid),color);
   group.add(mesh(apron,'#a2a5a0'),mesh(taxi,'#767d7c'),mesh(runwayPavement,'#5c6467'));
   details.add(mesh(white,'#e9e9df'),mesh(yellow,'#d6b76e'));
+  const signs=field.signs?new T.Group():undefined;
+  if(signs&&field.signs){
+    const {panels,letters}=paintTaxiwaySigns(field.signs);
+    signs.name='Taxiway identification markings';
+    signs.add(mesh(panels,'#333d40'),mesh(letters,'#ffe19a'));
+    group.add(signs);
+  }
 
   // All lights on the airfield share one point geometry and one draw call.
   const geometry=new T.BufferGeometry()
@@ -169,14 +204,15 @@ export function createAirportPavement(field:Field,terrain:TerrainField) {
     .setAttribute('extent',new T.Float32BufferAttribute(sizes,1));
   const material=new T.ShaderMaterial({
     vertexColors:true,toneMapped:false,transparent:true,depthWrite:false,
-    uniforms:{brightness:{value:0},haloStrength:{value:0}},
+    uniforms:{brightness:{value:0},haloStrength:{value:0},lensSize:{value:1}},
     vertexShader:`
       attribute float extent;
+      uniform float lensSize;
       varying vec3 lens;
       void main(){
         lens=color;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
-        gl_PointSize=extent*clamp(3.8+projectionMatrix[1][1]*64.0,4.1,12.0);
+        gl_PointSize=lensSize*extent*clamp(3.8+projectionMatrix[1][1]*64.0,4.1,12.0);
       }
     `,
     fragmentShader:`
@@ -195,17 +231,18 @@ export function createAirportPavement(field:Field,terrain:TerrainField) {
   edges.name='runway and taxiway lights';
   edges.visible=false;
   group.add(details,edges);
-  return {group,details,edges};
+  return {group,details,edges,signs};
 }
 
 export function setAirportPavementLighting(field:ReturnType<typeof createAirportPavement>,mode:string,span:number) {
   const night=mode==='night', sunset=mode==='sunset';
-  const reach=night?540:sunset?430:320;
+  const reach=540;
   const fade=T.MathUtils.smoothstep(reach-span,0,90);
   field.edges.visible=fade>0;
-  const {brightness,haloStrength}=field.edges.material.uniforms;
-  brightness.value=fade*(night?1:sunset?.78:.64);
-  haloStrength.value=night?.29:sunset?.16:.06;
+  const {brightness,haloStrength,lensSize}=field.edges.material.uniforms;
+  brightness.value=fade*(night?1:sunset?.92:.87);
+  haloStrength.value=night?.29:sunset?.16:.025;
+  lensSize.value=night?1:sunset?1.12:1.26;
 }
 
 export function createRgiaPavement(airport:Airport,terrain:TerrainField) {
@@ -220,5 +257,5 @@ export function createRgiaPavement(airport:Airport,terrain:TerrainField) {
     return [{ends,thresholds,width,names:secondary?['09L','27R']:['09R','27L'],centreLights:!secondary}];
   });
   return createAirportPavement({name:airport.name,runways,aprons:airport.aprons,
-    taxiways:airport.taxiways.map(path=>[1.9,path]),taxiCentreLights:true},terrain);
+    taxiways:airport.taxiways.map(path=>[1.9,path]),taxiCentreLights:true,signs:rgiaTaxiwaySigns},terrain);
 }

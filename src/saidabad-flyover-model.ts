@@ -6,7 +6,7 @@ import {
 } from './saidabad-roads.mjs';
 import { concrete,iron,canopy,patterns } from './saidabad-art';
 import { along } from './southeast-art';
-import type { Point3, Ring, SiteArt } from './site-model-kit';
+import type { Ring, SiteArt } from './site-model-kit';
 
 const steel='#636e71',brace='#7a8381';
 const southDeck=saidabadElevatedRoads[0];

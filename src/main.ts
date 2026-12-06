@@ -6,13 +6,15 @@ import type { Region, BuildingManifest, Road } from './region';
 import { airportLabel, type FlightRoute } from './flight-route';
 import { primeNearbyFlights } from './flight-reader';
 import type { AircraftSelection } from './live-transport';
-import type { TransitData } from './transit-data';
+import type { RailwayDetails } from './railway-details';
+import { loadMetroTimetable, type TransitData } from './transit-data';
 import { places, neighbourhoods, nearbyStationLandmarks, stationPlace, type Place } from './places';
 import { citySiteById } from './city-site-places';
 import { unproject } from './geo.mjs';
 import { encodeView, decodeView } from './view-state.mjs';
 import { expansionEntrances, expansions, loadExpansionPlaces } from './map-expansions';
 import { mapOpening } from './opening';
+import { MapGraphicsError } from './map-graphics';
 import { stationAccessIdFor, type StationAccessId } from './station-access-points';
 
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -134,6 +136,8 @@ detailResize.observe(detailDialog);
 detailResize.observe($('map'));
 mobileDetail.addEventListener('change',frameDetail);
 let inspectedFlight:string|undefined;
+let inspectedTrain:string|undefined;
+const railwayStations=new Map<string,string>();
 let inspectedPlace:string|undefined;
 const stationFocusById=new Map<string,'metro'|'rail'>();
 let routeRequest:AbortController|undefined;
@@ -144,6 +148,7 @@ detailDialog.addEventListener('close',()=>{
   frameDetail();
   resetStationAccess();
   clearFlightRoute();
+  clearTrainRoute();
   if(inspectedPlace){
     inspectedPlace=undefined;
     city?.clearPlaceSelection();
@@ -156,6 +161,7 @@ detailDialog.addEventListener('close',()=>{
 function showMapDetail(title:string,category:string,note:string,nearby:string[] = [],placeId?:string) {
   resetStationAccess(placeId);
   clearFlightRoute();
+  clearTrainRoute();
   const heading=$('map-detail-title');
   heading.textContent=title;
   $('map-detail-type').textContent=category;
@@ -236,10 +242,13 @@ function showFlightRoute(flight:AircraftSelection) {
 }
 function showAircraft(flight:AircraftSelection) {
   if(flight.simulated){
-    const title=flight.id==='demo-rgia-0'?'Simulated arrival':'Simulated departure';
+    const title=flight.simulationRole?`Simulated ${flight.simulationRole}`:'Simulated aircraft';
     const note=`${flight.phase} · Illustrative traffic while live reports are unavailable.`;
     if(inspectedFlight===flight.id&&detailDialog.open)$('map-detail-text').textContent=note;
-    else showMapDetail(title,'Rajiv Gandhi International Airport',note);
+    else {
+      const aircraft=[flight.airline,flight.aircraftType].filter(Boolean).join(' · ');
+      showMapDetail(title,aircraft||'Rajiv Gandhi International Airport',note);
+    }
     inspectedFlight=flight.id;
     return;
   }
@@ -249,7 +258,7 @@ function showAircraft(flight:AircraftSelection) {
     flight.speedKnots!==undefined?`${Math.round(flight.speedKnots)} kt`:undefined].filter(Boolean).join(' · ');
   const age=flight.ageSeconds;
   const status=flight.lastKnown?(flight.estimated?'Last estimated position':'Last reported position'):flight.held?'Waiting for a new ADS-B report'
-    :flight.interpolated?'Between ADS-B reports':flight.estimated?'Short position estimate':'ADS-B position';
+    :flight.interpolated?'Between ADS-B reports':flight.estimated?'Estimated position':'ADS-B position';
   const details=[flight.phase,motion,status,`Last report ${age<60?`${age}s`:`${Math.floor(age/60)}m`} ago`].filter(Boolean).join(' · ');
   if(inspectedFlight!==flight.id||!detailDialog.open){
     showMapDetail(title,aircraft,details);
@@ -261,6 +270,50 @@ function showAircraft(flight:AircraftSelection) {
     $('map-detail-text').textContent=details;
   }
   showFlightRoute(flight);
+}
+
+function clearTrainRoute() {
+  inspectedTrain=undefined;
+  $('rail-route-panel').hidden=true;
+}
+
+function showRailTrain(train:RailwayDetails) {
+  const stationName=(id:string)=>railwayStations.get(id)??id;
+  const phase=train.current?`At ${stationName(train.current)}`:`${train.speedKmh} km/h estimated`;
+  const next=train.next&&train.calls.find(call=>call.id===train.next);
+  const note=[phase,train.previous&&`Last stop ${stationName(train.previous)}`,
+    next&&`Next ${stationName(next.id)} ${next.arrival??next.departure} IST`,'Timetable estimate'].filter(Boolean).join(' · ');
+  if(inspectedTrain!==train.number||!detailDialog.open){
+    const heading=`${train.number} ${train.name}`;
+    inspectedFlight=undefined;
+    inspectedPlace=undefined;
+    showMapDetail(heading,`South Central Railway · ${train.kind}`,note);
+    inspectedTrain=train.number;
+    $('rail-route-panel').hidden=false;
+    $('rail-route-endpoints').textContent=`${train.origin} → ${train.destination}`;
+    const stock=train.locomotive?`${train.coachCount} ${train.coachType} coaches · ${train.locomotive} model`:`${train.coachCount}-car ${train.coachType}`;
+    $('rail-route-summary').textContent=[stock,train.runningDays].filter(Boolean).join(' · ');
+    $<HTMLAnchorElement>('rail-route-source').href=train.scheduleUrl;
+    const rows=train.calls.map(call=>{
+      const row=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
+      name.textContent=stationName(call.id);
+      time.textContent=call.arrival&&call.departure&&call.arrival!==call.departure
+        ?`${call.arrival}–${call.departure}`:call.arrival??call.departure??'';
+      row.dataset.station=call.id;
+      row.append(name,time);
+      return row;
+    });
+    $('rail-route-stops').replaceChildren(...rows);
+  }else{
+    const status=$('map-detail-text');
+    if(status.textContent!==note)status.textContent=note;
+  }
+  for(const row of $('rail-route-stops').children){
+    const id=(row as HTMLElement).dataset.station;
+    row.classList.toggle('next-stop',!train.current&&id===train.next);
+    if(id===train.current)row.setAttribute('aria-current','step');
+    else row.removeAttribute('aria-current');
+  }
 }
 
 function selectPlace(place:Place,instant=false) {
@@ -288,7 +341,7 @@ let indexRequest:Promise<void>|undefined;
 const expansionIndexReady=new Set<string>();
 function buildSearchIndex(transit:TransitData) {
   for(const station of transit.stations){
-    if(stationFocusById.has(station.id))continue;
+    if(station.offMap||stationFocusById.has(station.id))continue;
     stationFocusById.set(station.id,station.kind);
     const p=stationPlace(station,transit.routes);
     searchIndex.push({name:p.name,category:p.category,lon:p.lon,lat:p.lat,span:p.span,place:p});
@@ -425,12 +478,12 @@ $('shuffle').addEventListener('click',()=>{
   setFocus('city');
   const kind=roll<.29?'metro':roll<.43?'rail':undefined;
   if(kind&&previousShuffle!==kind&&$<HTMLInputElement>('layer-trains').checked){
-    const name=city.shuffleTrain(kind);
-    if(name){
+    const train=city.shuffleTrain(kind);
+    if(train){
       inspectedFlight=undefined;
       previousShuffle=kind;
-      showMapDetail(name,kind==='metro'?'Hyderabad Metro':'South Central Railway',
-        kind==='metro'?'Following a train on the Metro timetable.':'Following a simulated MMTS train.');
+      if(!train.inspected)showMapDetail(train.name,kind==='metro'?'Hyderabad Metro':'South Central Railway',
+        kind==='metro'?'Following a train on the Metro timetable.':'Following an MMTS train in the published timetable replay.');
       saveView();
       return;
     }
@@ -537,16 +590,17 @@ async function start() {
       if(!response.ok)throw new Error(`${name}: ${response.status}`);
       return response.json();
     };
-    const [data,transit,{City},terrain,surveys,drivable]=await Promise.all([
+    const [data,transit,{City},terrain,surveys,drivable,connectors]=await Promise.all([
       load<Region>('region'),load<TransitData>('transit'),
       import('./city'),
       import('./terrain').then(module=>module.loadTerrain()),
       load<BuildingManifest>('buildings/manifest').catch(()=>undefined),
       load<Road[]>('road-centerlines').catch(()=>undefined),
+      load<Road[]>('road-connectors').catch(()=>[]),
     ]);
     filesLoaded=true;
     if(opening.active)await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-    const readyCity=new City($('map'),data,transit,terrain,surveys,undefined,saveView,drivable);
+    const readyCity=new City($('map'),data,transit,terrain,surveys,undefined,saveView,[...drivable??data.roads,...connectors]);
     city=readyCity;
     if(import.meta.env.DEV&&new URLSearchParams(location.search).has('map-regression')) void import('./map-regression-probe')
       .then(({installMapRegressionProbe})=>installMapRegressionProbe(readyCity,id=>{
@@ -560,6 +614,13 @@ async function start() {
       if(!inspectedPlace)return;
       inspectedPlace=undefined;
       if(detailDialog.open)detailDialog.close();
+    };
+    for(const station of transit.stations)if(station.kind==='rail')railwayStations.set(station.id.replace(/^rail-/,''),station.name);
+    city.onTrainSelect=showRailTrain;
+    city.onTrainUpdate=train=>{
+      if(!inspectedTrain||!detailDialog.open)return;
+      if(train?.number===inspectedTrain)showRailTrain(train);
+      else if(!train)detailDialog.close();
     };
     city.onAircraftSelect=showAircraft;
     city.onAircraftUpdate=flight=>{
@@ -580,29 +641,32 @@ async function start() {
       : 'Footprints without height data use a low placeholder.';
     $('earth-credit').hidden=!terrain.hasData;
     $('earth-credits').textContent=terrain.hasData?`Relief is shown at ${terrain.relief}× vertical scale. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.`:'';
-    $('transport-detail').textContent='Road traffic, MMTS trains and lake boats are simulated.';
-    $('transport-credits').textContent='Aircraft show the age of their latest ADS-B report. Labelled fallback aircraft, MMTS trains, road vehicles and boats are simulated.';
+    $('transport-detail').textContent='Road traffic and boats are simulated. Metro uses timetable estimates. MMTS replays the published timetable on mapped track sections. Selected express trains follow South Central Railway timetables, with positions estimated between stops.';
+    $('transport-credits').textContent='Aircraft show the age of their latest ADS-B report. Contains schedule data provided by Hyderabad Metro Rail Ltd. MMTS and express services use published South Central Railway schedules.';
     const introView=opening.active&&!view?.focus?readyCity.prepareIntroduction():undefined;
     requestAnimationFrame(()=>{
       void opening.reveal(introView);
-      void import('./live-transport').then(module=>module.loadMetroTimetable()).then(timetable=>{
-        if(!timetable||city!==readyCity)return;
-        readyCity.setMetroTimetable(timetable);
-        $('transport-detail').textContent='Metro follows the published timetable, with a demo outside service hours. MMTS, cars and boats are simulated.';
-        $('transport-credits').textContent='Aircraft show the age of their latest ADS-B report. Labelled fallback aircraft, MMTS, cars and boats are simulated. Metro positions are estimated from the timetable provided by Hyderabad Metro Rail Ltd.';
-      }).catch(()=>undefined);
+      void loadMetroTimetable().then(timetable=>{
+        if(timetable&&city===readyCity)readyCity.setMetroTimetable(timetable);
+      });
+      void loadMetroTimetable('mmts').then(timetable=>{
+        if(timetable&&city===readyCity)readyCity.setMmtsTimetable(timetable);
+      });
     });
   }catch(error) {
     console.error('Small Hyderabad could not start:',error);
     opening.skip();
     city?.dispose();city=undefined;
-    const noGraphics=String(error).includes('WebGL');
-    $('loading-error').textContent=noGraphics
-      ? 'This map needs WebGL 2. Allow WebGL for this site in your browser settings, then try again.'
-      : filesLoaded?'The city couldn’t start. Try again or reload the page.'
-      : 'The map files couldn’t load. Try again or reload the page.';
-    $('retry').hidden=false;
+    const graphicsFailed=error instanceof MapGraphicsError;
+    if(graphicsFailed){
+      $('loading-error').textContent='The browser couldn’t start WebGL 2 for this map. Try again or restart the browser.';
+    }else{
+      $('loading-error').textContent=filesLoaded?'The city couldn’t start. Try again or reload the page.'
+        :'The map files couldn’t load. Try again or reload the page.';
+    }
+    const retry=$<HTMLButtonElement>('retry');
+    retry.onclick=graphicsFailed?()=>location.reload():start;
+    retry.hidden=false;
   }finally{starting=false;}
 }
-$('retry').addEventListener('click',start);
 void start();

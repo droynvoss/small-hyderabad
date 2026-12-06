@@ -1,5 +1,4 @@
 import {equipment,edgeFacing,roofEdge,walls,word} from './hitec-facade';
-import {rectangle} from './bolarum-landscape';
 import {frame,middle,type Ring,type SiteArt} from './site-model-kit';
 import type {MapPoint} from './transit-data';
 import raw from './safilguda-frontage-survey.json';

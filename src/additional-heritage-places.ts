@@ -1,7 +1,7 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 
-type Landmark = 'asman-garh'|'bella-vista'|'shahi-masjid'|'yousufain'|'pahadi-shareef'|'khairatabad-mosque'|'toli-masjid';
+type Landmark = 'asman-garh'|'bella-vista'|'shahi-masjid'|'yousufain'|'pahadi-shareef'|'khairatabad-mosque'|'toli-masjid'|'qutb-shahi-idgah';
 export type AdditionalHeritageKey = `additional-heritage:${Landmark}`;
 type HeritageSite = Omit<CitySite,'key'> & {key:AdditionalHeritageKey};
 
@@ -14,6 +14,11 @@ function place(key:Landmark,name:string,category:string,center:MapPoint,span:num
 }
 
 export const additionalHeritageSites:HeritageSite[] = [
+  place('qutb-shahi-idgah','Qutb Shahi Idgah','Ibrahim Bagh · Open-air prayer wall',[-742.46,125.75],17,1.03,.65,8,
+    'Sultan Quli’s prayer wall has a central qibla niche flanked by three arches on each side. The Aga Khan Trust for Culture conserved its carved stucco and ashlar bastions.',{
+      aliases:['Purani Idgah','Idgah at the Seven Tombs','Qutb Shahi Heritage Park Idgah'],
+      labelSpan:68,detailSpan:[96,165],clearTrees:[-743.0,124.27,-741.95,127.18],footprintIds:[],
+    }),
   place('asman-garh','Asman Garh Palace','Malakpet · Heritage palace',[535.35,412.70],21,.92,1.55,7,
     'Sir Asman Jah built this Gothic Revival hunting lodge in 1885. The surviving villa and its gateway, shaped like a royal dastar, stand on the St. Joseph’s Public School grounds.',{
       aliases:['Asmangadh Palace','Asman Ghar Palace','Palace in the Sky','St Josephs Asmangadh Palace'],

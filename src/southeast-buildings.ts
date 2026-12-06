@@ -1,5 +1,5 @@
 import { flutedColumn, yard } from './heritage-district-kit';
-import { equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { equipment, poleLight, roofEdge, walls } from './hitec-facade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, lettering, nightEntry, porchStrip, roof } from './streetscape-model-kit';
 import { pointInPolygon } from './geo.mjs';
