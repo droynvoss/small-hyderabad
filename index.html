@@ -20,15 +20,48 @@
         background: url('/src/opening-sky.webp') center / cover no-repeat, var(--opening-sky);
         background-blend-mode: multiply;
       }
-      .loading-content { text-align: center; color: var(--ink, #2c2a35); width: min(580px, 87vw); line-height: 1.55; }
-      .loading-brand { display: grid; justify-items: center; gap: clamp(10px, 2vw, 18px); margin-bottom: 10px; }
-      .loading-gecko { width: clamp(61px, 10vw, 96px); height: auto; }
+      .loading-content { text-align: center; color: #2c2a35; width: min(360px, 87vw); line-height: 1.5; }
+      .loading-brand { display: grid; justify-items: center; gap: 8px; }
+      .loading-gecko { width: clamp(48px, 9vw, 64px); height: auto; }
       .opening-wordmark {
-        display: block;
-        width: 100%;
-        height: auto;
-        filter: drop-shadow(0 1px 4px #fff3db96) drop-shadow(0 3px 7px #2f241670);
+        font: 640 clamp(20px, 4vw, 28px)/1.2 Inter, system-ui, sans-serif;
+        letter-spacing: -.03em;
+        text-shadow: 0 1px 8px #fffaf3, 0 0 2px #fffaf3;
       }
+      .loading-status {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        width: fit-content;
+        margin: 12px auto 0;
+        padding: 4px 9px;
+        border-radius: 20px;
+        background: #fffdf5e8;
+        color: #3d4c4b;
+        font-size: 12px;
+      }
+      .loading-content:has(#retry:not([hidden])) .loading-status { display: none; }
+      .loading-spinner {
+        appearance: none;
+        flex: none;
+        width: 13px;
+        height: 13px;
+        border: 2px solid #4c625359;
+        border-top-color: currentColor;
+        border-radius: 50%;
+        background: none;
+        color: inherit;
+      }
+      .loading-spinner::-webkit-progress-bar { background: none; }
+      .loading-spinner::-webkit-progress-value { background: none; }
+      .loading-spinner::-moz-progress-bar { background: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .loading-spinner { animation: map-loading-spin .85s linear infinite; }
+      }
+      @media (forced-colors: active) {
+        .loading-spinner { border-color: ButtonFace; border-top-color: CanvasText; }
+      }
+      @keyframes map-loading-spin { to { transform: rotate(1turn); } }
       .opening-skip { display: none; }
     </style>
     <script>
@@ -152,8 +185,12 @@
       <div id="loading" class="loading-screen">
         <div class="loading-content">
           <div class="loading-brand">
-            <img class="loading-gecko" src="/mascot.png" width="96" height="96" alt="" />
-            <img class="opening-wordmark" src="/src/opening-wordmark.svg" width="678" height="68" alt="Small Hyderabad" />
+            <img class="loading-gecko" src="/mascot.png" width="64" height="64" alt="" />
+            <span class="opening-wordmark">Small Hyderabad</span>
+          </div>
+          <div class="loading-status">
+            <progress class="loading-spinner" aria-labelledby="loading-label"></progress>
+            <span id="loading-label">Loading the map…</span>
           </div>
           <p id="loading-error" role="alert"></p>
           <button id="retry" class="primary-button" type="button" hidden>Try again</button>
@@ -238,6 +275,12 @@
           </section>
         </div>
         <div class="about-panel about-changelog" role="tabpanel" aria-labelledby="changelog-tab" hidden>
+          <article class="about-release">
+            <time datetime="2026-12-07">7 December 2026</time>
+            <h3>A busier lakefront and more of Secunderabad</h3>
+            <p>See the new railings and busier traffic along Tank Bund and Necklace Road, the Secretariat grounds, and the island pavilion at NTR Gardens. Explore Monda Market’s clock, the museum garden at Bansilalpet Stepwell, and new detail at Patny Central, Trinity Mall, and Srila Heights.</p>
+            <p>Visit Naya Qila, Mir Alam Mandi, or the historic waterworks at Fox Sagar. Look for sailboats at Durgam Cheruvu during the day and see the bridge light up after dark. Trains follow the rails through busy station platforms, and a small spinner shows when the map is loading.</p>
+          </article>
           <article class="about-release">
             <time datetime="2026-12-07">7 December 2026</time>
             <h3>More detail from Golconda to Inorbit</h3>

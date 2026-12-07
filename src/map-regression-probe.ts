@@ -363,6 +363,23 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     return points.map(point=>({point,roof:surfaceAt(roofs,point)[0]??null}));
   }
 
+  function siteSightlines(id:string,views:{from:[number,number,number];toward:[number,number,number]}[]) {
+    const model=city['siteDetails'].find(detail=>detail.site.id===id)?.model;
+    if(!model?.visible)return null;
+    const artwork=drawables(model);
+    const atGround=([x,z,offset]:[number,number,number])=>new T.Vector3(x,city['elevationAt'](x,z)+offset,z);
+    return views.map(({from,toward})=>{
+      const tile=city['tiles'].at(from[0],from[1])?.object;
+      if(!tile)return null;
+      const roofs=drawables(tile).filter(mesh=>mesh.geometry.hasAttribute('facade'));
+      const eye=atGround(from),target=atGround(toward),direction=target.clone().sub(eye);
+      const sightline=new T.Raycaster(eye,direction.clone().normalize(),0,direction.length());
+      const site=sightline.intersectObjects(artwork,false)[0];
+      const base=sightline.intersectObjects(roofs,false)[0];
+      return {visible:!!site&&(!base||site.distance<base.distance),height:site?.point.y??null,obstruction:base?.distance??null};
+    });
+  }
+
   function prepareView(view:View) {
     document.querySelector<HTMLDialogElement>('#map-detail')?.close();
     city.setTime(view.time);
@@ -520,5 +537,5 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   Object.assign(window,{mapRegression:{prepareView,ready,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
     corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
     setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
-    metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
+    metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,siteSightlines,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
 }

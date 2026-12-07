@@ -24,9 +24,9 @@ const landmarks: [LandmarkKey,string,string,MapPoint,number,number,number,string
   ['clock','secunderabad-clock-tower','Secunderabad Clock Tower',[356.35,-399.65],15,-.41,4.0,
     'The four-faced clock stands in a garden near the YMCA junction. A white belfry crowns the stone shaft.',
     ['Clock Tower Park','Secunderabad Clocktower','YMCA Clock Tower']],
-  ['monda','monda-market','Monda Market',[333.3,-330.5],24,-1.12,1.25,
-    'Secunderabad’s produce market spreads into the lanes around Market Street and Maruthi Veedhi. Its small heritage clock sits above the shops on Market Street.',
-    ['Maruthi Veedhi clock','Monda Market Clock Tower','Mondamarket','Jagadish Stores']],
+  ['monda','monda-market','Monda Market',[329.36,-331.65],24,-3.00,1.15,
+    'Produce stalls under blue and yellow tarps line narrow lanes beside the market halls. The pale Art Deco clock above Jagadish Stores faces Market Street near Maruthi Veedhi.',
+    ['Maruthi Veedhi clock','Monda Market Clock Tower','Monda Vegetable Market','Mondamarket','Jagadish Stores']],
 ];
 
 export const secunderabadSites=landmarks.map(([key,id,name,center,span,angle,lift,fact,aliases]):CitySite=>{
@@ -35,8 +35,8 @@ export const secunderabadSites=landmarks.map(([key,id,name,center,span,angle,lif
     category:`Secunderabad · ${key==='monda'?'Market':key==='clock'?'Clock tower':key==='john'?'Church':'Railway heritage'}`,
     radius:key==='nilayam'?16:key==='monda'?18:8,
     detailSpan:key==='nilayam'?[182,285]:key==='clock'?[167,268]:[132,201],
-    importance:key==='nilayam'||key==='clock'?4:undefined,
-    labelSpan:key==='nilayam'?425:key==='clock'?395:undefined,
+    importance:key==='nilayam'||key==='clock'||key==='monda'?4:undefined,
+    labelSpan:key==='nilayam'?425:key==='clock'?395:key==='monda'?435:undefined,
     clearTrees:key==='john'?[437.5,-422.4,442.5,-417.1]
       :key==='clock'?[349.2,-406.6,358.8,-395.3]:undefined,
     footprintIds:parts.map(part=>part.id),footprintHeights:parts.map(part=>part.h)};

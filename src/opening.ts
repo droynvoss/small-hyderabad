@@ -2,6 +2,7 @@ type Arrival={duration:number;play:(ready:()=>void,done:()=>void)=>void;skip:()=
 
 export function mapOpening(screen:HTMLElement) {
   const root=document.documentElement;
+  const loadingStatus=screen.querySelector<HTMLElement>('.loading-status');
   const motion=matchMedia('(prefers-reduced-motion: no-preference)');
   const active=()=>Boolean(root.dataset.opening)&&motion.matches;
   const covered=active()
@@ -41,6 +42,7 @@ export function mapOpening(screen:HTMLElement) {
     get active(){return active();},
     skip,
     async reveal(arrival?:Arrival){
+      if(loadingStatus)loadingStatus.hidden=true;
       if(active()&&arrival){
         cancel=arrival.skip;
         screen.style.setProperty('--arrival-duration',arrival.duration+'ms');

@@ -364,6 +364,15 @@ async function run() {
               return samples.every(sample=>sample.roof===null);
             },fixture.name+' entrance free of old buildings');
           }
+          if(fixture.sightlines&&span===fixture.spans.at(-1)){
+            let checks;
+            await until(async()=>{
+              checks=await tab.call('siteSightlines',fixture.model,fixture.sightlines);
+              return checks?.every(item=>item?.visible);
+            },fixture.name+' visible from the street',7500).catch(error=>{
+              throw Error(error.message+' '+JSON.stringify(checks));
+            });
+          }
           if(fixture.rails){
             const samples=await tab.call('stationRailClearance',fixture.model,fixture.rails,Boolean(fixture.railOverpass));
             for(const sample of samples){

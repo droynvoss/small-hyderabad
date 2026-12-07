@@ -4,9 +4,10 @@ import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { SecunderabadContext } from './secunderabad-additions';
 import type { MapPoint } from './transit-data';
 import survey from './secunderabad-additions-survey.json';
+import { patnyLandmarkBuilders } from './patny-landmark-models';
 
 type Part = {p:Ring;h:number};
-const parts=survey as unknown as Record<'apollo'|'apolloEntry'|'concu'|'deccan'|'chimalgi'|'shriJewels'|'bp',Part>
+const parts=survey as unknown as Record<'apollo'|'apolloEntry'|'concu'|'deccan'|'chimalgi'|'shriJewels',Part>
   & {premraj:[Part,Part];indianOil:Ring;fields:Record<keyof typeof survey.fields,Ring>};
 
 function nameplate(face:Wall,text:string,base:number,background:string,letters:string,depth=.09) {
@@ -299,7 +300,7 @@ function* sports(art:SiteArt) {
 export const secunderabadContextBuilders:Record<`secunderabad:${SecunderabadContext}`,(art:SiteArt)=>Generator>={
   'secunderabad:apollo':apollo,'secunderabad:concu':concu,'secunderabad:deccan':deccan,
   'secunderabad:chimalgi':chimalgi,'secunderabad:shriJewels':shriJewels,'secunderabad:premraj':premraj,
+  ...patnyLandmarkBuilders,
   'secunderabad:rrc':sports,
-  'secunderabad:bp':function*(art){fuel(art,parts.bp.p,'BHARAT PETROLEUM');yield;},
   'secunderabad:indianoil':function*(art){fuel(art,parts.indianOil,'INDIAN OIL');yield;},
 };

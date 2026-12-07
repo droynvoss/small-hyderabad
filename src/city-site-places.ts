@@ -28,7 +28,7 @@ import { westDiscoverySites, type WestDiscoveryKey } from './west-discovery-plac
 import { inorbitSites, type InorbitKey } from './inorbit-places';
 import { districtSites, type DistrictKey } from './district-places';
 import { secunderabadSites, type SecunderabadKey } from './secunderabad-sites';
-import { secunderabadStorefronts } from './secunderabad-additions';
+import { secunderabadLocalLandmarks } from './secunderabad-additions';
 import { oldCitySites, type OldCityKey } from './old-city-places';
 import { campusAndAvenueSites } from './campus-site-places';
 import { westCampusSites, type WestCampusKey } from './west-campus-places';
@@ -66,13 +66,15 @@ import { bolarumGroundSites, type BolarumGroundKey } from './bolarum-places';
 import { tenHeritageSites, type TenHeritageKey } from './ten-heritage-places';
 import { tenPublicSites, type TenPublicKey } from './ten-public-places';
 import { icrisatSites, type IcrisatKey } from './icrisat-place';
+import { heritageAdditionSites, type HeritageAdditionKey } from './heritage-addition-places';
+import { marredpallySites, type MarredpallyKey } from './marredpally-places';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
-  |InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
+  |'durgam-waterfront'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
   |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -98,6 +100,14 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  {
+    key:'durgam-waterfront',id:'durgam-cheruvu-waterfront',name:'Durgam Cheruvu Walkway',category:'Lakeside park · Sailing',
+    center:[-796.5,-290.5],pin:[-777.25,-315.45],span:112,angle:.23,polar:.79,lift:0,radius:72,
+    detailSpan:[135,235],importance:1,labelSpan:190,
+    fact:'The walking track follows the rocky shoreline of Durgam Cheruvu. The Water School on the Doctor’s Colony shore was set up for dinghy sailing and other water sports.',
+    aliases:['Durgam Cheruvu Walking Track','Durgam Cheruvu Lakefront Park','Secret Lake Park','Water School','Yacht Club of Hyderabad'],
+    footprintIds:[],
+  },
   {
     key:'bhooja',id:'my-home-bhooja',name:'My Home Bhooja',category:'HITEC City · Residences',
     center:[-933.55,-299.6],span:46,angle:2.91,lift:12.5,radius:28,
@@ -223,7 +233,7 @@ export const citySites: CitySite[] = [
   },
   {
     key:"falak",id:"taj-falaknuma-palace",name:"Taj Falaknuma Palace",category:"Falaknuma · Palace",
-    center:[19.5,818],pin:[26.7,815.3],span:55,angle:-2.66,lift:5.2,radius:36,
+    center:[15,813],pin:[26.7,815.3],span:65,angle:-1.27,lift:3.4,radius:64,detailSpan:[84,151],
     clearTrees:[14.45,812.5,31.1,835.3],
     fact:"The hilltop palace has a colonnaded entrance, a long palm court and the ironwork verandah of Gol Bungalow at the south end.",
     aliases:["Falaknuma Palace","Taj Falaknuma","Mirror of the Sky"],
@@ -347,7 +357,7 @@ export const citySites: CitySite[] = [
   ...neredmetSites,
   ...districtSites,
   ...secunderabadSites,
-  ...secunderabadStorefronts,
+  ...secunderabadLocalLandmarks,
   ...oldCitySites,
   ...musiSites,
   ...kotiAbidsSites,
@@ -380,6 +390,8 @@ export const citySites: CitySite[] = [
   ...lowerTankBundSites,
   ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'&&site.id!=='sandhya-cinemas'&&site.id!=='victoria-memorial-home'),
   ...requestedLandmarks,
+  ...heritageAdditionSites,
+  ...marredpallySites,
   ...banjaraLandmarks,
   ...westDiscoverySites,
   ...inorbitSites,

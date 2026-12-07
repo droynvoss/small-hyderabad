@@ -22,6 +22,28 @@ STREETS = MAJOR | {'motorway_link', 'trunk_link', 'primary_link', 'secondary_lin
 COVER = {'forest', 'wood', 'grass', 'meadow', 'orchard', 'farmland', 'residential', 'industrial', 'commercial', 'recreation_ground', 'scrub', 'military', 'cemetery', 'park', 'garden', 'nature_reserve', 'golf_course', 'pitch', 'stadium', 'apron', 'aerodrome', 'sand', 'bare_rock'}
 
 
+LOCALITY_KINDS = {'city', 'town', 'village', 'suburb', 'quarter', 'neighbourhood'}
+NON_LOCALITY_TAGS = ('shop', 'office', 'craft', 'amenity', 'tourism', 'building')
+# Confirmed source nodes tagged as neighbourhoods even though they describe individual premises.
+NON_LOCALITY_NAMES = {
+    'anjaneya towers',
+    'school',
+    'studiorigin - interior designer in hyderabad',
+    'vayun meadows by anantha infra',
+}
+
+
+def locality_name(tags):
+    if tags.get('place') not in LOCALITY_KINDS:
+        return None
+    if any(tags.get(key) not in (None, '', 'no') for key in NON_LOCALITY_TAGS):
+        return None
+    name = (tags.get('name:en') or tags.get('name') or '').strip()
+    if not name or ' '.join(name.casefold().split()) in NON_LOCALITY_NAMES:
+        return None
+    return name
+
+
 def project(lon, lat):
     return (lon - 78.465) * 10620, (17.405 - lat) * 11132
 
@@ -103,14 +125,13 @@ class Export(osmium.SimpleHandler):
         self.names.setdefault((name.casefold(), kind), [name, kind, round(x, 1), round(z, 1)])
 
     def node(self, node):
-        tag = node.tags.get('place')
-        if tag not in {'city', 'town', 'village', 'suburb', 'quarter', 'neighbourhood'}:
+        name = locality_name(node.tags)
+        if not name:
             return
-        name = node.tags.get('name:en') or node.tags.get('name')
         x, z = self.position(node.location)
-        if name and self.in_bounds(x, z) and self.inside.covers(Point(x, z)):
+        if self.in_bounds(x, z) and self.inside.covers(Point(x, z)):
             self.add_name(name, 'Neighbourhood', x, z)
-            self.overview['places'].append({'n': name, 'p': [round(x, 1), round(z, 1)], 'k': tag})
+            self.overview['places'].append({'n': name, 'p': [round(x, 1), round(z, 1)], 'k': node.tags['place']})
 
     def way(self, way):
         tags = way.tags

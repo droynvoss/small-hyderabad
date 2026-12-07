@@ -46,6 +46,7 @@ const chandrayanguttaDecks=new Set([
   sectionKey([204.24,841],[99.28,879.85]),
 ]);
 const greenlandsMain=sectionKey([-95,-307.24],[-76,-407.14]);
+const panjaguttaSlipLane=sectionKey([-137.29,-240.02],[-170.3,-230.59]);
 const greenlandsGore=[-84.34,-373.49];
 const rkPuramDeck=sectionKey([653.22,-796.13],[715.95,-827.76]);
 const alwalDeck=sectionKey([530.19,-1096.84],[533.94,-1101.86]);
@@ -78,6 +79,17 @@ export function alignHyderabadFlyovers(roads) {
       return [alignLbNagarSection(road)??road];
     }
     if(!/^primary(?:_link)?$/.test(road.k))return [road];
+    if(!road.y&&id===panjaguttaSlipLane){
+      // Trace the ground-level lane beside the flyover clear of the masonry corner.
+      const p=[...road.p];
+      const index=p.findIndex(([x,z],i)=>x===-138.84&&z===-239.74&&p[i+1]?.[0]===-143.34);
+      if(index!==-1)p.splice(index+1,0,[-139.90,-240.02],[-141.45,-239.91]);
+      else{
+        const reverse=p.findIndex(([x,z],i)=>x===-143.34&&z===-239.3&&p[i+1]?.[0]===-138.84);
+        if(reverse!==-1)p.splice(reverse+1,0,[-141.45,-239.91],[-139.90,-240.02]);
+      }
+      return [{...road,p}];
+    }
     const section=surveyed.get(id);
     if(id===alwalDeck||alwalApproaches.has(id)){
       return [{...road,profile:'alwal-flyover',pavement:pavementWidth(road)}];

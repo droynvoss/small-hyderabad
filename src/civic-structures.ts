@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { project } from './geo.mjs';
+import type { SiteLightAnchor } from './site-model-kit';
 
 type ElevationAt = (x: number, z: number) => number;
 type Point3 = [number, number, number];
@@ -34,7 +35,7 @@ function rod(from: Point3, to: Point3, radius: number, color: string): Part {
   return {geometry,color};
 }
 
-function solid(parts: Part[]) {
+function solid(parts: Part[], luminous=false) {
   const color = new T.Color();
   const meshes = parts.map(part => {
     const geometry = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry;
@@ -50,7 +51,9 @@ function solid(parts: Part[]) {
   for (const mesh of meshes) mesh.dispose();
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
-  return new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.89}));
+  const material=luminous?new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}):
+    new T.MeshStandardMaterial({vertexColors:true,roughness:.89});
+  return new T.Mesh(geometry,material);
 }
 
 function deckSurface(sections: number[], profile: (x: number) => Point3[], color: string): Part {
@@ -109,6 +112,37 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
       [x,y-depth,.52],[x,y-depth,-.52],[x,y-.23,-.84],[x,y-.14,-HALF_WIDTH],[x,y,-HALF_WIDTH]];
   },concrete),deckSurface(sections,x => [[x,localDeck(x)+.012,-1.08],[x,localDeck(x)+.012,1.08]],'#717a80')];
 
+  const lighting:Part[]=[],lights:SiteLightAnchor[]=[],glowPositions:number[]=[],glowColors:number[]=[];
+  const glowColor=new T.Color('#ffd9a3');
+  const paintLamp=(x:number,side:number)=>{
+    const z=side*.70;
+    const vertex=(along:number,across:number,strength:number)=>{
+      glowPositions.push(along,localDeck(along)+.019,across);
+      glowColors.push(glowColor.r,glowColor.g,glowColor.b,strength);
+    };
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
+      vertex(x,z,.23);
+      vertex(x+Math.cos(a)*1.16,z+Math.sin(a)*.53,0);
+      vertex(x+Math.cos(b)*1.16,z+Math.sin(b)*.53,0);
+    }
+  };
+  const lampAnchor=(x:number,z:number,y:number)=>lights.push({
+    position:[centerX+dx*x-dz*z,centerY+y,centerZ+dz*x+dx*z],range:4.1,power:6.1,
+  });
+  for(let x=-HALF_LENGTH+.96;x<HALF_LENGTH;x+=2.65){
+    const y=localDeck(x);
+    for(const side of [-1,1]){
+      const z=side*1.23,head=side*.98;
+      parts.push(cylinder(.016,.021,.68,x,y+.38,z,'#8b9ba2',8));
+      parts.push(rod([x,y+.715,z],[x,y+.765,head],.014,'#89979b'));
+      parts.push(box(.14,.047,.083,x,y+.767,head,'#90a0a5'));
+      lighting.push(box(.112,.016,.071,x,y+.743,head,'#ffe5b3'));
+      paintLamp(x,side);
+      if(side===1)lampAnchor(x,0,y+.73);
+    }
+  }
+
   const longitudinal = (a: number,b: number,y: number,z: number,radius: number,color: string) =>
     rod([a,localDeck(a)+y,z],[b,localDeck(b)+y,z],radius,color);
   for (const side of [-1,1]) {
@@ -118,6 +152,7 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
     for (let i=0;i<sections.length-1;i++) {
       parts.push(longitudinal(sections[i],sections[i+1],.26,edge,.028,trim));
       parts.push(longitudinal(sections[i],sections[i+1],.13,edge,.012,'#a9bec5'));
+      lighting.push(longitudinal(sections[i],sections[i+1],.055,edge+.008*side,.014,'#98dacf'));
     }
     for (let x=-HALF_LENGTH+.22;x<HALF_LENGTH;x+=.8) {
       parts.push(box(.047,.27,.053,x,localDeck(x)+.139,edge,trim));
@@ -137,6 +172,10 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
     const shaft = new T.CylinderGeometry(.26,.49,PYLON_HEIGHT,4).rotateY(Math.PI/4).scale(1,.99,.8)
       .translate(x,y+PYLON_HEIGHT/2,0);
     parts.push({geometry:shaft,color:light});
+    const wash=shaft.clone().translate(-x,-y-PYLON_HEIGHT/2,0).scale(1.012,1,1.014)
+      .translate(x,y+PYLON_HEIGHT/2,0);
+    lighting.push({geometry:wash,color:support<0?'#b393d0':'#a5c8e5'});
+    lighting.push(box(.25,.05,.24,x,y+PYLON_HEIGHT+.305,0,'#e9d4f0'));
     parts.push(box(.94,.32,.76,x,y+.14,0,concrete));
     parts.push(box(.33,.24,.31,x,y+PYLON_HEIGHT+.09,0,trim));
     parts.push(box(.24,.11,.23,x,y+PYLON_HEIGHT+.235,0,'#b5ccd4'));
@@ -147,15 +186,30 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
         const anchorX = x + side * (1.52 + 7.9 * t);
         const anchorY = localDeck(anchorX) + .17;
         const topY = y + PYLON_HEIGHT * (.63 + .32 * t);
-        parts.push(rod([x+side*.16,topY,0],[anchorX,anchorY,0],.0195,i%2 ? '#dbe7e9' : '#a9c2cd'));
+        const top:Point3=[x+side*.16,topY,0],anchor:Point3=[anchorX,anchorY,0];
+        parts.push(rod(top,anchor,.0195,i%2 ? '#dbe7e9' : '#a9c2cd'));
+        const colors=side<0?['#b08feb','#778ee0','#71b9e1']:['#729fda','#79d1df','#92cfb6'];
+        lighting.push(rod(top,anchor,.0225,colors[Math.floor(i/4.5)]));
         parts.push(box(.13,.14,.13,anchorX,anchorY-.045,0,trim));
       }
     }
   }
   const model = solid(parts);
   model.name = 'Concrete deck and 52 stay cables';
-  group.add(model);
-  return {group,coversRoad,deckHeightAt,approachAt};
+  const night=solid(lighting,true);
+  night.name='Cable fan, pylon and roadway lighting';
+  const pools=new T.BufferGeometry();
+  pools.setAttribute('position',new T.Float32BufferAttribute(glowPositions,3));
+  pools.setAttribute('color',new T.Float32BufferAttribute(glowColors,4));
+  // Bake the light on the deck for the entire span, with nearby fixtures sharing the real light pool.
+  const deckGlow=new T.Mesh(pools,new T.MeshBasicMaterial({
+    vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,
+  }));
+  deckGlow.name='Lamp pools along the bridge deck';
+  night.add(deckGlow);
+  night.visible=false;
+  group.add(model,night);
+  return {group,coversRoad,deckHeightAt,approachAt,lights,setNight:(enabled:boolean)=>{night.visible=enabled;}};
 }
 
 function tricolour() {

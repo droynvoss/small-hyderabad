@@ -6,6 +6,7 @@ import type { MapPoint } from './transit-data';
 import type { SecunderabadKey } from './secunderabad-sites';
 import { secunderabadContextBuilders } from './secunderabad-additions-models';
 import survey from './secunderabad-survey.json';
+import {buildMondaMarket} from './monda-market-model';
 
 type Part = {id:string;p:Ring;h:number};
 type Block = Part & {f:MapPoint;k:'shop'|'office'|'house'};
@@ -34,21 +35,17 @@ function sign(face:Wall,text:string,t:number,y:number,w:number,color:string,back
   word(face,text,t,y,Math.min(.039,width*1.84/(text.length*4)),color,false,depth+.007,'lamp');
 }
 
-function shop(art:SiteArt,face:Wall,base:number,bays:number,seed:number,market=false) {
+function shop(face:Wall,base:number,bays:number,seed:number) {
   for(let b=0;b<bays;b++){
     const a=(b+.05)/bays,end=(b+.94)/bays,mid=(a+end)*.5;
     const color=awnings[(b+seed)%awnings.length];
     const active=(b+seed)%4!==2;
     face.panel(a,end,base+.025,base+.25,active?'#595854':'#878879','solid',.018);
     face.panel(a+.025/bays,end-.04/bays,base+.084,base+.235,active?'#baa27e':'#8b887d',active?'lamp':'metal',.031);
-    face.ledge(a,end,base+.256,base+.291,market?.20:.13,color);
+    face.ledge(a,end,base+.256,base+.291,.13,color);
     face.panel(a,end,base+.303,base+.367,color,'solid',.029);
     face.panel(a,mid,base+.323,base+.333,'#dac7a6','solid',.036);
     if(active)face.ledge(a,end,base+.042,base+.062,.065,'#8b887b');
-    if(market){
-      const [x,,z]=face.point(mid,base,.145);
-      art.glow(x,z,base+.27,1.55,1.9);
-    }
   }
 }
 
@@ -83,7 +80,7 @@ function* streetBlock(art:SiteArt,index:number) {
       face.ledge(0,1,top-.041,top+.035,.039,trim);
       const bays=Math.min(12,Math.max(1,Math.round(face.length/.43)));
       const tall=b.k==='office', levels=Math.min(10,Math.max(1,Math.round((h-.35)/.33)));
-      if(b.k==='shop'&&face===front)shop(art,face,y+.12,bays,i);
+      if(b.k==='shop'&&face===front)shop(face,y+.12,bays,i);
       if(face!==front&&face.length<.68)continue;
       for(let floor=0;floor<levels;floor++){
         const bottom=y+.376+floor*(h-.39)/levels;
@@ -422,68 +419,6 @@ function* bhavan(art:SiteArt) {
   yield;
 }
 
-function* monda(art:SiteArt) {
-  const market=grounds.market;
-  art.grade(market,.112,'#b6a892');
-  for(const [i,part] of sites.monda.entries()){
-    const f=frame(part.p),s=yard(art,f.x,f.z,-f.angle),y=art.floor(f.x,f.z)-.061;
-    const faces=walls(art,part.p),front=edgeFacing(faces,i===0?-.2:1,-.92);
-    const h=i===0?.67:i===1?.78:.60;
-    art.prism(part.p,y,h,i===0?'#c5c0b0':'#ad9e87','#a4a08b');
-    for(const face of faces){
-      shop(art,face,y+.12,Math.max(1,Math.round(face.length/.49)),i,true);
-      face.ledge(0,1,y+h-.097,y+h,.057,'#c4b79d');
-    }
-    if(i===0){
-      const base=s.rectangle(0,-.12,.79,.78);
-      art.prism(base,y+h-.06,.94,'#d2cdc0','#bdb9a9');
-      for(const face of walls(art,base)){
-        face.ledge(.06,.94,y+h+.10,y+h+.19,.029,'#bcb5a8');
-        clock(art,face,.5,y+h+.56,.168);
-        face.ledge(0,1,y+h+.86,y+h+.940,.075,'#c3b9a6');
-        face.panel(.26,.74,y+h+.21,y+h+.265,'#b8a482','lamp',.039);
-      }
-      gable(art,s,0,-.12,1.07,1.05,y+h+.93,.158,'#989b8a','#8b8e80',.37);
-      sign(front,'JAGADISH STORES',.5,y+.448,.57,'#e2ddbd','#557682',.098);
-      gradeLamp(art,front,.50,.43,3.1,8.9);
-      const [x,z]=s.at(.29,-.36);
-      art.glow(x,z,y+h+.42,2.03,3.1);
-    }else{
-      gable(art,s,0,0,f.w+.055,f.d+.067,y+h-.008,.135,i===1?'#8d7a69':'#919987','#8a8577');
-      sign(front,'MONDA MARKET',.5,y+.451,.82,'#e2d7b8','#8b7054',.107);
-    }
-    yield;
-  }
-  for(const [row,line] of [
-    [[332.75,-328.45],[332.50,-326.58],[332.04,-324.09]],
-    [[336.78,-326.94],[337.58,-325.32],[338.94,-323.02],[339.96,-321.49]],
-  ].entries()){
-    const points=line as MapPoint[];
-    gradePath(art,points,.35);
-    for(const [j,[x,z]] of points.entries()){
-      const next=points[j+1]??points[j-1],s=yard(art,x,z,Math.atan2(next[1]-z,next[0]-x));
-      const y=s.grade(0,0)+.09;
-      for(const u of [-.61,.62]){
-        const tone=awnings[(row*2+j+(u>0?2:0))%awnings.length];
-        s.box(0,u,.74,.435,.05,y+.12,'#91775b');
-        for(const a of [-.34,.34])for(const b of [u-.217,u+.217])
-          s.box(a,b,.019,.019,.42,y,'#797b6a');
-        gable(art,s,0,u,.84,.50,y+.42,.056,tone,tone);
-        for(let v=0;v<5;v++){
-          const off=(v-2)*.13;
-          s.box(off,u,.113,.23,.046,y+.171,'#9c8463');
-          for(const l of [-1,1]){
-            const [a,b]=s.at(off,u+l*.050);
-            art.rock(a,b,.043,.043,y+.229,['#a96851','#829352','#b8a15d','#927567'][Math.abs(v+j+l)%4]);
-          }
-        }
-        art.glow(...s.at(0,u),y+.32,1.5,2.45);
-        s.box(0,u,.19,.043,.027,y+.393,warm,'lamp');
-      }
-    }
-  }
-}
-
 function* alpha(art:SiteArt) {
   const p=sites.alpha[0].p, f=frame(p),s=yard(art,f.x,f.z,-f.angle),y=art.floor(f.x,f.z)-.06;
   const face=walls(art,p);
@@ -497,7 +432,7 @@ function* alpha(art:SiteArt) {
   art.prism(outline,y,1.34,'#c3b7a9','#b7a998');
   for(const part of facade){
     const n=Math.max(1,Math.round(part.length/.37));
-    shop(art,part,y+.13,n,1);
+    shop(part,y+.13,n,1);
     part.ledge(0,1,y+.42,y+.553,.154,'#c2afa4');
     part.ledge(0,1,y+.554,y+.583,.158,'#9b625f');
     part.panel(0,1,y+.651,y+.906,'#565f5c','glass',.049);
@@ -523,5 +458,5 @@ export const secunderabadBuilders:Record<SecunderabadKey|'alfa',(art:SiteArt)=>G
   'secunderabad:0':art=>streetBlock(art,0),'secunderabad:1':art=>streetBlock(art,1),
   'secunderabad:2':art=>streetBlock(art,2),'secunderabad:3':art=>streetBlock(art,3),
   'secunderabad:nilayam':railNilayam,'secunderabad:bhavan':bhavan,
-  'secunderabad:john':john,'secunderabad:clock':clockTower,'secunderabad:monda':monda,alfa:alpha,
+  'secunderabad:john':john,'secunderabad:clock':clockTower,'secunderabad:monda':buildMondaMarket,alfa:alpha,
 };

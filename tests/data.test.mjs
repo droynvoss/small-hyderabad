@@ -26,6 +26,26 @@ test('the mapped ring closes and surrounds landmarks in all parts of the city', 
   assert.equal(pointInPolygon(...project(78.21, 17.39), region.boundary), false);
 });
 
+test('non-locality nodes stay out of neighbourhood labels and search', async () => {
+  const excluded = [
+    'Studiorigin - Interior Designer in Hyderabad',
+    'school',
+    'Anjaneya Towers',
+    'Vayun Meadows by Anantha Infra',
+  ];
+  const labels = new Set(region.places.map(({ n }) => n.toLowerCase()));
+  const search = await load('search.json');
+  const neighbourhoods = new Set(search.filter(([, type]) => type === 'Neighbourhood')
+    .map(([name]) => name.toLowerCase()));
+  for (const name of excluded) {
+    assert.ok(!labels.has(name.toLowerCase()), name);
+    assert.ok(!neighbourhoods.has(name.toLowerCase()), name);
+  }
+  for (const name of ['gachibowli', 'jubilee hills', 'kapra', 'alwal']) {
+    assert.ok(labels.has(name) && neighbourhoods.has(name), name);
+  }
+});
+
 test('the detail manifest matches the shipped tiles, including outer neighbourhoods', async () => {
   const tiles = await readdir(new URL('tiles/', dataDirectory));
   assert.equal(region.meta.tileFormat, 'gzip');
@@ -64,9 +84,11 @@ test('Secunderabad block artwork only contains the currently registered footprin
   const [survey, index, additions] = await Promise.all([
     read('secunderabad-survey'), read('secunderabad-block-index'), read('secunderabad-additions-survey'),
   ]);
-  const outlines = survey.zones.flatMap(zone => zone.buildings.map(building => JSON.stringify(building.p)));
   assert.deepEqual(survey.zones.map(zone => zone.buildings.length), index.map(zone => zone.buildings.length));
-  assert.ok(!outlines.includes(JSON.stringify(additions.bp.p)));
+  assert.equal(additions.bp,undefined,'The Marredpally survey owns the NCL Pearl fuel canopy.');
+  const oldBlockIds=new Set(index.flatMap(zone => zone.buildings.map(building=>building.id)));
+  assert.ok(!oldBlockIds.has('7abd1c97-ca4a-4a5b-b26a-b0766093e84d'),'Trinity belongs to the mixed-use landmark.');
+  assert.ok(!oldBlockIds.has('bc50fd57-8331-4e4b-86d8-25c005a50ae2'),'The Sangeet canopy is modeled separately.');
 });
 
 test('Jubilee Hills models replace each mapped building once', async () => {

@@ -1,12 +1,13 @@
 import { pointInPolygon, seededRandom } from './geo.mjs';
-import { gable, yard, type Yard } from './heritage-district-kit';
-import { poleLight, walls, word } from './hitec-facade';
+import { doorOn, gable, yard, type Yard } from './heritage-district-kit';
+import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
-import { infrastructureSurvey as survey, healthwaySectionFor, stepwellOpening, type InfrastructureKey } from './infrastructure-places';
+import { infrastructureSurvey as survey, healthwaySectionFor, lakefrontEdges, ntrPavilionIsland, stepwellOpening, type InfrastructureKey } from './infrastructure-places';
 import { infrastructurePoint, healthwayFrames, toyRailCurve, yachtPier, lakeLevelAt, yachtCourses } from './infrastructure-paths';
 import { buildFrontage } from './landmark-boundaries';
+import { addDistrictTree } from './district-tree-art';
 
 const stone=['#af9c82','#bdaa8d','#a79680','#c0ab8b','#a2917b'];
 const gravel='#c1b4a1';
@@ -78,6 +79,107 @@ function panel(art:SiteArt,s:Yard,u:number,v:number,w:number,d:number,y:number,c
     const u2=x+i*w/Math.ceil(w/.32);
     art.beam(s.point(u2,z,high+.008),s.point(u2,a,low+.008),.008,'#728696');
   }
+}
+
+function* stepwellCampus(art:SiteArt) {
+  // The interpretation centre is the narrow block between the well and garden.
+  const gallery:Ring=[[302.46,-284.52],[302.92,-284.48],[302.78,-282.96],[302.32,-283.00]];
+  const [gx,gz]=middle(gallery),floor=art.floor(gx,gz)-.04,roof=floor+.73;
+  art.prism(gallery,floor,.73,'#c0c1b0','#b6b6a6');
+  roofEdge(art,gallery,roof+.048,'#d0cbba',.038);
+  const faces=walls(art,gallery),gardenSide=edgeFacing(faces,1,0),wellSide=edgeFacing(faces,-1,0);
+  for(const face of [gardenSide,wellSide]){
+    face.ledge(.01,.99,floor+.333,floor+.385,.17,'#c8c7b7');
+    face.ledge(.01,.99,floor+.676,floor+.720,.12,'#c8c7b7');
+    for(const [a,b] of [[.07,.20],[.30,.70],[.80,.93]]){
+      face.panel(a,b,floor+.045,floor+.290,'#575f59','glass',.027);
+      face.panel(a,b,floor+.429,floor+.633,'#63716a','glass',.027);
+      face.panel(a+.012,b-.012,floor+.075,floor+.274,'#b8aa7c','window-light',.034);
+      face.panel(a+.012,b-.012,floor+.465,floor+.609,'#a99e76','window-light',.034);
+      for(const t of [a,(a+b)/2,b]){
+        face.panel(t-.003,t+.003,floor+.053,floor+.293,'#8a8b7a','metal',.040);
+        face.panel(t-.003,t+.003,floor+.425,floor+.64,'#8a8b7a','metal',.040);
+      }
+    }
+    for(let i=0;i<=18;i++){
+      const t=.025+i*.95/18;
+      face.panel(t-.004,t+.004,floor+.385,floor+.52,'#565c54','metal',.169);
+    }
+    face.panel(.02,.98,floor+.505,floor+.524,'#63675d','metal',.176);
+    const [x,,z]=face.point(.5,floor,.20);
+    art.glow(x,z,floor+.37,1.6,2.8);
+  }
+  word(wellSide,'STEPWELL GALLERY',.53,floor+.315,.015,'#f3e5c9',false,.046);
+  const service=yard(art,gx,gz);
+  service.box(-.044,.44,.23,.22,.141,roof+.021,'#a5a795');
+  service.box(-.045,.44,.26,.25,.035,roof+.163,'#b9b7a6');
+  // Stone apron carries visitors between the well and museum without covering the shaft.
+  const entryCourt:Ring=[[300.94,-285.94],[302.43,-285.53],[302.37,-283.45],[301.59,-283.60],[300.91,-284.14]];
+  art.grade(entryCourt,.042,'#b5a894');
+  art.path([[301.03,-285.19],[301.66,-285.09],[301.91,-284.71],[302.38,-284.51]],.25,.057,'#cbc0ab');
+  for(const face of walls(art,entryCourt)){
+    if(face.nz>-.65||face.length<.7)continue;
+    for(let i=0;i<=7;i++){
+      const t=.038+i*.924/7,[x,,z]=face.point(t,0);
+      art.box(x,z,.045,.050,.182,art.floor(x,z)+.028,'#7b7769');
+      if(i>0){
+        const [a,,b]=face.point(t-.924/7,0);
+        art.beam([a,art.floor(a,b)+.211,b],[x,art.floor(x,z)+.211,z],.018,'#6e6a5f');
+      }
+    }
+  }
+  for(const [x,z] of [[301.48,-284.25],[301.92,-283.97],[302.04,-285.09]]){
+    const y=art.floor(x,z);
+    art.box(x,z,.32,.09,.053,y+.096,'#a09b8e');
+    for(const dx of [-.108,.108])art.box(x+dx,z,.033,.066,.096,y+.015,'#85867a');
+  }
+  yield;
+
+  const g=yard(art,304.29,-283.50,-.065);
+  const boundary:Ring=g.rectangle(0,0,2.76,2.11);
+  art.grade(boundary,.025,'#a5a591');
+  art.grade(g.rectangle(0,0,2.23,1.63),.045,'#728750');
+  const loop:Ring=g.rectangle(0,0,2.40,1.78);
+  art.path([...loop,loop[0]],.13,.054,'#bdb39d');
+  art.path([g.at(-1.42,-.29),g.at(-1.18,-.29)],.20,.055,'#c5bba8');
+  for(const v of [-.67,.63]){
+    for(const u of [-.77,-.34,.36,.77]){
+      const [x,z]=g.at(u,v),y=g.grade(u,v);
+      art.ellipsoid(x,z,y+.09,.09,.085,.07,(u*v>0)?'#758651':'#547653');
+    }
+  }
+  for(const [i,[u,v]] of [[-.66,.25],[.65,-.26],[1.19,.61],[-1.14,-.66]].entries()){
+    const [x,z]=g.at(u,v);
+    addDistrictTree(art,x,z,i<2?.72:.87,i<2?2:3,67+i,'waterfront');
+    for(const span of [-1,1]){
+      const h=g.grade(u+span*.105,v+.155);
+      g.box(u+span*.105,v+.155,.17,.097,.037,h+.093,'#a5a698');
+      g.box(u+span*.105,v+.155,.054,.079,.085,h+.014,'#838b7f');
+    }
+  }
+  for(const face of walls(art,boundary)){
+    if(face.nx<-.8)continue;
+    const count=Math.max(4,Math.round(face.length/.11));
+    for(let i=0;i<=count;i++){
+      const t=i/count, [x,,z]=face.point(t,0);
+      const y=art.floor(x,z);
+      art.box(x,z,.022,.023,i%6===0?.27:.24,y+.021,'#5f695c');
+      if(i===count)continue;
+      const [a,,b]=face.point((i+1)/count,0);
+      art.beam([x,y+.25,z],[a,art.floor(a,b)+.25,b],.012,'#687164');
+    }
+  }
+  // Low seating steps at the end of the garden leave the walking loop open.
+  for(let tier=0;tier<3;tier++){
+    const u=1.05+tier*.076,v=.08;
+    g.box(u,v,.145,1.00-tier*.14,.065+tier*.049,g.grade(u,v)+.03,'#a19b8b');
+  }
+  for(const [u,v] of [[-1.01,.76],[1.02,-.73],[.99,.76]]){
+    const [x,z]=g.at(u,v);
+    poleLight(art,x,z,.42);
+    art.glow(x,z,g.grade(u,v)+.39,1.02,2.25);
+  }
+  yield;
 }
 
 function* stepwell(art:SiteArt) {
@@ -165,12 +267,27 @@ function* stepwell(art:SiteArt) {
     const a=i*Math.PI/11,b=(i+1)*Math.PI/11;
     art.surface([arc(a,radius),arc(b,radius),arc(b,radius+.069),arc(a,radius+.069)],stone[i%stone.length]);
   }
-  for(const offset of [-.30,0,.30]) {
-    const [x,z]=s.at(1.725,offset);
-    art.arch(x,z,top-.49,.19,.26,Math.PI/2-angle,'#6d6255',false);
-    art.arch(x-.009,z,top-.48,.144,.207,Math.PI/2-angle,'#86745d',false);
-    art.glow(...s.point(1.61,offset,top-.38),.75,2.4);
+  // The carved headwall terminates the well. A short terrace runs behind it.
+  s.box(1.866,0,.151,1.38,.62,top-.275,'#a99578');
+  s.box(1.927,0,.264,1.44,.061,top+.335,'#c0ac8c');
+  s.box(2.08,0,.255,1.28,.057,top+.013,'#c5b79e');
+  for(const offset of [-.39,0,.39]){
+    const [x,z]=s.at(1.778,offset);
+    art.arch(x,z,top-.096,.302,.377,Math.PI/2-angle,'#c0aa87',false);
+    const [a,b]=s.at(1.765,offset);
+    art.arch(a,b,top-.087,.236,.297,Math.PI/2-angle,'#665c50',false);
+    s.box(1.732,offset,.048,.271,.039,top-.103,'#b2a084');
+    art.glow(...s.point(1.60,offset,top-.022),.72,1.80);
   }
+  for(const offset of [-.585,-.195,.195,.585]){
+    s.box(1.75,offset,.078,.071,.388,top-.098,'#b6a07e');
+    s.box(1.721,offset,.121,.096,.030,top+.258,'#c1ae8a');
+  }
+  for(let i=0;i<=10;i++){
+    const v=-.668+i*.1336;
+    s.box(2.044,v,.026,.024,.138,top+.39,'#65665d');
+  }
+  art.beam(s.point(2.044,-.685,top+.527),s.point(2.044,.685,top+.527),.020,'#68685e');
   for(const [u,v] of [[-2.11,-.91],[-.75,.91],[.99,-.91],[2.10,.91]]){
     const [x,z]=s.at(u,v),y=s.grade(u,v);
     art.cylinder(x,z,.021,.32,y,'#746b59',9,.013);
@@ -186,6 +303,7 @@ function* stepwell(art:SiteArt) {
       s.box(u,side*.907,.268,.193,.018,s.grade(u,side*.907)+.039,stone[(i+2)%stone.length]);
     }
   }
+  yield* stepwellCampus(art);
 }
 
 function* wind(art:SiteArt) {
@@ -398,7 +516,103 @@ function* yacht(art:SiteArt) {
   yield;
 }
 
+function* secretariatGrounds(art:SiteArt) {
+  const stonework='#c7bba8',coping='#eee6d6',iron='#333b3a',gold='#b5a06c';
+  const west=37.90,east=66.25,north=-68.16,south=-39.50;
+  // Terrain-following panels and continuous corner joins around the civic block.
+  yield* buildFrontage(art,[[[west,south],[west,north],[east,north],[east,south],[west,south]]],{
+    masonry:stonework,cap:coping,iron,base:.109,rail:.266,pitch:1.55,picketSpacing:.062,ornament:gold,
+  });
+  for(const [x,z] of [[west+.36,north+.51],[east-.37,north+.54],[west+.38,south-.51],[east-.38,south-.54]]){
+    const y=art.floor(x,z),pavilion=yard(art,x,z);
+    pavilion.box(0,0,.69,.69,.12,y-.05,'#b9927f');
+    pavilion.box(0,0,.65,.65,.35,y+.07,'#e4ded0');
+    pavilion.box(0,0,.78,.77,.059,y+.40,coping);
+    art.dome(x,z,.255,.165,y+.461,'#ede7d8',false);
+    for(const side of walls(art,pavilion.rectangle(0,0,.65,.65))){
+      side.panel(.29,.70,y+.16,y+.34,'#75868a','glass',.018);
+      side.ledge(.20,.80,y+.147,y+.17,.045,coping);
+    }
+  }
+  // The porte-cochère and the stone finish visible from the lakeside pavement.
+  const entry=yard(art,66.01,-53.70,Math.PI/2),base=entry.grade(0,0);
+  for(const u of [-1.37,1.37])for(const v of [-.31,.32]){
+    entry.box(u,v,.24,.26,.095,base-.02,'#b68c7a');
+    entry.box(u,v,.184,.20,.54,base+.065,'#e8e0d2');
+    entry.box(u,v,.23,.24,.050,base+.605,coping);
+  }
+  entry.box(0,0,3.23,.95,.139,base+.64,'#e3dccf');
+  entry.box(0,0,3.30,1.02,.054,base+.775,coping);
+  yield;
+  const lawnBounds=[[53.22,-63.13,63.77,-54.52],[53.22,-52.25,63.86,-43.49]] as const;
+  for(const [index,[x,z,right,bottom]] of lawnBounds.entries()){
+    const lawn:Ring=[[x+.54,z],[right-.27,z],[right,z+.29],[right,bottom-.31],
+      [right-.30,bottom],[x+.56,bottom],[x+.16,bottom-.21],[x,bottom-.58],[x,z+.54],[x+.20,z+.17]];
+    art.grade(lawn,.068,index?'#7d9766':'#82996c');
+    art.path([...lawn,lawn[0]],.14,.078,'#cfc6b1');
+    for(let i=0;i<24;i++){
+      const dx=x+.56+(right-x-1.09)*i/23;
+      art.rock(dx,index?z+.28:bottom-.28,.066,.082,
+        art.floor(dx,index?z+.28:bottom-.28)+.061,'#587d4c');
+    }
+    const a=x+1.41,b=(z+bottom)*.5+.42,y=art.floor(a,b)+.069;
+    art.cylinder(a,b,.62,.047,y,'#a9a38d',32);
+    art.cylinder(a,b,.52,.014,y+.045,'#788e87',32);
+    art.cylinder(a,b,.14,.066,y+.045,'#a9a794',12);
+  }
+  art.path([[52.65,-53.52],[65.46,-53.52]],1.42,.075,'#b5aa95');
+  art.path([[56.04,-53.52],[64.12,-53.52]],.54,.087,'#82958e');
+  for(const side of [-1,1])art.path([[53.1,-53.52+side*.65],[64.22,-53.52+side*.65]],.052,.092,'#e2d8c3');
+  for(const [x,z] of [[64.37,-62.94],[64.37,-56.66],[64.40,-50.32],[64.40,-43.67],[53.15,-63.43],[53.17,-43.15]])
+    poleLight(art,x,z,.45);
+  for(const [a,b] of [
+    [[west+.51,north+.31],[east-.77,north+.31]],[[west+.50,south-.29],[east-.70,south-.29]],
+    [[east-.27,north+1.15],[east-.27,south-.98]],
+  ] as [MapPoint,MapPoint][]){
+    art.path([a,b],.24,.057,'#788c60');
+  }
+  yield;
+}
+
+function* ntrPond(art:SiteArt) {
+  const s=yard(art,19.75,-76.81,.11),base=s.grade(0,0);
+  art.prism(ntrPavilionIsland,base-.18,.267,'#9a8670','#c7ab8e');
+  roofEdge(art,ntrPavilionIsland,base+.082,'#ddc5a5',.060);
+  // A low tiled pavilion on the island, with clear water visible around it.
+  for(const [u,w,h] of [[-1.24,.62,.39],[0,1.84,.52],[1.21,.64,.38]]){
+    const building=s.rectangle(u,0,w,.44);
+    art.prism(building,base+.08,h,'#d6c0a0','#bd9b76');
+    const face=edgeFacing(walls(art,building),-.14,.99);
+    for(const bay of w>1?[.20,.39,.61,.80]:[.31,.70]){
+      const [x,,z]=face.point(bay,base+.115,.016);
+      art.arch(x,z,base+.142,w>1?.175:.137,.253,Math.atan2(face.nx,face.nz),'#625e51',false);
+    }
+    gable(art,s,u,0,w+.13,.62,base+.08+h,.16,'#ad735d','#875d50',.20);
+  }
+  for(const [side,reach] of [[-1,2.68],[1,2.12]]){
+    const a=s.at(.26,side*.405),b=s.at(.26,side*reach);
+    art.beam(withY(a,base+.08),withY(b,base+.08),.26,'#b7a48c',.067);
+    for(const edge of [-1,1]){
+      const from=s.at(.26+edge*.123,side*.41),to=s.at(.26+edge*.123,side*(reach-.06));
+      art.beam(withY(from,base+.192),withY(to,base+.192),.021,'#ad987a');
+      for(let i=.46;i<reach-.06;i+=.285){
+        const [x,z]=s.at(.26+edge*.123,side*i);
+        art.box(x,z,.037,.037,.10,base+.085,'#bdab90',s.angle);
+      }
+    }
+  }
+  const walk:Ring=[[16.44,-76.66],[16.76,-75.74],[17.96,-74.91],[22.40,-74.39],[23.50,-75.63],
+    [23.66,-78.90],[23.29,-79.81],[22.62,-80.00],[18.62,-79.53],[16.70,-78.12],[16.44,-76.66]];
+  art.path(walk,.23,.060,'#c6ae90');
+  for(const [x,z] of [[16.44,-76.66],[17.96,-74.91],[22.40,-74.39],[23.60,-77.48],[22.62,-80.00],[18.62,-79.53]])
+    poleLight(art,x,z,.36);
+  for(const [x,z] of [[15.96,-76.12],[16.20,-78.20],[18.17,-80.02],[22.97,-80.20],[23.90,-77.11],[23.37,-74.99]]){
+    art.tree(x,z,.72,'#4d7754');
+  }
+}
+
 function* ntr(art:SiteArt) {
+  yield* ntrPond(art);
   // Start and finish at the NTR Marg entrance. The rear turns follow the mapped
   // garden boundary around the separate cinema and memorial properties.
   const serviceGate:Ring=[[34.85,-68.95],[35.33,-69.07]];
@@ -441,10 +655,23 @@ function* ntr(art:SiteArt) {
   yield;
 }
 
+function* lakefrontPromenade(art:SiteArt,_survey:unknown,site:CitySite) {
+  const key=site.id.replace(/-promenade$/,'') as keyof typeof lakefrontEdges;
+  const tankBund=key.startsWith('tank-bund');
+  yield* buildFrontage(art,lakefrontEdges[key].runs,{
+    masonry:tankBund?'#a9a398':'#ada799',cap:'#d2c9b7',iron:tankBund?'#374847':'#53635e',
+    base:tankBund?.105:.077,rail:tankBund?.128:.119,pitch:1.9,picketSpacing:.078,
+    ornament:tankBund?'#52645d':undefined,
+  });
+}
+
 type Builder=(art:SiteArt,survey:unknown,site:CitySite)=>Generator;
 export const infrastructureBuilders:Record<Exclude<InfrastructureKey,'infra:depot'>,Builder>={
   'infra:step':stepwell,'infra:wind':wind,'infra:filter':filter,'infra:amber':amber,
   'infra:market':market,'infra:solar':solar,'infra:cycle':cycle,
-  'infra:yacht':yacht,'infra:ntr':ntr,
+  'infra:yacht':yacht,'infra:ntr':ntr,'infra:secretariat':secretariatGrounds,
+  'infra:tank-bund-south':lakefrontPromenade,'infra:tank-bund-north':lakefrontPromenade,
+  'infra:necklace-road-south':lakefrontPromenade,'infra:necklace-road-west':lakefrontPromenade,
+  'infra:necklace-road-north':lakefrontPromenade,
 };
 
