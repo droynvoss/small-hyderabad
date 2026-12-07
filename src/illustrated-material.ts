@@ -8,31 +8,42 @@ export function setPigmentDaylight(daylight:number) {
   daylightPigment.value=daylight;
 }
 
+function pigmentField(columns:number,rows:number,random:()=>number) {
+  const values=Float32Array.from({length:columns*rows},()=>random());
+  return (x:number,y:number)=>{
+    const u=x*columns,v=y*rows;
+    const i=Math.floor(u),j=Math.floor(v);
+    const s=u-i,t=v-j;
+    const easeX=s*s*(3-2*s),easeY=t*t*(3-2*t);
+    const nextX=(i+1)%columns,nextY=(j+1)%rows;
+    const top=T.MathUtils.lerp(values[j*columns+i],values[j*columns+nextX],easeX);
+    const bottom=T.MathUtils.lerp(values[nextY*columns+i],values[nextY*columns+nextX],easeX);
+    return T.MathUtils.lerp(top,bottom,easeY);
+  };
+}
+
 export function paintPlate() {
   if (pigmentPlate) return pigmentPlate;
-  const size=64, grid=8;
-  const random=seededRandom(414079);
-  const pigment=Float32Array.from({length:grid*grid},()=>random());
+  const size=64;
+  const random=seededRandom(414079),grain=seededRandom(719241);
+  const washAt=pigmentField(8,8,random);
+  // Wrap both fields so the relief retains fine grain without seams or regular stripes.
+  const fibreAt=pigmentField(22,13,grain),mineralAt=pigmentField(15,17,grain);
   const pixels=new Uint8Array(size*size*4);
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const u=x*grid/size,v=y*grid/size;
-    const i=Math.floor(u),j=Math.floor(v);
-    const su=u-i,sv=v-j;
-    const w=su*su*(3-2*su),h=sv*sv*(3-2*sv);
-    const a=j*grid+i,b=j*grid+(i+1)%grid;
-    const c=((j+1)%grid)*grid+i,d=((j+1)%grid)*grid+(i+1)%grid;
-    const wash=T.MathUtils.lerp(T.MathUtils.lerp(pigment[a],pigment[b],w),T.MathUtils.lerp(pigment[c],pigment[d],w),h);
-    const fibre=Math.sin((x+3*y)*Math.PI/8)*.22+.5;
+    const u=x/size,v=y/size;
+    const wash=washAt(u,v),fibre=fibreAt(u,v),mineral=mineralAt(u,v);
     const offset=(y*size+x)*4;
-    pixels[offset]=(random()*.63+fibre*.37)*255;
-    pixels[offset+1]=wash*255;
-    pixels[offset+2]=(Math.sin((x*.69-y*.53)*Math.PI/4+wash*4)*.5+.5)*255;
-    const pooled=Math.cos(x*Math.PI/8 + y*Math.PI/16 + 6*wash)*.5+.5;
-    pixels[offset+3]=255*(.65*wash+.35*pooled);
+    pixels[offset]=255*(random()*.63+fibre*.37);
+    pixels[offset+1]=255*wash;
+    pixels[offset+2]=255*T.MathUtils.clamp(.5+(mineral-.5)*1.25,0,1);
+    pixels[offset+3]=255*(.65*wash+.35*fibre);
   }
   pigmentPlate=new T.DataTexture(pixels,size,size,T.RGBAFormat);
   pigmentPlate.name='Paint grain';
   pigmentPlate.wrapS=pigmentPlate.wrapT=T.RepeatWrapping;
+  pigmentPlate.colorSpace=T.NoColorSpace;
+  pigmentPlate.anisotropy=4;
   pigmentPlate.minFilter=T.LinearMipmapLinearFilter;
   pigmentPlate.magFilter=T.LinearFilter;
   pigmentPlate.generateMipmaps=true;
@@ -108,4 +119,35 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
     `);
   };
   material.customProgramCacheKey=()=>key+'|pigment-plate:'+space;
+}
+
+
+export function applyHeritageSurface(material:T.MeshStandardMaterial,finish:'granite'|'lime-plaster') {
+  const granite=finish==='granite';
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.heritageGrain={value:paintPlate()};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+      varying vec3 heritagePoint;`).replace('#include <project_vertex>',`
+      heritagePoint=(modelMatrix*vec4(transformed,1.0)).xyz;
+      #include <project_vertex>`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+      varying vec3 heritagePoint;
+      uniform sampler2D heritageGrain;`).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      vec3 edges=abs(cross(dFdx(heritagePoint),dFdy(heritagePoint)));
+      vec3 weight=edges/max(dot(edges,vec3(1.0)),0.00001);
+      weight *= weight;
+      weight /= max(dot(weight,vec3(1.0)),0.00001);
+      vec3 p=heritagePoint*${granite?'0.58':'0.36'};
+      vec3 grains=texture2D(heritageGrain,p.yz).rgb*weight.x
+        + texture2D(heritageGrain,p.xz).rgb*weight.y
+        + texture2D(heritageGrain,p.xy).rgb*weight.z;
+      float pores=1.0-smoothstep(0.28,0.54,grains.r);
+      float variation=(grains.g-0.5)*${granite?'0.32':'0.14'} + (grains.r-0.5)*${granite?'0.16':'0.045'};
+      float joints=smoothstep(0.48,0.70,grains.b)*pores;
+      diffuseColor.rgb *= 1.0 + variation - joints*${granite?'0.16':'0.048'};
+      roughnessFactor=clamp(roughnessFactor+(grains.g-0.5)*0.13,0.60,1.0);
+    `);
+  };
+  material.customProgramCacheKey=()=>`heritage-surface:${finish}`;
 }

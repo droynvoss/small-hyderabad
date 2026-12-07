@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { conformSurface, flatMesh, polygon, strip } from './map-geometry';
+import { conformSurfaceBatches, flatMesh, polygon, strip } from './map-geometry';
 import { rgiaTaxiwaySigns } from './rgia-airfield';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
@@ -152,8 +152,14 @@ function taxiwayLights(light:AddLight,path:MapPoint[],width:number,center:boolea
   }
 }
 
-export function createAirportPavement(field:Field,terrain:TerrainField) {
-  const group=new T.Group();
+function createAirportPavement(field:Field,terrain:TerrainField) {
+  const steps=buildAirportPavement(field,terrain,new T.Group());
+  let step=steps.next();
+  while(!step.done)step=steps.next();
+  return step.value;
+}
+
+export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.Group) {
   group.name=field.name+' pavement';
   const details=new T.Group();
   details.name='runway and apron markings';
@@ -172,11 +178,12 @@ export function createAirportPavement(field:Field,terrain:TerrainField) {
     const line=axes[index],along=line.along(point);
     return along>=-1&&along<=line.length+1&&Math.abs(line.across(point))<width*.56+.12;
   });
-  for(const ring of field.aprons)polygon(apron,ring,.038);
+  for(const ring of field.aprons){polygon(apron,ring,.038);yield;}
   for(const [width,path] of field.taxiways){
     strip(taxi,path,width,taxiLevel,{maxSegment:2});
     strip(yellow,path,.067,taxiPaint,{maxSegment:2});
     if(width>=.95)taxiwayLights(addLight,path,width,field.taxiCentreLights,insideRunway);
+    yield;
   }
   for(const stand of field.stands??[])strip(yellow,stand,.072,taxiPaint,{maxSegment:1.2});
   for(const [index,runway] of field.runways.entries()){
@@ -184,17 +191,29 @@ export function createAirportPavement(field:Field,terrain:TerrainField) {
     const line=axes[index];
     paintRunway(white,runway,line);
     lightRunway(addLight,runway,line);
+    yield;
   }
   const grid={bounds:terrain.bounds,segments:terrain.surfaceSegments};
-  const mesh=(entries:number[],color:string)=>flatMesh(conformSurface(entries,terrain.sampleSurface.bind(terrain),grid),color);
-  group.add(mesh(apron,'#a2a5a0'),mesh(taxi,'#767d7c'),mesh(runwayPavement,'#5c6467'));
-  details.add(mesh(white,'#e9e9df'),mesh(yellow,'#d6b76e'));
+  const elevationAt=terrain.sampleSurface.bind(terrain);
+  const mesh=function*(entries:number[],color:string){
+    return flatMesh(yield* conformSurfaceBatches(entries,elevationAt,grid),color);
+  };
+  for(const [entries,color] of [[apron,'#a2a5a0'],[taxi,'#767d7c'],[runwayPavement,'#5c6467']] as const){
+    group.add(yield* mesh(entries,color));
+    yield;
+  }
+  group.add(details);
+  for(const [entries,color] of [[white,'#e9e9df'],[yellow,'#d6b76e']] as const){
+    details.add(yield* mesh(entries,color));
+    yield;
+  }
   const signs=field.signs?new T.Group():undefined;
   if(signs&&field.signs){
     const {panels,letters}=paintTaxiwaySigns(field.signs);
     signs.name='Taxiway identification markings';
-    signs.add(mesh(panels,'#333d40'),mesh(letters,'#ffe19a'));
     group.add(signs);
+    signs.add(yield* mesh(panels,'#333d40'));
+    signs.add(yield* mesh(letters,'#ffe19a'));
   }
 
   // All lights on the airfield share one point geometry and one draw call.
@@ -230,7 +249,7 @@ export function createAirportPavement(field:Field,terrain:TerrainField) {
   const edges=new T.Points(geometry,material);
   edges.name='runway and taxiway lights';
   edges.visible=false;
-  group.add(details,edges);
+  group.add(edges);
   return {group,details,edges,signs};
 }
 

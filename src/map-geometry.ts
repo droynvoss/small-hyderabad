@@ -74,23 +74,43 @@ function stripStations(points:number[][],radius:number,padding:number):StripStat
   });
 }
 
+// The face callback reads four borrowed vertices before the next face is sampled.
 export function visitStrip(points:number[][],width:number,y:number,options:StripOptions,face:StripFace) {
   const {elevationAt,maxSegment=Infinity,endPadding=0,omitAt,marks,widthAt}=options;
   const stations=stripStations(points,width*.5,endPadding);
   const totalLength=marks?stations.reduce((length,b,i)=>i?length+Math.hypot(b.x-stations[i-1].x,b.z-stations[i-1].z):0,0):0;
   let travelled=0;
+  let left=[0,0,0],right=[0,0,0],nextLeft=[0,0,0],nextRight=[0,0,0];
   for(let index=1;index<stations.length;index++){
     const a=stations[index-1],b=stations[index];
     const length=Math.hypot(b.x-a.x,b.z-a.z);
     if(length<.001)continue;
-    const at=(t:number,side:number)=>{
+    const at=(t:number,side:number,vertex:number[])=>{
       const centerX=T.MathUtils.lerp(a.x,b.x,t),centerZ=T.MathUtils.lerp(a.z,b.z,t);
       const scale=side*(widthAt?.(centerX,centerZ)??1);
       const x=centerX+scale*T.MathUtils.lerp(a.nx,b.nx,t);
       const z=centerZ+scale*T.MathUtils.lerp(a.nz,b.nz,t);
-      return [x,y+(elevationAt?.(x,z)??0),z];
+      vertex[0]=x;
+      vertex[1]=y+(elevationAt?.(x,z)??0);
+      vertex[2]=z;
     };
-    const emit=(from:number,to:number)=>face(at(from,1),at(from,-1),at(to,1),at(to,-1));
+    // Consecutive faces within this segment share their sampled edge.
+    let previousAt=-1;
+    const emit=(from:number,to:number)=>{
+      if(from!==previousAt){
+        at(from,1,left);
+        at(from,-1,right);
+      }
+      at(to,1,nextLeft);
+      at(to,-1,nextRight);
+      face(left,right,nextLeft,nextRight);
+      previousAt=to;
+      const spareLeft=left,spareRight=right;
+      left=nextLeft;
+      right=nextRight;
+      nextLeft=spareLeft;
+      nextRight=spareRight;
+    };
     const hidden=(t:number)=>omitAt?.(T.MathUtils.lerp(a.x,b.x,t),T.MathUtils.lerp(a.z,b.z,t))??false;
     const clip=(from:number,to:number,startHidden:boolean,endHidden:boolean)=>{
       if(startHidden===endHidden){if(!startHidden)emit(from,to);return;}
@@ -219,48 +239,49 @@ export function regionalRoadBatches(drivable:Road[],[low,high]:readonly[number,n
 
 export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefined,elevationAt?:ElevationAt,
   cutForRoad?:(road:Road)=>StripOptions['omitAt'],
-  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth) {
+  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth,districtOverview=false) {
   const batches=new Map<string,{points:number[];indices:number[];colors:number[];color:string;bias:number;coverage?:SiteCoverage}>();
-  const junction=detail?roadJunctions(roads):undefined;
+  const junction=detail&&!districtOverview?roadJunctions(roads):undefined;
   const add=(name:string,color:string,bias:number,road:Road,width:number,y:number,options:StripOptions,coverage?:SiteCoverage)=>{
     const kind=roadPigmentKind(name);
     if(kind)color=cityPigment.roads[kind];
-    const paint=detail||name==='shoulder'?undefined:roadTints.get(color)??new T.Color(color);
+    const paint=detail&&!districtOverview||name==='shoulder'?undefined:roadTints.get(color)??new T.Color(color);
     if(paint&&!roadTints.has(color))roadTints.set(color,paint);
     const districts=paint&&kind?artDistricts.filter(({bounds:[west,north,east,south]})=>
       road.p.some(([x,z])=>x>west&&x<east&&z>north&&z<south)):[];
-    if(!detail&&name!=='shoulder'){name='pavement';bias=1;}
+    if((!detail||districtOverview)&&name!=='shoulder'){name='pavement';bias=1;}
     let batch=batches.get(name);
     if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias,coverage});
     const {points,indices,colors}=batch;
-    const writeColor=(a:number[],b:number[])=>{
+    const writeColor=(vertex:number[])=>{
       if(!paint)return;
-      if(!kind||!districts.length){colors.push(paint.r,paint.g,paint.b,paint.r,paint.g,paint.b);return;}
-      for(const vertex of [a,b]){
-        const x=vertex[0],z=vertex[2],district=districtAt(x,z,districts);
-        const weight=district?districtWeight(district,x,z):0;
-        const ink=district?.roads[kind]??paint;
-        colors.push(
-          T.MathUtils.lerp(paint.r,ink.r,weight),
-          T.MathUtils.lerp(paint.g,ink.g,weight),
-          T.MathUtils.lerp(paint.b,ink.b,weight),
-        );
-      }
+      if(!kind||!districts.length){colors.push(paint.r,paint.g,paint.b);return;}
+      const x=vertex[0],z=vertex[2],district=districtAt(x,z,districts);
+      const weight=district?districtWeight(district,x,z):0;
+      const ink=district?.roads[kind]??paint;
+      colors.push(
+        T.MathUtils.lerp(paint.r,ink.r,weight),
+        T.MathUtils.lerp(paint.g,ink.g,weight),
+        T.MathUtils.lerp(paint.b,ink.b,weight),
+      );
     };
-    let previousLeft:number[]|undefined;
-    let previousRight:number[]|undefined;
+    const appendEdge=(left:number[],right:number[])=>{
+      points.push(left[0],left[1],left[2],right[0],right[1],right[2]);
+      writeColor(left);
+      writeColor(right);
+    };
+    let previousLeftX=NaN,previousLeftZ=NaN,previousRightX=NaN,previousRightZ=NaN;
     visitStrip(road.p,width,y,options,(left,right,nextLeft,nextRight)=>{
-      const joined=previousLeft&&previousRight&&left[0]===previousLeft[0]&&left[2]===previousLeft[2]
-        &&right[0]===previousRight[0]&&right[2]===previousRight[2];
-      if(!joined){
-        points.push(...left,...right);
-        writeColor(left,right);
-      }
+      const joined=left[0]===previousLeftX&&left[2]===previousLeftZ
+        &&right[0]===previousRightX&&right[2]===previousRightZ;
+      if(!joined)appendEdge(left,right);
       const a=points.length/3-2;
-      points.push(...nextLeft,...nextRight);
-      writeColor(nextLeft,nextRight);
+      appendEdge(nextLeft,nextRight);
       indices.push(a,a+2,a+3,a,a+3,a+1);
-      previousLeft=nextLeft;previousRight=nextRight;
+      previousLeftX=nextLeft[0];
+      previousLeftZ=nextLeft[2];
+      previousRightX=nextRight[0];
+      previousRightZ=nextRight[2];
     });
   };
   const addFlyoverSides=(road:Road,width:number,options:StripOptions)=>{
@@ -299,29 +320,34 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const width=roadWidth(centerline);
     const pavedSquare=isCharminarPlazaRoad(road);
     const path=paint.priority===0;
+    if(districtOverview&&(main||path))continue;
     const surfaceY=roadSurfaceLift(road);
     const sampleRoad:ElevationAt=(x,z)=>surfaceAt
       ?surfaceAt(x,z,centerline)-surfaceY
       :(elevationAt?.(x,z)??0)+grade*.54;
     const shaped={...road,p:smoothRoad(road.p,pavementWidth(road))};
     const bridge=road.y===1&&kind==='secondary';
-    const options:StripOptions={elevationAt:sampleRoad,maxSegment:bridge?1.4:detail?2.2:3.8,
-      endPadding:Math.min(.095,width*.14),widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):undefined,omitAt:cutForRoad?.(road)};
+    const omitAt=cutForRoad?.(road);
+    const maxSegment=bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
+    const options:StripOptions={elevationAt:sampleRoad,maxSegment,
+      endPadding:Math.min(.095,width*.14),widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):undefined,omitAt};
     const raised=grade>0&&kind==='secondary';
     // The primary network has one precise pavement at every zoom. Tiles add only
     // side streets, paths and painted details to that same network.
     if(!detail||!main){
       const coverage=path?detail?.paths:detail?.streets;
-      if(!path&&!pavedSquare&&!(road.pavement&&road.y))add('shoulder','#b2b5ac',0,shaped,width+(detail?.102:width<pavementWidth(road)?.055:.123),y,options,coverage);
+      if(!districtOverview&&!path&&!pavedSquare&&!(road.pavement&&road.y))add('shoulder','#b2b5ac',0,shaped,width+(detail?.102:width<pavementWidth(road)?.055:.123),y,options,coverage);
+      // The outer edge of the narrow shoulder is below a pixel at district scale.
+      const pavementWidthAtZoom=districtOverview&&!pavedSquare?width+.075:width;
       add(pavedSquare?'Charminar pavers':raised?'raised secondary':kind,
-        pavedSquare?'#b0a69a':raised?'#717a80':paint.color,paint.priority+1,shaped,width,surfaceY,options,coverage);
+        pavedSquare?'#b0a69a':raised?'#717a80':paint.color,paint.priority+1,shaped,pavementWidthAtZoom,surfaceY,options,coverage);
     }
     const lakdikapulBridge=!detail&&grade===1&&kind==='trunk'&&
       centerline.p.some(([x,z])=>(lakdikapulRoadLift(x,z,centerline)??0)>.1);
     if(!detail&&grade>0&&(road.pavement||lakdikapulBridge)&&!road.mergeAt&&road.profile!=='rk-puram-flyover'){
       addFlyoverSides(shaped,width,{...options,maxSegment:1.4});
     }
-    if(detail&&main&&!pavedSquare&&!road.k.endsWith('_link')&&paint.priority>=3&&width>=.55){
+    if(detail&&!districtOverview&&main&&!pavedSquare&&!road.k.endsWith('_link')&&paint.priority>=3&&width>=.55){
       add(raised?'bridge markings':'lane markings',raised?'#dde6e5':'#d2d9d6',9,shaped,raised?.036:.027,surfaceY+.012,
         {...options,endPadding:0,omitAt:(x,z)=>Boolean(options.omitAt?.(x,z)||junction?.(x,z,road)),
           marks:{length:raised?.57:.43,spacing:raised?1.5:1.18}},detail.markings);
@@ -353,8 +379,10 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
         if(changed)geometry.setAttribute('color',new T.BufferAttribute(data,3));
       }
     }
-    const material=new T.MeshStandardMaterial({color:geometry.hasAttribute('color')?'#ffffff':color,vertexColors:geometry.hasAttribute('color'),roughness:1,side:T.DoubleSide});
-    if(kind||name==='pavement'||name==='flyover fascia')applyIllustratedMaterial(material,kind==='path'?.66:.46);
+    const vertexColors=geometry.hasAttribute('color');
+    const paint={color:vertexColors?'#ffffff':color,vertexColors,side:T.DoubleSide};
+    const material=districtOverview?new T.MeshLambertMaterial(paint):new T.MeshStandardMaterial({...paint,roughness:1});
+    if(!districtOverview&&(kind||name==='pavement'||name==='flyover fascia'))applyIllustratedMaterial(material,kind==='path'?.66:.46);
     if(coverage)applySiteCoverage(material,coverage,true);
     const mesh=new T.Mesh(geometry,material);
     mesh.name=`Road ${name}`;
@@ -447,9 +475,17 @@ function waterTriangleDraper(elevationAt:ElevationAt,grid?:SurfaceGrid) {
 
 /** Conform already triangulated surface strips to the same planes as the terrain. */
 export function conformSurface(points:number[],elevationAt:ElevationAt,grid:SurfaceGrid) {
+  const steps=conformSurfaceBatches(points,elevationAt,grid);
+  let step=steps.next();
+  while(!step.done)step=steps.next();
+  return step.value;
+}
+
+export function* conformSurfaceBatches(points:number[],elevationAt:ElevationAt,grid:SurfaceGrid) {
   const result:number[]=[];
   const drape=waterTriangleDraper(elevationAt,grid);
   for(let i=0;i<points.length;i+=9){
+    if(i&&i%(9*192)===0)yield;
     drape(result,[points[i],points[i+2]],[points[i+3],points[i+5]],[points[i+6],points[i+8]],points[i+1]);
   }
   return result;
@@ -458,11 +494,19 @@ export function conformSurface(points:number[],elevationAt:ElevationAt,grid:Surf
 const raisedLakes=new Set(['Singos Tank','Mir Alam Tank','Saroor Nagar Lake','Malakam Cheruvu','Khajaguda Lake',
   'Khajaguda Talab','Bum Rukn-ud-Daula Lake','Ramakrishnapuram Cheruvu','Banda Cheruvu']);
 
+type WaterSurfaceBatch={points:number[];positions?:Float32Array};
+const WATER_BATCH_SIZE=650;
+
 export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationAt:ElevationAt,grid?:SurfaceGrid) {
-  const areas:number[]=[],channels:number[]=[],marsh:number[]=[];
-  const ranges=new WeakMap<MapPolygon,{start:number;end:number;marsh:boolean}>();
-  let lakePositions:Float32Array|undefined,marshPositions:Float32Array|undefined;
-  const districtSurfaces=new Map<string,number[]>();
+  const areas=new Map<string,WaterSurfaceBatch>(),channels=new Map<string,WaterSurfaceBatch>();
+  const marsh:WaterSurfaceBatch={points:[]};
+  const ranges=new WeakMap<MapPolygon,{batch:WaterSurfaceBatch;start:number;end:number}>();
+  const districtSurfaces=new Map<string,WaterSurfaceBatch>();
+  const batchAt=(batches:Map<string,WaterSurfaceBatch>,key:string)=>{
+    let batch=batches.get(key);
+    if(!batch)batches.set(key,batch={points:[]});
+    return batch;
+  };
   const drape=waterTriangleDraper(elevationAt,grid);
   const mainLake=features.find(feature=>!feature.line&&feature.n?.toLowerCase().includes('hussain'));
   const lakeBounds=new T.Box2();
@@ -474,12 +518,15 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
   }:undefined;
   for(const feature of features){
     const isHussain=feature.n?.toLowerCase().includes('hussain');
-    if(isHussain&&!grid?.hussainMaterial)continue;
+    if(!feature.p.length||isHussain&&!grid?.hussainMaterial)continue;
     const flat:number[]=[];
     const isMarsh=feature.n==='Ramakrishnapuram Cheruvu'||feature.n==='Banda Cheruvu';
     const profile=waterProfileFor(feature);
-    const positions=profile?(districtSurfaces.get(profile.name)??[]):feature.line?channels:isMarsh?marsh:areas;
-    if(profile)districtSurfaces.set(profile.name,positions);
+    // Keep each feature's tessellation intact and let WebGL cull its local batch.
+    const [x,z]=feature.p[feature.p.length>>1];
+    const cell=Math.floor(x/WATER_BATCH_SIZE)+','+Math.floor(z/WATER_BATCH_SIZE);
+    const batch=profile?batchAt(districtSurfaces,profile.name):!feature.line&&isMarsh?marsh:batchAt(feature.line?channels:areas,cell);
+    const positions=batch.points;
     if(feature.line)strip(flat,feature.p,waterwayWidth(feature),0,{maxSegment:7,omitAt:insideLake});
     else if(feature.p.length>=3)polygon(flat,feature.p,0,feature.holes);
     const raisedLake=(profile&&!isHussain)||raisedLakes.has(feature.n??'')||feature.n==='Peddha cheruvu'&&feature.p[0]?.[0]>1010&&feature.p[0][0]<1050;
@@ -488,38 +535,55 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     for(let i=0;i<flat.length;i+=9){
       drape(positions,[flat[i],flat[i+2]],[flat[i+3],flat[i+5]],[flat[i+6],flat[i+8]],lift);
     }
-    if(!profile&&!feature.line&&start<positions.length)ranges.set(feature,{start,end:positions.length,marsh:isMarsh});
+    if(!profile&&!feature.line&&start<positions.length)ranges.set(feature,{batch,start,end:positions.length});
   }
   const surfaces=new Map<string,T.Mesh<T.BufferGeometry,T.Material>>();
-  for(const [name,points,color,materialOverride] of [
-    ['Water areas',areas,waterPaint.area],['Waterways',channels,waterPaint.channel],
-    ['Neredmet wetlands',marsh,waterPaint.marsh],
-    ...[...districtSurfaces].map(([name,points])=>[name,points,waterProfileByName.get(name)!.colors.day.deep,name==='Hussain Sagar'?grid?.hussainMaterial:undefined] as const),
-  ] as const){
-    if(!points.length)continue;
+  const addSurface=(name:string,batch:WaterSurfaceBatch,material:T.Material)=>{
+    const {points}=batch;
     const geometry=new T.BufferGeometry();
     const position=new T.Float32BufferAttribute(points,3);
     geometry.setAttribute('position',position);
-    if(name==='Water areas')lakePositions=position.array as Float32Array;
-    if(name==='Neredmet wetlands')marshPositions=position.array as Float32Array;
+    batch.positions=position.array as Float32Array;
     // Elevation data includes shoreline and hydrographic artefacts. The painted surface reads as one body of water.
     const normals=new Int8Array(points.length);
     for(let i=1;i<normals.length;i+=3)normals[i]=127;
     geometry.setAttribute('normal',new T.BufferAttribute(normals,3,true));
     geometry.computeBoundingSphere();
-    const material=materialOverride??(districtSurfaces.has(name)
-      ?new T.MeshBasicMaterial({color,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false})
-      :new T.MeshStandardMaterial({color,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
-    if(!materialOverride&&(material instanceof T.MeshBasicMaterial||material instanceof T.MeshStandardMaterial))applyWaterWash(material);
+    points.length=0;
     const mesh=new T.Mesh(geometry,material);
     mesh.name=name;
     parent.add(mesh);
-    if(districtSurfaces.has(name))surfaces.set(name,mesh);
+    return mesh;
+  };
+  const addBatches=(name:string,batches:Iterable<WaterSurfaceBatch>,color:string)=>{
+    let material:T.MeshStandardMaterial|undefined;
+    for(const batch of batches){
+      if(!batch.points.length)continue;
+      if(!material){
+        material=new T.MeshStandardMaterial({color,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+        applyWaterWash(material);
+      }
+      addSurface(name,batch,material);
+    }
+  };
+  addBatches('Water areas',areas.values(),waterPaint.area);
+  addBatches('Waterways',channels.values(),waterPaint.channel);
+  addBatches('Neredmet wetlands',[marsh],waterPaint.marsh);
+  for(const [name,batch] of districtSurfaces){
+    if(!batch.points.length)continue;
+    let material=name==='Hussain Sagar'?grid?.hussainMaterial:undefined;
+    if(!material){
+      const painted=new T.MeshBasicMaterial({color:waterProfileByName.get(name)!.colors.day.deep,
+        polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false});
+      applyWaterWash(painted);
+      material=painted;
+    }
+    surfaces.set(name,addSurface(name,batch,material));
   }
   const lakeGeometry=(feature:MapPolygon)=>{
     const range=ranges.get(feature);
     if(!range)return;
-    const positions=range.marsh?marshPositions:lakePositions;
+    const positions=range.batch.positions;
     if(!positions)return;
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.BufferAttribute(positions.subarray(range.start,range.end),3));

@@ -1,0 +1,38 @@
+{
+  "mall": {"id": "0edd573e-b8d2-4cff-bfe8-a9473ad4eab1", "height": 3.18},
+  "campus": [
+    {"id": "5fe0da46-f482-443f-b15c-d17175dc51d0", "height": 4.15},
+    {"id": "c9b41371-4e30-4d6c-a6c6-9d07d9848a4c", "height": 6.33},
+    {"id": "8f18e612-b514-4c5f-b788-6f685bd9bb08", "height": 5.45},
+    {"id": "54a37190-41e5-4648-afc3-65fcf49cc07b", "height": 0.9},
+    {"id": "a774a5bc-3dc7-4eae-8616-d0935a11202d", "height": 4.35},
+    {"id": "0cf2186e-55cd-488b-858f-7f0ac490d927", "height": 2.5}
+  ],
+  "east": [
+    {"id": "238402c1-9df9-43b0-9334-3c522b5dab49", "height": 0.72},
+    {"id": "271a082e-b1cd-471a-b4af-338b5ccbfa1a", "height": 1.25},
+    {"id": "3413c116-5e94-4eba-a6c4-d54e25184ffa", "height": 1.75},
+    {"id": "3d4fefcd-d59f-47cc-8498-ed06baa98618", "height": 1.25},
+    {"id": "400071a7-e551-4d55-9207-386ddc7ba6d0", "height": 0.25},
+    {"id": "453c4987-bfa3-4232-9209-ff7367756e8f", "height": 0.72},
+    {"id": "4c01c863-4dd6-45c9-9d41-3468ec740948", "height": 0.22},
+    {"id": "59f25f42-5e88-4895-875a-fa200678ef19", "height": 1.25},
+    {"id": "60e7e641-d870-4fb0-9d5a-7cf4c4da1658", "height": 2.43},
+    {"id": "7ae5e167-4f99-4927-be7f-d5974df8b9b0", "height": 1.21},
+    {"id": "88433a52-9550-4bd7-af08-74773695e503", "height": 4.4},
+    {"id": "9b52a2a1-1ade-4a7d-861b-fa25db85b4d5", "height": 1.45},
+    {"id": "a5b6cb60-639a-45b3-84e0-10ce83877eb5", "height": 1.25},
+    {"id": "a68f052e-b8b4-44cb-b78c-26b32e309835", "height": 2.56},
+    {"id": "b0f3b591-5869-4a4c-bdec-d735664c0078", "height": 1.72},
+    {"id": "c5ee773d-83e3-43b5-90a6-056ed4a29efb", "height": 1.42},
+    {"id": "c7c9fbcc-14f9-4a60-88e0-1ba1fa2ac52f", "height": 2.27},
+    {"id": "ee5e7947-f60d-49a3-bbd6-594d92942d19", "height": 5.27},
+    {"id": "f43b0dd4-6d0d-4205-81ac-40a0f7832184", "height": 1.37},
+    {"id": "ff2f5e49-8e51-4416-a373-18c857ed3abd", "height": 3.1}
+  ],
+  "labs": [
+    {"id": "b8476b2f-037c-4ac9-bd0d-da07a59a8a1a", "height": 3.9},
+    {"id": "641c4b71-a672-4cbc-9658-6995e676f693", "height": 2.58}
+  ],
+  "retired": ["e8d6f213-e118-4686-90df-f97c4b628a8e", "8b95643e-e098-4686-90df-f97c4b628a8e"]
+}

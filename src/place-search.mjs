@@ -3,13 +3,17 @@ export const normalizePlaceName = text => text.toLowerCase().normalize('NFD')
 
 const neighbourhoodGuides = new Map([
   ['miyapur', ['metro-miyapur','miyapur-metro-rail-depot','mrwa-park-miyapur','primark-inspira','gsm-mall']],
-  ['kukatpally', ['metro-kukatpally','nexus-hyderabad','lulu-mall-hyderabad','lodha-bellezza','malaysian-township','indis-one-city','kukatpally-court-complex']],
+  ['kukatpally', ['metro-kukatpally','lakeshore-mall-kukatpally','nexus-hyderabad','lulu-mall-hyderabad','lodha-bellezza','malaysian-township','indis-one-city','kukatpally-court-complex']],
   ['kphb colony', ['metro-kphb-colony','lulu-mall-hyderabad','nexus-hyderabad','lodha-bellezza','lodha-meridian','indis-one-city','indu-fortune-fields']],
+  ['punjagutta', ['metro-panjagutta','next-galleria-mall-punjagutta','mpm-timesquare-punjagutta','nizamia-observatory','hyderabad-central-panjagutta','nizams-institute-of-medical-sciences']],
+  ['jubilee hills', ['kbr-national-park','jubilee-hills-international-centre','peddamma-temple','annapurna-studios','apollo-health-city-jubilee-hills','metro-jubilee-hills-checkpost']],
+  ['banjara hills', ['kbr-national-park','gvk-one-mall','jalagam-vengal-rao-park','shri-jagannath-temple','lotus-pond','park-hyatt-hyderabad']],
   ['hitec city', ['metro-hitec-city','rail-hitec-city','cyber-towers','shilparamam-madhapur','shilpakala-vedika','cyber-gateway','medicover-hitec-city']],
 ]);
 const neighbourhoodAliases = new Map([
   ...['hitec','hitech','hi tech','hi tech city','hitech city'].map(name=>[name,'hitec city']),
   ['kphb','kphb colony'],
+  ['panjagutta','punjagutta'],['panjaguta','punjagutta'],
 ]);
 
 export function rankPlaceResults(index,query,limit=8) {

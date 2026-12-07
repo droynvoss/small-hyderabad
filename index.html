@@ -118,6 +118,17 @@
         <div class="scale"><span></span><span id="scale-label">500 m</span></div>
       </div>
 
+      <button id="shuffle" class="surface shuffle-button" type="button" aria-label="Surprise me" title="Surprise me" disabled>
+        <span class="die-scene" aria-hidden="true"><span class="die">
+          <span class="die-face die-front"><b></b><b></b></span>
+          <span class="die-face die-back"><b></b><b></b><b></b><b></b><b></b></span>
+          <span class="die-face die-right"><b></b><b></b><b></b></span>
+          <span class="die-face die-left"><b></b><b></b><b></b><b></b></span>
+          <span class="die-face die-top"><b></b></span>
+          <span class="die-face die-bottom"><b></b><b></b><b></b><b></b><b></b><b></b></span>
+        </span></span>
+        <span class="shuffle-label">Surprise me</span>
+      </button>
       <div id="bottom-dock" class="bottom-dock surface">
         <fieldset class="transport-picker">
           <legend class="visually-hidden">Transport focus</legend>
@@ -126,16 +137,6 @@
           <input class="visually-hidden" type="radio" name="transport-focus" id="focus-metro" value="metro" /><label for="focus-metro"><span data-icon="tram"></span>Metro</label>
           <input class="visually-hidden" type="radio" name="transport-focus" id="focus-rail" value="rail" /><label for="focus-rail"><span data-icon="train"></span>Railway</label>
         </fieldset>
-        <button id="shuffle" class="icon-button shuffle-button" type="button" aria-label="Shuffle map" title="Shuffle map" disabled>
-          <span class="die-scene" aria-hidden="true"><span class="die">
-            <span class="die-face die-front"><b></b><b></b></span>
-            <span class="die-face die-back"><b></b><b></b><b></b><b></b><b></b></span>
-            <span class="die-face die-right"><b></b><b></b><b></b></span>
-            <span class="die-face die-left"><b></b><b></b><b></b><b></b></span>
-            <span class="die-face die-top"><b></b></span>
-            <span class="die-face die-bottom"><b></b><b></b><b></b><b></b><b></b><b></b></span>
-          </span></span>
-        </button>
       </div>
 
       <footer class="map-footer">
@@ -237,6 +238,11 @@
           </section>
         </div>
         <div class="about-panel about-changelog" role="tabpanel" aria-labelledby="changelog-tab" hidden>
+          <article class="about-release">
+            <time datetime="2026-12-07">7 December 2026</time>
+            <h3>More detail from Golconda to Inorbit</h3>
+            <p>Follow rocky paths and garden terraces at Golconda Fort, and see the raised tombs, paths and entrances at Qutb Shahi Tombs. Explore Inorbit after dark, or find MPM Timesquare, Next Galleria and Lakeshore Mall on the map. Search now suggests places near your view with 3D previews, and Surprise me is easier to reach on phones and tablets.</p>
+          </article>
           <article class="about-release">
             <time datetime="2026-12-06">6 December 2026</time>
             <h3>More express trains and a closer look at HITEX</h3>

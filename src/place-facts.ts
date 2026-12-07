@@ -10,7 +10,6 @@ export const placeFacts: Readonly<Partial<Record<string, string>>> = {
   'durgam-cheruvu': 'Also called the Secret Lake, this reservoir is tucked among granite outcrops between Jubilee Hills and Madhapur.',
   'airport': 'Hyderabad’s main commercial airport opened at Shamshabad in 2008, taking over scheduled passenger traffic from Begumpet. Its primary runway is 4,260 metres long.',
   'mecca-masjid': 'Work on the Old City mosque began under the Qutb Shahis and was completed under Aurangzeb. The bricks in its central arch are traditionally said to contain earth from Mecca.',
-  'inorbit-mall': 'Inorbit’s Cyberabad mall brings shopping, cinemas and dining to Madhapur’s office district. Its terraces look over Durgam Cheruvu.',
   'rail-hyderabad-deccan-nampally': 'Hyderabad Deccan began as a goods station and took its first passenger train in 1921. Locals call the long-distance terminus Nampally, while Indian Railways uses the code HYB.',
   'metro-nampally': 'This Red Line station serves the Numaish exhibition grounds and Hyderabad Deccan railway terminus, both a short walk away.',
   'haj-house-nampally': 'The Telangana State Haj Committee works from Haj House, opposite the Public Gardens. It helps pilgrims prepare for and arrange the Haj.',

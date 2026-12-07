@@ -1,3 +1,4 @@
+import { golcondaCourtFootprints } from './golconda-ruin-survey';
 import { khajagudaBuildingSites, type KhajagudaBuildingKey } from './khajaguda-building-places';
 import { gachibowliSportsSites, type GachibowliSportsKey } from './gachibowli-sports-places';
 import { hitexApproachSites, type HitexApproachKey } from './hitex-approach-places';
@@ -23,6 +24,8 @@ import { nizampetSites, type NizampetKey } from './nizampet-places';
 import { kotiAbidsSites, type KotiAbidsKey } from './koti-abids-places';
 import { musiSites, type MusiKey } from './musi-places';
 import type { MapPoint } from './transit-data';
+import { westDiscoverySites, type WestDiscoveryKey } from './west-discovery-places';
+import { inorbitSites, type InorbitKey } from './inorbit-places';
 import { districtSites, type DistrictKey } from './district-places';
 import { secunderabadSites, type SecunderabadKey } from './secunderabad-sites';
 import { secunderabadStorefronts } from './secunderabad-additions';
@@ -65,7 +68,7 @@ import { tenPublicSites, type TenPublicKey } from './ten-public-places';
 import { icrisatSites, type IcrisatKey } from './icrisat-place';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
-  |TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
+  |InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
   |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
@@ -114,18 +117,27 @@ export const citySites: CitySite[] = [
       '725cde95-8330-4fbf-898c-08c3f3a87883','482d61c6-ec81-4cf0-837f-2340c138448b','69665e39-5aac-4fb2-b262-89e2b31a9d1c',
       'b924b0cc-ebb9-4b00-84d8-97da37b0722e','ff58c0b8-0e33-4c1b-a486-6bedb31bf001','c5fbb240-12cb-4900-8a63-5f85f977a5b3',
       '13bba02a-2cc7-49ba-8461-b9da3e8e68eb','c2eb13f8-b095-4699-8300-0f1444509744','d55ef099-29eb-4a6c-91a5-a06725902818',
-      'bafbe274-6ce7-4116-89a7-2d2aa233e8d2','a31236f9-90d1-4016-81d6-405750d114e0','f2470332-8361-4e2b-bfbc-c424db90b21a'],
+      'bafbe274-6ce7-4116-89a7-2d2aa233e8d2','a31236f9-90d1-4016-81d6-405750d114e0','f2470332-8361-4e2b-bfbc-c424db90b21a',
+      // Generic footprints for the excavated rooms, great mosque and four well enclosures.
+      '988a0e67-bb17-4d64-b5c0-8b0cfefab354','1fde490a-4ba2-4c93-a594-62df0073ec84','fc8d6783-a0df-4282-a2a0-ae7d6f8a7d75',
+      '00069370-3b36-465f-aaa6-a684733e6a75','8a568d63-e938-4d5e-8565-fbc917be23d9','6811de2a-8fc9-4852-b909-ef1fc33b189b',
+      '05dbb55a-6031-446f-aef2-3951f99ecf6e','18d2696d-cf91-4f8c-a063-b479eacd503a','48ddbb5c-2c5d-446e-a0f5-e481e0a72a8d',
+      '577363c2-c90a-44ca-a541-cf9268601128','bbb33083-60ad-4317-afaa-b0395292da37','5694e4b2-7a45-44e0-bfe3-3f65bbf49ce2',
+      'b560c15f-fd2a-4992-b6a6-920ff28d560f','518420d0-6ff0-49ec-99e1-87a27eccadb1','02798703-5912-48e0-b47d-6f3f61214b5e',
+      '628b1621-74de-4b50-abb2-0d6e10bb5fd5','85a10ea1-7bec-4acd-b53c-e1283d79813d','cbe1e064-8f23-422c-a56f-e16f8e52c098','a7604ac0-d678-42c4-b3ce-d55b5727354d',
+      '13f74227-e75e-44e9-b6c9-a1c24806552e','add3f1ca-6e55-455e-aaea-e8ce8875f633','cf0b447a-a166-494a-9683-d5f09a6e132e',
+      '0b9688d7-b243-4f89-9259-62ea8bfeb8ef','5d0c0551-3ce6-4918-a2e3-139fa72c2291'],
   },
   {
     key:'fort',id:'golconda',name:'Golconda Fort',category:'Heritage site',
-    center:[-680,242],pin:[-699.5,245.4],span:111,angle:1.05,lift:2.6,radius:91,
-    fact:'Granite ramparts wrap the hill beneath the Bala Hissar pavilion. The inner citadel includes two stair routes, the Bala Hissar gateway, and the Rani Mahal ruins.',
+    center:[-680,242],pin:[-699.5,245.4],span:111,angle:1.05,lift:2.6,radius:122,detailSpan:[184,401],
+    fact:'Start at the visitor entrance on Bada Bazaar Road, pass through Bala Hissar Gate, and follow the stone paths to Nagina Bagh, Rani Mahal, and the hilltop pavilion.',
     aliases:['Golkonda Fort','Bala Hissar','Bala Hisar','Golconda'],
     footprintIds:['e1f1fd4c-0011-48be-8358-df86f97bbeaf','10c71d04-4e07-47cd-8e44-74681a825cf6','3425c4d9-a156-4bd7-a471-e91c3cde671a',
       '0f624816-585a-483f-83bb-743c5fbcc564','9ea8060e-b64d-415b-a120-444f3745d3c3','2bfcee11-1afc-4546-aa7e-4d44a7755619',
       'fa5f6804-76b8-40bb-8bae-c38d8e75bff7','4fb82984-896d-4a22-93f3-009790e8cd13','200a0f36-aa8f-4d7a-bdb4-7c41fbe240ed',
       '96ab5adf-8453-434e-a614-7a050c4a85bd','8aa87ed9-9293-45dd-a2ec-4d22148af5db','9a199a21-91cf-4f20-99f6-0c041e2679c1',
-      '31db4c6a-bb33-46ec-b866-73299e29434a'],
+      '31db4c6a-bb33-46ec-b866-73299e29434a',...golcondaCourtFootprints],
   },
   {
     key:'palace',id:'chowmahalla-palace',name:'Chowmahalla Palace',category:'Old City · Palace',
@@ -369,6 +381,8 @@ export const citySites: CitySite[] = [
   ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'&&site.id!=='sandhya-cinemas'&&site.id!=='victoria-memorial-home'),
   ...requestedLandmarks,
   ...banjaraLandmarks,
+  ...westDiscoverySites,
+  ...inorbitSites,
   ...westernStreetscapeSites,
   ...raidurgDevelopmentSites,
   ...jubileeLandmarks,

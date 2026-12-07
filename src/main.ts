@@ -10,9 +10,10 @@ import type { RailwayDetails } from './railway-details';
 import { loadMetroTimetable, type TransitData } from './transit-data';
 import { places, neighbourhoods, nearbyStationLandmarks, stationPlace, type Place } from './places';
 import { citySiteById } from './city-site-places';
+import { explorePreviewIds, exploreSuggestions } from './explore-places';
 import { unproject } from './geo.mjs';
 import { encodeView, decodeView } from './view-state.mjs';
-import { expansionEntrances, expansions, loadExpansionPlaces } from './map-expansions';
+import { expansions, loadExpansionPlaces } from './map-expansions';
 import { mapOpening } from './opening';
 import { MapGraphicsError } from './map-graphics';
 import { stationAccessIdFor, type StationAccessId } from './station-access-points';
@@ -79,6 +80,7 @@ function saveView() {
     if(opening.active)return;
     const view=currentView();
     if(view)history.replaceState(null,'','#'+encodeView(view));
+    if(document.activeElement===search&&!search.value&&!$('search-results').hidden)renderSearch();
   },350);
 }
 const detailDialog=$<HTMLDialogElement>('map-detail');
@@ -352,7 +354,7 @@ function loadSearchIndex(){
     expansionIndexReady.add(id);
     void loadExpansionPlaces(id).then(entries=>{
       for(const p of entries)searchIndex.push({name:p.name,category:p.category,lon:p.lon,lat:p.lat,place:p,span:p.span});
-      if(document.activeElement===search&&search.value)renderSearch();
+      if(document.activeElement===search&&search.value.trim()&&!$('search-results').hidden)renderSearch();
     }).catch(()=>expansionIndexReady.delete(id));
   }
   indexRequest??=fetch(`${import.meta.env.BASE_URL}data/search.json`,{priority:'low'}).then(response=>{
@@ -380,23 +382,46 @@ function loadSearchIndex(){
       seen.add(key);
       searchIndex.push({name,category,lon,lat,span:category==='Neighbourhood'?310:140});
     }
-    if(document.activeElement===search)renderSearch();
+    if(document.activeElement===search&&search.value.trim()&&!$('search-results').hidden)renderSearch();
   }).catch(()=>{indexRequest=undefined;});
 }
 const search=$<HTMLInputElement>('search');
-function closeSearch() {$('search-results').hidden=true;search.setAttribute('aria-expanded','false');}
+let exploreOrder:Map<string,number>|undefined;
+function closeSearch() {
+  $('search-results').hidden=true;
+  search.setAttribute('aria-expanded','false');
+  exploreOrder=undefined;
+}
 function renderSearch() {
   const q=normalize(search.value.trim()),container=$('search-results');container.replaceChildren();
   $('clear-search').hidden=!search.value;
   const coordinates=search.value.trim().match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
-  const results=q?rankPlaceResults(searchIndex,q)
-    :searchIndex.filter(p=>p.place&&(p.place.id==='hussain-sagar'||expansionEntrances.some(entry=>entry.id===p.place!.id)));
+  let results:Result[];
+  if(q)results=rankPlaceResults(searchIndex,q);
+  else {
+    exploreOrder??=new Map([...explorePreviewIds].map(id=>[id,Math.random()]));
+    const suggested=exploreSuggestions(places,currentView(),exploreOrder);
+    const heading=document.createElement('h2');
+    heading.className='search-suggestion-title';
+    heading.textContent=suggested.nearby?'Explore nearby':'Explore Hyderabad';
+    container.append(heading);
+    results=suggested.places.map(place=>({name:place.name,category:place.category,lon:place.lon,lat:place.lat,span:place.span,place}));
+  }
   if(coordinates){const lat=Number(coordinates[1]),lon=Number(coordinates[2]);if(city?.contains(lon,lat))results.unshift({name:`${lat}, ${lon}`,category:'Coordinates',lat,lon,span:155});}
   if(!results.length){const empty=document.createElement('p');empty.className='empty-search';empty.textContent='No places found.';container.append(empty);}
   for(const result of results) {
-    const button=document.createElement('button');button.className='search-result';
+    const button=document.createElement('button');button.type='button';button.className='search-result';
     const icon=document.createElement('span');icon.dataset.icon=/station/i.test(result.category)?'train':'map-pin';
-    const text=document.createElement('span'),name=document.createElement('strong'),category=document.createElement('small');name.textContent=result.name;category.textContent=result.category;text.append(name,category);button.append(icon,text);
+    const text=document.createElement('span'),name=document.createElement('strong'),category=document.createElement('small');
+    name.textContent=result.name;category.textContent=result.category;text.append(name,category);button.append(icon,text);
+    if(result.place&&explorePreviewIds.has(result.place.id)){
+      const thumbnail=document.createElement('img');
+      thumbnail.className='search-preview';
+      thumbnail.src=`${import.meta.env.BASE_URL}place-previews/${result.place.id}.webp`;
+      thumbnail.alt='';thumbnail.width=64;thumbnail.height=44;thumbnail.loading='lazy';thumbnail.decoding='async';
+      button.append(thumbnail);
+      button.dataset.preview=result.place.id;
+    }
     button.addEventListener('click',()=>{
       if(result.place)selectPlace(result.place);
       else if(city)selectPlace({id:'search-result',name:result.name,category:result.category,lon:result.lon,lat:result.lat,span:result.span,description:'',fact:''});
@@ -404,7 +429,11 @@ function renderSearch() {
     });
     button.addEventListener('keydown',event=>{
       if(event.key==='ArrowDown'){event.preventDefault();(button.nextElementSibling as HTMLElement|null)?.focus();}
-      if(event.key==='ArrowUp'){event.preventDefault();const p=button.previousElementSibling as HTMLElement|null;p?p.focus():search.focus();}
+      if(event.key==='ArrowUp'){
+        event.preventDefault();
+        const previous=button.previousElementSibling;
+        if(previous instanceof HTMLButtonElement)previous.focus();else search.focus();
+      }
       if(event.key==='Escape'){event.preventDefault();search.focus();closeSearch();}
     });container.append(button);
   }
@@ -441,8 +470,6 @@ function layoutMobileControls() {
   for(const {element,home,destination} of mobileControls){
     if(mobileLayout.matches)destination.append(element);else home.after(element);
   }
-  const shuffle=$('shuffle');
-  if(mobileLayout.matches)$('view-controls').prepend(shuffle);else $('bottom-dock').append(shuffle);
   layersButton.title=mobileLayout.matches?'Map settings':'Map layers';
   layersButton.setAttribute('aria-label',layersButton.title);
 }

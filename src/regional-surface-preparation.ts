@@ -9,11 +9,18 @@ export class RegionalSurfacePreparation<Item> {
   private work?:Work<Item>;
   private timer?:number;
   private readonly nearby=new T.Box3();
+  private readonly view=new T.Frustum();
+  private span=Infinity;
+  private readonly mounted:{mesh:T.Mesh;bounds:T.Box3}[]=[];
 
   constructor(private pending:SurfaceBatch<Item>[],private parent:T.Group,
-    private build:(features:Item[],group:T.Group)=>Generator<void>,private changed:()=>void,private budget=()=>3) {}
+    private build:(features:Item[],group:T.Group)=>Generator<void>,private changed:()=>void,private budget=()=>3,
+    private showMesh:(mesh:T.Mesh,span:number)=>boolean=()=>true) {}
 
   update(view:T.Frustum,target:T.Vector3,span:number) {
+    this.view.copy(view);
+    this.span=span;
+    for(const {mesh,bounds} of this.mounted)mesh.visible=this.showMesh(mesh,span)&&view.intersectsBox(bounds);
     if(!this.pending.length)return;
     const ahead=T.MathUtils.clamp(span*.19,18,110);
     const ranked=this.pending.flatMap(batch=>{
@@ -34,11 +41,13 @@ export class RegionalSurfacePreparation<Item> {
     this.queue=[];
   }
 
-  private schedule() {
+  private schedule(delay=0) {
     if(this.timer!==undefined||!this.queue.length)return;
     this.timer=window.setTimeout(()=>{
       this.timer=undefined;
-      const deadline=performance.now()+this.budget();
+      const allowance=this.budget();
+      if(!allowance){this.schedule(24);return;}
+      const deadline=performance.now()+allowance;
       do {
         const batch=this.queue[0];
         if(!batch)break;
@@ -49,13 +58,22 @@ export class RegionalSurfacePreparation<Item> {
         const work=this.work;
         if(!work.steps.next().done)continue;
         this.parent.add(work.group);
+        work.group.traverse(object=>{
+          object.updateMatrix();
+          object.matrixAutoUpdate=false;
+          if(!(object instanceof T.Mesh))return;
+          // These fixed road and track meshes can be much longer than they are wide.
+          const bounds=new T.Box3().setFromObject(object);
+          object.visible=this.showMesh(object,this.span)&&this.view.intersectsBox(bounds);
+          this.mounted.push({mesh:object,bounds});
+        });
         this.pending.splice(this.pending.indexOf(work.batch),1);
         this.queue.splice(this.queue.indexOf(work.batch),1);
         this.work=undefined;
         this.changed();
       }while(performance.now()<deadline);
       this.schedule();
-    },0);
+    },delay);
   }
 
   private discardWork() {
@@ -69,5 +87,6 @@ export class RegionalSurfacePreparation<Item> {
     this.pause();
     this.discardWork();
     this.pending=[];
+    this.mounted.length=0;
   }
 }

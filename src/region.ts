@@ -23,12 +23,13 @@ type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistan
   geometryBudget?:()=>number;
   allowBuild?:()=>boolean;
   prepare?: (group:T.Group)=>Promise<unknown>|undefined;
+  onMountBase?:(tile:Tile)=>void;
   tileBounds?:Record<string,[number,number,number,number]>};
 
 export class RegionTiles {
   readonly root=new T.Group();
   private cache:TileEntry[];
-  private readonly byKey=new Map<string,TileEntry>();
+  private readonly rows=new Map<number,Map<number,TileEntry>>();
   private wanted=new Set<TileEntry>();
   private work?:TileWork;
   private preparing=false;
@@ -53,13 +54,15 @@ export class RegionTiles {
     this.cache=[...keys].map(key=>{
       const [x,z]=key.split('_').map(Number);
       const entry={key,x:x*region.meta.tileSize,z:z*region.meta.tileSize,used:0};
-      this.byKey.set(key,entry);
+      let row=this.rows.get(z);
+      if(!row)this.rows.set(z,row=new Map());
+      row.set(x,entry);
       return entry;
     });
   }
   at(x:number,z:number) {
     const size=this.region.meta.tileSize;
-    return this.byKey.get(Math.floor(x/size)+'_'+Math.floor(z/size));
+    return this.rows.get(Math.floor(z/size))?.get(Math.floor(x/size));
   }
   update(camera:T.OrthographicCamera,target:T.Vector3,span:number) {
     this.root.visible=span<(this.options.viewDistance??TILE_DISTANCE);
@@ -189,6 +192,11 @@ export class RegionTiles {
       disposeTile(group);
       return;
     }
+    // Streamed district geometry only changes visibility after mounting.
+    group.traverse(object=>{
+      object.updateMatrix();
+      object.matrixAutoUpdate=false;
+    });
     entry.used=this.stamp;
     if(detail){
       entry.detail=group;
@@ -197,6 +205,7 @@ export class RegionTiles {
       entry.data=undefined;
     }else{
       entry.object=group;
+      if(entry.data)this.options.onMountBase?.(entry.data);
       if(this.options.detailDistance===0)entry.data=undefined;
       this.root.add(group);
     }

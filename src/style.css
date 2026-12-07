@@ -75,7 +75,11 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 kbd { color: var(--ink); font: 11px Inter, system-ui, sans-serif; background: var(--hover); border-radius: 4px; padding: 2px 4px; }
 .search-results { margin-top: 8px; max-height: 65dvh; padding: 5px; overflow: auto; }
 .search-result { display: flex; gap: 10px; align-items: center; width: 100%; padding: 11px; text-align: left; border-radius: 8px; }
-.search-result:hover { background: var(--hover); }
+.search-result:is(:hover, :focus-visible) { background: var(--hover); }
+.search-suggestion-title { padding: 9px 10px 4px; font-size: 12px; color: var(--muted); }
+.search-result:has(.search-preview) { min-height: 54px; padding: 5px 8px; }
+.search-preview { margin-inline-start: auto; flex: none; width: 64px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--hover); }
+.search-result[data-preview] > [data-icon] { display: none; }
 .search-result > [data-icon] { width: 16px; height: 16px; color: var(--muted); }
 .search-result>span { min-width: 0; }
 .search-result strong { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -121,6 +125,12 @@ kbd { color: var(--ink); font: 11px Inter, system-ui, sans-serif; background: va
 .controls-panel dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 12px; line-height: 1.45; }
 .controls-panel dt { font-weight: 600; }
 .controls-panel dd { margin: 0; color: var(--muted); }
+.shuffle-button {
+  position: absolute; z-index: 23; inset: auto auto calc(var(--dock-bottom) + var(--control-size) + 14px) 50%;
+  translate: -50%; display: flex; align-items: center; gap: 5px; min-height: 38px; padding: 0 11px 0 6px;
+  border-radius: 11px; font-size: 12px; font-weight: 600;
+}
+.shuffle-button:hover { background: var(--hover); }
 .shuffle-button:disabled { cursor: default; opacity: .46; }
 .die-scene { perspective: 90px; display: grid; place-items: center; width: 29px; height: 29px; }
 .die { width: 16px; height: 16px; position: relative; transform-style: preserve-3d; transform: rotateX(-31deg) rotateY(-34deg); }
@@ -444,6 +454,27 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 #map-detail-nearby button:is(:hover, :active) { background: var(--selected); }
 #map-detail-nearby [data-icon] { width: 12px; height: 12px; color: var(--muted); }
 
+@media (min-width: 681px) and (max-width: 1100px) and (orientation: portrait) {
+  /* Let live status text size its row below the controls. */
+  #app {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+    row-gap: 8px;
+    padding: 0 var(--edge-end) var(--footer-bottom) var(--edge-start);
+  }
+  :is(.map-detail, .shuffle-button, .bottom-dock, .map-footer) {
+    position: relative;
+    inset: auto;
+    translate: none;
+  }
+  .map-detail { grid-row: 1; justify-self: start; }
+  .shuffle-button { grid-row: 2; justify-self: center; min-height: 44px; }
+  .bottom-dock { grid-row: 3; justify-self: center; }
+  .map-footer { grid-row: 4; }
+  .transport-status { white-space: normal; overflow-wrap: break-word; }
+}
+
 @media (max-width: 680px), (max-height: 540px) and (pointer: coarse) {
   :root {
     --edge-block: 4px;
@@ -488,13 +519,25 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
   .transport-picker label { justify-content: center; min-height: var(--dock-height); padding: 0; gap: 4px; border-block: 3px solid transparent; border-radius: 8px; font-size: 11px; touch-action: manipulation; }
   .transport-picker label:hover, .transport-picker input:checked + label { background-clip: padding-box; }
   .transport-picker input:focus-visible + label { outline-offset: -3px; }
-  .map-tools { bottom: var(--above-dock); width: var(--control-size); }
+  .shuffle-button {
+    bottom: var(--above-dock);
+    min-height: 44px;
+  }
+  #app:has(.map-detail[open]) .shuffle-button {
+    inset-inline: auto var(--edge-end);
+    translate: none;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+  #app:has(.map-detail[open]) .shuffle-button .die-scene { scale: .78; }
+  #app:has(.map-detail[open]) .shuffle-label { display: none; }
+  .map-tools { bottom: calc(var(--above-dock) + 51px); width: var(--control-size); }
   .map-tools:has(#layers-panel:not([hidden])) { z-index: 34; }
   .tool-row.surface { flex-direction: column; gap: 6px; margin: 0; padding: 0; background: none; box-shadow: none; }
   .tool-row #rotate { display: none; }
   .tool-row > .icon-button { background: var(--paper); box-shadow: var(--surface-edge), var(--shadow); border-radius: 12px; }
   .tool-row #layers-button[aria-expanded=true] { background: var(--selected); }
-  .tool-row .die-scene { scale: .86; }
   .minimap-frame, .scale { display: none; }
   .layers-panel {
     position: fixed;
@@ -516,15 +559,18 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
   .mobile-settings .controls-panel { top: auto; right: 12px; margin-top: 4px; z-index: 1; }
   .layers-panel label { min-height: 44px; }
   .credits { margin-inline: auto; padding: 2px 6px; gap: 6px; font-size: 9px; }
-  .city-status { position: absolute; bottom: calc(var(--above-dock) - var(--footer-bottom)); left: 0; width: auto; max-width: calc(100% - 54px); }
+  .city-status { position: absolute; bottom: calc(var(--above-dock) + 51px - var(--footer-bottom)); left: 0; width: auto; max-width: calc(100% - 54px); }
   [data-focus=city] .city-status, #app:has(.map-detail[open]) .city-status { display: none; }
   .map-pin { font-size: 11px; padding: 4px 6px; }
   .neighbourhood-label { font-size: 11px; }
   .map-detail { inset: auto var(--settings-end) var(--above-dock) var(--edge-start); width: auto; max-width: 370px; max-height: min(36dvh, 290px); overscroll-behavior: contain; overflow: auto; }
-  .map-detail .panel-heading { position: relative; padding-inline-end: 34px; }
+  .map-detail { padding: 9px 10px; }
+  .map-detail h2 { font-size: 14px; }
+  .map-detail p { font-size: 12px; }
+  .map-detail .panel-heading { position: relative; padding-inline-end: 32px; }
   .map-detail .panel-heading .icon-button {
     position: absolute;
-    inset: -12px -8px auto auto;
+    inset: -9px -7px auto auto;
     width: 44px;
     height: 44px;
   }

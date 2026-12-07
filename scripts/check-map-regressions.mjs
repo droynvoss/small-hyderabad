@@ -209,9 +209,10 @@ async function stationAccessCheck(tab,fixture) {
 async function overviewCheck(tab,fixture){
   const featured=await until(()=>tab.evaluate(`(() => {
     const pins=[...document.querySelectorAll('.overview-landmark')].filter(pin=>pin.style.visibility==='visible');
-    return pins.length===10&&pins.map(pin=>pin.dataset.place);
+    return pins.length>=10&&pins.map(pin=>pin.dataset.place);
   })()`),'featured landmarks at city approach');
-  for(const id of ['charminar','golconda','hussain-sagar'])assert.ok(featured.includes(id),id+' is missing from the approach');
+  for(const id of ['charminar','golconda','hussain-sagar','nehru-zoological-park','kbr-national-park'])
+    assert.ok(featured.includes(id),id+' is missing from the approach');
   assert.equal(await tab.evaluate("document.querySelector('[data-place=airport]').style.visibility"),'hidden');
 
   await tab.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
@@ -298,6 +299,12 @@ async function run() {
             const state=await tab.call('siteMetrics',fixture.model);
             assert.ok(state?.geometry,fixture.name+' has no visible artwork');
             if(fixture.nightLights)assert.ok(state.lights>0,fixture.name+' has no lit facades');
+            for(const finish of fixture.finishes??[])
+              assert.ok(state.finishes.includes(finish),fixture.name+' is missing '+finish);
+            if(fixture.walkersBelow)await until(async()=>{
+              const stats=await tab.call('siteMetrics',fixture.model);
+              return stats&&(span<fixture.walkersBelow?stats.walkers>=fixture.walkerCount:stats.walkers===0);
+            },fixture.name+' visitor detail at span '+span);
           }
           if(fixture.kind==='water')await waterCheck(tab,fixture);
           if(fixture.kind==='canopy'){

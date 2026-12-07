@@ -47,7 +47,8 @@ export class SolarPaint {
     const direct=MathUtils.smoothstep(altitude,-5,12);
     this.power=MathUtils.lerp(.48,2.14,direct)+twilight*.24;
     this.ambient=MathUtils.lerp(.96,1.40,daylight)+twilight*.08;
-    this.exposure=MathUtils.lerp(.82,1.04,daylight)+twilight*.05;
+    // Anchor neutral stone in daylight and keep unlit masonry readable at night.
+    this.exposure=MathUtils.lerp(1.10,1.04,daylight)+twilight*.17;
     this.shadow=MathUtils.smoothstep(altitude,-4,7);
     this.altitude=altitude;
     return this;

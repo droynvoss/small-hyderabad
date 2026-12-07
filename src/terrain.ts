@@ -68,6 +68,80 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
       diffuseColor.rgb *= rockWash * (1.0 + groundWash*.63 - max(visibleLine*.16,visibleIndex*.24));`);
 }
 
+type GroundStrip={
+  frame:T.Vector4;
+  interval:T.Vector4;
+  edges:T.Vector4;
+  coverage:GroundOpening['coverage'];
+  bounds:T.Vector4;
+};
+
+function groundOpeningStrips({center:[x,z],angle,length,width,profile,coverage}:GroundOpening) {
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const reach=Math.max(Math.hypot(length,width)*.5,...(profile??[]).map(({along,low,high})=>
+    Math.hypot(along,Math.max(Math.abs(low),Math.abs(high)))));
+  const frame=new T.Vector4(x,z,c,s);
+  const bounds=new T.Vector4(x-reach,z-reach,x+reach,z+reach);
+  const strip=(alongMin:number,alongMax:number,profiled:boolean,edges:T.Vector4):GroundStrip=>({
+    frame,interval:new T.Vector4(alongMin,alongMax,0,Number(profiled)),edges,coverage,bounds,
+  });
+  const strips=profile?profile.slice(1).map((b,i)=>{
+    const a=profile[i];
+    return strip(a.along,b.along,true,new T.Vector4(a.low,a.high,b.low,b.high));
+  }):[strip(-length*.5,length*.5,false,new T.Vector4(-width*.5,width*.5,0,0))];
+  return {x,z,reach,strips};
+}
+
+function materialWithOpenings(base:T.MeshStandardMaterial,strips:GroundStrip[],capacity:number) {
+  const material=base.clone();
+  const bounds=new T.Vector4(Infinity,Infinity,-Infinity,-Infinity);
+  const values=new Float32Array(capacity*12);
+  for(const [index,strip] of strips.entries()){
+    const {frame,interval,edges,bounds:cutBounds}=strip,offset=index*12;
+    frame.toArray(values,offset);
+    interval.toArray(values,offset+4);
+    edges.toArray(values,offset+8);
+    bounds.x=Math.min(bounds.x,cutBounds.x);
+    bounds.y=Math.min(bounds.y,cutBounds.y);
+    bounds.z=Math.max(bounds.z,cutBounds.z);
+    bounds.w=Math.max(bounds.w,cutBounds.w);
+  }
+  material.onBeforeRender=()=>{
+    for(let i=0;i<strips.length;i++)values[i*12+6]=strips[i].coverage.value;
+  };
+  material.customProgramCacheKey=()=>`terrain-pigment-cutaways-${capacity}`;
+  material.onBeforeCompile=shader=>{
+    paintGround(shader);
+    shader.uniforms.terrainOpeningBounds={value:bounds};
+    shader.uniforms.terrainOpeningCount={value:strips.length};
+    shader.uniforms.terrainOpeningData={value:values};
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>',`#include <common>
+        uniform vec4 terrainOpeningBounds;
+        uniform int terrainOpeningCount;
+        uniform vec4 terrainOpeningData[${capacity*3}];`)
+      .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+        if (all(greaterThanEqual(terrainXZ,terrainOpeningBounds.xy)) &&
+            all(lessThanEqual(terrainXZ,terrainOpeningBounds.zw))) {
+          float threshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056,.00583715))));
+          for (int i = 0; i < terrainOpeningCount; ++i) {
+            vec4 interval = terrainOpeningData[i*3+1];
+            if (threshold >= interval.z) continue;
+            vec4 frame = terrainOpeningData[i*3];
+            vec2 inset = mat2(frame.z,-frame.w,frame.w,frame.z) * (terrainXZ-frame.xy);
+            if (inset.x < interval.x || inset.x > interval.y) continue;
+            vec4 edges = terrainOpeningData[i*3+2];
+            if (interval.w > 0.5) {
+              vec2 sides = mix(edges.xy,edges.zw,(inset.x-interval.x)/(interval.y-interval.x));
+              if (inset.y > sides.x && inset.y < sides.y) discard;
+            } else if (inset.x > interval.x && inset.x < interval.y &&
+                       inset.y > edges.x && inset.y < edges.y) discard;
+          }
+        }`);
+  };
+  return material;
+}
+
 export class TerrainField {
   readonly datumMetres=ELEVATION_DATUM_METRES;
   readonly relief=RELIEF;
@@ -176,45 +250,17 @@ export class TerrainField {
     const material=new T.MeshStandardMaterial({map:painting,vertexColors:true,roughness:1});
     material.onBeforeCompile=paintGround;
     material.customProgramCacheKey=()=> 'terrain-pigment-contours';
-    const insetMaterials=new Map<string,T.MeshStandardMaterial>();
-    const groundAt=(x:number,z:number)=>{
-      const local=openings.filter(({center,length,width})=>{
-        const reach=Math.hypot(length,width)*.5;
-        return Math.abs(center[0]-x)<=reach+(east-west)/divisions*.5&&Math.abs(center[1]-z)<=reach+depth*.5;
-      });
-      if(!local.length)return material;
-      const key=JSON.stringify(local.map(({center,length,width,angle,profile})=>[center,length,width,angle,profile]));
-      const cached=insetMaterials.get(key);
-      if(cached)return cached;
-      const inset=material.clone();
-      inset.customProgramCacheKey=()=>`terrain-pigment-contours-opening-${key}`;
-      inset.onBeforeCompile=shader=>{
-        paintGround(shader);
-        local.forEach((o,i)=>{shader.uniforms['openingCoverage'+i]=o.coverage;});
-        shader.fragmentShader=shader.fragmentShader
-          .replace('#include <common>','#include <common>\n'+local.map((_,i)=>`uniform float openingCoverage${i};`).join('\n'))
-          .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-            float openingThreshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
-            ${local.map(({center:[cx,cz],length,width,angle,profile},i)=>{
-              const c=Math.cos(angle).toFixed(8),s=Math.sin(angle).toFixed(8);
-              const f=(value:number)=>value.toFixed(5);
-              const clipped=profile?.slice(1).map((end,index)=>{
-                const start=profile[index];
-                const weight=`((inset.x - (${f(start.along)})) / ${f(end.along-start.along)})`;
-                return `(inset.x >= ${f(start.along)} && inset.x <= ${f(end.along)} && `+
-                  `inset.y > mix(${f(start.low)}, ${f(end.low)}, ${weight}) && `+
-                  `inset.y < mix(${f(start.high)}, ${f(end.high)}, ${weight}))`;
-              }).join(' || ')??`all(lessThan(abs(inset),vec2(${f(length/2)},${f(width/2)})))`;
-              return `if (openingThreshold < openingCoverage${i}) {
-                vec2 delta = terrainXZ - vec2(${cx.toFixed(5)}, ${cz.toFixed(5)});
-                vec2 inset = mat2(${c}, -(${s}), ${s}, ${c}) * delta;
-                if (${clipped}) discard;
-              }`;
-            }).join('\n')}`);
-      };
-      insetMaterials.set(key,inset);
-      return inset;
-    };
+    const cuts=openings.map(groundOpeningStrips);
+    const patchCuts=Array.from({length:divisions*divisions},(_,patch)=>{
+      const x=west+(patch%divisions+.5)*width,z=north+(Math.floor(patch/divisions)+.5)*depth;
+      return cuts.flatMap(cut=>Math.abs(cut.x-x)<=cut.reach+width*.5&&Math.abs(cut.z-z)<=cut.reach+depth*.5
+        ?cut.strips:[]);
+    });
+    // Match shader code across all patches so rotating into a new opening
+    // uploads only its coordinates and coverage to the already linked program.
+    const openingCapacity=Math.max(...patchCuts.map(strips=>strips.length));
+    const cutMaterials=patchCuts.map(strips=>strips.length
+      ?materialWithOpenings(material,strips,openingCapacity):material);
     for(let row=0;row<divisions;row++)for(let col=0;col<divisions;col++){
       const centerX=west+(col+.5)*width,centerZ=north+(row+.5)*depth;
       const geometry=new T.BufferGeometry();
@@ -244,7 +290,10 @@ export class TerrainField {
       geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
       geometry.setAttribute('color',new T.BufferAttribute(colors,3));
       geometry.computeBoundingSphere();
-      result.add(new T.Mesh(geometry,groundAt(centerX,centerZ)));
+      const surface=cutMaterials[row*divisions+col];
+      const mesh=new T.Mesh(geometry,surface);
+      if(surface!==material)mesh.name='Terrain cutaway';
+      result.add(mesh);
     }
     return result;
   }

@@ -53,7 +53,7 @@ export function appendSolarShadow(out:SolarShadowBatch,points:number[][],height:
   }
 }
 
-export function createSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainField) {
+export function* buildSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainField) {
   const geometry=new T.BufferGeometry();
   const positions=new T.Float32BufferAttribute(out.positions,3);
   const slopes=new Float32Array(positions.count*2);
@@ -61,6 +61,7 @@ export function createSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainFi
   const cell=6,sampleStep=3;
   if(terrain.hasData){
     for(let i=0;i<positions.count;i+=2){
+      if(i&&i%1024===0)yield;
       const x=positions.getX(i),z=positions.getZ(i);
       const y=positions.getY(i)+terrain.sampleSurface(x,z);
       positions.setY(i,y);
