@@ -115,3 +115,26 @@ export function archedWing(art:SiteArt,outline:Ring,y:number,h:number,stone:stri
   }
   return frame(outline);
 }
+
+export function openArch(art:SiteArt,s:Yard,width:number,opening:number,bottom:number,archHeight:number,top:number,depth:number,stone:string,trim:string) {
+  const r=opening/2,spring=archHeight*.65;
+  for(const side of [-1,1]){
+    const pier=(width-opening)/2;
+    s.box(side*(r+pier/2),0,pier,depth,top,bottom,stone,'lime-plaster');
+    s.box(side*(r+pier/2),0,pier+.09,depth+.08,.088,bottom,trim);
+  }
+  const aperture=(theta:number):[number,number]=>[Math.cos(theta)*r,bottom+spring+Math.sin(theta)*(archHeight-spring)];
+  for(let i=0;i<14;i++){
+    const u=aperture(i*Math.PI/14),v=aperture((i+1)*Math.PI/14);
+    for(const side of [-1,1]){
+      const d=side*depth/2;
+      art.surface([s.point(u[0],d,u[1]),s.point(v[0],d,v[1]),s.point(v[0],d,bottom+top),s.point(u[0],d,bottom+top)],stone,'lime-plaster');
+      const rim=d+side*.013;
+      art.surface([s.point(u[0],rim,u[1]),s.point(v[0],rim,v[1]),
+        s.point(v[0]*1.065,rim,v[1]+.067),s.point(u[0]*1.065,rim,u[1]+.067)],i%3===0?stone:trim);
+    }
+    art.surface([s.point(u[0],-depth/2,u[1]),s.point(u[0],depth/2,u[1]),
+      s.point(v[0],depth/2,v[1]),s.point(v[0],-depth/2,v[1])],trim);
+  }
+  s.box(0,0,width+.11,depth+.13,.065,bottom+top,trim);
+}

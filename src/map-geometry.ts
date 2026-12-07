@@ -239,7 +239,7 @@ export function regionalRoadBatches(drivable:Road[],[low,high]:readonly[number,n
 
 export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefined,elevationAt?:ElevationAt,
   cutForRoad?:(road:Road)=>StripOptions['omitAt'],
-  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth,districtOverview=false) {
+  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth,districtOverview=false,fineGrade?:(road:Road)=>boolean) {
   const batches=new Map<string,{points:number[];indices:number[];colors:number[];color:string;bias:number;coverage?:SiteCoverage}>();
   const junction=detail&&!districtOverview?roadJunctions(roads):undefined;
   const add=(name:string,color:string,bias:number,road:Road,width:number,y:number,options:StripOptions,coverage?:SiteCoverage)=>{
@@ -328,7 +328,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const shaped={...road,p:smoothRoad(road.p,pavementWidth(road))};
     const bridge=road.y===1&&kind==='secondary';
     const omitAt=cutForRoad?.(road);
-    const maxSegment=bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
+    const maxSegment=fineGrade?.(centerline)?.62:bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
     const options:StripOptions={elevationAt:sampleRoad,maxSegment,
       endPadding:Math.min(.095,width*.14),widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):undefined,omitAt};
     const raised=grade>0&&kind==='secondary';
@@ -496,6 +496,7 @@ const raisedLakes=new Set(['Singos Tank','Mir Alam Tank','Saroor Nagar Lake','Ma
 
 type WaterSurfaceBatch={points:number[];positions?:Float32Array};
 const WATER_BATCH_SIZE=650;
+export const profiledWaterLift=.055;
 
 export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationAt:ElevationAt,grid?:SurfaceGrid) {
   const areas=new Map<string,WaterSurfaceBatch>(),channels=new Map<string,WaterSurfaceBatch>();
@@ -530,7 +531,7 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     if(feature.line)strip(flat,feature.p,waterwayWidth(feature),0,{maxSegment:7,omitAt:insideLake});
     else if(feature.p.length>=3)polygon(flat,feature.p,0,feature.holes);
     const raisedLake=(profile&&!isHussain)||raisedLakes.has(feature.n??'')||feature.n==='Peddha cheruvu'&&feature.p[0]?.[0]>1010&&feature.p[0][0]<1050;
-    const lift=raisedLake?.055:feature.line?-.04:-.02;
+    const lift=raisedLake?profiledWaterLift:feature.line?-.04:-.02;
     const start=positions.length;
     for(let i=0;i<flat.length;i+=9){
       drape(positions,[flat[i],flat[i+2]],[flat[i+3],flat[i+5]],[flat[i+6],flat[i+8]],lift);

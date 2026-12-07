@@ -5,7 +5,17 @@ import footprints from './infrastructure-footprints.json';
 import uppalDepotFootprints from './uppal-depot-footprints.json';
 
 type Location = keyof typeof survey.centers | 'cycle';
-export type InfrastructureKey = `infra:${Location}`;
+type Lakefront = 'tank-bund-south'|'tank-bund-north'|'necklace-road-south'|'necklace-road-west'|'necklace-road-north';
+export type InfrastructureKey = `infra:${Location|'secretariat'|Lakefront}`;
+
+export const ntrPavilionIsland:MapPoint[]=[[17.68,-77.45],[21.99,-77.01],[22.20,-76.71],
+  [22.14,-76.23],[21.88,-76.03],[17.62,-76.43],[17.42,-76.68],[17.45,-77.16]];
+// The imported pedestrian outline overlaps the authored bridges and pavilion.
+export function replacesNtrPondPavement(road:{k?:string;y?:number;p:readonly (readonly number[])[]}) {
+  const [x,z]=road.p[0]??[];
+  return road.k==='pedestrian'&&road.y===1&&x===19.64&&z===-79.44;
+}
+
 export const infrastructureSurvey = {
   centers: survey.centers as Record<Exclude<Location,'cycle'>,MapPoint>,
   healthway: survey.healthway as MapPoint[],
@@ -73,9 +83,9 @@ const entries:Record<Location,Entry>={
     aliases:['NTR Gardens Toy Train','NTR Park Toy Train','Pearl City Express','NTR Miniature Railway'],
     span:25,radius:53,angle:.88,lift:.55,importance:5},
   step:{id:'bansilalpet-stepwell',name:'Bansilalpet Stepwell',category:'Secunderabad · Heritage waterworks',
-    fact:'Restoration reopened six levels of stone stairs and landings beneath Bansilalpet. The historic water reservoir now hosts cultural events.',
+    fact:'The restored six-level stepwell adjoins a three-gallery interpretation centre. A garden with palms, a walking loop and an amphitheatre sits behind the gallery.',
     aliases:['Bansilalpet Baoli','Bansilalpet Step Well','Nagannah Kunta Stepwell','Bansilalpet Bawdi'],
-    span:13,radius:6,angle:1.03,lift:.7,importance:5},
+    span:17,radius:10,angle:1.02,lift:.7,importance:5},
 };
 
 function splitTrack(path:MapPoint[],maximum:number) {
@@ -115,15 +125,69 @@ export const infrastructureSites:CitySite[]=Object.entries(entries).map(([key,en
   if(location==='depot')return {...entry,key:'infra:depot',center:[944.45,174.65],pin:[938.7,172.9],
     detailSpan:[137,237],importance:4,labelSpan:210,footprintIds:[...new Set([...owned.map(([id])=>id),...uppalDepotFootprints])],
     clearTrees:[918.1,150.09,961.47,209.22]};
-  const center=location==='ntr'?infrastructureSurvey.toyRail[1]:infrastructureSurvey.centers[location];
-  const clearTrees=location==='step'?[center[0]-2.25,center[1]-1.12,center[0]+2.25,center[1]+1.12] as [number,number,number,number]:location==='solar'?[-692.97,1753.25,-622.26,1781.75] as [number,number,number,number]:undefined;
+  const center=location==='ntr'?infrastructureSurvey.toyRail[1]:location==='step'?[301.1,-284.9] as MapPoint:infrastructureSurvey.centers[location];
+  const clearTrees=location==='ntr'?[16.55,-79.80,23.45,-74.54] as [number,number,number,number]:
+    location==='step'?[296.75,-286.02,305.74,-282.34] as [number,number,number,number]:location==='solar'?[-692.97,1753.25,-622.26,1781.75] as [number,number,number,number]:undefined;
   return {...entry,key:`infra:${location}`,center,importance:entry.importance??4,
-    polar:location==='step'?.45:location==='ntr'?.72:undefined,clearTrees,
-    pin:location==='step'?[center[0]-2.2,center[1]+.16]:undefined,
+    polar:location==='step'?.74:location==='ntr'?.72:undefined,clearTrees,
+    pin:location==='step'?[296.95,-284.93]:undefined,
     detailSpan:location==='ntr'?[66,130]:[Math.max(24,entry.span*1.33),Math.max(48,entry.span*2.25)],
     labelSpan:Math.max(114,entry.span*2.44),
     footprintIds:owned.map(([id])=>id),footprintHeights:owned.map(([,height])=>height)};
 });
+
+infrastructureSites.push({
+  key:'infra:secretariat',id:'secretariat-grounds',name:'',category:'Hussain Sagar · Civic grounds',
+  center:[52.1,-54.1],span:48,angle:1.49,polar:.94,lift:.25,radius:26,detailSpan:[105,197],
+  clearTrees:[37.89,-68.15,66.21,-39.47],fact:'',
+  footprintIds:['9d9945e6-70f9-4e0d-95cc-c9ba1d915cb7','bfbf100b-174b-405e-b991-9e67cead1167',
+    'd310562a-ad75-487c-a30d-cdab30388580','3ca57733-89c4-4910-8d16-bd927bc1e1af'],
+});
+
+// Public promenade edges from the shoreline survey. Keep the launches and
+// wider park entrances open between runs.
+export const lakefrontEdges:Record<Lakefront,{center:MapPoint;runs:MapPoint[][]}>={
+  'tank-bund-south':{center:[145,-102],runs:[
+    [[109.35,-49.92],[113.20,-53.20],[117.49,-57.82],[120.31,-62.63],[125.96,-71.64]],
+    [[126.99,-73.38],[137.30,-88.24],[137.85,-89.11]],
+    [[138.47,-90.47],[144.75,-100.82],[149.41,-109.93],[172.03,-138.94]],
+  ]},
+  'tank-bund-north':{center:[197,-177],runs:[
+    [[172.03,-138.94],[187.16,-158.59],[188.02,-159.69]],
+    [[189.00,-161.02],[201.47,-177.28],[202.09,-179.00],[201.88,-182.52],
+      [202.70,-188.62],[204.11,-191.29],[208.10,-193.22],[211.11,-194.30]],
+    [[213.29,-194.60],[215.99,-197.23],[219.40,-202.69],[220.93,-207.05],
+      [224.08,-222.05]],
+    [[223.06,-254.01],[226.76,-257.85],[228.10,-260.14],[228.62,-262.60],
+      [231.23,-270.19],[231.65,-272.08],[231.88,-276.37],[230.42,-281.03]],
+  ]},
+  'necklace-road-south':{center:[44,-100],runs:[
+    [[17.70,-110.65],[18.65,-109.83],[21.62,-107.72],[27.79,-106.16]],
+    [[34.93,-105.46],[37.15,-105.06],[48.34,-103.91],[57.63,-101.93],
+      [63.51,-99.13],[64.49,-98.16],[64.87,-93.57],[69.63,-68.14]],
+  ]},
+  'necklace-road-west':{center:[-5,-195],runs:[
+    [[16.43,-119.72],[17.71,-122.01],[17.89,-124.29],[16.83,-129.74],
+      [10.75,-139.11],[9.94,-141.33],[10.03,-142.64]],
+    [[13.59,-151.92],[14.43,-160.70],[13.91,-163.78],[10.65,-165.16],
+      [9.57,-167.72],[6.84,-181.09],[6.05,-193.31],[6.67,-195.81],
+      [6.29,-197.50],[1.78,-205.83],[-1.75,-209.69],[-11.72,-214.10],
+      [-14.04,-215.93],[-16.04,-218.48],[-17.31,-221.16],[-22.56,-237.03]],
+    [[-27.64,-241.86],[-25.21,-244.31],[-25.16,-252.01],[-25.71,-256.90],
+      [-25.55,-261.01],[-25.30,-262.28]],
+  ]},
+  'necklace-road-north':{center:[187,-314],runs:[
+    [[168.28,-321.11],[181.58,-317.05],[186.25,-316.00],[200.14,-310.70],
+      [208.20,-304.87],[212.34,-299.70],[224.27,-288.99],[228.62,-284.58]],
+  ]},
+};
+for(const [key,{center}] of Object.entries(lakefrontEdges) as [Lakefront,(typeof lakefrontEdges)[Lakefront]][]){
+  infrastructureSites.push({
+    key:`infra:${key}`,id:`${key}-promenade`,name:'',category:'Hussain Sagar · Lakeside',
+    center,span:68,angle:1.20,lift:.15,radius:88,detailSpan:[92,168],
+    fact:'',footprintIds:[],
+  });
+}
 
 export function clearsToyRail(x:number,z:number,treeRadius:number) {
   if(x<-3||x>66||z<-105||z>-57)return true;

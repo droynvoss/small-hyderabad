@@ -5,7 +5,7 @@ import type { TerrainField } from './terrain';
 import { crossesNeredmetRailBridge, neredmetRailBridgeLift } from './rk-puram';
 
 type RailPath={p:number[][]};
-export type RailwayPath=RailPath&{kind:'track'|'route'};
+export type RailwayPath=RailPath&{kind:'track'|'route';start:number};
 type RailwayBands={width:number;lift:number;color:string;lit?:boolean}[];
 
 const mappedTrack:RailwayBands=[{width:.29,lift:.145,color:'#7a8180'}];
@@ -25,11 +25,11 @@ export function railwayHighlightBands(width:number):RailwayBands {
 export function batchRailways(mapped:RailPath[],routes:RailPath[],[low,high]:readonly[number,number],
   cellSize=650,sectionLength=360) {
   const batches=new Map<string,SurfaceBatch<RailwayPath>>();
-  const group=(p:number[][],kind:RailwayPath['kind'])=>{
+  const group=(p:number[][],kind:RailwayPath['kind'],start:number)=>{
     const middle=p[Math.floor(p.length/2)],key=`${Math.floor(middle[0]/cellSize)}:${Math.floor(middle[1]/cellSize)}`;
     let batch=batches.get(key);
     if(!batch)batches.set(key,batch={features:[],bounds:new T.Box3()});
-    batch.features.push({p,kind});
+    batch.features.push({p,kind,start});
     const {min,max}=batch.bounds;
     for(const [x,z] of p){
       min.x=Math.min(min.x,x-8);max.x=Math.max(max.x,x+8);
@@ -39,7 +39,7 @@ export function batchRailways(mapped:RailPath[],routes:RailPath[],[low,high]:rea
   };
   const add=(path:RailPath,kind:RailwayPath['kind'])=>{
     if(path.p.length<2)return;
-    let section=[path.p[0]],length=0;
+    let section=[path.p[0]],length=0,start=0;
     for(let i=1;i<path.p.length;i++){
       const [x,z]=path.p[i-1],b=path.p[i],leg=Math.hypot(b[0]-x,b[1]-z);
       let used=0;
@@ -47,14 +47,15 @@ export function batchRailways(mapped:RailPath[],routes:RailPath[],[low,high]:rea
         used+=sectionLength-length;
         const split=[T.MathUtils.lerp(x,b[0],used/leg),T.MathUtils.lerp(z,b[1],used/leg)];
         section.push(split);
-        group(section,kind);
+        group(section,kind,start);
+        start+=sectionLength;
         section=[split];
         length=0;
       }
       length+=leg-used;
       section.push(b);
     }
-    group(section,kind);
+    group(section,kind,start);
   };
   for(const path of mapped)add(path,'track');
   for(const path of routes)add(path,'route');
@@ -139,8 +140,8 @@ export function* buildRailwayDetail(paths:RailwayPath[],group:T.Group,terrain:Te
       }
     }
   };
-  for(const {p} of paths){
-    let station=0;
+  for(const {p,start} of paths){
+    let station=start/sleeperSpacing;
     visitStrip(p,trackWidth,trackLift,{maxSegment:crossesNeredmetRailBridge(p)?.75:7},(left,right,endLeft,endRight)=>{
       const next=station+.5*Math.hypot(endLeft[0]+endRight[0]-left[0]-right[0],
         endLeft[2]+endRight[2]-left[2]-right[2])/sleeperSpacing;

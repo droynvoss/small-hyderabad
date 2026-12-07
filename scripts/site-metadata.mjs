@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 const SITE_NAME = 'Small Hyderabad';
 const DESCRIPTION = 'Explore Hyderabad in miniature. Follow the lanes around Charminar, watch trains and planes cross the city, and see the lights come on at dusk.';
 const SOCIAL_IMAGE = '/social/small-hyderabad.jpg';
-const IMAGE_ALT = 'Hussain Sagar on the isometric map, with the Gecko mascot and block-letter Small Hyderabad title.';
+const IMAGE_ALT = 'Hussain Sagar on the isometric map, with the gecko mascot and Small Hyderabad title.';
 
 function siteUrl(env) {
   const domain = env.SITE_URL || 'https://smallhyd.com';

@@ -17,6 +17,73 @@ const railSamples=(a,b,start,end)=>Array.from({length:33},(_,i)=>{
 
 export const mapRegressionCases = [
   {
+    id:'hill-fort-approach',name:'Hill Fort Road connects to the palace gate and entrance landing',kind:'site',route:'palace-approaches',
+    at:[89.1,17.8],spans:[26,20],angle:-1.12,polar:.89,time:'day',model:'hill-fort-palace',
+    ground:[[84.59,13.96],[86.76,14.91],[88.78,16.48],[91.68,17.94],[93.56,18.81]],
+    pavement:[[84.46,13.93]],
+    sightlines:[
+      ...[[84.973,16.04],[91.83,23.425],[101.59,25.74],[104.51,20.24],[94.48,12.55],[86.965,13.995],
+        [86.175,15.525],[86.995,14.66]].map(([x,z])=>({from:[x,z,1.15],toward:[x,z,.19]})),
+    ],
+  },
+  {
+    id:'falaknuma-approach',name:'Taj Falaknuma connects its carriage road to the forecourt without crossing the formal lawn',kind:'site',route:'palace-approaches',
+    at:[9.8,814.2],spans:[58,45],angle:-1.27,polar:.85,time:'day',model:'taj-falaknuma-palace',
+    ground:[[-17.70,815.23],[-13.39,813.98],[7.67,821.01],[16.23,811.40],[26.90,811.15],[26.71,807.90]],
+    groundClearances:[[.09,.15],[.09,.15],[.09,.15],[.09,.15],[.126,.16],[.104,.117]],
+    clearEntrance:[[-13.39,813.98]],
+    sightlines:[
+      ...[[-18.60,819.6],[-16.00,822.74],[-5.45,829.15],[11.30,834.838],[30.25,835.17],
+        [33.65,827.50],[35.73,813.60],[34.27,806.5],[10.1,803.32],[-4.7,792.98],
+        [-13.94,813.69],[-12.88,813.70],[-17.94,815.85],[-17.46,814.61]]
+        .map(([x,z])=>({from:[x,z,1.35],toward:[x,z,.18]})),
+    ],
+  },
+  {
+    id:'patny-central-mall',name:'Patny Central Mall larger retail block, entrance and east boundary',kind:'site',route:'patny-landmarks',
+    at:[314.90,-387.15],model:'patny-central-mall',place:'patny-central-mall',spans:[66,36,21],angle:1.38,polar:1.02,time:'night',
+    clearEntrance:[[317.00,-390.60],[316.83,-386.50],[313.45,-386.98]],
+    sightlines:[{from:[319.69,-387.28,.25],toward:[317.60,-387.28,1.00]}],
+    finishes:['solid','glass','window-light'],nightLights:true,
+  },
+  {
+    id:'chennai-shopping-mall-patny',name:'Chennai Shopping Mall distinct Sarojini Devi Road shopfront',kind:'site',route:'patny-landmarks',
+    at:[315.18,-393.00],model:'secunderabad-context-patnyStreetfront',spans:[32,17],angle:-3.00,polar:1.02,time:'day',
+    clearEntrance:[[315.27,-393.47],[314.84,-393.55]],
+    sightlines:[{from:[315.64,-394.94,.24],toward:[315.27,-393.32,.89]}],
+    finishes:['solid','glass','metal'],
+  },
+  {
+    id:'taj-mahal-hotel-secunderabad',name:'Patny Taj Mahal Hotel entrance and lit window bays',kind:'site',route:'patny-landmarks',
+    at:[310.0,-394.2],model:'taj-mahal-hotel-secunderabad',place:'taj-mahal-hotel-secunderabad',spans:[44,20],angle:-2.65,polar:.87,time:'night',
+    finishes:['solid','glass','window-light'],nightLights:true,
+  },
+  {
+    id:'ujjaini-mahakali-temple',name:'Ujjaini Mahakali Temple entrance and shrine court',kind:'site',route:'patny-landmarks',
+    at:[277.31,-353.54],model:'ujjaini-mahakali-temple',place:'ujjaini-mahakali-temple',spans:[42,13],angle:2.80,polar:1.02,time:'day',
+    clearEntrance:[[276.55,-354.19],[276.82,-354.55]],
+    sightlines:[{from:[277.33,-354.85,.20],toward:[276.66,-354.36,.32]}],
+    finishes:['solid','metal'],
+  },
+  {
+    id:'bansilalpet-campus',name:'Bansilalpet Stepwell interpretation centre, garden and lit access',kind:'site',route:'bansilalpet',
+    at:[301.1,-284.9],model:'bansilalpet-stepwell',place:'bansilalpet-stepwell',spans:[43,27,17],angle:1.02,polar:.74,time:'night',
+    clearEntrance:[[297.22,-285.44],[299.16,-285.76],[299.86,-285.74],[301.14,-285.85],[304.57,-284.13]],
+    finishes:['solid','ground','glass','window-light'],nightLights:true,
+  },
+  {
+    id:'monda-market-clock',name:'Monda Market clock and shopfront from Market Street',kind:'site',route:'secunderabad-market',
+    at:[326.9,-334.60],model:'monda-market',place:'monda-market',spans:[28,13],angle:-3.10,polar:1.02,time:'day',
+    sightlines:[{from:[327.06,-335.66,.26],toward:[326.88,-334.62,1.245]}],
+    finishes:['solid'],
+  },
+  {
+    id:'monda-market',name:'Monda Market clock, layered roofs, and produce lanes at night',kind:'site',route:'secunderabad-market',
+    at:[332.9,-327.2],model:'monda-market',place:'monda-market',spans:[74,42,25],angle:-.89,polar:.94,time:'night',
+    clearEntrance:[[329.68,-333.17],[332.01,-328.29],[334.44,-323.83],[335.60,-323.33],[336.80,-323.21]],
+    finishes:['solid','metal','ground','lamp'],nightLights:true,
+  },
+  {
     id:'golconda-fort-detail',name:'Golconda granite, ramparts and visitors on the climb',kind:'site',route:'heritage',
     at:[-690,239],model:'golconda',place:'golconda',spans:[126,72,36],angle:1.05,polar:.81,time:'day',
     finishes:['granite'],walkersBelow:81,walkerCount:23,

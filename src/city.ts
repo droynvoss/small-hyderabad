@@ -30,7 +30,8 @@ import { hitexApproachMassing, supersededHitexApproachFootprints } from './hitex
 import westLandscapeSurvey from './west-landscape-survey.json';
 import { clearsAdditionalCivicWalks } from './additional-civic-layout';
 import { clearsIndiraWalks } from './lower-tank-bund-paths';
-import { clearsToyRail, healthwayContext, insideStepwellOpening, stepwellOpening } from './infrastructure-places';
+import { clearsToyRail, healthwayContext, insideStepwellOpening, ntrPavilionIsland, replacesNtrPondPavement, stepwellOpening } from './infrastructure-places';
+import { correctFoxSagarShoreline, replacesRacegroundPavement, saidaniStepwellOpening } from './heritage-addition-places';
 import { qutbBaolis } from './qutb-baolis';
 import { qutbAccessContains } from './qutb-access-survey';
 import type { InfrastructureActivity } from './infrastructure-activity';
@@ -56,9 +57,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brickBaseColor, facadeFor, facadeMaterial, wallStrokeProfile } from './building-art';
 import { retiredInorbitFootprints } from './inorbit-places';
 import { createStreetLights } from './street-lights';
+import { TrafficSignals } from './traffic-signals';
 import { secunderabadOverview } from './secunderabad-sites';
 import { secunderabadBlocks } from './secunderabad-blocks';
 import { secunderabadAdditions } from './secunderabad-additions';
+import secunderabadCorrections from './secunderabad-footprint-corrections.json';
 import { oldCityOverview } from './old-city-places';
 import { oldCityBlocks } from './old-city-blocks';
 import kamanInfill from './old-city-kaman-infill.json';
@@ -106,6 +109,7 @@ import { MapControls } from 'three/addons/controls/MapControls.js';
 import { bindMapTouch, type TouchFrame } from './map-touch';
 import { easedZoom, wheelZoomDelta } from './map-zoom.mjs';
 import { splitRoadJunctions } from './road-traffic.mjs';
+import { alignLakefrontRoads } from './lakefront-roads.mjs';
 import { RegionalSurfacePreparation } from './regional-surface-preparation';
 import { lallagudaChord } from './express-time';
 import { batchRailways, buildRailwayDetail, buildRailwaySurfaces, createRailwayDetailTexture, railwayHighlightBands, type RailwayPath } from './rail-surfaces';
@@ -127,12 +131,14 @@ import { karmanghatTankOpening } from './eastern-and-isb-sites';
 import { supersededMcemeFootprints } from './alwal-places';
 import { supersededSaidabadFootprints } from './saidabad-places';
 import { saidabadRoadLift } from './saidabad-roads.mjs';
-import { buildRailCrossings, railwayUnderpassLift, railwayUnderpassOpenings } from './rail-crossing-models';
+import { buildRailCrossings, railwayUnderpassLift, railwayUnderpassOpenings, roadNearRailUnderpass } from './rail-crossing-models';
 import { alignRkPuramShoreline } from './rk-puram';
 import { alignHyderabadFlyovers, alwalFlyoverLift, indexRoadMarkings, rkPuramFlyoverLift } from './hyderabad-flyovers.mjs';
 import { lbNagarRoadDepth } from './lb-nagar-roads.mjs';
 import { createRoadGrades, fitParallelRoads, isMainRoad } from './road-layout.mjs';
 import { RoadClearance } from './road-clearance';
+import { continuousRailways } from './rail-centrelines.mjs';
+import pavementArtefacts from './road-obstruction-footprints.json';
 import { drawLocalLand, drawSecondaryAirfields } from './terrain-detail';
 import { airportTerminalContains, createAirportTerminals, createLandmarks, landmarkFootprintRadius, landmarkSiteData, surveyedLandmarks, rgiaForecourtFootprintId } from './landmarks';
 import { LiveFlights, type AircraftSelection } from './live-transport';
@@ -164,9 +170,16 @@ const palette=['#beb7b1','#acb9b5','#c8bbac','#b7bead','#d0c6b5','#bb9d8d','#b7b
 const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...heritageMassing,...districtMassing,...venueMassing,...busMassing,...kukatpallyMassing,...westernStreetscapeFootprints,...hitexApproachMassing,...gachibowliSportsMassing,...bolarumMassing,
   ...khajagudaMassing.buildings as {tilePoint:MapPoint;building:Building}[]];
 const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagalapalle'),...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nampallyContext,...lakdikapulContext,...raidurgWalkContext,...eastCorridorContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets,...yapralContext,...neredmetStreets,...districtArtSites];
-const replacedFootprints=new Set([...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
+const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=secunderabadCorrections;
+// Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
+const replacedFootprints=new Set([...pavementArtefacts,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
   ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,
-  ...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints]);
+  ...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
+  // The surveyed Punjagutta Metro model puts the station above the road.
+  '2b030d23-f025-4d52-8a71-521a2e04265d',
+  // A compound wall at Falaknuma was imported as a building across the carriage drive.
+  'f08a0865-047e-4362-b053-1d2ff15851dc',
+]);
 const metroClock=new Intl.DateTimeFormat('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
 const openSiteGrounds=new Set(['Gen Krishna Rao Parade Ground','Gymkhana Grounds','Nehru Zoological Park','Rajiv Gandhi International Cricket Stadium','Lal Bahadur Shastri Stadium','NTR Stadium','GMC Balayogi Athletic Stadium']);
 const majorDistricts=new Set(['secunderabad','patancheru','kukatpally','gachibowli','kondapur','narsingi','uppal','lb nagar','hayathnagar','shamshabad','alwal','cherlapally','old city','hitec city','golconda','rajendranagar']);
@@ -209,6 +222,7 @@ export class City {
   private regionalRoadPreparation?:RegionalSurfacePreparation<Road>;
   private railwayPreparation?:RegionalSurfacePreparation<RailwayPath>;
   private readonly railDetail=new T.Group();
+  private readonly roadSignals:TrafficSignals;
   private railDetailPreparation?:RegionalSurfacePreparation<RailwayPath>;
   private railDetailTexture?:T.Texture;
   private railHighlightPreparation?:{near:RegionalSurfacePreparation<RailwayPath>;far:RegionalSurfacePreparation<RailwayPath>};
@@ -232,11 +246,14 @@ export class City {
   private readonly roadWidth:ReturnType<typeof fitParallelRoads>;
   private flag:ReturnType<typeof createSanjeevaiahFlag>;
   private readonly elevationAt=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
+  private readonly fineRoadGrade=(road:Road)=>
+    road.p.some(([x,z])=>x>-858&&x<-742&&z>-334&&z<-275)||roadNearRailUnderpass(road.p);
   private readonly roadCut=(road:Road)=>{
     if(road.y===1&&road.k==='secondary')return (x:number,z:number)=>this.bridge.coversRoad(x,z);
     const [x,z]=stepwellOpening.center;
     if(!road.y&&road.p.some(([a,b])=>Math.abs(a-x)<5&&Math.abs(b-z)<4))return insideStepwellOpening;
     if(road.k==='footway'&&road.y===1&&road.p.some(([x,z])=>x===211.26&&z===284.66))return ()=>true;
+    if(replacesRacegroundPavement(road))return ()=>true;
     if((road.y??0)>=0&&road.profile!=='rgia-departures'&&
       Math.min(...road.p.map(p=>p[0]))<-39&&Math.max(...road.p.map(p=>p[0]))>-607&&
       Math.min(...road.p.map(p=>p[1]))<1986&&Math.max(...road.p.map(p=>p[1]))>1822){
@@ -455,10 +472,18 @@ export class City {
   selected='hussain-sagar';
   constructor(private container:HTMLElement,private data:Region,transit:TransitData,private terrain:TerrainField,surveys:BuildingManifest|undefined,metroTimetable:MetroTimetable|undefined,onView:()=>void,drivable:Road[]=data.roads) {
     this.onView=onView;
-    this.data=data={...data,rail:[...data.rail,lallagudaChord],
-      roads:data.roads.filter(keepRgiaRoad),water:data.water.filter(area=>!falseRgiaWater(area)).map(alignRkPuramShoreline),
+    this.roadSignals=new TrafficSignals(this.elevationAt);
+    this.root.add(this.roadSignals.group);
+    this.data=data={...data,rail:continuousRailways([...data.rail,lallagudaChord]),
+      roads:data.roads.filter(keepRgiaRoad),water:data.water.filter(area=>!falseRgiaWater(area)).map(area=>{
+        // The western NTR Gardens pavilion sits on masonry surrounded by the ornamental pond.
+        const [x,z]=area.p[0]??[];
+        if(!area.n&&!area.line&&x===16.57&&z===-76.65)return {...area,n:'NTR Gardens pavilion pond',holes:[ntrPavilionIsland]};
+        return alignRkPuramShoreline(area);
+      }),
       parks:data.parks.filter(area=>area.k!=='apron'||!plannedRgiaApron(area.p))};
-    drivable=splitRoadJunctions(alignHyderabadFlyovers(drivable.filter(keepRgiaRoad).map(rgiaDepartureRoad)));
+    const openRoads=drivable.filter(road=>keepRgiaRoad(road)&&!replacesRacegroundPavement(road)).map(rgiaDepartureRoad);
+    drivable=splitRoadJunctions(alignLakefrontRoads(alignHyderabadFlyovers(openRoads)));
     this.roadMarkings=indexRoadMarkings(drivable,data.meta.tileSize);
     this.roadGradeAt=createRoadGrades(drivable);
     this.roadWidth=fitParallelRoads(drivable);
@@ -532,14 +557,14 @@ export class City {
       this.treesClearOf.push(new T.Box3(new T.Vector3(x,0,z),new T.Vector3(east,0,south)));
     }
     this.root.add(this.bridge.group,this.flag.group);
-    const water=[...data.water,westLandscapeSurvey.ruknLake];
+    const water=[...data.water.map(correctFoxSagarShoreline),westLandscapeSurvey.ruknLake];
     this.buildGround({...data,water},drivable);
     this.clouds=createCloudBank(data.boundary,terrain.bounds,expansions.map(area=>({outline:area.opening,feather:area.feather})),this.sunPaint.solar);
     this.root.add(this.clouds.mesh);
     this.buildLandmarks();
     this.buildTransit(transit);
     const northRailEdge=data.meta.bounds[1]+160;
-    this.motion=new CityMotion({roads:drivable.filter(road=>!isCharminarPlazaRoad(road)),routes:transit.routes,
+    this.motion=new CityMotion({roads:drivable.filter(road=>!isCharminarPlazaRoad(road)),routes:transit.routes,railTracks:data.rail,
       commuterInScene:(x,z)=>z>=northRailEdge||pointInPolygon(x,z,data.boundary),
       railNames:new Map(transit.stations.filter(station=>station.kind==='rail').map(station=>[station.id.slice(5),station.name])),
       lake:this.waterOutline,metroTimetable,signal:this.siteBuildAbort.signal,
@@ -1162,11 +1187,13 @@ export class City {
   private buildGround(data:Region,drivable:Road[]) {
     const painting=this.groundTexture=this.terrainPaint=createTerrainArt(data,this.terrain.bounds);
     const well=this.siteDetails.find(detail=>detail.site.key==='infra:step');
+    const saidani=this.siteDetails.find(detail=>detail.site.key==='heritage-addition:saidani');
     const tombs=this.siteDetails.find(detail=>detail.site.key==='tombs');
     const karmanghat=this.siteDetails.find(detail=>detail.site.id==='karmanghat-hanuman-temple');
     const ground=this.terrain.makeGround(painting,[
       ...railwayUnderpassOpenings(),
       ...(well?[{...stepwellOpening,coverage:well.coverage}]:[]),
+      ...(saidani?[{...saidaniStepwellOpening,coverage:saidani.coverage}]:[]),
       ...(karmanghat?[{...karmanghatTankOpening,coverage:karmanghat.coverage}]:[]),
       ...(tombs?qutbBaolis.map(baoli=>({...baoli,coverage:tombs.coverage})):[]),
     ]);
@@ -1182,7 +1209,7 @@ export class City {
     ]));
     this.regionalRoadPreparation=new RegionalSurfacePreparation(regionalRoadBatches(drivable,this.terrain.elevationRange)
       .map(({roads,bounds})=>({features:roads,bounds})),
-      this.regionRoads,(roads,group)=>drawRoads(roads,group,undefined,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth),
+      this.regionRoads,(roads,group)=>drawRoads(roads,group,undefined,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade),
       ()=>{this.needsRender=true;},this.surfacePreparationBudget,
       (mesh,span)=>mesh.name!=='Road shoulder'||!this.usesDistrictOverview(span));
     const routes=this.transitData.routes.filter(route=>route.kind==='rail');
@@ -1273,8 +1300,15 @@ export class City {
     group.name=`District tile ${key}`;
     const massing=landmarkMassing.filter(({tilePoint:[x,z]})=>Math.floor(x/size)===tileX&&Math.floor(z/size)===tileZ);
     const additions=key==='0_2'?kamanInfill:[];
+    // Keep the real parts of neighbouring roofs when a mapped parcel crosses a surveyed site.
+    const footprints=key==='1_-2'?tile.buildings.flatMap(building=>{
+      const corrected=building.id?secunderabadFootprintCorrections[building.id]:undefined;
+      if(corrected===null)return [];
+      if(corrected===undefined)return [building];
+      return [{...building,p:corrected.map(([x,z]):MapPoint=>[x,z])}];
+    }):tile.buildings;
     const buildings=massing.length||additions.length
-      ?[...tile.buildings,...massing.map(({building})=>building),...additions]:tile.buildings;
+      ?[...footprints,...massing.map(({building})=>building),...additions]:footprints;
     const coverage:SiteCoverage={value:0},mass=new T.Group();
     group.add(mass);
     const subdivision:MapPoint|undefined=this.mobileViewport?[(tileX+.5)*size,(tileZ+.5)*size]:undefined;
@@ -1285,9 +1319,10 @@ export class City {
     const streets=new T.Group();
     const roads:RoadDetail={streets:{value:0},paths:{value:0},markings:{value:0}};
     group.add(streets);
-    const localRoads=tile.roads.filter(road=>!isMainRoad(road)&&road.k!=='runway'&&road.k!=='taxiway'&&keepRgiaRoad(road));
+    const localRoads=tile.roads.filter(road=>!isMainRoad(road)&&road.k!=='runway'&&road.k!=='taxiway'&&
+      !replacesNtrPondPavement(road)&&keepRgiaRoad(road));
     const markings=this.roadMarkings.get(key)??[];
-    yield* drawRoads([...localRoads,...markings],streets,roads,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth);
+    yield* drawRoads([...localRoads,...markings],streets,roads,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade);
     const streetOverview=this.mobileViewport?new T.Group():undefined;
     if(streetOverview){
       streetOverview.name='District street overview';
@@ -2104,6 +2139,10 @@ export class City {
           if(distance<span*.67+anchor.range)lamps.push({anchor,opacity:fade,rank:distance-anchor.power*.60});
         }
       }
+      if(this.bridge.group.visible)for(const anchor of this.bridge.lights){
+        const distance=Math.hypot(anchor.position[0]-x,anchor.position[2]-z);
+        if(distance<span*.67+anchor.range)lamps.push({anchor,opacity:fade,rank:distance-anchor.power*.60});
+      }
       if(this.metroModels.visible){
         for(const {model,coverage} of this.metroDetails.values()){
           if(!model?.visible||coverage.value<.04)continue;
@@ -2389,6 +2428,7 @@ export class City {
     const districtWaterFading=this.updateDistrictWater(span,time);
     const regionalWaterChanged=this.updateRegionalWater(span,time);
     if(this.terrainPaint)this.motion.prepareBoatArtwork(this.prepareArtwork,()=>{this.needsRender=true;});
+    this.roadSignals.update(this.roadTime,this.mode==='night',span);
     this.motion.update(this.simTime,span,this.camera,this.mode,this.roadTime,this.mobileViewport&&span>=360);
     const {x:width,y:height}=this.viewportSize;
     this.liveFlights.positionLabels(this.camera,width,height);
@@ -3066,7 +3106,8 @@ export class City {
     const mode=this.mode, dark=mode==='night';
     if(dark)this.scene.add(...this.landmarkLamps);
     else this.scene.remove(...this.landmarkLamps);
-    this.railStationArtwork?.setRailStationNight(mode==='night');
+    this.bridge.setNight(dark);
+    this.railStationArtwork?.setRailStationNight(dark);
     if(this.begumpetTerminal)setAirportNight(this.begumpetTerminal,dark);
     if(this.airportGround)setAirportNight(this.airportGround,dark);
     if(this.airportLandside)setModelNight(this.airportLandside,dark);

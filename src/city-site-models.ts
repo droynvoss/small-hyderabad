@@ -66,6 +66,7 @@ let nizampetModels:Promise<SiteModels>|undefined;
 let industrialLandmarkModels:Promise<SiteModels>|undefined;
 let infrastructureModels:Promise<SiteModels>|undefined;
 let requestedModels:Promise<SiteModels>|undefined;
+let heritageAdditionModels:Promise<SiteModels>|undefined;
 let banjaraModels:Promise<SiteModels>|undefined;
 let banjaraHillsModels:Promise<SiteModels>|undefined;
 let raidurgAreaModels:Promise<SiteModels>|undefined;
@@ -164,7 +165,16 @@ async function loadDistrictHeritageModels():Promise<SiteModels> {
 let districtArtModels:Promise<SiteModels>|undefined;
 let tenHeritageModels:Promise<SiteModels>|undefined,tenPublicModels:Promise<SiteModels>|undefined;
 let icrisatModel:Promise<SiteModels>|undefined,vanasthaliModel:Promise<SiteModels>|undefined,mirAlamModel:Promise<SiteModels>|undefined;
+let durgamWaterfrontModels:Promise<SiteModels>|undefined,marredpallyModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('marredpally:'))return marredpallyModels??=import('./marredpally-models')
+    .then<SiteModels>(({marredpallyBuilders})=>({builders:marredpallyBuilders,batchSize:16}))
+    .catch(error=>{marredpallyModels=undefined;throw error;});
+  if(key==='durgam-waterfront')return durgamWaterfrontModels??=Promise.all([
+    import('./durgam-waterfront-model'),import('./infrastructure-activity'),
+  ]).then<SiteModels>(([{buildDurgamWaterfront},{createInfrastructureActivity}])=>({
+    builders:{'durgam-waterfront':buildDurgamWaterfront},createInfrastructureActivity,batchSize:20,
+  })).catch(error=>{durgamWaterfrontModels=undefined;throw error;});
   if(key==='bus:jbs')return jbsBusModels??=import('./jbs-frontage')
     .then<SiteModels>(({jbsWithFrontage,createTerminalBuses,createJbsFrontageActivity})=>({
       builders:{'bus:jbs':jbsWithFrontage},createTerminalBuses,createActivity:createJbsFrontageActivity,
@@ -308,6 +318,9 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('nanakramguda:'))return nanakramgudaModels??=import('./nanakramguda-surrounds-models')
     .then<SiteModels>(({nanakramgudaSurroundsBuilders})=>({builders:nanakramgudaSurroundsBuilders}))
     .catch(error=>{nanakramgudaModels=undefined;throw error;});
+  if(key.startsWith('heritage-addition:'))return heritageAdditionModels??=import('./heritage-addition-models')
+    .then<SiteModels>(({builders})=>({builders,batchSize:19}))
+    .catch(error=>{heritageAdditionModels=undefined;throw error;});
   if(key.startsWith('requested-landmark:'))return requestedModels??=import('./requested-landmark-models')
     .then<SiteModels>(({requestedLandmarkBuilders,createWonderlaActivity})=>({builders:requestedLandmarkBuilders,createWonderlaActivity}))
     .catch(error=>{requestedModels=undefined;throw error;});

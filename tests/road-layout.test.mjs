@@ -8,6 +8,8 @@ import { RoadClearance } from '../src/road-clearance.ts';
 import { isCharminarPlazaRoad } from '../src/charminar-pedestrian.mjs';
 import { createRoadTrafficGraph, roadDistance, splitRoadJunctions, travelDistance } from '../src/road-traffic.mjs';
 
+import { alignLakefrontRoads, lakefrontTrip } from '../src/lakefront-roads.mjs';
+
 const readCenterlines=()=>JSON.parse(readFileSync(new URL('../public/data/road-centerlines.json',import.meta.url),'utf8'));
 
 test('traffic uses exact same-level junctions and leaves overpasses separate',()=>{
@@ -19,13 +21,38 @@ test('traffic uses exact same-level junctions and leaves overpasses separate',()
   assert.equal(roads.at(-1),deck);
 });
 
+test('lakefront traffic reaches each shore on one continuous directed trip',()=>{
+  const connectors=JSON.parse(readFileSync(new URL('../public/data/road-connectors.json',import.meta.url),'utf8'));
+  const roads=splitRoadJunctions(alignLakefrontRoads(alignHyderabadFlyovers([...readCenterlines(),...connectors])));
+  const work=createRoadTrafficGraph(roads);
+  let result=work.next();
+  while(!result.done)result=work.next();
+  const trip=lakefrontTrip(result.value.entries);
+  assert.ok(trip?.closed);
+  const starts=new Set(trip.edges.map(edge=>edge.start));
+  for(const key of ['108.34,-44.08','226.85,-230.54','197.09,-313.64','-28.02,-238.32','12.95,-110.06'])
+    assert.ok(starts.has(key),key);
+  let length=0;
+  for(let i=0;i<trip.edges.length;i++){
+    const edge=trip.edges[i],next=trip.edges[(i+1)%trip.edges.length];
+    assert.equal(edge.end,next.start);
+    assert.ok(-(edge.inward[0]*next.outward[0]+edge.inward[1]*next.outward[1])>0,
+      'Traffic reverses at '+edge.end);
+    const {p}=edge.road;
+    for(let j=1;j<p.length;j++)length+=Math.hypot(p[j][0]-p[j-1][0],p[j][1]-p[j-1][1]);
+  }
+  assert.ok(length>850&&length<1050,length);
+  result.value.entries.delete(trip.edges[0].road);
+  assert.equal(lakefrontTrip(result.value.entries),undefined);
+});
+
 test('road trips close on the same directed lane or stop at a genuine network boundary',()=>{
-  const first={k:'primary',oneway:1,p:[[0,0],[8,0]]};
-  const turn={k:'residential',p:[[8,0],[8,6]]};
-  const returnRoad={k:'residential',p:[[8,6],[0,6]]};
-  const last={k:'residential',p:[[0,6],[0,0]]};
+  const first={k:'primary',oneway:1,p:[[0,0],[28,0]]};
+  const turn={k:'residential',p:[[28,0],[28,26]]};
+  const returnRoad={k:'residential',p:[[28,26],[0,26]]};
+  const last={k:'residential',p:[[0,26],[0,0]]};
   const deadEnd={k:'primary',oneway:1,p:[[40,0],[50,0]]};
-  const differentLevel={k:'secondary',y:1,p:[[8,0],[8,-6]]};
+  const differentLevel={k:'secondary',y:1,p:[[28,0],[8,-6]]};
   const work=createRoadTrafficGraph([first,turn,returnRoad,last,deadEnd,differentLevel]);
   let result=work.next();
   while(!result.done)result=work.next();
@@ -39,6 +66,29 @@ test('road trips close on the same directed lane or stop at a genuine network bo
   assert.equal(travelDistance(19,28,2,0,true),10);
   assert.equal(roadDistance(-.25,28,true),27.75);
   assert.equal(roadDistance(-.25,28,false),0);
+});
+
+test('traffic takes a roundabout exit instead of repeating a compact circuit',()=>{
+  const roads=Array.from({length:4},(_,i)=>{
+    const point=j=>[Math.round(4*Math.cos(j*Math.PI/8)*100)/100,Math.round(4*Math.sin(j*Math.PI/8)*100)/100];
+    return {k:'secondary',oneway:1,p:Array.from({length:5},(_,j)=>point(i*4+j))};
+  });
+  const exit={k:'secondary',oneway:1,p:[[0,4],[-4,25],[-22,25],[-22,-13],[-10,9],[-4,0]]};
+  const closedRoad={k:'secondary',oneway:1,p:[[40,0],[44,0],[44,4],[40,4],[40,0]]};
+  const finish=ways=>{
+    const work=createRoadTrafficGraph(ways);
+    let result=work.next();
+    while(!result.done)result=work.next();
+    return result.value;
+  };
+  const island=finish([...roads,closedRoad]);
+  assert.equal(island.trip(island.entries.get(closedRoad)[0]).closed,false);
+  assert.equal(island.trip(island.entries.get(roads[0])[0]).closed,false);
+  const streets=finish([...roads,exit]);
+  const trip=streets.trip(streets.entries.get(roads[0])[0]);
+  assert.equal(trip.closed,true);
+  assert.ok(trip.edges.some(edge=>edge.road===exit));
+  assert.ok(trip.edges.length<=4);
 });
 
 test('RK Puram uses the mapped overbridge in both directions and joins smoothly at grade',()=>{

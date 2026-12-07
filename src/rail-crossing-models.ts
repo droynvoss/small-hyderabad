@@ -16,6 +16,19 @@ type Road={p:readonly (readonly number[])[];y?:number;k?:string;profile?:string}
 
 // Dimensions are map units. Centerlines come from the mapped roads and rails.
 const underpasses:Underpass[]=[
+  // Ranigunj, Telangana Traffic Police advisory of 18 November 2026.
+  {id:'ranigunj-railway-underpass',center:[248.75,-305.65],direction:[.07,-.998],
+    halfWidth:1.24,deckHalf:1.27,approach:4.65,depth:.49,finish:'concrete'},
+  // Bible House, Hyderabad Traffic Police waterlogging survey.
+  {id:'bible-house-railway-underpass',center:[294.16,-293.18],direction:[.25,-.968],
+    halfWidth:1.12,deckHalf:1.28,approach:3.45,depth:.45,finish:'granite'},
+  // Malakpet, two carriageways under the mainline and the separate elevated metro.
+  {id:'malakpet-railway-underpass',center:[319.38,310.77],direction:[.978,.209],
+    halfWidth:1.48,deckHalf:1.86,approach:6.4,depth:.57,finish:'concrete',
+    sections:[[-6.4,.27],[-3.6,.09],[0,0],[2.2,-.02],[4.4,.12],[6.4,.43]]},
+  // Tilak Nagar Road, Road Under Rail Bridge near Fever Hospital in JICA's ITS survey.
+  {id:'nallakunta-railway-underpass',center:[421.06,113.27],direction:[.805,.593],
+    halfWidth:1.21,deckHalf:1.16,approach:4.5,depth:.49,finish:'concrete'},
   // St Johns Road, Street View sjTCMXJVpGXOX1gUArS-TA
   {id:'st-johns-railway-underpass',center:[433.76,-324.43],direction:[.307,.952],
     halfWidth:1.02,deckHalf:2.65,approach:8.4,depth:.59,finish:'concrete'},
@@ -105,6 +118,18 @@ export function railwayUnderpassOpenings() {
     angle:Math.atan2(crossing.direction[1],crossing.direction[0]),
     length:crossing.approach*2,width:2*(crossing.halfWidth+Math.max(0,...(crossing.sections??[]).map(([,v])=>Math.abs(v)))),
     profile:crossing.sections?.map(([along,offset])=>({along,low:offset-crossing.halfWidth,high:offset+crossing.halfWidth})),coverage:fullCoverage}));
+}
+
+export function roadNearRailUnderpass(path:readonly (readonly number[])[]) {
+  return underpasses.some(({center:[x,z],approach})=>{
+    for(let i=1;i<path.length;i++){
+      const [a,b]=path[i-1],[c,d]=path[i];
+      if(Math.max(a,c)<x-approach||Math.min(a,c)>x+approach||
+        Math.max(b,d)<z-approach||Math.min(b,d)>z+approach)continue;
+      return true;
+    }
+    return false;
+  });
 }
 
 export function railwayUnderpassLift(x:number,z:number,road:Road) {

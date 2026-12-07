@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CitySite } from './city-site-places';
 import type { TerrainField } from './terrain';
 import type { MapPoint } from './transit-data';
+import { profiledWaterLift } from './map-geometry';
+import { sailingCourse, sailingDock } from './durgam-waterfront-paths';
 import { healthwaySectionFor, infrastructureSurvey as survey } from './infrastructure-places';
 import { infrastructurePoint, groundCurve, toyRailCurve, depotWashPath, depotWashCenter, depotWashAngle, depotWashLength,
   lakeLevelAt, yachtCourses, marketTruckPath } from './infrastructure-paths';
@@ -80,29 +82,33 @@ function routeFollower(curve:T.CatmullRomCurve3,object:T.Object3D) {
 }
 const wrap=(phase:number)=>T.MathUtils.euclideanModulo(phase,1);
 
-function sailboats(group:T.Group,terrain:TerrainField) {
-  const surface=terrain.sample(...lakeLevelAt())+.12;
-  const hulls=yachtCourses.flatMap((points,course)=>Array.from({length:3},(_,index)=>{
-    const hull=new T.Group(),rig=new T.Group();
-    const curve=groundCurve(points,()=>surface,.031,true);
-    const color=index%2?(course?'teal':'blue'):'rust';
-    piece(hull,'white',0,0,0,.102,.057,.242,sphereGeometry);
-    piece(hull,color,0,.021,-.035,.104,.029,.257,sphereGeometry);
-    piece(hull,'metal',0,.183,.03,.018,.33,.018);
-    piece(hull,'charcoal',0,.064,-.043,.027,.054,.041,sphereGeometry);
-    piece(hull,'cream',0,.103,-.063,.033,.041,.034,sphereGeometry);
-    rig.rotation.y=.68;
-    sail(rig,'white',.186);
-    sail(rig,color,-.086);
-    hull.add(rig);
-    for(const side of [-1,1]){
-      const wake=piece(hull,'foam',side*.053,-.011,-.40,.024,.012,.44,sphereGeometry);
-      wake.rotation.y=side*.14;
-    }
-    batchPieces(hull);
-    group.add(hull);
-    return {hull,rig,follow:routeFollower(curve,hull),period:104+course*11,offset:index*.322+course*.118};
-  }));
+function sailboats(group:T.Group,courses:MapPoint[][],surface:(x:number,z:number)=>number,dinghies=false) {
+  const hulls=courses.flatMap((points,course)=>{
+    const curve=groundCurve(points,()=>0,0,true);
+    const count=dinghies?4:3;
+    return Array.from({length:count},(_,index)=>{
+      const hull=new T.Group(),rig=new T.Group();
+      const livery:Tone[]=['rust','blue','teal','cream'];
+      const color=dinghies?livery[index]:index%2?(course?'teal':'blue'):'rust';
+      piece(hull,'white',0,0,0,.102,.057,.242,sphereGeometry);
+      piece(hull,color,0,.021,-.035,.104,.029,.257,sphereGeometry);
+      piece(hull,'metal',0,.183,.03,.018,.33,.018);
+      piece(hull,'charcoal',0,.064,-.043,.027,.054,.041,sphereGeometry);
+      piece(hull,'cream',0,.103,-.063,.033,.041,.034,sphereGeometry);
+      rig.rotation.y=.68;
+      sail(rig,dinghies?color:'white',.186);
+      sail(rig,dinghies?'white':color,-.086);
+      hull.add(rig);
+      for(const side of [-1,1]){
+        const wake=piece(hull,'foam',side*.053,-.011,-.40,.024,.012,.44,sphereGeometry);
+        wake.rotation.y=side*.14;
+      }
+      batchPieces(hull);
+      group.add(hull);
+      return {hull,rig,follow:routeFollower(curve,hull),period:dinghies?242:104+course*11,
+        offset:dinghies?wrap(.035+index/count):index*.322+course*.118};
+    });
+  });
   return (time:number)=>{
     for(const {hull,rig,follow,period,offset} of hulls){
       const t=wrap(time/period+offset);
@@ -110,7 +116,7 @@ function sailboats(group:T.Group,terrain:TerrainField) {
       const tilt=Math.sin(t*twoPi*3+.56);
       hull.rotation.z=.151*tilt;
       rig.rotation.y=.62*Math.tanh(tilt*3);
-      hull.position.y+=Math.sin(time*1.7+offset*34)*.013;
+      hull.position.y=surface(hull.position.x,hull.position.z)+.031+Math.sin(time*1.7+offset*34)*.013;
     }
   };
 }
@@ -299,12 +305,37 @@ function ripple(group:T.Group,terrain:TerrainField,points:MapPoint[],width:numbe
 export function createInfrastructureActivity(site:CitySite,terrain:TerrainField) {
   const group=new T.Group();
   group.name='infrastructure-activity';
-  let update:(time:number)=>void, layer:Layer|undefined;
+  let update:(time:number,night:boolean)=>void, layer:Layer|undefined;
   switch(site.key){
     case 'infra:wind': update=turbine(group,terrain);break;
     case 'infra:ntr': update=miniatureTrain(group,terrain);layer='trains';break;
     case 'infra:depot': update=washTrain(group,terrain);layer='trains';break;
-    case 'infra:yacht': update=sailboats(group,terrain);layer='boats';break;
+    case 'infra:yacht': {
+      const water=terrain.sample(...lakeLevelAt())+.12;
+      update=sailboats(group,yachtCourses,()=>water);layer='boats';break;
+    }
+    case 'durgam-waterfront': {
+      const water=(x:number,z:number)=>terrain.sampleSurface(x,z)+profiledWaterLift;
+      const underway=new T.Group();
+      group.add(underway);
+      const sail=sailboats(underway,[sailingCourse],water,true);
+      const [[x,z],[a,b]]=sailingDock.ends;
+      for(const [along,color] of [[.29,'blue'],[.69,'rust']] as const){
+        const moored=new T.Group(),mx=x+(a-x)*along-.47,mz=z+(b-z)*along-.16;
+        moored.position.set(mx,water(mx,mz)+.029,mz);
+        moored.rotation.y=Math.atan2(a-x,b-z);
+        piece(moored,'white',0,0,0,.095,.053,.228,sphereGeometry);
+        piece(moored,color,0,.025,0,.097,.021,.225,sphereGeometry);
+        piece(moored,'metal',0,.165,.026,.012,.30,.012);
+        piece(moored,'cream',0,.117,-.042,.037,.033,.16);
+        group.add(moored);
+      }
+      update=(time,night)=>{
+        underway.visible=!night;
+        if(!night)sail(time);
+      };
+      layer='boats';break;
+    }
     case 'infra:market': update=marketTrucks(group,terrain);layer='traffic';break;
     case 'infra:cycle': update=cyclists(group,terrain,site);layer='traffic';break;
     case 'infra:amber': update=ripple(group,terrain,[
@@ -321,7 +352,7 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
     group.visible=!layer||layers[layer];
     if(!group.visible)return;
     lamp.emissiveIntensity=night?1.16:.26;
-    update(time);
+    update(time,night);
   }};
 }
 export type InfrastructureActivity=NonNullable<ReturnType<typeof createInfrastructureActivity>>;

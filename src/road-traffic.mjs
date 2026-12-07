@@ -4,19 +4,26 @@ const level = road => road.y ?? 0;
 const kind = road => road.k?.replace(/_link$/, '');
 const junction = (point, road) => `${roadKey(point)}:${level(road)}`;
 
+// Vehicle trips should cover several streets. This span excludes compact traffic islands
+// even when the importer split the circle into multiple roads and dropped its junction tag.
+const minimumCircuitSpan = 21;
+
 /** Split the shared paint and driving centerline at exact, same-grade branch vertices. */
 export function splitRoadJunctions(roads) {
-  const ends = new Set();
+  const owners = new Map(), joins=new Set();
   for (const road of roads) {
     if (road.p.length < 2) continue;
-    ends.add(junction(road.p[0], road));
-    ends.add(junction(road.p.at(-1), road));
+    for(const point of road.p){
+      const key=junction(point,road),owner=owners.get(key);
+      if(!owner)owners.set(key,road);
+      else if(owner!==road)joins.add(key);
+    }
   }
   return roads.flatMap(road => {
     let from = 0;
     const pieces = [];
     for (let i = 1; i < road.p.length - 1; i++) {
-      if (!ends.has(junction(road.p[i], road))) continue;
+      if (!joins.has(junction(road.p[i], road))) continue;
       pieces.push({ ...road, p: road.p.slice(from, i + 1) });
       from = i;
     }
@@ -39,7 +46,7 @@ function tangent(points, fromStart) {
 
 function turnScore(from, to) {
   const cosine = -(from.inward[0]*to.outward[0] + from.inward[1]*to.outward[1]);
-  if (from.road === to.road) return from === to && from.start === from.end && cosine > -.36 ? cosine : -Infinity;
+  if (from.road === to.road || to.start === to.end) return -Infinity;
   const a = kind(from.road), b = kind(to.road);
   const restricted = a === 'motorway' || b === 'motorway';
   if (restricted && a !== b && !from.road.k.endsWith('_link') && !to.road.k.endsWith('_link')) return -Infinity;
@@ -53,20 +60,41 @@ function turnScore(from, to) {
   return cosine + (sameName ? .35 : 0) + (a === b ? .19 : 0) - difference*.20;
 }
 
-/** Index directed centerlines and resolve bounded, legal round trips on demand. */
+function streetCircuit(path) {
+  const visited = new Set();
+  let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
+  for (const { start, end, extent } of path) {
+    if (start === end || visited.has(start)) return false;
+    visited.add(start);
+    west = Math.min(west, extent[0]);
+    north = Math.min(north, extent[1]);
+    east = Math.max(east, extent[2]);
+    south = Math.max(south, extent[3]);
+  }
+  return Math.max(east - west, south - north) >= minimumCircuitSpan;
+}
+
+/** Index directed centerlines and resolve bounded, legal street trips on demand. */
 export function* createRoadTrafficGraph(roads) {
   const entries = new Map(), outgoing = new Map(), turns = new WeakMap();
   for (const [i,road] of roads.entries()) {
     if (i && i%192 === 0) yield;
     if (road.p.length < 2) continue;
     const direction = directionOf(road);
+    const extent = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, z] of road.p) {
+      extent[0] = Math.min(extent[0], x);
+      extent[1] = Math.min(extent[1], z);
+      extent[2] = Math.max(extent[2], x);
+      extent[3] = Math.max(extent[3], z);
+    }
     const edges = [];
     for (const reverse of direction === -1 ? [true] : direction === 1 ? [false] : [false,true]) {
       const points = reverse ? [...road.p].reverse() : road.p;
       const outward = tangent(points,true), inward = tangent(points,false);
       if (!Math.hypot(...outward) || !Math.hypot(...inward)) continue;
       const start = roadKey(points[0]), end = roadKey(points.at(-1));
-      const edge = { road, reverse, outward, inward, start, end };
+      const edge = { road, reverse, outward, inward, start, end, extent };
       edges.push(edge);
       const list = outgoing.get(start);
       if (list) list.push(edge); else outgoing.set(start,[edge]);
@@ -94,23 +122,35 @@ export function* createRoadTrafficGraph(roads) {
     if (!first) return;
     if (!via && cache.has(first)) return cache.get(first);
     const forced = via && next(first).find(edge=>edge.road===via);
-    const anchor = forced || first;
-    const parent = new Map([[first,null]]);
-    if (forced) parent.set(forced,first);
+    const start = first.reverse ? first.road.p.at(-1) : first.road.p[0];
+    const leavesJunction = ({extent:[west,north,east,south]}) =>
+      Math.max(start[0]-west,start[1]-north,east-start[0],south-start[1]) >= minimumCircuitSpan;
+    const head = { edge:first, parent:null, throughStreets:leavesJunction(first) };
+    const anchor = forced
+      ? { edge:forced, parent:head, throughStreets:head.throughStreets || leavesJunction(forced) }
+      : head;
+    // The shortest arrival at an edge may still be on the island. Keep a
+    // separate arrival once the route has reached the surrounding streets.
+    const local = new Set(), through = new Set();
+    (anchor.throughStreets ? through : local).add(anchor.edge);
     const queue = [anchor];
     for (let i=0;i<queue.length&&i<380;i++) {
-      const edge=queue[i];
-      for (const branch of next(edge)) {
+      const item=queue[i];
+      for (const branch of next(item.edge)) {
         if (branch===first) {
+          if (!item.throughStreets) continue;
           const path=[];
-          for (let leg=edge;leg;leg=parent.get(leg))path.push(leg);
+          for (let leg=item;leg;leg=leg.parent)path.push(leg.edge);
+          if (!streetCircuit(path)) continue;
           const result={ edges:path.reverse(), closed:true };
           if (!via) cache.set(first,result);
           return result;
         }
-        if (parent.has(branch)) continue;
-        parent.set(branch,edge);
-        queue.push(branch);
+        const throughStreets = item.throughStreets || leavesJunction(branch);
+        const visited = throughStreets ? through : local;
+        if (visited.has(branch)) continue;
+        visited.add(branch);
+        queue.push({edge:branch,parent:item,throughStreets});
       }
     }
     // A disconnected mapped road stays usable without a jump to its start.

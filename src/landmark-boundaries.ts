@@ -1,7 +1,7 @@
 import type { MapPoint } from './transit-data';
 import type { Ring, SiteArt } from './site-model-kit';
 
-type Frontage = { masonry:string; cap:string; iron:string;base:number; rail:number; pitch:number; picketSpacing?:number };
+type Frontage = { masonry:string; cap:string; iron:string;base:number; rail:number; pitch:number; picketSpacing?:number; ornament?:string };
 
 // Runs follow the compound line. Breaks between adjacent runs are intentional openings.
 export function* buildFrontage(art:SiteArt,runs:Ring[],finish:Frontage) {
@@ -34,6 +34,14 @@ export function* buildFrontage(art:SiteArt,runs:Ring[],finish:Frontage) {
           // Two-sided iron strips keep long runs of railings light enough to batch with the wall.
           const sx=(a-x)/length*.005,sz=(b-z)/length*.005;
           art.surface([[m-sx,low,n-sz],[m+sx,low,n+sz],[m+sx,high,n+sz],[m-sx,high,n-sz]],finish.iron);
+          if(finish.ornament){
+            const spread=.017/length,slope=(h-y)/panels;
+            const [left,lz]=point((i+t)/panels-spread),[right,rz]=point((i+t)/panels+spread);
+            const band=high-.047,depth=.011;
+            art.surface([[left,band-slope*spread,lz],[m,band-depth,n],[right,band+slope*spread,rz],
+              [m,band+depth,n]],finish.ornament);
+            art.surface([[m-sx,high,n-sz],[m+sx,high,n+sz],[m,high+.019,n]],finish.iron);
+          }
         }
       }
       art.box(u,v,.103,.106,top+finish.rail+.044,y,finish.masonry,heading);
