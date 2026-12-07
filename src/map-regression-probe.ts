@@ -478,7 +478,9 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       ??[...city['expansionScenes'].values()].find(scene=>scene.root.visible&&scene.root.getObjectByName(id))?.root.getObjectByName(id);
     if(!model?.visible)return null;
     const meshes=drawables(model);
-    return {geometry:meshes.length,
+    const heads=meshes.find(mesh=>mesh.name==='pedestrian-heads');
+    return {geometry:meshes.length,finishes:[...new Set(meshes.map(mesh=>mesh.name))],
+      walkers:heads instanceof T.InstancedMesh?heads.count/2:0,
       lights:meshes.filter(mesh=>mesh.material instanceof T.MeshStandardMaterial&&mesh.material.emissiveIntensity>.3).length};
   }
 

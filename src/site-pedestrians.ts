@@ -7,26 +7,57 @@ export type PedestrianRoute={path:Ring;count:number;speed:number;offset:number;c
 const shirts=['#ae6a59','#4d8583','#d0ae68','#d5c7ac','#70845c','#8f7185','#ac7c58','#477888'];
 const complexions=['#c18e68','#9e6c50','#865b43','#ddb18b'];
 
+function prepareRoute(route:PedestrianRoute,center:MapPoint) {
+  const points:MapPoint[]=[];
+  const distances:number[]=[0];
+  let length=0;
+  for(const [x,z] of route.path){
+    const point:MapPoint=[x-center[0],z-center[1]];
+    const last=points.at(-1);
+    if(last){
+      const distance=Math.hypot(point[0]-last[0],point[1]-last[1]);
+      if(distance<1e-6)continue;
+      length+=distance;
+      distances.push(length);
+    }
+    points.push(point);
+  }
+  if(route.closed&&points.length>1){
+    const [x,z]=points[0], [u,v]=points.at(-1)!;
+    const distance=Math.hypot(x-u,z-v);
+    if(distance>1e-6){points.push(points[0]);length+=distance;distances.push(length);}
+  }
+  return {...route,points,distances,length};
+}
+
+function sampleRoute({points,distances}:ReturnType<typeof prepareRoute>,distance:number,out:T.Vector3) {
+  let low=0,high=distances.length-1;
+  while(high-low>1){
+    const middle=(high+low)>>>1;
+    if(distances[middle]<=distance)low=middle;else high=middle;
+  }
+  const a=points[low],b=points[high];
+  const t=(distance-distances[low])/(distances[high]-distances[low]);
+  out.set(T.MathUtils.lerp(a[0],b[0],t),0,T.MathUtils.lerp(a[1],b[1],t));
+}
+
 export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,coverage:SiteCoverage,routes:PedestrianRoute[]){
   const group=new T.Group();
   group.name='site-activity';
-  const count=routes.reduce((sum,route)=>sum+route.count,0);
+  const prepared=routes.map(route=>prepareRoute(route,center)).filter(route=>route.length>0&&route.count>0);
+  const count=prepared.reduce((sum,route)=>sum+route.count,0);
+  if(!count)return {group,update:(_time:number)=>{}};
   const material=new T.MeshStandardMaterial({roughness:.89,flatShading:true});
   applySiteCoverage(material,coverage,true);
   const bodies=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,count*8);
   const heads=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,count*2);
+  bodies.name='pedestrian-bodies';
+  heads.name='pedestrian-heads';
   const pose=new T.Object3D(),tint=new T.Color(),position=new T.Vector3(),ahead=new T.Vector3(),behind=new T.Vector3();
   const bounds=new T.Box3();
-  const prepared=routes.map(route=>{
-    const points=route.path.map(([x,z])=>{
-      bounds.expandByPoint(position.set(x-center[0],art.floor(x,z)+route.offset,z-center[1]));
-      return new T.Vector3(x-center[0],0,z-center[1]);
-    });
-    const curve=new T.CurvePath<T.Vector3>();
-    for(let i=1;i<points.length;i++)curve.add(new T.LineCurve3(points[i-1],points[i]));
-    if(route.closed)curve.closePath();
-    return {...route,curve,length:curve.getLength()};
-  });
+  for(const {points,offset} of prepared){
+    for(const [x,z] of points)bounds.expandByPoint(position.set(x,art.floor(x+center[0],z+center[1])+offset,z));
+  }
   const sphere=bounds.expandByScalar(.39).getBoundingSphere(new T.Sphere());
   for(const mesh of [bodies,heads]){
     mesh.boundingSphere=sphere;
@@ -49,32 +80,45 @@ export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,cove
   };
   const update=(time:number)=>{
     let index=0;
-    for(const {curve,length,closed,speed,count,offset} of prepared){
+    for(const route of prepared){
+      const {length,closed,speed,count,offset}=route;
       const loop=closed?length:2*length;
+      const turn=Math.min(.20,length*.12);
+      const probe=Math.min(length*.018,.35);
       for(let i=0;i<count;i++,index++){
         const pace=speed*(1+(i%3)*.07);
-        const d=(time*pace+loop*(i+.39)/count)%loop;
-        const back=d>length, t=(back?2*length-d:d)/length;
-        const delta=Math.min(.018,.35/length);
-        curve.getPoint(t,position);
-        curve.getPoint(closed?(t+delta)%1:Math.min(1,t+delta),ahead);
-        curve.getPoint(closed?(t+1-delta)%1:Math.max(0,t-delta),behind);
-        const yaw=Math.atan2(ahead.x-behind.x,ahead.z-behind.z)+(back?Math.PI:0);
+        const d=T.MathUtils.euclideanModulo(time*pace+loop*(i+.39)/count,loop);
+        let distance=d<=length?d:2*length-d;
+        let heading=0,stepWeight=1;
+        if(!closed){
+          const edge=Math.min(distance,length-distance);
+          stepWeight=T.MathUtils.smoothstep(edge,0,turn);
+          if(edge<turn){
+            const t=edge/turn,smoothed=turn*t*t*(2-t);
+            distance=distance<length*.5?smoothed:length-smoothed;
+          }
+          // Open paths turn through both ends, keeping heading continuous across the loop seam.
+          let halfTurns=T.MathUtils.smoothstep(d,length-turn,length+turn);
+          if(d<turn)halfTurns+=T.MathUtils.smoothstep(d,-turn,turn)-1;
+          else if(d>loop-turn)halfTurns+=T.MathUtils.smoothstep(d,loop-turn,loop+turn);
+          heading=halfTurns*Math.PI;
+        }
+        sampleRoute(route,distance,position);
+        sampleRoute(route,closed?(distance+probe)%length:Math.min(length,distance+probe),ahead);
+        sampleRoute(route,closed?(distance+length-probe)%length:Math.max(0,distance-probe),behind);
+        const yaw=Math.atan2(ahead.x-behind.x,ahead.z-behind.z)+heading;
         const x=position.x,z=position.z,y=art.floor(x+center[0],z+center[1])+offset;
-        const cycle=(time*(1.73+i%3*.12)+index*.21)*Math.PI*2;
-        const step=Math.sin(cycle),bob=.003*Math.abs(step),c=Math.cos(yaw),s=Math.sin(yaw);
+        const cycle=(time*T.MathUtils.clamp(pace/.076,.84,2.45)+index*.21)*Math.PI*2;
+        const step=Math.sin(cycle)*stepWeight,bob=.003*Math.abs(step),c=Math.cos(yaw),s=Math.sin(yaw);
         const scale=.93+index%4*.065;
-        const at=(side:number,forward:number)=>[x+side*c+forward*s,z-side*s+forward*c];
         const limb=(part:number,side:number,forward:number,height:number,pitch:number,w:number,h:number,d:number)=>{
-          const [a,b]=at(side*scale,forward*scale);
-          write(bodies,index*8+part,a,y+height*scale,b,yaw,pitch,w*scale,h*scale,d*scale);
+          write(bodies,index*8+part,x+(side*c+forward*s)*scale,y+height*scale,z+(-side*s+forward*c)*scale,yaw,pitch,w*scale,h*scale,d*scale);
         };
         limb(0,0,0,.112+bob,0,.049,.066,.035);
         const bag=index%3===1;
         limb(7,0,-.026,.115+bob,0,bag?.039:0,bag?.044:0,bag?.024:0);
         write(heads,index*2,x,y+(.161+bob)*scale,z,yaw,0,.023*scale,.026*scale,.023*scale);
-        const [hx,hz]=at(0,-.004*scale);
-        write(heads,index*2+1,hx,y+(.174+bob)*scale,hz,yaw,0,.024*scale,.015*scale,.024*scale);
+        write(heads,index*2+1,x-.004*scale*s,y+(.174+bob)*scale,z-.004*scale*c,yaw,0,.024*scale,.015*scale,.024*scale);
         for(const side of [-1,1]){
           const part=side<0?1:2, stride=side*step;
           limb(part,side*.013,stride*.016,.044,-stride*.61,.021,.080,.022);

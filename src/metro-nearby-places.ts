@@ -57,7 +57,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'esi-hospital':['esic-sanathnagar'],
   's-r-nagar':['sr-nagar-police-station','esic-sanathnagar'],
   'ameerpet':['huda-maitrivanam','aditya-trade-centre'],
-  'panjagutta':['hyderabad-central-panjagutta','yashoda-somajiguda'],
+  'panjagutta':['next-galleria-mall-punjagutta','mpm-timesquare-punjagutta','nizamia-observatory','hyderabad-central-panjagutta','yashoda-somajiguda'],
   'irrum-manzil':['errum-manzil-palace','premia-mall-irrum-manzil'],
   'khairatabad':['institution-of-engineers-khairatabad'],
   'lakdi-ka-pul':['rail-lakdi-ka-pul','ravindra-bharathi','the-central-court','best-western-ashoka','lutheran-church-lakdikapul','niloufer-lakdikapul'],

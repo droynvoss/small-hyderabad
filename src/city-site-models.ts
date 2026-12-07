@@ -25,10 +25,12 @@ import type { createWonderlaActivity } from './wonderla-activity';
 import type { createDistrictGroundPatch } from './district-ground-patch';
 import type { ArtDistrict } from './district-art-palette';
 import type { DepotLine } from './metro-depot-routes';
+import type { MapPoint } from './transit-data';
 
 type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite)=>Generator>>;
-export type SiteActivity={group:T.Group;update:(time:number,joinClear?:()=>boolean)=>void;maxSpan?:number;metroLine?:DepotLine};
-const olderSites=new Set<CitySiteKey>(['bhooja','tombs','fort','palace','museum','zoo','iskcon','stadium','parade','club']);
+export type SiteActivity={group:T.Group;update:(time:number,joinClear?:()=>boolean)=>void;
+  maxSpan?:number;metroLine?:DepotLine;focus?:MapPoint;radius?:number};
+const olderSites=new Set<CitySiteKey>(['bhooja','palace','museum','zoo','iskcon','stadium','parade','club']);
 const campusKeys=new Set(campusAndAvenueSites.map(site=>site.key));
 const skylineKeys=new Set(skylineSites.map(site=>site.key));
 const hitecFillKeys=new Set(hitecFillSites.map(site=>site.key));
@@ -48,6 +50,7 @@ type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurv
   createLowerTankBundActivity?:typeof createLowerTankBundActivity;
   createDistrictGroundPatch?:typeof createDistrictGroundPatch;};
 let originalModels:Promise<SiteModels>|undefined, newerModels:Promise<SiteModels>|undefined, campusModels:Promise<SiteModels>|undefined;
+let fortModels:Promise<SiteModels>|undefined,tombModels:Promise<SiteModels>|undefined;
 let skylineModels:Promise<SiteModels>|undefined;
 let hitecFillModels:Promise<SiteModels>|undefined;
 let districtHeritageModels:Promise<SiteModels>|undefined;
@@ -69,6 +72,8 @@ let raidurgAreaModels:Promise<SiteModels>|undefined;
 let raidurgWalkModels:Promise<SiteModels>|undefined;
 let raidurgDevelopmentModels:Promise<SiteModels>|undefined;
 let jubileeModels:Promise<SiteModels>|undefined;
+let westDiscoveryModels:Promise<SiteModels>|undefined;
+let inorbitModels:Promise<SiteModels>|undefined;
 let gvkModels:Promise<SiteModels>|undefined;
 let nanakramgudaModels:Promise<SiteModels>|undefined;
 let ecilModels:Promise<SiteModels>|undefined;
@@ -288,6 +293,12 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('banjara-landmark:'))return banjaraModels??=import('./banjara-landmark-models')
     .then<SiteModels>(({banjaraLandmarkBuilders})=>({builders:banjaraLandmarkBuilders}))
     .catch(error=>{banjaraModels=undefined;throw error;});
+  if(key.startsWith('inorbit:'))return inorbitModels??=import('./inorbit-models')
+    .then<SiteModels>(({inorbitBuilders})=>({builders:inorbitBuilders}))
+    .catch(error=>{inorbitModels=undefined;throw error;});
+  if(key.startsWith('west-discovery:'))return westDiscoveryModels??=import('./west-discovery-models')
+    .then<SiteModels>(({westDiscoveryBuilders})=>({builders:westDiscoveryBuilders}))
+    .catch(error=>{westDiscoveryModels=undefined;throw error;});
   if(key.startsWith('jubilee-landmark:'))return jubileeModels??=import('./jubilee-landmark-models')
     .then<SiteModels>(({jubileeLandmarkBuilders})=>({builders:jubileeLandmarkBuilders}))
     .catch(error=>{jubileeModels=undefined;throw error;});
@@ -378,6 +389,15 @@ function modelsFor(key:CitySiteKey) {
   if(hitecFillKeys.has(key))return hitecFillModels??=loadHitecFillModels().catch(error=>{hitecFillModels=undefined;throw error;});
   if(campusKeys.has(key))return campusModels??=loadCampusModels().catch(error=>{campusModels=undefined;throw error;});
   if(skylineKeys.has(key))return skylineModels??=loadSkylineModels().catch(error=>{skylineModels=undefined;throw error;});
+  if(key==='fort')return fortModels??=Promise.all([import('./city-site-geometry.json'),import('./golconda-fort')])
+    .then<SiteModels>(([shapes,{buildGolcondaFort,createGolcondaActivity}])=>({
+      survey:shapes.default as unknown as SiteModels['survey'],builders:{fort:buildGolcondaFort},
+      createActivity:createGolcondaActivity,batchSize:26,
+    })).catch(error=>{fortModels=undefined;throw error;});
+  if(key==='tombs')return tombModels??=Promise.all([import('./city-site-geometry.json'),import('./qutb-tombs-model')])
+    .then<SiteModels>(([shapes,{buildQutbTombs}])=>({
+      survey:shapes.default as unknown as SiteModels['survey'],builders:{tombs:buildQutbTombs},batchSize:24,
+    })).catch(error=>{tombModels=undefined;throw error;});
   if(olderSites.has(key))return originalModels??=loadOriginalModels().catch(error=>{originalModels=undefined;throw error;});
   return newerModels??=loadNewerModels().catch(error=>{newerModels=undefined;throw error;});
 }
@@ -395,15 +415,15 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
   try {
     // Leave time for input and a repaint while assembling the prioritized site.
     let deadline=performance.now()+9;
+    const resumeDetail=async()=>{
+      await (waitForDetail?.()??yieldToBrowser());
+      const afterYield=waitForDetail?.();
+      if(afterYield)await afterYield;
+      deadline=performance.now()+9;
+    };
     for(const _ of build(art,survey,site)){
+      if(performance.now()>=deadline)await resumeDetail();
       if(signal.aborted)return;
-      if(performance.now()>=deadline){
-        await (waitForDetail?.()??yieldToBrowser());
-        const afterYield=waitForDetail?.();
-        if(afterYield)await afterYield;
-        if(signal.aborted)return;
-        deadline=performance.now()+9;
-      }
     }
     const pedestrianModule=site.key.startsWith('alwal:')||site.key==='nilayam'||site.key==='sainikpuri-education:indus'
       ?await import('./alwal-walks'):undefined;
@@ -419,7 +439,8 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       return;
     }
     const waters:ReturnType<typeof createSiteWater>[]=[];
-    const model=art.finish(coverage,({feature,geometry,color})=>{
+    const model=new T.Group();
+    const batches=art.finishBatches(model,coverage,({feature,geometry,color})=>{
       const water=createSiteWater(feature,color,waterTime);
       applySiteCoverage(water.material,coverage,true);
       const mesh=new T.Mesh(geometry,water.material);
@@ -427,6 +448,16 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       waters.push(water);
       return mesh;
     });
+    deadline=performance.now()+9;
+    for(const _ of batches){
+      if(performance.now()>=deadline)await resumeDetail();
+      if(signal.aborted){
+        projection?.geometry.dispose();
+        projection?.material.map?.dispose();
+        projection?.material.dispose();
+        return;
+      }
+    }
     if(projection)model.add(projection);
     if(waters.length)model.userData.waterSurfaces=waters;
     if(models.createDistrictGroundPatch&&site.key!=='district-art:ridge'){

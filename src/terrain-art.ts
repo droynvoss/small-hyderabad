@@ -8,6 +8,8 @@ import mainlandPaint from './orr-land-paint.webp';
 import annualPaint from './orr-annual-paint.webp';
 import { westPaintBounds } from './map-expansions';
 import { rgiaWoodlandOutlines } from './rgia-woodland';
+import { golcondaGroundWash } from './golconda-landcover';
+import { qutbGroundWash } from './qutb-landcover';
 
 const atlasSize = 2048;
 const urbanCellSize = 32;
@@ -137,6 +139,30 @@ function paintAirportWoodland(context:CanvasRenderingContext2D,bounds:readonly n
   context.restore();
 }
 
+function paintHeritageGround(context:CanvasRenderingContext2D,bounds:readonly number[]) {
+  paintGroundWash(context,bounds,[-746,202,-646,283],golcondaGroundWash);
+  paintGroundWash(context,bounds,[-770,73,-685,139],qutbGroundWash);
+}
+
+function paintGroundWash(context:CanvasRenderingContext2D,bounds:readonly number[],
+  [left,top,right,bottom]:readonly number[],wash:typeof golcondaGroundWash) {
+  const [west,north,east,south]=bounds;
+  const sx=atlasSize/(east-west),sz=atlasSize/(south-north);
+  const x=Math.floor((left-west)*sx)-3,z=Math.floor((top-north)*sz)-3;
+  const {canvas,context:local}=makeCanvas(Math.ceil((right-west)*sx)+3-x,Math.ceil((bottom-north)*sz)+3-z);
+  local.setTransform(sx,0,0,sz,-west*sx-x,-north*sz-z);
+  for(const {outline,color} of wash){
+    local.fillStyle=color;
+    traceArea(local,{p:outline});
+    local.fill();
+  }
+  context.save();
+  context.filter='blur(0.85px)';
+  context.globalAlpha=.86;
+  context.drawImage(canvas,x,z);
+  context.restore();
+}
+
 function addPigment(context: CanvasRenderingContext2D, size: number, contrast: number, seed: number) {
   const grain = makeCanvas(size, size);
   const pixels = grain.context.createImageData(size, size);
@@ -183,6 +209,7 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
   context.restore();
 
   paintAirportWoodland(context,bounds);
+  paintHeritageGround(context,bounds);
   context.globalCompositeOperation = 'soft-light';
   addPigment(context, 44, 23, 705);
   addPigment(context, 384, 14, 3029);
@@ -221,6 +248,7 @@ export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSigna
   }
   if(annual.status==='fulfilled')context.drawImage(annual.value,0,0,canvas.width,canvas.height);
   paintAirportWoodland(context,bounds);
+  paintHeritageGround(context,bounds);
   context.globalCompositeOperation='soft-light';
   context.globalAlpha=.56;
   addPigment(context,44,23,705);

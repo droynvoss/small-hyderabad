@@ -17,6 +17,42 @@ const railSamples=(a,b,start,end)=>Array.from({length:33},(_,i)=>{
 
 export const mapRegressionCases = [
   {
+    id:'golconda-fort-detail',name:'Golconda granite, ramparts and visitors on the climb',kind:'site',route:'heritage',
+    at:[-690,239],model:'golconda',place:'golconda',spans:[126,72,36],angle:1.05,polar:.81,time:'day',
+    finishes:['granite'],walkersBelow:81,walkerCount:23,
+  },
+  {
+    id:'qutb-shahi-tombs-detail',name:'Qutb Shahi Tombs architecture and campus materials',kind:'site',route:'heritage',
+    at:[-739,113],model:'qutb-shahi-tombs',place:'qutb-shahi-tombs',spans:[119,77,34],angle:-.63,polar:.80,time:'day',
+    finishes:['lime-plaster','granite'],
+  },
+  {
+    id:'golconda-ticket-entrance',name:'Golconda ticket entrance and connecting walk to the citadel',kind:'site',route:'heritage-entrances',
+    at:[-659.1,229.63],model:'golconda',place:'golconda',spans:[33,22,15],angle:1.20,polar:.90,time:'day',
+    finishes:['granite','architectural'],ground:[[-656.123,228.925],[-659.824,230.343]],
+    groundClearances:[[-.19,-.08],[-.359,-.30]],
+  },
+  {
+    id:'golconda-nagina-relief',name:'Nagina Bagh terrace meets the surveyed garden walk',kind:'site',route:'heritage-entrances',
+    at:[-668.6,223.5],model:'golconda',place:'golconda',spans:[34,24,15],angle:1.05,polar:.91,time:'day',
+    finishes:['ground','granite'],ground:[[-668.73,225.69]],groundClearances:[[-.359,-.28]],
+  },
+  {
+    id:'golconda-fateh-darwaza',name:'Golconda’s outer Fateh Darwaza artwork loads on direct navigation',kind:'site',route:'heritage-entrances',
+    at:[-554.1,286.9],model:'golconda',place:'fateh-darwaza',spans:[34,21,14],angle:1.68,polar:.84,time:'day',
+    finishes:['granite'],
+  },
+  {
+    id:'qutb-gate-parking',name:'Qutb Shahi Tombs gate, stone frontage and visitor parking',kind:'site',route:'heritage-entrances',
+    at:[-688.6,85.3],model:'qutb-shahi-tombs',place:'overview',spans:[36,24,16],angle:.63,polar:.91,time:'day',
+    finishes:['granite','metal'],ground:[[-689.45,82.67],[-689.94,84.10]],
+  },
+  {
+    id:'qutb-deccan-parking',name:'Qutb Shahi Heritage Park Deccan visitor lanes and parking',kind:'site',route:'heritage-entrances',
+    at:[-691.1,117.5],model:'qutb-shahi-tombs',place:'qutb-shahi-tombs',spans:[40,29,18],angle:.52,polar:.86,time:'day',
+    finishes:['granite','metal'],ground:[[-691.36,117.38],[-690.35,110.0]],
+  },
+  {
     id:'skyroot-max-q',name:'Skyroot Max-Q hangar, lit frontage and cleared yard',
     kind:'site',route:'rgia-campus',place:'skyroot-max-q',model:'skyroot-max-q',
     at:[-143.25,1863.85],spans:[66,37,22],angle:2.78,polar:.91,time:'night',nightLights:true,

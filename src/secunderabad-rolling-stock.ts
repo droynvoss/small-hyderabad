@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { loadPaintedAsset, type SpecialLhbAsset, type VandeAsset } from './painted-asset';
+import { disposePaintedAsset, loadPaintedAsset, type SpecialLhbAsset, type VandeAsset } from './painted-asset';
 import type { MapPoint } from './transit-data';
 
 const passengerStock=['wap4','wap7','wag9','lhb','icf-sleeper','icf-general'] as const;
@@ -32,9 +32,12 @@ export async function secunderabadRollingStock(floor:(x:number,z:number)=>number
   const keys=[...new Set(formations.flatMap(({cars})=>cars))];
   const group=new T.Group();
   group.name='Secunderabad rolling stock';
-  const models=new Map(await Promise.all(keys.map(async name=>[name,await loadPaintedAsset(name)] as const)));
-  if(signal.aborted){
-    for(const {geometry,material} of models.values()){geometry.dispose();material.dispose();}
+  const requests=await Promise.allSettled(keys.map(async name=>[name,await loadPaintedAsset(name)] as const));
+  const models=new Map(requests.flatMap(result=>result.status==='fulfilled'?[result.value]:[]));
+  const failed=requests.find(result=>result.status==='rejected');
+  if(signal.aborted||failed){
+    for(const model of models.values())disposePaintedAsset(model);
+    if(!signal.aborted&&failed)throw failed.reason;
     return;
   }
   for(const {track,offset,cars} of formations){

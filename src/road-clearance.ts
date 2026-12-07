@@ -3,7 +3,6 @@ import type { Building } from './region';
 
 const cellSize=8;
 const coordinate=(x:number)=>Math.floor(x/cellSize);
-const key=(x:number,z:number)=>x+','+z;
 type Footprint={p:number[][];holes:number[][][];west:number;east:number;north:number;south:number;roof:number};
 
 function edgeDistance(x:number,z:number,ring:number[][],best:number) {
@@ -19,7 +18,7 @@ function edgeDistance(x:number,z:number,ring:number[][],best:number) {
 
 /** Look up the same building outlines the tile renderer mounts. */
 export class RoadClearance {
-  private cells=new Map<string,Footprint[]>();
+  private cells=new Map<number,Map<number,Footprint[]>>();
   private elevationAt:(x:number,z:number)=>number;
 
   constructor(buildings:Building[],elevationAt:(x:number,z:number)=>number) {
@@ -36,16 +35,22 @@ export class RoadClearance {
       const h=building.h||building.estimatedHeight||.5;
       const roof=this.elevationAt((west+east)/2,(north+south)/2)+h+.13;
       const outline={p,holes:building.holes??[],west,east,north,south,roof};
-      for(let i=coordinate(west-2);i<=coordinate(east+2);i++)for(let j=coordinate(north-2);j<=coordinate(south+2);j++){
-        const id=key(i,j),cell=this.cells.get(id);
-        if(cell)cell.push(outline);else this.cells.set(id,[outline]);
+      for(let j=coordinate(north-2);j<=coordinate(south+2);j++){
+        let row=this.cells.get(j);
+        if(!row)this.cells.set(j,row=new Map());
+        for(let i=coordinate(west-2);i<=coordinate(east+2);i++){
+          const cell=row.get(i);
+          if(cell)cell.push(outline);else row.set(i,[outline]);
+        }
       }
     }
   }
 
   nearbyDistance(x:number,z:number,y:number,best:number) {
     let squared=best*best;
-    for(const building of this.cells.get(key(coordinate(x),coordinate(z)))??[]){
+    const cell=this.cells.get(coordinate(z))?.get(coordinate(x));
+    if(!cell)return best;
+    for(const building of cell){
       if(y>building.roof||x<building.west-best||x>building.east+best||z<building.north-best||z>building.south+best)continue;
       const inside=pointInPolygon(x,z,building.p);
       if(inside){
