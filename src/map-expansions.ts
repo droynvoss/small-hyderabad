@@ -1,4 +1,4 @@
-import { pointInPolygon, project } from './geo.mjs';
+import { pointInPolygon, project, unproject } from './geo.mjs';
 import type { Place } from './places';
 import westLayout from './west-map-layout.json';
 
@@ -69,6 +69,9 @@ export function reservoirSpan(id:string,aspect:number,azimuth:number,polar:numbe
   return Math.max((w*c+h*s)*1.12/Math.max(.2,aspect),(w*s+h*c)*Math.cos(polar)*1.27);
 }
 
+export const ramojiLondonPosition:Coordinate=[2276.35,1753.73];
+const [londonLon,londonLat]=unproject(...ramojiLondonPosition);
+
 export const expansionEntrances:Place[]=[
   {id:'osman-sagar',name:'Osman Sagar',category:'Gandipet · Reservoir',lat:17.37470,lon:78.28776,span:690,angle:-.73,
     description:'',fact:'Osman Sagar is the reservoir formed by damming the Musi at Gandipet.',
@@ -85,6 +88,10 @@ export const expansionEntrances:Place[]=[
   {id:'ramoji-film-city',name:'Ramoji Film City',category:'Abdullapurmet · Film studios',lat:17.2508,lon:78.6825,span:410,
     description:'',fact:'The working studio complex also offers guided tours through film sets and gardens.',
     aliases:['RFC','Ramoji','Ramoji Studios']},
+  {id:'ramoji-london-street',name:'London Street',category:'Ramoji Film City · European street set',
+    lat:londonLat,lon:londonLon,span:36,angle:.72,description:'',
+    fact:'The crescent of European-style facades sits southwest of the Airport Set. Its screen fronts face the curved street, with simpler service elevations behind them.',
+    aliases:['European Street','Foreign Street','Paris Street','Princess Street','London Street Ramoji Film City']},
 ];
 
 const entranceIds=new Set(expansionEntrances.map(place=>place.id));

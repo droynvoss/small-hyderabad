@@ -3,6 +3,8 @@ import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } f
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
 import { buildIiitSharedSpaces } from './iiit-campus-model';
+import { yard } from './heritage-district-kit';
+import { artsGrounds, landscapeGarden, universityLaw, universityLibrary } from './osmania-campus-details';
 
 export type CampusStructure={p:Ring;holes?:Ring[];height:number;style:string};
 type Look={walls:string;roof:string;trim:string;glass:string;storeys:number;arch?:boolean;bands?:boolean};
@@ -278,7 +280,7 @@ function *campus(art:SiteArt,geo:SiteSurvey) {
       }
       stairs(art,f,y,width,edge);
     }
-    if(index===0){
+    if(index===0&&p.style!=='arts'){
       const [x,z]=f.at(0,edge+.51),[a,b]=f.at(0,edge+3.1);
       art.path([[x,z],[a,b]],width*.69,.085,'#c7b89c');
       for(let k=0;k<7;k++)for(const side of [-1,1]){
@@ -296,7 +298,31 @@ function *iiit(art:SiteArt,geo:SiteSurvey){
   yield* buildIiitSharedSpaces(art);
 }
 
+function* osmania(art:SiteArt,geo:SiteSurvey) {
+  const [arts,annex]=geo.structures!;
+  const plan=yard(art,650.92,-158.15,-.507);
+  const holes:Ring[]=[-2.94,2.94].flatMap(u=>[-2.18,1.01].map(v=>plan.rectangle(u,v,1.21,2.71)));
+  holes.push(plan.rectangle(0,-3.41,1.59,1.03));
+  yield* campus(art,{...geo,front:[653.64,-149.60],structures:[{...arts,holes},annex]});
+  const [x,z]=plan.at(0,-.36),y=art.floor(...middle(exterior(arts.p)))+arts.height+.139;
+  art.cylinder(x,z,.71,.24,y,'#b3a58d',10,.66);
+  art.cylinder(x,z,.68,.062,y+.204,'#d0c0a1',10);
+  art.dome(x,z,.62,.33,y+.252,'#bdb198',false);
+  art.cylinder(x,z,.027,.12,y+.578,'#a89670',8,.007);
+  yield* artsGrounds(art);
+}
+
+function* osmaniaLibrary(art:SiteArt,geo:SiteSurvey) {
+  const [library]=geo.structures!;
+  yield* universityLibrary(art,library.p,library.height);
+}
+
+function* osmaniaLaw(art:SiteArt,geo:SiteSurvey) {
+  yield* universityLaw(art,geo.structures![0].p,[644.25,-118.91]);
+}
+
 export const campusBuilders={
-  mahindra:campus,osmania:campus,iiit,uoh:campus,jntuh:campus,manuu:campus,
+  'osmania-library':osmaniaLibrary,'osmania-law':osmaniaLaw,'osmania-landscape':landscapeGarden,
+  mahindra:campus,osmania,iiit,uoh:campus,jntuh:campus,manuu:campus,
   malla:campus,bits:campus,anurag:campus,concu:campus,bakers:campus,
 };

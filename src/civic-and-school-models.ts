@@ -1,4 +1,5 @@
 import type { MapPoint } from './transit-data';
+import { ameenpurShallows } from './hill-and-lake-details';
 import { sandalwoodGeometry } from './kbr-canopy';
 import { exterior, frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
@@ -597,17 +598,6 @@ function* botanical(art:SiteArt) {
   for(const p of [[-1114.4,-572.6],[-1116.3,-566.9],[-1119.6,-565.6],[-1124.0,-572.9]] as Ring)poleLight(art,...p,.44);
 }
 
-function waterbird(art:SiteArt,x:number,z:number,angle:number,wading:boolean) {
-  const q=yard(art,x,z,angle),ground=q.grade(0,0);
-  const y=ground+(wading?.16:.035);
-  const plumage=wading?'#e8d8bd':'#888e8a';
-  art.rock(x,z,.076,.042,y-.014,plumage,q.angle);
-  art.rock(...q.at(-.018,0),.053,.034,y+.005,wading?'#ede5d1':'#737f7f',q.angle);
-  art.beam(q.point(.032,0,y+.01),q.point(.082,0,y+.067),.013,plumage);
-  art.rock(...q.at(.087,0),.023,.028,y+.059,plumage,q.angle);
-  art.beam(q.point(.098,0,y+.060),q.point(.137,0,y+.050),.010,'#ad8057');
-  if(wading)for(const s of [-1,1])art.beam(q.point(0,s*.013,y-.02),q.point(.012,s*.019,ground+.012),.008,'#a07865');
-}
 function* ameenpur(art:SiteArt) {
   const shore=survey.ameenpur.shore!;
   // Work from the water polygon so shoreline detail remains on the correct side of the lake.
@@ -632,16 +622,10 @@ function* ameenpur(art:SiteArt) {
           }
         }
       }
-      if(i%3===0){
-        const [x,z]=mid;
-        for(let bird=0;bird<5;bird++){
-          const t=bird*.27-.54,inset=.37+(bird%3)*.24;
-          waterbird(art,x+dx/len*t+nx*inset*wetSide,z+dz/len*t+nz*inset*wetSide,i*.74+bird,true);
-        }
-      }
       yield;
     }
   }
+  yield* ameenpurShallows(art,shore);
 }
 
 export const civicAndSchoolBuilders={

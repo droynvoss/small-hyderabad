@@ -4,7 +4,7 @@ export const placeFacts: Readonly<Partial<Record<string, string>>> = {
   'buddha': 'Carved from a single block of white granite, the Buddha was installed on Gibraltar Rock in 1992.',
   'tank-bund': 'The lake’s eastern embankment connects Hyderabad and Secunderabad. Its promenade is lined with statues of Telugu cultural figures.',
   'secretariat': 'The Dr. B. R. Ambedkar Telangana Secretariat houses the state government’s administrative departments on the south shore of Hussain Sagar.',
-  'sanjeevaiah': 'This north-shore park is named after Damodaram Sanjeevaiah, a former chief minister of Andhra Pradesh. The tall national flag lies near its southern tip.',
+  'sanjeevaiah': 'The park honours Damodaram Sanjeevaiah, a former chief minister of Andhra Pradesh. Themed gardens and a waterfront path surround his memorial and the national flag.',
   'charminar': 'Muhammad Quli Qutb Shah built Charminar in 1591, the year Hyderabad was founded. A mosque occupies the upper storey.',
   'cyber-towers': 'Opened in 1998, Cyber Towers was the first phase of HITEC City. Its four wings housed software companies as Madhapur grew into Hyderabad’s technology district.',
   'durgam-cheruvu': 'Also called the Secret Lake, this reservoir is tucked among granite outcrops between Jubilee Hills and Madhapur.',

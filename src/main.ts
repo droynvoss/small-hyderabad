@@ -503,14 +503,13 @@ $('shuffle').addEventListener('click',()=>{
     return;
   }
   setFocus('city');
-  const kind=roll<.29?'metro':roll<.43?'rail':undefined;
-  if(kind&&previousShuffle!==kind&&$<HTMLInputElement>('layer-trains').checked){
-    const train=city.shuffleTrain(kind);
+  if(roll>=.29&&roll<.43&&previousShuffle!=='rail'&&$<HTMLInputElement>('layer-trains').checked){
+    const train=city.shuffleRailTrain();
     if(train){
       inspectedFlight=undefined;
-      previousShuffle=kind;
-      if(!train.inspected)showMapDetail(train.name,kind==='metro'?'Hyderabad Metro':'South Central Railway',
-        kind==='metro'?'Following a train on the Metro timetable.':'Following an MMTS train in the published timetable replay.');
+      previousShuffle='rail';
+      if(!train.inspected)showMapDetail(train.name,'South Central Railway',
+        'Following an MMTS train in the published timetable replay.');
       saveView();
       return;
     }

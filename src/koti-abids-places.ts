@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import footprintIndex from './koti-abids-footprints.json';
 
-type Landmark='clock'|'gate'|'gokul'|'palace'|'george'|'hotel'|'foundry'|'museum'|'bank'|'nizam';
+type Landmark='clock'|'gate'|'gokul'|'palace'|'george'|'hotel'|'foundry'|'museum'|'bank'|'nizam'|'golden';
 export type KotiStreet='badi-chowdi'|'sultan-bazaar'|'koti-market'|'king-kothi-streets'|'abids-streets'|'gunfoundry-streets';
 type KotiPart=Landmark|KotiStreet;
 export type KotiAbidsKey=`koti-abids:${KotiPart}`;
@@ -49,6 +49,10 @@ const landmarks:LandmarkEntry[]=[
     [117.17,67.79],32,.19,1.72,20,5,
     'Founded in 1887, Nizam College grew out of Hyderabad School and the Madarsa-i-Aliya. Its historic main building faces the courtyard inside the Basheerbagh campus.',
     ['Nizam College Hyderabad','Nizam College Main Building','Nizam College Basheerbagh']],
+  ['golden','golden-threshold','Golden Threshold','Nampally · Heritage house',
+    [96.18,186.53],12,-1.64,.77,5,4,
+    'Sarojini Naidu lived in this house on Nampally Station Road. The University of Hyderabad restored its arcaded veranda and preserves her artefacts there.',
+    ['Sarojini Naidu House','Sarojini Naidu Residence','University of Hyderabad Golden Threshold']],
 ];
 
 const owned=footprintIndex as unknown as Record<KotiPart,[string,number][]>;
@@ -61,7 +65,7 @@ function footprints(key:KotiPart) {
 
 export const kotiAbidsSites:CitySite[]=landmarks.map(([key,id,name,category,center,span,angle,lift,radius,importance,fact,aliases])=>({
   key:`koti-abids:${key}`,id,name,category,center,span,angle,lift,radius,importance,fact,aliases,polar:key==='gate'?1.03:.91,
-  detailSpan:importance>=4?[105,181]:[77,137],labelSpan:importance>=4?148:109,
+  detailSpan:key==='golden'?[40,77]:importance>=4?[105,181]:[77,137],labelSpan:importance>=4?148:109,
   ...footprints(key),
 }));
 

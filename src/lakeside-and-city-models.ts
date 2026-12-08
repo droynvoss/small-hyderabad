@@ -1,4 +1,6 @@
 import { doorOn } from './heritage-district-kit';
+import { riverWall } from './afzal-gunj-details';
+import type { MapPoint } from './transit-data';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import type { LakesideAndCityKey } from './lakeside-and-city-sites';
@@ -282,6 +284,18 @@ function* library(art:SiteArt) {
     const [a,,b]=front.point(t+offset,base,.79);
     art.uplight(a,b,3.1,8);
   }
+  const [a,,b]=front.point(.50,base,1.01),[c,,d]=front.point(.50,base,1.82);
+  art.path([[a,b],[c,d]],1.47,.064,'#b5ad99');
+  const beds:MapPoint[][]=[[[141.30,346.08],[142.20,346.26],[142.65,345.79],[141.35,345.45]],
+    [[143.79,344.80],[144.83,345.04],[145.07,344.31],[144.21,344.09]]];
+  for(const bed of beds){
+    art.grade(bed,.045,'#7f8f63');
+    art.path([...bed,bed[0]],.063,.068,'#b4a98d');
+    const [x,z]=middle(bed);art.tree(x,z,.66,'#6f855d');
+    yield;
+  }
+  yield* riverWall(art,[[140.41,346.57],[142.28,346.95],[143.52,347.02]],.25);
+  yield* riverWall(art,[[144.48,346.43],[145.48,345.23],[145.63,343.22]],.25);
 }
 
 export const lakesideAndCityBuilders:Record<LakesideAndCityKey,(art:SiteArt)=>Generator>={

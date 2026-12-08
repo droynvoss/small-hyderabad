@@ -7,6 +7,7 @@ import type { MapPoint } from './transit-data';
 import { infrastructureSurvey as survey, healthwaySectionFor, lakefrontEdges, ntrPavilionIsland, stepwellOpening, type InfrastructureKey } from './infrastructure-places';
 import { infrastructurePoint, healthwayFrames, toyRailCurve, yachtPier, lakeLevelAt, yachtCourses } from './infrastructure-paths';
 import { buildFrontage } from './landmark-boundaries';
+import { parkedCar } from './saidabad-art';
 import { addDistrictTree } from './district-tree-art';
 
 const stone=['#af9c82','#bdaa8d','#a79680','#c0ab8b','#a2917b'];
@@ -516,34 +517,86 @@ function* yacht(art:SiteArt) {
   yield;
 }
 
+function* secretariatParking(art:SiteArt) {
+  // The aerial view shows long rows toward NTR Gardens and on the southern edge,
+  // and a smaller lot across the service lane beside the media centre.
+  const lots=[
+    {x:56.84,z:-65.75,w:13.72,d:2.51,rows:[-.91,.90]},
+    {x:46.82,z:-41.11,w:13.67,d:2.16,rows:[.71]},
+    {x:57.53,z:-41.11,w:4.64,d:2.16,rows:[.71]},
+    {x:56.13,z:-36.30,w:6.77,d:2.86,rows:[-.91,.94]},
+  ];
+  const colors=['#dcdcd4','#a4a8a5','#575f66','#a7b3b8','#7c665e'];
+  for(const [index,{x,z,w,d,rows}] of lots.entries()){
+    const q=yard(art,x,z,.007);
+    art.grade(q.rectangle(0,0,w,d),.049,'#807e78');
+    for(const v of rows){
+      const count=Math.floor((w-.58)/.29);
+      for(let i=0;i<=count;i++){
+        const u=(i-count/2)*.29;
+        art.path([q.at(u,v-.232),q.at(u,v+.232)],.013,.068,'#d4cebd');
+            if(i<count&&(i*13+index*7)%11<6)parkedCar(art,...q.at(u+.145,v),Math.PI*.5+q.turn,
+          colors[(i+index)%colors.length]);
+        if(i%12===11)yield;
+      }
+    }
+    yield;
+  }
+}
+
 function* secretariatGrounds(art:SiteArt) {
-  const stonework='#c7bba8',coping='#eee6d6',iron='#333b3a',gold='#b5a06c';
+  const stonework='#a87665',coping='#b99b86',iron='#343837',gold='#bda372';
   const west=37.90,east=66.25,north=-68.16,south=-39.50;
-  // Terrain-following panels and continuous corner joins around the civic block.
-  yield* buildFrontage(art,[[[west,south],[west,north],[east,north],[east,south],[west,south]]],{
-    masonry:stonework,cap:coping,iron,base:.109,rail:.266,pitch:1.55,picketSpacing:.062,ornament:gold,
-  });
-  for(const [x,z] of [[west+.36,north+.51],[east-.37,north+.54],[west+.38,south-.51],[east-.38,south-.54]]){
+  // The north and east driveway breaks and the south portico are separate openings.
+  yield* buildFrontage(art,[
+    [[61.76,south],[west,south],[west,-67.15],[42.14,-67.96],[63.96,north]],
+    [[64.95,north],[east,north],[east,-54.06]],
+    [[east,-52.96],[east,south],[65.73,south]],
+  ],{masonry:stonework,cap:coping,iron,base:.103,rail:.290,pitch:1.51,picketSpacing:.062,ornament:gold});
+  for(const [x,z] of [[west+.36,north+.51],[east-.37,north+.54],[west+.38,south-.51]]){
     const y=art.floor(x,z),pavilion=yard(art,x,z);
     pavilion.box(0,0,.69,.69,.12,y-.05,'#b9927f');
     pavilion.box(0,0,.65,.65,.35,y+.07,'#e4ded0');
-    pavilion.box(0,0,.78,.77,.059,y+.40,coping);
+    pavilion.box(0,0,.78,.77,.059,y+.40,'#e7e0d1');
     art.dome(x,z,.255,.165,y+.461,'#ede7d8',false);
     for(const side of walls(art,pavilion.rectangle(0,0,.65,.65))){
       side.panel(.29,.70,y+.16,y+.34,'#75868a','glass',.018);
-      side.ledge(.20,.80,y+.147,y+.17,.045,coping);
+      side.ledge(.20,.80,y+.147,y+.17,.045,'#e7e0d1');
     }
   }
-  // The porte-cochère and the stone finish visible from the lakeside pavement.
-  const entry=yard(art,66.01,-53.70,Math.PI/2),base=entry.grade(0,0);
-  for(const u of [-1.37,1.37])for(const v of [-.31,.32]){
-    entry.box(u,v,.24,.26,.095,base-.02,'#b68c7a');
-    entry.box(u,v,.184,.20,.54,base+.065,'#e8e0d2');
-    entry.box(u,v,.23,.24,.050,base+.605,coping);
+
+  // Street View shows a flat cream portico across two lanes, with a glazed
+  // central booth and dark iron gates folded in beside the booth and columns.
+  const entry=yard(art,63.745,south,-.004),base=entry.grade(0,0);
+  const plaster='#e6dfd0',trim='#f1eadd',roof='#c6bdb0';
+  for(const u of [-1.87,1.87])for(const v of [-.36,.37]){
+    entry.box(u,v,.22,.24,.121,base-.035,stonework);
+    entry.box(u,v,.167,.176,.58,base+.071,plaster);
+    entry.box(u,v,.212,.218,.044,base+.648,trim);
   }
-  entry.box(0,0,3.23,.95,.139,base+.64,'#e3dccf');
-  entry.box(0,0,3.30,1.02,.054,base+.775,coping);
+  entry.box(0,0,4.18,1.06,.125,base+.683,plaster);
+  entry.box(0,0,4.25,1.11,.048,base+.792,roof);
+  const fascia=edgeFacing(walls(art,entry.rectangle(0,0,4.18,1.06)),0,1);
+  word(fascia,'TELANGANA SECRETARIAT',.5,base+.733,.034,'#8b6c45',false,.021);
+  entry.box(-.33,-.17,.66,.86,.119,base-.028,stonework);
+  entry.box(-.33,-.17,.64,.83,.365,base+.077,plaster);
+  entry.box(-.33,-.17,.72,.90,.063,base+.435,trim);
+  for(const face of walls(art,entry.rectangle(-.33,-.17,.64,.83))){
+    face.panel(.11,.90,base+.14,base+.325,'#687a7c','glass',.015);
+    face.ledge(.07,.93,base+.131,base+.153,.029,trim);
+    for(const t of [.34,.66])face.panel(t-.014,t+.014,base+.14,base+.331,trim,'solid',.026);
+  }
+  yield* buildFrontage(art,[-1.77,.05,1.77].map(u=>[entry.at(u,-.21),entry.at(u,-.78)]),{
+    masonry:iron,cap:iron,iron,base:.054,rail:.315,pitch:.64,picketSpacing:.051,ornament:gold,
+  });
+  art.path([[64.63,-38.58],[64.61,-39.83],[64.54,-42.84]],.72,.057,'#8b867e');
+  art.path([[62.51,-38.58],[62.51,-40.36],[62.75,-42.80]],.64,.057,'#8b867e');
+  for(const u of [-1.50,1.49]){
+    art.lamp(...entry.at(u,.26),base+.680);
+    art.glow(...withY(entry.at(u,.26),base+.45),2.5,3);
+  }
   yield;
+  yield* secretariatParking(art);
   const lawnBounds=[[53.22,-63.13,63.77,-54.52],[53.22,-52.25,63.86,-43.49]] as const;
   for(const [index,[x,z,right,bottom]] of lawnBounds.entries()){
     const lawn:Ring=[[x+.54,z],[right-.27,z],[right,z+.29],[right,bottom-.31],
@@ -560,14 +613,14 @@ function* secretariatGrounds(art:SiteArt) {
     art.cylinder(a,b,.52,.014,y+.045,'#788e87',32);
     art.cylinder(a,b,.14,.066,y+.045,'#a9a794',12);
   }
-  art.path([[52.65,-53.52],[65.46,-53.52]],1.42,.075,'#b5aa95');
+  art.path([[52.65,-53.52],[64.51,-53.52]],1.42,.075,'#b5aa95');
   art.path([[56.04,-53.52],[64.12,-53.52]],.54,.087,'#82958e');
   for(const side of [-1,1])art.path([[53.1,-53.52+side*.65],[64.22,-53.52+side*.65]],.052,.092,'#e2d8c3');
   for(const [x,z] of [[64.37,-62.94],[64.37,-56.66],[64.40,-50.32],[64.40,-43.67],[53.15,-63.43],[53.17,-43.15]])
     poleLight(art,x,z,.45);
   for(const [a,b] of [
     [[west+.51,north+.31],[east-.77,north+.31]],[[west+.50,south-.29],[east-.70,south-.29]],
-    [[east-.27,north+1.15],[east-.27,south-.98]],
+    [[east-.27,north+1.15],[east-.27,-54.14]],[[east-.27,-52.88],[east-.27,south-1.0]],
   ] as [MapPoint,MapPoint][]){
     art.path([a,b],.24,.057,'#788c60');
   }

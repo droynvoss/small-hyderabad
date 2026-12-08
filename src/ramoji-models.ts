@@ -3,6 +3,7 @@ import { pointInPolygon } from './geo.mjs';
 import { along } from './southeast-art';
 import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
+import { londonStreet, londonStreetMasks } from './ramoji-london-street';
 import { ramojiApproachModels } from './ramoji-approach';
 import { ramojiSites as sites } from './ramoji-places';
 import survey from './ramoji-survey.json';
@@ -946,6 +947,7 @@ export const ramojiModels:RamojiModel[]=[
   {id:'ramoji-sitara',center:sites.sitara,near:105,far:203,radius:22,build:sitara,masks:[shapes.sitara,shapes.sitaraWing]},
   {id:'ramoji-tara',center:sites.tara,near:76,far:169,radius:12,build:tara,masks:[shapes.tara]},
   {id:'ramoji-airport-set',center:sites.airport,near:85,far:182,radius:16,build:airportSet,masks:[shapes.airport]},
+  {id:'ramoji-london-street',center:sites.london,near:73,far:157,radius:24,build:londonStreet,masks:londonStreetMasks},
   {id:'ramoji-railway-set',center:sites.railway,near:92,far:192,radius:16,build:railSet},
   {id:'ramoji-temple-set',center:sites.templeSet,near:64,far:141,radius:9,build:templeFilm,masks:[shapes.templeSet]},
   {id:'ramoji-shooting-floors',center:sites.studio,near:103,far:209,radius:23,build:production,

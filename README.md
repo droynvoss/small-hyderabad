@@ -58,6 +58,7 @@ Express and MMTS trains move on published schedules in Hyderabad time. The expre
 - Landmark architecture is illustrated. Published references include civic and heritage drawings, ground and aerial photographs, and mapped geometry. [Bansilalpet Stepwell restoration](https://kshetraconsultants.in/project/bansilalpet-stepwell/) · [Durgam Cheruvu bridge](https://www.lntecc.com/our-businesses/transportation-infrastructure/) · [Hyderabad district tourism](https://hyderabad.telangana.gov.in/tourist-places/)
 - The KBR canopy tiles and Nehru Zoo canopy data adapt canopy height estimates from Meta and World Resources Institute (2026), Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery © 2016 Vantor. [Dataset](https://registry.opendata.aws/dataforgood-fb-forestsv2/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Inter is distributed under the SIL Open Font License. Phosphor icons are distributed under the MIT License. [Inter licence](public/licenses/inter/LICENSE) · [Phosphor licence](public/licenses/phosphor/LICENSE)
+- The KTM 390 Duke motorcycle adapts NNTCAD’s [CC0 model](https://cults3d.com/en/3d-model/game/ktm-duke-390-3d-model-motorcycle-3d-model-free-download-diy-print-3d). The map version is simplified, rescaled, and painted black and orange.
 
 ## License
 

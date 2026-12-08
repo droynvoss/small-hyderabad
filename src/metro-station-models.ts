@@ -1,3 +1,5 @@
+import { Mesh } from 'three';
+import { METRES_PER_MAP_UNIT } from './geo.mjs';
 import { drawMgbsInterchange } from './mgbs-interchange';
 import { mgbsStationId } from './mgbs-layout';
 import { drawAmeerpetInterchange } from './ameerpet-interchange';
@@ -11,7 +13,7 @@ import { drawUppalSkywalk } from './uppal-skywalk';
 import { addStationAccessStructures } from './station-access-structures';
 import { raidurgArmLabels } from './raidurg-walk-layout';
 import { drawRaidurgSkywalk } from './raidurg-skywalk';
-import type { SiteCoverage } from './site-detail-fade';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import type { MapPoint, Station } from './transit-data';
 
@@ -235,19 +237,12 @@ function* drawLinks(art:SiteArt,station:Station,level:number) {
   if(station.id==='metro-raidurg')yield* drawRaidurgSkywalk(art);
 }
 
-function mettugudaMotorcycle(art:SiteArt) {
-  // Street shoulder by the Secunderabad end of the station.
-  const q=yard(art,574.93,-345.86,.67),base=q.grade(0,0)+.084;
-  for(const u of [-.113,.113]){
-    const [x,z]=q.at(u,-.035);
-    art.ellipsoid(x,z,base+.026,.051,.022,.052,'#363d39',q.angle);
-    art.ellipsoid(x,z,base+.047,.028,.009,.026,'#9e9d99',q.angle);
-    art.beam(q.point(u,-.032,base+.045),q.point(u*.43,.02,base+.060),.017,'#7d827d');
-  }
-  q.box(.008,.028,.105,.071,.042,base+.033,'#8e514b');
-  q.box(-.063,.063,.089,.050,.024,base+.054,'#414b48');
-  art.beam(q.point(.094,-.069,base+.051),q.point(.099,.063,base+.070),.012,'#83857f');
-  q.box(.132,-.003,.024,.046,.018,base+.053,'#d4c5a6');
+// Opposite shoulder at the Secunderabad end of the station.
+const mettugudaCrash:MapPoint=[572.0,-343.87];
+const mettugudaCrashHeading=.76;
+
+function mettugudaBystanders(art:SiteArt) {
+  const q=yard(art,...mettugudaCrash,mettugudaCrashHeading);
   for(const u of [-.25,.25]){
     const standing=u>0,v=standing?.161:.20,shirt=standing?'#557376':'#b5a36a';
     const level=q.grade(u,v)+.084;
@@ -289,7 +284,7 @@ function* drawStation(art:SiteArt,station:Station,platforms:MetroPlatform[],colo
   }
   addStationAccessStructures(art,station.id,platforms,concourse);
   yield* drawLinks(art,station,concourse);
-  if(station.id==='metro-mettuguda')mettugudaMotorcycle(art);
+  if(station.id==='metro-mettuguda')mettugudaBystanders(art);
 }
 
 async function yieldToBrowser() {
@@ -316,7 +311,31 @@ export async function createMetroArtwork(station:Station,platforms:MetroPlatform
       deadline=performance.now()+12;
     }
     if(signal.aborted)return;
-    return art.finish(coverage);
+    if(station.id!=='metro-mettuguda')return art.finish(coverage);
+
+    const {loadPaintedAsset,disposePaintedAsset}=await import('./painted-asset');
+    const bike=await loadPaintedAsset('ktm-duke-390').catch(()=>undefined);
+    if(signal.aborted){
+      if(bike)disposePaintedAsset(bike);
+      return;
+    }
+    const model=art.finish(coverage);
+    if(bike){
+      const [x,z]=mettugudaCrash;
+      const {geometry,material}=bike;
+      geometry.rotateX(1.42);
+      geometry.computeBoundingBox();
+      const metersToMap=1/METRES_PER_MAP_UNIT;
+      const restingHeight=(geometry.boundingBox?.min.y??0)*metersToMap;
+      const mesh=new Mesh(geometry,material);
+      mesh.name='ktm-duke-390';
+      mesh.scale.setScalar(metersToMap);
+      mesh.position.set(x-station.p[0],art.floor(x,z)+.035-restingHeight,z-station.p[1]);
+      mesh.rotation.y=-mettugudaCrashHeading;
+      applySiteCoverage(material,coverage,true);
+      model.add(mesh);
+    }
+    return model;
   } finally {
     art.dispose();
   }

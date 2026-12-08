@@ -196,7 +196,7 @@ function washTrain(group:T.Group,terrain:TerrainField) {
   };
 }
 
-function bicycle(group:T.Group,tone:Tone) {
+export function bicycle(group:T.Group,tone:Tone) {
   const bike=new T.Group(),pedals=new T.Group();
   piece(bike,'charcoal',0,.046,-.099,.018,.095,.095,wheelGeometry);
   piece(bike,'charcoal',0,.046,.100,.018,.095,.095,wheelGeometry);

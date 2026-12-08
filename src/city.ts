@@ -32,6 +32,7 @@ import { clearsAdditionalCivicWalks } from './additional-civic-layout';
 import { clearsIndiraWalks } from './lower-tank-bund-paths';
 import { clearsToyRail, healthwayContext, insideStepwellOpening, ntrPavilionIsland, replacesNtrPondPavement, stepwellOpening } from './infrastructure-places';
 import { correctFoxSagarShoreline, replacesRacegroundPavement, saidaniStepwellOpening } from './heritage-addition-places';
+import { landmarkGroundOpenings, retiredNewLandmarkFootprints } from './new-landmark-places';
 import { qutbBaolis } from './qutb-baolis';
 import { qutbAccessContains } from './qutb-access-survey';
 import type { InfrastructureActivity } from './infrastructure-activity';
@@ -172,11 +173,25 @@ const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...heritageMa
 const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagalapalle'),...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nampallyContext,...lakdikapulContext,...raidurgWalkContext,...eastCorridorContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets,...yapralContext,...neredmetStreets,...districtArtSites];
 const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=secunderabadCorrections;
 // Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
-const replacedFootprints=new Set([...pavementArtefacts,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
+const replacedFootprints=new Set([...pavementArtefacts,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
   ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,
   ...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
   // The surveyed Punjagutta Metro model puts the station above the road.
   '2b030d23-f025-4d52-8a71-521a2e04265d',
+  // Obsolete structures and duplicate gate parts on the Secretariat paths and parking areas.
+  '9d9945e6-70f9-4e0d-95cc-c9ba1d915cb7','26f11b9d-b32e-4d66-945c-8fc8d046850b',
+  'ae50f28f-04d3-40bc-b820-c0a2dd33d62b','35b0bb6b-0ec9-4fb8-91dc-aedf0ac07458',
+  'de99aab5-0b87-44e6-89cd-5942572ed45a','791637a3-1c1b-4f94-acd9-8615a4e2c9ff',
+  'b2a2d245-40c1-4819-add9-df08bf0cf7d4','bfbf100b-174b-405e-b991-9e67cead1167',
+  'd310562a-ad75-487c-a30d-cdab30388580','3ca57733-89c4-4910-8d16-bd927bc1e1af',
+  '8793a4f3-e250-46b3-b4b2-e49398858aed','518a0207-3a02-4f01-beee-5037ae5ae62c',
+  '36ba065e-f2c8-47a0-a8fe-fd2f12b73b2a','4a6f1bbd-9f73-4386-892e-72e025627943',
+  'ba98f05c-dff4-41b0-96e3-97f9d15fbf63',
+  // The south overflow lot also inherited a patch of yard fixtures as buildings.
+  '0f5bfff5-648e-45cc-934c-0ef811c33f2f','054dc3ab-1529-454b-9aa7-5543b7323111',
+  '9c839ea9-460e-4120-9b74-e09484a7e3ed','0e25d085-fcfc-41e4-afc8-136e0b681a94',
+  '1c3071ed-c903-4cbd-b862-cc816c5f76ce','639a782a-8852-4309-8d17-e0c59c54928c',
+  '12f59163-8b8c-4141-9e5d-de00195d6f58','0a1ac260-e40c-4a47-a6d0-6f3c59dad934',
   // A compound wall at Falaknuma was imported as a building across the carriage drive.
   'f08a0865-047e-4362-b053-1d2ff15851dc',
 ]);
@@ -1192,6 +1207,10 @@ export class City {
     const karmanghat=this.siteDetails.find(detail=>detail.site.id==='karmanghat-hanuman-temple');
     const ground=this.terrain.makeGround(painting,[
       ...railwayUnderpassOpenings(),
+      ...landmarkGroundOpenings.flatMap(({key,opening})=>{
+        const detail=this.siteDetails.find(candidate=>candidate.site.key===key);
+        return detail?[{...opening,coverage:detail.coverage}]:[];
+      }),
       ...(well?[{...stepwellOpening,coverage:well.coverage}]:[]),
       ...(saidani?[{...saidaniStepwellOpening,coverage:saidani.coverage}]:[]),
       ...(karmanghat?[{...karmanghatTankOpening,coverage:karmanghat.coverage}]:[]),
@@ -1244,6 +1263,46 @@ export class City {
         base:bank.material,retryAt:0,loadedAt:0});
     }
   }
+  private buddhaCloseRequested=false;
+  private buddhaCloseRetryAt=0;
+  private buddhaFigures?:{fallback:T.Object3D;detail:T.Mesh};
+  private updateBuddhaFigure(span:number) {
+    const figures=this.buddhaFigures;
+    if(figures){
+      const close=span<(figures.detail.visible?46:35);
+      if(close!==figures.detail.visible){
+        figures.detail.visible=close;
+        figures.fallback.visible=!close;
+        this.needsRender=true;
+      }
+      return;
+    }
+    if(span>=35||this.buddhaCloseRequested||performance.now()<this.buddhaCloseRetryAt)return;
+    const island=this.landmarks.getObjectByName('buddha');
+    if(!island||Math.hypot(island.position.x-this.controls.target.x,island.position.z-this.controls.target.z)>span*1.4)return;
+    const fallback=island.getObjectByName('buddha-figure');
+    if(!fallback)return;
+    this.buddhaCloseRequested=true;
+    void import('./painted-asset').then(async({loadPaintedAsset,disposePaintedAsset})=>{
+      if(this.disposed)return;
+      const asset=await loadPaintedAsset('hussain-sagar-buddha');
+      if(this.disposed){disposePaintedAsset(asset);return;}
+      const detail=new T.Mesh(asset.geometry,asset.material);
+      detail.rotation.y=Math.PI/2;
+      detail.scale.setScalar(1.86);
+      detail.position.y=.77;
+      detail.name='buddha-stone-figure';
+      detail.visible=this.getSpan()<46;
+      island.add(detail);
+      fallback.visible=!detail.visible;
+      this.buddhaFigures={fallback,detail};
+      this.needsRender=true;
+    }).catch(()=>{
+      this.buddhaCloseRequested=false;
+      this.buddhaCloseRetryAt=performance.now()+20_000;
+    });
+  }
+
   private buildLandmarks() {
     const sites=landmarkSiteData();
     this.landmarks=createLandmarks(new Set(['charminar','secretariat','buddha','cyber','masjid']));
@@ -2043,6 +2102,7 @@ export class City {
     this.facadeDetail.value=1-T.MathUtils.smoothstep(span,65,154);
     this.metroBlockCoverage.value=this.transportFocus==='aircraft'||this.transportFocus==='rail'?0:1-T.MathUtils.smoothstep(span,46,110);
     this.updateCitySites(span,delta);
+    this.updateBuddhaFigure(span);
     this.marketOverview?.update(span);
     this.updateRailStationModels(span);
     this.updateStationModels(span,delta);
@@ -2704,13 +2764,13 @@ export class City {
     if(index>=0)return this.shufflePlaces.splice(index,1)[0];
   }
 
-  shuffleTrain(kind:'metro'|'rail') {
-    const train=this.motion.shuffleTrain(kind,this.simTime,(x,z)=>pointInPolygon(x,z,this.data.boundary));
+  shuffleRailTrain() {
+    const train=this.motion.shuffleRailTrain(this.simTime,(x,z)=>pointInPolygon(x,z,this.data.boundary));
     if(!train)return;
-    const inspected=kind==='rail'&&this.focusRailTrain(train.index);
+    const inspected=this.focusRailTrain(train.index);
     if(!inspected){
       this.releaseTrain();
-      this.followTrain(train.index,kind==='metro'?'metro-train':'mmts-train',train.position,kind==='metro'?22:30);
+      this.followTrain(train.index,'mmts-train',train.position,30);
     }
     return {name:train.name,inspected};
   }

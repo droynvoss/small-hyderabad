@@ -22,10 +22,11 @@ export const waterfrontSites=[
     'The memorial to actor and former chief minister N. T. Rama Rao stands beside NTR Gardens. A crown-shaped canopy rises over his samadhi.',{
       importance:5,labelSpan:153,detailSpan:[91,158],clearTrees:[51.15,-85.60,62.80,-75.68],
       aliases:['NTR Memorial','NTR Samadhi','N T Rama Rao Memorial'],footprintHeights:[.27,.36]}),
-  place('ravindra','ravindra-bharathi','Ravindra Bharathi','Lakdikapul · Auditorium',[20.62,17.49],18,.79,1.86,8,
+  place('ravindra','ravindra-bharathi','Ravindra Bharathi','Lakdikapul · Auditorium',[21.87,19.61],17,.77,.92,12,
     'The cultural auditorium opened in 1961, the centenary year of Rabindranath Tagore’s birth. Mohammad Fayazuddin designed the building.',{
       pin:[21.27,18.65],labelSpan:149,clearTrees:[17.10,14.20,26.3,21.95],
-      aliases:['Ravindra Bharati','Ravindra Bharathi Auditorium','Rabindra Bharati Hyderabad'],footprintHeights:[1.91,.16]}),
+      footprintIds:[...waterfront.ravindra,'80089592-c88c-47d4-9f22-91c4d3bae184'],
+      aliases:['Ravindra Bharati','Ravindra Bharathi Auditorium','Rabindra Bharati Hyderabad'],footprintHeights:[1.91,.16,.40]}),
   place('pvStatue','pv-narasimha-rao-statue','P. V. Narasimha Rao Statue','Necklace Rotary · Monument',[14.63,-112.44],14,-.48,.92,4,
     'The bronze statue at Necklace Rotary was unveiled in 2021 for the former prime minister’s birth centenary.',{
       importance:3,detailSpan:[44,89],labelSpan:99,clearTrees:[13.38,-113.91,16.11,-110.90],

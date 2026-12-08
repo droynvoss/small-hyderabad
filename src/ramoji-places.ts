@@ -1,4 +1,5 @@
 import { unproject } from './geo.mjs';
+import { ramojiLondonPosition } from './map-expansions';
 import type { Place } from './places';
 import type { MapPoint } from './transit-data';
 
@@ -22,6 +23,7 @@ export const ramojiSites = {
   sitara: [2266.79, 1612.21],
   tara: [2262.83, 1625.71],
   airport: [2288.93, 1737.32],
+  london: ramojiLondonPosition,
   railway: [2259.3, 1786.0],
   templeSet: [2304.37, 1708.90],
   studio: [2278.7, 1800.6],

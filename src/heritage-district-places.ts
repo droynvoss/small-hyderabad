@@ -75,7 +75,7 @@ export const districtHeritageSites:CitySite[]=[
   }),
   mapped('paigah',heritagePlans.paigah.map(x=>x.p.length>=7?.68:.47),{
     id:'paigah-tombs',name:'Paigah Tombs',category:'Phisal Banda · Heritage',
-    center:[414.18,675.65],angle:.45,span:25,lift:1.15,radius:11,clearTrees:[408.9,670.6,418.6,680.2],
+    center:[414.18,676.72],pin:[414.04,675.61],angle:.45,polar:1.03,span:23,lift:.57,radius:14,clearTrees:[409.4,670.6,418.6,682.1],
     aliases:['Paigah Tombs Santosh Nagar','Maqbara Shams Al Umara','Paigah Necropolis'],
     fact:'The Paigah family’s tombs occupy adjoining courtyards. Their lime-stucco screens use geometric and floral patterns that vary from one enclosure to the next.',
   }),
@@ -115,6 +115,7 @@ export const districtHeritageSites:CitySite[]=[
     angle:2.70,span:24,lift:5.47,radius:13,clearTrees:[21.5,-100.6,31.06,-88],
     aliases:['BR Ambedkar Statue','B R Ambedkar statue','Dr. B. R. Ambedkar Statue','125-foot Ambedkar statue','Ambedkar monument'],
     fact:'The 125-foot bronze figure stands on a 50-foot circular pedestal inspired by the Indian Parliament. It was unveiled on 14 April 2023.',
-    footprintIds:['ambedkar-massing-base','ambedkar-massing-statue'],
+    footprintIds:['ambedkar-massing-base','ambedkar-massing-statue',
+      '4465dcfb-c6a3-4fac-ae4f-55bd4e09bbe3','ab36c837-5cf7-444e-b37a-ec5e052b5c46'],
   },
 ];
