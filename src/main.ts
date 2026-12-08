@@ -281,7 +281,7 @@ function clearTrainRoute() {
 
 function showRailTrain(train:RailwayDetails) {
   const stationName=(id:string)=>railwayStations.get(id)??id;
-  const phase=train.current?`At ${stationName(train.current)}`:`${train.speedKmh} km/h estimated`;
+  const phase=train.current?`At ${stationName(train.current)} · 0 km/h`:`${train.speedKmh} km/h`;
   const next=train.next&&train.calls.find(call=>call.id===train.next);
   const note=[phase,train.previous&&`Last stop ${stationName(train.previous)}`,
     next&&`Next ${stationName(next.id)} ${next.arrival??next.departure} IST`,'Timetable estimate'].filter(Boolean).join(' · ');

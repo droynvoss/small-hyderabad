@@ -5,7 +5,7 @@ import type { TerrainField } from './terrain';
 import { crossesNeredmetRailBridge, neredmetRailBridgeLift } from './rk-puram';
 
 type RailPath={p:number[][]};
-export type RailwayPath=RailPath&{kind:'track'|'route';start:number};
+export type RailwayPath=RailPath&{kind:'track'|'route';start:number;source:RailPath};
 type RailwayBands={width:number;lift:number;color:string;lit?:boolean}[];
 
 const mappedTrack:RailwayBands=[{width:.29,lift:.145,color:'#7a8180'}];
@@ -25,11 +25,11 @@ export function railwayHighlightBands(width:number):RailwayBands {
 export function batchRailways(mapped:RailPath[],routes:RailPath[],[low,high]:readonly[number,number],
   cellSize=650,sectionLength=360) {
   const batches=new Map<string,SurfaceBatch<RailwayPath>>();
-  const group=(p:number[][],kind:RailwayPath['kind'],start:number)=>{
+  const group=(p:number[][],kind:RailwayPath['kind'],start:number,source:RailPath)=>{
     const middle=p[Math.floor(p.length/2)],key=`${Math.floor(middle[0]/cellSize)}:${Math.floor(middle[1]/cellSize)}`;
     let batch=batches.get(key);
     if(!batch)batches.set(key,batch={features:[],bounds:new T.Box3()});
-    batch.features.push({p,kind,start});
+    batch.features.push({p,kind,start,source});
     const {min,max}=batch.bounds;
     for(const [x,z] of p){
       min.x=Math.min(min.x,x-8);max.x=Math.max(max.x,x+8);
@@ -47,7 +47,7 @@ export function batchRailways(mapped:RailPath[],routes:RailPath[],[low,high]:rea
         used+=sectionLength-length;
         const split=[T.MathUtils.lerp(x,b[0],used/leg),T.MathUtils.lerp(z,b[1],used/leg)];
         section.push(split);
-        group(section,kind,start);
+        group(section,kind,start,path);
         start+=sectionLength;
         section=[split];
         length=0;
@@ -55,7 +55,7 @@ export function batchRailways(mapped:RailPath[],routes:RailPath[],[low,high]:rea
       length+=leg-used;
       section.push(b);
     }
-    group(section,kind,start);
+    group(section,kind,start,path);
   };
   for(const path of mapped)add(path,'track');
   for(const path of routes)add(path,'route');

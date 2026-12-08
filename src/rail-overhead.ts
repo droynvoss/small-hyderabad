@@ -14,6 +14,37 @@ type Member={a:Point;b:Point;width:number;color:string};
 const spanLength=5.8,cellSize=12,trackReach=6.8;
 const cell=(x:number,z:number)=>`${Math.floor(x/cellSize)},${Math.floor(z/cellSize)}`;
 
+// Indian Railways Construction Manual, Stagger, and RDSO TI/MI/0060.
+// Use a track-wide span index, including beyond the ends of render batches.
+function contactRegistrations({p}:Track) {
+  const lengths=[0];
+  for(let i=1;i<p.length;i++)lengths.push(lengths[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+  const length=lengths.at(-1)!;
+  const at=(distance:number)=>{
+    if(distance<=0)return p[0];
+    if(distance>=length)return p.at(-1)!;
+    let low=1,high=lengths.length-1;
+    while(low<high){
+      const middle=(low+high)>>>1;
+      if(distance>lengths[middle])low=middle+1;else high=middle;
+    }
+    const t=(distance-lengths[low-1])/(lengths[low]-lengths[low-1]);
+    return [T.MathUtils.lerp(p[low-1][0],p[low][0],t),T.MathUtils.lerp(p[low-1][1],p[low][1],t)];
+  };
+  const offsets:[number,number][]=[];
+  return (span:number)=>{
+    if(offsets[span])return offsets[span];
+    const distance=Math.min(span*spanLength,length);
+    const [x,z]=at(distance),[a,b]=at(distance-spanLength*.5),[c,d]=at(distance+spanLength*.5);
+    const dx=c-a,dz=d-b;
+    const turn=(x-a)*(d-z)-(z-b)*(c-x);
+    const chord=Math.hypot(dx,dz)||1;
+    const curve=T.MathUtils.clamp((Math.abs(turn)/chord-.005)/.04,0,1);
+    const stagger=T.MathUtils.lerp(span%2===0?.02:-.02,-Math.sign(turn)*.03,curve);
+    return offsets[span]=[-dz/chord*stagger,dx/chord*stagger];
+  };
+}
+
 function* segmentIndex<T extends Track>(tracks:readonly T[],margin:(track:T)=>number,
   useful:(x:number,z:number)=>boolean=()=>true) {
   const index=new Map<string,Segment<T>[]>();
@@ -133,7 +164,7 @@ export function* createRailOverhead(tracks:Track[],routes:readonly Route[],roads
     return ceiling;
   };
 
-  function addSupport(members:Member[],x:number,z:number,dx:number,dz:number,wireY:number) {
+  function addSupport(members:Member[],x:number,z:number,dx:number,dz:number,contact:Point) {
     // Pick a stable side for shared supports even where two mapped ways have
     // opposite drawing directions.
     const sign=dx<0||dx===0&&dz<0?-1:1,nx=-dz*sign,nz=dx*sign;
@@ -153,7 +184,7 @@ export function* createRailOverhead(tracks:Track[],routes:readonly Route[],roads
     const gantry=last-first>=2;
     if(gantry&&first!==beside.indexOf(0))return;
     const ends=gantry?[beside[first]-.49,beside[last]+.49]:[last===beside.indexOf(0)?.51:-.51];
-    const top=wireY+(gantry?.315:.245);
+    const wireY=contact[1],top=wireY+(gantry?.315:.245);
     const at=(v:number,y:number):Point=>[x+v*nx,y,z+v*nz];
     const feet=ends.map(v=>at(v,ground(x+v*nx,z+v*nz)));
     if(feet.some(([a,,b])=>
@@ -175,28 +206,33 @@ export function* createRailOverhead(tracks:Track[],routes:readonly Route[],roads
         member(at(u,top+(i%2)*.075),at(v,top+((i+1)%2)*.075),.026);
       }
       for(const offset of beside.slice(first,last+1))
-        member(at(offset,top),at(offset,wireY+.02),.028,'#7e7d70');
+        member(at(offset,top),[contact[0]+offset*nx,wireY+.02,contact[2]+offset*nz],.028,'#7e7d70');
     }else{
       member(at(ends[0],top),at(0,wireY+.13),.038);
       member(at(ends[0],wireY+.043),at(0,wireY+.073),.027);
-      member(at(0,wireY+.137),at(0,wireY+.007),.022,'#8a8877');
+      member(at(0,wireY+.137),[contact[0],wireY+.007,contact[2]],.022,'#8a8877');
     }
   }
 
+  const registrations=new WeakMap<Track,ReturnType<typeof contactRegistrations>>();
   function* build(paths:RailwayPath[],group:T.Group,texture:T.Texture) {
     yield* buildRailwayDetail(paths.filter(path=>path.kind==='track'),group,terrain,texture);
     const contacts:number[]=[],messengers:number[]=[],members:Member[]=[];
-    for(const {p,start} of paths){
+    for(const {p,start,source} of paths){
+      let register=registrations.get(source);
+      if(!register)registrations.set(source,register=contactRegistrations(source));
       let distance=start;
       let prior:{contact:Point;messenger:Point}|undefined;
       const place=(x:number,z:number,dx:number,dz:number,station:number)=>{
-        const progress=station/spanLength,phase=progress-Math.floor(progress);
+        const progress=station/spanLength,span=Math.floor(progress),phase=progress-span;
         const sag=4*phase*(1-phase);
         const uncovered=ground(x,z)+railHeadLift,ceiling=passage(x,z,uncovered);
         const contactY=uncovered+railContactHeight-.005*sag;
         const lower=Math.min(contactY,Math.max(uncovered+.465,ceiling-.025));
         const upper=Math.min(lower+.132-.095*sag,Math.max(lower,ceiling-.012));
-        const contact:Point=[x,lower,z],messenger:Point=[x,upper,z];
+        const [a,b]=register(span),[c,d]=register(span+1);
+        const contact:Point=[x+T.MathUtils.lerp(a,c,phase),lower,z+T.MathUtils.lerp(b,d,phase)];
+        const messenger:Point=[x,upper,z];
         if(prior){
           stripWire(contacts,prior.contact,contact,.012);
           if(prior.messenger[1]-prior.contact[1]>.019&&upper-lower>.019)
@@ -205,7 +241,7 @@ export function* createRailOverhead(tracks:Track[],routes:readonly Route[],roads
         prior={contact,messenger};
         const quarter=Math.round(progress*4);
         if(Math.abs(progress*4-quarter)>.00005)return;
-        if(quarter%4===0&&ceiling===Infinity)addSupport(members,x,z,dx,dz,lower);
+        if(quarter%4===0&&ceiling===Infinity)addSupport(members,x,z,dx,dz,contact);
         else if(upper-lower>.03)stripWire(messengers,contact,messenger,.007);
       };
       for(let i=1;i<p.length;i++){

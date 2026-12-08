@@ -7,6 +7,11 @@ export const IST_OFFSET_MS = 330 * 60_000;
 export type ActiveMetroTrip = { trip: MetroTrip; epochSeconds: number; days?: readonly number[] };
 export type ActiveMetro = Map<string, ActiveMetroTrip[]>;
 
+export type RailProgress = { distance:number; speedKmh:number; direction:1|-1; stopDistance?:(distance:number)=>number };
+export function railCallOffset(progress:RailProgress,distance:number) {
+  return ((progress.stopDistance?.(distance)??distance)-progress.distance)*progress.direction;
+}
+
 function serviceRuns(service: MetroService, date: string, day: number) {
   if (service.removed?.includes(date)) return false;
   return service.added?.includes(date) || (date >= service.start && date <= service.end && Boolean(service.days[day]));

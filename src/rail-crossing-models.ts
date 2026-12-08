@@ -467,13 +467,21 @@ function buildNeredmetRailBridge(terrain:TerrainField) {
   return art.finish(fullCoverage);
 }
 
-export function buildRailCrossings<R extends Road>(terrain:TerrainField,roads:R[],
+export function railCrossingBatches<R extends Road>(terrain:TerrainField,roads:R[],
   roadHeight:(x:number,z:number,road:R)=>number,roadWidth:(road:R)=>number) {
+  const [low,high]=terrain.elevationRange;
+  const batch=([x,z]:Point,radius:number,build:()=>T.Group)=>({features:[build],
+    bounds:new T.Box3(new T.Vector3(x-radius,low-2,z-radius),new T.Vector3(x+radius,high+4,z+radius))});
   const rkPuram=roads.find(road=>road.profile==='rk-puram-flyover');
-  return {
-    underpasses:underpasses.map(crossing=>buildUnderpass(crossing,terrain)),
-    details:[...gates.map(gate=>buildGate(gate,terrain)),buildAlwalBridge(terrain),buildNeredmetRailBridge(terrain),
-      ...(rkPuram?[buildRkPuramBridge(rkPuram,terrain,roadHeight,roadWidth)]:[]),
-      ...overpasses.map(bridge=>buildParapets(bridge,roads,terrain,roadHeight,roadWidth))],
-  };
+  const details=[...gates.map(gate=>batch(gate.center,gate.padHalf+5,()=>buildGate(gate,terrain))),
+    batch([532.07,-1099.35],5,()=>buildAlwalBridge(terrain)),
+    batch(neredmetRailBridgeCenter,32,()=>buildNeredmetRailBridge(terrain)),
+    ...overpasses.map(bridge=>batch(bridge.center,bridge.reach+4,()=>buildParapets(bridge,roads,terrain,roadHeight,roadWidth)))];
+  if(rkPuram){
+    const center:Point=[676.82,-805.24];
+    const radius=Math.max(...rkPuram.p.map(([x,z])=>Math.max(Math.abs(x-center[0]),Math.abs(z-center[1]))))+4;
+    details.push(batch(center,radius,()=>buildRkPuramBridge(rkPuram,terrain,roadHeight,roadWidth)));
+  }
+  return {details,underpasses:underpasses.map(crossing=>batch(crossing.center,
+    Math.max(crossing.approach,positiveEnd(crossing))+6,()=>buildUnderpass(crossing,terrain)))};
 }
