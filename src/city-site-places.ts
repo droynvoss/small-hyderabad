@@ -53,6 +53,7 @@ import { nanakramgudaSurroundsSites, type NanakramgudaSurroundsKey } from './nan
 import { ecilAreaSites, type EcilAreaKey } from './ecil-area-places';
 import { sainikpuriEducationSites, type SainikpuriEducationKey } from './sainikpuri-education-places';
 
+import { hitecCampusSites, type HitecCampusKey } from './hitec-campus-places';
 import { raidurgDevelopmentSites, type RaidurgDevelopmentKey } from './raidurg-development-places';
 import type { RaidurgWalkKey } from './raidurg-walk-layout';
 import { westernStreetscapeSites, type BanjaraHillKey, type RaidurgAreaKey } from './western-streetscape-places';
@@ -74,7 +75,7 @@ export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskco
   |'durgam-waterfront'|'sanjeevaiah-park'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
-  |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
+  |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
   |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey;
 
 export type CitySite = {
@@ -415,6 +416,7 @@ export const citySites: CitySite[] = [
   ...inorbitSites,
   ...westernStreetscapeSites,
   ...raidurgDevelopmentSites,
+  ...hitecCampusSites,
   ...jubileeLandmarks,
   ...gvkSurroundsSites,
   ...nanakramgudaSurroundsSites,

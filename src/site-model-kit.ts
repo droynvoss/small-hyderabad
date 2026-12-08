@@ -40,6 +40,7 @@ export function setSiteNight(models:T.Group,night:boolean) {
 
 export function setModelNight(model:T.Object3D,night:boolean) {
   model.userData.busActivity?.setNight(night);
+  if(model.userData.officeNight)model.userData.officeNight.value=Number(night);
   for(const mesh of model.children){
     if(!(mesh instanceof T.Mesh))continue;
     if(mesh.name==='lamp')mesh.material.emissiveIntensity=night?1.8:.12;

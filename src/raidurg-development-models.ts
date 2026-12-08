@@ -146,6 +146,15 @@ function* mall(art:SiteArt){
   const access:Ring=[[-928.5,-349.3],[-929.13,-352.4],[-926.94,-355.39],[-924.92,-357.17]];
   art.path(access,.72,.089,'#a99377');
   art.path(access,.44,.094,'#baaa8f');
+  const approach=walls(art,worksite)[7];
+  for(const t of [.12,.88]){
+    const [x,,z]=approach.point(t,0,-.11),y=art.floor(x,z);
+    art.box(x,z,.29,.26,.455,y,'#919c96',.71,'metal');
+    art.lamp(x,z,y+.45);
+  }
+  const gate=access[1],base=art.floor(...gate);
+  art.box(gate[0]-.53,gate[1]-.20,.36,.51,.27,base,'#aeb6aa',.73,'metal');
+  art.box(gate[0]-.53,gate[1]-.20,.42,.56,.055,base+.265,'#718983',.73,'metal');
   for(let i=0;i<worksite.length;i++){
     if(i===7)continue;
     fence(art,worksite[i],worksite[(i+1)%worksite.length],.284,true);

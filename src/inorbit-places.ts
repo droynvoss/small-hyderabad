@@ -1,9 +1,19 @@
+import type { Building } from './region';
+import type { MapPoint } from './transit-data';
 import type { CitySite } from './city-site-places';
 import footprints from './inorbit-footprint-index.json';
 
 export type InorbitKey = `inorbit:${'mall'|'west'|'east'|'ilabs'}`;
 
 export const retiredInorbitFootprints=footprints.retired;
+
+export const ascendasAnnexHeight=4.12;
+const ascendasAnnexMassingId='itph-data-centre-massing';
+export const ascendasAnnexOutline:MapPoint[]=[[-860.59,-336.98],[-851.33,-331.2],[-852.2,-328.24],[-854.58,-327.05],[-861.28,-331.26],[-862.78,-333.33]];
+export const ascendasAnnexMassing:{tilePoint:MapPoint;building:Building}={
+  tilePoint:ascendasAnnexOutline[0],building:{id:ascendasAnnexMassingId,p:[...ascendasAnnexOutline,ascendasAnnexOutline[0]],h:ascendasAnnexHeight,
+    k:'commercial',facadeColor:'#7f9f9d',roofColor:'#a0a7a3'},
+};
 
 export const inorbitSites = [
   {
@@ -18,9 +28,9 @@ export const inorbitSites = [
     key:'inorbit:west',id:'international-tech-park-hyderabad',name:'International Tech Park Hyderabad',
     category:'Madhapur · Office campus',center:[-849,-337.7],span:56,angle:.61,lift:4,radius:29,importance:4,
     labelSpan:390,detailSpan:[92,175],
-    aliases:['The V Ascendas IT Park','The V','ITPH','Atria Block','Vega Block','Capella Block'],
+    aliases:['Ascendas IT Park','The V Ascendas IT Park','The V','ITPH'],
     fact:'Atria, Vega and Capella stand west of Inorbit. The former Orion and Mariner plots are part of the campus redevelopment.',
-    footprintIds:footprints.campus.map(part=>part.id),footprintHeights:footprints.campus.map(part=>part.height),
+    footprintIds:[...footprints.campus.map(part=>part.id),ascendasAnnexMassingId],footprintHeights:[...footprints.campus.map(part=>part.height),ascendasAnnexHeight],
   },
   {
     key:'inorbit:east',id:'inorbit-lakeside-buildings',name:'',category:'',

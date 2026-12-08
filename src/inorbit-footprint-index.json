@@ -5,7 +5,6 @@
     {"id": "c9b41371-4e30-4d6c-a6c6-9d07d9848a4c", "height": 6.33},
     {"id": "8f18e612-b514-4c5f-b788-6f685bd9bb08", "height": 5.45},
     {"id": "54a37190-41e5-4648-afc3-65fcf49cc07b", "height": 0.9},
-    {"id": "a774a5bc-3dc7-4eae-8616-d0935a11202d", "height": 4.35},
     {"id": "0cf2186e-55cd-488b-858f-7f0ac490d927", "height": 2.5}
   ],
   "east": [
@@ -34,5 +33,5 @@
     {"id": "b8476b2f-037c-4ac9-bd0d-da07a59a8a1a", "height": 3.9},
     {"id": "641c4b71-a672-4cbc-9658-6995e676f693", "height": 2.58}
   ],
-  "retired": ["e8d6f213-e118-4686-90df-f97c4b628a8e", "8b95643e-e098-4686-90df-f97c4b628a8e"]
+  "retired": ["e8d6f213-e118-4cc0-b5d5-bcb5335dfe4c", "8b95643e-e098-4686-90df-f97c4b628a8e"]
 }

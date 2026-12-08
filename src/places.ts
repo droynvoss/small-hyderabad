@@ -1,5 +1,6 @@
 import { mgbsStationId } from './mgbs-layout';
 import { metroNearbyLinks } from './metro-nearby-places';
+import { hitecCampusPlaces } from './hitec-campus-places';
 import { hitecOffices } from './hitec-office-data';
 import { railStationById, railStationPoint } from './rail-station-sites';
 import { citySites } from './city-site-places';
@@ -75,6 +76,7 @@ const mappedPlaces: Place[] = [
     fact:'The Victory Gate guards the southeast rampart, where the public road still bends through its paired stone arches.',
     aliases:['Victory Gate','Fateh Darwaja','Golconda outer gate']},
   ...zooPlaces,
+  ...hitecCampusPlaces,
   ...citySites.filter(site=>site.name).map(site=>{
     const [lon,lat]=unproject(...(site.id==='university-of-hyderabad'?[-1450,-510] as const:site.center));
     return {id:site.id,name:site.name,lon,lat,category:site.category,span:site.span,
@@ -83,8 +85,8 @@ const mappedPlaces: Place[] = [
   ...hitecOffices.map(site=>({
     id:site.id,name:site.name,lon:site.lon,lat:site.lat,
     category:site.id==='t-hub-2'?'Raidurg · Startup incubator':'HITEC City · Offices',
-    aliases:site.id==='t-hub-2'?['THub','THub 2.0','T Hub','T Hub 2.0']:undefined,
-    span:Math.max(34,site.width*2.35,site.depth*1.78),description:'',fact:'',
+    aliases:site.id==='t-hub-2'?['THub','THub 2.0','T Hub','T Hub 2.0']:site.aliases,
+    span:Math.max(34,site.width*2.35,site.depth*1.78),description:'',fact:site.fact??'',
   })),
 ];
 export const places=[...mappedPlaces,...expansionEntrances].map(place=>{

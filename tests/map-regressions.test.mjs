@@ -16,6 +16,44 @@ const roads=alignHyderabadFlyovers(data('road-centerlines.json'));
 const index=roadIndex(roads);
 const region=data('region.json');
 
+test('the redeveloped ITPH plots suppress the old Orion and Mariner footprints',()=>{
+  const {retired}=JSON.parse(readFileSync(new URL('../src/inorbit-footprint-index.json',import.meta.url),'utf8'));
+  const {buildings}=JSON.parse(gunzipSync(readFileSync(dataFile('buildings/-5_-2.json.gz'))));
+  for(const name of ['Orion','Mariner Building']){
+    const footprint=buildings.find(building=>building.n===name);
+    assert.ok(footprint?.id,'Missing survey record for '+name);
+    assert.ok(retired.includes(footprint.id),'Old footprint would render over '+name+' redevelopment');
+  }
+});
+
+test('Orion worksite hoarding clears both Inorbit Mall Road carriageways',()=>{
+  const {clearing}=JSON.parse(readFileSync(new URL('../src/inorbit-survey.json',import.meta.url),'utf8'));
+  const crossingSegments=[
+    [[-868.34,-334.25],[-842.6,-313.82]],
+    [[-854.69,-321.54],[-841.97,-311.64]],
+  ];
+  const carriageways=data('road-centerlines.json').filter(road=>road.p.some((point,i)=>{
+    if(!i)return false;
+    const keys=[roadKey(point),roadKey(road.p[i-1])];
+    return crossingSegments.some(segment=>segment.every(end=>keys.includes(roadKey(end))));
+  }));
+  assert.equal(carriageways.length,2);
+  for(const road of carriageways){
+    for(let j=1;j<road.p.length;j++){
+      const [ax,az]=road.p[j-1],[bx,bz]=road.p[j];
+      const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+      if(!len)continue;
+      for(let t=0;t<=1;t+=.25/len){
+        const x=ax+dx*t,z=az+dz*t,width=pavementWidth(road)/2+.30;
+        if(x< -855||x> -840||z< -332||z> -312)continue;
+        for(const side of [-1,0,1]){
+          assert.equal(pointInPolygon(x-side*dz/len*width,z+side*dx/len*width,clearing),false);
+        }
+      }
+    }
+  }
+});
+
 test('Laad Bazaar pilot awnings face the surveyed passage and clear adjacent buildings',()=>{
   const readSource=name=>JSON.parse(readFileSync(new URL('../src/'+name,import.meta.url),'utf8'));
   const {zones,farasha}=readSource('old-city-survey.json');

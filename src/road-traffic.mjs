@@ -10,20 +10,26 @@ const minimumCircuitSpan = 21;
 
 /** Split the shared paint and driving centerline at exact, same-grade branch vertices. */
 export function splitRoadJunctions(roads) {
-  const owners = new Map(), joins=new Set();
+  const owners = new Map(), interiors=new Map();
   for (const road of roads) {
     if (road.p.length < 2) continue;
-    for(const point of road.p){
-      const key=junction(point,road),owner=owners.get(key);
-      if(!owner)owners.set(key,road);
-      else if(owner!==road)joins.add(key);
+    const last=road.p.length-1;
+    const interior=last>1?new Array(last-1):undefined;
+    if(interior)interiors.set(road,interior);
+    for(let index=0;index<=last;index++){
+      const key=junction(road.p[index],road),owner=owners.get(key);
+      if(index>0&&index<last)interior[index-1]=key;
+      if(owner===undefined)owners.set(key,road);
+      else if(owner!==road&&owner!==null)owners.set(key,null);
     }
   }
   return roads.flatMap(road => {
+    const interior=interiors.get(road);
+    if(!interior)return road;
     let from = 0;
     const pieces = [];
-    for (let i = 1; i < road.p.length - 1; i++) {
-      if (!joins.has(junction(road.p[i], road))) continue;
+    for (let i = 1; i <= interior.length; i++) {
+      if (owners.get(interior[i-1])!==null) continue;
       pieces.push({ ...road, p: road.p.slice(from, i + 1) });
       from = i;
     }
