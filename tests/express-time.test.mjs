@@ -194,14 +194,14 @@ test('rail speed follows map distance and long schedule gaps preserve the publis
   const depart=ist(day,'05:45'),arrival=ist(day,'07:15');
   const active=activeExpressRun(run,depart);
   assert.ok(active);
-  const moving=depart+120_000,held=depart+1_800_000;
+  const moving=depart+120_000,padded=depart+1_800_000;
   assert.ok(scheduledSpeedKmh(active,moving)>=25);
-  assert.equal(scheduledSpeedKmh(active,held),0);
+  assert.ok(scheduledDistance(active,padded+60_000)<scheduledDistance(active,padded));
   assert.equal(scheduledDistance(active,arrival),run.trip.stops.at(-1)[2]);
-  const info=describeExpress(run,active,held);
+  const info=describeExpress(run,active,padded);
   assert.equal(info.next,'secunderabad-junction');
   assert.equal(info.calls.at(-1).arrival,'07:15');
-  assert.equal(info.speedKmh,0);
+  assert.equal(info.speedKmh,scheduledSpeedKmh(active,padded));
   const oneKilometre={epochSeconds:0,trip:{start:0,stops:[[0,0,0],[90,90,100]],motionStops:[[0,0,0],[90,90,100]]}};
   assert.equal(scheduledSpeedKmh(oneKilometre,45_000),48);
   assert.equal(scheduledSpeedKmh(oneKilometre,45_000,distance=>Math.max(70,distance)),0);
@@ -249,4 +249,17 @@ test('batched express refresh matches individual runs across midnight and clears
     }));
     assert.deepEqual(active,expected);
   }
+});
+
+test('an express keeps moving during a padded approach and stops at its published time',()=>{
+  const run=service('17009');
+  const date='2026-12-07';
+  const departure=ist(date,'09:40'),arrival=ist(date,'10:15');
+  const active=activeExpressRun(run,departure);
+  assert.equal(scheduledDistance(active,departure),run.trip.stops.at(-2)[2]);
+  const approach=['09:44','09:50','10:00','10:10'].map(time=>scheduledDistance(active,ist(date,time)));
+  for(let i=1;i<approach.length;i++)assert.ok(approach[i]<approach[i-1]);
+  const terminal=run.trip.stops.at(-1)[2];
+  assert.equal(scheduledDistance(active,arrival),terminal);
+  assert.equal(scheduledDistance(active,ist(date,'10:17')),terminal);
 });

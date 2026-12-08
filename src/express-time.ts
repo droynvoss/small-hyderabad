@@ -3,8 +3,7 @@ import roster from './express-service-roster.json' with {type:'json'};
 import type { ExpressRollingStock } from './secunderabad-rolling-stock.ts';
 import corridors from './express-rail-corridors.json' with {type:'json'};
 import {DAY_SECONDS, IST_OFFSET_MS, localMidnight, scheduledSpeedKmh, type ActiveMetroTrip} from './metro-time.ts';
-
-import { METRES_PER_MAP_UNIT } from './geo.mjs';
+import {METRES_PER_MAP_UNIT} from './geo.mjs';
 
 // The reopened Lallaguda chord stitches these two mapped yard approaches.
 export const lallagudaChord={p:corridors['east-south-direct'].p.slice(61,74),k:'rail'};
@@ -139,13 +138,12 @@ function scheduleTrip(stops:readonly Stop[],at:Record<string,number>):ActiveMetr
   const motionStops=[calls[0]];
   for(let i=1;i<calls.length;i++){
     const [,depart,from]=calls[i-1], [arrive,,to]=calls[i];
-    const span=arrive-depart;
     const travel=Math.ceil(Math.abs(to-from)*METRES_PER_MAP_UNIT*3.6/32);
-    // Use an estimated approach hold for unusually padded runs. Passenger
-    // calls and boarding times stay tied to the published schedule.
-    if(travel>0&&span>=600&&span>=travel*2){
-      const approach=Math.round(travel*.78);
-      motionStops.push([depart+approach,arrive-(travel-approach),from+(to-from)*.78]);
+    if(travel>0&&arrive-depart>=Math.max(600,travel*2)){
+      // Spread timetable padding over the approach without stopping two
+      // trains at the same invented signal point.
+      const slowAt=depart+Math.round(travel*.4),resumeAt=arrive-Math.round(travel*.24);
+      motionStops.push([slowAt,slowAt,from+(to-from)*.4],[resumeAt,resumeAt,from+(to-from)*.76]);
     }
     motionStops.push(calls[i]);
   }
