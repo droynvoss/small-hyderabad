@@ -113,7 +113,8 @@ import { splitRoadJunctions } from './road-traffic.mjs';
 import { alignLakefrontRoads } from './lakefront-roads.mjs';
 import { RegionalSurfacePreparation } from './regional-surface-preparation';
 import { lallagudaChord } from './express-time';
-import { batchRailways, buildRailwayDetail, buildRailwaySurfaces, createRailwayDetailTexture, railwayHighlightBands, type RailwayPath } from './rail-surfaces';
+import { batchRailways, buildRailwaySurfaces, createRailwayDetailTexture, railwayHighlightBands, type RailwayPath } from './rail-surfaces';
+import { createRailOverhead } from './rail-overhead';
 import { project, unproject, seededRandom, pointInPolygon } from './geo.mjs';
 import { places, neighbourhoods, stationPlace, type Place } from './places';
 import { CityMotion, METRO_TRAIN_HEIGHT } from './motion';
@@ -238,7 +239,10 @@ export class City {
   private railwayPreparation?:RegionalSurfacePreparation<RailwayPath>;
   private readonly railDetail=new T.Group();
   private readonly roadSignals:TrafficSignals;
+  private readonly overheadRoads:readonly Road[];
   private railDetailPreparation?:RegionalSurfacePreparation<RailwayPath>;
+  private railDetailPlan?:ReturnType<typeof createRailOverhead>;
+  private railDetailTimer?:number;
   private railDetailTexture?:T.Texture;
   private railHighlightPreparation?:{near:RegionalSurfacePreparation<RailwayPath>;far:RegionalSurfacePreparation<RailwayPath>};
   private readonly viewFrustum=new T.Frustum();
@@ -499,6 +503,7 @@ export class City {
       parks:data.parks.filter(area=>area.k!=='apron'||!plannedRgiaApron(area.p))};
     const openRoads=drivable.filter(road=>keepRgiaRoad(road)&&!replacesRacegroundPavement(road)).map(rgiaDepartureRoad);
     drivable=splitRoadJunctions(alignLakefrontRoads(alignHyderabadFlyovers(openRoads)));
+    this.overheadRoads=drivable;
     this.roadMarkings=indexRoadMarkings(drivable,data.meta.tileSize);
     this.roadGradeAt=createRoadGrades(drivable);
     this.roadWidth=fitParallelRoads(drivable);
@@ -2276,6 +2281,34 @@ export class City {
       }
     },12);
   }
+  private scheduleRailDetail() {
+    if(this.railDetailPreparation||this.railDetailTimer!==undefined||!this.railDetail.visible||
+      this.mobileInputActive||document.hidden)return;
+    this.railDetailTimer=window.setTimeout(()=>{
+      this.railDetailTimer=undefined;
+      if(this.disposed||!this.railDetail.visible||this.mobileInputActive||document.hidden)return;
+      const budget=this.surfacePreparationBudget();
+      if(budget){
+        const plan=this.railDetailPlan??=createRailOverhead(this.data.rail,this.transitData.routes,
+          this.overheadRoads,this.terrain,this.roadHeightAt,this.roadWidth);
+        const deadline=performance.now()+budget;
+        do{
+          const step=plan.next();
+          if(step.done){
+            const texture=this.railDetailTexture=createRailwayDetailTexture(),overhead=step.value;
+            this.railDetailPlan=undefined;
+            this.railDetailPreparation=new RegionalSurfacePreparation(
+              overhead.batches,this.railDetail,(paths,part)=>overhead.build(paths,part,texture),
+              ()=>{this.needsRender=true;},this.surfacePreparationBudget,
+              (mesh,span)=>span<145||mesh.name==='Mainline rail and sleeper detail');
+            this.railDetailPreparation.update(this.viewFrustum,this.controls.target,this.getSpan());
+            return;
+          }
+        }while(performance.now()<deadline);
+      }
+      this.scheduleRailDetail();
+    },12);
+  }
   private tick=(time:number)=>{
     if(this.disposed)return;
     const frame=this.lastTime?Math.max(0,(time-this.lastTime)/1000):0;
@@ -2369,14 +2402,8 @@ export class City {
       if(this.groundRail.visible)this.railwayPreparation?.update(this.viewFrustum,this.controls.target,span);
       else this.railwayPreparation?.pause();
       if(this.railDetail.visible&&!this.mobileInputActive){
-        if(!this.railDetailPreparation){
-          const texture=this.railDetailTexture=createRailwayDetailTexture();
-          this.railDetailPreparation=new RegionalSurfacePreparation(
-            batchRailways(this.data.rail,[],this.terrain.elevationRange,165,94),
-            this.railDetail,(paths,part)=>buildRailwayDetail(paths,part,this.terrain,texture),
-            ()=>{this.needsRender=true;},this.surfacePreparationBudget);
-        }
-        this.railDetailPreparation.update(this.viewFrustum,this.controls.target,span);
+        if(this.railDetailPreparation)this.railDetailPreparation.update(this.viewFrustum,this.controls.target,span);
+        else this.scheduleRailDetail();
       }else this.railDetailPreparation?.pause();
       if(this.railHighlightPreparation)for(const level of ['near','far'] as const){
         const preparation=this.railHighlightPreparation[level];
@@ -3258,6 +3285,8 @@ export class City {
     this.begumpetArtwork?.return(undefined);
     this.regionalRoadPreparation?.dispose();
     this.railwayPreparation?.dispose();
+    window.clearTimeout(this.railDetailTimer);
+    this.railDetailPlan=undefined;
     this.railDetailPreparation?.dispose();
     this.railHighlightPreparation?.near.dispose();
     this.railHighlightPreparation?.far.dispose();
