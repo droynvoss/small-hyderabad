@@ -10,7 +10,7 @@ type Point=[number,number];
 type Alignment={id:string;center:Point;direction:Point};
 type ApproachSection=[along:number,offset:number];
 type Underpass=Alignment&{halfWidth:number;deckHalf:number;approach:number;depth:number;finish:'concrete'|'granite'|'steel'|'painted';
-  sections?:ApproachSection[];mural?:string[];soffit?:string};
+  sections?:ApproachSection[];mural?:string[];soffit?:string;roadClass?:string;clearanceBar?:number};
 type Gate=Alignment&{halfWidth:number;padHalf:number;rails:[Point,Point][];style:'lane'|'yard'|'main'|'station'|'road'};
 type Road={p:readonly (readonly number[])[];y?:number;k?:string;profile?:string};
 
@@ -42,6 +42,15 @@ const underpasses:Underpass[]=[
   // Uttam Nagar Road at Safilguda, Street View zbQ7CDDOdxdA-tq-WZZFVw
   {id:'safilguda-railway-underpass',center:[716.51,-602.15],direction:[.887,.462],
     halfWidth:1.1,deckHalf:1.24,approach:8.15,depth:.52,finish:'painted'},
+  // Two East Anandbagh carriageways in a concrete box, seen from inside in March 2026.
+  {id:'east-anandbagh-underpass',center:[799.716,-598.991],direction:[.967,.255],
+    halfWidth:1.35,deckHalf:2.48,approach:7.26,depth:.53,finish:'concrete',roadClass:'tertiary',soffit:'#8d8d86',
+    sections:[[-7.26,1.21],[-4.98,.38],[-3.02,-.02],[0,0],[4.06,.23],[6.71,.81],[10.59,1.39]]},
+  // New Safilguda RK Nagar Main Road, November 2026 Street View.
+  {id:'moula-ali-bypass-underpass',center:[744.67,-554.49],direction:[.577,-.817],
+    halfWidth:1.04,deckHalf:.98,approach:5.25,depth:.39,finish:'granite',roadClass:'secondary',
+    soffit:'#89877d',clearanceBar:-1.92,
+    sections:[[-5.25,-.09],[-3.04,.015],[0,0],[2.27,-.10],[5.40,.34]]},
   // HITEC City station, Street View zdbzX3G5QxlBFNzSuW0AsQ
   {id:'hitec-city-railway-underpass',center:[-877.62,-768.74],direction:[.839,-.544],halfWidth:1.12,
     deckHalf:2.15,approach:8.35,depth:.61,finish:'painted',sections:[[-8.35,.35],[-5.07,.21],[-1.94,0],[2.31,0],[3.64,.31],[4.9,1.67],[5.23,2.36]],
@@ -102,6 +111,21 @@ const fullCoverage={value:1};
 const point=({center:[x,z],direction:[dx,dz]}:Alignment,u:number,v:number):Point=>[x+dx*u-dz*v,z+dz*u+dx*v];
 const angle=({direction:[x,z]}:Alignment)=>Math.atan2(x,z);
 const positiveEnd=(crossing:Underpass)=>crossing.sections?.at(-1)?.[0]??crossing.approach;
+const underpassColumnWidth=64;
+const underpassesByColumn=new Map<number,{crossing:Underpass;limit:number}[]>();
+for(const crossing of underpasses){
+  const limit=Math.max(crossing.approach,positiveEnd(crossing))+1;
+  const x=crossing.center[0];
+  // Index the existing grade envelope once. Pavement and vehicle samples far
+  // from a crossing can skip all portal and road-alignment checks.
+  const first=Math.floor((x-limit)/underpassColumnWidth);
+  const last=Math.floor((x+limit)/underpassColumnWidth);
+  for(let column=first;column<=last;column++){
+    let entries=underpassesByColumn.get(column);
+    if(!entries)underpassesByColumn.set(column,entries=[]);
+    entries.push({crossing,limit});
+  }
+}
 const outwardDepth=(crossing:Underpass,along:number)=>
   crossing.depth*(1-T.MathUtils.smoothstep(Math.abs(along),crossing.deckHalf,along<0?crossing.approach:positiveEnd(crossing)));
 
@@ -116,12 +140,14 @@ function trenchOffset(sections:ApproachSection[]|undefined,along:number) {
 export function railwayUnderpassOpenings() {
   return underpasses.map(crossing=>({center:crossing.center,
     angle:Math.atan2(crossing.direction[1],crossing.direction[0]),
-    length:crossing.approach*2,width:2*(crossing.halfWidth+Math.max(0,...(crossing.sections??[]).map(([,v])=>Math.abs(v)))),
+    length:2*Math.max(crossing.approach,positiveEnd(crossing)),
+    width:2*(crossing.halfWidth+Math.max(0,...(crossing.sections??[]).map(([,v])=>Math.abs(v)))),
     profile:crossing.sections?.map(([along,offset])=>({along,low:offset-crossing.halfWidth,high:offset+crossing.halfWidth})),coverage:fullCoverage}));
 }
 
 export function roadNearRailUnderpass(path:readonly (readonly number[])[]) {
-  return underpasses.some(({center:[x,z],approach})=>{
+  return underpasses.some(crossing=>{
+    const {center:[x,z]}=crossing,approach=Math.max(crossing.approach,positiveEnd(crossing));
     for(let i=1;i<path.length;i++){
       const [a,b]=path[i-1],[c,d]=path[i];
       if(Math.max(a,c)<x-approach||Math.min(a,c)>x+approach||
@@ -134,9 +160,12 @@ export function roadNearRailUnderpass(path:readonly (readonly number[])[]) {
 
 export function railwayUnderpassLift(x:number,z:number,road:Road) {
   if((road.y??0)>0||road.k==='footway'||road.k==='path')return;
-  for(const crossing of underpasses){
+  const nearby=underpassesByColumn.get(Math.floor(x/underpassColumnWidth));
+  if(!nearby)return;
+  for(const {crossing,limit} of nearby){
+    if(crossing.roadClass&&road.k!==crossing.roadClass)continue;
     const dx=x-crossing.center[0],dz=z-crossing.center[1];
-    if(Math.abs(dx)>crossing.approach+1||Math.abs(dz)>crossing.approach+1)continue;
+    if(Math.abs(dx)>limit||Math.abs(dz)>limit)continue;
     const [ax,az]=crossing.direction;
     const along=dx*ax+dz*az;
     if(along<=-crossing.approach||along>=positiveEnd(crossing)||
@@ -188,6 +217,10 @@ function buildUnderpass(crossing:Underpass,terrain:TerrainField) {
       art.surface(face,tint);
       art.surface(face.reverse(),wall);
       art.beam(floor(a,edge,.055),floor(b,edge,.055),.07,cap);
+      if(crossing.roadClass){
+        const curb=side*(w-.081);
+        art.beam(floor(a,curb,lowA+.032),floor(b,curb,lowB+.032),.069,'#b7afa0');
+      }
       if(finish==='painted')art.beam(floor(a,edge-side*.05,lowA+.062),floor(b,edge-side*.05,lowB+.062),.075,'#759582');
       if((finish==='granite'||finish==='steel')&&Math.abs(a)<approach*.63){
         art.beam(floor(a,edge-side*.003,lowA*.49),floor(b,edge-side*.003,lowB*.49),.012,'#77736d');
@@ -206,6 +239,17 @@ function buildUnderpass(crossing:Underpass,terrain:TerrainField) {
       art.beam(floor(end,-edge,.121),floor(end,edge,.121),.065,cap);
       if(finish==='steel')for(let v=-w;v<=w;v+=.115)
         art.beam(floor(end,v,-.039),floor(end,v,.109),.021,'#939b98');
+    }
+  }
+  if(crossing.clearanceBar!==undefined){
+    const u=crossing.clearanceBar,base=.04-outwardDepth(crossing,u),top=base+.37;
+    for(const side of [-1,1]){
+      const v=side*(w+.022);
+      art.beam(floor(u,v,base),floor(u,v,top),.063,'#777c77');
+    }
+    for(let i=0;i<12;i++){
+      const a=(i/6-1)*(w+.026),b=((i+1)/6-1)*(w+.026);
+      art.beam(floor(u,a,top),floor(u,b,top),.057,i%2?'#474c49':'#bbb9ab');
     }
   }
   return art.finish(fullCoverage);

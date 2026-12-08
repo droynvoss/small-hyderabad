@@ -2,7 +2,8 @@ import type { SiteArt } from './site-model-kit';
 import type { DistrictHeritageKey } from './heritage-district-places';
 import { buildHighCourt, buildMarket, buildResidency, buildStateMuseum } from './heritage-district-civic';
 import { buildCommissionerate } from './commissionerate-model';
-import { buildPaigah, buildSpanishMosque, buildStJoseph, buildStMary } from './heritage-district-shrines';
+import { buildSpanishMosque, buildStJoseph, buildStMary } from './heritage-district-shrines';
+import { buildPaigah } from './paigah-tombs-model';
 import { buildAmbedkar, buildBirla } from './heritage-district-lake';
 
 export const districtHeritageBuilders:Record<DistrictHeritageKey,(art:SiteArt)=>Generator>={

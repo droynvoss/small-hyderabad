@@ -258,7 +258,9 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
     const weights=new Map(eligible.map(road=>[road,roadDensityWeight(road,sampledAt)]));
     const busy=Math.max(...weights.values());
     const extra=Math.min(4,reported.length);
-    const count=Math.min(eligible.length*3,Math.round((byLake?14:10)*busy)+extra);
+    // Add capacity where the graph has through roads and room for spaced vehicles.
+    const budget=byLake?16:main.length>=3?12:10;
+    const count=Math.min(eligible.length*3,Math.round(budget*busy)+extra);
     const weighted=(pool:Road[])=>{
       let total=0;
       const cumulative=pool.map(road=>total+=(weights.get(road)??0));
@@ -1310,6 +1312,12 @@ export class CityMotion {
     fleet.requestAt=Infinity;
     void import('./painted-asset').then(async ({loadPaintedAsset,disposePaintedAsset})=>{
       const {geometry,material}=await loadPaintedAsset(name);
+      // Routes and the other fleet meshes use +Z as forward. The truck's hood
+      // is at -Z in the source mesh, so fix its geometry once at the LOD boundary.
+      if(name==='truck'){
+        geometry.rotateY(Math.PI);
+        geometry.computeBoundingBox();
+      }
       const mesh=new THREE.InstancedMesh(geometry,material,fleet.bodies.instanceMatrix.count);
       mesh.name=`Painted ${name} fleet`;
       mesh.frustumCulled=false;
@@ -1552,14 +1560,11 @@ export class CityMotion {
     return true;
   }
 
-  shuffleTrain(kind:'metro'|'rail',time:number,inside:(x:number,z:number)=>boolean) {
+  shuffleRailTrain(time:number,inside:(x:number,z:number)=>boolean) {
     const now=this.metroPausedAt ?? Date.now();
-    this.refreshMetro(now);
     const choices:{index:number;position:THREE.Vector3;name:string}[]=[];
     for(const [index,train] of this.trains.entries()){
-      if(train.kind!==kind)continue;
-      const scheduled=Boolean(train.timetableKey&&this.metroSlots.get(train.timetableKey)?.[train.slot]);
-      if(kind==='metro'&&!scheduled)continue;
+      if(train.kind!=='rail')continue;
       const position=new THREE.Vector3();
       if(this.getTrainPosition(index,time,position,now)&&inside(position.x,position.z))
         choices.push({index,position,name:train.name});

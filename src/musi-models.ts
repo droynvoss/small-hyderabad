@@ -1,4 +1,5 @@
 import { parkApproach, parkWalks } from './mgbs-layout';
+import { riverWall } from './afzal-gunj-details';
 import type { MapPoint } from './transit-data';
 import { pointInPolygon } from './geo.mjs';
 import { smoothRoad } from './road-layout.mjs';
@@ -109,6 +110,15 @@ function* college(art:SiteArt){
     if(main.holes?.some(r=>pointInPolygon(...court.at(u,0),r)))art.grade(plot,.074,'#8e9970');
   }
   const entrance=q.at(0,1.0);art.glow(...entrance,y+.56,3.0,4.4);
+  const gate:MapPoint=[50.90,409.52];
+  art.path([q.at(0,.24),gate,[51.02,410.29]],.42,.067,'#bcb099');
+  yield* riverWall(art,[[44.39,410.30],[50.38,409.63]],.23);
+  yield* riverWall(art,[[51.43,409.52],[59.52,408.74]],.23);
+  for(const [a,b] of [[50.40,409.63],[51.41,409.52]]){
+    const g=art.floor(a,b);
+    art.box(a,b,.22,.21,.38,g-.035,trim);
+    art.box(a,b,.28,.27,.058,g+.30,edge);
+  }
 }
 
 function pediment(art:SiteArt,face:Wall,y:number,width:number,height:number,color:string) {
@@ -331,7 +341,7 @@ function* mch(art:SiteArt){
 
 type Crossing=(typeof puranaCrossings)[number];
 
-function* spanModel(art:SiteArt,span:Crossing,openings:number,pointed:boolean,weathered:boolean) {
+function* spanModel(art:SiteArt,span:Crossing,openings:number,pointed:boolean,weathered:boolean,planters=false) {
   const length=bridgeLength(span.path);
   const width=span.width;
   const stone=weathered?'#9c907e':'#b9ad97';
@@ -350,8 +360,23 @@ function* spanModel(art:SiteArt,span:Crossing,openings:number,pointed:boolean,we
       const edge=width*.51*side,inner=edge-side*.084;
       art.surface([p(a,edge,ya-.173),p(b,edge,yb-.173),p(b,edge,yb+.025),p(a,edge,ya+.025)],stone);
       art.surface([p(a,inner,ya+.015),p(b,inner,yb+.015),p(b,edge,yb+.033),p(a,edge,ya+.033)],trim);
-      const top=span.historic?.158:.122;
-      art.beam(p(a,edge,ya+top),p(b,edge,yb+top),span.historic?.047:.035,trim);
+      const top=planters?.138:span.historic?.158:.122;
+      const parapet=planters?'#a06f59':trim;
+      art.beam(p(a,edge,ya+top),p(b,edge,yb+top),span.historic?.047:.035,parapet);
+      if(planters){
+        const handrail=edge-side*.011;
+        art.beam(p(a,handrail,ya+.205),p(b,handrail,yb+.205),.022,'#b5b2a4');
+        art.beam(p(a,handrail,ya+.162),p(b,handrail,yb+.162),.019,'#a4a395');
+        art.beam(p(a,handrail,ya+.115),p(a,handrail,ya+.220),.026,'#a6a798');
+        if(i%2===0&&i>0&&i<segments-1&&side===-1){
+          const t=(a+b)*.5,y=deck(t),[x,z]=bridgePoint(span,t,edge-side*.054);
+          const [u,v]=bridgePoint(span,b,edge);
+          const heading=Math.atan2(v-z,u-x);
+          art.box(x,z,.31,.087,.068,y+.026,'#a9765b',-heading);
+          art.box(x,z,.277,.063,.018,y+.078,'#74654e',-heading);
+          art.rock(x,z,.051,.062,y+.087,'#73855d',i*.67);
+        }
+      }
       const t=(a+b)*.5,y=deck(t);
       art.beam(p(t,edge,y+.021),p(t,edge,y+top),.036,stone);
       if(span.historic)for(const u of [.14,.36,.68,.87]){
@@ -430,8 +455,23 @@ function* puranapul(art:SiteArt) {
 }
 
 function* nayapul(art:SiteArt) {
-  yield* spanModel(art,nayaCrossings[0],11,true,false);
-  yield* spanModel(art,nayaCrossings[1],8,false,false);
+  yield* spanModel(art,nayaCrossings[0],11,true,false,true);
+  yield* spanModel(art,nayaCrossings[1],8,false,false,true);
+  for(const span of nayaCrossings){
+    const length=bridgeLength(span.path);
+    for(const end of [0,1]){
+      const boundary=bridgePoint(span,end,0),inner=bridgePoint(span,end===0?.9/length:1-.9/length,0);
+      const dx=(boundary[0]-inner[0])/.9,dz=(boundary[1]-inner[1])/.9;
+      for(const side of [-1,1]){
+        const rail=bridgePoint(span,end,side*(span.width*.5-.035));
+        const tip:MapPoint=[rail[0]+dx*.49,rail[1]+dz*.49];
+        const y=bridgeDeck(span,end,art.floor),top=art.floor(...tip)+.065;
+        art.beam([rail[0],y+.017,rail[1]],[tip[0],top,tip[1]],.10,'#b3a68f',.075);
+        art.beam([rail[0],y-.23,rail[1]],[tip[0],top-.12,tip[1]],.13,'#a29684',.31);
+      }
+      yield;
+    }
+  }
 }
 
 const shopTones=['#b3a790','#a9a08e','#c2ad8d','#b5a695','#aeb19d','#bcab95','#a99f90'];
@@ -529,6 +569,10 @@ function dryBankPath(art:SiteArt,path:MapPoint[],side:number,offset:number,width
 }
 
 function* riverbanks(art:SiteArt,key:string){
+  if(key==='centre-bank'){
+    // Set the retaining top behind the north riverfront road, stopping before the junction.
+    yield* riverWall(art,[[76.78,378.42],[89.94,374.95],[97.72,372.79],[103.43,370.79],[106.16,369.54],[110.18,367.45],[113.51,365.37]],.24);
+  }
   for(const [bank,path] of bankPaths[key].entries()){
     const side=bank?1:-1;
     dryBankPath(art,path,side,0,.41,.031,bank?'#9d9980':'#a19b82');

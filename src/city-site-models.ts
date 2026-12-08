@@ -12,7 +12,7 @@ import { campusAndAvenueSites } from './campus-site-places';
 import { westCampusSites } from './west-campus-places';
 import { skylineSites } from './skyline-site-places';
 import { hitecFillSites } from './hitec-fill-places';
-import { districtHeritageSites } from './heritage-district-places';
+import { ambedkarMeasurements, districtHeritageSites } from './heritage-district-places';
 import { westernAndStationSites } from './western-and-station-sites';
 import { lakesideAndCitySites } from './lakeside-and-city-sites';
 import { easternAndIsbSites } from './eastern-and-isb-sites';
@@ -26,8 +26,9 @@ import type { createDistrictGroundPatch } from './district-ground-patch';
 import type { ArtDistrict } from './district-art-palette';
 import type { DepotLine } from './metro-depot-routes';
 import type { MapPoint } from './transit-data';
+import type {loadPaintedAsset} from './painted-asset';
 
-type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite)=>Generator>>;
+type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite,sculpted?:boolean)=>Generator>>;
 export type SiteActivity={group:T.Group;update:(time:number,joinClear?:()=>boolean)=>void;
   maxSpan?:number;metroLine?:DepotLine;focus?:MapPoint;radius?:number};
 const olderSites=new Set<CitySiteKey>(['bhooja','palace','museum','zoo','iskcon','stadium','parade','club']);
@@ -51,6 +52,7 @@ type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurv
   createDistrictGroundPatch?:typeof createDistrictGroundPatch;};
 let originalModels:Promise<SiteModels>|undefined, newerModels:Promise<SiteModels>|undefined, campusModels:Promise<SiteModels>|undefined;
 let fortModels:Promise<SiteModels>|undefined,tombModels:Promise<SiteModels>|undefined;
+let mahLaqaModels:Promise<SiteModels>|undefined;
 let skylineModels:Promise<SiteModels>|undefined;
 let hitecFillModels:Promise<SiteModels>|undefined;
 let districtHeritageModels:Promise<SiteModels>|undefined;
@@ -67,6 +69,7 @@ let industrialLandmarkModels:Promise<SiteModels>|undefined;
 let infrastructureModels:Promise<SiteModels>|undefined;
 let requestedModels:Promise<SiteModels>|undefined;
 let heritageAdditionModels:Promise<SiteModels>|undefined;
+let newLandmarkModels:Promise<SiteModels>|undefined;
 let banjaraModels:Promise<SiteModels>|undefined;
 let banjaraHillsModels:Promise<SiteModels>|undefined;
 let raidurgAreaModels:Promise<SiteModels>|undefined;
@@ -95,6 +98,7 @@ let jbsBusModels:Promise<SiteModels>|undefined;
 let metroNearbyModels:Promise<SiteModels>|undefined;
 let lowerTankBundModels:Promise<SiteModels>|undefined;
 let waterfrontModels:Promise<SiteModels>|undefined;
+let sanjeevaiahModels:Promise<SiteModels>|undefined;
 let saroornagarModels:Promise<SiteModels>|undefined;
 let saidabadModels:Promise<SiteModels>|undefined;
 let southNeighborhoodModels:Promise<SiteModels>|undefined;
@@ -276,6 +280,9 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('lakdikapul:'))return lakdikapulModels??=import('./lakdikapul-models')
     .then<SiteModels>(({lakdikapulBuilders,createLakdikapulActivity})=>({builders:lakdikapulBuilders,createActivity:createLakdikapulActivity}))
     .catch(error=>{lakdikapulModels=undefined;throw error;});
+  if(key==='sanjeevaiah-park')return sanjeevaiahModels??=import('./sanjeevaiah-park-model')
+    .then<SiteModels>(({sanjeevaiahPark})=>({builders:{'sanjeevaiah-park':sanjeevaiahPark},batchSize:15}))
+    .catch(error=>{sanjeevaiahModels=undefined;throw error;});
   if(key.startsWith('waterfront:'))return waterfrontModels??=import('./waterfront-models')
     .then<SiteModels>(({waterfrontBuilders})=>({builders:waterfrontBuilders}))
     .catch(error=>{waterfrontModels=undefined;throw error;});
@@ -318,6 +325,9 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('nanakramguda:'))return nanakramgudaModels??=import('./nanakramguda-surrounds-models')
     .then<SiteModels>(({nanakramgudaSurroundsBuilders})=>({builders:nanakramgudaSurroundsBuilders}))
     .catch(error=>{nanakramgudaModels=undefined;throw error;});
+  if(key.startsWith('new-landmark:'))return newLandmarkModels??=import('./new-landmark-models')
+    .then<SiteModels>(({newLandmarkBuilders,createCyclingActivity})=>({builders:newLandmarkBuilders,createActivity:createCyclingActivity,batchSize:17}))
+    .catch(error=>{newLandmarkModels=undefined;throw error;});
   if(key.startsWith('heritage-addition:'))return heritageAdditionModels??=import('./heritage-addition-models')
     .then<SiteModels>(({builders})=>({builders,batchSize:19}))
     .catch(error=>{heritageAdditionModels=undefined;throw error;});
@@ -400,6 +410,9 @@ function modelsFor(key:CitySiteKey) {
     .catch(error=>{westernAndStationModels=undefined;throw error;});
   if(districtHeritageKeys.has(key))return districtHeritageModels??=loadDistrictHeritageModels().catch(error=>{districtHeritageModels=undefined;throw error;});
   if(hitecFillKeys.has(key))return hitecFillModels??=loadHitecFillModels().catch(error=>{hitecFillModels=undefined;throw error;});
+  if(key==='mah-laqa-bai')return mahLaqaModels??=import('./mah-laqa-bai-model')
+    .then<SiteModels>(({mahLaqaTomb})=>({builders:{'mah-laqa-bai':mahLaqaTomb},batchSize:9}))
+    .catch(error=>{mahLaqaModels=undefined;throw error;});
   if(campusKeys.has(key))return campusModels??=loadCampusModels().catch(error=>{campusModels=undefined;throw error;});
   if(skylineKeys.has(key))return skylineModels??=loadSkylineModels().catch(error=>{skylineModels=undefined;throw error;});
   if(key==='fort')return fortModels??=Promise.all([import('./city-site-geometry.json'),import('./golconda-fort')])
@@ -424,8 +437,16 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
   if(signal.aborted)return;
   const build=models.builders[site.key],survey=models.survey?models.survey[site.key]:{};
   if(!build||!survey)throw new Error(`Missing artwork for ${site.id}`);
-  const art=new SiteArt(site,terrain,models.batchSize);
+  const art=new SiteArt(site,terrain,site.id==='shilparamam-madhapur'?14:models.batchSize);
+  let sculpture:Awaited<ReturnType<typeof loadPaintedAsset>>|undefined;
+  let disposeSculpture:((asset:NonNullable<typeof sculpture>)=>void)|undefined;
   try {
+    if(site.key==='ambedkar'){
+      const {loadPaintedAsset,disposePaintedAsset}=await import('./painted-asset');
+      disposeSculpture=disposePaintedAsset;
+      sculpture=await loadPaintedAsset('ambedkar').catch(()=>undefined);
+      if(signal.aborted)return;
+    }
     // Leave time for input and a repaint while assembling the prioritized site.
     let deadline=performance.now()+9;
     const resumeDetail=async()=>{
@@ -434,7 +455,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       if(afterYield)await afterYield;
       deadline=performance.now()+9;
     };
-    for(const _ of build(art,survey,site)){
+    for(const _ of build(art,survey,site,Boolean(sculpture))){
       if(performance.now()>=deadline)await resumeDetail();
       if(signal.aborted)return;
     }
@@ -531,8 +552,19 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
         model.add(activity.group);
       }
     }
+    if(sculpture){
+      const figure=new T.Mesh(sculpture.geometry,sculpture.material);
+      figure.name='ambedkar-bronze-figure';
+      figure.rotation.y=Math.PI-.043;
+      figure.scale.setScalar(ambedkarMeasurements.figure);
+      figure.position.y=art.floor(...site.center)+ambedkarMeasurements.plinth;
+      applySiteCoverage(figure.material,coverage,true);
+      model.add(figure);
+      sculpture=undefined;
+    }
     return model;
   } finally {
+    if(sculpture)disposeSculpture?.(sculpture);
     art.dispose();
   }
 }

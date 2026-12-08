@@ -1,3 +1,4 @@
+import { buildGoldenThreshold } from './golden-threshold';
 import { archedWing, clock, cross, doorOn, flutedColumn, gable, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
@@ -504,7 +505,7 @@ function* streetBlock(art:SiteArt,key:KotiStreet) {
 }
 
 export const kotiAbidsBuilders:Record<KotiAbidsKey,(art:SiteArt)=>Generator>={
-  'koti-abids:clock':schoolClock,'koti-abids:gate':hashmatGate,'koti-abids:gokul':gokulChaat,
+  'koti-abids:golden':buildGoldenThreshold,'koti-abids:clock':schoolClock,'koti-abids:gate':hashmatGate,'koti-abids:gokul':gokulChaat,
   'koti-abids:palace':kingKothi,'koti-abids:george':stGeorge,'koti-abids:hotel':tajMahal,
   'koti-abids:foundry':gunfoundry,'koti-abids:museum':centenaryMuseum,'koti-abids:bank':stateBank,
   'koti-abids:nizam':nizamCollege,

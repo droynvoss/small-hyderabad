@@ -134,8 +134,14 @@ export const districtProfiles:DistrictProfile[]=entries.map(([id,neighbourhood,n
     importance:id==='ncl-pearl'?1:undefined,
     labelSpan:id==='ncl-pearl'?156:undefined,
     lift:finish==='village'?1.1:Math.max(.52,h+.25),category:`${neighbourhood} · ${type}`,fact,aliases:[id.replaceAll('-',' '),...(aliases??[])],
-    footprintIds:data.parts.flatMap(part=>part.id?[part.id]:[]),
-    footprintHeights:data.parts.flatMap((part,index)=>part.id?[part.h??(index?Math.min(h,.92):h)]:[]),
+    footprintIds:[
+      ...data.parts.flatMap(part=>part.id?[part.id]:[]),
+      ...(finish==='village'?['dd7c8dea-275e-4e4f-9816-e79a4767b6ee']:[]),
+    ],
+    footprintHeights:[
+      ...data.parts.flatMap((part,index)=>part.id?[part.h??(index?Math.min(h,.92):h)]:[]),
+      ...(finish==='village'?[.30]:[]),
+    ],
   }};
 });
 

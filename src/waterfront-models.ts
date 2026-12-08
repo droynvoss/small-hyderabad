@@ -1,9 +1,8 @@
 import { poleLight, roofEdge, walls, word } from './hitec-facade';
-import { addDistrictTree } from './district-tree-art';
 import { yard } from './heritage-district-kit';
-import { auditoriumCourt, auditoriumWalk } from './lakdikapul-layout';
+import { ravindraBharathi } from './ravindra-bharathi-model';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
-import { block, curtain, lettering, porchStrip, roof, footpath, bollard } from './streetscape-model-kit';
+import { block, curtain, lettering, porchStrip, roof } from './streetscape-model-kit';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import survey from './waterfront-survey.json';
@@ -145,115 +144,7 @@ function* prasads(art:SiteArt,_survey:unknown,site:CitySite) {
 }
 
 function* ravindra(art:SiteArt) {
-  const building=block(art,{p:survey.ravindra[0].ring as Ring,h:1.88},'#d8d0bd','#bcb7a8',[.65,.76]);
-  const {front,grade:y,top}=building;
-  roof(art,building,'#d6cfc1',false);
-  const core=yard(art,20.45,16.58,.738);
-  core.box(.03,-.54,4.08,2.28,.113,top+.045,'#c4c1b2');
-  core.box(-.22,-.29,3.33,1.62,.09,top+.15,'#a9a59a');
-  for(const u of [-1.34,.98]){
-    core.box(u,-.36,.24,.80,.158,top+.237,'#b5b4a8');
-    for(let i=0;i<5;i++)core.box(u,-.66+.135*i,.20,.032,.016,top+.397,'#8d9087','metal');
-  }
-  for(let i=0;i<7;i++){
-    const a=.214+i*.083,b=a+.060;
-    front.ledge(a-.010,b+.010,y+.865,y+1.711,.047,'#b9b5a6');
-    front.panel(a,b,y+.891,y+1.685,['#535f63','#647479','#5c6869'][i%3],'glass',.056);
-    for(let q=0;q<4;q++){
-      const s=.03+(q+.45)*.20;
-      front.panel(a+.025*(b-a),b-.025*(b-a),y+.897+s*.78,y+.906+s*.78,'#827b67','solid',.060);
-    }
-    if(i%2===1)front.panel(a+.005,b-.005,y+.92,y+1.21,'#d4a773','window-light',.063);
-  }
-  for(const t of [.124,.879]){
-    front.ledge(t-.054,t+.054,y+.86,y+1.59,.06,'#b38768');
-    const color='#dbc7a1';
-    const artLine=(nodes:[number,number][])=>{
-      for(let j=1;j<nodes.length;j++){
-        const [a,h]=nodes[j-1],[b,l]=nodes[j];
-        art.beam(front.point(t+a,y+h,.073),front.point(t+b,y+l,.073),.025,color);
-      }
-    };
-    artLine([[0,1.48],[-.019,1.42],[-.019,1.34],[.014,1.29],[.024,1.19],[.035,.97]]);
-    artLine([[-.022,1.32],[-.034,1.24],[-.010,1.20],[.010,1.25],[.032,1.33]]);
-    artLine([[-.006,1.18],[-.027,1.07],[.024,1.05]]);
-  }
-  front.ledge(.069,.937,y+.709,y+.824,.15,'#d9cdb9');
-  lettering(front,'RAVINDRA BHARATHI',y+.767,'#435056',.039,.50,.157);
-  for(let i=0;i<3;i++){
-    const a=.277+i*.15,b=a+.149-.031;
-    front.ledge(a,b,y+.187,y+.631,.085,'#6a4e39');
-    for(let col=0;col<3;col++)for(let row=0;row<6;row++){
-      const t=a+(b-a)*(.06+col*.32);
-      front.panel(t,t+(b-a)*.19,y+.220+row*.062,y+.251+row*.062,'#ab8c62','solid',.092);
-    }
-    front.panel(a+.009,b-.008,y+.605,y+.626,'#d8ae72','window-light',.094);
-  }
-  for(const t of [.155,.752]){
-    front.ledge(t,t+.094,y+.184,y+.605,.087,'#695240');
-    for(let row=0;row<9;row++)for(let col=0;col<6;col++){
-      const a=t+col*.015;
-      front.panel(a,a+.009,y+.195+row*.044,y+.215+row*.044,'#b8a383','solid',.093);
-    }
-  }
-  for(let i=0;i<6;i++){
-    const depth=.142+i*.075;
-    front.ledge(.16-i*.014,.844+i*.014,y+.168-i*.029,y+.195-i*.029,depth,i<2?'#9b7e69':stone);
-  }
-  porchStrip(art,front,.02,.96,.02,1.31,'#b4ac9a');
-  front.ledge(.062,.941,y+.613,y+.702,.31,'#d0c4ae');
-  for(const t of [.179,.83]){
-    const [x,,z]=front.point(t,0,.24);
-    art.glow(x,z,y+.595,2.45,4.1);
-  }
-  for(const t of [.21,.37,.55,.73,.86]){
-    const [x,,z]=front.point(t,0,.265);
-    art.box(x,z,.049,.11,.015,y+.613,'#f0d3a0',0,'lamp');
-  }
-  for(const t of [.095,.912]){
-    const [a,,b]=front.point(t,0,.51),p=yard(art,a,b,Math.atan2(-front.nx,front.nz));
-    const floor=art.floor(a,b);
-    p.box(0,0,.59,.25,.15,floor+.09,'#b59d83');
-    p.box(0,0,.56,.228,.026,floor+.24,'#7c8768');
-    for(const u of [-.16,0,.16])art.ellipsoid(...p.at(u,0),floor+.278,.10,.075,.09,'#6c8059');
-  }
-  yield;
-  for(const face of building.faces.filter(face=>face!==front)){
-    for(let i=1;i<=9;i++){
-      const t=i/10;
-      face.panel(t-.031,t+.026,y+.55,y+.74,'#78827c','glass');
-      face.ledge(t-.032,t-.027,y+.43,top-.10,.039,'#b3ad9c');
-    }
-  }
-  art.grade(auditoriumCourt,.063,'#92948a');
-  footpath(art,auditoriumWalk,'#b7b3a4');
-  const [x,z]=[24.16,19.54],ground=art.floor(x,z);
-  art.prism(oval(x,z,.67,.53,24,.50),ground+.054,.084,'#b9a994','#c7b7a1');
-  art.prism(oval(x,z,.57,.43,24,.50),ground+.138,.014,'#648289','#72999b');
-  for(const [radius,base,h] of [[.43,.15,.065],[.29,.215,.074],[.16,.289,.068]]){
-    art.cylinder(x,z,radius,h,ground+base,'#77979d',20,radius*.70);
-  }
-  art.cylinder(x,z,.036,.092,ground+.36,'#b8b4a4');
-  for(const u of [-.37,0,.37])art.glow(x+u,z,ground+.22,1.0,.65);
-  const lawn:Ring=[[20.69,21.51],[21.38,20.47],[22.91,19.87],[22.76,20.30],[21.49,21.56],[21.27,22.30]];
-  art.grade(lawn,.085,'#7f8b67');
-  art.path(lawn.concat([lawn[0]]),.065,.124,'#a8a58d');
-  for(const [i,[a,b]] of ([[21.22,21.72],[26.48,19.17],[25.90,17.93]] as Ring).entries())
-    addDistrictTree(art,a,b,.64+i*.12,i===2?2:0,i+25,'oldCity');
-  for(const [a,b] of [[22.08,22.38],[25.85,20.06],[26.72,22.36]] as Ring)poleLight(art,a,b,.55);
-  for(const [px,pz] of [[22.34,22.75],[23.3,23.12],[25.14,23.29],[26.27,23.24]])bollard(art,px,pz);
-  const kiosk=yard(art,25.77,22.4,-.19),ky=kiosk.grade(0,0);
-  kiosk.box(0,0,.43,.27,.34,ky+.06,'#aa9e87');
-  kiosk.box(0,0,.52,.35,.041,ky+.397,'#777f79');
-  kiosk.box(0,-.139,.28,.013,.163,ky+.17,'#566d72','glass');
-  kiosk.box(0,-.146,.25,.009,.016,ky+.325,'#e3bc87','lamp');
-  for(const [a,b] of [[22.72,22.97],[26.52,20.91]] as Ring){
-    const q=yard(art,a,b,.28),low=q.grade(0,0);
-    q.box(0,0,.44,.115,.042,low+.148,'#a08567');
-    for(const u of [-.163,.163])q.box(u,0,.038,.085,.083,low+.066,'#787d74','metal');
-    q.box(0,.058,.44,.027,.062,low+.195,'#a08567');
-  }
-  yield;
+  yield* ravindraBharathi(art,survey.ravindra[0].ring as Ring);
 }
 function* ntrGhat(art:SiteArt,_survey:unknown,site:CitySite) {
   const [x,z]=site.center,y=art.floor(x,z),tau=2*Math.PI;

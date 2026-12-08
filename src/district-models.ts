@@ -1,8 +1,10 @@
+import { osmaniaHospital } from './afzal-gunj-details';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { doorOn } from './heritage-district-kit';
 import { photoHospital } from './district-hospital-exteriors';
-import { exterior, frame, oval, type SiteArt, type Ring } from './site-model-kit';
-import { pointInPolygon, seededRandom } from './geo.mjs';
+import { buildShilparamam } from './shilparamam-model';
+import { exterior, frame, type SiteArt, type Ring } from './site-model-kit';
+import { pointInPolygon } from './geo.mjs';
 import { skylineTowers } from './skyline-site-places';
 import { districtProfiles, type DistrictProfile } from './district-places';
 import type { MapPoint } from './transit-data';
@@ -315,109 +317,12 @@ function* cityMall(art:SiteArt,profile:ModelProfile) {
 }
 
 function* heritageHospital(art:SiteArt,profile:ModelProfile) {
-  const [main]=profile.data.parts;
-  const p=exterior(main.p),f=frame(p),y=art.floor(...main.at)-.08,h=main.h??1.45,top=y+h;
-  art.prism(p,y,h,'#bb9e82','#9c9985');
-  roofEdge(art,p,top-.035,'#d9c3a2',.11);
-  const faces=walls(art,p);
-  for(const face of faces){
-    const bays=Math.max(1,Math.round(face.length/.49));
-    for(let i=0;i<bays;i++)for(const floor of [0,1,2]){
-      const base=y+.112+floor*.41,t=(i+.5)/bays;
-      doorOn(art,face,t,base,Math.min(.26,face.length*.68/bays),.245,'#dec8a5','#667b75','round',(i+floor*3)%9===1);
-    }
-    face.ledge(.01,.99,y+.45,y+.491,.068,'#c7ac8a');
-    face.ledge(.01,.99,y+.88,y+.921,.068,'#c7ac8a');
-    yield;
-  }
-  for(const [i,[u,v]] of [[0,0],[-.37,-.34],[.37,-.34],[-.36,.31],[.36,.31]].entries()){
-    const [x,z]=f.at(u*f.w,v*f.d);
-    const r=i===0?.74:.34;
-    const by=pointInPolygon(x,z,p)?top:top-.11;
-    art.cylinder(x,z,r*1.1,i===0?.43:.23,by,'#cdb291',12);
-    const level=by+(i===0?.43:.23);
-    art.dome(x,z,r,i===0?.65:.35,level,'#bfa17e',i===0);
-    art.cylinder(x,z,.041,.13,level+(i===0?.65:.35),'#b5946c',8,.018);
-  }
-  const front=edgeFacing(faces,0,1);
-  for(const t of [.24,.50,.77]){
-    const [x,,z]=front.point(t,y,.67);
-    art.uplight(x,z,4.2,10);
-  }
-  yield;
-}
-
-function* craftVillage(art:SiteArt,profile:ModelProfile) {
-  const {data}=profile;
-  const random=seededRandom(452819),earth='#c0b08e';
-  const fields=['#a87559','#b47c56','#ae8b62','#c29665','#a48164'];
-  for(const path of data.paths??[])art.path(path,.29,.038,earth);
-  for(const [i,part] of data.parts.entries()){
-    const p=exterior(part.p),f=frame(p),y=art.floor(...part.at),h=part.h??.39;
-    const color=fields[i%fields.length],small=f.w*f.d<2.15;
-    art.prism(p,y-.047,h+.047,small?'#c5a486':'#bc9c7c',color);
-    if(small){
-      const halfWidth=f.w*.565,halfDepth=f.d*.565;
-      const rafters=[f.at(-halfWidth,-halfDepth),f.at(halfWidth,-halfDepth),f.at(halfWidth,halfDepth),f.at(-halfWidth,halfDepth)];
-      const [a,b,c,d]=rafters;
-      const peakA=f.at(-f.w*.48,0),peakB=f.at(f.w*.48,0);
-      const hi=y+h+.18;
-      const point=([x,z]:[number,number],level:number):[number,number,number]=>[x,level,z];
-      art.surface([point(a,y+h),point(peakA,hi),point(peakB,hi),point(b,y+h)],color);
-      art.surface([point(d,y+h),point(c,y+h),point(peakB,hi),point(peakA,hi)],'#a87652');
-      art.surface([point(d,y+h),point(peakA,hi),point(a,y+h)],'#c5a486');
-      art.surface([point(b,y+h),point(peakB,hi),point(c,y+h)],'#bc9c7c');
-    }else{
-      const front=edgeFacing(walls(art,p),0,1);
-      front.ledge(.07,.95,y+h-.095,y+h,.21,'#9a6b55');
-      const bays=Math.max(1,Math.round(front.length/.46));
-      for(let g=0;g<bays;g++){
-        const t=(g+.5)/bays;
-        front.panel((g+.21)/bays,(g+.79)/bays,y+.03,y+.27,'#766e55','solid',.023);
-        const [x,,z]=front.point(t,y,.14);
-        art.box(x,z,.13,.15,.07,y+.09,['#ac6355','#64908b','#cfa760','#987d95'][g%4],f.angle);
-      }
-    }
-    if(i%5===0){
-      const [x,z]=f.at(0,f.d*.66);
-      poleLight(art,x,z,.39);
-    }
-    yield;
-  }
-  for(const pond of data.ponds??[]){
-    const water=exterior(pond);
-    const center=frame(water);
-    const edge=water.concat([water[0]]);
-    art.path(edge,.134,.042,'#978a6c');
-    const [x,z]=center.at(0,0);
-    if(!pointInPolygon(x,z,water))continue;
-    const waterLevel=art.floor(x,z)+.065;
-    for(const [i,u] of [-.34,.34].entries()){
-      const [a,b]=center.at(u,.06);
-      if(!pointInPolygon(a,b,water))continue;
-      art.prism(oval(a,b,.116,.232,8,center.angle),waterLevel,.046,i?'#b97151':'#77918b','#d2c0a0');
-      art.box(a,b,.17,.041,.037,waterLevel+.034,'#706f5a',center.angle);
-    }
-  }
-  if(data.boundary){
-    const bounds=frame(data.boundary);
-    let planted=0;
-    for(let i=0;i<350&&planted<54;i++){
-      const p=bounds.at((random()-.5)*bounds.w,(random()-.5)*bounds.d);
-      if(!pointInPolygon(...p,data.boundary)||data.parts.some(part=>Math.hypot(p[0]-part.at[0],p[1]-part.at[1])<1.05)||
-        data.ponds?.some(pond=>pointInPolygon(...p,pond)))continue;
-      art.tree(...p,.66+random()*.68,['#6a805c','#778968','#829271'][i%3],i%6===0);
-      planted++;
-    }
-  }
-  const granite:[number,number,number][]=[[-937.5,-525.4,.62],[-939.4,-525.9,.92],[-938.3,-527.2,.52],[-935.8,-524.1,.40],[-941.0,-522.85,.48]];
-  for(const [x,z,r] of granite)art.rock(x,z,r,r*.73,art.floor(x,z),'#938773',x*.15);
-  for(const [x,z] of [[-921.6,-523.8],[-932.1,-526.5],[-926.25,-522.7],[-917.8,-525.0]])poleLight(art,x,z,.55);
-  yield;
+  const [main,eastWing]=profile.data.parts;
+  yield* osmaniaHospital(art,main.p,eastWing?.p);
 }
 
 export const districtBuilders=Object.fromEntries(districtProfiles.map(profile=>{
-  const build=profile.finish==='village'?craftVillage:profile.finish==='heritage'?heritageHospital
+  const build=profile.finish==='village'?((art:SiteArt,entry:ModelProfile)=>buildShilparamam(art,entry.data)):profile.finish==='heritage'?heritageHospital
     :profile.finish==='shopfront'?orbitCafe:profile.finish==='mall'?cityMall:profile.site.id==='ncl-pearl'?pearl
     :profile.finish==='cafe'?cafes:clinic;
   return [profile.site.key,(art:SiteArt)=>build(art,{...profile,data:districtSurvey[profile.site.id]})];

@@ -2,9 +2,9 @@ import { exterior, frame, type Point3, type Ring, type SiteArt } from './site-mo
 
 export type Wall = ReturnType<typeof walls>[number];
 
-export function walls(art:SiteArt,outline:Ring) {
+export function walls(art:SiteArt,outline:Ring,inward=false) {
   const ring=exterior(outline);
-  const sign=Math.sign(ring.reduce((area,[x,z],i)=>{
+  const sign=(inward?-1:1)*Math.sign(ring.reduce((area,[x,z],i)=>{
     const [u,v]=ring[(i+1)%ring.length];
     return area+(x-ring[0][0])*(v-ring[0][1])-(z-ring[0][1])*(u-ring[0][0]);
   },0));

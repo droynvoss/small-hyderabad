@@ -138,10 +138,9 @@ export const infrastructureSites:CitySite[]=Object.entries(entries).map(([key,en
 
 infrastructureSites.push({
   key:'infra:secretariat',id:'secretariat-grounds',name:'',category:'Hussain Sagar · Civic grounds',
-  center:[52.1,-54.1],span:48,angle:1.49,polar:.94,lift:.25,radius:26,detailSpan:[105,197],
+  center:[52.1,-54.1],span:48,angle:1.49,polar:.94,lift:.25,radius:26,importance:4,detailSpan:[105,197],
   clearTrees:[37.89,-68.15,66.21,-39.47],fact:'',
-  footprintIds:['9d9945e6-70f9-4e0d-95cc-c9ba1d915cb7','bfbf100b-174b-405e-b991-9e67cead1167',
-    'd310562a-ad75-487c-a30d-cdab30388580','3ca57733-89c4-4910-8d16-bd927bc1e1af'],
+  footprintIds:[],
 });
 
 // Public promenade edges from the shoreline survey. Keep the launches and

@@ -412,7 +412,7 @@ function buddha(parent:T.Group){
     orb(parent,Math.cos(a)*.540,.683,Math.sin(a)*.540,.059,.099,.059,cap);
   }
   disc(parent,.547,.045,0,.724,0,cap,.515,24);
-  const figure=new T.Group();figure.position.y=.77;figure.rotation.y=Math.PI/2;parent.add(figure);
+  const figure=new T.Group();figure.name='buddha-figure';figure.position.y=.77;figure.rotation.y=Math.PI/2;parent.add(figure);
   for(const x of [-.084,.081])orb(figure,x,.035,.065,.072,.031,.122,lit);
   const robe=new T.LatheGeometry([[.13,0],[.19,.069],[.196,.23],[.197,.52],[.202,.80],
     [.21,1.03],[.227,1.21],[.238,1.37],[.22,1.47],[.142,1.525],[.092,1.538]]
@@ -1114,7 +1114,15 @@ export function createLandmarks(models?:ReadonlySet<string>){
     if(!build)continue;
     const source=new T.Group();
     build(source);
+    // Keep the figure separate so its close-up mesh can replace it in one frame.
+    const figure=source.getObjectByName('buddha-figure');
+    figure?.removeFromParent();
     const model=batchSite(source);
+    if(figure){
+      const fallback=batchSite(figure as T.Group);
+      fallback.name=figure.name;
+      model.add(fallback);
+    }
     const surveyed=surveyedLandmarks[key];
     const [x,z]=surveyed?.center ?? project(place.lon,place.lat);
     model.name=place.id;

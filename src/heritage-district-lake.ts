@@ -156,7 +156,7 @@ export function* buildBirla(art:SiteArt) {
   yield;
 }
 
-export function* buildAmbedkar(art:SiteArt) {
+export function* buildAmbedkar(art:SiteArt,_survey?:unknown,_site?:unknown,sculpted=false) {
   const [cx,cz]=districtHeritageSites.find(site=>site.key==='ambedkar')!.center;
   const s=yard(art,cx,cz,Math.PI-.043),y=s.grade(0,0);
   const {figure,plinth,diameter}=ambedkarMeasurements;
@@ -205,6 +205,12 @@ export function* buildAmbedkar(art:SiteArt) {
   art.glow(ax,az,y+.47,4.3,8);
   yield;
 
+  // Thin warm accents come from fixtures on the rim, not emissive bronze.
+  for(const u of [-1.58,1.30]){
+    const [x,z]=s.at(u,1.42);
+    art.glow(x,z,y+plinth+.57,5.1,13.4);
+  }
+  if(sculpted){yield;return;}
   const feet=y+plinth;
   const bronze='#927657',shadow='#796044',bright='#a58a67',lapel='#9d815e';
   const p=(u:number,v:number,h:number)=>s.point(u,v,feet+h);
@@ -274,10 +280,5 @@ export function* buildAmbedkar(art:SiteArt) {
   s.box(.193,.278,.046,.025,.571,feet+2.375,'#806648');
   for(let i=0;i<5;i++)s.box(.379,.288,.208,.004,.005,feet+2.52+i*.047,'#9b805e');
 
-  // Thin warm accents come from fixtures on the rim, not emissive bronze.
-  for(const u of [-1.58,1.30]){
-    const [x,z]=s.at(u,1.42);
-    art.glow(x,z,y+plinth+.57,5.1,13.4);
-  }
   yield;
 }

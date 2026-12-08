@@ -67,14 +67,15 @@ import { tenHeritageSites, type TenHeritageKey } from './ten-heritage-places';
 import { tenPublicSites, type TenPublicKey } from './ten-public-places';
 import { icrisatSites, type IcrisatKey } from './icrisat-place';
 import { heritageAdditionSites, type HeritageAdditionKey } from './heritage-addition-places';
+import { newLandmarkSites, type NewLandmarkKey } from './new-landmark-places';
 import { marredpallySites, type MarredpallyKey } from './marredpally-places';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
-  |'durgam-waterfront'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
+  |'durgam-waterfront'|'sanjeevaiah-park'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
-  |'mahindra'|'osmania'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
+  |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
   |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -100,6 +101,13 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  {key:'sanjeevaiah-park',id:'sanjeevaiah',name:'Sanjeevaiah Park',category:'Hussain Sagar · Lakefront park',
+    center:[111.94,-303.38],pin:[109.70,-306.83],span:100,angle:.48,polar:.87,lift:.45,radius:59,
+    detailSpan:[118,208],labelSpan:440,importance:4,
+    fact:'The park’s waterfront paths link the themed gardens, the memorial to Damodaram Sanjeevaiah and the national flag at the tip of the peninsula.',
+    aliases:['Sanjivaiah Park','Sanjivayya Park','Butterfly Garden Sanjeevaiah Park','Maze Garden Sanjeevaiah Park'],
+    footprintIds:['2a339996-75cf-4edd-9704-5a868b30fda0','1d85e91b-2469-4fd5-824f-0fb18897732a'],footprintHeights:[.62,.42],
+  },
   {
     key:'durgam-waterfront',id:'durgam-cheruvu-waterfront',name:'Durgam Cheruvu Walkway',category:'Lakeside park · Sailing',
     center:[-796.5,-290.5],pin:[-777.25,-315.45],span:112,angle:.23,polar:.79,lift:0,radius:72,
@@ -343,6 +351,15 @@ export const citySites: CitySite[] = [
     ],
   },
   ...campusAndAvenueSites,
+  {key:'mah-laqa-bai',id:'mah-laqa-bai-tomb',name:'Mah Laqa Bai’s Tomb',category:'Moula Ali · Garden tomb',
+    center:[1005.33,-678.18],pin:[1005.57,-678.35],span:15,angle:.50,polar:1.01,lift:.27,radius:8,
+    detailSpan:[35,63],labelSpan:104,importance:4,
+    fact:'The Urdu poet Mah Laqa Bai Chanda is buried beside her mother in an open pavilion. The restored walled garden also contains Chandabagh Masjid.',
+    aliases:['Mah Laqa Bai Chanda','Mah Laqa Bai Tomb','Chanda Bibi Tomb','Chandabagh Masjid','Mah Laqa Bai Garden Tomb'],
+    footprintIds:['edeadaa9-0a6d-4051-a290-e74d6d1bb806','b0810565-6879-4855-a6dc-204b68197315',
+      'f42e875b-cb13-4613-ab5b-7b60216f72be','893a9bfa-4222-43f2-b05e-915b390c9ca1'],
+    footprintHeights:[.61,.68,.70,.53],
+  },
   ...westCampusSites,
   ...skylineSites,
   ...hitecFillSites,
@@ -391,6 +408,7 @@ export const citySites: CitySite[] = [
   ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'&&site.id!=='sandhya-cinemas'&&site.id!=='victoria-memorial-home'),
   ...requestedLandmarks,
   ...heritageAdditionSites,
+  ...newLandmarkSites,
   ...marredpallySites,
   ...banjaraLandmarks,
   ...westDiscoverySites,
