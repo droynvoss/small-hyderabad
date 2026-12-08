@@ -1,3 +1,6 @@
+import { PlatformDispatch } from './rail-platforms.mjs';
+import { surveyedPairOffset } from './rail-pairs.mjs';
+
 const cellSize=12,searchRadius=1.25,trackSample=1.6;
 const yardApproach=9,maximumSlew=.105;
 const keyAt=(x,z)=>Math.floor(x/cellSize)+','+Math.floor(z/cellSize);
@@ -75,7 +78,7 @@ function followSecunderabadPlatform(point) {
 export function alignTrainTrack(path,index,direction,routeId){
   if(!index.size)return path;
   const {points,lengths,length}=path;
-  const result=[],stations=[],normals=[],offsets=[];
+  const result=[],stations=[],normals=[],offsets=[],surveyed=[];
   for(let i=1;i<points.length;i++){
     const [a,b]=points[i-1],[x,z]=points[i],size=lengths[i]-lengths[i-1];
     const count=Math.max(1,Math.ceil(size/trackSample));
@@ -92,7 +95,9 @@ export function alignTrainTrack(path,index,direction,routeId){
     const norm=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
     const dx=(b[0]-a[0])/norm,dz=(b[1]-a[1])/norm;
     normals.push([dz,-dx]);
-    offsets.push(trackOffset(index,x,z,dx,dz,direction));
+    const paired=surveyedPairOffset(x,z,dx,dz,direction);
+    surveyed.push(paired!==undefined);
+    offsets.push(paired??trackOffset(index,x,z,dx,dz,direction));
   }
   if(offsets.includes(null)){
     // Yards and stations have parallel platform faces, not highway-style lanes.
@@ -107,7 +112,7 @@ export function alignTrainTrack(path,index,direction,routeId){
     for(let i=stations.length-1;i>=0;i--){
       if(offsets[i]===null)last=stations[i];
       const t=clamp(Math.min(distanceToYard[i],last-stations[i])/yardApproach,0,1);
-      offsets[i]=(offsets[i]??0)*t*t*(3-2*t);
+      if(!surveyed[i])offsets[i]=(offsets[i]??0)*t*t*(3-2*t);
     }
   }
   // Picked rails can change at a turnout or where survey coverage ends. Limit
@@ -172,7 +177,8 @@ function conflicts(a,b){
 
 function reserve(move,from,to){
   const {path,halfLength,width}=move;
-  const low=clamp(Math.min(from,to)-halfLength,0,path.length),high=clamp(Math.max(from,to)+halfLength,0,path.length);
+  const start=path.lengths[0];
+  const low=clamp(Math.min(from,to)-halfLength,start,path.length),high=clamp(Math.max(from,to)+halfLength,start,path.length);
   const first=segmentAt(path.lengths,low),last=segmentAt(path.lengths,high);
   const points=[pointAt(path,first,low),...path.points.slice(first,last),pointAt(path,last,high)];
   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
@@ -180,45 +186,297 @@ function reserve(move,from,to){
   return {points,minX,maxX,minZ,maxZ,width,distance:to,path};
 }
 
+const signalHoldMs=45_000, checkIntervalMs=1_000, rejoinDelayMs=2_500;
+const progressEpsilon=.002, overdueDistance=4;
+const openSignalGraceMs=18_000;
+
 /** Resolve positions on shared rail for Express and MMTS together. The timetable remains the target. */
 export class RailTraffic {
   positions=new Map();
+  platforms=new PlatformDispatch();
+  throatLocks=new Map();
+  holds=new Map();
+  yielding=new Map();
+  awaiting=new Map();
+  recoveryCheckAt=0;
   time=undefined;
 
   update(moves,now){
     const elapsed=this.time===undefined?Infinity:now-this.time;
 
-    if(elapsed<0||elapsed>8000)this.positions.clear();
+    if(elapsed<0||elapsed>8000){
+      this.positions.clear();
+      this.platforms.bookings.clear();
+      this.throatLocks.clear();
+      this.holds.clear();
+      this.yielding.clear();
+      this.awaiting.clear();
+      this.recoveryCheckAt=now;
+    }
     this.time=now;
     const active=new Set(moves.map(move=>move.key));
-    for(const key of this.positions.keys())if(!active.has(key))this.positions.delete(key);
+    for(const states of [this.positions,this.holds,this.yielding,this.awaiting])
+      for(const key of states.keys())if(!active.has(key))states.delete(key);
+    this.platforms.prune(active,this.positions);
+    for(const [id,lock] of this.throatLocks){
+      const distance=this.positions.get(lock.key)?.distance;
+      if(!active.has(lock.key)||distance===undefined||(distance-lock.stop)*lock.direction<=0||(distance-lock.clear)*lock.direction>0)this.throatLocks.delete(id);
+    }
     const ordered=[...moves.filter(move=>this.positions.has(move.key)),...moves.filter(move=>!this.positions.has(move.key))];
-    for(const move of ordered){
-      const {key,desired,direction,path}=move;
-      const previous=this.positions.get(key);
-      if(previous){
-        if((desired-previous.distance)*direction<=1e-6)continue;
-        const advance=Math.min(Math.abs(desired-previous.distance),elapsed*.0042);
-        const distance=previous.distance+direction*advance;
-        if(!this.blocked(key,reserve(move,previous.distance,distance)))this.positions.set(key,reserve(move,distance,distance));
+    for(const request of ordered){
+      const {key}=request;
+      const previous=this.positions.get(key),waiting=this.awaiting.get(key);
+      if(waiting&&now<waiting.retryAt)continue;
+      // A checked rejoin berth is occupied during the brief hidden interval.
+      if(previous&&waiting)this.awaiting.delete(key);
+      const yielding=this.yielding.get(key);
+      if(previous&&yielding&&this.advanceYield(request,previous,yielding,elapsed,now))continue;
+      const move=this.platforms.arrange(request,previous,this.positions,
+        (path,at)=>this.blocked(key,reserve({...request,path},at,at)));
+      if(!move){
+        this.deferEntry(key,now,waiting);
         continue;
       }
-      // A new train can start farther back on its track when its approach is occupied.
-      for(let setback=0;setback<=move.halfLength*2+1;setback+=.8){
-        const distance=desired-setback*direction;
-        if(distance<0||distance>path.length)break;
-        const candidate=reserve(move,distance,distance);
-        if(this.blocked(key,candidate))continue;
-        this.positions.set(key,candidate);
-        break;
+      const {direction}=move;
+      const desired=previous?previous.distance+direction*Math.min(
+        Math.max(0,(move.desired-previous.distance)*direction),elapsed*.0042):move.desired;
+      const allowed=this.throatTarget(move,previous,desired);
+      if(previous){
+        const advanced=allowed!==undefined&&(allowed-previous.distance)*direction>1e-6
+          ?this.advance(move,previous,allowed):undefined;
+        if(advanced){
+          this.positions.set(key,advanced);
+          if(Math.abs(advanced.distance-previous.distance)>=progressEpsilon){
+            this.holds.delete(key);
+            continue;
+          }
+        }
+        if((request.desired-previous.distance)*direction>overdueDistance){
+          if(!this.holds.has(key))this.holds.set(key,now);
+        }else this.holds.delete(key);
+        continue;
       }
+      const recovery=waiting?.afterPosition;
+      if(allowed!==undefined&&this.place(move,allowed,recovery)){
+        this.awaiting.delete(key);
+      }else this.deferEntry(key,now,waiting);
+    }
+    if(now>=this.recoveryCheckAt){
+      this.recoveryCheckAt=now+checkIntervalMs;
+      this.clearStalls(moves,now);
     }
     return this.positions;
   }
 
-  blocked(key,candidate){
-    for(const [other,placed] of this.positions)if(key!==other&&conflicts(candidate,placed))return true;
+  advance(move,previous,desired){
+    const from=previous.distance,distance=Math.abs(desired-from);
+    if(!this.blocked(move.key,reserve(move,from,desired)))return reserve(move,desired,desired);
+    if(distance<.12)return;
+    // Stop at the signal clearance even when a replay step spans several metres.
+    let low=0,high=1;
+    for(let i=0;i<7;i++){
+      const t=(low+high)/2;
+      if(this.blocked(move.key,reserve(move,from,from+(desired-from)*t)))high=t;
+      else low=t;
+    }
+    if(distance*low>=progressEpsilon){
+      const target=from+(desired-from)*low;
+      return reserve(move,target,target);
+    }
+  }
+
+  place(move,allowed,afterPosition){
+    const candidate=this.entryPosition(move,allowed,afterPosition);
+    if(!candidate)return false;
+    this.positions.set(move.key,candidate);
+    return true;
+  }
+
+  entryPosition(move,allowed,afterPosition){
+    const {path,direction,halfLength,key}=move;
+    const recovering=afterPosition!==undefined;
+    const search=halfLength*2+(recovering?32:1),step=recovering?2:.8;
+    const destination=move.destination??(direction===1?path.length:path.lengths[0]);
+    const distanceToCover=recovering?(allowed-afterPosition)*direction:search;
+    const check=distance=>{
+      if(distance<path.lengths[0]||distance>path.length)return;
+      const lead=recovering?distance+direction*Math.max(0,
+        Math.min(halfLength+5,(destination-distance)*direction)):distance;
+      const occupancy=reserve(move,distance,lead);
+      if(!this.blocked(key,occupancy))return lead===distance?occupancy:reserve(move,distance,distance);
+    };
+    for(let setback=0;setback<=Math.min(search,distanceToCover);setback+=step){
+      const candidate=check(allowed-setback*direction);
+      if(candidate)return candidate;
+    }
+    // A late train can also rejoin just beyond the obstruction when the
+    // scheduled point is occupied, instead of waiting for that point to open.
+    if(recovering)for(let advance=0;advance<distanceToCover-search&&advance<=search;advance+=step){
+      const candidate=check(afterPosition+advance*direction);
+      if(candidate)return candidate;
+    }
+  }
+
+  releaseRoute(key){
+    this.platforms.bookings.delete(key);
+    for(const [id,lock] of this.throatLocks)if(lock.key===key)this.throatLocks.delete(id);
+  }
+
+  deferEntry(key,now,waiting){
+    // Keep a failed entry from reserving a platform or turnout it never reached.
+    this.releaseRoute(key);
+    this.awaiting.set(key,{afterPosition:waiting?.afterPosition,retryAt:now+checkIntervalMs});
+  }
+
+  advanceYield(move,previous,yielding,elapsed,now){
+    const blocker=this.positions.get(yielding.blocker);
+    if(!blocker||Math.abs(blocker.distance-yielding.blockerDistance)>16){
+      this.yielding.delete(move.key);
+      return false;
+    }
+    const {target,started}=yielding,distance=previous.distance;
+    const limit=Math.min(Math.abs(target-distance),elapsed*.0012);
+    if(limit>=progressEpsilon&&Math.abs(target-distance)>progressEpsilon){
+      const backedTo=distance+Math.sign(target-distance)*limit;
+      const shifted=this.advance({...move,path:previous.path},previous,backedTo);
+      if(shifted)this.positions.set(move.key,shifted);
+    }
+    if(now-started>=signalHoldMs)this.yielding.delete(move.key);
+    return true;
+  }
+
+  clearStalls(moves,now){
+    const stale=moves.filter(({key})=>now-(this.holds.get(key)??now)>=signalHoldMs&&!this.yielding.has(key));
+    if(!stale.length)return;
+    const waiting=new Map(stale.map(move=>[move.key,move]));
+    const checked=new Set(),requests=new Map(moves.map(move=>[move.key,move]));
+    for(const start of stale){
+      let key=start.key;
+      const chain=new Map();
+      while(waiting.has(key)&&!checked.has(key)&&!chain.has(key)){
+        const move=waiting.get(key);
+        const position=this.positions.get(key);
+        const physical={...move,path:position.path};
+        const toward=clamp(position.distance+move.direction*.5,physical.path.lengths[0],physical.path.length);
+        const blocker=this.firstBlocker(key,reserve(physical,position.distance,toward))
+          ??this.signalBlocker(physical,position);
+        chain.set(key,{move,position,blocker});
+        key=blocker;
+      }
+      for(const id of chain.keys())checked.add(id);
+      if(!chain.size||(!chain.has(key)&&(checked.has(key)||this.yielding.has(key))))continue;
+      const cycle=chain.has(key);
+      let candidates=[...chain.values()];
+      if(cycle)candidates=candidates.slice([...chain.keys()].indexOf(key));
+      else {
+        candidates.reverse();
+        // Give a moving train time to clear the signal normally.
+        if(key!==undefined&&now-this.holds.get(start.key)<signalHoldMs+openSignalGraceMs)continue;
+      }
+      const yielded=cycle&&candidates.find(({move,position,blocker})=>
+        this.yieldAtSignal({...move,path:position.path},position,requests.get(blocker),now));
+      if(yielded){
+        this.holds.delete(yielded.move.key);
+        continue;
+      }
+      const ready=candidates.some(({move,position})=>this.stageRejoin(move,position,now));
+      if(ready||!cycle)continue;
+      const {move,position}=candidates.at(-1);
+      this.positions.delete(move.key);
+      this.releaseRoute(move.key);
+      this.holds.delete(move.key);
+      this.awaiting.set(move.key,{afterPosition:position.distance,retryAt:now+rejoinDelayMs});
+    }
+  }
+
+  stageRejoin(move,position,now){
+    const {key}=move;
+    const former=this.platforms.bookings.get(key);
+    this.platforms.bookings.delete(key);
+    const routed=this.platforms.arrange(move,undefined,this.positions,
+      (path,at)=>this.blocked(key,reserve({...move,path},at,at)));
+    const next=routed&&this.entryPosition(routed,routed.desired,position.distance);
+    if(!next){
+      this.platforms.bookings.delete(key);
+      if(former)this.platforms.bookings.set(key,former);
+      return false;
+    }
+    const booking=this.platforms.bookings.get(key);
+    this.releaseRoute(key);
+    if(booking)this.platforms.bookings.set(key,booking);
+    this.holds.delete(key);
+    this.positions.set(key,next);
+    this.awaiting.set(key,{afterPosition:position.distance,retryAt:now+rejoinDelayMs});
+    return true;
+  }
+
+  yieldAtSignal(move,position,request,now){
+    const other=request&&this.positions.get(request.key);
+    if(!other)return false;
+    const blocker=request.key;
+    const ahead=clamp(other.distance+request.direction*70,other.path.lengths[0],other.path.length);
+    const passage=reserve({...request,path:other.path},other.distance,ahead);
+    const {direction,path,halfLength,key}=move;
+    const distance=position.distance,limit=direction===1?path.lengths[0]:path.length;
+    // Look for a reachable siding or divergence on the same path, with space
+    // for the other formation to pull past the original conflict point.
+    for(let setback=halfLength+8;setback<=64;setback+=5){
+      const target=distance-direction*setback;
+      if((target-limit)*direction<0)break;
+      if(this.blocked(key,reserve(move,distance,target)))break;
+      if(conflicts(reserve(move,target,target),passage))continue;
+      this.yielding.set(key,{target,blocker,blockerDistance:other.distance,started:now});
+      return true;
+    }
     return false;
+  }
+
+  signalBlocker(move,position){
+    const booking=this.platforms.bookings.get(move.key);
+    if(!booking)return;
+    const {path,direction,width,halfLength,key}=move;
+    for(const [i,[low,high]] of booking.sections.entries()){
+      if(this.throatLocks.has(key+':'+i))continue;
+      const entry=direction===1?low:high;
+      if(Math.abs(entry-direction*(halfLength+.32)-position.distance)>.5)continue;
+      return this.turnoutBlocker(key,booking, reserve({path,width,halfLength:0},low,high));
+    }
+  }
+
+  turnoutBlocker(key,booking,geometry){
+    for(const held of this.throatLocks.values()){
+      if(held.key===key||held.travel===booking.travel||held.station!==booking.station)continue;
+      if(conflicts(geometry,held.geometry))return held.key;
+    }
+  }
+
+  throatTarget(move,previous,desired){
+    const {key,path,direction,halfLength,width}=move;
+    const booking=this.platforms.bookings.get(key);
+    if(!booking)return desired;
+    for(const [i,[low,high]] of booking.sections.entries()){
+      const entry=direction===1?low:high,exit=direction===1?high:low;
+      const stop=entry-direction*(halfLength+.32),clear=exit+direction*halfLength;
+      const reference=previous?.distance??desired;
+      if((reference-clear)*direction>0||(desired-stop)*direction<=0)continue;
+      const id=key+':'+i;
+      if(this.throatLocks.has(id))continue;
+      const geometry=reserve({path,width,halfLength:0},low,high);
+      if(this.turnoutBlocker(key,booking,geometry)!==undefined){
+        if(!previous&&move.origin===desired)return;
+        return stop;
+      }
+      this.throatLocks.set(id,{key,stop,clear,direction,travel:booking.travel,geometry,station:booking.station});
+    }
+    return desired;
+  }
+
+  firstBlocker(key,candidate){
+    for(const [other,placed] of this.positions)if(key!==other&&conflicts(candidate,placed))return other;
+  }
+
+  blocked(key,candidate){
+    return this.firstBlocker(key,candidate)!==undefined;
   }
 }
 

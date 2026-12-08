@@ -100,7 +100,7 @@ function segmentAt(path: Path, distance: number) {
 }
 
 function sample(path: Path, distance: number, target: THREE.Vector3, height: number) {
-  const d = THREE.MathUtils.clamp(distance, 0, path.length);
+  const d = THREE.MathUtils.clamp(distance,path.lengths[0],path.length);
   const i = segmentAt(path, d);
   const from = path.points[i - 1];
   const to = path.points[i];
@@ -110,8 +110,8 @@ function sample(path: Path, distance: number, target: THREE.Vector3, height: num
 
 function pose(path: Path, distance: number, forward: number, height: number, target: THREE.Object3D, lane = 0, lookAhead = 0.75, closed = false) {
   sample(path, distance, target.position, height);
-  sample(path, roadDistance(distance + lookAhead,path.length,closed), tangentEnd, height);
-  sample(path, roadDistance(distance - lookAhead,path.length,closed), tangentStart, height);
+  sample(path, closed?roadDistance(distance + lookAhead,path.length,true):distance + lookAhead, tangentEnd, height);
+  sample(path, closed?roadDistance(distance - lookAhead,path.length,true):distance - lookAhead, tangentStart, height);
   tangentEnd.sub(tangentStart).normalize().multiplyScalar(forward);
   target.position.x += tangentEnd.z * lane;
   target.position.z -= tangentEnd.x * lane;
@@ -890,10 +890,12 @@ export class CityMotion {
   private readonly boats: Boat[];
   private readonly trains: Train[];
   private readonly railTracks:TrackIndex;
-  private readonly railTraffic=new RailTraffic();
+  private readonly railTraffic=new RailTraffic<Path>();
   private readonly trainLights=new TrainLights();
   private readonly railTrains:Train[]=[];
   private readonly railCenters=new Map<Train,number>();
+  private readonly railPaths=new Map<Train,Path>();
+  private readonly rejoiningRail=new Set<Train>();
   private railDispatchAt=NaN;
   private readonly trainOverviews = new Set<TrainOverview>();
   private readonly expressBatches:TrainOverview[]=[];
@@ -1131,6 +1133,10 @@ export class CityMotion {
     }
     const active=this.scheduledTrip(train);
     return active&&describeMmts(active,now,this.railNames,train.parts.length,distance=>this.trainCenter(train,distance));
+  }
+
+  isRailRejoining(index:number) {
+    return this.rejoiningRail.has(this.trains[index]);
   }
 
   getRailTrainNumber(index:number) {
@@ -1489,20 +1495,28 @@ export class CityMotion {
   private dispatchRail(time:number,now:number) {
     if(now===this.railDispatchAt)return;
     this.railDispatchAt=now;
-    const moves: (RailMove&{train:Train})[]=[];
+    const moves: (RailMove<Path>&{train:Train})[]=[];
     for(const [index,train] of this.railTrains.entries()){
       const distance=this.trainDistanceAt(train,time,now);
       if(distance===undefined)continue;
       const trip=train.express?this.activeExpress.get(train.express):this.scheduledTrip(train);
       const key=index+':'+(trip?.epochSeconds??Math.floor((time+train.phase)/(train.schedule.duration||1)))+':'+(trip?.trip.id??trip?.trip.start??'demo');
       moves.push({train,key,path:train.path,direction:train.direction,
-        desired:this.trainCenter(train,distance),halfLength:train.railHalfLength!,width:train.express?.36:.40});
+        desired:this.trainCenter(train,distance),halfLength:train.railHalfLength!,width:train.express?.36:.40,
+        origin:trip&&this.trainCenter(train,trip.trip.stops[0][2]),
+        destination:trip&&this.trainCenter(train,trip.trip.stops.at(-1)![2])});
     }
     const positions=this.railTraffic.update(moves,now);
     this.railCenters.clear();
+    this.railPaths.clear();
+    this.rejoiningRail.clear();
     for(const {key,train} of moves){
       const position=positions.get(key);
-      if(position)this.railCenters.set(train,position.distance);
+      if(this.railTraffic.awaiting.get(key)?.afterPosition!==undefined)this.rejoiningRail.add(train);
+      else if(position){
+        this.railCenters.set(train,position.distance);
+        this.railPaths.set(train,position.path);
+      }
     }
   }
 
@@ -1565,7 +1579,7 @@ export class CityMotion {
     const distance=train.kind==='rail'?this.railCenters.get(train):this.trainDistanceAt(train,time,now);
     if(distance===undefined)return false;
     const lift=train.express?.28:train.kind==='rail'?.20:.25;
-    sample(train.path,this.trainCenter(train,distance),position,train.height+lift);
+    sample(this.railPaths.get(train)??train.path,this.trainCenter(train,distance),position,train.height+lift);
     if(train.kind==='rail'&&!train.express&&!this.commuterInScene(position.x,position.z))return false;
     position.y+=this.trainElevationAt(train,position.x,position.z);
     return true;
@@ -1599,15 +1613,16 @@ export class CityMotion {
         continue;
       }
       const center = this.trainCenter(train,distance);
+      const path=this.railPaths.get(train)??train.path;
       if(!useOverview&&train.express&&!train.parts.length){
-        sample(train.path,center,position,train.height);
+        sample(path,center,position,train.height);
         position.y+=this.trainElevationAt(train,position.x,position.z);
         this.trainBounds.radius=36;
         if(this.frustum.intersectsSphere(this.trainBounds))this.prepareExpressTrain(train);
       }
       if (useOverview||train.express&&!train.parts.length) {
         for (const part of train.parts) part.body.visible = false;
-        pose(train.path,center,train.direction,train.height + markerLift,marker,train.kind==='metro'?.23:0,3);
+        pose(path,center,train.direction,train.height + markerLift,marker,train.kind==='metro'?.23:0,3);
         const {x,z} = marker.position;
         if(commuter&&!this.commuterInScene(x,z))continue;
         marker.position.y += this.trainElevationAt(train,x,z);
@@ -1627,7 +1642,7 @@ export class CityMotion {
         continue;
       }
       // Shift the train away from the end buffer while retaining the middle car at each normal station.
-      sample(train.path,center,position,train.height);
+      sample(path,center,position,train.height);
       position.y += this.trainElevationAt(train,position.x,position.z);
       this.trainBounds.radius = train.parts.at(-1)!.offset + 2.2;
       if (!this.frustum.intersectsSphere(this.trainBounds)) {
@@ -1640,12 +1655,12 @@ export class CityMotion {
         const distance=center-offset*train.direction;
         if(express){
           const half=express.length*.5;
-          if(distance<half||distance>train.path.length-half)continue;
-          pose(train.path,distance,train.direction,train.height,body,0,half);
+          if(distance<path.lengths[0]+half||distance>path.length-half)continue;
+          pose(path,distance,train.direction,train.height,body,0,half);
           body.position.y+=this.trainElevationAt(train,body.position.x,body.position.z);
           const wheelbase=express.length*.58;
-          sample(train.path,distance+wheelbase*.5*train.direction,axleFront,0);
-          sample(train.path,distance-wheelbase*.5*train.direction,axleRear,0);
+          sample(path,distance+wheelbase*.5*train.direction,axleFront,0);
+          sample(path,distance-wheelbase*.5*train.direction,axleRear,0);
           const grade=this.trainElevationAt(train,axleFront.x,axleFront.z)-this.trainElevationAt(train,axleRear.x,axleRear.z);
           body.rotateX(-Math.atan2(grade,wheelbase));
           if(express.reverse)body.rotateY(Math.PI);
@@ -1660,7 +1675,7 @@ export class CityMotion {
           if(highlighted)this.highlightRail(body,.54*EXPRESS_CAR_SCALE,express.length+.032);
           continue;
         }
-        pose(train.path,distance,train.direction,train.height,body,commuter?0:.23,1.42*dimensions.length);
+        pose(path,distance,train.direction,train.height,body,commuter?0:.23,1.42*dimensions.length);
         const {x,z}=body.position;
         if(commuter&&!this.commuterInScene(x,z)){
           body.visible=false;

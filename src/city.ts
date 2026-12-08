@@ -2273,8 +2273,9 @@ export class City {
       const point=this.trainFocusPoint;
       const active=this.motion.getTrainPosition(this.trackedTrain,this.simTime,point);
       const differentRun=this.trackedTrainNumber!==undefined&&this.motion.getRailTrainNumber(this.trackedTrain)!==this.trackedTrainNumber;
-      if(!active||differentRun||!pointInPolygon(point.x,point.z,this.data.boundary))this.releaseTrain();
-      else{
+      if(differentRun||(!active&&!this.motion.isRailRejoining(this.trackedTrain))||
+        (active&&!pointInPolygon(point.x,point.z,this.data.boundary)))this.releaseTrain();
+      else if(active){
         if(this.moveCameraTarget(point)){this.labelsDirty=true;this.needsRender=true;}
         if(time-this.lastTrainDetailsAt>=1000){
           this.lastTrainDetailsAt=time;

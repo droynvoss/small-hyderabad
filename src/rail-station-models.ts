@@ -460,17 +460,23 @@ function westernCurve(z:number) {
 }
 
 function builtSecunderabad(b:StationBuilder) {
-  const offsets=[-15.6,-9.35,-4.32,-1.15,1.19,3.78,6.96,9.65];
-  for(let i=0;i<offsets.length;i++){
-    b.platform({offset:offsets[i],length:i<2?30:44,width:i===2?2:1.13,center:i<2?1:-3,
-      roof:i<2?13:i%2===0?19:14,roofCenter:i<2?3:i%2===0?-9:2,tint:i%3===0?'#8ba8b3':'#abb9b9',painted:true});
-  }
+  // Six passenger islands and side platforms carry ten numbered faces.
+  // Position slabs by their mapped edges, clear of the surveyed train paths.
+  const platforms:PlatformProfile[]=[
+    {offset:-.88,length:47,width:1.12,center:-8,roof:19,roofCenter:-4,tint:'#8ba8b3'},
+    {offset:1.22,length:49,width:.90,center:-9,roof:15,roofCenter:0,tint:'#abb9b9'},
+    {offset:3.78,length:55,width:1.09,center:-8,roof:19,roofCenter:-5,tint:'#abb9b9'},
+    {offset:5.88,length:48,width:.61,center:-12,roof:14,roofCenter:-4,tint:'#8ba8b3'},
+    {offset:7.70,length:47,width:.82,center:-12,roof:17,roofCenter:-3,tint:'#abb9b9'},
+    {offset:9.82,length:46,width:1.32,center:-12,roof:16,roofCenter:-3,tint:'#abb9b9'},
+  ];
+  for(const platform of platforms)b.platform({...platform,painted:true});
   const {min,max,along,height}=kazipetBridge;
   b.footbridge(min,max,along,1.35,height,'#d1d3c9');
   const deck=Math.max(b.ground(min,along),b.ground(max,along))+height;
   for(let x=min+.7;x<max;x+=1.65)b.lamp(x,along,deck+.728,.34,.105);
   b.footbridge(-15.64,9.66,14.15,.92,1.13,'#6b8593');
-  for(const x of [-9.35,-4.32,1.19,6.96]){
+  for(const x of [-.88,1.22,3.78,7.70]){
     const y=b.ground(x,along);
     b.box(x,along,.61,.61,1.94,y+.08,'#adb6b1');
     b.glass(x+.312,along,.032,.47,.54,y+1.27,'#5f7b83');
@@ -552,8 +558,8 @@ function builtKacheguda(b:StationBuilder) {
   }
   buildKachegudaMuseum(b);
   b.platform({offset:-1.18,length:47,width:1.61,center:4,roof:18,roofCenter:3,tint:'#8ea5b7',painted:true});
-  b.platform({offset:1.14,length:43,width:1.12,center:2,roof:17,roofCenter:0,tint:'#8ba4b1'});
-  b.platform({offset:3.11,length:40,width:1.14,center:2,roof:17,roofCenter:5,tint:'#8ba4b1'});
+  b.platform({offset:1.22,length:43,width:1.04,center:2,roof:17,roofCenter:0,tint:'#8ba4b1'});
+  b.platform({offset:3.12,length:40,width:.88,center:2,roof:17,roofCenter:5,tint:'#8ba4b1'});
   b.platform({offset:6.54,length:44,width:1.18,center:1,roof:14,roofCenter:2,tint:'#8a9ca4'});
   b.footbridge(-1.56,6.79,-12.7,.85,1.07,'#8a9da5');
   b.nameboard(-1.49,12.5,b.ground(-1.49,12.5)+.26,1.51,Math.PI/2);
@@ -703,8 +709,8 @@ function builtNampally(b:StationBuilder) {
   nampallyWorks(b);
   nampallyForecourt(b);
   b.platform({offset:.68,length:22,width:.72,center:-10.1,roof:13,roofCenter:-5.5,tint:'#7fa5b5'});
-  b.platform({offset:-.94,length:31,width:.66,center:-4.0,roof:19,roofCenter:1,tint:'#8fa9b5',painted:true});
-  b.platform({offset:-2.65,length:40,width:1.07,center:1,roof:25,roofCenter:5,tint:'#91a6ad',painted:true});
+  b.platform({offset:-.96,length:31,width:.50,center:-4.0,roof:19,roofCenter:1,tint:'#8fa9b5',painted:true});
+  b.platform({offset:-2.65,length:40,width:.91,center:1,roof:25,roofCenter:5,tint:'#91a6ad',painted:true});
   b.platform({offset:-6.60,length:36,width:1.06,center:0,roof:19,roofCenter:6,tint:'#879eaa'});
   b.footbridge(-6.62,.68,-9.8,.81,1.24,'#90a6ad');
   b.nameboard(1.72,-1.6,b.ground(1.72,-1.6)+.22,1.62,Math.PI/2);
@@ -754,7 +760,7 @@ function builtCharlapalli(b:StationBuilder) {
     b.lamp(x-2.6,z+side*1.83,y+2.16,.28,.10);
   }
   b.platform({offset:-7.29,length:42,width:1.37,roof:26,roofCenter:-.23,style:'barrel',tint:'#c8ceca'});
-  b.platform({offset:-4.48,length:44,width:1.4,roof:28,style:'barrel',tint:'#c4cdca'});
+  b.platform({offset:-4.50,length:44,width:1.23,roof:28,style:'barrel',tint:'#c4cdca'});
   b.platform({offset:-.82,length:44,width:1.1,roof:24,style:'barrel',tint:'#c9ceca'});
   b.platform({offset:1.11,length:43,width:.87,roof:18,roofCenter:2,tint:'#b9c4c1'});
   b.footbridge(-11.33,1.24,.64,1.41,1.39,'#d5dcd5');
@@ -821,10 +827,9 @@ function builtLingampalli(b:StationBuilder) {
     b.box(x-1.99,z+side*2.04,.115,.12,.64,y,'#b39982');
   }
   b.platform({offset:-1.04,length:41,width:1.26,center:-3,roof:13,roofCenter:-10.6,tint:'#8faaaf',painted:true});
-  b.platform({offset:.67,length:38,width:.36,center:-2,roof:0});
   b.platform({offset:1.425,length:39,width:.63,center:-1,roof:17,roofCenter:-4,tint:'#88a3ae'});
-  b.platform({offset:3.19,length:40,width:1.18,center:-2,roof:16,roofCenter:2.3,tint:'#98a9ac'});
-  b.platform({offset:4.87,length:38,width:1,center:-2,roof:12,roofCenter:1.8,tint:'#8fa6ae'});
+  b.platform({offset:3.37,length:40,width:1.06,center:-2,roof:16,roofCenter:2.3,tint:'#98a9ac'});
+  b.platform({offset:4.90,length:38,width:.84,center:-2,roof:12,roofCenter:1.8,tint:'#8fa6ae'});
   b.footbridge(-2.13,4.83,5.3,.94,1.12,'#9aa8aa');
   b.nameboard(-.95,14.5,b.ground(-.95,14.5)+.26,1.63,Math.PI/2);
 }
@@ -838,7 +843,7 @@ function builtFalaknuma(b:StationBuilder) {
   }
   b.box(x-.69,z,.218,2.4,.065,y+.566,'#bfb49e');
   b.board(x-.815,z,y+.614,1.97,.15,-Math.PI/2);
-  b.platform({offset:-1.17,length:40,width:1.04,center:0,roof:14,roofCenter:5,tint:'#9ca8a8',painted:true});
+  b.platform({offset:-1.22,length:40,width:.92,center:0,roof:14,roofCenter:5,tint:'#9ca8a8',painted:true});
   b.platform({offset:.65,length:35,width:.85,center:-1,roof:15,roofCenter:5.4,tint:'#8b9fa8'});
   b.platform({offset:2.49,length:33,width:.77,center:-1.5,roof:14,roofCenter:5.7,tint:'#7c9ba7'});
   b.platform({offset:4.47,length:29,width:.83,center:0,roof:13,roofCenter:.9,tint:'#859ba2'});
