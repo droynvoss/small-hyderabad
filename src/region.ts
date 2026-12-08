@@ -60,6 +60,9 @@ export class RegionTiles {
       return entry;
     });
   }
+  forEachCached(visit:(group:T.Group)=>void) {
+    for(const entry of this.cache)if(entry.object)visit(entry.object);
+  }
   at(x:number,z:number) {
     const size=this.region.meta.tileSize;
     return this.rows.get(Math.floor(z/size))?.get(Math.floor(x/size));
@@ -85,9 +88,10 @@ export class RegionTiles {
     this.queue=nearby.filter(entry=>!entry.object&&!entry.data&&!entry.requested&&(!entry.retryAt||entry.retryAt<Date.now()));
     for(const entry of this.cache) {
       if(!entry.object)continue;
-      const requested=this.wanted.has(entry);
-      entry.object.visible=requested;
-      if(requested)entry.used=this.stamp;
+      if(this.wanted.has(entry)){
+        if(!entry.object.parent)this.root.add(entry.object);
+        entry.used=this.stamp;
+      }else entry.object.removeFromParent();
     }
     this.startFetches();
     this.scheduleMount();
@@ -96,6 +100,7 @@ export class RegionTiles {
     this.root.visible=false;
     if(!this.shape)return;
     this.wanted.clear();this.queue=[];this.shape='';
+    this.root.clear();
   }
   resumeGeometry() {
     this.scheduleMount();
@@ -185,7 +190,7 @@ export class RegionTiles {
         this.mount(work);
       }while(performance.now()<end);
       this.scheduleMount();
-    },0);
+    },this.options.geometryBudget&&this.options.geometryBudget()<=1?8:0);
   }
   private mount({entry,detail,group}:TileWork){
     if(this.closed||(detail?!entry.object:!this.wanted.has(entry))){

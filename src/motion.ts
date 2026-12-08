@@ -1,7 +1,7 @@
 import { laneOffset, roadContinuation, directionOf, roadKey } from './hyderabad-flyovers.mjs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { pointInPolygon, project, seededRandom } from './geo.mjs';
+import { METRES_PER_MAP_UNIT, pointInPolygon, project, seededRandom } from './geo.mjs';
 import { TrainLights, metroLightBounds, trainLightBounds } from './train-lights';
 import type { MetroTimetable } from './transit-data';
 import type { TransportFocus } from './transit-data';
@@ -20,7 +20,7 @@ import type { ExpressRollingStock } from './secunderabad-rolling-stock';
 import { describeExpress, expressRuns, refreshActiveExpress, type ExpressRun } from './express-time';
 import { railContactHeight, railHeadLift } from './rail-electrification';
 import { describeMmts, mmtsEndpoints } from './railway-details';
-import { alignTrainTrack, indexRailTracks, RailTraffic, type RailMove } from './rail-traffic.mjs';
+import { indexRailTracks, prepareTrainTrack, railResetGapMs, RailTraffic, type RailMove } from './rail-traffic.mjs';
 import { createRoadPace, observedLightVehicle, onReportedCorridor, roadDensityWeight, roadPaceAt, trafficClockRate } from './road-demand.mjs';
 
 type Point = readonly number[];
@@ -45,7 +45,8 @@ type RoadFleet = RoadMeshes & { type:number; variant:number; coverage:THREE.Inst
 type TrainPart = { body: THREE.Object3D; offset: number; express?: {batch:TrainOverview; length:number; reverse:boolean; front:boolean; lights:ReturnType<typeof trainLightBounds>} };
 type TrainOverview = { mesh: THREE.InstancedMesh; count: number };
 type ExpressStockBatch=TrainOverview&{length:number;lights:ReturnType<typeof trainLightBounds>};
-type Train = { railHalfLength?:number; kind:'metro'|'rail'; name:string; path: Path; direction: 1 | -1; phase: number; schedule: Schedule; parts: TrainPart[]; height: number; line?:string; timetableKey?: string; slot: number; simulated: boolean; overview: TrainOverview; formation?:readonly ExpressRollingStock[]; express?: ExpressRun; railTargets?:{points:THREE.Vector3[];marker:THREE.Vector3} };
+type Train = { railHalfLength?:number; railWidth?:number; kind:'metro'|'rail'; name:string; path: Path; direction: 1 | -1; phase: number; schedule: Schedule; parts: TrainPart[]; height: number; line?:string; timetableKey?: string; slot: number; simulated: boolean; overview: TrainOverview; formation?:readonly ExpressRollingStock[]; express?: ExpressRun; railTargets?:{points:THREE.Vector3[];marker:THREE.Vector3} };
+type RailRun = {trip:ActiveMetroTrip;key:string;endsAt:number};
 type ScheduleLeg = { from: number; to: number; end: number; travel: number };
 type Schedule = { legs: ScheduleLeg[]; duration: number };
 type Boat = { path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group; ferryStop?:number; lights:THREE.Mesh };
@@ -793,7 +794,8 @@ type TrackIndex=ReturnType<typeof indexRailTracks>;
 
 function buildExpressTrains(tracks:TrackIndex):Train[] {
   type Style=ReturnType<typeof expressOverviewStyle>;
-  const paths=new Map<ExpressRun['path'],Map<number,Path>>(),overviews=new Map<Style,TrainOverview>();
+  const paths=new Map<ExpressRun['path'],{prepare:(direction:1|-1)=>Path;directions:Map<number,Path>}>();
+  const overviews=new Map<Style,TrainOverview>();
   const capacity=new Map<Style,number>();
   for(const {service} of expressRuns){
     const style=expressOverviewStyle(service);
@@ -802,14 +804,17 @@ function buildExpressTrains(tracks:TrackIndex):Train[] {
   const material=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});
   const trains:Train[]=[];
   for(const run of expressRuns){
-    let directions=paths.get(run.path);
-    if(!directions)paths.set(run.path,directions=new Map());
-    let path=directions.get(run.direction);
-    if(!path){
+    let route=paths.get(run.path);
+    if(!route){
       const centerline=makePath(run.path,RAIL_TRAIN_HEIGHT);
       if(!centerline)continue;
-      path=alignTrainTrack(centerline,tracks,run.direction);
-      directions.set(run.direction,path);
+      route={prepare:prepareTrainTrack(centerline,tracks,run.service.corridor),directions:new Map()};
+      paths.set(run.path,route);
+    }
+    let path=route.directions.get(run.direction);
+    if(!path){
+      path=route.prepare(run.direction);
+      route.directions.set(run.direction,path);
     }
     const {number,name}=run.service;
     const style=expressOverviewStyle(run.service);
@@ -828,7 +833,10 @@ function buildExpressTrains(tracks:TrackIndex):Train[] {
     // Longest painted coach and coupler are just under two map units at this scale.
     trains.push({kind:'rail',name:number+' '+name,path,direction:run.direction,phase:0,
       schedule:{legs:[],duration:0},parts:[],height:RAIL_TRAIN_HEIGHT,slot:0,simulated:false,overview,formation,express:run,
-      railHalfLength:formation.length*.995+.2,railTargets:{points:[],marker:new THREE.Vector3()}});
+      // The painted models are at most .273 wide at running scale. The
+      // procedural MEMU and DEMU shells use a wider envelope.
+      railHalfLength:formation.length*.995+.2,railWidth:formation.some(car=>car.startsWith('memu-')||car.startsWith('demu-'))?.32:.30,
+      railTargets:{points:[],marker:new THREE.Vector3()}});
   }
   return trains;
 }
@@ -861,6 +869,11 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
   const overviewMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const metroGeometries=routes.some(route=>route.kind==='metro')?[metroParts(-1),metroParts(0),metroParts(1)]:[];
   const railGeometries=[commuterParts(-1),commuterParts(0),commuterParts(1),commuterParts(0,true)];
+  const railWidth=Math.max(...railGeometries.map(geometry=>{
+    geometry.computeBoundingBox();
+    const {min,max}=geometry.boundingBox!;
+    return (max.x-min.x)*MMTS_CAR_SCALE.width;
+  }));
   for (const [routeIndex, route] of routes.entries()) {
     if(route.trackOnly)continue;
     const metro = route.kind === 'metro';
@@ -881,8 +894,9 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
     overview.mesh.count = 0;
     overview.mesh.frustumCulled = false;
     overview.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const prepareTrack=metro?undefined:prepareTrainTrack(path,tracks,route.id);
     for (const direction of [1,-1] as const) {
-      const track=metro?path:alignTrainTrack(path,tracks,direction,route.id);
+      const track=prepareTrack?.(direction)??path;
       const schedule = makeSchedule(path.length, route.stops, direction, metro);
       const carCount = metro ? 3 : MMTS_COACHES;
       const spacing=coachSpacing*(metro?METRO_CAR_SCALE.length:MMTS_CAR_SCALE.length);
@@ -900,7 +914,7 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
         }
         const phase = (i + (direction === 1 ? 0.2 : 0.58) + routeIndex * 0.14) * schedule.duration / serviceCount;
         result.push({kind:route.kind,name:route.name??(metro?'Hyderabad Metro':'MMTS'),path:track,direction,phase,schedule,parts,height,line:route.id,timetableKey,slot:i,simulated:!slots&&i<serviceCount,overview,railHalfLength:metro?undefined:carCount*spacing*.5+.2,
-          railTargets:metro?undefined:{points:[],marker:new THREE.Vector3()}});
+          railWidth:metro?undefined:railWidth,railTargets:metro?undefined:{points:[],marker:new THREE.Vector3()}});
       }
     }
   }
@@ -921,7 +935,7 @@ export class CityMotion {
   private readonly railTrains:Train[]=[];
   private readonly railCenters=new Map<Train,number>();
   private readonly railPaths=new Map<Train,Path>();
-  private readonly rejoiningRail=new Set<Train>();
+  private readonly railRuns=new Map<Train,RailRun>();
   private railDispatchAt=NaN;
   private readonly trainOverviews = new Set<TrainOverview>();
   private readonly activeExpress=new Map<ExpressRun,ActiveMetroTrip>();
@@ -1053,7 +1067,7 @@ export class CityMotion {
 
   setMetroTimetable(timetable?: MetroTimetable) {
     this.metroTimetable = timetable;
-    for (const slots of this.metroSlots.values()) slots.fill(undefined);
+    for(const [key,slots] of this.metroSlots)if(key.startsWith('metro-'))slots.fill(undefined);
     this.currentMetroSecond = -1;
   }
 
@@ -1139,37 +1153,38 @@ export class CityMotion {
     const meta=this.mmtsTimetable?.meta;
     const year=(meta?.updated??meta?.published)?.slice(0,4);
     const timetableLabel=year?`${year} timetable`:undefined;
-    let mmts=0;
-    for(const train of this.trains){
-      if(train.kind!=='rail'||train.express)continue;
-      const distance=this.trainDistanceAt(train,time,now);
+    const running=(this.focus==='city'||this.focus==='rail')&&now>=this.railDispatchAt&&now-this.railDispatchAt<=railResetGapMs;
+    let mmts=0,express=running?0:this.activeExpress.size;
+    for(const train of this.railTrains){
+      if(train.express){
+        if(running&&this.railCenters.has(train))express++;
+        continue;
+      }
+      const distance=running?this.railCenters.get(train):this.trainDistanceAt(train,time,now);
       if(distance===undefined)continue;
-      const {x,z}=sample(train.path,distance,this.trainBounds.center,train.height);
+      const {x,z}=sample(this.railPaths.get(train)??train.path,distance,this.trainBounds.center,train.height);
       if(this.commuterInScene(x,z))mmts++;
     }
-    return {express:this.activeExpress.size,mmts,timetableLabel};
+    return {express,mmts,timetableLabel};
   }
 
   getRailDetails(index:number,now=this.metroPausedAt??Date.now()) {
-    this.refreshMetro(now);
     const train=this.trains[index];
     if(train?.kind!=='rail')return;
+    const active=this.railRuns.get(train);
+    if(!active)return;
+    const position=this.railTraffic.positions.get(active.key);
+    if(!position)return;
+    const speedKmh=Math.round(Math.abs(position.speed??0)*METRES_PER_MAP_UNIT*3600);
     const run=train.express;
-    if(run){
-      const active=this.activeExpress.get(run);
-      return active&&describeExpress(run,active,now);
-    }
-    const active=this.scheduledTrip(train);
-    return active&&describeMmts(active,now,this.railNames,train.parts.length,distance=>this.trainCenter(train,distance));
-  }
-
-  isRailRejoining(index:number) {
-    return this.rejoiningRail.has(this.trains[index]);
+    if(run)return describeExpress(run,active.trip,now,{distance:position.distance,speedKmh,direction:train.direction});
+    return describeMmts(active.trip,now,this.railNames,train.parts.length,{distance:position.distance,speedKmh,
+      direction:train.direction,stopDistance:distance=>this.trainCenter(train,distance)});
   }
 
   getRailTrainNumber(index:number) {
     const train=this.trains[index];
-    if(train?.kind==='rail')return train.express?.service.number??this.scheduledTrip(train)?.trip.id;
+    if(train?.kind==='rail')return train.express?.service.number??this.railRuns.get(train)?.trip.trip.id;
   }
 
   private scheduledTrip(train:Train) {
@@ -1188,7 +1203,7 @@ export class CityMotion {
       if(!railTargets?.points.length)continue;
       if(express)visit(index,express.service.number,train.name,railTargets.points);
       else if(this.focus==='rail'||index===this.highlightedTrain){
-        const active=this.scheduledTrip(train);
+        const active=this.railRuns.get(train)?.trip;
         if(!active?.trip.id)continue;
         const service=mmtsEndpoints(active,this.railNames);
         if(service)visit(index,active.trip.id,`MMTS ${active.trip.id} ${service.origin} to ${service.destination}`,railTargets.points);
@@ -1228,6 +1243,12 @@ export class CityMotion {
     refreshActiveExpress(this.activeExpress,now);
     const activeMetro = this.metroTimetable && getActiveMetro(this.metroTimetable, now);
     const activeRail = this.mmtsTimetable && getActiveMetro(this.mmtsTimetable,now,true);
+    if(activeRail&&now>=this.railDispatchAt&&now-this.railDispatchAt<=railResetGapMs){
+      // Keep a delayed MMTS trip in its existing slot until dispatch clears it.
+      for(const [train,run] of this.railRuns){
+        if(train.timetableKey&&now>run.endsAt)activeRail.get(train.timetableKey)?.push(run.trip);
+      }
+    }
     const available = activeMetro !== undefined;
     let active = 0;
     for (const [key,slots] of this.metroSlots) {
@@ -1528,28 +1549,42 @@ export class CityMotion {
 
   private dispatchRail(time:number,now:number) {
     if(now===this.railDispatchAt)return;
+    if(now<this.railDispatchAt||now-this.railDispatchAt>railResetGapMs)this.railRuns.clear();
     this.railDispatchAt=now;
-    const moves: (RailMove<Path>&{train:Train})[]=[];
+    const moves: (RailMove<Path>&{train:Train;run?:RailRun})[]=[];
     for(const [index,train] of this.railTrains.entries()){
-      const distance=this.trainDistanceAt(train,time,now);
+      if(this.focus!=='city'&&this.focus!=='rail')break;
+      const previous=this.railRuns.get(train);
+      const trip=previous?.trip??(train.express?this.activeExpress.get(train.express):this.scheduledTrip(train));
+      const distance=trip?scheduledDistance(trip,now):this.trainDistanceAt(train,time,now);
       if(distance===undefined)continue;
-      const trip=train.express?this.activeExpress.get(train.express):this.scheduledTrip(train);
-      const key=index+':'+(trip?.epochSeconds??Math.floor((time+train.phase)/(train.schedule.duration||1)))+':'+(trip?.trip.id??trip?.trip.start??'demo');
-      moves.push({train,key,path:train.path,direction:train.direction,
-        desired:this.trainCenter(train,distance),halfLength:train.railHalfLength!,width:train.express?.36:.40,
+      const run=previous??(trip&&{trip,key:`${index}:${trip.epochSeconds}:${trip.trip.id??trip.trip.start}`,
+        endsAt:(trip.epochSeconds+trip.trip.start+trip.trip.stops.at(-1)![train.express?1:0])*1000});
+      const destination=trip&&this.trainCenter(train,trip.trip.stops.at(-1)![2]);
+      if(run&&now>run.endsAt&&destination!==undefined){
+        // Only a formation already on the network can run beyond its timetable.
+        const position=this.railTraffic.positions.get(run.key);
+        if(!position||(destination-position.distance)*train.direction<=.002)continue;
+      }
+      const key=run?.key??`${index}:${Math.floor((time+train.phase)/(train.schedule.duration||1))}:demo`;
+      moves.push({train,run,key,path:train.path,direction:train.direction,
+        desired:this.trainCenter(train,distance),halfLength:train.railHalfLength!,width:train.railWidth!,
+        forecast:trip&&(at=>this.trainCenter(train,scheduledDistance(trip,at))),
+        stops:trip?.trip.stops,
+        endsAt:run&&now<=run.endsAt?run.endsAt:undefined,
         origin:trip&&this.trainCenter(train,trip.trip.stops[0][2]),
-        destination:trip&&this.trainCenter(train,trip.trip.stops.at(-1)![2])});
+        destination});
     }
     const positions=this.railTraffic.update(moves,now);
     this.railCenters.clear();
     this.railPaths.clear();
-    this.rejoiningRail.clear();
-    for(const {key,train} of moves){
+    this.railRuns.clear();
+    for(const {key,train,run} of moves){
       const position=positions.get(key);
-      if(this.railTraffic.awaiting.get(key)?.afterPosition!==undefined)this.rejoiningRail.add(train);
-      else if(position){
+      if(position){
         this.railCenters.set(train,position.distance);
         this.railPaths.set(train,position.path);
+        if(run)this.railRuns.set(train,run);
       }
     }
   }

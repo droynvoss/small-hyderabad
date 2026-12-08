@@ -15,6 +15,15 @@ function local({origin:[x,z],c,s,offset},p){
   return [dx*c-dz*s,dx*s+dz*c-offset];
 }
 
+export function inPlatformApproach(x,z){
+  return stations.some(({origin:[a,b],c,s,offset,gates,center})=>{
+    const dx=x-a,dz=z-b;
+    if(Math.abs(dx)>125||Math.abs(dz)>125)return false;
+    const along=dx*s+dz*c-offset;
+    return along>=gates[0]-join&&along<=(gates[1]??center+26)+join&&Math.abs(dx*c-dz*s)<12;
+  });
+}
+
 function position(path,distance){
   const {points,lengths}=path;
   let lo=1,hi=lengths.length-1;
@@ -185,15 +194,20 @@ function optionsFor(move,window,{mode}){
       if(!sides)continue;
     }
     for(let i=0;i<2;i++)if(matches[i])best[i]=Math.min(best[i],matches[i].delta);
-    options.push({number,track,bank,matches,sides,shift});
+    options.push({number,track,bank,matches,sides,shift,stub:!leads[0].length||!leads[1].length});
   }
   const reachable=options.filter(option=>option.matches.every((match,i)=>!match||match.delta<=best[i]+.22));
   const travel=order*move.direction;
-  const preferred=reachable.filter(({bank})=>!bank||bank===travel);
-  const pool=preferred.length?preferred:reachable;
-  pool.sort((a,b)=>(b.bank===travel)-(a.bank===travel)||a.number-b.number);
-  window.options.set(key,pool);
-  return pool;
+  const rank=bank=>bank===travel?0:bank===0?1:2;
+  // Keep full through routes free when a terminal train fits on a stub.
+  // At Lingampalli, platform 3's east lead gives platform 1 arrivals more room.
+  const outbound=station.id==='lingampalli'&&withTail===0&&travel===1;
+  const preferStubs=station.id!=='lingampalli'||outbound;
+  const priority=option=>outbound&&option.number===3?0:1;
+  reachable.sort((a,b)=>(preferStubs?Number(b.stub)-Number(a.stub):0)||rank(a.bank)-rank(b.bank)||
+    priority(a)-priority(b)||a.number-b.number);
+  window.options.set(key,reachable);
+  return reachable;
 }
 
 /** Assign a platform before the first coach reaches a turnout. Hold it until
@@ -208,42 +222,76 @@ export class PlatformDispatch {
     }
   }
 
-  arrange(move,previous,positions,blocked){
+  arrange(move,previous,positions,blocked,routeCost){
     const booked=this.bookings.get(move.key);
     if(booked)return {...move,path:booked.path};
     const reference=previous?.distance??move.desired;
     for(const window of windowsFor(move.path)){
       const {start,end}=window;
-      if(reference<start-join-move.halfLength-12||reference>end+join+move.halfLength+12)continue;
+      const notice=window.station.id==='secunderabad-junction'||window.station.id==='kacheguda'?32:8;
+      if(reference<start-join-move.halfLength-notice-4||reference>end+join+move.halfLength+notice+4)continue;
       const call=scheduledWindow(move,window);
       if(!call)continue;
       const ahead=move.direction===1?start-join:end+join;
       const behind=move.direction===1?end+join:start-join;
       const hold=ahead-move.direction*(move.halfLength+clearance);
       const leave=behind+move.direction*move.halfLength;
-      if((move.desired-hold)*move.direction< -8||(reference-leave)*move.direction>=0)continue;
+      if((move.desired-hold)*move.direction< -notice||(reference-leave)*move.direction>=0)continue;
       // A train already established on its original rail stays there. A new
       // train, including after a clock seek, is placed on an available route.
       if(previous&&(reference-hold)*move.direction>.12)continue;
       const options=optionsFor(move,window,call);
       if(!options.length)continue;
+      const {id:station}=window.station,travel=window.order*move.direction;
+      let selected,score=Infinity;
       for(const option of options){
+        let following=false;
         const occupied=[...this.bookings].some(([key,booking])=>{
           if(booking.track!==option.track)return false;
           const position=positions.get(key)?.distance;
-          return position===undefined||(position-booking.clear)*booking.direction<0;
+          if(position===undefined)return true;
+          if((position-booking.clear)*booking.direction>=0)return false;
+          if(!previous||booking.travel!==travel)return true;
+          const gap=(position-booking.at)*booking.direction-(reference-call.at)*move.direction;
+          // Admit a same-direction follower with a free block ahead. The
+          // swept train footprint still controls movement on the shared rail.
+          if(gap<move.halfLength+(booking.halfLength??Infinity)+8)return true;
+          following=true;
+          return false;
         });
         if(occupied)continue;
         const path=variant(move.path,window,option,call.mode,call.at);
         if(blocked?.(path,call.at)||(!previous&&blocked?.(path,move.desired)))continue;
+        // Keep the adjoining rail at a shared platform clear for a through service.
+        const sharedPlatform=call.mode!=='through'&&[...this.bookings.values()].some(booking=>
+          booking.station===station&&booking.platform===option.number&&booking.through);
+        const cost=(routeCost?.(station,travel,path,call.at)??0)+(following||sharedPlatform?1:0);
+        if(cost>=score)continue;
+        selected={option,path};
+        score=cost;
+        if(score===0)break;
+      }
+      if(selected){
+        const {option,path}=selected;
         const {direction}=move;
         const clear=call.at+direction*(Math.min(29,(end-start)*.40)+move.halfLength);
         const sections=[];
-        if(call.mode!=='start'&&call.at-start>35)sections.push([Math.max(path.lengths[0],start-join),call.at-27]);
-        if(call.mode!=='end'&&end-call.at>35)sections.push([call.at+27,Math.min(path.length,end+join)]);
+        // The eastern turnouts at Lingampalli begin nearer the platform
+        // ends, inside the standard berth clearance.
+        const lingampalli=window.station.id==='lingampalli';
+        const before=lingampalli&&window.order<0?18:27,after=lingampalli&&window.order>0?18:27;
+        // The long eastern ladder spans multiple switches. A train entering
+        // its first block should not reserve the distant, independent blocks.
+        const splitEast=station==='secunderabad-junction';
+        const addSection=(low,high,east)=>{
+          const count=splitEast&&east?Math.max(1,Math.ceil((high-low)/28)):1;
+          for(let i=0;i<count;i++)sections.push([low+(high-low)*i/count,low+(high-low)*(i+1)/count]);
+        };
+        if(call.mode!=='start'&&call.at-start>35)addSection(Math.max(path.lengths[0],start-join),call.at-before,window.order<0);
+        if(call.mode!=='end'&&end-call.at>35)addSection(call.at+after,Math.min(path.length,end+join),window.order>0);
         if(direction<0)sections.reverse();
-        this.bookings.set(move.key,{path,direction,travel:window.order*direction,station:window.station.id,track:option.track,
-          platform:option.number,clear,leave,sections});
+        this.bookings.set(move.key,{path,direction,travel,station,track:option.track,
+          platform:option.number,at:call.at,through:call.mode==='through',halfLength:move.halfLength,clear,leave,sections});
         return {...move,path};
       }
       if(!previous&&move.origin===call.at)return;

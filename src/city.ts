@@ -133,7 +133,7 @@ import { karmanghatTankOpening } from './eastern-and-isb-sites';
 import { supersededMcemeFootprints } from './alwal-places';
 import { supersededSaidabadFootprints } from './saidabad-places';
 import { saidabadRoadLift } from './saidabad-roads.mjs';
-import { buildRailCrossings, railwayUnderpassLift, railwayUnderpassOpenings, roadNearRailUnderpass } from './rail-crossing-models';
+import { railCrossingBatches, railwayUnderpassLift, railwayUnderpassOpenings, roadNearRailUnderpass } from './rail-crossing-models';
 import { alignRkPuramShoreline } from './rk-puram';
 import { alignHyderabadFlyovers, alwalFlyoverLift, indexRoadMarkings, rkPuramFlyoverLift } from './hyderabad-flyovers.mjs';
 import { lbNagarRoadDepth } from './lb-nagar-roads.mjs';
@@ -237,6 +237,8 @@ export class City {
   private readonly groundRail=new T.Group();
   private regionalRoadPreparation?:RegionalSurfacePreparation<Road>;
   private railwayPreparation?:RegionalSurfacePreparation<RailwayPath>;
+  private crossingSurfaces?:RegionalSurfacePreparation<()=>T.Group>;
+  private crossingDetails?:RegionalSurfacePreparation<()=>T.Group>;
   private readonly railDetail=new T.Group();
   private readonly roadSignals:TrafficSignals;
   private readonly overheadRoads:readonly Road[];
@@ -605,7 +607,7 @@ export class City {
     });
     this.liveFlights.setEnabled(this.layerState.flights);
     this.tiles=new RegionTiles(data,(tile,key,group,detail)=>this.buildTile(tile,key,group,detail),()=>{this.needsRender=true;},surveys,
-      {allowBuild:()=>!this.waitForMobileDetail(),geometryBudget:()=>this.cameraMotionActive?2:6,
+      {allowBuild:()=>!this.waitForMobileDetail(),geometryBudget:()=>this.cameraMotionActive?1:5,
         prepare:this.prepareArtwork,onMountBase:tile=>{
           // The detail tier retains its own footprint subset and clearance index.
           tile.buildings=[];tile.roads=[];tile.parks=[];
@@ -1253,9 +1255,14 @@ export class City {
     const hussainSurface=new T.Mesh(buffer(hussain),this.water.material);
     hussainSurface.name='Hussain Sagar open water';
     this.detailedWater.add(hussainSurface);
-    const crossings=buildRailCrossings(this.terrain,drivable,this.roadHeightAt,this.roadWidth);
-    this.railDetail.add(...crossings.details);
-    this.root.add(this.groundRail,this.railDetail,this.regionRoads,this.detailedWater,...crossings.underpasses);
+    const crossings=railCrossingBatches(this.terrain,drivable,this.roadHeightAt,this.roadWidth);
+    const underpasses=new T.Group();
+    const prepare=(batches:typeof crossings.underpasses,parent:T.Group)=>new RegionalSurfacePreparation(batches,parent,
+      function*(models,group){for(const build of models){group.add(build());yield;}},
+      ()=>{this.needsRender=true;},this.surfacePreparationBudget);
+    this.crossingSurfaces=prepare(crossings.underpasses,underpasses);
+    this.crossingDetails=prepare(crossings.details,this.railDetail);
+    this.root.add(this.groundRail,this.railDetail,this.regionRoads,this.detailedWater,underpasses);
     for(const profile of districtWaterProfiles){
       const feature=data.water.find(area=>!area.line&&waterProfileFor(area)===profile);
       const bank=lakeSurfaces.get(profile.name);
@@ -1375,10 +1382,10 @@ export class City {
       ?[...footprints,...massing.map(({building})=>building),...additions]:footprints;
     const coverage:SiteCoverage={value:0},mass=new T.Group();
     group.add(mass);
-    const subdivision:MapPoint|undefined=this.mobileViewport?[(tileX+.5)*size,(tileZ+.5)*size]:undefined;
+    const subdivision:MapPoint=[(tileX+.5)*size,(tileZ+.5)*size];
     const facades=kbrCanopyTiles.has(key)?[] as KbrFacade[]:undefined;
     const buildingOverview=yield* this.buildBuildings(tile,buildings,group,mass,coverage,paint,subdivision,facades);
-    const siteFootprintOverview=subdivision?this.mergeSiteFootprints(group,coverage):undefined;
+    const siteFootprintOverview=this.mobileViewport?this.mergeSiteFootprints(group,coverage):undefined;
     yield;
     const streets=new T.Group();
     const roads:RoadDetail={streets:{value:0},paths:{value:0},markings:{value:0}};
@@ -1528,7 +1535,7 @@ export class City {
     let roofBudget=paint.some(area=>area.id==='safilguda')?150:paint.length?88:52;
     const wall=new T.Color(),roof=new T.Color(),regionalTone=new T.Color();
     let index=0;
-    const cadence=this.mobileViewport?20:96;
+    const cadence=this.mobileViewport?20:24;
     for(const building of buildings) {
       if(++index%cadence===0)yield;
       const ring=building.p;
@@ -2366,9 +2373,8 @@ export class City {
       const point=this.trainFocusPoint;
       const active=this.motion.getTrainPosition(this.trackedTrain,this.simTime,point);
       const differentRun=this.trackedTrainNumber!==undefined&&this.motion.getRailTrainNumber(this.trackedTrain)!==this.trackedTrainNumber;
-      if(differentRun||(!active&&!this.motion.isRailRejoining(this.trackedTrain))||
-        (active&&!pointInPolygon(point.x,point.z,this.data.boundary)))this.releaseTrain();
-      else if(active){
+      if(differentRun||!active||!pointInPolygon(point.x,point.z,this.data.boundary))this.releaseTrain();
+      else {
         if(this.moveCameraTarget(point)){this.labelsDirty=true;this.needsRender=true;}
         if(time-this.lastTrainDetailsAt>=1000){
           this.lastTrainDetailsAt=time;
@@ -2399,6 +2405,9 @@ export class City {
     this.updateDetail(span,delta,time);
     if(this.labelsDirty){
       this.regionalRoadPreparation?.update(this.viewFrustum,this.controls.target,span);
+      this.crossingSurfaces?.update(this.viewFrustum,this.controls.target,span);
+      if(this.railDetail.visible)this.crossingDetails?.update(this.viewFrustum,this.controls.target,span);
+      else this.crossingDetails?.pause();
       if(this.groundRail.visible)this.railwayPreparation?.update(this.viewFrustum,this.controls.target,span);
       else this.railwayPreparation?.pause();
       if(this.railDetail.visible&&!this.mobileInputActive){
@@ -2675,11 +2684,19 @@ export class City {
       }
       if(!close||lake.retryAt>time||this.terrainPaint||this.mobileInputActive)continue;
       lake.retryAt=Infinity;
-      void Promise.resolve().then(()=>{
+      void Promise.resolve().then(async()=>{
         if(this.disposed)return;
-        const style=lake.water=createDistrictWater(lake.feature,profile);
+        const style=createDistrictWater(lake.feature,profile);
+        // Keep the base water visible while the driver links the close-up shader.
+        await this.prepareArtwork(new T.Mesh(lake.meshes[0].geometry,style.material));
+        if(this.disposed){
+          style.dispose();
+          style.material.dispose();
+          return;
+        }
         style.setTime(this.mode);
         style.setSolar(this.sunPaint.solar);
+        lake.water=style;
         lake.loadedAt=performance.now();
         this.needsRender=true;
       }).catch(error=>{
@@ -3204,10 +3221,10 @@ export class City {
     this.airportService?.setNight(dark);
     this.begumpetService?.setNight(dark);
     setSiteNight(this.metroModels,mode==='night');
-    for(const tile of this.tiles.root.children){
+    this.tiles.forEachCached(tile=>{
       const streetscape=tile.getObjectByName('metro-streetscape');
-      if(streetscape)setModelNight(streetscape,mode==='night');
-    }
+      if(streetscape)setModelNight(streetscape,dark);
+    });
     setSiteNight(this.siteModels,dark);
     for(const scene of this.expansionScenes.values())scene.setTime(mode);
     for(const model of this.siteModels.children)
@@ -3285,6 +3302,8 @@ export class City {
     this.begumpetArtwork?.return(undefined);
     this.regionalRoadPreparation?.dispose();
     this.railwayPreparation?.dispose();
+    this.crossingSurfaces?.dispose();
+    this.crossingDetails?.dispose();
     window.clearTimeout(this.railDetailTimer);
     this.railDetailPlan=undefined;
     this.railDetailPreparation?.dispose();

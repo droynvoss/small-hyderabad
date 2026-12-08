@@ -75,6 +75,21 @@ test('express inspector reports published stops, equipment and the current timet
   assert.ok(moving.speedKmh>0);
 });
 
+test('the express card follows a delayed train beyond its timetable window',()=>{
+  const run=service('17073'),atBegumpet=ist('2026-12-07','16:41');
+  const active=activeExpressRun(run,atBegumpet);
+  const begumpet=active.trip.stops[run.service.stops.findIndex(([id])=>id==='begumpet')][2];
+  const afterExpiry=(active.epochSeconds+active.trip.start+active.trip.stops.at(-1)[1]+60)*1000;
+  const waiting=describeExpress(run,active,afterExpiry,{distance:begumpet,speedKmh:0,direction:run.direction});
+  assert.equal(waiting.speedKmh,0);
+  assert.equal(waiting.current,'begumpet');
+  assert.equal(waiting.next,'lingampalli');
+  const moving=describeExpress(run,active,atBegumpet,{distance:begumpet+2*run.direction,speedKmh:43,direction:run.direction});
+  assert.equal(moving.speedKmh,43);
+  assert.equal(moving.current,undefined);
+  assert.equal(moving.previous,'begumpet');
+});
+
 test('long-distance services retain their operating day, local platform calls and operator',()=>{
   const monday='2026-12-07';
   const tuesday='2026-12-08';

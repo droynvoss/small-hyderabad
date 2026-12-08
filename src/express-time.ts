@@ -2,7 +2,7 @@ import { additionalHyderabadExpress } from './hyderabad-express-services.ts';
 import roster from './express-service-roster.json' with {type:'json'};
 import type { ExpressRollingStock } from './secunderabad-rolling-stock.ts';
 import corridors from './express-rail-corridors.json' with {type:'json'};
-import {DAY_SECONDS, IST_OFFSET_MS, localMidnight, scheduledSpeedKmh, type ActiveMetroTrip} from './metro-time.ts';
+import {DAY_SECONDS, IST_OFFSET_MS, localMidnight, railCallOffset, scheduledSpeedKmh, type ActiveMetroTrip, type RailProgress} from './metro-time.ts';
 import {METRES_PER_MAP_UNIT} from './geo.mjs';
 
 // The reopened Lallaguda chord stitches these two mapped yard approaches.
@@ -223,20 +223,21 @@ const scheduleNotices:Readonly<Record<string,number>>={
 const boardCircular='https://rb.indianrailways.gov.in/uploads/directorate/coaching/Coaching_Circulars/2026/CC-115-2026-INTRO-27%20PAIRS-EXTN-02%20PAIRS%20%281%29.pdf#page=2';
 const weekdays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
-export function describeExpress(run:ExpressRun,active:ActiveMetroTrip,now:number) {
+export function describeExpress(run:ExpressRun,active:ActiveMetroTrip,now:number,progress?:RailProgress) {
   const {service}=run;
   const seconds=now/1000-active.epochSeconds-active.trip.start;
   const stops=active.trip===run.temporaryTrip?service.temporaryStops!.stops:service.stops;
   const calls=stops.flatMap(([id,arrival,departure],i)=>{
     if(id.endsWith('-edge'))return [];
-    const [a,d]=active.trip.stops[i];
+    const [a,d,at]=active.trip.stops[i];
+    const offset=progress&&railCallOffset(progress,at);
     return [{id,arrival:i===0?undefined:arrival,departure:i===stops.length-1?undefined:departure,
-      current:seconds>=a&&seconds<=d,a,d}];
+      current:offset===undefined?seconds>=a&&seconds<=d:progress?.speedKmh===0&&Math.abs(offset)<=1,a,d,offset}];
   });
   const current=calls.find(call=>call.current);
-  const next=calls.find(call=>seconds<call.a);
-  const previous=calls.filter(call=>seconds>call.d).at(-1);
-  const kmh=current?0:scheduledSpeedKmh(active,now);
+  const next=calls.find(call=>call.offset===undefined?seconds<call.a:call.offset>1);
+  const previous=calls.filter(call=>call.offset===undefined?seconds>call.d:call.offset< -1).at(-1);
+  const kmh=progress?.speedKmh??(current?0:scheduledSpeedKmh(active,now));
   const notice=scheduleNotices[service.number];
   const [namedOrigin,namedDestination]=service.name.replace(/ (?:(?:Vande Bharat|East Coast|Superfast|Humsafar|Shatabdi|Falaknuma|Rajdhani|Telangana|Dakshin|Godavari|Charminar|Hussainsagar|Devagiri|Ajanta) )?(?:Express|Intercity)$/,'').split('–');
   return {
