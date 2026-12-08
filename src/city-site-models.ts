@@ -74,6 +74,7 @@ let banjaraModels:Promise<SiteModels>|undefined;
 let banjaraHillsModels:Promise<SiteModels>|undefined;
 let raidurgAreaModels:Promise<SiteModels>|undefined;
 let raidurgWalkModels:Promise<SiteModels>|undefined;
+let hitecCampusModels:Promise<SiteModels>|undefined;
 let raidurgDevelopmentModels:Promise<SiteModels>|undefined;
 let jubileeModels:Promise<SiteModels>|undefined;
 let westDiscoveryModels:Promise<SiteModels>|undefined;
@@ -298,6 +299,9 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('banjara-hills:'))return banjaraHillsModels??=import('./banjara-hills-models')
     .then<SiteModels>(({banjaraHillsBuilders})=>({builders:banjaraHillsBuilders}))
     .catch(error=>{banjaraHillsModels=undefined;throw error;});
+  if(key.startsWith('hitec-campus:'))return hitecCampusModels??=import('./hitec-campus-models')
+    .then<SiteModels>(({hitecCampusBuilders})=>({builders:hitecCampusBuilders}))
+    .catch(error=>{hitecCampusModels=undefined;throw error;});
   if(key.startsWith('raidurg-development:'))return raidurgDevelopmentModels??=import('./raidurg-development-models')
     .then<SiteModels>(({raidurgDevelopmentBuilders})=>({builders:raidurgDevelopmentBuilders}))
     .catch(error=>{raidurgDevelopmentModels=undefined;throw error;});

@@ -1,12 +1,13 @@
 import * as T from 'three';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+import { letters as facadeGlyphs } from './hitec-facade';
 import type { HitecOffice, Point, Profile } from './hitec-office-data';
 export { hitecOffices } from './hitec-office-data';
 
 type Point3 = readonly [number, number, number];
 
 type Finish = 'glass' | 'metal' | 'stone' | 'plant';
-type Surfaces = { positions: number[]; colors: number[] };
+type Surfaces = { positions:number[]; colors:number[]; lighting:number[] };
 type Wall = { a:Point; b:Point; normal:Point; length:number; index:number };
 
 const materials: Record<Finish,T.MeshStandardMaterial> = {
@@ -24,11 +25,11 @@ function walls(plan:readonly Point[]):Wall[] {
     return sum+a[0]*b[1]-a[1]*b[0];
   },0);
   const side=Math.sign(area);
-  return plan.map((a,index)=>{
+  return plan.map<Wall>((a,index)=>{
     const b=plan[(index+1)%plan.length];
     const dx=b[0]-a[0], dz=b[1]-a[1], length=Math.hypot(dx,dz);
     return {a,b,length,normal:[side*dz/length,-side*dx/length],index};
-  });
+  }).filter(wall=>wall.length>.018);
 }
 
 function onWall(wall:Wall,t:number,y:number,offset=0):Point3 {
@@ -39,10 +40,10 @@ function onWall(wall:Wall,t:number,y:number,offset=0):Point3 {
 class OfficeSurfaces {
   private readonly surfaces = new Map<Finish,Surfaces>();
 
-  triangle(a:Point3,b:Point3,c:Point3,finish:Finish,color:string) {
+  triangle(a:Point3,b:Point3,c:Point3,finish:Finish,color:string,lighting=0) {
     let bucket=this.surfaces.get(finish);
     if(!bucket){
-      bucket={positions:[],colors:[]};
+      bucket={positions:[],colors:[],lighting:[]};
       this.surfaces.set(finish,bucket);
     }
     let tint=colors.get(color);
@@ -51,17 +52,20 @@ class OfficeSurfaces {
       colors.set(color,tint);
     }
     bucket.positions.push(...a,...b,...c);
-    for(let vertex=0;vertex<3;vertex++)bucket.colors.push(tint.r,tint.g,tint.b);
+    for(let vertex=0;vertex<3;vertex++){
+      bucket.colors.push(tint.r,tint.g,tint.b);
+      if(finish==='glass')bucket.lighting.push(lighting);
+    }
   }
 
-  quad(a:Point3,b:Point3,c:Point3,d:Point3,finish:Finish,color:string) {
-    this.triangle(a,b,c,finish,color);
-    this.triangle(a,c,d,finish,color);
+  quad(a:Point3,b:Point3,c:Point3,d:Point3,finish:Finish,color:string,lighting=0) {
+    this.triangle(a,b,c,finish,color,lighting);
+    this.triangle(a,c,d,finish,color,lighting);
   }
 
-  face(wall:Wall,left:number,right:number,y0:number,y1:number,finish:Finish,color:string,offset=0) {
+  face(wall:Wall,left:number,right:number,y0:number,y1:number,finish:Finish,color:string,offset=0,lighting=0) {
     this.quad(onWall(wall,left,y0,offset),onWall(wall,left,y1,offset),
-      onWall(wall,right,y1,offset),onWall(wall,right,y0,offset),finish,color);
+      onWall(wall,right,y1,offset),onWall(wall,right,y0,offset),finish,color,lighting);
   }
 
   stripe(wall:Wall,t0:number,y0:number,t1:number,y1:number,width:number,finish:Finish,color:string,offset=.021) {
@@ -85,18 +89,42 @@ class OfficeSurfaces {
     this.slab(rectangle(width,depth,x,z),base,top,color,finish);
   }
 
-  finish(group:T.Group) {
+  finish(group:T.Group,coverage?:SiteCoverage) {
+    const night={value:0};
+    group.userData.officeNight=night;
     for(const [finish,surfaces] of this.surfaces){
       const geometry=new T.BufferGeometry();
       geometry.setAttribute('position',new T.Float32BufferAttribute(surfaces.positions,3));
       geometry.setAttribute('color',new T.Float32BufferAttribute(surfaces.colors,3));
       geometry.computeVertexNormals();
       geometry.computeBoundingSphere();
-      const mesh=new T.Mesh(geometry,materials[finish]);
+      const material=materials[finish].clone();
+      if(finish==='glass'){
+        geometry.setAttribute('officePaneLight',new T.Float32BufferAttribute(surfaces.lighting,1));
+        applyOfficeLights(material,night);
+      }
+      if(coverage)applySiteCoverage(material,coverage,true);
+      const mesh=new T.Mesh(geometry,material);
       mesh.name=`${finish} surfaces`;
       group.add(mesh);
     }
   }
+}
+
+function applyOfficeLights(material:T.MeshStandardMaterial,night:{value:number}) {
+  material.customProgramCacheKey=()=> 'office-pane-light';
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.officeNight=night;
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',
+      '#include <common>\nattribute float officePaneLight;\nvarying float paneLight;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\npaneLight = officePaneLight;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',
+      '#include <common>\nuniform float officeNight;\nvarying float paneLight;')
+      .replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n' +
+        'totalEmissiveRadiance += abs(paneLight) * officeNight * ' +
+        'mix(vec3(1.0, 0.66, 0.36), vec3(0.78, 0.88, 1.0), step(paneLight, 0.0));');
+  };
 }
 
 function rectangle(width:number,depth:number,x=0,z=0):readonly Point[] {
@@ -126,7 +154,9 @@ function curtain(draw:OfficeSurfaces, plan:readonly Point[], lower:number, upper
       draw.face(wall,0,1,bottom,sill,'metal',facade.spandrel);
       for(let bay=0;bay<bays;bay++){
         const index=(wall.index*5+bay*3+Math.floor(floor/4)+(floor>count*.72?2:0))%facade.glass.length;
-        draw.face(wall,bay/bays,(bay+1)/bays,sill,bottom+story,'glass',facade.glass[index]);
+        const circuit=(wall.index*11+Math.floor(bay/2)*7+floor*13+Math.floor(floor/4)*3)%23;
+        const glow=circuit<8?(circuit<3?-.24:.29):circuit===19?.12:0;
+        draw.face(wall,bay/bays,(bay+1)/bays,sill,bottom+story,'glass',facade.glass[index],0,glow);
       }
     }
     for(let bay=1;bay<bays;bay++){
@@ -153,7 +183,10 @@ function lobby(draw:OfficeSurfaces, plan:readonly Point[], upper:number, color:s
   draw.slab(plan,-.38,.092,polished);
   for(const wall of walls(plan)){
     const columns=Math.max(2,Math.ceil(wall.length/1.10));
-    draw.face(wall,0,1,.12,upper-.043,'glass',color);
+    for(let bay=0;bay<columns;bay++){
+      draw.face(wall,bay/columns,(bay+1)/columns,.12,upper-.043,'glass',color,0,
+        (bay+wall.index)%4===0?.12:.42);
+    }
     for(let i=0;i<columns;i++){
       const [x,,z]=onWall(wall,(i+.5)/columns,0,.021);
       draw.box(x,z,.077,.085,.10,upper,polished);
@@ -187,7 +220,7 @@ function tHub(draw:OfficeSurfaces, site:HitecOffice){
         const low=lower+row*rowHeight+.055,high=low+rowHeight-.085;
         const glaze=(bay+row*2+wall.index)%7===0||row===0&&bay%4===0;
         draw.face(wall,left,right,low,high,glaze?'glass':'metal',
-          glaze?'#506d74':(bay+row+layer)%3===0?'#9fa8a2':'#8a9591',.022);
+          glaze?'#506d74':(bay+row+layer)%3===0?'#9fa8a2':'#8a9591',.022,glaze&&((bay+row)%4!==1)?-.36:0);
         if(!glaze){
           for(let seam=1;seam<=3;seam++){
             const mid=left+(right-left)*seam/4;
@@ -197,6 +230,7 @@ function tHub(draw:OfficeSurfaces, site:HitecOffice){
         }
       }
       draw.face(wall,0,1,lower+.024,lower+.070,'metal','#c3c9be',.033);
+      draw.face(wall,.045,.955,lower+.035,lower+.051,'glass','#a4b7b3',.037,-.46);
     }
   }
   const signWall=walls(volumes[1].plan)[2];
@@ -301,6 +335,13 @@ function parkArc(draw:OfficeSurfaces, site:HitecOffice){
 function twitza(draw:OfficeSurfaces, site:HitecOffice){
   const ground=scale(site.plan,1,1.023);
   draw.slab(ground,-.45,.10,'#bebeb2');
+  for(const wall of walls(ground))for(let deck=0;deck<4;deck++){
+    const y=.09+deck*.196;
+    if(wall.index===0||wall.index===2){
+      draw.face(wall,.11,.89,y,y+.13,'metal','#5c6966',.021);
+      draw.face(wall,.14,.86,y+.035,y+.069,'glass','#889890',.024,-.14);
+    }
+  }
   lobby(draw,scale(site.plan,.58,.74),.96,'#486b69','#babeb0');
   for(const x of [-3.30,-1.66,1.66,3.30])for(const z of [-2.27,2.27]){
     draw.box(x,z,.17,.20,.10,.94,'#dddcd0');
@@ -372,10 +413,74 @@ function knowledgeSpine(draw:OfficeSurfaces, site:HitecOffice){
   draw.box(-.73,.18,.99,3.61,site.height,site.height+.065,'#91a184','plant');
 }
 
+
+function campusOffice(draw:OfficeSurfaces,site:HitecOffice){
+  const stone=site.style==='stone',fins=site.style==='fins',diamond=site.style==='diamond',inset=site.style==='inset';
+  const lower=site.id.startsWith('avance-')?.88:.65;
+  const base=scale(site.plan,1.012);
+  lobby(draw,site.plan,lower,stone?'#587379':'#45616a',stone?'#c6c1ae':'#a9a89a');
+  draw.slab(base,lower-.065,lower+.085,stone?'#c5c1b4':'#a5afb0','metal');
+  curtain(draw,site.plan,lower+.085,site.height-.21,site.floors-2,{
+    ...blueCurtain,glass:diamond?['#82908a','#aaa68b','#858d86','#929b8f']:stone?['#597984','#638996','#78999f','#5d818e']:blueCurtain.glass,
+    spandrel:fins?'#4b6578':stone?'#aba99b':'#729298',bay:fins?.43:.59,sill:stone?.27:.14,
+  });
+  for(const wall of walls(site.plan)){
+    const columns=Math.max(1,Math.round(wall.length/(fins?.83:1.55)));
+    for(let i=0;i<columns;i++){
+      const t=(i+.5)/columns,w=(fins?.062:.095)/wall.length;
+      if(stone||fins){
+        draw.face(wall,t-w,t+w,lower+.09,site.height-.22,stone?'stone':'metal',stone?'#babaae':'#9eb3b5',.033);
+      }
+      if(wall.length>2.0){
+        draw.face(wall,t-w,t+w,.09,lower-.07,'stone','#b6b7aa',.043);
+      }
+    }
+    if(diamond&&wall.length>1.3){
+      for(const t of [0,.25,.5,.75]){
+        draw.stripe(wall,t,lower+.10,t+.25,site.height-.24,.022,'metal','#586971',.040);
+        draw.stripe(wall,t+.25,lower+.10,t,site.height-.24,.022,'metal','#586971',.040);
+      }
+    }else if(!stone&&!fins&&!inset){
+      for(const y of [site.height*.39,site.height*.70,site.height-.3]){
+        draw.face(wall,.01,.99,y,y+.055,'metal','#b5c3bd',.043);
+      }
+    }
+  }
+  if(inset){
+    const frontage=walls(site.plan).reduce((a,b)=>a.normal[1]>b.normal[1]?a:b);
+    const y=site.height*.73,half=.79/frontage.length;
+    draw.face(frontage,.5-half,.5+half,y,y+1.05,'glass','#324a5c',.040,-.06);
+    for(const v of [.5-half,.5+half])draw.face(frontage,v-.048/frontage.length,v+.048/frontage.length,y-.05,y+1.10,'metal','#aca797',.056);
+    for(const v of [y-.05,y+1.05])draw.face(frontage,.5-half,.5+half,v,v+.053,'metal','#aca797',.059);
+  }
+  draw.slab(site.plan,site.height-.22,site.height,'#a5adab','metal');
+  parapet(draw,site.plan,site.height-.075,.120,'#a6aba3');
+  const [rx,rz]=site.plan.reduce(([ax,az],[x,z])=>[ax+x/site.plan.length,az+z/site.plan.length],[0,0]);
+  roofEquipment(draw,rx,rz,1.27,1.04,site.height);
+}
+
 const builders: Record<Profile,(draw:OfficeSurfaces, site:HitecOffice)=>void> = {
   thub:tHub, galaxy, skyview, 'park-cube':parkCube, 'park-arc':parkArc,
-  twitza, commerzone, 'knowledge-court':knowledgeCourt, 'knowledge-spine':knowledgeSpine,
+  twitza, commerzone, 'knowledge-court':knowledgeCourt, 'knowledge-spine':knowledgeSpine, 'campus-office':campusOffice,
 };
+
+function officeSign(draw:OfficeSurfaces,site:HitecOffice,text:string){
+  const wall=walls(site.plan).reduce((a,b)=>a.length>b.length?a:b);
+  const cell=Math.min(.029,wall.length/(text.length*15));
+  const y=site.profile==='galaxy'?1.04:.64,start=.5-text.length*2*cell/wall.length;
+  draw.face(wall,start-.04,start+text.length*4*cell/wall.length+.04,y-.045,y+cell*5+.045,'metal','#52686c',.050);
+  const sign=(wall.b[1]-wall.a[1])*wall.normal[0]-(wall.b[0]-wall.a[0])*wall.normal[1];
+  for(const [i,char] of [...text].entries()){
+    const letter=facadeGlyphs[char]?.join('');
+    if(!letter)continue;
+    for(let bit=0;bit<letter.length;bit++){
+      if(letter[bit]!=='1')continue;
+      const col=i*4+bit%3,index=sign<0?col:text.length*4-1-col;
+      const t=start+index*cell/wall.length,h=y+(4-Math.floor(bit/3))*cell;
+      draw.face(wall,t,t+cell/wall.length,h,h+cell,'glass','#ece8d8',.054,-.15);
+    }
+  }
+}
 
 /** Create one individually streamable landmark with at most four material draws. */
 export function createHitecOffice(site:HitecOffice,coverage?:SiteCoverage):T.Group {
@@ -385,11 +490,7 @@ export function createHitecOffice(site:HitecOffice,coverage?:SiteCoverage):T.Gro
   group.rotation.y=site.rotation;
   const surfaces=new OfficeSurfaces();
   builders[site.profile](surfaces,site);
-  surfaces.finish(group);
-  if(coverage)for(const child of group.children){
-    if(!(child instanceof T.Mesh)||Array.isArray(child.material))continue;
-    child.material=child.material.clone();
-    applySiteCoverage(child.material,coverage,true);
-  }
+  if(site.sign)officeSign(surfaces,site,site.sign);
+  surfaces.finish(group,coverage);
   return group;
 }

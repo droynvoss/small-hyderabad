@@ -14,14 +14,14 @@ type Profile = {
 };
 export const westernProfiles:Profile[]=[
   {key:'h10',id:'phoenix-h10',name:'Phoenix H10',aliases:['Phoenix H10 Campus','Phoenix H10 Tower 1','Phoenix H10 Tower 2'],
-    heights:[9.4,8.7,2.7,6.26],floors:[22,20,5,14],glass:'#41748b',trim:'#b7c5c3',roof:'#99a6a3',bands:3,angle:.53,
+    heights:[9.4,2.7,6.26],floors:[22,5,14],glass:'#41748b',trim:'#b7c5c3',roof:'#99a6a3',bands:3,angle:.53,
     lobby:'podium',trimStyle:'wrap',fact:'The HITEC City complex wraps around a shared base. Reflective blue glazing follows the curved corners.'},
   {key:'orion',id:'divyasree-orion-block-8',name:'DivyaSree Orion Block 8',aliases:['Divyasree NSL Orion Block 8','Wells Fargo Orion'],
     heights:[6.54],floors:[16],glass:'#3d6b87',trim:'#bac2be',roof:'#a3aba7',bands:3,angle:-.37,
     lobby:'podium',trimStyle:'grid',fact:'The office block is part of DivyaSree Orion, with blue curtain walls above a deep podium.'},
-  {key:'avance3',id:'avance-3',name:'CapitaLand aVance 3',aliases:['aVance H03','Avance Business Hub H03','aVance 3'],
-    heights:[4.13],floors:[9],glass:'#487e88',trim:'#b4bcb4',roof:'#a8aba1',bands:1,angle:.70,
-    lobby:'canopy',trimStyle:'fins',fact:'The H03 block has broad blue-green window bands and projecting pale sunshades.'},
+  {key:'avance3',id:'avance-3',name:'aVance Building H03',aliases:['aVance H03','Avance Business Hub H03','aVance 3','aVance 6','Amazon HYD16'],
+    heights:[4.12],floors:[8],glass:'#56707a',trim:'#c2b6a6',roof:'#a8aba1',bands:2,angle:.70,
+    lobby:'canopy',trimStyle:'fins',fact:'Also called aVance 6, H03 has a dark glazed centre between pale wings and broad vertical borders.'},
   {key:'itph',id:'itph-block-a',name:'International Tech Park Hyderabad Block A',aliases:['ITPH Block A','CapitaLand ITPH A','CapitaLand Block A'],
     heights:[7.18],floors:[17],glass:'#3f6c8a',trim:'#cccfc4',roof:'#acb3af',bands:5,angle:.66,
     lobby:'stilts',trimStyle:'wrap',fact:'The completed first phase of the Madhapur park redevelopment has a long glazed elevation on tall concrete supports.'},

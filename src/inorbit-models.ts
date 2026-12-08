@@ -1,5 +1,6 @@
 import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
-import type { InorbitKey } from './inorbit-places';
+import { earthworks, workHoarding } from './hitec-campus-models';
+import { ascendasAnnexHeight, ascendasAnnexOutline, type InorbitKey } from './inorbit-places';
 import footprints from './inorbit-footprint-index.json';
 import survey from './inorbit-survey.json';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -254,25 +255,75 @@ function office(art:SiteArt,part:Part,height:number) {
 
 // Each survey group follows the order of its footprint index.
 function* west(art:SiteArt) {
+  const names=['CAPELLA','ATRIA','VEGA'];
   for(const [index,building] of survey.campus.entries()){
     office(art,building,footprints.campus[index].height);
+    const label=names[index];
+    if(label){
+      const ring=building.p as Ring,faces=walls(art,ring),front=edgeFacing(faces,1,1);
+      const [x,,z]=front.point(.52,0),y=art.floor(x,z);
+      front.panel(.33,.69,y+.49,y+.65,'#5f6b66','metal',.091);
+      word(front,label,.51,y+.526,.021,'#e6deca',false,.097,'lamp');
+    }
     yield;
   }
-  const pit=survey.clearing as Ring;
-  art.grade(pit,.035,'#a69983');
-  art.path([...pit,pit[0]],.095,.065,'#b7aa92');
-  for(const [x,z] of [[-848.5,-323.7],[-845.3,-325.7],[-850.3,-322.5]]){
-    art.box(x,z,.81,.27,.27,art.floor(x,z),'#8a8b7f',.23);
+  const walk:Ring=[[-846.4,-343.95],[-843.4,-341.27],[-840.5,-340.21],[-837.75,-338.75]];
+  art.path(walk,.48,.044,'#bdb6a3');
+  for(const [x,z] of [[-846.5,-343.49],[-843.45,-340.99],[-837.8,-338.45]]){
+    lightPole(art,x,z,art.floor(x,z));
   }
-  const building=survey.dataCenter as Ring,[x,z]=middle(building);
-  const y=art.floor(x,z)-.2;
-  art.prism(building,y,3.05,'#b8b9ae','#989e9c');
-  for(const side of walls(art,building)){
-    for(const level of [.67,1.37,2.10,2.72]){
-      side.panel(.03,.97,y+level,y+level+.13,'#777f7a','metal',.046);
+  // Keep the fence, fill and equipment in the parcel on the campus side of Inorbit Mall Road.
+  const parcel=survey.clearing as Ring;
+  const [cx,cz]=middle(parcel);
+  const works:Ring=parcel.map(([x,z])=>[cx+(x-cx)*.86,cz+(z-cz)*.86]);
+  art.grade(parcel,.033,'#a39a88');
+  workHoarding(art,parcel,1);
+  earthworks(art,works,145);
+  yield;
+  ascendasAnnex(art);
+}
+
+function ascendasAnnex(art:SiteArt) {
+  const ring=ascendasAnnexOutline,axis=frame(ring);
+  const y=art.floor(axis.x,axis.z)-.12,top=y+ascendasAnnexHeight;
+  const faces=walls(art,ring),front=edgeFacing(faces,-.46,.89);
+  art.prism(ring,y,ascendasAnnexHeight,'#9aa9a2','#adb5ab');
+  art.prism(ring,y,.28,'#b5b5a5');
+  for(const [edge,face] of faces.entries()){
+    const bays=Math.max(2,Math.round(face.length/.49)),pitch=.58;
+    const teal=face===front||face.length>4.2;
+    for(let col=0;col<bays;col++){
+      const lo=col/bays,hi=(col+1)/bays;
+      for(let row=0;row<6;row++){
+        const base=y+.29+row*pitch;
+        const color=teal?['#85a8a6','#8dadab','#799e9e','#9ab6ad'][(col*3+row+edge)%4]:
+          ['#a9aca2','#909d99','#a0a8a1'][(col+row+edge)%3];
+        face.panel(lo+.012/bays,hi-.017/bays,base,base+pitch-.015,color,'metal',.019);
+        if(teal&&(row+col*2)%5<3){
+          const slit=lo+(.21+(row%3)*.17)/bays;
+          face.panel(slit,slit+.058/bays,base+.18,base+.47,'#526a68','metal',.023);
+        }
+      }
+    }
+    face.panel(.015,.985,top-.39,top-.055,'#b3b7aa','metal',.04);
+    for(let i=1;i<bays*2;i++){
+      const t=i/(bays*2),w=.009/face.length;
+      face.panel(t-w,t+w,top-.37,top-.064,'#8f9d96','metal',.042);
     }
   }
-  yield;
+  roofEdge(art,ring,top+.025,'#aeb7ae',.064);
+  [0,-.9,.9].forEach(u=>equipment(art,axis,u,.37,.62,.94,top,.27));
+  const [x,,z]=front.point(.63,0,.40);
+  const ground=art.floor(x,z);
+  const angle=Math.atan2(front.nx,front.nz);
+  front.panel(.53,.74,ground+.045,ground+.45,'#42666a','glass',.051);
+  front.panel(.56,.71,ground+.084,ground+.33,'#c4b390','window-light',.054);
+  art.box(x,z,1.55,.70,.060,ground+.495,'#7f9f9f',angle,'metal');
+  for(const end of [.54,.73]){
+    const [u,,v]=front.point(end,0,.55);
+    art.box(u,v,.07,.07,.49,art.floor(u,v),'#a7ada1',angle,'metal');
+  }
+  word(front,'CAPITALAND',.72,top-.21,.033,'#355573',false,.047);
 }
 
 function* east(art:SiteArt) {

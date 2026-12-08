@@ -718,6 +718,18 @@ function cyber(parent:T.Group){
   const radius=4.62, cut=.225, height=3.76;
   const arcs=[cut,Math.PI+cut];
   const sweep=Math.PI-cut*2;
+  const lightPositions:number[]=[],lightColors:number[]=[];
+  const roomColors=['#ecd4ab','#e3ca97','#d0d9c7'].map(value=>new T.Color(value));
+  const signColor=new T.Color('#8bb9ff');
+  function litQuad(a:number[],b:number[],c:number[],d:number[],ink:T.Color){
+    lightPositions.push(...a,...b,...c,...a,...c,...d);
+    for(let i=0;i<6;i++)lightColors.push(ink.r,ink.g,ink.b);
+  }
+  function litRoom(start:number,end:number,y:number,high:number,ink:T.Color){
+    const r=radius+.040;
+    const at=(angle:number,h:number)=>[Math.sin(angle)*r,h,Math.cos(angle)*r];
+    litQuad(at(start,y),at(start,high),at(end,high),at(end,y),ink);
+  }
   // The footprint is one cylindrical office block with two recessed atria.
   const outline=arcs.flatMap(angle=>[
     ...Array.from({length:25},(_,j)=>{
@@ -740,6 +752,12 @@ function cyber(parent:T.Group){
       curvedStrip(start,y,radius+.024,.166,floor%4===0?darkGlass:cyan);
       curvedStrip(start,y+.167,radius+.05,.023,clayLight);
       if(floor%2===0)curvedStrip(start,y+.226,radius+.092,.071,trim);
+      for(let room=0;room<48;room++){
+        const circuit=(Math.floor(room/3)*7+floor*13+(start>1?11:0))%23;
+        if(circuit>=7&&!(floor===9&&circuit<14))continue;
+        const a=start+sweep*(room+.12)/48,b=start+sweep*(room+.88)/48;
+        litRoom(a,b,y+.031,y+.126,roomColors[circuit%3]);
+      }
     }
     curvedStrip(start,3.89,radius+.125,.087,trim);
     curvedStrip(start,4.00,radius+.087,.047,clayLight);
@@ -784,6 +802,15 @@ function cyber(parent:T.Group){
     box(atrium,1.91,.067,.50,0,.590,.385,trim);
     box(atrium,1.65,.088,.40,0,.678,.385,'#d1bbab');
     for(const x of [-.78,.78])box(atrium,.092,.50,.094,x,.146,.58,steel);
+    const toward=turn===0?1:-1;
+    for(let bay=-4;bay<=4;bay++){
+      const x=bay*.221,z=(3.58+.21+.128*(1-(x/.95)**2)+.030)*toward;
+      for(const h of [.29,.66,1.03]){
+        if((bay+4+Math.round(h*3))%4===0)continue;
+        const lo=(x-.084)*toward,hi=(x+.084)*toward;
+        litQuad([lo,h,z],[lo,h+.224,z],[hi,h+.224,z],[hi,h,z],roomColors[0]);
+      }
+    }
   }
 
   const glyphs:Record<string,readonly string[]>={
@@ -796,7 +823,11 @@ function cyber(parent:T.Group){
   const sign=side(parent,0,3.999);
   [...'CYBER TOWERS'].forEach((letter,index)=>{
     glyphs[letter]?.forEach((row,i)=>[...row].forEach((pixel,j)=>{
-      if(pixel==='1')box(sign,.027,.027,.016,(index*4+j-23)*.030,3.895-i*.030,0,'#5e706d');
+      if(pixel==='1'){
+        const x=(index*4+j-23)*.030,y=3.895-i*.030;
+        box(sign,.027,.027,.016,x,y,0,'#5e706d');
+        litQuad([x-.013,y,4.009],[x-.013,y+.027,4.009],[x+.013,y+.027,4.009],[x+.013,y,4.009],signColor);
+      }
     }));
   });
   for(const x of [-2.04,2.04])for(const z of [-1.42,1.42]){
@@ -804,6 +835,14 @@ function cyber(parent:T.Group){
     box(parent,1.39,.053,1.43,x,4.229,z,trim);
     for(const offset of [-.39,.39])box(parent,.30,.092,.68,x+offset,4.282,z,'#7d8583');
   }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(lightPositions,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(lightColors,3));
+  geometry.computeBoundingSphere();
+  const lighting=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  lighting.name='window-light';
+  lighting.visible=false;
+  parent.add(lighting);
 }
 
 function flag(parent:T.Group){
@@ -1037,14 +1076,19 @@ export function landmarkSiteData(){
 /** Merge parts by material to keep each landmark independently cullable. */
 function batchSite(source:T.Group) {
   const groups=new Map<T.Material,T.BufferGeometry[]>();
-  const originals=new Set<T.BufferGeometry>();
+  const used=new Set<T.BufferGeometry>();
+  const reusable=new Set<T.BufferGeometry>([boxes,spheres,smallSpheres,flatPaneGeometry]);
+  const shared=new Set(reusable);
   source.updateMatrixWorld(true);
   source.traverse(object=>{
+    if(!(object instanceof T.Mesh))return;
+    if(used.has(object.geometry))shared.add(object.geometry);
+    used.add(object.geometry);
+  });
+  source.traverse(object=>{
     if(!(object instanceof T.Mesh)||Array.isArray(object.material))return;
-    if(object.geometry!==boxes&&object.geometry!==spheres&&object.geometry!==smallSpheres&&object.geometry!==flatPaneGeometry){
-      originals.add(object.geometry);
-    }
-    const geometry=object.geometry.clone();
+    // Owned geometry is already temporary and can be transformed in place.
+    const geometry=shared.has(object.geometry)?object.geometry.clone():object.geometry;
     if(!geometry.index){
       const count=geometry.getAttribute('position').count;
       const indices=count<=65536?new Uint16Array(count):new Uint32Array(count);
@@ -1066,7 +1110,9 @@ function batchSite(source:T.Group) {
     }
     for(const piece of pieces)piece.dispose();
   }
-  for(const geometry of originals)geometry.dispose();
+  for(const geometry of used)
+    if(shared.has(geometry)&&!reusable.has(geometry))
+      geometry.dispose();
   return site;
 }
 
@@ -1117,7 +1163,10 @@ export function createLandmarks(models?:ReadonlySet<string>){
     // Keep the figure separate so its close-up mesh can replace it in one frame.
     const figure=source.getObjectByName('buddha-figure');
     figure?.removeFromParent();
+    const nightArtwork=source.getObjectByName('window-light');
+    nightArtwork?.removeFromParent();
     const model=batchSite(source);
+    if(nightArtwork)model.add(nightArtwork);
     if(figure){
       const fallback=batchSite(figure as T.Group);
       fallback.name=figure.name;

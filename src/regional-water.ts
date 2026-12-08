@@ -21,9 +21,12 @@ export class RegionalWater {
   private previousSpan=Infinity;
   private mode:Light='day';
   private solar?:T.Vector4;
+  private pending?:number;
+  private disposed=false;
 
   constructor(features:MapPolygon[],private geometryFor:(feature:MapPolygon)=>T.BufferGeometry|undefined,
-    elevationAt:(x:number,z:number)=>number){
+    elevationAt:(x:number,z:number)=>number,private allowArtwork:()=>boolean,
+    private prepare:(mesh:T.Mesh)=>Promise<void>|undefined,private changed:()=>void){
     const point=new T.Vector2(),size=new T.Vector2();
     for(const feature of features){
       if(feature.line||feature.p.length<4||waterProfileByName.has(feature.n??''))continue;
@@ -58,7 +61,7 @@ export class RegionalWater {
     for(const {water} of this.cache.values())water.setSolar(solar);
   }
 
-  update(x:number,z:number,span:number,time:number,mode:Light,frustum:T.Frustum,viewChanged:boolean,allowArtwork:boolean) {
+  update(x:number,z:number,span:number,time:number,mode:Light,frustum:T.Frustum,viewChanged:boolean) {
     this.group.visible=span<245;
     if(!this.group.visible){
       this.previousSpan=Infinity;
@@ -83,29 +86,58 @@ export class RegionalWater {
       if(lightChanged)water.setTime(mode);
       if(visible)this.updateSurface(lake,water,span,time);
     }
-    if(!allowArtwork)return changed;
-    const missing=this.active.find(lake=>!this.cache.has(lake));
-    if(!missing)return changed;
+    if(this.pending===undefined&&this.allowArtwork()&&this.active.some(lake=>!this.cache.has(lake))){
+      this.pending=window.setTimeout(()=>void this.prepareSurface(),0);
+    }
+    return changed;
+  }
+
+  private async prepareSurface() {
+    try{
+      if(this.disposed||!this.group.visible||!this.allowArtwork())return;
+      const missing=this.active.find(lake=>!this.cache.has(lake));
+      if(!missing)return;
+      await this.buildSurface(missing);
+      if(!this.disposed)this.changed();
+    }catch(error){
+      console.warn('Could not load local shoreline art',error);
+    }finally{
+      this.pending=undefined;
+    }
+  }
+
+  private async buildSurface(missing:Candidate) {
     const inactive=[...this.cache.keys()].find(lake=>!this.active.includes(lake));
     if(this.cache.size>=6&&inactive)this.remove(inactive);
     const {feature,profile}=missing,geometry=this.geometryFor(feature);
     if(!geometry){
       this.candidates.splice(this.candidates.indexOf(missing),1);
       this.previousSpan=Infinity;
-      return true;
+      return;
     }
     const water=createDistrictWater(feature,profile);
     water.material.transparent=true;
     water.material.depthWrite=false;
-    water.setTime(mode);
-    if(this.solar)water.setSolar(this.solar);
-    this.updateSurface(missing,water,span,time);
     const mesh=new T.Mesh(geometry,water.material);
     mesh.position.y=.018;
     mesh.name=feature.n??'Local lake';
-    this.cache.set(missing,{mesh,water});
-    this.group.add(mesh);
-    return true;
+    try{
+      await this.prepare(mesh);
+    }catch{/* The regular draw path can link the material if warming failed. */}
+    finally{
+      if(this.disposed){
+        mesh.geometry.dispose();
+        water.material.dispose();
+        water.dispose();
+      }else{
+        water.setTime(this.mode);
+        if(this.solar)water.setSolar(this.solar);
+        // A camera move may have made this lake irrelevant while it linked.
+        mesh.visible=this.active.includes(missing);
+        this.cache.set(missing,{mesh,water});
+        this.group.add(mesh);
+      }
+    }
   }
 
   private updateSurface(lake:Candidate,water:Surface['water'],span:number,time:number) {
@@ -125,6 +157,8 @@ export class RegionalWater {
   }
 
   dispose() {
+    this.disposed=true;
+    window.clearTimeout(this.pending);
     for(const lake of this.cache.keys())this.remove(lake);
   }
 }

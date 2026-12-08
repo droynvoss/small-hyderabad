@@ -38,7 +38,7 @@ export function edgeFacing(faces:Wall[],dx:number,dz:number) {
   });
 }
 
-const letters:Record<string,string[]>={
+export const letters:Record<string,string[]>={
   B:['110','101','110','101','110'], F:['111','100','110','100','100'],
   G:['011','100','101','101','011'], J:['011','001','001','101','010'],
   M:['101','111','111','101','101'], U:['101','101','101','101','111'],

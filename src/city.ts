@@ -56,7 +56,7 @@ import { musiRoadDeck } from './musi-bridges';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brickBaseColor, facadeFor, facadeMaterial, wallStrokeProfile } from './building-art';
-import { retiredInorbitFootprints } from './inorbit-places';
+import { ascendasAnnexMassing, retiredInorbitFootprints } from './inorbit-places';
 import { createStreetLights } from './street-lights';
 import { TrafficSignals } from './traffic-signals';
 import { secunderabadOverview } from './secunderabad-sites';
@@ -71,7 +71,8 @@ import laadFrontages from './laad-bazaar-frontages.json';
 import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
 import { wonderlaCenter, wonderlaPark, wonderlaParking } from './wonderla-layout';
 import { ecilStreets } from './ecil-area-places';
-import { createHitecOffice, hitecOffices } from './hitec-offices';
+import { hitecCampusLabels, hitecCampusMassing, hitecConstructionFootprints, supersededHitecCampusFootprints } from './hitec-campus-places';
+import { hitecOffices } from './hitec-office-data';
 import { createStationModels, stationPlatforms } from './station-models';
 import { metroFootprintIds, metroFrontages, uppalIslandCenter } from './metro-station-data';
 import { addMetroFrontage } from './metro-streetscape';
@@ -154,7 +155,7 @@ const overviewLabelOffsets=[
   [0,-24],[-34,-16],[34,-16],[0,-42],[-63,-10],[63,-10],[-35,-38],[35,-38],
   [-75,-30],[75,-30],[0,-63],[-97,-3],[97,-3],[-125,30],[125,30],[0,44],[-45,44],[45,44],[0,68],[-147,-16],[147,-16],
 ];
-type Label={element:HTMLElement;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;strictMax?:boolean};
+type Label={element:HTMLElement;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;strictMax?:boolean;campus?:{switchSpan:number;kind:'campus'|'building'}};
 type SiteDetail={site:CitySite;near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3};
 type MetroDetail={station:Station;coverage:SiteCoverage;model?:T.Group};
 type CameraArrival={ready?:()=>void;done:()=>void};
@@ -169,13 +170,13 @@ type TileStyle={streets:T.Group;streetOverview?:T.Group;roads:RoadDetail;buildin
   trees:T.Group;lights:T.Group;start:number;kbr?:KbrTile};
 const dummy=new T.Object3D();
 const palette=['#beb7b1','#acb9b5','#c8bbac','#b7bead','#d0c6b5','#bb9d8d','#b7b6ba','#b7b8a8'];
-const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...heritageMassing,...districtMassing,...venueMassing,...busMassing,...kukatpallyMassing,...westernStreetscapeFootprints,...hitexApproachMassing,...gachibowliSportsMassing,...bolarumMassing,
+const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...hitecCampusMassing,ascendasAnnexMassing,...heritageMassing,...districtMassing,...venueMassing,...busMassing,...kukatpallyMassing,...westernStreetscapeFootprints,...hitexApproachMassing,...gachibowliSportsMassing,...bolarumMassing,
   ...khajagudaMassing.buildings as {tilePoint:MapPoint;building:Building}[]];
 const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagalapalle'),...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nampallyContext,...lakdikapulContext,...raidurgWalkContext,...eastCorridorContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets,...yapralContext,...neredmetStreets,...districtArtSites];
 const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=secunderabadCorrections;
 // Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
 const replacedFootprints=new Set([...pavementArtefacts,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
-  ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,
+  ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,...supersededHitecCampusFootprints,
   ...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
   // The surveyed Punjagutta Metro model puts the station above the road.
   '2b030d23-f025-4d52-8a71-521a2e04265d',
@@ -259,7 +260,7 @@ export class City {
   private overviewRaster=false;
   private controlGesture=false;
   private mobileMotionUntil=0;
-  private mobileDetailWait?:{promise:Promise<void>;resume:()=>void};
+  private detailWait?:{promise:Promise<void>;resume:()=>void};
   private detailedWater=new T.Group();
   private bridge:ReturnType<typeof createDurgamBridge>;
   private readonly roadGradeAt:ReturnType<typeof createRoadGrades>;
@@ -363,12 +364,14 @@ export class City {
   private stationPlaces=new Map<string,Place>();
   private shufflePlaces:Place[]=[];
   private officeModels=new T.Group();
+  private officeRequest?:Promise<void>;
+  private officeRetryAt=0;
   private siteModels=new T.Group();
   private readonly siteDetails:SiteDetail[]=customSites.map(site=>{
     const [near,far]=siteDetailSpans(site);
     return {site,near,far,loadSpan:far+Math.min(50,far*.30),coverage:{value:0}};
   });
-  private readonly officeDetails=hitecOffices.map(site=>({site,spans:officeDetailSpans(site),coverage:{value:0},model:undefined as T.Group|undefined}));
+  private readonly officeDetails=hitecOffices.map(site=>({site,spans:officeDetailSpans(site),coverage:{value:0},model:undefined as T.Group|undefined,bounds:undefined as T.Box3|undefined}));
   private readonly siteFootprints=new Map([...this.siteDetails,...this.officeDetails]
     .flatMap(detail=>detail.site.footprintIds.map(id=>[id,detail] as const)));
   private readonly siteFootprintHeights=new Map([
@@ -583,8 +586,11 @@ export class City {
     this.buildGround({...data,water},drivable);
     this.clouds=createCloudBank(data.boundary,terrain.bounds,expansions.map(area=>({outline:area.opening,feather:area.feather})),this.sunPaint.solar);
     this.root.add(this.clouds.mesh);
+    this.prelinkArtwork(this.clouds.mesh);
     this.buildLandmarks();
+    this.prelinkArtwork(this.landmarks);
     this.buildTransit(transit);
+    this.prelinkArtwork(this.tracks);
     const northRailEdge=data.meta.bounds[1]+160;
     this.motion=new CityMotion({roads:drivable.filter(road=>!isCharminarPlazaRoad(road)),routes:transit.routes,railTracks:data.rail,
       commuterInScene:(x,z)=>z>=northRailEdge||pointInPolygon(x,z,data.boundary),
@@ -731,23 +737,34 @@ export class City {
   private usesDistrictOverview(span:number) {
     return this.mobileViewport&&span>=540&&this.transportFocus==='city';
   }
-  private waitForMobileDetail=() => {
-    if(!this.mobileArtworkBusy||this.disposed)return;
-    if(!this.mobileDetailWait){
+  private waitForDetail(duringCameraMotion=false) {
+    const busy=duringCameraMotion?this.cameraMotionActive:this.mobileArtworkBusy;
+    if(!busy||this.disposed)return;
+    if(!this.detailWait){
       let resume!:()=>void;
       const promise=new Promise<void>(resolve=>{resume=resolve;});
-      this.mobileDetailWait={promise,resume};
+      this.detailWait={promise,resume};
     }
-    return this.mobileDetailWait.promise;
-  };
-  private resumeMobileDetail() {
-    if(!this.mobileMotionUntil&&!this.mobileDetailWait||this.mobileArtworkBusy)return;
+    return this.detailWait.promise;
+  }
+  private waitForMobileDetail=()=>this.waitForDetail();
+  private waitForSiteDetail=()=>this.waitForDetail(true);
+  private resumeDeferredDetail() {
+    if((!this.mobileMotionUntil&&!this.detailWait)||this.cameraMotionActive)return;
     this.mobileMotionUntil=0;
-    this.mobileDetailWait?.resume();
-    this.mobileDetailWait=undefined;
+    this.detailWait?.resume();
+    this.detailWait=undefined;
     this.tiles.resumeGeometry();
     this.labelsDirty=true;
     this.needsRender=true;
+  }
+  private prelinkArtwork(group:T.Object3D) {
+    // Let the driver link static shaders while the remaining map data is built.
+    // Without parallel compilation, a speculative compile can delay first paint.
+    const gl=this.renderer.getContext();
+    if(!gl.getExtension('KHR_parallel_shader_compile')||gl.isContextLost())return;
+    try{this.renderer.compile(group,this.camera,this.scene);}
+    catch{/* The regular draw path can retry after the context is restored. */}
   }
   private prepareArtwork=(group:T.Object3D):Promise<void>|undefined=>{
     if(this.disposed)return;
@@ -756,21 +773,33 @@ export class City {
     const renderer=this.renderer,gl=renderer.getContext();
     const extension=gl.getExtension('KHR_parallel_shader_compile') as {COMPLETION_STATUS_KHR:number}|null;
     if(!extension||gl.isContextLost())return this.waitForMobileDetail();
-    const programs=new Set<WebGLProgram>();
+    type LinkedProgram={program:WebGLProgram;getUniforms:()=>unknown;getAttributes:()=>unknown};
+    const programs=new Set<LinkedProgram>();
     try{
       for(const material of renderer.compile(group,this.camera,this.scene)){
-        const state=renderer.properties.get(material) as {currentProgram?:{program?:WebGLProgram}};
-        if(state.currentProgram?.program)programs.add(state.currentProgram.program);
+        const state=renderer.properties.get(material) as {currentProgram?:LinkedProgram};
+        if(state.currentProgram)programs.add(state.currentProgram);
       }
     }catch{return this.waitForMobileDetail();}
     // A tile may still be compiling when its map or WebGL context is removed.
-    const pending=()=>!this.disposed&&!gl.isContextLost()&&[...programs].some(program=>
+    const pending=()=>!this.disposed&&!gl.isContextLost()&&[...programs].some(({program})=>
       gl.getProgramParameter(program,extension.COMPLETION_STATUS_KHR)===false);
-    if(!pending())return this.waitForMobileDetail();
+    const finish=()=>{
+      if(!this.disposed&&!gl.isContextLost()){
+        // Three.js normally queries active uniforms and attributes on first draw.
+        // Populate those caches after linking while the mesh is still off screen.
+        for(const program of programs){
+          program.getUniforms();
+          program.getAttributes();
+        }
+      }
+      return this.waitForMobileDetail();
+    };
+    if(!pending())return finish();
     return new Promise<void>(resolve=>{
       const poll=()=>{if(pending())window.setTimeout(poll,12);else resolve();};
       window.setTimeout(poll,12);
-    }).then(()=>this.waitForMobileDetail());
+    }).then(finish);
   };
   private gestureGround(x:number,y:number,frame:DOMRect,out:T.Vector3) {
     const point=out.set((x-frame.left)/frame.width*2-1,1-(y-frame.top)/frame.height*2,-1).unproject(this.camera);
@@ -1101,7 +1130,7 @@ export class City {
   private updateCitySites(span:number,delta:number) {
     const {x,z}=this.controls.target;
     const aspect=this.viewportSize.x/Math.max(1,this.viewportSize.y);
-    const canLoad=!this.mobileInputActive&&!this.siteRequest&&performance.now()>=this.siteRetryAt;
+    const canLoad=!this.cameraMotionActive&&!this.siteRequest&&performance.now()>=this.siteRetryAt;
     const loadRange=span*.75*Math.max(aspect,1)+25;
     let nearby:SiteDetail|undefined,bestRank=-Infinity;
     for(const detail of this.siteDetails){
@@ -1132,8 +1161,11 @@ export class City {
     this.siteRequest=(async()=>{
       const artwork=this.siteArtwork??=await import('./city-site-models');
       if(this.disposed)return;
-      const model=await artwork.createCitySite(site,this.terrain,this.siteBuildAbort.signal,coverage,this.water.time,this.waitForMobileDetail);
+      const model=await artwork.createCitySite(site,this.terrain,this.siteBuildAbort.signal,coverage,this.water.time,this.waitForSiteDetail);
       if(!model)return;
+      const wait=this.waitForSiteDetail();
+      if(wait)await wait;
+      if(this.disposed){disposeTile(model);return;}
       const night=this.mode==='night';
       setModelNight(model,night);
       const prepared=this.prepareArtwork(model);
@@ -1177,26 +1209,41 @@ export class City {
       const {site,model,coverage,spans:[near,far]}=detail;
       if(model){
         const target=1-T.MathUtils.smoothstep(span,near,far);
-        if(coverage.value===target)continue;
-        const next=T.MathUtils.damp(coverage.value,target,13,delta);
-        coverage.value=Math.abs(next-target)<.004?target:next;
-        model.visible=coverage.value>0;
-        this.needsRender=true;
+        const changing=coverage.value!==target;
+        if(changing){
+          const next=T.MathUtils.damp(coverage.value,target,13,delta);
+          coverage.value=Math.abs(next-target)<.004?target:next;
+        }
+        const visible=coverage.value>0&&(!detail.bounds||this.viewFrustum.intersectsBox(detail.bounds));
+        if(model.visible!==visible||(visible&&changing))this.needsRender=true;
+        model.visible=visible;
       }else if(span<far){
         const distance=Math.hypot(site.center[0]-x,site.center[1]-z);
         if(distance<nearestDistance){nearest=detail;nearestDistance=distance;}
       }
     }
-    if(!nearest||this.mobileInputActive)return;
-    const {site,coverage}=nearest;
-    const model=createHitecOffice(site,coverage);
-    nearest.model=model;
-    model.visible=false;
-    model.position.y=this.elevationAt(model.position.x,model.position.z)-.14;
-    this.officeModels.add(model);
-    const place=places.find(item=>item.id===site.id);
-    if(place)this.addTarget(model,place,()=>coverage.value>.32);
-    this.needsRender=true;
+    if(!nearest||this.cameraMotionActive||this.officeRequest||performance.now()<this.officeRetryAt)return;
+    const detail=nearest,{site,coverage}=detail;
+    this.officeRequest=import('./hitec-offices').then(async ({createHitecOffice})=>{
+      const wait=this.waitForSiteDetail();
+      if(wait)await wait;
+      if(this.disposed||this.getSpan()>=detail.spans[1])return;
+      const model=createHitecOffice(site,coverage);
+      model.position.y=this.elevationAt(model.position.x,model.position.z)-.14;
+      await this.prepareArtwork(model);
+      if(this.disposed){disposeTile(model);return;}
+      setModelNight(model,this.mode==='night');
+      detail.model=model;
+      detail.bounds=new T.Box3().setFromObject(model);
+      model.visible=false;
+      this.officeModels.add(model);
+      const place=places.find(item=>item.id===site.id);
+      if(place)this.addTarget(model,place,()=>coverage.value>.32);
+      this.needsRender=true;
+    }).catch(error=>{
+      this.officeRetryAt=performance.now()+15000;
+      console.warn('Could not load office model',site.name,error);
+    }).finally(()=>{this.officeRequest=undefined;});
   }
   private targetAtLake():[number,number,number] {
     const [x,z]=project(78.4748,17.4207);
@@ -1230,6 +1277,7 @@ export class City {
       object.matrixAutoUpdate=false;
     });
     this.root.add(ground);
+    this.prelinkArtwork(this.root);
     this.root.add(drawSecondaryAirfields(data.roads,this.terrain,[
       [this.airport.p[0],this.airport.p[1],380],[48,-536,220],
     ]));
@@ -1255,6 +1303,7 @@ export class City {
     const hussainSurface=new T.Mesh(buffer(hussain),this.water.material);
     hussainSurface.name='Hussain Sagar open water';
     this.detailedWater.add(hussainSurface);
+    this.prelinkArtwork(this.detailedWater);
     const crossings=railCrossingBatches(this.terrain,drivable,this.roadHeightAt,this.roadWidth);
     const underpasses=new T.Group();
     const prepare=(batches:typeof crossings.underpasses,parent:T.Group)=>new RegionalSurfacePreparation(batches,parent,
@@ -1333,7 +1382,7 @@ export class City {
         charminar:[[-1.65,1.44,5,12],[1.6,1.44,5,12],[-1.55,-1.42,5,10],[1.55,-1.42,5,10]],
         secretariat:[[-6.2,4,8,17],[0,5.4,9,21],[6.2,4,8,17]],
         masjid:[[-2.4,2.1,6,12],[2.4,2.1,6,12]],
-        'cyber-towers':[[-2.6,2.2,7,12],[2.5,2.1,7,12]],
+        'cyber-towers':[[-3.6,3.85,8.5,15],[3.6,-3.85,8.5,15]],
       };
       model.userData.nightLights=(lights[model.name]??[]).map(([dx,dz,range,power])=>({
         position:[x+dx,this.elevationAt(x+dx,z+dz)+.34,z+dz],range,power,
@@ -1345,6 +1394,7 @@ export class City {
     for(const step of buildMeccaPrecinct(court))void step;
     this.landmarks.add(court.finish({value:1}));
     this.root.add(this.landmarks);
+    setSiteNight(this.landmarks,this.mode==='night');
   }
   private *buildTile(tile:Tile,key:string,group:T.Group,detail:boolean):Generator<void> {
     const [tileX,tileZ]=key.split('_').map(Number);
@@ -1563,6 +1613,7 @@ export class City {
       const toneSeed=Math.abs(Math.round(x*31+z*17));
       const variant=toneSeed%concrete.length;
       const facade=facadeFor(building,height,toneSeed%103/103);
+      const unfinished=building.id!==undefined&&hitecConstructionFootprints.has(building.id);
       wall.copy(concrete[variant]);roof.copy(wall).multiplyScalar(1.08);
       if(building.facadeColor&&/^#[\da-f]{6}$/i.test(building.facadeColor))wall.set(building.facadeColor);
       if(building.roofColor&&/^#[\da-f]{6}$/i.test(building.roofColor))roof.set(building.roofColor);
@@ -1640,7 +1691,7 @@ export class City {
           positions.push(a[0],y1,a[1],a[0],top,a[1],b[0],top,b[1],a[0],y1,a[1],b[0],top,b[1],b[0],y2,b[1]);
           const bays=Math.max(1,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/facade.bayWidth));
           const {floors,profile,materialKey}=facade;
-          const strokeProfile=wallStrokeProfile(profile,bays);
+          const strokeProfile=unfinished?0:wallStrokeProfile(profile,bays);
           facades.push(0,0,strokeProfile,materialKey,0,floors,strokeProfile,materialKey,bays,floors,strokeProfile,materialKey,
             0,0,strokeProfile,materialKey,bays,floors,strokeProfile,materialKey,bays,0,strokeProfile,materialKey);
           for(let j=0;j<6;j++)colors.push(wall.r,wall.g,wall.b);
@@ -1939,7 +1990,9 @@ export class City {
       const element=document.createElement('button');element.className='map-pin';element.dataset.place=p.id;
       element.type='button';element.setAttribute('aria-label',`Explore ${p.name}`);
       element.addEventListener('click',()=>this.onPlaceSelect(p));
-      const dot=document.createElement('span');dot.className='pin-dot';const text=document.createElement('span');text.textContent=p.name;
+      const campus=hitecCampusLabels.get(p.id);
+      const title=campus?.text??p.name;
+      const dot=document.createElement('span');dot.className='pin-dot';const text=document.createElement('span');text.textContent=title;
       element.style.visibility='hidden';
       element.append(dot,text);this.labelRoot.append(element);
       const site=citySiteById.get(p.id);
@@ -1958,7 +2011,7 @@ export class City {
       const regionRank=zoo?(p.span>=35?4:p.span>=22?3:2):site?siteImportance(site):
         p.id==='ramoji-film-city'?4:p.id==='iit-hyderabad'?2:p.model||p.id==='airport'?5:p.span>=130?4:3;
       const requiredSite=site?.labelRequiresModel?this.siteDetails.find(detail=>detail.site===site):undefined;
-      this.labels.push({element,position:pin,priority:true,id:p.id,max,w:p.name.length*6+23,regionRank,overview,requiredSite,strictMax:p.labelSpan!==undefined});
+      this.labels.push({element,position:pin,priority:true,id:p.id,max,w:title.length*6+23,regionRank:campus?.kind==='campus'?4.5:regionRank,overview,requiredSite,campus,strictMax:p.labelSpan!==undefined});
   }
   private buildLabels(transit:TransitData) {
     for(const place of places)this.addPlaceLabel(place);
@@ -2035,6 +2088,10 @@ export class City {
       if(!l.priority&&districtCount>=districtLimit)continue;
       const station=l.station;
       const selected=l.id===this.selected;
+      if(l.campus&&!selected){
+        const close=span<l.campus.switchSpan;
+        if(close!==(l.campus.kind==='building'))continue;
+      }
       const featured=l.overview!==undefined&&span>=680&&this.transportFocus==='city';
       const regional=l.id==='ramoji-film-city'&&span>=680&&this.transportFocus==='city';
       const offsetPin=featured||regional;
@@ -2046,7 +2103,7 @@ export class City {
       if(this.transportFocus==='aircraft'&&l.priority&&l.id!=='airport')show=false;
       if(l.id==='hussain-sagar'&&span<240)show=false;
       if(l.requiredSite&&l.overview===undefined&&!l.requiredSite.model?.visible)show=false;
-      if(l.strictMax&&max!==undefined&&span>=max)show=false;
+      if(l.strictMax&&max!==undefined&&span>=max&&!(l.campus&&selected))show=false;
       if(station&&!this.layerState.stations)show=false;
       if(!show)continue;
       const p=this.projectedLabel.copy(l.position).project(this.camera),x=(p.x*.5+.5)*width,y=(-p.y*.5+.5)*height;
@@ -2362,7 +2419,7 @@ export class City {
     }
     this.updateGestures(delta);
     this.controls.update();
-    this.resumeMobileDetail();
+    this.resumeDeferredDetail();
     const span=this.getSpan();
     if(span!==this.sceneSpan){
       this.sceneSpan=span;this.labelsDirty=true;this.needsRender=true;
@@ -2647,15 +2704,14 @@ export class City {
   }
   private updateRegionalWater(span:number,time:number) {
     const {x,z}=this.controls.target;
-    const allowArtwork=!this.mobileInputActive;
-    if(this.regionalWater){
-      return this.regionalWater.update(x,z,span,this.paused?0:this.simTime,this.mode,this.viewFrustum,this.labelsDirty,allowArtwork);
-    }
-    if(!allowArtwork||time<this.regionalPaintAfter||span>=245||time<this.regionalWaterRetryAt)return false;
+    if(this.regionalWater)
+      return this.regionalWater.update(x,z,span,this.paused?0:this.simTime,this.mode,this.viewFrustum,this.labelsDirty);
+    if(this.cameraMotionActive||time<this.regionalPaintAfter||span>=245||time<this.regionalWaterRetryAt)return false;
     this.regionalWaterRetryAt=Infinity;
     void import('./regional-water').then(({RegionalWater})=>{
       if(this.disposed||!this.lakeGeometry)return;
-      this.regionalWater=new RegionalWater(this.data.water,this.lakeGeometry,this.elevationAt);
+      this.regionalWater=new RegionalWater(this.data.water,this.lakeGeometry,this.elevationAt,
+        ()=>!this.cameraMotionActive,this.prepareArtwork,()=>{this.needsRender=true;});
       this.regionalWater.setSolar(this.sunPaint.solar);
       this.root.add(this.regionalWater.group);
       this.needsRender=true;
@@ -2720,7 +2776,7 @@ export class City {
     const w=this.container.clientWidth,h=this.container.clientHeight;
     this.viewportSize.set(w,h);
     this.mobileViewport=w<=680||h<=540&&matchMedia('(pointer: coarse)').matches;
-    this.resumeMobileDetail();
+    this.resumeDeferredDetail();
     if(!w||!h)return;
     if(!this.mobileViewport)this.overviewRaster=false;
     this.updateDrawingBuffer();
@@ -3225,7 +3281,9 @@ export class City {
       const streetscape=tile.getObjectByName('metro-streetscape');
       if(streetscape)setModelNight(streetscape,dark);
     });
+    setSiteNight(this.landmarks,dark);
     setSiteNight(this.siteModels,dark);
+    setSiteNight(this.officeModels,dark);
     for(const scene of this.expansionScenes.values())scene.setTime(mode);
     for(const model of this.siteModels.children)
       for(const water of (model.userData.waterSurfaces??[]) as ReturnType<typeof createDistrictWater>[])water.setTime(mode);
@@ -3296,7 +3354,7 @@ export class City {
   }
   dispose() {
     if(this.roadTrafficTimer!==undefined)window.clearTimeout(this.roadTrafficTimer);
-    this.mobileDetailWait?.resume();
+    this.detailWait?.resume();
     this.mapInputAbort.abort();
     window.clearTimeout(this.begumpetArtworkTimer);
     this.begumpetArtwork?.return(undefined);
