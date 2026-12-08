@@ -1,7 +1,7 @@
 # ![Small Hyderabad](.github/readme-banner.jpg)
 
 [![Three.js](https://img.shields.io/badge/Three.js-3D-17191b?style=for-the-badge&logo=threedotjs)](https://threejs.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-22.12%2B-32684e?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.x-32684e?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Vercel](https://img.shields.io/badge/Vercel-ready-17191b?style=for-the-badge&logo=vercel)](https://vercel.com/docs/frameworks/frontend/vite)
 [![License](https://img.shields.io/badge/License-GPLv3-926239?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](LICENSE)
 
@@ -11,7 +11,7 @@ Drag to pan, scroll or pinch to zoom, and right-drag or use the rotate button to
 
 ## Run locally
 
-Use Node.js 22.12 or newer.
+Use Node.js 22.12 or a later 22.x release.
 
 ```sh
 npm ci
