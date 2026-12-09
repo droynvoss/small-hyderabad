@@ -15,10 +15,10 @@ const routeBands:RailwayBands=[
   {width:.24,lift:.132,color:'#9d8c75'},
 ];
 
-export function railwayHighlightBands(width:number):RailwayBands {
+export function railwayHighlightBands(width:number,near:boolean):RailwayBands {
   return [
-    {width:width*1.54,lift:.22,color:'#f9fcf6',lit:false},
-    {width,lift:.295,color:'#755478',lit:false},
+    {width:width*1.48,lift:near?.065:.22,color:'#f9fcf6',lit:false},
+    {width,lift:near?.127:.295,color:'#755478',lit:false},
   ];
 }
 

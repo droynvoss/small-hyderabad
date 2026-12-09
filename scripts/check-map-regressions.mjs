@@ -482,8 +482,8 @@ async function run() {
             for(const span of [360,920]){
               await tab.call('prepareView',caseView(fixture,span));
               await until(async()=>{
-                const levels=await tab.call('railwayClearance',fixture.routeRail,'highlight');
-                return levels.every(level=>level!==null&&level>.20&&level<.32);
+                const levels=await tab.call('railwayClearance',fixture.highlightRail??fixture.mappedRail??fixture.routeRail,'highlight');
+                return levels.every(level=>level!==null&&level>(span<750?.06:.20)&&level<.32);
               },fixture.name+' railway highlight at span '+span);
             }
           }finally{

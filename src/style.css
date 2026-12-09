@@ -188,6 +188,7 @@ kbd { color: var(--ink); font: 11px Inter, system-ui, sans-serif; background: va
 .station-symbol { display: grid; place-items: center; min-width: 16px; height: 16px; border-radius: 4px; background: #4a6a78; color: white; font-size: 10px; font-weight: 600; }
 .station-symbol.rail { background: #6d6254; }
 .station-compact { padding: 3px; }
+.railway-focus-pin { min-inline-size: 24px; min-block-size: 24px; justify-content: center; }
 .station-compact:not(:hover):not(:focus-visible)>span:last-child { display: none; }
 .station-compact:is(:focus-visible,:hover) { z-index: 4; }
 .neighbourhood-label { position: absolute; color: #31443c; font-size: 13px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 3px #f7fbef, 0 0 5px #f7fbef, 0 0 7px #f7fbef; }
@@ -385,6 +386,7 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 #rail-route-stops li:is(.next-stop,[aria-current]) { color: var(--ink); background: var(--selected); }
 .city-canvas.over-train { cursor: pointer; }
 .rail-pin { z-index: 5; }
+.flight-pin.rail-pin::after { height: calc(6px + var(--rail-pin-lift, 0px)); }
 .rail-pin[aria-pressed=true] { z-index: 6; outline: 2px solid #ffc35a; }
 
 #station-access { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 8px; }
@@ -598,7 +600,7 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
   padding: 3px 6px;
   background: color-mix(in srgb,var(--paper) 94%,transparent);
 }
-.map-pin:is(.overview-landmark,.regional-landmark)::after {
+.map-pin:is(.overview-landmark,.regional-landmark,.offset-station-pin)::after {
   top: var(--pin-origin,100%);
   height: var(--pin-tail,5px);
   transform: rotate(var(--pin-heading,0rad));

@@ -2,9 +2,10 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import index from './west-campus-index.json';
+import healthSurvey from './health-city-survey.json';
 
 type Landmark = keyof typeof index;
-export type WestCampusKey = `west-campus:${Landmark}`;
+export type WestCampusKey = `west-campus:${Landmark|'malla-reddy-health-city'}`;
 type Info = readonly [name:string, category:string, fact:string, size:number, rank:number, aliases?:string[]];
 
 const places:Record<Landmark,Info>={
@@ -94,12 +95,20 @@ const places:Record<Landmark,Info>={
     'The arts complex is on the Gachibowli side of the campus, near the Dr. Reddy’s Institute of Life Sciences.',53,2,['SN School UoH','Dr Reddy Institute of Life Sciences']],
 };
 
-export const westCampusSites:CitySite[]=Object.entries(places).map(([key,info])=>{
+const healthCityLabelSpan=92;
+const healthCityBuildings:Partial<Record<Landmark,string>>={
+  'malla-reddy-narayana-hospital':'Narayana Multispeciality',
+  'malla-reddy-hospital-suraram':'Teaching Hospital',
+  'malla-reddy-mother-child-care':'Mother & Child Care',
+};
+export const westCampusSites:CitySite[]=[...Object.entries(places).map<CitySite>(([key,info])=>{
   const id=key as Landmark,[name,category,fact,span,importance,aliases]=info;
   const {center,radius,ids,floors,bounds}=index[id];
   const tall= Math.max(...floors)>15;
+  const campusText=healthCityBuildings[id];
   return {
     key:'west-campus:'+id as WestCampusKey,id,name,category,fact,span,importance,aliases,
+    campusLabel:campusText?{text:campusText,kind:'building',switchSpan:healthCityLabelSpan}:undefined,
     center:center as MapPoint,radius,angle:id==='npci-puppalaguda'?2.82:id==='gsm-mall'?.38:id==='uoh-amphitheatre'?2.45:.7,
     pin:id==='uoh-amphitheatre'?[-1538.33,-536.86]:id==='tifr-hyderabad'?[-1702.62,-437.83]:undefined,
     lift:tall?Math.max(...floors)*.325:Math.max(...floors)*.37,
@@ -108,4 +117,12 @@ export const westCampusSites:CitySite[]=Object.entries(places).map(([key,info])=
     clearTrees:['npci-puppalaguda','gsm-mall','malla-reddy-narayana-hospital','uoh-idrc','uoh-amphitheatre'].includes(id)
       ?bounds as CitySite['clearTrees']:undefined,
   };
-});
+}),{
+  key:'west-campus:malla-reddy-health-city',id:'malla-reddy-health-city',name:'Malla Reddy Health City',
+  category:'Suraram · Hospital and medical campus',center:[-347.8,-1564.5],pin:[-347.1,-1567.6],
+  span:100,angle:.86,polar:.89,lift:1.4,radius:46,importance:4,labelSpan:390,detailSpan:[129,247],
+  campusLabel:{text:'Malla Reddy Health City',kind:'campus',switchSpan:healthCityLabelSpan},
+  fact:'The Suraram campus brings together the teaching hospital, Narayana Multispeciality Hospital, Mother & Child Care, and the medical and dental colleges.',
+  aliases:['Malla Reddy Hospitals','Malla Reddy Medical Campus','Malla Reddy Health City Suraram'],
+  footprintIds:healthSurvey.blocks.map(block=>block.id),
+}];

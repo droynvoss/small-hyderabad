@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { elevationSamples, unpackGzip } from './map-data.mjs';
 import { paintPlate } from './illustrated-material';
+import { pahadiTerrain } from './pahadi-terrain';
 
 type GroundOpening = {center:[number,number];angle:number;length:number;width:number;coverage:{value:number};
   profile?:{along:number;low:number;high:number}[]};
@@ -65,7 +66,20 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
       vec3 rockWash = mix(vec3(1.009,1.007,1.001),vec3(.965,.950,.943),slope);
       float highGround = smoothstep(.8,8.0,height);
       rockWash *= mix(vec3(1.0),vec3(1.01,1.0,.995),highGround);
-      diffuseColor.rgb *= rockWash * (1.0 + groundWash*.63 - max(visibleLine*.16,visibleIndex*.24));`);
+      vec2 moulaRock = (terrainXZ-vec2(973.0,-708.0))/vec2(21.0,30.0);
+      vec2 pahadiRock = (terrainXZ-vec2(75.0,1531.0))/vec2(18.5,13.0);
+      float rockCoverage = 1.0-smoothstep(.50,1.10,min(dot(moulaRock,moulaRock),dot(pahadiRock,pahadiRock)));
+      float graniteShade = 0.0;
+      if(rockCoverage>.001){
+        // Cross-grain in the exposed slabs. Fade the regular contour strokes into the rock.
+        vec2 slab = mat2(.91,-.41,.41,.91)*terrainXZ;
+        vec2 layers = texture2D(terrainPigment,slab*vec2(.032,.122)).rg-.5;
+        float seam = smoothstep(.12,.43,layers.x+layers.y*.20);
+        graniteShade = rockCoverage*(layers.y*.22 + tooth.x*.11 - seam*.09);
+      }
+      float contourStrength = 1.0-.76*rockCoverage;
+      diffuseColor.rgb *= rockWash * (1.0 + groundWash*.63 + graniteShade
+        - max(visibleLine*.16,visibleIndex*.24)*contourStrength);`);
 }
 
 type GroundStrip={
@@ -154,6 +168,7 @@ export class TerrainField {
   private readonly surfaceSize:number;
   private readonly surfaceElevations:Float32Array;
   private elevations:Float32Array;
+  private readonly refinement?:ReturnType<typeof pahadiTerrain>;
 
   constructor(meta?:TerrainMetadata,raw?:ArrayBuffer,private patches=GROUND_PATCHES,private patchSegments=PATCH_SEGMENTS,private eastTerrain?:TerrainField) {
     this.hasData=Boolean(meta&&raw);
@@ -181,9 +196,13 @@ export class TerrainField {
         this.surfaceElevations[row*this.surfaceSize+col]=this.sample(x,z);
       }
     }
+    if(west===-2640&&north===-2520&&east===2640&&south===2520&&surfaceSegments===512){
+      this.refinement=pahadiTerrain((x,z)=>this.sampleSurface(x,z),this.relief);
+    }
   }
 
   sample(x:number,z:number) {
+    if(this.refinement?.contains(x,z))return this.refinement.sample(x,z);
     const [west,north,east,south]=this.bounds;
     if(this.eastTerrain&&x>=east)return this.eastTerrain.sampleSurface(x,z);
     const u=T.MathUtils.clamp((x-west)/(east-west),0,1)*(this.columns-1);
@@ -204,6 +223,7 @@ export class TerrainField {
 
   /** Interpolate the displayed ground triangles, before the offset that leaves room for overlays. */
   sampleSurface(x:number,z:number):number {
+    if(this.refinement?.contains(x,z))return this.refinement.sample(x,z);
     const [west,north,east,south]=this.bounds;
     if(this.eastTerrain&&x>=east)return this.eastTerrain.sampleSurface(x,z);
     const segments=this.surfaceSize-1;
@@ -218,9 +238,11 @@ export class TerrainField {
 
   get surfaceSegments() {return this.surfaceSize-1;}
 
-  get surfaceGrids():{bounds:TerrainField['bounds'];segments:number}[] {
-    const grid={bounds:this.bounds,segments:this.surfaceSegments};
-    return this.eastTerrain?[grid,...this.eastTerrain.surfaceGrids]:[grid];
+  get surfaceGrids():{bounds:TerrainField['bounds'];segments:number;exclude?:TerrainField['bounds']}[] {
+    const refinement=this.refinement;
+    const grids=[{bounds:this.bounds,segments:this.surfaceSegments,exclude:refinement?.bounds}];
+    if(refinement)grids.push({bounds:refinement.bounds,segments:refinement.segments,exclude:undefined});
+    return this.eastTerrain?[...grids,...this.eastTerrain.surfaceGrids]:grids;
   }
 
   makeGround(painting:T.Texture,openings:GroundOpening[]=[]) {
@@ -284,7 +306,20 @@ export class TerrainField {
           shade.toArray(colors,position);
         }
       }
-      geometry.setIndex(index);
+      const patch=this.refinement;
+      if(patch&&patch.bounds[0]<centerX+width*.5&&patch.bounds[2]>centerX-width*.5&&
+        patch.bounds[1]<centerZ+depth*.5&&patch.bounds[3]>centerZ-depth*.5){
+        const kept:number[]=[];
+        for(let row=0;row<grid;row++)for(let col=0;col<grid;col++){
+          const vertex=(row*stride+col)*3;
+          const x=(vertices[vertex]+vertices[vertex+3])*.5;
+          const z=(vertices[vertex+2]+vertices[vertex+stride*3+2])*.5;
+          if(patch.contains(x,z))continue;
+          const cell=(row*grid+col)*6;
+          for(let i=0;i<6;i++)kept.push(indices[cell+i]);
+        }
+        geometry.setIndex(kept);
+      }else geometry.setIndex(index);
       geometry.setAttribute('position',new T.BufferAttribute(vertices,3));
       geometry.setAttribute('normal',new T.BufferAttribute(normals,3));
       geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
@@ -293,6 +328,33 @@ export class TerrainField {
       const surface=cutMaterials[row*divisions+col];
       const mesh=new T.Mesh(geometry,surface);
       if(surface!==material)mesh.name='Terrain cutaway';
+      result.add(mesh);
+    }
+    const patch=this.refinement;
+    if(patch){
+      const [left,top,right,bottom]=patch.bounds;
+      const columns=patch.segments+1,vertices:number[]=[],normals:number[]=[],uv:number[]=[],colors:number[]=[],faces:number[]=[];
+      for(let row=0;row<columns;row++)for(let col=0;col<columns;col++){
+        const x=T.MathUtils.lerp(left,right,col/patch.segments),z=T.MathUtils.lerp(top,bottom,row/patch.segments);
+        const at=row*columns+col;
+        vertices.push(x,patch.heights[at]-.36,z);
+        uv.push((x-west)/(east-west),1-(z-north)/(south-north));
+        normal.set(this.sampleSurface(x-1.5,z)-this.sampleSurface(x+1.5,z),3,
+          this.sampleSurface(x,z-1.5)-this.sampleSurface(x,z+1.5)).normalize();
+        normals.push(normal.x,normal.y,normal.z);
+        shade.copy(paper).lerp(granite,T.MathUtils.smoothstep(1-normal.y,.006,.14)*.64);
+        colors.push(shade.r,shade.g,shade.b);
+        if(row<patch.segments&&col<patch.segments)faces.push(at,at+columns,at+1,at+columns,at+columns+1,at+1);
+      }
+      const geometry=new T.BufferGeometry();
+      geometry.setIndex(faces);
+      geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+      geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+      geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+      geometry.computeBoundingSphere();
+      const mesh=new T.Mesh(geometry,material);
+      mesh.name='Pahadi Shareef relief';
       result.add(mesh);
     }
     return result;

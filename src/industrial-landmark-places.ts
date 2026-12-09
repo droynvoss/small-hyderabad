@@ -7,9 +7,9 @@ export type IndustrialLandmarkKey = `industrial:${IndustrialLandmark}`;
 
 type Entry = [id:string,name:string,category:string,fact:string,aliases:string[],span:number,angle:number,lift:number];
 const entries:Record<IndustrialLandmark,Entry>={
-  rail:['lallaguda-carriage-workshop','Lallaguda Carriage Workshop','Secunderabad · Railway engineering',
+  rail:['lallaguda-carriage-workshop','SCR Carriage Workshop, Lallaguda','Secunderabad · Railway engineering',
     'Opened in 1893 as the Nizam’s railway workshop, Lallaguda went on to overhaul passenger coaches for South Central Railway. The workshop has its own railway heritage museum.',
-    ['Lalaguda Carriage Workshop','Lallguda Railway Workshop','SCR Carriage Workshop','Lallaguda Heritage Museum'],55,.48,1.05],
+    ['Lalaguda Carriage Workshop','Lallguda Railway Workshop','SCR Carriage and Wagon Workshop','Lallaguda Heritage Museum'],59,-.20,1.05],
   zinda:['karkhana-zinda-tilismath','Karkhana Zinda Tilismath','Amberpet · Historic factory',
     'The Amberpet karkhana makes Zinda Tilismath, a Unani preparation developed in Hyderabad in 1920. The factory frontage carries its name in English and Urdu.',
     ['Zinda Tilismath Factory','Zinda Tilasmath','Karkhana Zinda Tilasmath','Zinda Tilismath Amberpet'],15,.74,1.62],

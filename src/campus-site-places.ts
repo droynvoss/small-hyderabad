@@ -139,14 +139,4 @@ export const campusAndAvenueSites:CitySite[]=[
       "69d06f8a-8761-4a20-aaa4-059659e8ab67",
     ],
   },
-  {
-    key:"bakers",id:"fifth-avenue-bakers",name:"5th Avenue Bakers",category:"Sainikpuri · Bakery",
-    center:[825.295,-918.72],pin:[825.295,-918.72],span:14,angle:2.2,lift:1.13,radius:5,
-    fact:"The longtime bakery faces the junction with 5th Avenue. A broad red fascia and warm tile frame its storefront.",
-    aliases:["Fifth Avenue Bakery","5th Avenue Bakery","Fifth Avenue Bakers"],
-    footprintHeights:[0.75],
-    footprintIds:[
-      "9869c7cd-ca26-4a22-ad16-6ec19d00c97c",
-    ],
-  },
  ];

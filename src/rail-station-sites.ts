@@ -1,4 +1,5 @@
-import type { MapPoint } from './transit-data';
+import type { MapPoint, Station } from './transit-data';
+import moulaFootprints from './moula-rail-footprints.json';
 import neredmetFootprints from './neredmet-footprints.json';
 import alwalFootprints from './alwal-footprints.json';
 import type { Road } from './region';
@@ -20,6 +21,18 @@ export type RailStationSite = {
 };
 
 export const railStationSites: RailStationSite[] = [
+  {
+    id:'rail-moula-ali',name:'Moula Ali Railway Station',pin:'Moula Ali',
+    origin:[915.9,-404.74],heading:2.469,focus:[.10,-5.0],angle:-1.1,span:43,
+    note:'Moula Ali (MLY) has three platforms on the Secunderabad–Kazipet line. The station adjoins the diesel maintenance yard, with a separate HB Colony halt farther northeast.',
+    footprintIds:moulaFootprints.station,aliases:['Moula Ali MLY','Maula Ali Railway Station','MLY station'],
+  },
+  {
+    id:'rail-moula-ali-hb-colony',name:'Moula Ali HB Colony Halt',pin:'Moula Ali HB Colony',
+    origin:[987.22,-477.38],heading:2.085,focus:[.15,.0],angle:-.91,span:34,
+    note:'The HB Colony halt (MACH) sits beside the EMU yard on the bypass, separate from Moula Ali Railway Station.',
+    footprintIds:moulaFootprints.halt,aliases:['MACH station','Moula Ali HB Colony Railway Station','Moula Ali Housing Board Colony Halt'],
+  },
   {
     id:'rail-sanat-nagar',name:'Sanatnagar Railway Station',pin:'Sanatnagar',
     origin:[-299.23,-630.815],heading:-1.64903,focus:[-.56,1.3],angle:.72,span:49,
@@ -175,6 +188,12 @@ export const railStationSites: RailStationSite[] = [
 ];
 
 export const railStationById = new Map(railStationSites.map(site => [site.id, site]));
+
+// These map entries have no scheduled stop in the bundled MMTS paths.
+export const additionalRailStations:Station[] = ['rail-moula-ali','rail-moula-ali-hb-colony'].map(id=>{
+  const site=railStationById.get(id)!;
+  return {id,name:site.pin,p:site.origin,kind:'rail',lines:[]};
+});
 
 export function railStationPoint(site: RailStationSite, [x, z]: MapPoint): MapPoint {
   const sin = Math.sin(site.heading);

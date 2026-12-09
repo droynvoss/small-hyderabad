@@ -22,7 +22,6 @@ const looks:Record<string,Look>={
   bits:{walls:'#ab7865',roof:'#bda993',trim:'#ddd0b5',glass:'#687e7b',storeys:3,bands:true},
   anurag:{walls:'#d9d1bc',roof:'#c1b5a1',trim:'#ece1cc',glass:'#687d79',storeys:4,bands:true},
   concu:{walls:'#9f7560',roof:'#b29d84',trim:'#898375',glass:'#567673',storeys:1},
-  bakers:{walls:'#cc9a66',roof:'#ad9480',trim:'#dfc69d',glass:'#676f61',storeys:1},
   'glass-block':{walls:'#b9bbb0',roof:'#b2b6ab',trim:'#d6d2c0',glass:'#627e83',storeys:5,bands:true},
   sports:{walls:'#adb0a2',roof:'#879f92',trim:'#cac8af',glass:'#738989',storeys:1},
   auditorium:{walls:'#b08f78',roof:'#bdac97',trim:'#d3c0a3',glass:'#5c7878',storeys:2},
@@ -223,7 +222,7 @@ function *storefront(art:SiteArt,geo:SiteSurvey,p:CampusStructure) {
 function *campus(art:SiteArt,geo:SiteSurvey) {
   yield* landscape(art,geo);
   for(const [index,p] of geo.structures!.entries()){
-    if(p.style==='concu'||p.style==='bakers'){yield* storefront(art,geo,p);continue;}
+    if(p.style==='concu'){yield* storefront(art,geo,p);continue;}
     const l=looks[p.style], f=facadeFrame(p.p,geo.front!), h=p.height;
     const y=founded(art,p.p,h,l,p.holes);
     yield* windows(art,p.p,y,h,l);
@@ -324,5 +323,5 @@ function* osmaniaLaw(art:SiteArt,geo:SiteSurvey) {
 export const campusBuilders={
   'osmania-library':osmaniaLibrary,'osmania-law':osmaniaLaw,'osmania-landscape':landscapeGarden,
   mahindra:campus,osmania,iiit,uoh:campus,jntuh:campus,manuu:campus,
-  malla:campus,bits:campus,anurag:campus,concu:campus,bakers:campus,
+  malla:campus,bits:campus,anurag:campus,concu:campus,
 };

@@ -290,7 +290,7 @@ export class PlatformDispatch {
         if(call.mode!=='start'&&call.at-start>35)addSection(Math.max(path.lengths[0],start-join),call.at-before,window.order<0);
         if(call.mode!=='end'&&end-call.at>35)addSection(call.at+after,Math.min(path.length,end+join),window.order>0);
         if(direction<0)sections.reverse();
-        this.bookings.set(move.key,{path,direction,travel,station,track:option.track,
+        this.bookings.set(move.key,{path,direction,travel,station,bank:option.bank,track:option.track,
           platform:option.number,at:call.at,through:call.mode==='through',halfLength:move.halfLength,clear,leave,sections});
         return {...move,path};
       }

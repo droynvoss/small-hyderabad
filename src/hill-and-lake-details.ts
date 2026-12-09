@@ -2,6 +2,7 @@ import { pointInPolygon } from './geo.mjs';
 import { yard } from './heritage-district-kit';
 import type { Point3, Ring, SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
+import { distanceToRoute,hillShelves } from './hill-granite-model';
 
 // The paved approach and lower parking loop are distinct from the historic stair.
 const moulaDrive:Ring=[
@@ -17,19 +18,8 @@ const lowerMoulaLoop:Ring=[
 const moulaApron:Ring=[[983.91,-687.47],[986.48,-686.05],[986.10,-684.55],[984.11,-684.78],[982.95,-685.49]];
 const apronShelter:Ring=[[985.22,-686.48],[986.32,-686.49],[986.32,-685.78],[985.22,-685.78]];
 
-function distanceTo(point:MapPoint,path:Ring) {
-  let best=Infinity;
-  for(let i=1;i<path.length;i++){
-    const a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1],along=dx*dx+dz*dz;
-    if(!along)continue;
-    const t=Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dz)/along));
-    best=Math.min(best,Math.hypot(point[0]-a[0]-dx*t,point[1]-a[1]-dz*t));
-  }
-  return best;
-}
-
-export function clearMoulaApproach(x:number,z:number,r:number) {
-  return distanceTo([x,z],moulaDrive)>r+.68 && distanceTo([x,z],lowerMoulaLoop)>r+.64;
+function clearMoulaApproach(x:number,z:number,r:number) {
+  return distanceToRoute([x,z],moulaDrive)>r+.68 && distanceToRoute([x,z],lowerMoulaLoop)>r+.64;
 }
 
 function* rampMargins(art:SiteArt,line:Ring,width:number,retainSide:number) {
@@ -57,32 +47,30 @@ function* rampMargins(art:SiteArt,line:Ring,width:number,retainSide:number) {
   }
 }
 
-export function* moulaTerrain(art:SiteArt,stairApproach:Ring) {
+export function* moulaTerrain(art:SiteArt,stairApproach:Ring[],structures:Ring[]) {
   // Keep the existing road grade so the painted pavement joins the nearby streets.
   art.path(moulaDrive,.65,.125,'#858881');
   art.path(lowerMoulaLoop,.63,.120,'#a09c8e');
   art.grade(moulaApron,.122,'#96958b',[apronShelter]);
   yield* rampMargins(art,moulaDrive,.65,1);
   yield* rampMargins(art,lowerMoulaLoop,.63,-1);
-  const shelves:Ring[]=[
-    [[961.7,-710.4],[962.4,-713.6],[966.4,-716.2],[969.1,-714.6],[967.0,-710.5],[964.0,-707.9]],
-    [[978.4,-712.0],[981.3,-713.5],[985.6,-710.4],[984.6,-708.3],[982.0,-706.1],[978.8,-706.4]],
-    [[968.1,-703.9],[969.5,-704.2],[971.6,-702.5],[972.2,-699.8],[970.8,-698.7],[968.1,-701.2]],
-    [[963.7,-699.1],[966.2,-700.5],[969.4,-698.6],[969.7,-696.3],[966.2,-694.8],[963.6,-696.3]],
+  const clear=(point:MapPoint,radius:number)=>
+    clearMoulaApproach(...point,radius)&&stairApproach.every(route=>distanceToRoute(point,route)>radius+.47)&&
+    structures.every(ring=>!pointInPolygon(...point,ring)&&distanceToRoute(point,[...ring,ring[0]])>radius+.16);
+  yield* hillShelves(art,'moula',clear);
+  const seams:Ring[]=[
+    [[959.8,-712.0],[961.2,-714.4],[962.6,-717.16],[963.3,-719.81]],
+    [[964.5,-712.87],[966.3,-715.01],[967.38,-717.51],[968.37,-720.87]],
+    [[966.9,-707.93],[967.82,-710.59],[969.4,-713.58]],
+    [[972.92,-717.03],[974.05,-719.01],[975.54,-720.41],[978.31,-721.09]],
+    [[977.86,-714.74],[979.12,-715.73],[981.79,-716.38],[982.52,-717.49]],
+    [[962.12,-698.64],[963.51,-700.81],[963.68,-703.32],[964.57,-705.86]],
+    [[972.18,-679.67],[973.92,-680.93],[975.47,-681.06],[977.39,-683.32]],
   ];
-  for(const [i,patch] of shelves.entries()){
-    art.grade(patch,.061,['#a39a89','#ad9e8a','#aca291','#9f9584'][i]);
-    for(let j=1;j<patch.length;j++){
-      const a=patch[j-1],b=patch[j],dx=b[0]-a[0],dz=b[1]-a[1];
-      const centre:MapPoint=[a[0]+dx*.46,a[1]+dz*.46];
-      if(!clearMoulaApproach(...centre,.31)||distanceTo(centre,stairApproach)<.71)continue;
-      const q=yard(art,...centre,Math.atan2(dz,dx)+.52),length=Math.min(1.08,Math.hypot(dx,dz)*.54);
-      const fissure=[q.at(-length,0),q.at(-length*.42,-.13),q.at(length*.21,.045),q.at(length,.12)];
-      art.path(fissure,.061,.083,'#827b6f');
-      const lip=[q.at(-length,-.12),q.at(-length*.42,-.24),q.at(length*.21,-.065),q.at(length,.01)];
-      art.path(lip,.092,.084,'#c2b19a');
-    }
-    yield;
+  for(const path of seams){
+    if(!path.every(point=>clear(point,.035)))continue;
+    // Keep long fractures attached to the terrain as the dome curves beneath them.
+    art.path(path,.061,-.293,'#948777');
   }
 }
 

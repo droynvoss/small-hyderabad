@@ -69,14 +69,18 @@ import { tenPublicSites, type TenPublicKey } from './ten-public-places';
 import { icrisatSites, type IcrisatKey } from './icrisat-place';
 import { heritageAdditionSites, type HeritageAdditionKey } from './heritage-addition-places';
 import { newLandmarkSites, type NewLandmarkKey } from './new-landmark-places';
+import { neighborhoodLandmarks, type NeighborhoodLandmarkKey } from './neighborhood-landmark-places';
+import { precincts, type PrecinctKey } from './precinct-places';
+import { sainikpuriAvenueSites, sainikpuriAvenueBlocks, type SainikpuriAvenueKey } from './sainikpuri-avenue-places';
 import { marredpallySites, type MarredpallyKey } from './marredpally-places';
+import moulaFootprints from './moula-rail-footprints.json';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'durgam-waterfront'|'sanjeevaiah-park'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
-  |'moula'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
-  |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'|'bakers'
+  |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
+  |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -93,7 +97,9 @@ export type CitySite = {
   detailSpan?: [full:number,hidden:number];
   importance?: number;
   labelSpan?: number;
+  labelText?: string;
   labelRequiresModel?: boolean;
+  campusLabel?: {switchSpan:number;kind:'campus'|'building';text:string};
   clearTrees?: [number,number,number,number];
   fact: string;
   aliases?: string[];
@@ -102,6 +108,16 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  {key:'moula-diesel-yard',id:'moula-ali-diesel-loco-shed',name:'Moula Ali Diesel Loco Shed',category:'Moula Ali · Railway maintenance',
+    center:[887.2,-409.4],pin:[895.5,-409.4],span:65,angle:-.88,polar:.76,lift:.5,radius:37,
+    importance:4,detailSpan:[83,147],labelSpan:172,footprintIds:moulaFootprints.diesel,
+    aliases:['Moula Ali Loco Shed','MLYD','Moula Ali Diesel Yard','SCR Diesel Loco Shed'],
+    fact:'South Central Railway opened the diesel shed in 1984. Its workshops maintain diesel locomotives and diesel multiple units.'},
+  {key:'moula-emu-yard',id:'moula-ali-emu-car-shed',name:'Moula Ali EMU Car Shed',category:'Moula Ali · Railway maintenance',
+    center:[991.1,-461.8],pin:[985.9,-465.9],span:66,angle:-.51,polar:.78,lift:.5,radius:41,
+    importance:4,detailSpan:[84,151],labelSpan:172,footprintIds:moulaFootprints.emu,
+    aliases:['MMTS EMU Car Shed','Moula Ali MMTS Car Shed','MLY EMU shed'],
+    fact:'The car shed was built for Hyderabad’s MMTS. Its inspection and maintenance bays serve suburban electric trainsets.'},
   {key:'sanjeevaiah-park',id:'sanjeevaiah',name:'Sanjeevaiah Park',category:'Hussain Sagar · Lakefront park',
     center:[111.94,-303.38],pin:[109.70,-306.83],span:100,angle:.48,polar:.87,lift:.45,radius:59,
     detailSpan:[118,208],labelSpan:440,importance:4,
@@ -318,27 +334,16 @@ export const citySites: CitySite[] = [
     fact:"The 5th Avenue and Bakery Line streetscape includes low-rise houses, bakery and café frontages, shaded terraces, and street trees.",
     aliases:["5th Avenue","Fifth Avenue","Bakery Line","5th Avenue Sainikpuri"],
     footprintIds:[
-      "3cb135bb-76e8-40ff-b894-190da66f85f7",
-      "b3ca5735-40e0-44af-9c76-2a7d5cb5f3bd","b33a294e-df20-40f3-bbab-f1383ae3c452","bb790aae-9156-4b9d-bdb5-475e7afb29ce",
-      "b72f148c-f995-4c28-9b47-8f2b4367ca53","d4361217-6492-404c-8fd5-f8114e409c6e","0c7699c9-2910-4fd1-b4c9-5e3a90c8ca8a",
-      "fd6325e8-6516-4602-a999-2ce60504b987","8ee990c8-f988-4e8f-9a40-51d91ce3b40f","1d78ea0c-dd62-4410-96b1-6f4d6e1dbb72",
-      "765bbd4f-84c5-403b-bc24-4043e978f2e9","7a108ca9-5d86-4394-ad9e-ef4fab6fe6d0","3c6e73c2-620f-4a43-831e-81cc520f2d5b",
-      "e728699b-8fec-4f76-9f67-c3734c27cf8c","222e632a-9ccb-426f-bbf2-7851bf7ec627","76b7f740-cdb7-4122-9677-d7ef3b303928",
-      "2c3ca942-8791-42a3-96fc-b49766b92bc0","1ab3c96b-3e03-4f80-97a5-d1f82a501740","6d78a717-93e2-4535-a39b-b3231e698238",
-      "43607ba4-bbc3-48aa-abb7-09fcfebc3c15","0f160fbb-7a75-4f08-9509-fc4fecc8f323","4b7d22d3-d1f7-4f11-8225-160d0c60874e",
-      "79c33659-fb23-4a69-8dd4-f62ed28530e3","28de460e-6bea-41b3-af58-197df4e256dc","da028855-300e-469a-a48c-a0bf91c7b652",
-      "441ffb63-b29e-4770-afba-408606570203","a675466b-d303-470b-8f7d-256143129078","1b829ae7-c316-4232-937d-b4e8e195278e",
-      "bb9ee5a0-0ec3-41ce-9a0c-6930a4eccab6","8440c258-b521-4d5b-956b-6d16e016a4ca","549faf79-4cfb-4076-86ea-3c98e5d37bef",
-      "0d0f59d3-9fb1-4668-8646-1d26bc31009a","7b77dbd2-86dd-4da6-8014-a287472ed14c","647b5928-3c01-4fff-91b1-b64a7f0113f1",
-      "69017b9d-5801-4558-abb6-384f1405a22d","d03e8a79-79ff-4a05-bb3a-c0b1313e22ad","bd85c0a5-fc4a-42c6-9b4d-db896747d83b",
-      "7fac79c3-5a40-44fc-b31f-d98e046b216a","9f89ed8b-d38e-47eb-98fa-cda7ab01b695","248ce90a-2b3a-4d67-9852-10b1b0c5f457",
-      "b8f246b1-e869-4126-a616-296cf18f1b59","594b834e-8664-4ee5-b920-df375f37a85b","7f5fa289-b30d-4c95-a384-606833e447b0",
-      "0e07803b-6b73-41cd-a086-f5e7ccebf10c","b2200bb2-8cfd-4864-bda1-a72bc59ec31e","aa212dc1-27db-441a-ba99-6065c6905f0a",
-      "1a1cce7c-fbb3-498f-ad20-7f9ea53fc9bd","fa3b6c1a-a6dc-4e11-ab64-1fb57c7a4207","ef7f42c9-0010-4801-a00f-908dc7b20447",
-      "7944afc0-289a-4593-9620-551c70fc36ee","b695dd8a-ceaa-45e8-b325-0c6fab37a290","f73a7223-03b9-4661-ba90-5f602cbf8096",
-      "1d3ad6b3-3b27-43a7-a29f-8287c5419b12","8b8f1792-871d-4824-a12f-92d1edf415c8","3606323b-4d18-454a-9a00-98573f9ae821",
-      "96ebdc86-213c-4463-8f12-4a3836ec2c43","ee3aa913-8a17-4d2c-a63b-dd93be9b8ef4","f2a11219-7f1b-4e4a-919d-a6c1b19fc5ee",
-      "12624ef3-a54f-4fdc-aaac-fe88eace84da","72e0f370-3d30-4bcb-80da-4c055c9bc8d7",
+      "b33a294e-df20-40f3-bbab-f1383ae3c452","b72f148c-f995-4c28-9b47-8f2b4367ca53","765bbd4f-84c5-403b-bc24-4043e978f2e9",
+      "e728699b-8fec-4f76-9f67-c3734c27cf8c","76b7f740-cdb7-4122-9677-d7ef3b303928","6d78a717-93e2-4535-a39b-b3231e698238",
+      "0f160fbb-7a75-4f08-9509-fc4fecc8f323","79c33659-fb23-4a69-8dd4-f62ed28530e3","28de460e-6bea-41b3-af58-197df4e256dc",
+      "da028855-300e-469a-a48c-a0bf91c7b652","441ffb63-b29e-4770-afba-408606570203","a675466b-d303-470b-8f7d-256143129078",
+      "bb9ee5a0-0ec3-41ce-9a0c-6930a4eccab6","549faf79-4cfb-4076-86ea-3c98e5d37bef","7b77dbd2-86dd-4da6-8014-a287472ed14c",
+      "647b5928-3c01-4fff-91b1-b64a7f0113f1","bd85c0a5-fc4a-42c6-9b4d-db896747d83b","7fac79c3-5a40-44fc-b31f-d98e046b216a",
+      "248ce90a-2b3a-4d67-9852-10b1b0c5f457","594b834e-8664-4ee5-b920-df375f37a85b","7f5fa289-b30d-4c95-a384-606833e447b0",
+      "0e07803b-6b73-41cd-a086-f5e7ccebf10c","aa212dc1-27db-441a-ba99-6065c6905f0a","fa3b6c1a-a6dc-4e11-ab64-1fb57c7a4207",
+      "ef7f42c9-0010-4801-a00f-908dc7b20447","7944afc0-289a-4593-9620-551c70fc36ee","b695dd8a-ceaa-45e8-b325-0c6fab37a290",
+      "f73a7223-03b9-4661-ba90-5f602cbf8096","3606323b-4d18-454a-9a00-98573f9ae821","f2a11219-7f1b-4e4a-919d-a6c1b19fc5ee",
     ],
   },
   {
@@ -410,6 +415,10 @@ export const citySites: CitySite[] = [
   ...requestedLandmarks,
   ...heritageAdditionSites,
   ...newLandmarkSites,
+  ...neighborhoodLandmarks,
+  ...precincts,
+  ...sainikpuriAvenueSites,
+  ...sainikpuriAvenueBlocks,
   ...marredpallySites,
   ...banjaraLandmarks,
   ...westDiscoverySites,

@@ -5,6 +5,7 @@ import { exterior, frame, oval, type Ring, type SiteArt } from './site-model-kit
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { doorOn, flutedColumn, gable, wideSteps, yard, type Yard } from './heritage-district-kit';
 import { pointInPolygon } from './geo.mjs';
+import { precinctBoundary } from './precinct-parcels';
 import index from './civic-and-school-index.json';
 import shapes from './civic-and-school-survey.json';
 
@@ -450,6 +451,14 @@ function* birla(art:SiteArt) {
 }
 
 function* taramati(art:SiteArt) {
+  yield* precinctBoundary(art,'taramati',.28,'#a6967c','#8d8879');
+  art.path([[-914.97,316.04],[-915.49,316.48],[-915.73,317.40],[-916.79,319.41],[-917.98,321.79]],.52,.046,'#b2a48b');
+  for(const [x,z] of [[-915.67,317.48],[-917.33,319.79],[-925.54,319.47]])poleLight(art,x,z,.56);
+  for(const [x,z] of [[-915.45,316.20],[-914.68,316.16]]){
+    const base=art.floor(x,z);
+    art.box(x,z,.153,.162,.38,base,'#baa489');
+    art.box(x,z,.184,.186,.041,base+.356,'#d1c0a5');
+  }
   const [main,...remaining]=survey.taramati.parts;
   const q=yard(art,-922.18,321.49,.075),y=q.grade(0,0)+.09;
   const sandstone='#af9277',pink='#e1c7b0',beige='#d9bfa6';

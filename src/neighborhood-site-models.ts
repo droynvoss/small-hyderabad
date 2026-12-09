@@ -3,10 +3,9 @@ import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } f
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
 import { flutedColumn } from './heritage-district-kit';
-import { poleLight } from './hitec-facade';
 import { inKbrPilot } from './kbr-pilot-area';
 import { buildFrontage } from './landmark-boundaries';
-import { clearMoulaApproach, moulaTerrain } from './hill-and-lake-details';
+import { moulaTerrain } from './hill-and-lake-details';
 import { falaknumaApproach } from './palace-approach-models';
 
 const lime='#e4dac0', white='#f0e6cd', mortar='#b9ac91', shadow='#746d5d';
@@ -186,30 +185,7 @@ function *moula(art:SiteArt,geo:SiteSurvey) {
   }
   const [gx,gz]=middle(geo.features![0].p);
   summitArch(art,gx,gz,art.floor(gx,gz),1.25,.80);
-  yield* moulaTerrain(art,path);
-  const random=seededRandom(241527);
-  const shelves:Ring[]=[
-    [[961.7,-699.1],[962.4,-711.9],[966.8,-716.9],[970.7,-715.9],[968,-709.3],[966.7,-702.4],[967,-694.8],[964.3,-692.6]],
-    [[978.2,-711.7],[983.9,-710.6],[986.3,-706.1],[984.1,-702.7],[980.4,-704.1],[977.5,-706.8]],
-  ];
-  for(const [i,ledge] of shelves.entries()){
-    art.grade(ledge,.075,i===0?'#aba695':'#aaa38f');
-    for(let n=0;n<85;n++){
-      const [x,z]=middle(ledge), a=x+(random()-.5)*9.3, b=z+(random()-.5)*19;
-      if(!pointInPolygon(a,b,ledge)||!clearMoulaApproach(a,b,.91))continue;
-      const size=.72+random()*1.38;
-      art.rock(a,b,size,.13+size*.18,art.floor(a,b)-.04,['#a19c8d','#afa694','#a59b8c','#b3ab96'][n%4],n*.39);
-    }
-    yield;
-  }
-  for(let i=0;i<56;i++){
-    const angle=random()*Math.PI*2,r=5+random()*18, x=f.x+Math.cos(angle)*r*.72,z=f.z+Math.sin(angle)*r;
-    if((z>-700&&x>972&&x<981)||(Math.abs(x-974)<2&&z>-707&&z<-699)||!clearMoulaApproach(x,z,.66))continue;
-    const a=.18+random()*.54;
-    art.rock(x,z,a,.10+a*.27,art.floor(x,z)-.08,['#a3a194','#a99f8b','#979183','#b2aa97'][i%4],angle);
-    if(i%7===0)art.tree(x+a*.8,z-a*.6,.59+random()*.91,'#768869');
-    if(i%13===0)yield;
-  }
+  yield* moulaTerrain(art,[path,...geo.stairs!],geo.shapes!);
 }
 
 function *falak(art:SiteArt,geo:SiteSurvey) {

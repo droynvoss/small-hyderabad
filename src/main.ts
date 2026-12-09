@@ -8,6 +8,7 @@ import { primeNearbyFlights } from './flight-reader';
 import type { AircraftSelection } from './live-transport';
 import type { RailwayDetails } from './railway-details';
 import { loadMetroTimetable, type TransitData } from './transit-data';
+import { additionalRailStations } from './rail-station-sites';
 import { places, neighbourhoods, nearbyStationLandmarks, stationPlace, type Place } from './places';
 import { citySiteById } from './city-site-places';
 import { explorePreviewIds, exploreSuggestions } from './explore-places';
@@ -141,7 +142,7 @@ let inspectedFlight:string|undefined;
 let inspectedTrain:string|undefined;
 const railwayStations=new Map<string,string>();
 let inspectedPlace:string|undefined;
-const stationFocusById=new Map<string,'metro'|'rail'>();
+const stationFocusById=new Map<string,'metro'|'rail'>([['nagalapalle-railway-station','rail']]);
 let routeRequest:AbortController|undefined;
 let routeKey='';
 let displayedRoute:FlightRoute|undefined;
@@ -661,6 +662,8 @@ async function start() {
       load<Road[]>('road-centerlines').catch(()=>undefined),
       load<Road[]>('road-connectors').catch(()=>[]),
     ]);
+    const stationIds=new Set(transit.stations.map(station=>station.id));
+    transit.stations.push(...additionalRailStations.filter(station=>!stationIds.has(station.id)));
     filesLoaded=true;
     if(opening.active)await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
     const readyCity=new City($('map'),data,transit,terrain,surveys,undefined,saveView,[...drivable??data.roads,...connectors]);

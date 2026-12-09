@@ -27,7 +27,15 @@ function *gate(art:SiteArt){
   const nx=(tangent[0]-x)/distance,nz=(tangent[1]-z)/distance;
   const at=(u:number,v:number):MapPoint=>[x-u*nz+v*nx,z+u*nx+v*nz];
   const angle=-Math.atan2(nx,-nz);
-  art.path(access.slice(1),.41,.098,earth);
+  art.path(access,.41,.098,earth);
+  const approach=access[0];
+  for(const side of [-1,1]){
+    const shoulder:Ring=[[approach[0]+side*.27,approach[1]-.035],at(side*.51,-.32),at(side*.48,-.02)];
+    art.path(shoulder,.054,.115,'#b9aa8f');
+    for(const p of [at(side*.62,-.244),at(side*.79,-.13),at(side*1.05,-.15)]){
+      art.rock(...p,.112,.093,art.floor(...p),'#9e8e74');
+    }
+  }
   art.path(access.slice(1,5),.24,.105,'#c1ad86');
   const piers=[-.391,.398];
   for(const u of piers){
@@ -102,6 +110,15 @@ function bench(art:SiteArt,[x,z]:MapPoint,angle:number) {
 function *grounds(art:SiteArt){
   art.grade(forecourt,.056,'#b99f7c');
   art.grade(parking,.057,'#aa9e80');
+  const bay=frame(parking);
+  for(let i=0;i<7;i++){
+    const u=(i-3)*.30,a=bay.at(u,bay.d*.12),b=bay.at(u,bay.d*.35);
+    art.path([a,b],.017,.071,'#c4b8a1');
+    if(i%3!==0)continue;
+    const p=bay.at(u+.137,bay.d*.235),y=art.floor(...p)+.063;
+    art.box(...p,.166,.327,.078,y,i===0?'#8e9185':'#b7a383',bay.angle);
+    art.box(...p,.147,.155,.042,y+.076,'#6b7b70',bay.angle,'glass');
+  }
   art.grade(lawn,.053,'#79905c');
   const edges=[...lawn,lawn[0]];
   for(let i=1;i<edges.length;i++){
@@ -134,6 +151,24 @@ function *grounds(art:SiteArt){
   const support=frame(shed),by=art.floor(support.x,support.z);
   art.prism(shed,by-.05,.31,'#beb49d','#af9683');
   hipped(art,shed,by+.239,.12,'#ac8b76');
+  const picnicEdge:Ring=[[-1372.99,563.43],[-1371.98,562.97],[-1370.82,563.22]];
+  for(let j=1;j<picnicEdge.length;j++){
+    const a=picnicEdge[j-1],b=picnicEdge[j],ya=art.floor(...a),yb=art.floor(...b);
+    art.beam(point(a,ya+.09),point(b,yb+.09),.054,'#a2967e');
+    for(let i=0;i<5;i++){
+      const p=lerp(a,b,i/5),base=art.floor(...p);
+      art.box(...p,.048,.052,.175,base,'#a89981');
+    }
+  }
+  for(const [x,z,h] of [
+    [-1379.47,566.63,.83],[-1379.22,565.82,.91],[-1378.6,565.32,.77],[-1378.38,564.22,1.09],
+    [-1379.63,564.89,.98],[-1379.94,564.03,.89],[-1370.35,565.38,.92],[-1371.13,565.52,.77],
+    [-1369.62,566.52,.94],[-1370.44,566.34,.82],[-1370.74,567.60,.67],[-1371.93,567.67,.77],
+  ]){
+    art.tree(x,z,h,'#607752');
+    const y=art.floor(x+.15,z-.19);
+    art.ellipsoid(x+.15,z-.19,y+.081,.16,.117,.14,'#788758');
+  }
   const plots=survey.shadeSites as Ring;
   const random=seededRandom(7258);
   for(const [i,p] of plots.entries()){

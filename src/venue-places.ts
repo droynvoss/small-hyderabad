@@ -63,6 +63,18 @@ const venues={
     fact:'The L&T Next Galleria shopping centre is beside Irrum Manzil metro station.',
     aliases:['Premia Mall','Next Galleria Mall Irrum Manzil','L&T Mall Irrum Manzil'],span:31,angle:1.54,polar:.85,lift:3.2,radius:11,
     importance:3,detailSpan:[76,139],labelSpan:160},
+  churrolto:{id:'churrolto-sainikpuri',name:'Churrolto, Sainikpuri',category:'Sainikpuri · Café and bakery',
+    fact:'A red-framed brick arch marks the Churrolto café at C19/1 in Sainikpuri.',
+    aliases:['Churrolto Sainikpuri','Churrolto C19/1','Churrolto Secunderabad'],span:11,angle:-2.10,polar:.75,lift:.85,radius:3.5,labelSpan:91,
+    clearTrees:[898.43,-939.31,901.03,-936.95]},
+  nayaab:{id:'hotel-nayaab',name:'Hotel Nayaab',category:'Nayapul · Restaurant',
+    fact:'Hotel Nayaab has served Hyderabadi breakfast near the Nayapul bridge since 1986. Its Nassir Complex entrance sits a short walk from Hotel Shadab.',
+    aliases:['Hotel Nayab','Nayab Hotel','Nayaab Nayapul','Nayaab Charminar','Nayab near Shadab'],
+    span:9,angle:-2.02,polar:.77,lift:.53,radius:3.5,labelSpan:103},
+  shahGhouse:{id:'shah-ghouse-gachibowli',name:'Shah Ghouse, Gachibowli',category:'Biodiversity Junction · Restaurant',
+    fact:'The Gachibowli branch serves biryani and other Hyderabadi dishes at Villa 8 across from Biodiversity Park.',
+    aliases:['Shah Ghouse Hotel & Restaurant Gachibowli','Shah Ghouse Biodiversity Junction','Shah Ghouse Villa 8'],
+    span:12,angle:2.50,polar:.78,lift:.88,radius:4.8,labelSpan:104},
 } satisfies Record<VenueName,VenueInfo>;
 
 export const venueSites:CitySite[]=(Object.keys(venues) as VenueName[]).map(name=>{

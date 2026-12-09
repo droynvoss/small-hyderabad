@@ -3,11 +3,10 @@ import { edgeFacing, poleLight, walls, word, type Wall } from './hitec-facade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, lettering, nightEntry } from './streetscape-model-kit';
 import type { MapPoint } from './transit-data';
+import { nagalapalleHeading as angle, nagalapallePoint as at, nagalapalleTrackLayout, nagalapalleTrainTrack as trainTrack, throughTrackOffset } from './nagalapalle-tracks';
 
 const stationCenter:MapPoint=[-2499.6,-617.3];
-const angle=.413;
 const cos=Math.cos(angle),sin=Math.sin(angle);
-const at=(u:number,v:number):MapPoint=>[-2500+u*cos+v*sin,-618-u*sin+v*cos];
 const box=(u:number,v:number,length:number,width:number):Ring=>[
   at(u-length/2,v-width/2),at(u+length/2,v-width/2),at(u+length/2,v+width/2),at(u-length/2,v+width/2),
 ];
@@ -15,12 +14,6 @@ const hall=box(5.3,4.85,3.45,.96);
 const northShelter=box(3.15,.08,3.12,.72);
 const railTone='#55534e';
 const metal='#757c76';
-const trainTrack=1.26;
-const northSpur:Ring=[[-61.52,-3.54],[-55.03,-2.31],[-51.71,-2.07],[-26.76,-1.96],[-19.48,-1.88],
-  [3.52,-1.85],[18.49,-1.82],[21.49,-1.53],[25.37,-.65]];
-const northLoop:Ring=[[-63.88,-3.22],[-56.59,-1.63],[-52.61,-.94],[-46.85,-1.19],[-43.59,-1.41],
-  [-26.76,-1.45],[3.44,-1.29],[18.81,-1.30],[21.93,-1.14],[25.37,-.65],[28.13,.04],[33.79,1.31],[41.4,2.11]];
-const throughLimits=[-63,63] as const;
 const stationScripts=[
   [
     '..........................................................####....',
@@ -64,12 +57,6 @@ const stationScripts=[
 function terrainPoint(art:SiteArt,u:number,v:number,lift:number):Point3 {
   const [x,z]=at(u,v);
   return [x,art.floor(x,z)+lift,z];
-}
-
-function throughTrackOffset(u:number,v:number){
-  const west=Math.max(0,-43-u)/20;
-  const east=Math.max(0,u-34)/29;
-  return v-west*west*2.16+east*east*2.35;
 }
 
 function track(art:SiteArt,path:Ring){
@@ -221,10 +208,7 @@ function shelter(art:SiteArt,u:number,v:number,length:number,depth:number){
 }
 
 export function* buildNagalapalle(art:SiteArt){
-  const span=[throughLimits[0],-57,-51,-44,-27,0,22,34,41,48,55,throughLimits[1]];
-  const throughTracks=[trainTrack,2.22].map(v=>span.map((u):MapPoint=>[u,throughTrackOffset(u,v)]));
-  const loopSwitch:MapPoint=[48,throughTrackOffset(48,2.22)];
-  for(const path of [...throughTracks,northSpur,[...northLoop,loopSwitch]]){
+  for(const path of nagalapalleTrackLayout){
     track(art,path);
     yield;
   }

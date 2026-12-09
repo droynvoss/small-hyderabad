@@ -12,5 +12,8 @@
   "cupSainikpuri":{"center":[924.22,-869.64],"pin":[923.94,-869.77],"buildings":[["a3decba4-a03a-40e4-962a-34745db10a45",0.86]]},
   "cupSecunderabad":{"center":[341.52,-550.77],"pin":[341.1,-551.42],"buildings":[["d2146cab-6db8-46dc-9899-6ce147d9e80c",0.94]]},
   "cupKompally":{"center":[146.68,-1428.44],"pin":[146.74,-1428.2],"buildings":[["9b8fe730-d060-4a88-aea7-b5927ae8853b",0.7]]},
-  "premiaMall":{"center":[-102.91,-178.43],"pin":[-101.55,-178.68],"buildings":[["23ab24d2-e7b4-4503-b4cd-d6e7f5e2ce5b",3.96]]}
+  "premiaMall":{"center":[-102.91,-178.43],"pin":[-101.55,-178.68],"buildings":[["23ab24d2-e7b4-4503-b4cd-d6e7f5e2ce5b",3.96]]},
+  "churrolto":{"center":[899.83,-938.08],"pin":[899.43,-937.95],"buildings":[["46ad96da-e29b-4e69-8a54-5e9ba453460f",1.71]]},
+  "nayaab":{"center":[126.55,395.52],"pin":[126.14,395.01],"buildings":[["d30b308d-6965-47a6-98df-7ceb2da83f93",1.12],["6dfc6f50-6e74-405e-a40b-45178b59f0cc",1.04]]},
+  "shahGhouse":{"center":[-942.13,-242.7],"pin":[-942.14,-242.51],"buildings":[["3785d885-c82b-40a1-9417-3d8889420a81",1.83]]}
 }

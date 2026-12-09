@@ -298,6 +298,6 @@ function* library(art:SiteArt) {
   yield* riverWall(art,[[144.48,346.43],[145.48,345.23],[145.63,343.22]],.25);
 }
 
-export const lakesideAndCityBuilders:Record<LakesideAndCityKey,(art:SiteArt)=>Generator>={
+export const lakesideAndCityBuilders:Record<Exclude<LakesideAndCityKey,'hyderabadGolf'>,(art:SiteArt)=>Generator>={
   amazon,golf,glass,olive,paradise,shadab,nimrah,library,boulderClub,boulderVillas,golfEdge,isbAcademic,infosysGachibowli,
 };

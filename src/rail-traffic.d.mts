@@ -1,11 +1,12 @@
 type RailPath={points:readonly (readonly number[])[];lengths:Float32Array;length:number};
 type TrackIndex=Map<string,unknown[]>;
 export const railResetGapMs:number;
+export function railServicePriority(service?:{name:string;kind?:string;consist:string}):number;
 export function indexRailTracks(ways:readonly {p:readonly (readonly number[])[]}[]):TrackIndex;
 export function alignTrainTrack<T extends RailPath>(path:T,index:TrackIndex,direction:1|-1,routeId?:string):T;
 export function prepareTrainTrack<T extends RailPath>(path:T,index:TrackIndex,routeId?:string):(direction:1|-1)=>T;
 export type RailMove<T extends RailPath=RailPath>={key:string;path:T;desired:number;direction:1|-1;halfLength:number;width:number;
-  endsAt?:number;stops?:readonly (readonly [number,number,number])[];
+  priority?:number;endsAt?:number;stops?:readonly (readonly [number,number,number])[];
   origin?:number;destination?:number;forecast?:(time:number)=>number};
 export class RailTraffic<T extends RailPath=RailPath> {
   readonly positions:ReadonlyMap<string,{distance:number;path:T;speed?:number}>;

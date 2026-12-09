@@ -1,5 +1,5 @@
 import { pointInPolygon, seededRandom } from './geo.mjs';
-import { doorOn, gable, yard, type Yard } from './heritage-district-kit';
+import { gable, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { CitySite } from './city-site-places';
@@ -9,6 +9,7 @@ import { infrastructurePoint, healthwayFrames, toyRailCurve, yachtPier, lakeLeve
 import { buildFrontage } from './landmark-boundaries';
 import { parkedCar } from './saidabad-art';
 import { addDistrictTree } from './district-tree-art';
+import { precinctBoundary, precinctGround, precinctSurvey } from './precinct-parcels';
 
 const stone=['#af9c82','#bdaa8d','#a79680','#c0ab8b','#a2917b'];
 const gravel='#c1b4a1';
@@ -389,22 +390,33 @@ function* amber(art:SiteArt) {
 }
 
 function* market(art:SiteArt) {
-  const s=yard(art,...survey.centers.market,.12);
   const random=seededRandom(61092);
-  art.grade(survey.marketBoundary,.031,'#b6a68e');
-  for(const [row,v] of [-8.2,-1.65,6.5].entries()){
-    for(const [col,u] of [-7.6,1.5,10.6].entries()){
-      const y=s.grade(u,v);
-      openShed(art,s,u,v,7.92,2.71,.66,row===2?'#aeb9b7':col===2?'#8faba9':'#a5a8a0','#879397',y);
-      for(let i=0;i<14;i++){
-        const x=u+(random()-.5)*6.4,z=v+(random()-.5)*2.6,y2=s.grade(x,z)+.05;
-        s.box(x,z,.23,.18,.12,y2,['#96904f','#a95340','#729259','#a98b44'][i%4]);
-      }
-      yield;
+  precinctGround(art,'market','#a89f8d',.04);
+  yield* precinctBoundary(art,'market',.29,'#aaa18b');
+  for(const [i,building] of precinctSurvey.market.buildings.entries()){
+    const [x,z,w,d,heading]=building.shed!;
+    const s=yard(art,x,z,heading),y=s.grade(0,0)+.041;
+    if(w<1){
+      smallUtility(art,s,0,0,w,d,.29,'#9b9c90');
+      continue;
     }
-    art.path([s.at(-12.15,v+2.04),s.at(15.13,v+2.04)],1.18,.051,'#a59b8a');
-    lampAt(art,s,-11.45,v+1.92,.72);lampAt(art,s,7.68,v+1.94,.74);
+    openShed(art,s,0,0,w-.16,d-.17,d>2.6?.71:.61,
+      ['#b0b7b4','#989f9a','#9ba7a6'][i%3],'#808f91',y);
+    for(let u=-w*.44;u<w*.45;u+=.25+random()*.28){
+      for(const v of [-1,1]){
+        const height=.07+random()*.07;
+        s.box(u,v*d*.30,.157,.127,height,y,
+          ['#9a9351','#98624d','#758750','#ab8b54'][Math.floor(random()*4)]);
+        if(random()>.45)s.box(u,v*d*.30,.134,.109,.021,y+height,'#877857');
+      }
+    }
+    for(const u of [-w*.30,w*.30]){
+      const at=s.at(u,d*.50);
+      art.box(...at,.050,.043,.44,art.floor(...at),'#7f8578',s.angle);
+    }
+    yield;
   }
+  for(const [x,z] of [[330.44,-741.12],[340.21,-741.18],[347.88,-741.15],[355.48,-741.32],[346.42,-747.39],[333.95,-750.79]])poleLight(art,x,z,.72);
   // Biogas equipment, mixed market waste receiving floor and utility yard.
   const g=yard(art,...infrastructurePoint(78.49588,17.47265),-.32);
   art.grade(g.rectangle(0,0,7.9,5.8),.041,'#b9ad98');
