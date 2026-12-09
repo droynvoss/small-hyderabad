@@ -202,6 +202,19 @@ export const mapRegressionCases = [
     railHighlight:true,
   },
   {
+    id:'rail-moula-ali-network',name:'Railway highlights the parallel railway tracks through Moula Ali',
+    kind:'rail-corridor',route:'rail-terrain',at:[930.5,-424.4],spans:[154,88,42],angle:-.58,polar:.86,time:'day',
+    mappedRail:[[937.735,-427.23],[938.565,-426.505],[919.86,-426.125]],
+    railHighlight:true,
+  },
+  {
+    id:'lallaguda-workshop',name:'Lallaguda workshop approach and highlighted yard sidings',kind:'site',route:'rail-terrain',
+    at:[700,-326],model:'lallaguda-carriage-workshop',place:'lallaguda-carriage-workshop',spans:[62,36,23],
+    angle:.46,polar:1.02,time:'night',finishes:['solid','ground','metal','glass','lamp'],nightLights:true,
+    clearEntrance:[[689.12,-320.75],[690.23,-322.31],[693.40,-324.50]],
+    railHighlight:true,highlightRail:[[705.56,-352.805],[737.086,-336.882],[708.354,-344.673]],
+  },
+  {
     id:'rail-alwal-corridor',name:'Alwal station approach tracks stay above ground under the flyover',
     kind:'rail-corridor',route:'rail-terrain',at:[533,-1098],spans:[175,84,36],angle:.89,polar:.94,time:'night',
     mappedRail:[

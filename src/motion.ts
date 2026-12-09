@@ -20,7 +20,7 @@ import type { ExpressRollingStock } from './secunderabad-rolling-stock';
 import { describeExpress, expressRuns, refreshActiveExpress, type ExpressRun } from './express-time';
 import { railContactHeight, railHeadLift } from './rail-electrification';
 import { describeMmts, mmtsEndpoints } from './railway-details';
-import { indexRailTracks, prepareTrainTrack, railResetGapMs, RailTraffic, type RailMove } from './rail-traffic.mjs';
+import { indexRailTracks, prepareTrainTrack, railResetGapMs, railServicePriority, RailTraffic, type RailMove } from './rail-traffic.mjs';
 import { createRoadPace, observedLightVehicle, onReportedCorridor, roadDensityWeight, roadPaceAt, trafficClockRate } from './road-demand.mjs';
 
 type Point = readonly number[];
@@ -45,7 +45,7 @@ type RoadFleet = RoadMeshes & { type:number; variant:number; coverage:THREE.Inst
 type TrainPart = { body: THREE.Object3D; offset: number; express?: {batch:TrainOverview; length:number; reverse:boolean; front:boolean; lights:ReturnType<typeof trainLightBounds>} };
 type TrainOverview = { mesh: THREE.InstancedMesh; count: number };
 type ExpressStockBatch=TrainOverview&{length:number;lights:ReturnType<typeof trainLightBounds>};
-type Train = { railHalfLength?:number; railWidth?:number; kind:'metro'|'rail'; name:string; path: Path; direction: 1 | -1; phase: number; schedule: Schedule; parts: TrainPart[]; height: number; line?:string; timetableKey?: string; slot: number; simulated: boolean; overview: TrainOverview; formation?:readonly ExpressRollingStock[]; express?: ExpressRun; railTargets?:{points:THREE.Vector3[];marker:THREE.Vector3} };
+type Train = { railHalfLength?:number; railWidth?:number; railPriority?:number; kind:'metro'|'rail'; name:string; path: Path; direction: 1 | -1; phase: number; schedule: Schedule; parts: TrainPart[]; height: number; line?:string; timetableKey?: string; slot: number; simulated: boolean; overview: TrainOverview; formation?:readonly ExpressRollingStock[]; express?: ExpressRun; railTargets?:{points:THREE.Vector3[];marker:THREE.Vector3} };
 type RailRun = {trip:ActiveMetroTrip;key:string;endsAt:number};
 type ScheduleLeg = { from: number; to: number; end: number; travel: number };
 type Schedule = { legs: ScheduleLeg[]; duration: number };
@@ -835,7 +835,7 @@ function buildExpressTrains(tracks:TrackIndex):Train[] {
       schedule:{legs:[],duration:0},parts:[],height:RAIL_TRAIN_HEIGHT,slot:0,simulated:false,overview,formation,express:run,
       // The painted models are at most .273 wide at running scale. The
       // procedural MEMU and DEMU shells use a wider envelope.
-      railHalfLength:formation.length*.995+.2,railWidth:formation.some(car=>car.startsWith('memu-')||car.startsWith('demu-'))?.32:.30,
+      railPriority:railServicePriority(run.service),railHalfLength:formation.length*.995+.2,railWidth:formation.some(car=>car.startsWith('memu-')||car.startsWith('demu-'))?.32:.30,
       railTargets:{points:[],marker:new THREE.Vector3()}});
   }
   return trains;
@@ -1570,7 +1570,7 @@ export class CityMotion {
       moves.push({train,run,key,path:train.path,direction:train.direction,
         desired:this.trainCenter(train,distance),halfLength:train.railHalfLength!,width:train.railWidth!,
         forecast:trip&&(at=>this.trainCenter(train,scheduledDistance(trip,at))),
-        stops:trip?.trip.stops,
+        stops:trip?.trip.stops,priority:train.railPriority,
         endsAt:run&&now<=run.endsAt?run.endsAt:undefined,
         origin:trip&&this.trainCenter(train,trip.trip.stops[0][2]),
         destination});

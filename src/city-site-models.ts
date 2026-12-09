@@ -26,7 +26,8 @@ import type { createDistrictGroundPatch } from './district-ground-patch';
 import type { ArtDistrict } from './district-art-palette';
 import type { DepotLine } from './metro-depot-routes';
 import type { MapPoint } from './transit-data';
-import type {loadPaintedAsset} from './painted-asset';
+import type {loadPaintedAsset,PaintedAsset} from './painted-asset';
+import { masabStatue } from './neighborhood-landmark-water';
 
 type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite,sculpted?:boolean)=>Generator>>;
 export type SiteActivity={group:T.Group;update:(time:number,joinClear?:()=>boolean)=>void;
@@ -59,6 +60,8 @@ let districtHeritageModels:Promise<SiteModels>|undefined;
 let westernAndStationModels:Promise<SiteModels>|undefined;
 let easternAndIsbModels:Promise<SiteModels>|undefined;
 let lakesideAndCityModels:Promise<SiteModels>|undefined;
+let hyderabadGolfModels:Promise<SiteModels>|undefined;
+let moulaYardModels:Promise<SiteModels>|undefined;
 let districtModels:Promise<SiteModels>|undefined;
 let secunderabadModels:Promise<SiteModels>|undefined;
 let oldCityModels:Promise<SiteModels>|undefined;
@@ -70,6 +73,8 @@ let infrastructureModels:Promise<SiteModels>|undefined;
 let requestedModels:Promise<SiteModels>|undefined;
 let heritageAdditionModels:Promise<SiteModels>|undefined;
 let newLandmarkModels:Promise<SiteModels>|undefined;
+let precinctModels:Promise<SiteModels>|undefined;
+let neighborhoodLandmarkModels:Promise<SiteModels>|undefined;
 let banjaraModels:Promise<SiteModels>|undefined;
 let banjaraHillsModels:Promise<SiteModels>|undefined;
 let raidurgAreaModels:Promise<SiteModels>|undefined;
@@ -82,6 +87,7 @@ let inorbitModels:Promise<SiteModels>|undefined;
 let gvkModels:Promise<SiteModels>|undefined;
 let nanakramgudaModels:Promise<SiteModels>|undefined;
 let ecilModels:Promise<SiteModels>|undefined;
+let sainikpuriAvenueModels:Promise<SiteModels>|undefined;
 let sainikpuriEducationModels:Promise<SiteModels>|undefined;
 let workyardModels:Promise<SiteModels>|undefined;
 let kukatpallyLandmarkModels:Promise<SiteModels>|undefined;
@@ -172,6 +178,9 @@ let tenHeritageModels:Promise<SiteModels>|undefined,tenPublicModels:Promise<Site
 let icrisatModel:Promise<SiteModels>|undefined,vanasthaliModel:Promise<SiteModels>|undefined,mirAlamModel:Promise<SiteModels>|undefined;
 let durgamWaterfrontModels:Promise<SiteModels>|undefined,marredpallyModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('sainikpuri-avenue:')||key.startsWith('sainikpuri-block:'))return sainikpuriAvenueModels??=import('./sainikpuri-avenue-models')
+    .then<SiteModels>(({sainikpuriAvenueBuilders,sainikpuriBlockBuilders})=>({builders:{...sainikpuriAvenueBuilders,...sainikpuriBlockBuilders},batchSize:14}))
+    .catch(error=>{sainikpuriAvenueModels=undefined;throw error;});
   if(key.startsWith('marredpally:'))return marredpallyModels??=import('./marredpally-models')
     .then<SiteModels>(({marredpallyBuilders})=>({builders:marredpallyBuilders,batchSize:16}))
     .catch(error=>{marredpallyModels=undefined;throw error;});
@@ -329,6 +338,12 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('nanakramguda:'))return nanakramgudaModels??=import('./nanakramguda-surrounds-models')
     .then<SiteModels>(({nanakramgudaSurroundsBuilders})=>({builders:nanakramgudaSurroundsBuilders}))
     .catch(error=>{nanakramgudaModels=undefined;throw error;});
+  if(key.startsWith('precinct:'))return precinctModels??=import('./precinct-models')
+    .then<SiteModels>(({precinctBuilders})=>({builders:precinctBuilders,batchSize:14}))
+    .catch(error=>{precinctModels=undefined;throw error;});
+  if(key.startsWith('neighborhood-landmark:'))return neighborhoodLandmarkModels??=import('./neighborhood-landmark-models')
+    .then<SiteModels>(({neighborhoodLandmarkBuilders})=>({builders:neighborhoodLandmarkBuilders,batchSize:14}))
+    .catch(error=>{neighborhoodLandmarkModels=undefined;throw error;});
   if(key.startsWith('new-landmark:'))return newLandmarkModels??=import('./new-landmark-models')
     .then<SiteModels>(({newLandmarkBuilders,createCyclingActivity})=>({builders:newLandmarkBuilders,createActivity:createCyclingActivity,batchSize:17}))
     .catch(error=>{newLandmarkModels=undefined;throw error;});
@@ -406,6 +421,12 @@ function modelsFor(key:CitySiteKey) {
   if(easternAndIsbKeys.has(key))return easternAndIsbModels??=import('./eastern-and-isb-models')
     .then<SiteModels>(({easternAndIsbBuilders})=>({builders:easternAndIsbBuilders}))
     .catch(error=>{easternAndIsbModels=undefined;throw error;});
+  if(key==='moula-diesel-yard'||key==='moula-emu-yard')return moulaYardModels??=import('./moula-yard-model')
+    .then<SiteModels>(({moulaYardBuilders})=>({builders:moulaYardBuilders,batchSize:17}))
+    .catch(error=>{moulaYardModels=undefined;throw error;});
+  if(key==='hyderabadGolf')return hyderabadGolfModels??=import('./hyderabad-golf-model')
+    .then<SiteModels>(({hyderabadGolf})=>({builders:{hyderabadGolf},batchSize:22}))
+    .catch(error=>{hyderabadGolfModels=undefined;throw error;});
   if(lakesideAndCityKeys.has(key))return lakesideAndCityModels??=import('./lakeside-and-city-models')
     .then<SiteModels>(({lakesideAndCityBuilders})=>({builders:lakesideAndCityBuilders}))
     .catch(error=>{lakesideAndCityModels=undefined;throw error;});
@@ -442,13 +463,15 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
   const build=models.builders[site.key],survey=models.survey?models.survey[site.key]:{};
   if(!build||!survey)throw new Error(`Missing artwork for ${site.id}`);
   const art=new SiteArt(site,terrain,site.id==='shilparamam-madhapur'?14:models.batchSize);
+  const sculptureName:PaintedAsset|undefined=site.key==='ambedkar'?'ambedkar':
+    site.key==='neighborhood-landmark:masab'?'masab-seated-buddha':undefined;
   let sculpture:Awaited<ReturnType<typeof loadPaintedAsset>>|undefined;
   let disposeSculpture:((asset:NonNullable<typeof sculpture>)=>void)|undefined;
   try {
-    if(site.key==='ambedkar'){
+    if(sculptureName){
       const {loadPaintedAsset,disposePaintedAsset}=await import('./painted-asset');
       disposeSculpture=disposePaintedAsset;
-      sculpture=await loadPaintedAsset('ambedkar').catch(()=>undefined);
+      sculpture=await loadPaintedAsset(sculptureName).catch(()=>undefined);
       if(signal.aborted)return;
     }
     // Leave time for input and a repaint while assembling the prioritized site.
@@ -558,10 +581,18 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     }
     if(sculpture){
       const figure=new T.Mesh(sculpture.geometry,sculpture.material);
-      figure.name='ambedkar-bronze-figure';
-      figure.rotation.y=Math.PI-.043;
-      figure.scale.setScalar(ambedkarMeasurements.figure);
-      figure.position.y=art.floor(...site.center)+ambedkarMeasurements.plinth;
+      if(sculptureName==='ambedkar'){
+        figure.name='ambedkar-bronze-figure';
+        figure.rotation.y=Math.PI-.043;
+        figure.scale.setScalar(ambedkarMeasurements.figure);
+        figure.position.y=art.floor(...site.center)+ambedkarMeasurements.plinth;
+      }else{
+        const {point:[x,z],rotation,height,plinth}=masabStatue;
+        figure.name='masab-seated-buddha';
+        figure.rotation.y=rotation;
+        figure.scale.setScalar(height);
+        figure.position.set(x-site.center[0],art.floor(x,z)+plinth,z-site.center[1]);
+      }
       applySiteCoverage(figure.material,coverage,true);
       model.add(figure);
       sculpture=undefined;

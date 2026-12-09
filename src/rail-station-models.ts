@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { neredmetRailLayouts } from './neredmet-rail-models';
+import moulaBoundaries from './moula-rail-station-boundaries.json';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { kazipetBridge, railStationPoint, type RailStationSite } from './rail-station-sites';
 import type { SiteLightAnchor } from './site-model-kit';
@@ -494,7 +495,7 @@ function builtSecunderabad(b:StationBuilder) {
 
 function builtKacheguda(b:StationBuilder) {
   const x=-3.21,z=16.4, y=b.ground(x,z);
-  const cream='#d3c9b3', trim='#e1d6bb', russet='#a2705f', detail='#b5a482';
+  const cream='#ded8c7', trim='#e8e0cc', russet='#9b8c7f', detail='#b8ab93';
   b.box(x,z,2.04,8.18,.82,y,cream);
   b.box(x,z,2.12,8.28,.095,y+.75,trim);
   b.box(x+.05,z,1.96,8.12,.081,y+.919,russet);
@@ -556,6 +557,23 @@ function builtKacheguda(b:StationBuilder) {
     b.lamp(x-1.29,z+side*.72,y+.82,.14,.076,'gold');
     for(let v=.92;v<3.18;v+=.22)b.box(x-1.042,z+side*v,.038,.065,.096,y+.848,trim);
   }
+  for(const v of [-1.03,-.53,0,.53,1.03]){
+    const column=x-1.42;
+    b.box(column,z+v,.174,.132,.076,y+.053,detail);
+    b.box(column,z+v,.106,.088,.634,y+.126,cream);
+    b.box(column,z+v,.146,.123,.064,y+.750,trim);
+    for(let row=0;row<2;row++)for(let i=-1;i<=1;i++){
+      b.box(x-1.314,z+v+.047*i,.027,.021,.034,y+.853+row*.044,'#9e9787');
+    }
+  }
+  b.box(x-1.40,z,.31,2.31,.055,y+.815,trim);
+  for(const side of [-1,1]){
+    for(const v of [1.77,2.18,2.59,3.02]){
+      b.box(x-1.093,z+side*v,.05,.079,.083,y+.877,trim);
+      b.box(x-1.133,z+side*v,.048,.041,.036,y+.905,'#aaa18f');
+    }
+  }
+  buildKachegudaForecourt(b);
   buildKachegudaMuseum(b);
   b.platform({offset:-1.18,length:47,width:1.61,center:4,roof:18,roofCenter:3,tint:'#8ea5b7',painted:true});
   b.platform({offset:1.22,length:43,width:1.04,center:2,roof:17,roofCenter:0,tint:'#8ba4b1'});
@@ -563,6 +581,28 @@ function builtKacheguda(b:StationBuilder) {
   b.platform({offset:6.54,length:44,width:1.18,center:1,roof:14,roofCenter:2,tint:'#8a9ca4'});
   b.footbridge(-1.56,6.79,-12.7,.85,1.07,'#8a9da5');
   b.nameboard(-1.49,12.5,b.ground(-1.49,12.5)+.26,1.51,Math.PI/2);
+}
+
+function buildKachegudaForecourt(b:StationBuilder) {
+  const x=-7.33,z=17.73,y=b.ground(x,z);
+  const ring=(radius:number)=>Array.from({length:17},(_,i)=>{
+    const t=2*Math.PI*i/16;
+    return [x+radius*Math.cos(t)*.68,z+Math.sin(t)*radius] as const;
+  });
+  const curb=ring(.48);
+  for(let i=1;i<curb.length;i++){
+    const [a,u]=curb[i-1],[c,v]=curb[i];
+    b.beam([a,y+.034,u],[c,y+.034,v],.048,'#beb8a7',.055);
+  }
+  b.dome(x,z,y+.015,.32,.035,'#697c63');
+  for(const [dx,dz] of [[0,.11],[-.11,-.12],[.12,-.16],[.05,.24]]){
+    b.dome(x+dx,z+dz,y+.040,.089,.11,'#6f825f');
+  }
+  for(const focus of [11.57,21.83]){
+    const a=-4.07, ground=b.ground(a,focus);
+    b.box(a,focus,.034,.034,.42,ground,'#76806f');
+    b.lamp(a,focus,ground+.407,.103,.058,'gold');
+  }
 }
 
 function buildKachegudaMuseum(b:StationBuilder) {
@@ -586,6 +626,8 @@ function buildKachegudaMuseum(b:StationBuilder) {
   b.box(sx-.023,sz+.156,.018,.053,.061,y+.575,'#eee3cc');
   b.box(sx,sz,.14,.155,.087,y+.022,'#a99c83');
   const coachX=x-.51,coachY=y+.15;
+  b.box(x-.68,z,.63,.77,.03,y+.017,'#b6ad98');
+  b.box(x-.64,z,.52,.063,.053,y+.65,'#a89b86');
   b.box(coachX,z,.29,.21,.84,y+.097,'#727d76');
   b.box(coachX,z,.23,.76,.14,coachY+.16,'#607f9b');
   b.box(coachX,z,.245,.79,.036,coachY+.293,'#c1bbb0');
@@ -1009,6 +1051,64 @@ function masts(b:StationBuilder,left:number,right:number,z:number) {
   b.beam([left,y,z],[right,y,z],.045,p.steel);
 }
 
+function moulaBoundary(b:StationBuilder,runs:number[][][]) {
+  for(const run of runs)for(let i=1;i<run.length;i++){
+    const [x,z]=run[i-1],[a,bz]=run[i];
+    const count=Math.ceil(Math.hypot(a-x,bz-z)/.58);
+    for(let j=0;j<count;j++){
+      const u=x+(a-x)*j/count,v=z+(bz-z)*j/count;
+      const nextX=x+(a-x)*(j+1)/count,nextZ=z+(bz-z)*(j+1)/count;
+      const y=b.ground(u,v),nextY=b.ground(nextX,nextZ);
+      b.beam([u,y+.105,v],[nextX,nextY+.105,nextZ],.218,'#b8ae99',.115);
+      b.beam([u,y+.225,v],[nextX,nextY+.225,nextZ],.034,'#d5c9af',.136);
+      b.box(u,v,.060,.060,.32,y,'#8d8b7b');
+      if(i===run.length-1&&j===count-1)b.box(nextX,nextZ,.082,.082,.35,nextY,'#8d8b7b');
+    }
+  }
+}
+
+function builtMoulaAli(b:StationBuilder) {
+  moulaBoundary(b,moulaBoundaries.station);
+  const drift=(z:number)=>z*.017;
+  b.platform({offset:.04,length:39,width:1.09,center:-3,roof:4.2,roofCenter:-10.6,
+    tint:'#72919f',curve:drift,painted:true});
+  b.platform({offset:-1.70,length:32,width:.48,center:-2,roof:3.8,roofCenter:-11.0,
+    tint:'#7394a4',curve:drift,painted:true});
+  b.platform({offset:-2.67,length:32,width:.66,center:-2,roof:4.4,roofCenter:-10.9,
+    tint:'#7895a0',curve:drift,painted:true});
+  b.footbridge(-4.38,1.39,-11.4,.41,1.05,'#7899a9');
+  const x=.98,z=-4.2,y=b.ground(x,z);
+  b.box(x,z,.86,3.92,.58,y,'#c3b59a');
+  b.roof(x,z,.98,4.04,y+.575,.11,'#888c80',2);
+  for(const at of [-1.36,-.63,.38,1.33]){
+    b.glass(x-.44,z+at,.028,.30,.227,y+.16,'#58686a');
+    b.lamp(x-.47,z+at,y+.51,.062,.13,'gold');
+  }
+  b.lightCourt(x-.41,z,y+.46,1.8,4);
+  b.paving(1.82,-4.21,1.20,6.3,'#afa797',.032);
+  b.nameboard(.16,9.5,b.ground(.16,9.5)+.27,1.48,Math.PI/2);
+  b.nameboard(-2.55,-15.8,b.ground(-2.55,-15.8)+.26,1.42,-Math.PI/2);
+}
+
+function builtMoulaAliHb(b:StationBuilder) {
+  moulaBoundary(b,moulaBoundaries.halt);
+  const drift=(z:number)=>z*.005;
+  b.platform({offset:-1.15,length:32.7,width:.87,center:-.4,roof:8.9,roofCenter:1.45,
+    tint:'#7598ad',curve:drift,painted:true});
+  b.platform({offset:.71,length:32.8,width:.80,center:-.2,roof:7.8,roofCenter:-1.41,
+    tint:'#7598ad',curve:drift,painted:true});
+  b.footbridge(-1.49,1.39,.65,.415,1.02,'#7295ad');
+  for(const offset of [-1.34,.92]){
+    const base=b.ground(offset,11.9);
+    b.nameboard(offset,11.9,base+.29,1.9,Math.PI/2);
+    for(const z of [-11,-5,6,12]){
+      const y=b.ground(offset,z);
+      b.box(offset,z,.043,.044,.64,y+.17,'#686f6b');
+      b.lamp(offset,z,y+.79,.165,.044);
+    }
+  }
+}
+
 type StationPlan = {
   draw:(builder:StationBuilder)=>void;
   trackRange:[left:number,right:number,along:number];
@@ -1017,6 +1117,8 @@ type StationPlan = {
 
 const layouts:Record<string,StationPlan> = {
   ...neredmetRailLayouts,
+  'rail-moula-ali': {draw:builtMoulaAli,trackRange:[-4.4,0,22],sign:'Moula Ali'},
+  'rail-moula-ali-hb-colony': {draw:builtMoulaAliHb,trackRange:[-.67,.40,17],sign:'Moula Ali HB Colony'},
   'rail-secunderabad-junction': {draw:builtSecunderabad,trackRange:[-15,9,29],sign:'Secunderabad'},
   'rail-kacheguda': {draw:builtKacheguda,trackRange:[-.42,6.4,26],sign:'Kacheguda'},
   'rail-hyderabad-deccan-nampally': {draw:builtNampally,trackRange:[-7.85,2.0,27],sign:'Hyderabad Deccan'},

@@ -10,6 +10,7 @@ import { westPaintBounds } from './map-expansions';
 import { rgiaWoodlandOutlines } from './rgia-woodland';
 import { golcondaGroundWash } from './golconda-landcover';
 import { qutbGroundWash } from './qutb-landcover';
+import { rockHills } from './rock-hill-survey';
 
 const atlasSize = 2048;
 const urbanCellSize = 32;
@@ -142,10 +143,11 @@ function paintAirportWoodland(context:CanvasRenderingContext2D,bounds:readonly n
 function paintHeritageGround(context:CanvasRenderingContext2D,bounds:readonly number[]) {
   paintGroundWash(context,bounds,[-746,202,-646,283],golcondaGroundWash);
   paintGroundWash(context,bounds,[-770,73,-685,139],qutbGroundWash);
+  for(const hill of rockHills)paintGroundWash(context,bounds,hill.bounds,hill.paint,.97);
 }
 
 function paintGroundWash(context:CanvasRenderingContext2D,bounds:readonly number[],
-  [left,top,right,bottom]:readonly number[],wash:typeof golcondaGroundWash) {
+  [left,top,right,bottom]:readonly number[],wash:typeof golcondaGroundWash,opacity=.86) {
   const [west,north,east,south]=bounds;
   const sx=atlasSize/(east-west),sz=atlasSize/(south-north);
   const x=Math.floor((left-west)*sx)-3,z=Math.floor((top-north)*sz)-3;
@@ -158,7 +160,7 @@ function paintGroundWash(context:CanvasRenderingContext2D,bounds:readonly number
   }
   context.save();
   context.filter='blur(0.85px)';
-  context.globalAlpha=.86;
+  context.globalAlpha=opacity;
   context.drawImage(canvas,x,z);
   context.restore();
 }

@@ -1,8 +1,9 @@
 import { doorOn,flutedColumn,gable,wideSteps,yard,type Yard } from './heritage-district-kit';
 import { edgeFacing,poleLight,roofEdge,walls,word,type Wall } from './hitec-facade';
 import { type Ring,type SiteArt } from './site-model-kit';
-import { railings,walk } from './southeast-art';
+import { walk } from './southeast-art';
 import type { AdditionalHeritageKey } from './additional-heritage-places';
+import { pahadiShareef } from './pahadi-shareef-model';
 
 type Builder = (art:SiteArt)=>Generator<void,void,unknown>;
 const cream='#e3dfc9',ivory='#efebd9',dark='#4d5550',brass='#aa8752';
@@ -383,78 +384,6 @@ function* toliMasjid(art:SiteArt) {
   const rim=cistern.rectangle(0,0,.63,.49),inner=cistern.rectangle(0,0,.51,.37);
   art.prism(rim,cy,.105,'#a3977c','#b4a68b',[inner]);
   art.prism(inner,cy+.016,.02,'#788e80','#6a877c');
-}
-
-function stairsOnSlope(art:SiteArt,route:Ring,width:number) {
-  for(let leg=1;leg<route.length;leg++){
-    const a=route[leg-1],b=route[leg],dx=b[0]-a[0],dz=b[1]-a[1];
-    const length=Math.hypot(dx,dz),steps=Math.max(2,Math.ceil(length/.095));
-    const turn=Math.atan2(dz,dx),q=yard(art,...a,turn);
-    for(let i=0;i<steps;i++){
-      const u=i*length/steps,run=length/steps+.01;
-      const corners=q.rectangle(u+run*.5,0,run,width),flat=q.grade(u+run*.63,0)+.075;
-      const bottom=Math.min(flat-.034,...corners.map(p=>art.floor(...p)))-.035;
-      const tread=Math.max(flat,...corners.map(p=>art.floor(...p)+.022));
-      q.box(u+run*.5,0,run,width,tread-bottom,bottom,i%2===0?'#a55c48':'#a25a49');
-      if(i%6===0)q.box(u+.022,0,.033,width,.016,tread,'#c18e78');
-    }
-    for(const v of [-width*.53,width*.53]){
-      const sides:Ring=Array.from({length:Math.ceil(length)+1},(_,i)=>q.at(i*length/Math.ceil(length),v));
-      railings(art,sides,.212,'#90857c');
-      if(leg%2===1)poleLight(art,...q.at(length*.62,v*1.13),.44);
-    }
-  }
-}
-
-function* pahadiShareef(art:SiteArt) {
-  const q=yard(art,71.42,1530.64,1.528);
-  const whiteWall='#dbd9c5',lime='#79a954',jade='#55844f';
-  const y=q.grade(0,0)+.154,body=q.rectangle(0,0,2.90,1.55);
-  pad(art,body,y,'#8d9a69','#b0a280');
-  art.prism(body,y,1.04,whiteWall,'#c1c0a5');
-  roofEdge(art,body,y+1.064,'#eae4ce',.052);
-  const face=edgeFacing(walls(art,body),1,-.04);
-  face.ledge(0,1,y+.025,y+.478,.042,lime);
-  for(const [i,t] of [.09,.255,.421,.588,.760,.917].entries()){
-    if(i===2||i===3)doorOn(art,face,t,y+.045,.245,.40,jade,'#485d4a');
-    doorOn(art,face,t,y+.555,.267,.332,jade,'#4b5e4f','round');
-    grille(art,face,t,y+.600,.174,.144,'#a9ae95',3);
-    if(i%2===0)lampArch(art,face,t,y+.590,.177,.236,'#b6ca99');
-    face.ledge(t-.044,t-.027,y+.999,y+1.077,.053,jade);
-  }
-  const roof=q.rectangle(.43,.10,.84,.86);
-  art.prism(roof,y+1.025,.118,'#c6c5ae','#f1eddb');
-  roofEdge(art,roof,y+1.147,white,.034);
-  const wing:Ring=[[69.31,1525.23],[71.53,1525.17],[71.55,1525.97],[69.33,1526.02]];
-  const wy=art.floor(70.53,1525.62)+.08;
-  pad(art,wing,wy,'#9a997e','#b2a88d');
-  art.prism(wing,wy,.52,'#a9af90','#d6d2bc');
-  roofEdge(art,wing,wy+.53,ivory,.049);
-  const shelter:Ring=[[73.49,1529.38],[73.8,1528.31],[74.7,1528.57],[74.4,1529.64]];
-  const hy=art.floor(74.1,1529)+.11;
-  pad(art,shelter,hy,'#989b80','#c5b8a0');
-  art.prism(shelter,hy,.54,'#b8b395','#cac3ab');
-  const pavilion:Ring=[[74.79,1528.61],[75.04,1527.96],[74.02,1527.56],[73.78,1528.21]];
-  const py=art.floor(74.4,1528.02)+.09;
-  pad(art,pavilion,py,'#a19b81','#bdb399');
-  art.prism(pavilion,py,.38,'#adb19a','#d8cab0');
-  for(const [x,z] of [[72.33,1529.78],[72.40,1531.53],[70.50,1525.9],[74.38,1528.65]])art.uplight(x,z,2.35,7);
-  yield;
-
-  const steps:Ring=[[76.83,1513.89],[74.10,1514.8],[74.02,1518.68],[72.86,1520.31],[69.84,1522.30],
-    [71.43,1522.31],[72.27,1524.03],[73.04,1527.25],[74.8,1528.12],[76.54,1529.49],[77.45,1530.72]];
-  stairsOnSlope(art,steps,.48);
-  eastSteps(art,q,-.16,-1.09,.72,.153,.36,y-.153,'#a7604e',4);
-  const terrace:Ring=[[71.95,1529.63],[72.99,1529.07],[73.45,1530.36],[72.73,1531.53],[71.95,1532.17]];
-  art.grade(terrace,.078,'#b1a68e');
-  railings(art,[...terrace,terrace[0]],.207,'#7f8578');
-  const rocks:Ring=[[69.74,1525.16],[69.96,1527.11],[68.27,1528.63],[69.12,1530.13],
-    [69.38,1531.58],[69.85,1532.62],[73.68,1532.98],[75.77,1527.35],[74.43,1524.56]];
-  for(const [i,[x,z]] of rocks.entries()){
-    const low=art.floor(x,z),radius=.23+(i%4)*.066;
-    art.rock(x,z,radius,.14+(i%3)*.07,low,'#8e8270',i*.79);
-    art.rock(x+.25,z-.12,radius*.70,.087,low,'#a5977e',i*.53);
-  }
 }
 
 function* qutbShahiIdgah(art:SiteArt){

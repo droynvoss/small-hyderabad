@@ -2,7 +2,9 @@ import type { CitySite } from './city-site-places';
 import { lakesideAndCity } from './city-site-footprint-index.json';
 
 export type LakesideAndCityKey='amazon'|'golf'|'glass'|'olive'|'paradise'|'shadab'|'nimrah'|'library'
-  |'boulderClub'|'boulderVillas'|'golfEdge'|'isbAcademic'|'infosysGachibowli';
+  |'hyderabadGolf'|'boulderClub'|'boulderVillas'|'golfEdge'|'isbAcademic'|'infosysGachibowli';
+
+const hyderabadGolfFootprints=["7f11de4d-1e52-49d2-a92b-4e2859d99b59","875a7747-2ffb-4b12-96a7-682026275df0","ea57b834-c6a2-4aa4-bedf-e5bafc075815","3771139f-f3ed-4a19-86e0-ce01ae794402","67071923-85d9-4564-bd4f-064fcdc45f03","aa9ec0d1-7c41-404a-b0cb-3ac2911cf739"];
 
 export const lakesideAndCitySites:CitySite[]=( [
   {key:'amazon',id:'amazon-hyd13',name:'Amazon Hyderabad Campus (HYD13)',category:'Nanakramguda · Offices',
@@ -13,6 +15,11 @@ export const lakesideAndCitySites:CitySite[]=( [
     center:[-1209.6,-251.6],span:170,angle:.59,lift:.4,radius:86,
     aliases:['Boulder Hills Golf Course','Boulder Hills Golf Club','Emaar Boulder Hills'],
     fact:'Peter Harradine designed this 18-hole, par-72 course. It plays 7,159 yards from the championship tees, threading through granite outcrops and water hazards.'},
+  {key:'hyderabadGolf',id:'hyderabad-golf-club',name:'Hyderabad Golf Club',category:'Seven Tombs Road · Golf course',
+    center:[-594.2,156.4],pin:[-644.44,126.39],span:143,angle:-.38,polar:.69,lift:.14,radius:78,
+    labelSpan:258,detailSpan:[145,219],importance:5,footprintHeights:[.16,.28,.65,.80,.27,.32],
+    aliases:['Hyderabad Golf Association','HGA Golf Course','Golconda Golf Course','Hyderabad Golf Club Naya Qila'],
+    fact:'The Hyderabad Golf Association completed this 18-hole course in 2014. Play extends from the clubhouse on Seven Tombs Road into the historic Naya Qila precinct.'},
   {key:'glass',id:'glass-onion',name:'The Glass Onion',category:'Boulder Hills · Restaurant',
     center:[-1174.35,-300.85],span:13,angle:-.88,lift:.8,radius:6,footprintHeights:[.44,.32],
     aliases:['Glass Onion Restaurant','Fusion 9 Boulder Hills'],
@@ -59,5 +66,5 @@ export const lakesideAndCitySites:CitySite[]=( [
     aliases:['Asafia Library','Asafiya Library','Telangana State Central Library','Afzalgunj Library'],
     fact:'The Asafia Library began in 1891 with Syed Hussain Bilgrami’s collection. It moved into this Musi-side building in 1936 and holds rare palm-leaf manuscripts.'},
 ] satisfies (Omit<CitySite,'footprintIds'|'key'>&{key:LakesideAndCityKey})[]).map(site=>({
-  ...site,footprintIds:site.key==='golf'?[]:lakesideAndCity[site.key],
+  ...site,footprintIds:site.key==='golf'?[]:site.key==='hyderabadGolf'?hyderabadGolfFootprints:lakesideAndCity[site.key],
 }));

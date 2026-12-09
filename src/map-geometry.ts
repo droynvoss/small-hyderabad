@@ -401,7 +401,7 @@ function waterwayWidth(water:MapPolygon) {
   return water.k==='river'?2.5:water.k==='canal'?1.25:.63;
 }
 
-type SurfaceGrid={bounds:readonly[number,number,number,number];segments:number;hussainMaterial?:T.Material};
+type SurfaceGrid={bounds:readonly[number,number,number,number];segments:number;exclude?:readonly[number,number,number,number];hussainMaterial?:T.Material};
 
 function drapeWaterTriangle(out:number[],a:number[],b:number[],c:number[],elevationAt:ElevationAt,lift:number) {
   const ab=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -442,7 +442,7 @@ function waterTriangleDraper(elevationAt:ElevationAt,grid?:SurfaceGrid) {
   const stepX=(east-west)/grid.segments,stepZ=(south-north)/grid.segments;
   const col=(x:number)=>T.MathUtils.clamp(Math.floor((x-west)/stepX),0,grid.segments-1);
   const row=(z:number)=>T.MathUtils.clamp(Math.floor((z-north)/stepZ),0,grid.segments-1);
-  const nx=1/stepX,nz=1/stepZ;
+  const nx=1/stepX,nz=1/stepZ,hole=grid.exclude;
   const emit=(out:number[],ring:number[][],lift:number)=>{
     if(ring.length<3)return;
     const a=ring[0],ay=elevationAt(a[0],a[1])+lift;
@@ -453,19 +453,30 @@ function waterTriangleDraper(elevationAt:ElevationAt,grid?:SurfaceGrid) {
     }
   };
   return (out:number[],a:number[],b:number[],c:number[],lift:number)=>{
+    const minX=Math.min(a[0],b[0],c[0]),maxX=Math.max(a[0],b[0],c[0]);
+    const minZ=Math.min(a[1],b[1],c[1]),maxZ=Math.max(a[1],b[1],c[1]);
+    if(maxX<=west||minX>=east||maxZ<=north||minZ>=south)return;
     const triangle=[a,b,c];
-    const firstCol=col(Math.min(a[0],b[0],c[0])),lastCol=col(Math.max(a[0],b[0],c[0]));
-    const firstRow=row(Math.min(a[1],b[1],c[1])),lastRow=row(Math.max(a[1],b[1],c[1]));
+    const firstCol=col(minX),lastCol=col(maxX);
+    const firstRow=row(minZ),lastRow=row(maxZ);
     for(let i=firstCol;i<=lastCol;i++){
       const left=west+i*stepX;
-      const column=clipHalfPlane(clipHalfPlane(triangle,-1,0,-left),1,0,left+stepX);
+      const column=minX>=left&&maxX<=left+stepX?triangle:
+        clipHalfPlane(clipHalfPlane(triangle,-1,0,-left),1,0,left+stepX);
       if(column.length<3)continue;
       for(let j=firstRow;j<=lastRow;j++){
         const top=north+j*stepZ;
-        const cell=clipHalfPlane(clipHalfPlane(column,0,-1,-top),0,1,top+stepZ);
+        if(hole&&left>=hole[0]&&left<hole[2]&&top>=hole[1]&&top<hole[3])continue;
+        const cell=minZ>=top&&maxZ<=top+stepZ?column:
+          clipHalfPlane(clipHalfPlane(column,0,-1,-top),0,1,top+stepZ);
         if(cell.length<3)continue;
         // Split on the terrain's diagonal too. Each water triangle shares one ground plane.
         const diagonal=left*nx+top*nz+1;
+        if(cell===triangle){
+          const da=a[0]*nx+a[1]*nz-diagonal,db=b[0]*nx+b[1]*nz-diagonal,dc=c[0]*nx+c[1]*nz-diagonal;
+          // A face already on one ground plane needs no polygon clipping.
+          if(Math.max(da,db,dc)<=0||Math.min(da,db,dc)>=0){emit(out,cell,lift);continue;}
+        }
         emit(out,clipHalfPlane(cell,nx,nz,diagonal),lift);
         emit(out,clipHalfPlane(cell,-nx,-nz,-diagonal),lift);
       }
@@ -484,9 +495,13 @@ export function conformSurface(points:number[],elevationAt:ElevationAt,grid:Surf
 export function* conformSurfaceBatches(points:number[],elevationAt:ElevationAt,grid:SurfaceGrid) {
   const result:number[]=[];
   const drape=waterTriangleDraper(elevationAt,grid);
+  const [west,north,east,south]=grid.bounds;
   for(let i=0;i<points.length;i+=9){
     if(i&&i%(9*192)===0)yield;
-    drape(result,[points[i],points[i+2]],[points[i+3],points[i+5]],[points[i+6],points[i+8]],points[i+1]);
+    const ax=points[i],az=points[i+2],bx=points[i+3],bz=points[i+5],cx=points[i+6],cz=points[i+8];
+    if(ax<=west&&bx<=west&&cx<=west||ax>=east&&bx>=east&&cx>=east||
+      az<=north&&bz<=north&&cz<=north||az>=south&&bz>=south&&cz>=south)continue;
+    drape(result,[ax,az],[bx,bz],[cx,cz],points[i+1]);
   }
   return result;
 }

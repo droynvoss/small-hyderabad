@@ -2,6 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import survey from './infrastructure-survey.json';
 import footprints from './infrastructure-footprints.json';
+import precinctFootprints from './precinct-footprints.json';
 import uppalDepotFootprints from './uppal-depot-footprints.json';
 
 type Location = keyof typeof survey.centers | 'cycle';
@@ -121,7 +122,10 @@ export const healthwayContext=healthwaySections
 export const infrastructureSites:CitySite[]=Object.entries(entries).map(([key,entry])=>{
   const location=key as Location;
   if(location==='cycle')return cycleSite(healthwaySections[mainSection],mainSection);
-  const owned=(footprints[location] as [string,number][]);
+  const owned=footprints[location] as [string,number][];
+  const modelFootprints=location==='market'
+    ? new Map([...owned,...precinctFootprints.market.filter(id=>!owned.some(([base])=>base===id)).map(id=>[id,.70] as const)])
+    : new Map(owned);
   if(location==='depot')return {...entry,key:'infra:depot',center:[944.45,174.65],pin:[938.7,172.9],
     detailSpan:[137,237],importance:4,labelSpan:210,footprintIds:[...new Set([...owned.map(([id])=>id),...uppalDepotFootprints])],
     clearTrees:[918.1,150.09,961.47,209.22]};
@@ -133,7 +137,7 @@ export const infrastructureSites:CitySite[]=Object.entries(entries).map(([key,en
     pin:location==='step'?[296.95,-284.93]:undefined,
     detailSpan:location==='ntr'?[66,130]:[Math.max(24,entry.span*1.33),Math.max(48,entry.span*2.25)],
     labelSpan:Math.max(114,entry.span*2.44),
-    footprintIds:owned.map(([id])=>id),footprintHeights:owned.map(([,height])=>height)};
+    footprintIds:[...modelFootprints.keys()],footprintHeights:[...modelFootprints.values()]};
 });
 
 infrastructureSites.push({

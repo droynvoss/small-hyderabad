@@ -1,5 +1,6 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
+import summit from './pahadi-summit.json';
 
 type Landmark = 'asman-garh'|'bella-vista'|'shahi-masjid'|'yousufain'|'pahadi-shareef'|'khairatabad-mosque'|'toli-masjid'|'qutb-shahi-idgah';
 export type AdditionalHeritageKey = `additional-heritage:${Landmark}`;
@@ -46,14 +47,12 @@ export const additionalHeritageSites:HeritageSite[] = [
       footprintIds:['156cb761-11ad-42f3-8ea9-33f2b9a0b3a0','05184fea-5a4a-485d-b84a-e6b1fdcfd122'],
       footprintHeights:[.69,.48],
     }),
-  place('pahadi-shareef','Pahadi Shareef Dargah','Pahadi Shareef · Hilltop shrine',[74.9,1528.8],36,-.65,1.65,17,
+  place('pahadi-shareef','Pahadi Shareef Dargah','Pahadi Shareef · Hilltop shrine',[72.89,1529.88],21,1.04,1.36,20,
     'The hilltop shrine of Baba Sharfuddin is reached by a long stairway climbing the rocky slope above the settlement.',{
       aliases:['Pahadi Sharif','Pahadishareef Dargah','Baba Sharfuddin Dargah','Hazrat Baba Sharafuddin'],
       importance:5,detailSpan:[108,196],labelSpan:161,
       pin:[72,1531],clearTrees:[68.9,1524.7,77.8,1533.1],
-      footprintIds:['7b218be7-5e01-4d02-87de-a438b0d422a6','3f27688e-23e5-4cf4-96c1-614135e5ad9b',
-        '7cdc3758-5f12-442f-ba89-497cdcb987b3','caf332c7-84ac-431d-acbb-0b981f415876'],
-      footprintHeights:[1.33,.65,.67,.62],
+      footprintIds:Object.values(summit.ids),
     }),
   place('khairatabad-mosque','Khairatabad Mosque','Khairatabad · Qutb Shahi mosque',[-17.98,-40.54],18,1.12,1.3,8,
     'Khair-un-Nissa Begum commissioned this Qutb Shahi mosque in the seventeenth century. The empty domed tomb beside the mosque has four small corner minarets.',{

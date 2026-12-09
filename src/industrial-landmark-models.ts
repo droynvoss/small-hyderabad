@@ -1,4 +1,4 @@
-import { buildLallagudaYard } from './lallaguda-yard';
+import { buildLallagudaWorkshop } from './lallaguda-workshop';
 import { pointInPolygon } from './geo.mjs';
 import { doorOn, gable, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
@@ -11,7 +11,7 @@ type Part={p:Ring;h:number};
 type Frame=[x:number,z:number,w:number,d:number];
 type Sign={width:number;height:number;runs:[row:number,start:number,end:number][]};
 type Plan={parts:Part[];front:MapPoint;grounds?:Ring;basins?:Ring[];basinAprons?:Ring[];paths?:Ring[];dome?:Frame;urduSign?:Sign};
-const plans=survey as unknown as Record<IndustrialLandmark,Plan>;
+const plans=survey as unknown as Record<Exclude<IndustrialLandmark,'rail'>,Plan>;
 const warm='#dfc39c', glazing='#637879', concrete='#b4b0a4';
 
 function foundation(art:SiteArt,p:Ring) {
@@ -128,27 +128,6 @@ function truck(art:SiteArt,s:Yard,u:number,v:number,color:string,cargo=true) {
     const [x,z]=s.at(u+side*.114,v+d*axle);
     art.ellipsoid(x,z,y+.048,.028,.045,.045,'#3d4443',s.angle);
   }
-}
-
-function* rail(art:SiteArt) {
-  const {parts,front}=plans.rail;
-  for(const [i,part] of parts.entries()){
-    if(i===6){
-      const {y,front:wall}=office(art,part,front,'#d1be9d','#a98268',1);
-      const f=frame(part.p),s=yard(art,f.x,f.z,-f.angle);
-      gable(art,s,0,0,f.w*.96,f.d*.96,y+part.h,.13,'#a49f90','#838f83',.14);
-      sign(wall,'RAIL HERITAGE',y+part.h-.12,'#7c6655');
-      doorOn(art,wall,.52,y+.026,.35,.31,'#ae856b','#665f54','round',true);
-      entranceLight(art,wall,.53,y+.34,3.4);
-      yield;
-      continue;
-    }
-    const {y,front:wall}=hall(art,part,front,{metal:i%3?'#a8977c':'#a88770',roof:i%2?'#ada99d':'#b8af9d',
-      trim:'#bfb7a2',open:i===0||i===3,gable:i!==1});
-    if(i<2)sign(wall,i===0?'LALLAGUDA CARRIAGE WORKSHOP':'SOUTH CENTRAL RAILWAY',y+part.h-.16,'#705e50',warm,.80);
-    yield;
-  }
-  yield* buildLallagudaYard(art);
 }
 
 function bilingual(face:Wall,y:number,urdu:Sign) {
@@ -457,7 +436,7 @@ function* gmr(art:SiteArt) {
 }
 
 export const industrialLandmarkBuilders:Record<IndustrialLandmarkKey,(art:SiteArt)=>Generator> = {
-  'industrial:rail':rail,'industrial:zinda':zinda,'industrial:bhel':bhel,'industrial:hmt':hmt,
+  'industrial:rail':buildLallagudaWorkshop,'industrial:zinda':zinda,'industrial:bhel':bhel,'industrial:hmt':hmt,
   'industrial:reddy':reddy,'industrial:dairy':dairy,'industrial:mint':mint,'industrial:nagole':nagole,
   'industrial:dukes':dukes,'industrial:gmr':gmr,
 };

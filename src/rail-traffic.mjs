@@ -291,6 +291,7 @@ const signalHoldMs=45_000, checkIntervalMs=1_000;
 const progressEpsilon=.002, overdueDistance=4;
 const approachIntervalMs=1500,approachReach=150,approachSection=10;
 const clearMarginMs=3000,forecastSeconds=240;
+const passWindowMs=48_000;
 const minimumApproachSpeed=.00010,minimumTurnoutSpeed=.000035,maximumRailSpeed=.0042;
 const sharedJunctions=[
   {minX:502,maxX:548,minZ:-341,maxZ:-290}, // Lallaguda chord
@@ -510,12 +511,24 @@ function rollingHeadway(move,position,other,lead){
   return closest;
 }
 
+export function railServicePriority(service){
+  if(!service)return 0;
+  const {name,kind='',consist}=service;
+  if(consist==='vande-bharat'||/vande bharat/i.test(name))return 6;
+  if(/rajdhani/i.test(name)||/rajdhani/i.test(kind))return 5;
+  if(/shatabdi/i.test(name)||/shatabdi/i.test(kind))return 4;
+  if(/superfast|super fast|\bSF\b/i.test(name+' '+kind))return 3;
+  if(consist==='memu'||consist==='demu')return 1;
+  return 2;
+}
+
 /** Resolve positions on shared rail for Express and MMTS together. The timetable remains the target. */
 export class RailTraffic {
   positions=new Map();
   platforms=new PlatformDispatch();
   throatLocks=new Map();
   departureWindows=new Map();
+  passing=new Map();
   mergeClaims=new Set();
   mergeStops=new Map();
   holds=new Map();
@@ -534,6 +547,7 @@ export class RailTraffic {
       this.platforms.bookings.clear();
       this.throatLocks.clear();
       this.departureWindows.clear();
+      this.passing.clear();
       this.mergeClaims.clear();
       this.mergeStops.clear();
       this.holds.clear();
@@ -545,7 +559,7 @@ export class RailTraffic {
     }
     this.time=now;
     const active=new Set(moves.map(move=>move.key));
-    for(const states of [this.positions,this.holds,this.yielding,this.awaiting,this.departureWindows])
+    for(const states of [this.positions,this.holds,this.yielding,this.awaiting,this.departureWindows,this.passing])
       for(const key of states.keys())if(!active.has(key))states.delete(key);
     this.platforms.prune(active,this.positions);
     let requests;
@@ -570,6 +584,7 @@ export class RailTraffic {
       this.approaches=planOpposingApproaches(moves,this.positions,this.platforms.bookings,this.throatLocks,previousApproaches,now);
       if(this.throatLocks.size)this.paceTurnouts(moves,now);
       this.holdPlatformDepartures(moves,previousApproaches,now);
+      this.planPlatformPasses(moves,now);
       this.queueNecklaceMerge(moves);
       this.paceSameDirectionFollowers(moves,now);
       this.approachCheckAt=now+approachIntervalMs;
@@ -876,6 +891,68 @@ export class RailTraffic {
       }
     }
     this.mergeClaims=claims;
+  }
+
+  planPlatformPasses(moves,now){
+    const arrivals=[];
+    for(const move of moves){
+      const booking=this.platforms.bookings.get(move.key),position=this.positions.get(move.key);
+      if(!booking||!position||!move.forecast||!booking.through||!booking.sections.length)continue;
+      arrivals.push({move,booking,position,distance:position.distance});
+    }
+    for(const slower of arrivals){
+      const {move,booking,distance}=slower;
+      const {key,direction,priority=0}=move;
+      if(this.approaches.has(key)||!move.stops?.some(([, ,at])=>Math.abs(at-distance)<=.14)
+        ||(move.forecast(now+6000)-distance)*direction<.08)continue;
+      const exitRail=reserve({...move,path:booking.path},distance,booking.leave);
+      const current=this.passing.get(key);
+      if(current?.booking===booking){
+        const lead=arrivals.find(({move})=>move.key===current.train);
+        if(lead&&now<current.until&&(current.clear-lead.distance)*lead.move.direction>.04
+          &&this.passClear(lead,slower,moves,now,current.clear,current.until))
+          this.approaches.set(key,{berth:distance,blocker:current.train,speed:maximumRailSpeed});
+        continue;
+      }
+      let candidate,clearBy=now+passWindowMs;
+      for(const faster of arrivals){
+        const {move:express,booking:other,distance:at}=faster;
+        if((express.priority??0)<=priority||other.travel!==booking.travel
+          ||other.station!==booking.station||other.track===booking.track
+          ||other.bank!==0&&other.bank!==other.travel||this.approaches.has(express.key))continue;
+        const toBerth=(other.at-at)*express.direction,toClear=(other.leave-at)*express.direction;
+        if(toClear<=0||toBerth< -express.halfLength||toBerth>approachReach)continue;
+        const clearAt=arrivalTime(faster,toClear,now);
+        if(clearAt>=clearBy||!conflicts(exitRail,reserve({...express,path:other.path},at,other.leave)))continue;
+        if(!this.passClear(faster,slower,moves,now,other.leave,clearAt))continue;
+        clearBy=clearAt;
+        candidate=faster;
+      }
+      if(candidate){
+        const train=candidate.move.key;
+        this.passing.set(key,{booking,train,clear:candidate.booking.leave,until:now+passWindowMs});
+        this.approaches.set(key,{berth:distance,blocker:train,speed:maximumRailSpeed});
+      }
+    }
+  }
+
+  passClear(faster,slower,moves,now,clear,until){
+    const route={...faster.move,path:faster.booking.path};
+    if((projectedDistance(route,faster.distance,until-now,now)-clear)*route.direction<-.06)return false;
+    const passingRail=reserve(route,faster.distance,clear);
+    if(conflicts(passingRail,slower.position)||this.turnoutBlocker(route.key,faster.booking,passingRail))return false;
+    const horizon=until-now+clearMarginMs;
+    for(const move of moves){
+      if(move.key===route.key||move.key===slower.move.key)continue;
+      const position=this.positions.get(move.key);
+      if(position&&!near(position,passingRail,horizon*maximumRailSpeed))continue;
+      if(position&&conflicts(passingRail,position))return false;
+      const path=position?.path??this.platforms.bookings.get(move.key)?.path??move.path;
+      const at=position?.distance??move.desired;
+      const ahead=move.forecast?projectedDistance({...move,path},at,horizon,now):at;
+      if(conflicts(passingRail,reserve({...move,path},at,ahead)))return false;
+    }
+    return true;
   }
 
   holdPlatformDepartures(moves,previous,now){
