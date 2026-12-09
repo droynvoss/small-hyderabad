@@ -150,6 +150,7 @@ import { nagalapallePoint, nagalapalleTrackLayout } from './nagalapalle-tracks';
 import moulaRailSurvey from './moula-rail-survey.json';
 import lallagudaWorkshopHighlights from './lallaguda-workshop-highlights.json';
 import { alignLallagudaWorkshopRoad } from './lallaguda-workshop-roads';
+import { alignLvpeiDriveway } from './lvpei-access-road';
 import moulaRailFootprints from './moula-rail-footprints.json';
 import pavementArtefacts from './road-obstruction-footprints.json';
 import sainikpuriFootprintCorrections from './sainikpuri-footprint-corrections.json';
@@ -1462,7 +1463,8 @@ export class City {
     group.add(streets);
     // The imported elevated loop at Laxmi Pinnacle crosses the building and rejoins its own access lane.
     const tileRoads=key==='-2_-2'?tile.roads.map(road=>road.y===1&&road.p.length===9
-      &&road.p[0][0]===-351.93&&road.p[0][1]===-205.98?{...road,y:undefined,p:road.p.slice(0,2)}:road):tile.roads;
+      &&road.p[0][0]===-351.93&&road.p[0][1]===-205.98
+      ?{...road,y:undefined,p:road.p.slice(0,2)}:alignLvpeiDriveway(road)):tile.roads;
     const alignedRoads=key==='3_-2'?tileRoads.flatMap(alignLallagudaWorkshopRoad):tileRoads;
     const localRoads=alignedRoads.filter(road=>!isMainRoad(road)&&road.k!=='runway'&&road.k!=='taxiway'&&
       !replacesNtrPondPavement(road)&&keepRgiaRoad(road));

@@ -1,4 +1,6 @@
-import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { buildFrontage } from './landmark-boundaries';
+import { buildFlowerMarket } from './gudimalkapur-market-model';
+import { edgeFacing, equipment, walls, word, type Wall } from './hitec-facade';
 import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import { banjaraFootprintIndex, type BanjaraLandmarkKey } from './banjara-landmark-places';
 import geometry from './banjara-landmark-footprints.json';
@@ -61,86 +63,6 @@ function canopy(art:SiteArt,face:Wall,y:number,width:number,depth:number,color:s
     const base=art.floor(x,z);
     art.cylinder(x,z,.044,Math.max(.10,y-base),base,'#a69c87',8);
     art.lamp(x,z,y-.045);
-  }
-}
-
-function kiosk(art:SiteArt,part:Part,i:number){
-  const {axis,y,top,faces}=shell(art,part,'#b2a890','#979c92');
-  roofEdge(art,part.outline,top+.045,'#747e79');
-  const front=edgeFacing(faces,1,.7);
-  front.panel(.08,.92,y+.035,top-.09,'#665b4c');
-  front.panel(.12,.88,top-.15,top-.09,i%2?'#76918b':'#958570');
-  const [x,,z]=front.point(.5,top,.21);
-  art.lamp(x,z,top+.045);
-  equipment(art,axis,0,0,.23,.16,top,.09);
-}
-
-function* market(art:SiteArt){
-  const marketParts=footprints('market');
-  const yard:Ring=[[-333.61,215.80],[-329.29,214.82],[-323.79,215.11],[-323.15,221.85],[-330.12,223.54],[-333.73,221.84]];
-  art.grade(yard,.013,'#aea18b');
-  const flowers=['#edac39','#f18b3b','#d55365','#f2d27b','#c15b86','#e5dbb1'];
-  const roofs=['#8aa6b4','#9fa6a0','#487580'];
-  for(const [i,part] of marketParts.entries()){
-    if(i>2){kiosk(art,part,i);yield;continue;}
-    const f=frame(part.outline);
-    const y=Math.min(...part.outline.map(([x,z])=>art.floor(x,z)));
-    const eave=y+part.height*.88,peak=eave+Math.min(.20,f.d*.095);
-    art.prism(part.outline,eave-.035,.035,'#7f8983','#a3a79a');
-    for(const edge of walls(art,part.outline)){
-      const posts=Math.max(2,Math.ceil(edge.length/.94));
-      for(let n=0;n<posts;n++){
-        const [x,,z]=edge.point((n+.08)/posts,0);
-        const ground=art.floor(x,z);
-        art.cylinder(x,z,.032,Math.max(.12,eave-ground),ground,'#586e68',6);
-      }
-    }
-    if(i<2){
-      for(const side of [-1,1]){
-        const make=(u:number,v:number,h:number)=>{const [x,z]=f.at(u,v);return [x,h,z] as [number,number,number];};
-        art.surface([make(-f.w/2,0,peak),make(f.w/2,0,peak),make(f.w/2,side*f.d/2,eave),make(-f.w/2,side*f.d/2,eave)],roofs[i],'metal');
-        for(let n=1;n<Math.round(f.w/.26);n++){
-          const u=-f.w/2+n*.26;
-          art.beam(make(u,0,peak+.014),make(u,side*f.d/2,eave+.012),.025,'#677f83');
-        }
-      }
-    }else{
-      for(const edge of walls(art,part.outline))edge.ledge(.02,.98,eave-.05,eave,.055,roofs[i]);
-    }
-    const rows=Math.min(12,Math.max(3,Math.floor(f.w/.40)));
-    for(let n=0;n<rows;n++){
-      const u=f.w*((n+.5)/rows-.5);
-      const [x,z]=f.at(u,(i===1?-.20:.20)*f.d);
-      const ground=art.floor(x,z);
-      art.box(x,z,.25,.21,.095,ground+.008,'#977556',f.angle);
-      for(let bunch=0;bunch<3;bunch++){
-        const [a,b]=f.at(u+(bunch-1)*.063,(i===1?-.20:.20)*f.d+Math.sin(n+bunch)*.022);
-        art.rock(a,b,.042,.045,ground+.102,flowers[(i*2+n+bunch)%flowers.length],bunch);
-      }
-      if(n%4===0)art.lamp(x,z,eave-.058);
-    }
-    if(i===0){
-      const face=edgeFacing(walls(art,part.outline),.12,1);
-      face.ledge(.04,.96,eave-.115,eave-.022,.05,'#546767');
-      sign(face,'FLOWER MARKET',eave-.071,'#f5e4c2',.011,.058,true);
-    }
-    yield;
-  }
-  for(let i=0;i<9;i++){
-    const x=-328.19+i*.44,z=217.71-i*.041,y=art.floor(x,z);
-    art.box(x,z,.33,.29,.023,y+.012,i%2?'#756e8b':'#9b725f',-.10);
-    for(let j=0;j<6;j++){
-      const u=x+(j%3-1)*.086,v=z+(j<3?-.067:.064);
-      art.rock(u,v,.047,.059,y+.056,flowers[(i+Math.floor(j/2))%flowers.length],j);
-    }
-  }
-  for(const [x,z] of [[-328.2,218.74],[-327.05,222.02],[-324.33,218.1]]){
-    const y=art.floor(x,z);
-    art.box(x,z,.37,.21,.067,y+.075,'#95714d',-.10);
-    for(const dx of [-.11,.11])for(const dz of [-.09,.09])
-      art.cylinder(x+dx,z+dz,.039,.047,y+.014,'#4a514e',8);
-    for(let i=0;i<4;i++)
-      art.rock(x+(i-1.5)*.068,z,.045,.045,y+.15,flowers[i],i);
   }
 }
 
@@ -259,11 +181,39 @@ function steppedShikhara(art:SiteArt,x:number,z:number,y:number,width:number,hei
 
 function* temple(art:SiteArt){
   const templeParts=footprints('temple');
-  const court:Ring=[[-415.87,-114.96],[-412.92,-114.80],[-407.61,-114.10],[-407.37,-111.66],[-413.04,-111.12],[-415.67,-112.22]];
-  art.grade(court,.018,'#d2b194');
-  for(let j=0;j<5;j++)art.path([[-415.53,-113.94+j*.37],[-407.77,-113.18+j*.37]],.057,.024,'#b98469');
+  const court:Ring=[[-414.97,-114.19],[-412.92,-113.98],[-407.67,-113.41],[-407.8,-111.53],
+    [-413.04,-110.94],[-415.62,-112.17]];
+  art.grade(court,.060,'#79736c');
+  for(let u=0;u<25;u++)for(let v=0;v<10;v++){
+    if((u+v)%2===1)continue;
+    const x=-415.16+u*.295,z=-114.21+v*.295+(x+415)*.087;
+    if(z>-113.96+(x+413)*.11&&z<-112.17+(x+414)*.15&&x>-415.11+(z+113)*.34){
+      const y=art.floor(x,z);
+      art.box(x,z,.122,.122,.009,y+.064,'#c4bcb0',-.087);
+    }
+  }
+  const boundary:Ring[]=[
+    [[-415.47,-114.49],[-415.89,-113.06],[-416.27,-111.99]],
+    [[-416.61,-111.0],[-416.93,-110.14],[-417.13,-107.26],[-415.76,-106.83],
+      [-412.77,-106.18]],
+    [[-412.12,-107.91],[-411.99,-108.97],[-411.52,-109.76],[-411.15,-110.17],
+      [-409.96,-109.96],[-407.17,-109.19],[-406.57,-111.12],[-405.99,-112.87]],
+  ];
+  yield* buildFrontage(art,boundary,{masonry:'#a16f56',cap:'#c49171',iron:'#735647',base:.242,rail:.105,pitch:.63,picketSpacing:.105});
+  const entrance=[[-416.85,-111.66],[-416.54,-111.55],[-416.08,-111.32]] as Ring;
+  art.path(entrance,.44,.069,'#b3a196');
+  for(const [x,z] of [[-416.60,-111.03],[-416.31,-112.01]]){
+    const y=art.floor(x,z);
+    art.box(x,z,.20,.24,.51,y,'#a47459',.38);
+    art.box(x,z,.25,.27,.055,y+.478,'#bf8e6c',.38);
+  }
+  const [gx,gz]=[-416.51,-111.52],gy=art.floor(gx,gz);
+  art.box(gx,gz,.36,1.15,.091,gy+.515,'#b98464',.38);
+  steppedShikhara(art,gx,gz,gy+.601,.54,.31,.38);
+  art.uplight(gx-.24,gz+.11,2.1,4.7);
+
   for(const [i,part] of templeParts.entries()){
-    const isShrine=i===3;
+    const isShrine=i===2;
     const {x,z,axis,y,top,faces}=shell(art,isShrine?{...part,height:.47}:part,'#ae7656','#b98360');
     for(const face of faces){
       face.ledge(.01,.99,y+.035,y+.12,.082,'#8d5944');
@@ -282,13 +232,8 @@ function* temple(art:SiteArt){
       steppedShikhara(art,px,pz,top,.9,.67,axis.angle);
       art.uplight(sx-.40,sz+.85,4.2,13);
       art.uplight(px+.32,pz+.73,3.8,12);
-    }else if(i===1||i===2){
-      steppedShikhara(art,x,z,top,Math.min(.68,axis.d*.71),.36,axis.angle);
     }else{
-      for(let n=0;n<6;n++){
-        const [a,b]=axis.at((n-2.5)*axis.w/7,0);
-        art.box(a,b,.14,axis.d*.22,.21,top,'#ba8461',axis.angle);
-      }
+      steppedShikhara(art,x,z,top,Math.min(.68,axis.d*.71),.36,axis.angle);
     }
     const entry=edgeFacing(faces,-1,-.35);
     const [lx,,lz]=entry.point(.47,0,.32);
@@ -528,7 +473,7 @@ function* police(art:SiteArt){
 }
 
 export const banjaraLandmarkBuilders:Record<BanjaraLandmarkKey,Builder> = {
-  'banjara-landmark:market':market,
+  'banjara-landmark:market':art=>buildFlowerMarket(art,footprints('market')),
   'banjara-landmark:hotel':hotel,
   'banjara-landmark:jvr':jvr,
   'banjara-landmark:temple':temple,

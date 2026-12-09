@@ -1,5 +1,6 @@
 import { equipment, poleLight } from './hitec-facade';
 import { frame, middle, oval, type SiteArt } from './site-model-kit';
+import { buildCinemaGrounds, buildLabsGrounds, buildTrustGrounds } from './road-two-grounds';
 import type { MapPoint } from './transit-data';
 import { block, curtain, gate, lettering, nightEntry, porchStrip, raisedPlanter, roof, street, type Exterior, type StreetscapeSurvey } from './streetscape-model-kit';
 import { lumbiniMallOutline, type BanjaraHillKey } from './western-streetscape-places';
@@ -35,11 +36,13 @@ function* trust(art:SiteArt,{parts}:StreetscapeSurvey){
   const left=front.point(.17,top-.25,.53),peak=front.point(.5,top+.02,.53),right=front.point(.83,top-.25,.53);
   art.surface([left,peak,right],'#d6c093');
   art.beam(left,peak,.047,'#efe8d4');art.beam(peak,right,.047,'#efe8d4');
-  lettering(front,'NTR TRUST BHAVAN',top-.318,'#6c4f33',.030,.5,.545,false);
-  const [x,,z]=front.point(.5,0,.47);
+  lettering(front,'NTR BHAVAN',top-.318,'#6c4f33',.030,.5,.545,false);
+  const [x,,z]=front.point(.5,0,.43);
+  const [footX,,footZ]=front.point(.5,0,.77);
+  const base=Math.min(entry-.06,art.floor(footX,footZ)+.036);
   for(let i=0;i<4;i++){
-    const rise=.032*(i+1);
-    art.prism(oval(x,z,.99-i*.102,.47-i*.065,20,Math.atan2(front.nx,front.nz)),entry-.055,rise,'#b1a891','#d8cab2');
+    const rise=(entry+.076-base)*(i+1)/4;
+    art.prism(oval(x,z,.94-i*.096,.34-i*.057,24,Math.atan2(front.nx,front.nz)),base,rise,'#b1a891','#d8cab2');
   }
   for(const t of [.13,.87]){
     const [u,,v]=front.point(t,0,.64);
@@ -56,8 +59,18 @@ function* trust(art:SiteArt,{parts}:StreetscapeSurvey){
 
 function* labs(art:SiteArt,survey:StreetscapeSurvey){
   for(const [i,part] of survey.parts.entries()){
-    const outer=block(art,part,i?'#a36051':'#d3c9b6','#a3a395',[.5,1]);
-    yield* curtain(outer,i?2:4,{band:'punched',pitch:.4,frame:'#918e7c',colors:['#52615a','#64726a','#697971']},.11,.11);
+    const outer=block(art,{...part,h:i?.64:1.19},i?'#c0b5a0':'#e1dbcb','#b5b6a3',[.18,1]);
+    yield* curtain(outer,i?1:2,{band:'ribbon',pitch:.37,frame:'#b2ac98',colors:['#52615a','#64726a','#697971']},.12,.16);
+    for(const face of outer.faces){
+      face.ledge(.016,.984,outer.top-.14,outer.top-.075,.087,'#d8d0bc');
+      if(i===0){
+        face.ledge(.013,.986,outer.grade+.48,outer.grade+.537,.104,'#c8bea9');
+        for(let col=0;col<Math.floor(face.length/.33);col++){
+          const fraction=(col+.20)*.33/face.length;
+          face.ledge(fraction,fraction+.009,outer.grade+.15,outer.top-.16,.064,'#cbc5b1');
+        }
+      }
+    }
     roof(art,outer,'#d0c6b6',i===0);
     const y=nightEntry(art,outer.front,'#d6c9b5',.30,.62);
     if(i===0){
@@ -68,13 +81,7 @@ function* labs(art:SiteArt,survey:StreetscapeSurvey){
     }
     yield;
   }
-  if(survey.approach){
-    const pt=survey.approach.at(-1)!;
-    const [a,b]=survey.approach;
-    const norm=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    const dx=(b[1]-a[1])/norm*.51,dz=(a[0]-b[0])/norm*.51;
-    gate(art,[pt[0]+dx,pt[1]+dz],[pt[0]-dx,pt[1]-dz],'#978440');
-  }
+
 }
 
 function* tv(art:SiteArt,{parts}:StreetscapeSurvey){
@@ -282,7 +289,7 @@ function* mall(art:SiteArt){
 }
 
 function* cineplex(art:SiteArt,{parts}:StreetscapeSurvey){
-  const outer=block(art,parts[0],'#9b8b7a','#aba595',[.12,-1]);
+  const outer=block(art,parts[0],'#b4ab98','#aaa594',[.12,-1]);
   const {front,grade,top,axis}=outer;
   yield* curtain(outer,4,{band:'ribbon',pitch:.60,frame:'#9b9587',colors:['#638386','#698f91','#45636b']},.41,.12);
   front.ledge(.28,.68,grade+.60,top+.07,.074,'#8c7c6b');
@@ -290,8 +297,23 @@ function* cineplex(art:SiteArt,{parts}:StreetscapeSurvey){
     const t=.30+i*.028;
     front.ledge(t,t+.011,grade+.68,top-.10,.086,'#a5917a');
   }
-  front.ledge(.30,.59,top-.48,top-.16,.10,'#4c4b43');
-  lettering(front,'PVR',top-.32,'#ffe0a0',.070,.445,.109);
+  front.ledge(.085,.246,top-.53,top-.124,.102,'#3c3d43');
+  lettering(front,'PVR',top-.315,'#fae0a0',.090,.164,.112);
+  lettering(front,'CINEMAS',top-.451,'#d6c188',.021,.164,.112);
+  const billboardColors=['#39626e','#9e694b','#777089','#58757b'];
+  for(let i=0;i<4;i++){
+    const a=.265+i*.139,b=a+.121;
+    front.ledge(a,b,grade+1.22,grade+1.835,.138,'#68635b');
+    front.panel(a+.005,b-.005,grade+1.238,grade+1.815,billboardColors[i],i%2?'glass':'solid',.142);
+    front.panel(a+.016,b-.016,grade+1.271,grade+1.365,'#c5b596','solid',.147);
+    front.panel(a+.022,b-.017,grade+1.492,grade+1.667,i%2?'#6c7884':'#aa934f','solid',.147);
+  }
+  front.ledge(.22,.81,grade+.278,grade+.404,.09,'#a34b42');
+  lettering(front,'RK CINEPLEX',grade+.825,'#f2e5ca',.034,.655,.109);
+  for(const t of [.273,.459,.648,.789]){
+    const [x,,z]=front.point(t,0,.41);
+    art.glow(x,z,art.floor(x,z)+.37,1.7,4.4);
+  }
   const y=nightEntry(art,front,'#65574c',.42,.69);
   front.ledge(.08,.90,y+.37,y+.425,.47,'#ac513c');
   const a=front.point(.14,y+.077,.52),b=front.point(.72,y+.77,.52);
@@ -347,6 +369,9 @@ export const banjaraHillsBuilders=Object.fromEntries(Object.entries(buildings).m
   `banjara-hills:${key}`,function* (art:SiteArt) {
     const survey=surveys[key as Key];
     yield* build(art,survey);
-    yield* street(art,survey);
+    if(key==='trust')yield* buildTrustGrounds(art);
+    else if(key==='labs')yield* buildLabsGrounds(art);
+    else if(key==='cineplex')yield* buildCinemaGrounds(art);
+    else yield* street(art,survey);
   }
 ])) as Record<BanjaraHillKey,(art:SiteArt)=>Generator<void>>;

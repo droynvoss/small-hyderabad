@@ -3,6 +3,7 @@ import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } f
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
 import { flutedColumn } from './heritage-district-kit';
+import { kbrEastGateFence, kbrNorthGateFence, kbrWestParkingFence } from './kbr-visitor-layout';
 import { inKbrPilot } from './kbr-pilot-area';
 import { buildFrontage } from './landmark-boundaries';
 import { moulaTerrain } from './hill-and-lake-details';
@@ -470,22 +471,33 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
       art.arch(wx,wz,y+.18,.24,.52,f.angle,shadow,false);
     }
   }
-  const [gx,gz]=geo.features![0].p[0];
-  const gy=art.floor(gx,gz);
-  const gate=([x,z]:MapPoint)=>{art.box(x,z,.32,.30,.57,gy,'#ad9c83',.75);art.box(x,z,.37,.35,.08,gy+.55,white,.75);};
-  for(const u of [-.58,.58])gate([gx+u*.73,gz-u*.68]);
-  const side=(u:number):MapPoint=>[gx+u*.73,gz-u*.68];
   const grounds=exterior(forest);
-  const gateEast=grounds.findIndex(([x,z])=>x>-410&&x<-409&&z>-199&&z<-198);
-  const compound=[...grounds.slice(gateEast),...grounds.slice(0,gateEast)];
+  const east=grounds.findIndex(([x,z])=>x>-384&&x<-383&&z>-174&&z<-173);
+  const north=grounds.findIndex(([x,z])=>x>-499&&x<-498&&z>-234&&z<-232);
+  const gateNine=grounds.findIndex(([x,z])=>x>-381&&x<-380&&z>-152&&z<-151);
+  const lotEight=grounds.findIndex(([x,z])=>x>-503&&x<-502&&z>-134&&z<-133);
   const finish={masonry:'#948572',cap:'#c1ae90',iron:'#444f44',base:.115,rail:.236,pitch:1.16,picketSpacing:.072};
-  if(gateEast>=0){
-    // Turn the wall into the entrance forecourt and close the rest of the ring.
-    yield* buildFrontage(art,[[side(.73),side(2.64),...compound.slice(0,-1),[-414.80,-200.84],
-      [-414.28,-196.22],side(-2.64),side(-.73)]],finish);
-    yield;
+  if(east>=0&&gateNine>east&&lotEight>gateNine&&north>=0){
+    const outer:Ring[]=[
+      kbrEastGateFence[0],
+      [...kbrEastGateFence[1],...grounds.slice(east+1,gateNine+1),[-380.78,-150.34]],
+      [[-380.77,-149.47],...grounds.slice(gateNine+1,lotEight+1),[-506.22,-134.43]],
+    ];
+    let start=lotEight+1;
+    let run:Ring=[[-506.95,-134.55]];
+    for(const {a,b,runs} of kbrWestParkingFence){
+      const from=grounds.findIndex(([x,z])=>x===a[0]&&z===a[1]);
+      const to=grounds.findIndex(([x,z])=>x===b[0]&&z===b[1]);
+      if(from<start||to<=from)continue;
+      run.push(...grounds.slice(start,from+1),...runs[0]);
+      outer.push(run,...runs.slice(1,-1));
+      run=[...runs[runs.length-1]];
+      start=to;
+    }
+    run.push(...grounds.slice(start),...grounds.slice(0,north+1));
+    outer.push(run);
+    yield* buildFrontage(art,[...outer,...kbrNorthGateFence],finish);
   }
-  art.box(gx,gz,1.55,.28,.076,gy+.53,'#9b9c85',.75);
   for(const pond of waters){
     if(!pointInPolygon(...middle(pond),forest))continue;
     art.water(pond,.115,'#889f90');
@@ -506,6 +518,18 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
     if(!inKbrPilot(x,z))art.tree(x,z,h,canopy[planted%canopy.length],planted%31===0);
     if(++planted%10===0)yield;
   }
+  // The east edge lies beyond the original canopy survey. Keep the jogging path and Gate 9 apron open.
+  const edgeShade=seededRandom(19641025);
+  let eastTrees=0;
+  for(let i=0;i<240&&eastTrees<76;i++){
+    const x=-397+edgeShade()*17.3,z=-182+edgeShade()*47;
+    const height=.58+edgeShade()*.98;
+    if(!pointInPolygon(x,z,forest)||geo.paths!.some(path=>distance2(x,z,path)<1.02))continue;
+    if(x>-382.15&&z>-154.52&&z<-148.55)continue;
+    art.tree(x,z,height,canopy[eastTrees%canopy.length],eastTrees%27===0);
+    if(++eastTrees%12===0)yield;
+  }
+
 }
 
 function *avenue(art:SiteArt,geo:SiteSurvey) {
