@@ -56,6 +56,8 @@ import { sainikpuriEducationSites, type SainikpuriEducationKey } from './sainikp
 import { hitecCampusSites, type HitecCampusKey } from './hitec-campus-places';
 import { raidurgDevelopmentSites, type RaidurgDevelopmentKey } from './raidurg-development-places';
 import type { RaidurgWalkKey } from './raidurg-walk-layout';
+import { kbrPerimeterSites, type KbrPerimeterKey } from './kbr-perimeter-places';
+import { gudimalkapurPlaces, type GudimalkapurKey } from './gudimalkapur-places';
 import { westernStreetscapeSites, type BanjaraHillKey, type RaidurgAreaKey } from './western-streetscape-places';
 
 import { alwalSites, type AlwalKey } from './alwal-places';
@@ -76,10 +78,10 @@ import { marredpallySites, type MarredpallyKey } from './marredpally-places';
 import moulaFootprints from './moula-rail-footprints.json';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
-  |'durgam-waterfront'|'sanjeevaiah-park'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
+  |'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
-  |BanjaraHillKey|RaidurgAreaKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
+  |BanjaraHillKey|KbrPerimeterKey|GudimalkapurKey|RaidurgAreaKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
   |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
 
 export type CitySite = {
@@ -279,7 +281,7 @@ export const citySites: CitySite[] = [
   },
   {
     key:"hyatt",id:"park-hyatt-hyderabad",name:"Park Hyatt Hyderabad",category:"Banjara Hills · Hotel",
-    center:[-375.9,-220.7],span:25,angle:0.23,lift:2.55,radius:12,
+    center:[-375.3,-219.7],span:19,angle:.30,polar:1.22,lift:2.65,radius:13,
     fact:"Eight floors wrap an atrium with a patterned skylight. Granite, terracotta screens, and glass give the exterior its layered appearance.",
     aliases:["Park Hyatt","Hyatt Banjara Hills"],
     footprintHeights:[3.2],
@@ -289,7 +291,7 @@ export const citySites: CitySite[] = [
   },
   {
     key:"kbr",id:"kbr-national-park",name:"KBR National Park",category:"Jubilee Hills · Urban forest",
-    center:[-482,-168],pin:[-421,-192],span:175,angle:0.64,lift:0,radius:113,
+    center:[-482,-168],pin:[-474.25,-171.20],span:175,angle:0.64,lift:0,radius:113,
     fact:"Woodland, granite outcrops, seasonal ponds, and paths surround the former Chiraan Palace grounds.",
     aliases:["KBR Park","Kasu Brahmananda Reddy National Park","Chiraan Palace","Chiran Palace"],
     footprintHeights:[1.1],
@@ -421,9 +423,26 @@ export const citySites: CitySite[] = [
   ...sainikpuriAvenueBlocks,
   ...marredpallySites,
   ...banjaraLandmarks,
+  {key:'ktm-showroom',id:'ktm-banjara-hills',name:'KTM Banjara Hills',
+    category:'Banjara Hills · Motorcycle showroom',
+    center:[-389.02,-212.22],pin:[-388.78,-212.26],span:13,angle:.53,polar:1.215,lift:.61,radius:2.5,
+    importance:2,labelSpan:44,detailSpan:[30,53],clearTrees:[-390.47,-213.02,-388.43,-211.15],
+    fact:'Varun KTM’s showroom and service centre sits beside L.V. Prasad Eye Institute, on Banjara Hills Road No. 2. The glass showroom wraps around the corner beside Ramalayam.',
+    aliases:['Varun KTM Banjara Hills','KTM Husqvarna Banjara Hills','KTM Road No. 2','KTM showroom Banjara Hills'],
+    footprintIds:['d5a19b20-065e-443e-85cd-4b29792e377a'],footprintHeights:[.875],
+  },
+  {key:'ramalayam',id:'ramalayam-banjara-hills',name:'Ramalayam',category:'Banjara Hills · Hindu temple',
+    center:[-390.94,-211.39],pin:[-390.80,-210.89],span:13,angle:.40,polar:1.23,lift:.43,radius:2,
+    labelSpan:36,detailSpan:[30,52],importance:2,clearTrees:[-391.51,-211.98,-390.27,-210.75],
+    fact:'Ramalayam sits beside the entrance to L V Prasad Eye Institute on Road No. 2. Its painted frontage rises above the temple steps.',
+    aliases:['Ramalayam Banjara Hills','Sri Rama Temple Banjara Hills'],
+    footprintIds:['bd5ddd35-efeb-4a54-a828-911057170a19'],footprintHeights:[.67],
+  },
   ...westDiscoverySites,
   ...inorbitSites,
   ...westernStreetscapeSites,
+  ...kbrPerimeterSites,
+  ...gudimalkapurPlaces,
   ...raidurgDevelopmentSites,
   ...hitecCampusSites,
   ...jubileeLandmarks,

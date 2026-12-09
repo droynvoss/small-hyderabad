@@ -13,7 +13,7 @@ export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
 export type SiteLightAnchor = { position:Point3; range:number; power:number };
 type SiteWater={feature:MapPolygon;geometry:T.BufferGeometry;color:string};
-type Finish = 'solid'|'architectural'|'granite'|'lime-plaster'|'glass'|'ground'|'canopy'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit'|'old-city-paint';
+type Finish = 'solid'|'architectural'|'granite'|'lime-plaster'|'glass'|'roof-glazing'|'ground'|'canopy'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit'|'old-city-paint';
 
 const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   solid:new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide}),
@@ -21,6 +21,8 @@ const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   granite:new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide}),
   'lime-plaster':new T.MeshStandardMaterial({vertexColors:true,roughness:.89,side:T.DoubleSide}),
   glass:new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.12,side:T.DoubleSide,emissive:'#e6c09a',emissiveIntensity:0}),
+  'roof-glazing':new T.MeshStandardMaterial({vertexColors:true,color:'#d8e3e7',roughness:.22,metalness:.03,
+    transparent:true,opacity:.38,depthWrite:false,side:T.DoubleSide,forceSinglePass:true}),
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.23,side:T.DoubleSide}),
   ground:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
   'old-city-paint':new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),

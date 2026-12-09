@@ -122,25 +122,29 @@ export const districtProfiles:DistrictProfile[]=entries.map(([id,neighbourhood,n
   const [main]=data.parts;
   const center=finish==='village'?data.pin:main?.at??data.pin;
   const radii=data.parts.map(part=>Math.hypot(part.at[0]-center[0],part.at[1]-center[1]));
-  const radius=Math.max(finish==='village'?34:6,...radii)+4;
+  const eyeCampus=id==='lvpei-banjara-hills';
+  const radius=eyeCampus?15:Math.max(finish==='village'?34:6,...radii)+4;
   const h=main?.h??floors*.37;
   const view=span??Math.max(12,Math.min(46,radius*2.0+h*2.65));
   const type=finish==='cafe'||finish==='shopfront'?'Café':finish==='village'?'Arts village':
     finish==='mall'?'Shopping centre':id==='ncl-pearl'||id==='medicover-secretariat'?'Commercial building':id==='sainikpuri-post-office'?'Post office':
     finish==='heritage'?'Heritage building':id==='rainbow-kondapur'||id==='lvpei-alwal'||id==='lvpei-kondapur'?'Outpatient clinic':'Hospital';
   return {finish,sign,colors,floors,site:{
-    id,key:`district:${id}`,name,center,clearTrees:data.treeBounds,radius,span:view,angle,
-    detailSpan:id==='ncl-pearl'?[104,168]:id==='medicover-secunderabad'?[127,185]:undefined,
+    id,key:`district:${id}`,name,center,clearTrees:data.treeBounds,radius,span:view,angle:eyeCampus?1.12:angle,
+    detailSpan:eyeCampus?[71,117]:id==='ncl-pearl'?[104,168]:id==='medicover-secunderabad'?[127,185]:undefined,
     importance:id==='ncl-pearl'?1:undefined,
     labelSpan:id==='ncl-pearl'?156:undefined,
     lift:finish==='village'?1.1:Math.max(.52,h+.25),category:`${neighbourhood} · ${type}`,fact,aliases:[id.replaceAll('-',' '),...(aliases??[])],
     footprintIds:[
       ...data.parts.flatMap(part=>part.id?[part.id]:[]),
       ...(finish==='village'?['dd7c8dea-275e-4e4f-9816-e79a4767b6ee']:[]),
+      ...(eyeCampus?['771fe947-eaf6-465a-8d92-8f1468aa79bd','a507f8ec-478c-49fd-9657-b0ca5f6e5dda',
+        '81e52f69-ef6c-4b29-ae43-9bf61c39332d','bf0df100-1fdb-43a2-8b51-36f8e4f714fd']:[]),
     ],
     footprintHeights:[
       ...data.parts.flatMap((part,index)=>part.id?[part.h??(index?Math.min(h,.92):h)]:[]),
       ...(finish==='village'?[.30]:[]),
+      ...(eyeCampus?[.34,.24,.41,.34]:[]),
     ],
   }};
 });

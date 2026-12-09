@@ -1,5 +1,6 @@
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
-import { edgeFacing, poleLight, walls, word } from './hitec-facade';
+import { edgeFacing, poleLight, walls } from './hitec-facade';
+import { buildParkHyatt } from './park-hyatt-model';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
 
@@ -126,53 +127,6 @@ function *kohenur(art:SiteArt,geo:SiteSurvey) {
   for(const t of [.22,.52,.79]){
     const [x,,z]=entry.point(t,0,.31);
     art.uplight(x,z,3.1,7.4);
-  }
-}
-
-function *hyatt(art:SiteArt,geo:SiteSurvey) {
-  const ring=geo.shapes![0],f=frame(ring),y=base(art,ring);
-  art.prism(ring,y-.30,.96,'#948b7e','#a9a491');
-  const upper=scaled(ring,.93);
-  art.prism(upper,y+.64,2.61,'#aa9e89','#bab3a0');
-  yield* windowBays(art,upper,y+.71,{tint:'#607b84',trim:'#a79c88',span:.40,height:.304,windowHeight:.207,levels:8});
-  const u=frame(upper);
-  for(const side of [-1,1]){
-    for(let i=0;i<12;i++){
-      const [x,z]=u.at((i-5.5)*u.w/12.5,side*u.d*.485);
-      art.box(x,z,.043,.095,2.34,y+.81,['#a99378','#a08367','#ae9679'][i%3],u.angle);
-    }
-    const [x,z]=u.at(0,u.d*.493*side);
-    art.box(x,z,u.w*.98,.10,.092,y+3.18,'#d1c7ae',u.angle);
-    const [cx,cz]=u.at(u.w*.22*side,0);
-    art.box(cx,cz,u.w*.23,u.d*.74,.16,y+3.24,'#b0a997',u.angle);
-  }
-  art.box(f.x,f.z,f.w*.25,f.d*.66,.068,y+3.26,'#7e9898',f.angle,'glass');
-  for(let i=0;i<13;i++){
-    const [x,z]=f.at(0,f.d*.65*(i/12-.5));
-    art.box(x,z,f.w*.26,.03,.044,y+3.31,'#a6ada0',f.angle);
-  }
-  const [x,z]=f.at(0,f.d*.52);
-  art.box(x,z,f.w*.46,1.38,.09,y+.68,'#857e6f',f.angle);
-  for(const u of [-.20,.20]){
-    const [px,pz]=f.at(u*f.w,f.d*.55);
-    art.box(px,pz,.10,.13,.68,y,'#9e9582',f.angle);
-    art.lamp(px,pz,y+.62);
-  }
-  const entry=edgeFacing(walls(art,ring),Math.sin(f.angle),Math.cos(f.angle));
-  entry.ledge(.23,.77,y+.085,y+.534,.093,'#715e50');
-  for(let i=0;i<7;i++){
-    const a=.242+i*.074;
-    entry.panel(a,a+.067,y+.119,y+.491,i%3?'#af9269':'#657274',i%3?'lamp':'glass',.101);
-  }
-  word(entry,'PARK HYATT',.50,y+.580,Math.min(.028,entry.length*.014),'#e3d3b9',false,.047);
-  for(const t of [.22,.48,.74]){
-    const [a,,b]=entry.point(t,0,.48);
-    art.glow(a,b,y+.51,2.25,8.1);
-    art.uplight(...u.at((t-.5)*u.w,-u.d*.523),2.6,6.6);
-  }
-  for(const v of [-.22,.07,.23]){
-    const [x,z]=f.at(0,f.d*v);
-    art.box(x,z,f.w*.20,f.d*.049,.018,y+3.332,'#a39880',f.angle,'lamp');
   }
 }
 
@@ -319,4 +273,4 @@ function *thepark(art:SiteArt,geo:SiteSurvey) {
   }
 }
 
-export const hotelSiteBuilders={kohenur,hyatt,leela,krishna,thepark};
+export const hotelSiteBuilders={kohenur,hyatt:buildParkHyatt,leela,krishna,thepark};

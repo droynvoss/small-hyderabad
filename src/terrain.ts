@@ -2,6 +2,7 @@ import * as T from 'three';
 import { elevationSamples, unpackGzip } from './map-data.mjs';
 import { paintPlate } from './illustrated-material';
 import { pahadiTerrain } from './pahadi-terrain';
+import { gudimalkapurTerrain } from './gudimalkapur-terrain';
 
 type GroundOpening = {center:[number,number];angle:number;length:number;width:number;coverage:{value:number};
   profile?:{along:number;low:number;high:number}[]};
@@ -168,7 +169,7 @@ export class TerrainField {
   private readonly surfaceSize:number;
   private readonly surfaceElevations:Float32Array;
   private elevations:Float32Array;
-  private readonly refinement?:ReturnType<typeof pahadiTerrain>;
+  private readonly refinements:(ReturnType<typeof pahadiTerrain> & {name:string})[]=[];
 
   constructor(meta?:TerrainMetadata,raw?:ArrayBuffer,private patches=GROUND_PATCHES,private patchSegments=PATCH_SEGMENTS,private eastTerrain?:TerrainField) {
     this.hasData=Boolean(meta&&raw);
@@ -197,12 +198,21 @@ export class TerrainField {
       }
     }
     if(west===-2640&&north===-2520&&east===2640&&south===2520&&surfaceSegments===512){
-      this.refinement=pahadiTerrain((x,z)=>this.sampleSurface(x,z),this.relief);
+      const original=(x:number,z:number)=>this.sampleSurface(x,z);
+      this.refinements.push(
+        {...pahadiTerrain(original,this.relief),name:'Pahadi Shareef relief'},
+        gudimalkapurTerrain(original),
+      );
     }
   }
 
+  private refinementAt(x:number,z:number) {
+    for(const patch of this.refinements)if(patch.contains(x,z))return patch;
+  }
+
   sample(x:number,z:number) {
-    if(this.refinement?.contains(x,z))return this.refinement.sample(x,z);
+    const patch=this.refinementAt(x,z);
+    if(patch)return patch.sample(x,z);
     const [west,north,east,south]=this.bounds;
     if(this.eastTerrain&&x>=east)return this.eastTerrain.sampleSurface(x,z);
     const u=T.MathUtils.clamp((x-west)/(east-west),0,1)*(this.columns-1);
@@ -223,7 +233,8 @@ export class TerrainField {
 
   /** Interpolate the displayed ground triangles, before the offset that leaves room for overlays. */
   sampleSurface(x:number,z:number):number {
-    if(this.refinement?.contains(x,z))return this.refinement.sample(x,z);
+    const patch=this.refinementAt(x,z);
+    if(patch)return patch.sample(x,z);
     const [west,north,east,south]=this.bounds;
     if(this.eastTerrain&&x>=east)return this.eastTerrain.sampleSurface(x,z);
     const segments=this.surfaceSize-1;
@@ -238,10 +249,11 @@ export class TerrainField {
 
   get surfaceSegments() {return this.surfaceSize-1;}
 
-  get surfaceGrids():{bounds:TerrainField['bounds'];segments:number;exclude?:TerrainField['bounds']}[] {
-    const refinement=this.refinement;
-    const grids=[{bounds:this.bounds,segments:this.surfaceSegments,exclude:refinement?.bounds}];
-    if(refinement)grids.push({bounds:refinement.bounds,segments:refinement.segments,exclude:undefined});
+  get surfaceGrids():{bounds:TerrainField['bounds'];segments:number;exclusions?:TerrainField['bounds'][]}[] {
+    const grids=[
+      {bounds:this.bounds,segments:this.surfaceSegments,exclusions:this.refinements.map(patch=>patch.bounds)},
+      ...this.refinements.map(({bounds,segments})=>({bounds,segments})),
+    ];
     return this.eastTerrain?[...grids,...this.eastTerrain.surfaceGrids]:grids;
   }
 
@@ -306,15 +318,15 @@ export class TerrainField {
           shade.toArray(colors,position);
         }
       }
-      const patch=this.refinement;
-      if(patch&&patch.bounds[0]<centerX+width*.5&&patch.bounds[2]>centerX-width*.5&&
-        patch.bounds[1]<centerZ+depth*.5&&patch.bounds[3]>centerZ-depth*.5){
+      const patches=this.refinements.filter(patch=>patch.bounds[0]<centerX+width*.5&&patch.bounds[2]>centerX-width*.5&&
+        patch.bounds[1]<centerZ+depth*.5&&patch.bounds[3]>centerZ-depth*.5);
+      if(patches.length){
         const kept:number[]=[];
         for(let row=0;row<grid;row++)for(let col=0;col<grid;col++){
           const vertex=(row*stride+col)*3;
           const x=(vertices[vertex]+vertices[vertex+3])*.5;
           const z=(vertices[vertex+2]+vertices[vertex+stride*3+2])*.5;
-          if(patch.contains(x,z))continue;
+          if(patches.some(patch=>patch.contains(x,z)))continue;
           const cell=(row*grid+col)*6;
           for(let i=0;i<6;i++)kept.push(indices[cell+i]);
         }
@@ -330,8 +342,7 @@ export class TerrainField {
       if(surface!==material)mesh.name='Terrain cutaway';
       result.add(mesh);
     }
-    const patch=this.refinement;
-    if(patch){
+    for(const patch of this.refinements){
       const [left,top,right,bottom]=patch.bounds;
       const columns=patch.segments+1,vertices:number[]=[],normals:number[]=[],uv:number[]=[],colors:number[]=[],faces:number[]=[];
       for(let row=0;row<columns;row++)for(let col=0;col<columns;col++){
@@ -354,7 +365,7 @@ export class TerrainField {
       geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
       geometry.computeBoundingSphere();
       const mesh=new T.Mesh(geometry,material);
-      mesh.name='Pahadi Shareef relief';
+      mesh.name=patch.name;
       result.add(mesh);
     }
     return result;

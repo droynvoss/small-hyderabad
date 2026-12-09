@@ -10,8 +10,8 @@ export const banjaraFootprintIndex = footprintIndex as unknown as Record<Landmar
 const sites = {
   market:{
     id:'gudimalkapur-flower-market',name:'Gudimalkapur Flower Market',category:'Gudimalkapur · Wholesale flower market',
-    center:[-327.7,219.1],pin:[-327.5,219.0],span:19,angle:-.62,lift:.83,radius:8,importance:3,
-    clearTrees:[-333.65,213.5,-323.1,225.2],
+    center:[-326.5,220.05],pin:[-326.3,219.55],span:20,angle:.14,lift:.50,radius:10,importance:3,
+    clearTrees:[-333.70,213.5,-317.2,225.48],
     fact:'Flower traders unload before dawn at Gudimalkapur. Marigolds, jasmine and roses are sold loose and as garlands for Hyderabad’s temples, weddings and festivals.',
     aliases:['Gudi Malkapur Flower Market','Gudimalkapur Phool Mandi','Mehdipatnam Flower Market'],
   },

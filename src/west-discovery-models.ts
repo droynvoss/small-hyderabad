@@ -1,3 +1,4 @@
+import { buildKbrMainGate, buildKbrVisitorLot } from './kbr-visitor-models';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { WestDiscoveryKey } from './west-discovery-places';
@@ -7,7 +8,6 @@ const mpmOutline=survey.mpm as Ring;
 const galleriaOutline=survey.galleria as Ring;
 const lakeshoreOutline=survey.lakeshore as Ring;
 const clubOutline=survey.jubilee as Ring;
-const concrete='#b9b7ab';
 const glazing='#6f8b92';
 const mullion='#b3b7af';
 
@@ -255,35 +255,19 @@ function* jubilee(art:SiteArt) {
   yield;
 }
 
-function* kbrGate(art:SiteArt) {
-  const x=-421,z=-192,angle=-.47,y=art.floor(x,z);
-  const f=frame(pad(x,z,2.37,1.9,angle));
-  for(const u of [-1.02,1.02]){
-    art.box(...f.at(u,0),.26,.28,1.0,y,'#aa9d87',f.angle);
-    art.box(...f.at(u,0),.34,.37,.09,y+1.0,'#c7b79a',f.angle);
-    art.ellipsoid(...f.at(u,0),y+1.16,.13,.14,.11,'#497777');
-    art.ellipsoid(...f.at(u,-.08),y+1.30,.095,.18,.075,'#688d64');
-  }
-  for(let i=0;i<23;i++){
-    const u=-.87+i*.079;
-    if(i===11)continue;
-    art.box(...f.at(u,0),.015,.025,.63,y+.085,'#435855',f.angle);
-    art.box(...f.at(u,0),.024,.024,.04,y+.70,'#aaa16c',f.angle);
-  }
-  for(const offset of [.12,.51,.70])art.box(x,z,1.85,.034,.031,y+offset,'#536360',f.angle);
-  const sign=pad(...f.at(0,-.018),1.67,.10,f.angle);
-  art.prism(sign,y+.87,.245,'#486b80');
-  const label=edgeFacing(walls(art,sign),-.44,-.9);
-  word(label,'KBR NATIONAL PARK',.50,y+.985,.023,'#e8ddbc');
-  art.path([f.at(0,-1.05),f.at(0,.97)],1.60,.04,'#b0a894');
-  yield;
-}
-
 export const westDiscoveryBuilders = {
   'west-discovery:mpm':mpm,
   'west-discovery:galleria':galleria,
   'west-discovery:lakeshore':lakeshore,
   'west-discovery:observatory':observatory,
   'west-discovery:jubilee':jubilee,
-  'west-discovery:kbr-gate':kbrGate,
+  'west-discovery:kbr-gate':buildKbrMainGate,
+  'west-discovery:parking1':art=>buildKbrVisitorLot(art,'parking1'),
+  'west-discovery:parking2':art=>buildKbrVisitorLot(art,'parking2'),
+  'west-discovery:parking3':art=>buildKbrVisitorLot(art,'parking3'),
+  'west-discovery:parking5':art=>buildKbrVisitorLot(art,'parking5'),
+  'west-discovery:parking6':art=>buildKbrVisitorLot(art,'parking6'),
+  'west-discovery:parking7':art=>buildKbrVisitorLot(art,'parking7'),
+  'west-discovery:parking8':art=>buildKbrVisitorLot(art,'parking8'),
+  'west-discovery:parking9':art=>buildKbrVisitorLot(art,'parking9'),
 } satisfies Record<WestDiscoveryKey,(art:SiteArt)=>Generator>;

@@ -15,7 +15,7 @@ const transportEnvKeys = [
 ];
 
 const siteFootprintData=new Set([
-  'city-site-footprint-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json',
+  'city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json',
   'musi-footprints.json','nizampet-footprints.json','west-campus-index.json','workyard-index.json',
 ]);
 
@@ -79,6 +79,7 @@ export default defineConfig(({ command, mode }) => {
             if (transportRenderers.has(file)) return 'map-transport';
             if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
             if (file==='city-site-places.ts') return 'map-site-catalog';
+            if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts') return 'map-west-site-catalog';
             if (file==='places.ts') return 'map-places';
           },
         },

@@ -137,8 +137,11 @@ export const westernStreetscapeFootprints:{tilePoint:MapPoint;building:Building}
 function makeSite(name:Subject,key:BanjaraHillKey|RaidurgAreaKey,spec:PlaceSpec):CitySite {
   const {center,box,parts}=entries[name];
   return {...spec,key,center,clearTrees:box,
-    footprintIds:name==='mall'?[mallId]:parts.map(([id])=>id),
-    footprintHeights:name==='mall'?[lumbiniMallOutline.h]:parts.map(([,h])=>h)};
+    footprintIds:name==='mall'?[mallId]:name==='trust'
+      ?[...parts.map(([id])=>id),'2571d977-31aa-4e39-bd64-47bd29c79e90']
+      :parts.map(([id])=>id),
+    footprintHeights:name==='mall'?[lumbiniMallOutline.h]:name==='trust'
+      ?[...parts.map(([,h])=>h),.12]:name==='labs'?[1.19,.64]:parts.map(([,h])=>h)};
 }
 
 export const westernStreetscapeSites:CitySite[]=[

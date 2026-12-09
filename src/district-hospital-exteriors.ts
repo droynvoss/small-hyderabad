@@ -1,4 +1,5 @@
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { buildLvpeiGrounds } from './lvpei-campus-model';
+import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, type Ring, type SiteArt } from './site-model-kit';
 import { pointInPolygon } from './geo.mjs';
 import type { DistrictProfile } from './district-places';
@@ -219,8 +220,10 @@ function* fieldHospital(art:SiteArt,profile:Hospital,spec:WindowWall) {
       yield;
     }
     if(index!==0)continue;
-    entrance(art,front,y,spec.crown,profile.site.id==='aig-gachibowli'?1.08:.58);
-    title(front,profile.sign,y+h*spec.signAt,spec.signColor);
+    if(profile.site.id!=='lvpei-banjara-hills'){
+      entrance(art,front,y,spec.crown,profile.site.id==='aig-gachibowli'?1.08:.58);
+      title(front,profile.sign,y+h*spec.signAt,spec.signColor);
+    }
     const [u,v]=f.at(0,0);
     if(f.w>1.5&&f.d>1.3&&pointInPolygon(u,v,p))equipment(art,f,0,0,Math.min(2,f.w*.42),Math.min(1.2,f.d*.33),top,.22);
     if(profile.site.id==='aig-somajiguda'){
@@ -355,27 +358,17 @@ function* financialHospital(art:SiteArt,profile:Hospital) {
 function* eyeCampus(art:SiteArt,profile:Hospital) {
   const main=profile.data.parts[0];
   yield* fieldHospital(art,profile,{
-    wall:'#ded8c3',roof:'#b5b3a0',piers:'#c6c5af',panes:['#59736f','#657b72','#53787f'],crown:'#f0ead8',
-    groups:[[.085,.38],[.61,.95]],base:.23,cap:.08,levels:4,signAt:.89,signColor:'#49716c',
-    front:[-.10,.995],eaves:.12,bay:.36,endWindows:true,
+    wall:'#d5d3c5',roof:'#b8b8aa',piers:'#c9c8b9',panes:['#5b716f','#657d78','#53727e'],crown:'#e5e1d2',
+    groups:[[.04,.96]],base:.135,cap:.091,levels:5,signAt:.89,signColor:'#49716c',
+    front:[-.10,.995],eaves:.12,bay:.32,endWindows:true,band:'#dedace',
   });
-  const y=art.floor(...main.at),front=edgeFacing(walls(art,main.p),-.10,.995);
-  const width=Math.min(.43,1.25/front.length);
-  const columns=[.5-width,.5+width];
-  front.ledge(.5-width*1.18,.5+width*1.18,y+1.99,y+2.12,.47,'#e0dbc6');
-  front.panel(.50-width,.50+width,y+.21,y+1.96,'#4a6e78','glass',.18);
-  for(const t of columns){
-    const [x,,z]=front.point(t,y,.34);
-    const ground=art.floor(x,z);
-    art.cylinder(x,z,.101,y+1.99-ground,ground,'#9a8f76',10,.085);
-    art.uplight(x,z,3.6,7.3);
+  const y=art.floor(...main.at)-.048, roof=y+(main.h??1.95);
+  const roadFace=edgeFacing(walls(art,main.p),-.10,.995);
+  for(let level=1;level<5;level++){
+    const low=y+.10+level*.341;
+    roadFace.ledge(.018,.983,low,low+.058,.115,'#d9d7cb');
   }
-  for(const t of [.10,.22,.75,.90]){
-    const [x,,z]=front.point(t,y,.86);
-    art.tree(x,z,.63,'#77835d');
-    poleLight(art,x+.20,z,.43);
-  }
-  yield;
+  yield* buildLvpeiGrounds(art,roof);
 }
 
 function* yashodaSecunderabad(art:SiteArt,profile:Hospital) {

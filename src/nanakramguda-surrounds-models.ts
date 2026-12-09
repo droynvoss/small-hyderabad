@@ -3,6 +3,7 @@ import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-m
 import { pointInPolygon } from './geo.mjs';
 import { nanakramgudaFootprintIndex, type NanakramgudaSurroundsKey } from './nanakramguda-surrounds-places';
 import footprints from './nanakramguda-surrounds-footprints.json';
+import { financialDistrictLandmarkBuilders } from './financial-district-landmark-models';
 
 type Location=keyof typeof footprints;
 type Part={p:Ring;holes?:Ring[];height:number};
@@ -333,6 +334,7 @@ function* wipro(art:SiteArt) {
 }
 
 export const nanakramgudaSurroundsBuilders:Record<NanakramgudaSurroundsKey,(art:SiteArt)=>Generator>={
+  ...financialDistrictLandmarkBuilders,
   'nanakramguda:centaurus':art=>office(art,parts('centaurus')[0],skins.centaurus),
   'nanakramguda:wipro':wipro,
   'nanakramguda:sohini':art=>office(art,parts('sohini')[0],skins.sohini),
