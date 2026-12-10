@@ -104,9 +104,6 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
     word(front,'MEHFIL',.5,y+.617,Math.min(.060,front.length*.13/5),'#edcf85',false,.090,'lamp');
     for(const t of [.16,.31,.70,.85])front.panel(t-.048,t+.067,y+.18,y+.36,'#d0ad7c','lamp',.034);
   }
-  if(spec.style==='dps'&&index===0&&spec.id==='dps-khajaguda'){
-    doorOn(art,front,.5,y+.32,Math.min(front.length*.31,1.08),height*.60,'#c5c4a5','#557478','round',true);
-  }
   if(spec.style==='gandhi'&&index>0){
     const wordMark=index===1?'OP BLOCK':'GANDHI MEDICAL COLLEGE';
     word(front,wordMark,.50,y+.66,Math.min(.051,front.length/(wordMark.length*6.3)),'#e4dbc8',false,.032,'lamp');

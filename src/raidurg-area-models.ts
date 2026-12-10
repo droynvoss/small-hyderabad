@@ -1,6 +1,7 @@
 import { edgeFacing, equipment, poleLight } from './hitec-facade';
 import { pointInPolygon } from './geo.mjs';
 import type { Ring, SiteArt } from './site-model-kit';
+import { buildFrontage } from './landmark-boundaries';
 import { block, bollard, curtain, footpath, glazedLevel, lettering, nightEntry, porchStrip, raisedPlanter, roof, street, type Exterior, type StreetscapeSurvey } from './streetscape-model-kit';
 import type { RaidurgAreaKey } from './western-streetscape-places';
 import surveyData from './raidurg-area-survey.json';
@@ -49,17 +50,27 @@ function solarBanks(art:SiteArt,outer:Exterior,cols:number,rows:number){
 }
 
 function* lemon(art:SiteArt,{parts}:StreetscapeSurvey){
-  const outer=block(art,parts[0],'#e1ddd0','#bbb8aa',[1,.0]);
+  const outer=block(art,parts[0],'#e6e0d4','#bcb7aa',[1,.03]);
   const {front,grade,top,axis}=outer;
-  yield* curtain(outer,10,{band:'punched',pitch:.34,frame:'#aaa89a',colors:['#5e7573','#586a6a','#688786','#566c74']},.51,.14);
+  yield* curtain(outer,10,{band:'punched',pitch:.365,frame:'#b8b2a7',colors:['#526466','#5c7374','#728789','#5d737c']},.55,.15);
   for(const face of outer.faces){
     for(const t of [.08,.44,.50,.90]){
       face.ledge(t-.014,t+.014,grade+.46,top-.08,.044,'#d2d1c3');
     }
   }
-  forecourt(art,outer,'LEMON TREE PREMIER','#d1cdb7',.61,.59);
-  roofSign(art,outer,'LEMON TREE',.10,.46,'#cde6ab','#57784d');
-  roofSign(art,outer,'RED FOX',.59,.91,'#fff2db','#a65045');
+  front.ledge(.076,.229,grade+.49,top-.042,.065,'#a9a69c');
+  front.ledge(.694,.834,grade+.52,top-.044,.077,'#807b75');
+  front.panel(.714,.811,grade+.61,top-.21,'#74665e','metal',.081);
+  for(let level=0;level<9;level++){
+    const y=grade+.79+level*(top-grade-.86)/10;
+    front.panel(.738,.785,y,y+.146,'#60777b','glass',.092);
+    if(level%3!==0)front.panel(.744,.779,y+.016,y+.123,'#c8b387','window-light',.099);
+  }
+  forecourt(art,outer,'LEMON TREE PREMIER','#d3cbb6',.34,.58);
+  const other=nightEntry(art,front,'#aaa89d',.29,.41,'#597479',.23);
+  lettering(front,'LEMON TREE HOTEL',other+.425,'#d5e2ba',.024,.23,.31);
+  roofSign(art,outer,'LEMON TREE PREMIER',.072,.49,'#d4e5ba','#486b46');
+  roofSign(art,outer,'LEMON TREE HOTEL',.55,.934,'#e3edcf','#596e4c');
   roof(art,outer,'#ded8c9');
   const [x,z]=axis.at(0,-axis.d*.13);
   const w=axis.w*.25,d=axis.d*.31;
@@ -72,8 +83,25 @@ function* lemon(art:SiteArt,{parts}:StreetscapeSurvey){
   const [u,v]=axis.at(axis.w*.31,axis.d*.08);
   art.box(u,v,axis.w*.14,axis.d*.46,.19,top,'#afa995',axis.angle);
   for(const t of [.18,.81]){
-    const [a,,b]=front.point(t,0,.92);
+    const [a,,b]=front.point(t,0,.49);
     art.uplight(a,b,3.3,8.5);
+  }
+  const wall={masonry:'#8e8980',cap:'#bdb4a3',iron:'#4a5451',base:.16,rail:.12,pitch:.89,picketSpacing:.043};
+  const boundary:Ring[]=[
+    [[-935.47,-424.88],[-935.58,-426.05],[-936.57,-426.55],[-937.42,-426.68]],
+    [[-938.32,-426.44],[-940.75,-426.91],[-941.38,-426.73],[-941.40,-422.34]],
+    [[-941.43,-421.54],[-936.04,-420.22],[-935.29,-420.57],[-935.34,-421.77]],
+    [[-935.36,-422.86],[-935.47,-423.74]],
+  ];
+  yield* buildFrontage(art,boundary,wall);
+  const drives:Ring[]=[
+    [[-935.36,-422.31],[-935.61,-422.48],[-936.02,-422.61]],
+    [[-935.47,-424.28],[-936.02,-424.36]],
+    [[-937.89,-426.54],[-938.03,-426.26]],
+  ];
+  for(const drive of drives){
+    art.path(drive,.52,.038,'#a4a6a0');
+    for(const [x,z] of drive.slice(0,1))poleLight(art,x-.26,z,.37);
   }
 }
 

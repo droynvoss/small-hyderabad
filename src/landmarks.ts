@@ -1,3 +1,4 @@
+import { applyFlagWind, expandFlagBounds, flagClothGeometry } from './flag-cloth';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { places } from './places';
@@ -850,25 +851,12 @@ function flag(parent:T.Group){
   disc(parent,1.68,.17,0,.25,0,'#d6d2b6');
   disc(parent,.165,20.0,0,.42,0,'#dcd8c3',.10);
   orb(parent,0,20.54,0,.155,.155,.155,gold);
-  const colors=['#d58c4d','#f6efdb','#6e925f'];
-  const w=5.36,h=2.64;
-  for(let band=0;band<colors.length;band++){
-    const cloth=new T.PlaneGeometry(w,h/3,22,1);
-    const position=cloth.getAttribute('position');
-    for(let i=0;i<position.count;i++){
-      const u=(position.getX(i)+w/2)/w;
-      position.setZ(i,Math.sin(u*Math.PI*3.40)*u*.50);
-      position.setY(i,position.getY(i)-u*u*.35);
-    }
-    cloth.computeVertexNormals();
-    part(parent,cloth,colors[band],w/2+.055,20.0-h*(band+.5)/3,0).material.side=T.DoubleSide;
-  }
-  const middle=[w/2+.055,20-h/2-.095,-.206];
-  ring(parent,.235,.026,...middle as [number,number,number],'#395573');
-  for(let i=0;i<12;i++){
-    const a=i*Math.PI/6;
-    rod(parent,middle,[middle[0]+Math.cos(a)*.237,middle[1]+Math.sin(a)*.237,middle[2]],.009,'#395573');
-  }
+  const geometry=flagClothGeometry([.055,20,0],5.36,5.36*2/3,0,'india');
+  geometry.computeBoundingSphere();
+  expandFlagBounds(geometry);
+  const cloth=new T.MeshStandardMaterial({roughness:.96,side:T.DoubleSide});
+  applyFlagWind(cloth);
+  parent.add(new T.Mesh(geometry,cloth));
 }
 
 function tomb(parent:T.Group){

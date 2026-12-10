@@ -2,6 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import civicIndex from './civic-and-school-index.json';
 import savedIndex from './saved-place-index.json';
+import { sarathPlot } from './tech-precinct-places';
 
 type CivicKey=keyof typeof civicIndex;
 type SavedKey=keyof typeof savedIndex;
@@ -88,7 +89,7 @@ const saved={
 } satisfies Record<SavedKey,SavedDetails>;
 
 const savedViews:Partial<Record<SavedKey,[span:number,angle:number,lift:number,radius:number]>>={
-  sarath:[46,.98,4.7,20],lastHouse:[13,-1.31,.68,6],mekong:[24,.90,4.32,7],moya:[18,.65,1.83,6],
+  sarath:[45,.98,3.45,20],lastHouse:[13,-1.31,.68,6],mekong:[24,.90,4.32,7],moya:[18,.65,1.83,6],
   mazuri:[13,2.29,.91,5],southIndiaMall:[23,.93,2.72,8],league:[24,.61,1.05,12],
   haveli:[13,.47,1.46,4],raymond:[19,.65,1.53,7],mehboob:[17,.52,1.57,7],
 };
@@ -103,7 +104,7 @@ export const savedPlaceSites=(Object.keys(saved) as SavedKey[]).map(key=>{
   const [span,angle,lift,radius]=savedViews[key]??[14,.60,1.30,5];
   const major=key==='sarath'||key==='southIndiaMall';
   const heritage=key==='raymond'||key==='mehboob';
-  return landmark(`saved:${key}`,savedIndex[key] as SurveyEntry,{
+  const site=landmark(`saved:${key}`,savedIndex[key] as SurveyEntry,{
     id,name,category:`${neighbourhood} · ${category}`,fact,span,angle,lift,radius,
     importance:major?3:heritage?2:1,
     labelSpan:major?260:heritage?113:72,
@@ -115,4 +116,6 @@ export const savedPlaceSites=(Object.keys(saved) as SavedKey[]).map(key=>{
     ...(key==='mehboob'&&{aliases:['Mahbub Mansion','Mahboob Mansion']}),
     ...(key==='korea'&&{aliases:['Streets of Korea DLF']}),
   });
+  if(key==='sarath')return {...site,...sarathPlot,footprintHeights:[4.45]};
+  return site;
 });

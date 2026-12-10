@@ -4,18 +4,26 @@ import type { TerrainField } from './terrain';
 import { alwalFlyoverLift, rkPuramFlyoverLift } from './hyderabad-flyovers.mjs';
 import { smoothRoad, pavementWidth } from './road-layout.mjs';
 import { visitStrip } from './map-geometry';
+import { mindspaceUnderpassProfile } from './mindspace-underpass.mjs';
 import { neredmetRailBridgeCenter, neredmetRailBridgeLift } from './rk-puram';
 
 type Point=[number,number];
 type Alignment={id:string;center:Point;direction:Point};
-type ApproachSection=[along:number,offset:number];
+type ApproachSection=[along:number,offset:number,halfWidth?:number];
 type Underpass=Alignment&{halfWidth:number;deckHalf:number;approach:number;depth:number;finish:'concrete'|'granite'|'steel'|'painted';
-  sections?:ApproachSection[];mural?:string[];soffit?:string;roadClass?:string;clearanceBar?:number};
+  sections?:ApproachSection[];mural?:string[];soffit?:string;roadClass?:string;roadProfile?:string;clearanceBar?:number};
 type Gate=Alignment&{halfWidth:number;padHalf:number;rails:[Point,Point][];style:'lane'|'yard'|'main'|'station'|'road'};
 type Road={p:readonly (readonly number[])[];y?:number;k?:string;profile?:string};
 
 // Dimensions are map units. Centerlines come from the mapped roads and rails.
 const underpasses:Underpass[]=[
+  // The two sunken carriageways pass beneath the surface roundabout and flyover.
+  {id:'mindspace-ikea-underpass',center:[-932.34,-385.55],direction:[0,1],
+    halfWidth:1.69,deckHalf:2.76,approach:15.9,depth:.75,finish:'concrete',roadProfile:mindspaceUnderpassProfile,
+    sections:[[-15.9,.093,1.293],[-14.45,.065,1.315],[-4.12,-.152,1.472],[-3.4,-.159,1.491],
+      [-2.76,-.137,1.48],[-.51,-.060,1.44],[-.14,-.011,1.469],[0,.02,1.467],[.97,.236,1.454],
+      [2.69,.869,1.679],[2.76,.903,1.68],[4.11,1.553,1.703],[5.84,2.583,1.607],
+      [6.77,3.421,1.801],[13.75,10.994,1.966],[14.91,12.295,2.035],[15.95,13.456,2.104]]},
   // Ranigunj, Telangana Traffic Police advisory of 18 November 2026.
   {id:'ranigunj-railway-underpass',center:[248.75,-305.65],direction:[.07,-.998],
     halfWidth:1.24,deckHalf:1.27,approach:4.65,depth:.49,finish:'concrete'},
@@ -129,20 +137,23 @@ for(const crossing of underpasses){
 const outwardDepth=(crossing:Underpass,along:number)=>
   crossing.depth*(1-T.MathUtils.smoothstep(Math.abs(along),crossing.deckHalf,along<0?crossing.approach:positiveEnd(crossing)));
 
-function trenchOffset(sections:ApproachSection[]|undefined,along:number) {
-  if(!sections)return 0;
+function trenchValue(sections:ApproachSection[]|undefined,along:number,component:1|2,fallback:number) {
+  if(!sections)return fallback;
   const end=sections.findIndex(([u])=>along<u);
-  if(end<1)return (end===0?sections[0]:sections.at(-1)!)[1];
-  const [a,from]=sections[end-1],[b,to]=sections[end];
-  return T.MathUtils.lerp(from,to,(along-a)/(b-a));
+  if(end<1)return (end===0?sections[0]:sections.at(-1)!)[component]??fallback;
+  const a=sections[end-1],b=sections[end];
+  return T.MathUtils.lerp(a[component]??fallback,b[component]??fallback,(along-a[0])/(b[0]-a[0]));
 }
+const trenchOffset=(sections:ApproachSection[]|undefined,along:number)=>trenchValue(sections,along,1,0);
+const trenchWidth=(crossing:Underpass,along:number)=>crossing.roadProfile
+  ?trenchValue(crossing.sections,along,2,crossing.halfWidth):crossing.halfWidth;
 
 export function railwayUnderpassOpenings() {
   return underpasses.map(crossing=>({center:crossing.center,
     angle:Math.atan2(crossing.direction[1],crossing.direction[0]),
     length:2*Math.max(crossing.approach,positiveEnd(crossing)),
-    width:2*(crossing.halfWidth+Math.max(0,...(crossing.sections??[]).map(([,v])=>Math.abs(v)))),
-    profile:crossing.sections?.map(([along,offset])=>({along,low:offset-crossing.halfWidth,high:offset+crossing.halfWidth})),coverage:fullCoverage}));
+    width:2*Math.max(crossing.halfWidth,...(crossing.sections??[]).map(([,offset,width])=>Math.abs(offset)+(width??crossing.halfWidth))),
+    profile:crossing.sections?.map(([along,offset,width])=>({along,low:offset-(width??crossing.halfWidth),high:offset+(width??crossing.halfWidth)})),coverage:fullCoverage}));
 }
 
 export function roadNearRailUnderpass(path:readonly (readonly number[])[]) {
@@ -164,12 +175,13 @@ export function railwayUnderpassLift(x:number,z:number,road:Road) {
   if(!nearby)return;
   for(const {crossing,limit} of nearby){
     if(crossing.roadClass&&road.k!==crossing.roadClass)continue;
+    if(crossing.roadProfile&&road.profile!==crossing.roadProfile)continue;
     const dx=x-crossing.center[0],dz=z-crossing.center[1];
     if(Math.abs(dx)>limit||Math.abs(dz)>limit)continue;
     const [ax,az]=crossing.direction;
     const along=dx*ax+dz*az;
     if(along<=-crossing.approach||along>=positiveEnd(crossing)||
-      Math.abs(dz*ax-dx*az-trenchOffset(crossing.sections,along))>crossing.halfWidth+.32)continue;
+      Math.abs(dz*ax-dx*az-trenchOffset(crossing.sections,along))>trenchWidth(crossing,along)+.32)continue;
     // Limit the grade profile to the crossing's carriageways. An intersecting
     // street or a service lane beside the trench should stay at ground level.
     for(let i=1;i<road.p.length;i++){
@@ -200,23 +212,23 @@ function buildUnderpass(crossing:Underpass,terrain:TerrainField) {
   for(let i=1;i<cuts.length;i++){
     const a=cuts[i-1],b=cuts[i];
     const lowA=.014-outwardDepth(crossing,a),lowB=.014-outwardDepth(crossing,b);
-    const edgeOverlap=w+.025;
-    const bed=[floor(a,-edgeOverlap,lowA),floor(a,edgeOverlap,lowA),floor(b,edgeOverlap,lowB),floor(b,-edgeOverlap,lowB)];
+    const widthA=trenchWidth(crossing,a),widthB=trenchWidth(crossing,b);
+    const bed=[floor(a,-widthA-.025,lowA),floor(a,widthA+.025,lowA),floor(b,widthB+.025,lowB),floor(b,-widthB-.025,lowB)];
     art.surface(bed,'#7f847f');
+    if(crossing.roadProfile)art.beam(floor(a,0,lowA+.113),floor(b,0,lowB+.113),.071,'#a09b8f');
     // Seal the cut below the retaining walls so an oblique camera can't see
     // through the join between the wall and the terrain mesh.
-    const foundation=w+.75;
-    art.surface([floor(a-.02,-foundation,lowA-.035),floor(a-.02,foundation,lowA-.035),
-      floor(b+.02,foundation,lowB-.035),floor(b+.02,-foundation,lowB-.035)],'#929892');
+    art.surface([floor(a-.02,-widthA-.75,lowA-.035),floor(a-.02,widthA+.75,lowA-.035),
+      floor(b+.02,widthB+.75,lowB-.035),floor(b+.02,-widthB-.75,lowB-.035)],'#929892');
     for(const side of [-1,1]){
-      const edge=side*w;
-      const face=[floor(a,edge,lowA),floor(b,edge,lowB),floor(b,edge,.05),floor(a,edge,.05)];
+      const edge=side*widthA,nextEdge=side*widthB;
+      const face=[floor(a,edge,lowA),floor(b,nextEdge,lowB),floor(b,nextEdge,.05),floor(a,edge,.05)];
       if(side>0)face.reverse();
       const tint=finish==='painted'&&Math.abs(a)>deckHalf&&Math.abs(a)<deckHalf+2.0
         ?mural[Math.floor(Math.abs(a-deckHalf)*3)%mural.length]:wall;
       art.surface(face,tint);
       art.surface(face.reverse(),wall);
-      art.beam(floor(a,edge,.055),floor(b,edge,.055),.07,cap);
+      art.beam(floor(a,edge,.055),floor(b,nextEdge,.055),.07,cap);
       if(crossing.roadClass){
         const curb=side*(w-.081);
         art.beam(floor(a,curb,lowA+.032),floor(b,curb,lowB+.032),.069,'#b7afa0');
@@ -235,6 +247,7 @@ function buildUnderpass(crossing:Underpass,terrain:TerrainField) {
     art.surface(top,cap);
     art.surface([...top].reverse().map(([x,y,z])=>[x,y-.16,z]),soffit??wall);
     for(const end of [a,b]){
+      if(crossing.roadProfile)continue;
       art.beam(floor(end,-edge,.025),floor(end,edge,.025),.17,cap,.15);
       art.beam(floor(end,-edge,.121),floor(end,edge,.121),.065,cap);
       if(finish==='steel')for(let v=-w;v<=w;v+=.115)

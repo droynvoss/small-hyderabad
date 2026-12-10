@@ -31,7 +31,7 @@ const campuses:Campus[]=[
   {id:'mindspace-madhapur',name:'Mindspace Madhapur',center:[-906,-420],span:139,switchSpan:115,labelSpan:530,
     fact:'The Madhapur business park is linked by a skywalk to Raidurg Metro Station.',aliases:['Raheja Mindspace','Mindspace IT Park','Raheja IT Park'],
     buildings:{'mindspace-building-1':'Building 1','mindspace-building-8':'Building 8','mindspace-building-18':'Building 18 worksite',
-      'mindspace-maximus-building-2a':'Maximus 2A','mindspace-buildings-4a-4b':'Buildings 4A & 4B','mindspace-building-5a':'Building 5A',
+      'mindspace-maximus-building-2a':'Maximus 2A','mindspace-buildings-4a-4b':'Buildings 4A & 4B','mindspace-building-5a':'Building 5A','mindspace-building-6':'Building 6',
       'mindspace-building-11':'Building 11','mindspace-building-12c':'Building 12C','mindspace-building-12d':'Building 12D',
       'mindspace-building-14':'Building 14','mindspace-building-20':'Building 20'}},
 ];
@@ -84,14 +84,18 @@ export const hitecWorksites:Worksite[]=[
     outline:[[-901.3,-401.3],[-893.1,-395.3],[-896.6,-389.8],[-902.1,-387.7],[-905.83,-392.86],[-905.60,-396.19]],
     height:9.7,floors:23,glass:'#5786a0',aliases:['Mindspace Building 7','Mindspace Buildings 7 and 8','Raheja Mindspace Building 8'],
     fact:'One new structure replaces the former Buildings 7 and 8. Its glazed upper floors and exposed podium reflect the late-2026 construction photograph.'},
-  {key:'hitec-campus:building-18',id:'mindspace-building-18',name:'Mindspace Building 18 Worksite',center:[-928.45,-395.1],
-    parcel:[[-931.3,-398.9],[-926.8,-398.9],[-922.3,-396.7],[-927,-392.3],[-930.4,-389.5],[-932.2,-390.7]],
-    outline:[[-930.5,-397.9],[-926.8,-397.7],[-924.3,-396.5],[-928,-393.2],[-931,-391.9]],
+  {key:'hitec-campus:building-18',id:'mindspace-building-18',name:'Mindspace Building 18 Worksite',center:[-925.96,-394.18],
+    parcel:[[-928.62,-398.42],[-927.35,-398.72],[-925.60,-398.66],[-922.54,-397.68],[-920.74,-396.61],
+      [-924.24,-392.36],[-927.79,-388.15],[-928.14,-389.76],[-928.45,-393.53]],
+    outline:[[-928.52,-397.70],[-925.91,-398.02],[-923.11,-397.11],[-921.75,-396.40],
+      [-924.38,-393.34],[-927.40,-389.39],[-927.90,-391.30]],
     height:0,floors:0,glass:'#a7947d',aliases:['Building 18','Mindspace hotel construction','Mindspace Building 18'],
     fact:'The late-2026 project photographs show excavation and foundation work on this site near Raidurg Metro.'},
 ];
 
 export const supersededHitecCampusFootprints=[
+  'a94f7823-e80a-41d1-a600-4aa17e7af598', // Temporary structure inside Building 18 excavation.
+  '2506f86a-c041-4392-be1f-8a71bfc0cbfc', // Generic building massing inside the IKEA Circle underpass median.
   // Combined Building 1 and Building 8 redevelopments and temporary structures on the IMAGE worksite.
   '75a69195-73d8-4433-b517-bf8031b23360','ebf0784e-a020-481a-a4a1-fa9945361fc8',
   '93262899-2ef0-42c8-8f36-d67c6a682355','25ed4cb1-30b1-4a82-bd49-4d40411106fe',

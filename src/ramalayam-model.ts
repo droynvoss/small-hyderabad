@@ -97,8 +97,8 @@ export function* buildRamalayam(art:SiteArt) {
   art.ellipsoid(bx,bz+.016,crest+.257,.015,.009,.014,gold);
   q.box(0,-.043,.098,.041,.023,crest+.088,vermilion);
   art.beam(q.point(.40,-.227,crest+.185),q.point(.40,-.227,crest+.623),.011,'#796649');
-  art.surface([q.point(.406,-.227,crest+.615),q.point(.526,-.212,crest+.584),
-    q.point(.406,-.227,crest+.537)],'#c96331');
+  const pennant=q.point(.406,-.227,crest+.615),tip=q.point(.526,-.212,crest+.584);
+  art.flag(pennant,.125,.078,Math.atan2(tip[2]-pennant[2],tip[0]-pennant[0]),'pennant','#c96331');
   q.box(0,-.81,.985,.59,.035,eave+.019,'#aca294');
   q.box(0,-1.08,.983,.041,.087,eave+.027,'#b4a891');
   for(const u of [-.395,.389])art.glow(...q.at(u,-.097),veranda+.19,.82,2.8);

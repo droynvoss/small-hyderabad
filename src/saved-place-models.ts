@@ -5,7 +5,7 @@ import { doorOn, flutedColumn, gable, yard, type Yard } from './heritage-distric
 import index from './saved-place-index.json';
 import data from './saved-place-survey.json';
 
-type Key=keyof typeof index;
+type Key=Exclude<keyof typeof index,'sarath'>;
 type Part={p:Ring;h:number};
 const survey=data as unknown as Record<Key,{parts:Part[];street?:MapPoint}>;
 const warm='#d5b07c',darkGlass='#536a6c',cream='#e9d9bf';
@@ -330,42 +330,6 @@ function warmedGlazing(level:number) {
   return ['#7a9296','#88a2a3','#68828a'][level%3];
 }
 
-function* sarath(art:SiteArt) {
-  const {parts:[part],street}=survey.sarath;
-  const f=frame(part.p),y=art.floor(f.x,f.z);
-  const faces=walls(art,part.p),main=edgeFacing(faces,...(street??[1,.5]));
-  art.prism(part.p,y-.37,part.h+.37,'#748082','#a9a9a0');
-  roofEdge(art,part.p,y+part.h+.038,'#aaa99f',.101);
-  const grey=['#788285','#a8afaa','#585f63','#919b98','#b8bcb2','#687578'];
-  for(const [k,face] of faces.entries()){
-    if(face.length<.34)continue;
-    const mosaic=face===main||face.nx*main.nx+face.nz*main.nz>.35;
-    const n=Math.max(1,Math.round(face.length/(mosaic?.37:.74)));
-    for(let i=0;i<n;i++)for(let h=0;h<9;h++){
-      const a=(i+.04)/n,b=(i+.96)/n,low=y+1.17+h*.302;
-      face.panel(a,b,low,low+.293,grey[(i*13+h*17+i*h*3+k)%grey.length],'solid',.020);
-    }
-    face.ledge(0,1,y+.73,y+.85,.112,'#c8c7b9');
-    face.ledge(0,1,y+1.14,y+1.21,.079,'#89928e');
-    shopWindows(face,.025,.975,y+.035,.79,Math.max(2,Math.round(face.length/.46)),'#8b9691');
-    face.ledge(0,1,y+3.97,y+4.03,.047,'#a7aaa0');
-    yield;
-  }
-  const entryWidth=Math.min(.83,6.2/main.length);
-  main.ledge(.50-entryWidth/2,.50+entryWidth/2,y+.72,y+.86,.50,'#c0bfaf');
-  main.panel(.12,.88,y+2.11,y+3.33,'#747580','solid',.044);
-  main.panel(.14,.86,y+2.16,y+3.29,'#617e82','glass',.049);
-  fascia(main,'SARATH CITY',.5,y+2.79,.14,.86,'#ebe2cb',true);
-  fascia(main,'CAPITAL MALL',.5,y+2.56,.14,.86,'#d9c7aa');
-  fascia(main,'AMB CINEMAS',.5,y+1.55,.15,.85,'#e0c7a9');
-  for(const [i,t] of [.19,.34,.51,.68,.82].entries()){
-    const [a,,b]=main.point(t,y,.61);
-    art.glow(a,b,y+.75,3.3,7.4);
-    if(i%2===0)art.tree(a,b,.83,'#6c8a64',true);
-  }
-  for(const u of [-.26,.0,.26])equipment(art,f,f.w*u,-f.d*.13,f.w*.17,f.d*.15,y+part.h,.22);
-}
-
 function courtAt(art:SiteArt,x:number,z:number,turn:number) {
   const q=yard(art,x,z,turn),width=2.8,length=1.8;
   art.grade(q.rectangle(0,0,width+.17,length+.16),.025,'#797b73');
@@ -505,6 +469,6 @@ const storefrontBuilders=Object.fromEntries((Object.keys(store) as StorefrontKey
 export const savedPlaceBuilders={
   ...storefrontBuilders,
   'saved:mazuri':mazuri,
-  'saved:lastHouse':lastHouse,'saved:aqeeq':aqeeq,'saved:mekong':avasa,'saved:sarath':sarath,
+  'saved:lastHouse':lastHouse,'saved:aqeeq':aqeeq,'saved:mekong':avasa,
   'saved:league':league,'saved:raymond':raymond,'saved:haveli':haveli,'saved:mehboob':mansion,
 } satisfies Record<`saved:${Key}`,Builder>;

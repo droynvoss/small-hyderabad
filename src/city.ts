@@ -47,7 +47,7 @@ import { nampallyContext } from './nampally-places';
 import { lakdikapulContext } from './lakdikapul-places';
 import { eastCorridorContext, retiredLakeshoreFootprints } from './east-corridor-places';
 import { auditoriumPavementCut, clearsLakdikapulWalks, lakdikapulRoadLift, mmtsFootbridgePavementCut } from './lakdikapul-layout';
-import { clearsRaidurgWalks, raidurgWalkContext } from './raidurg-walk-layout';
+import { alignRaidurgPond, clearsRaidurgWalks, raidurgWalkContext } from './raidurg-walk-layout';
 import { raidurgSkywalkFootprints } from './raidurg-skywalk-layout';
 import { clearsNampallyWalks } from './nampally-layout';
 import { kotiAbidsContext } from './koti-abids-places';
@@ -151,6 +151,8 @@ import moulaRailSurvey from './moula-rail-survey.json';
 import lallagudaWorkshopHighlights from './lallaguda-workshop-highlights.json';
 import { alignLallagudaWorkshopRoad } from './lallaguda-workshop-roads';
 import { alignLvpeiDriveway } from './lvpei-access-road';
+import { alignSarathServiceRoad } from './mall-parking-layout';
+import { flagWindTime } from './flag-cloth';
 import moulaRailFootprints from './moula-rail-footprints.json';
 import pavementArtefacts from './road-obstruction-footprints.json';
 import sainikpuriFootprintCorrections from './sainikpuri-footprint-corrections.json';
@@ -295,6 +297,12 @@ export class City {
     if(!road.y&&road.p.some(([a,b])=>Math.abs(a-x)<5&&Math.abs(b-z)<4))return insideStepwellOpening;
     if(road.k==='footway'&&road.y===1&&road.p.some(([x,z])=>x===211.26&&z===284.66))return ()=>true;
     if(replacesRacegroundPavement(road))return ()=>true;
+    if(road.k==='footway'&&!road.y&&road.p.some(([x,z])=>x>-988&&x<-967&&z>-606&&z<-592))
+      return (x:number,z:number)=>
+        (x>-979.56&&x<-979.37&&z>-593.81&&z<-593.59)||
+        (x>-987.40&&x<-987.14&&z>-593.63&&z<-593.39)||
+        (x>-982.19&&x<-981.89&&z>-605.23&&z<-604.97)||
+        (x>-967.92&&x<-967.30&&z>-599.98&&z<-599.38);
     if((road.y??0)>=0&&road.profile!=='rgia-departures'&&
       Math.min(...road.p.map(p=>p[0]))<-39&&Math.max(...road.p.map(p=>p[0]))>-607&&
       Math.min(...road.p.map(p=>p[1]))<1986&&Math.max(...road.p.map(p=>p[1]))>1822){
@@ -522,7 +530,7 @@ export class City {
         // The western NTR Gardens pavilion sits on masonry surrounded by the ornamental pond.
         const [x,z]=area.p[0]??[];
         if(!area.n&&!area.line&&x===16.57&&z===-76.65)return {...area,n:'NTR Gardens pavilion pond',holes:[ntrPavilionIsland]};
-        return alignRkPuramShoreline(area);
+        return alignRaidurgPond(alignRkPuramShoreline(area));
       })),
       parks:data.parks.filter(area=>area.k!=='apron'||!plannedRgiaApron(area.p))};
     const openRoads=drivable.filter(road=>keepRgiaRoad(road)&&!replacesRacegroundPavement(road)).map(rgiaDepartureRoad);
@@ -1465,7 +1473,8 @@ export class City {
     const tileRoads=key==='-2_-2'?tile.roads.map(road=>road.y===1&&road.p.length===9
       &&road.p[0][0]===-351.93&&road.p[0][1]===-205.98
       ?{...road,y:undefined,p:road.p.slice(0,2)}:alignLvpeiDriveway(road)):tile.roads;
-    const alignedRoads=key==='3_-2'?tileRoads.flatMap(alignLallagudaWorkshopRoad):tileRoads;
+    const alignedRoads=key==='3_-2'?tileRoads.flatMap(alignLallagudaWorkshopRoad):
+      key==='-6_-3'?tileRoads.map(alignSarathServiceRoad):tileRoads;
     const localRoads=alignedRoads.filter(road=>!isMainRoad(road)&&road.k!=='runway'&&road.k!=='taxiway'&&
       !replacesNtrPondPavement(road)&&keepRgiaRoad(road));
     const markings=this.roadMarkings.get(key)??[];
@@ -2568,6 +2577,7 @@ export class City {
     this.lastRender=time;
     this.water.time.value=this.simTime;
     this.flag.update(this.simTime);
+    flagWindTime.value=this.simTime;
     if(this.zoo){
       const {model,activity}=this.zoo;
       if(model.visible&&span<200)activity.update(this.simTime,this.camera,this.layerState.trains,this.toyTrainStart,span,this.onZooDetailReady,this.mode==='night');

@@ -307,8 +307,8 @@ function* mint(art:SiteArt) {
   art.cylinder(x,z,.28,h+.11,y,'#ad765f',14);
   const flag=s.at(.04,-.76);
   art.cylinder(...flag,.020,.76,y+h,'#d1cec0',7);
-  for(const [i,color] of ['#496f5d','#ede6d9','#c07a54'].entries())
-    s.box(.18,-.76,.266,.014,.044,y+h+.626+i*.044,color);
+  const [flyX,flyZ]=s.at(.31,-.76);
+  art.flag([flag[0],y+h+.757,flag[1]],.266,.177,Math.atan2(flyZ-flag[1],flyX-flag[0]),'india');
   art.grade(s.rectangle(0,1.25,wall.length*1.25,2.75),.037,'#bab09d');
   for(const side of [-1,1]){
     for(let i=0;i<2;i++){

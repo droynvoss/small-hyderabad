@@ -3,7 +3,7 @@ import type { MapPoint } from './transit-data';
 import index from './workyard-index.json';
 
 export type Workyard='jawahar'|'jeedw'|'fath'|'sham'|'thum'|'tank'|'yousuf'|'imlibun'|'hitec'|'flyover'
-  |'icd'|'sanath'|'bala'|'kukat'|'jeed'|'cherla'|'nach'|'mall'|'uppal'|'katt'|'bhel';
+  |'icd'|'fci'|'sanath'|'bala'|'kukat'|'jeed'|'cherla'|'nach'|'mall'|'uppal'|'katt'|'bhel';
 export type WorkyardKey=`workyard:${Workyard}`;
 export type YardKind='landfill'|'rubble'|'transfer'|'dropoff'|'freight'|'industry'|'heavy';
 
@@ -42,6 +42,9 @@ const entries:Record<Workyard,Entry>={
   icd:['sanathnagar-inland-container-depot','Sanathnagar Inland Container Depot','Sanathnagar · Rail freight',
     'CONCOR’s inland container depot handles rail and truck freight. Stacking lanes run alongside its warehouses and railway sidings.',
     ['Sanatnagar ICD','CONCOR Inland Container Depot','Moosapet Container Depot','Railway Goods Shed Road']],
+  fci:['fci-charlapalli-godowns','FCI Charlapalli Godowns','Charlapalli · Rail freight',
+    'The Food Corporation of India depot stores bagged food grains. Freight wagons use the depot sidings, and trucks collect loads from the godowns.',
+    ['Food Corporation of India Cherlapally','Cherlapalli FCI Depot','FCI Godown Road','FCIC siding','FCI Charlapalli Freight Yard']],
   sanath:['sanathnagar-industrial-estate','Sanathnagar Industrial Estate','Sanathnagar · Manufacturing',
     'One of Hyderabad’s older industrial estates, tucked between the railway corridor and adjoining neighbourhoods.',
     ['Sanath Nagar Industrial Estate','Sanatnagar Industrial Area']],

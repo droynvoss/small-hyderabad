@@ -1,7 +1,9 @@
 import { pointInPolygon, seededRandom } from './geo.mjs';
-import { edgeFacing, equipment, poleLight, roofEdge, walls } from './hitec-facade';
+import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { gable, yard, type Yard } from './heritage-district-kit';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { fciAisles, fciGuardhouse, fciLoadingPads, fciStock, fciTruckPositions, fciWalls } from './charlapalli-freight-layout';
+import { buildFrontage } from './landmark-boundaries';
 import { workyardKinds, type Workyard, type WorkyardKey } from './workyard-places';
 import { workPlans, type WorkBuilding } from './workyard-layout';
 import type { MapPoint } from './transit-data';
@@ -9,22 +11,27 @@ import type { MapPoint } from './transit-data';
 const glazing='#606e70', lit='#e5c28f';
 const roofTones=['#879b9c','#aeb0a6','#a8a99b','#a28375','#809694','#908e87','#9caca6'];
 const siding=['#b7b197','#aaa69a','#c7bda8','#a9b5aa','#b6ac98','#b39c8d'];
+const fciRoofRows=[
+  ...Array<string>(5).fill('#879e8a'),...Array<string>(6).fill('#7899a1'),
+  ...Array<string>(5).fill('#ada292'),...Array<string>(4).fill('#989f9e'),
+];
 const containerTones=['#9f6657','#577982','#7b886c','#b29761','#879b97','#a97461'];
 
 
 function building(art:SiteArt,block:WorkBuilding,i:number,key:Workyard) {
   const center=middle(block.p), y=art.floor(...center)+.032;
   const low=Math.min(y,...block.p.map(p=>art.floor(...p)))-.065;
-  const tech=block.kind==='heavy'||key==='icd', roof=roofTones[(i+(tech?1:0))%roofTones.length];
+  const tech=block.kind==='heavy'||key==='icd', fci=key==='fci';
+  const roof=fci?fciRoofRows[i]:roofTones[(i+(tech?1:0))%roofTones.length];
   const wall=siding[i%siding.length];
   art.prism(block.p,low,y-low,'#a29b88','#a29b88',block.holes);
   art.prism(block.p,y,block.h,wall,roof,block.holes);
   const plan=frame(block.p),fs=walls(art,block.p),front=edgeFacing(fs,block.f[0]-center[0],block.f[1]-center[1]);
   const rectangular=plan.w>1.55&&plan.d>.80&&block.p.length<=9&&!block.holes?.length;
-  if(rectangular&&key!=='icd'&&key!=='jawahar'&&i%5!==3){
+  if(rectangular&&key!=='icd'&&key!=='jawahar'&&(fci||i%5!==3)){
     const section=yard(art,plan.x,plan.z,-plan.angle);
     gable(art,section,0,0,plan.w*.985,plan.d*.989,y+block.h,.085+Math.min(.29,plan.d*.064),
-      roof,['#798c87','#939a90','#978f83'][i%3],0);
+      roof,fci?roof:['#798c87','#939a90','#978f83'][i%3],0);
   }else if(plan.w>1.4){
     roofEdge(art,block.p,y+block.h-.011,'#bebbaa',.047);
     const top=plan.at(0,0);
@@ -272,6 +279,81 @@ function freight(art:SiteArt) {
   }
 }
 
+function grainSacks(q:Yard,u:number,v:number,y:number,layers:number) {
+  for(let layer=0;layer<layers;layer++){
+    for(let i=0;i<3;i++){
+      q.box(u+(i-1)*.079,v+(i%2)*.027,.073,.103,.046,y+layer*.043,
+        (layer+i)%2?'#cbbb8c':'#b8a67d');
+    }
+  }
+}
+
+function fciWagon(q:Yard,y:number,i:number) {
+  const color=i%4===1?'#718894':'#9b6555';
+  q.box(0,0,1.43,.26,.24,y+.095,color);
+  q.box(0,0,1.46,.279,.036,y+.324,'#a09987');
+  q.box(0,0,1.51,.245,.049,y+.053,'#4a4c46');
+  for(const u of [-.49,.50])q.box(u,0,.23,.245,.073,y+.015,'#454946');
+  for(const side of [-1,1]){
+    const v=side*.133;
+    q.box(0,v,.35,.026,.177,y+.111,i%3===1&&side===-1?'#433d33':color);
+    for(const u of [-.65,-.48,-.31,-.19,.19,.31,.48,.65])
+      q.box(u,v,.015,.018,.223,y+.096,'#a18b75');
+    q.box(.49,v,.091,.020,.018,y+.159,'#d5cbb5');
+  }
+}
+
+function fciLorry(q:Yard,y:number,i:number) {
+  const paint=['#a87048','#697b76','#b78f56','#b76854'][i%4];
+  q.box(0,0,.247,.73,.075,y+.044,'#4e514b');
+  q.box(0,.248,.254,.207,.188,y+.112,paint);
+  q.box(0,.359,.216,.016,.067,y+.205,'#5f8290','glass');
+  q.box(0,-.105,.238,.437,.069,y+.109,paint);
+  for(const u of [-.119,.119]){
+    q.box(u,-.105,.027,.458,.124,y+.124,paint);
+    for(const v of [-.247,-.112,.255])q.box(u,v,.030,.099,.086,y,'#434844');
+  }
+  q.box(0,-.332,.232,.031,.127,y+.115,paint);
+  grainSacks(q,0,-.12,y+.177,2);
+}
+
+function* fciDepot(art:SiteArt){
+  yield* buildFrontage(art,fciWalls,{
+    masonry:'#a5a191',cap:'#b9b4a3',iron:'#656a60',base:.23,rail:0,pitch:1.75,
+  });
+  for(const aisle of fciAisles)art.path(aisle,.64,.041,'#aeaa9a');
+  for(const pad of fciLoadingPads)art.grade(pad,.054,'#bdb4a2');
+  const [gx,gz]=middle(fciGuardhouse),base=art.floor(gx,gz);
+  art.prism(fciGuardhouse,base-.018,.31,'#bcb69f','#929a8e');
+  const gateFace=edgeFacing(walls(art,fciGuardhouse),-.89,.46);
+  gateFace.panel(.16,.72,base+.08,base+.19,'#607f86','glass',.014);
+  gateFace.panel(.09,.91,base+.225,base+.285,'#40656a','solid',.018);
+  word(gateFace,'FCI',.50,base+.24,.011,'#e3d9bf');
+  poleLight(art,gx+.47,gz-.29,.73);
+  for(const [i,[x,z,heading]] of fciStock.entries()){
+    const q=yard(art,x,z,heading),y=art.floor(x,z)+.058;
+    fciWagon(q,y,i);
+    if(i%3===1){
+      const [sx,sz]=q.at(.12,-.38),grade=art.floor(sx,sz)+.03;
+      q.box(.12,-.38,.28,.27,.059,grade,'#867963');
+      grainSacks(q,.12,-.38,grade+.058,2);
+      q.box(-.19,-.36,.21,.131,.037,grade,'#7e7360');
+      q.box(-.23,-.41,.041,.026,.111,grade+.037,'#7e7360');
+    }
+    if(i%4===3)yield;
+  }
+  for(const [i,[x,z,heading]] of fciTruckPositions.entries()){
+    const q=yard(art,x,z,heading);
+    fciLorry(q,art.floor(x,z)+.048,i);
+    const [px,pz]=q.at(.66,-.05);
+    const ground=art.floor(px,pz)+.028;
+    grainSacks(q,.66,-.05,ground,3);
+    grainSacks(q,.69,.13,ground,2);
+    poleLight(art,...q.at(.8,.95),.91);
+  }
+}
+
+
 function* buildWorkyard(art:SiteArt,key:Workyard) {
   const plan=workPlans[key];
   const {kind}=workyardKinds[key];
@@ -279,7 +361,8 @@ function* buildWorkyard(art:SiteArt,key:Workyard) {
     building(art,block,i,key);
     if(i%4===3)yield;
   }
-  if(kind==='freight')freight(art);
+  if(key==='fci')yield* fciDepot(art);
+  else if(kind==='freight')freight(art);
   else if(plan.work&&plan.area)buildWasteYard(art,key);
 }
 

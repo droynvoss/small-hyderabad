@@ -108,26 +108,13 @@ function frontage(art:SiteArt){
 }
 
 function flag(art:SiteArt,x:number,z:number){
-  const a=yard(art,x,z,-.24),ground=art.floor(x,z);
+  const ground=art.floor(x,z);
   art.grade(oval(x,z,.79,.68,32),.085,'#ac9c87');
   art.grade(oval(x,z,.63,.53,32),.102,'#b7836b');
   art.grade(oval(x,z,.48,.41,32),.118,'#b9ab97');
   art.cylinder(x,z,.089,.093,ground+.12,'#cecab5',10);
   art.cylinder(x,z,.017,1.92,ground+.20,'#aaaead',8,.011);
-  const height=ground+2.08;
-  const edge=(offset:number,drop:number)=>a.point(-offset,Math.sin(offset*9)*.031,height-drop-offset*.068);
-  for(const [row,tone] of ['#d88142','#f0ecdc','#387748'].entries()){
-    const top=row*.106,bottom=top+.106;
-    for(let i=0;i<6;i++){
-      const left=i*.085,right=left+.085;
-      art.surface([edge(left,top),edge(right,top),edge(right,bottom),edge(left,bottom)],tone);
-    }
-  }
-  const wheel=Array.from({length:12},(_,i)=>{
-    const t=i/12*Math.PI*2;
-    return a.point(-.255+.037*Math.cos(t),.030,height-.183+.037*Math.sin(t));
-  });
-  art.surface(wheel,navy);
+  art.flag([x,ground+2.08,z],.51,.34,Math.PI+.24,'india');
   art.lamp(x+.34,z-.39,ground+.235);
 }
 

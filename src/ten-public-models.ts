@@ -283,11 +283,8 @@ function* nationalNutrition(art:SiteArt){
   const flag=local(...court(.40,.52),angle), [fx,fz]=flag(0,0), fy=art.floor(fx,fz)+.098;
   art.cylinder(fx,fz,.22,.10,fy,'#b29e87',12);
   art.cylinder(fx,fz,.021,1.23,fy+.1,'#bab9a8',7);
-  for(const [i,ink] of ['#d68b54','#f2eddf','#57905a'].entries()){
-    const h=fy+1.28-i*.071;
-    const [a,b]=flag(.33,-.1);
-    art.surface([[fx,h,fz],[a,h-.014,b],[a,h-.085,b],[fx,h-.071,fz]],ink);
-  }
+  const [flyX,flyZ]=flag(.33,-.10);
+  art.flag([fx,fy+1.28,fz],.345,.23,Math.atan2(flyZ-fz,flyX-fx),'india');
   for(const [x,z] of [[664.23,-257.18],[665.78,-255.72],[669.59,-256.15],[671.09,-255.15],[671.32,-253.7],
     [663.31,-253.84],[664.35,-252.1],[669.24,-250.5]] as Ring) poleLight(art,x,z,.54);
   for(const [i,[x,z]] of ([[664.75,-255.67],[665.58,-255.42],[670.04,-254.57],[662.46,-254.24],[671.51,-254.62],[672.17,-253.07]] as Ring).entries()){
