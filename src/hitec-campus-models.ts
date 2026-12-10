@@ -56,7 +56,7 @@ function* worksite(art:SiteArt,site:Worksite) {
   const podium=fitted?2:4;
   if(!fitted){
     art.grade(site.parcel,.033,'#a49c88');
-    workHoarding(art,site.parcel,site.height?0:2);
+    workHoarding(art,site.parcel,site.key==='hitec-campus:building-18'?1:0);
   }else{
     art.grade(site.parcel,.040,'#a9ada0');
   }

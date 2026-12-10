@@ -58,8 +58,9 @@ export class RegionalSurfacePreparation<Item> {
         const work=this.work;
         if(!work.steps.next().done)continue;
         this.parent.add(work.group);
+        // Include the placement of nested artwork before caching its frustum bounds.
+        work.group.updateWorldMatrix(true,true);
         work.group.traverse(object=>{
-          object.updateMatrix();
           object.matrixAutoUpdate=false;
           if(!(object instanceof T.Mesh))return;
           // These fixed road and track meshes can be much longer than they are wide.

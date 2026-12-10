@@ -1,6 +1,7 @@
 import { addSaidabadRoads } from './saidabad-roads.mjs';
 import { alignLbNagarSection } from './lb-nagar-roads.mjs';
 import { pavementWidth } from './road-layout.mjs';
+import { alignMindspaceUnderpass } from './mindspace-underpass.mjs';
 
 const pointKey=point=>point.join(',');
 const sectionKey=(start,end)=>[pointKey(start),pointKey(end)].sort().join(':');
@@ -71,6 +72,8 @@ export function rkPuramFlyoverLift(x) {
 export function alignHyderabadFlyovers(roads) {
   return addSaidabadRoads(roads.flatMap(road=>{
     if(road.p.length<2)return [road];
+    const underpass=alignMindspaceUnderpass(road);
+    if(underpass)return [underpass];
     const id=keyOf(road);
     if(road.k==='secondary'&&road.y===1&&id===rkPuramDeck)
       return [{...road,profile:'rk-puram-flyover',pavement:1.03}];

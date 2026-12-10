@@ -34,11 +34,7 @@ export function* drawNilayamGardens(art:SiteArt){
   art.cylinder(px,pz,.25,.124,base-.02,'#b4ad91',12);
   art.cylinder(px,pz,.047,3.66,base+.09,'#82775d',10,.021);
   art.cylinder(px,pz,.043,.097,base+3.73,'#d2b277',9,.018);
-  const flag=['#c8794e','#e7e1c9','#668559'];
-  for(const [i,color] of flag.entries()){
-    const y=base+3.60-i*.09;
-    art.surface([[px,y,pz],[px+.27,y-.012,pz+.025],[px+.59,y-.045,pz-.036],[px+.59,y-.139,pz-.036],[px+.27,y-.102,pz+.025],[px,y-.09,pz]],color);
-  }
+  art.flag([px+.02,base+3.60,pz],.59,.393,-.06,'india');
   art.uplight(px+.23,pz,4.4,7);
   const [wx,wz]=[591.9,-1116.73],by=art.floor(wx,wz);
   for(let i=0;i<6;i++){

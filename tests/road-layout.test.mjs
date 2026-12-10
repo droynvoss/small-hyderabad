@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { createRoadGrades, fitParallelRoads, pavementWidth, roadJunctions, smoothRoad, uniqueRoadEdges } from '../src/road-layout.mjs';
 import { alignHyderabadFlyovers, flyoverWidthAt, indexRoadMarkings, laneOffset, rkPuramFlyoverLift, roadContinuation } from '../src/hyderabad-flyovers.mjs';
 import { lbNagarRoadDepth } from '../src/lb-nagar-roads.mjs';
+import { mindspaceUnderpassProfile } from '../src/mindspace-underpass.mjs';
 import { RoadClearance } from '../src/road-clearance.ts';
 import { isCharminarPlazaRoad } from '../src/charminar-pedestrian.mjs';
 import { createRoadTrafficGraph, roadDistance, splitRoadJunctions, travelDistance } from '../src/road-traffic.mjs';
@@ -247,6 +248,23 @@ test('the Musi crossings share continuous deck heights across their roadway and 
   }
   assert.equal(musiRoadDeck(-74.4,408,'secondary',0,ground),undefined);
   assert.equal(musiRoadDeck(20,391,'trunk',1,ground),undefined);
+});
+
+test('the IKEA Circle underpass preserves both driving directions and leaves the surface roundabout alone',()=>{
+  const roads=alignHyderabadFlyovers(readCenterlines());
+  const underpass=roads.filter(road=>road.profile===mindspaceUnderpassProfile);
+  assert.equal(underpass.length,4);
+  assert.ok(underpass.every(road=>road.y===-1&&road.oneway===1));
+  const north=underpass.find(road=>road.p[0][0]===-944.64);
+  const south=underpass.find(road=>road.p[0][0]===-931.77);
+  assert.ok(north&&south);
+  for(const road of [north,south]){
+    const next=roadContinuation(road,road.p.at(-2),road.p.at(-1),roads)?.road;
+    assert.ok(next);
+    assert.ok(next.profile===mindspaceUnderpassProfile||!next.y);
+  }
+  const circle=roads.find(road=>road.p[0][0]===-935.04&&road.p.at(-1)[0]===-929.09);
+  assert.ok(circle&&!circle.profile&&!circle.y);
 });
 
 test('LB Nagar underpasses stay below the flyover and meet both approach lanes without a height step', () => {

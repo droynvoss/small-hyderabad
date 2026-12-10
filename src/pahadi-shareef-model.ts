@@ -160,8 +160,7 @@ export function* pahadiShareef(art:SiteArt) {
   flat.box(.30,0,.18,.12,.15,cap,trim);
   const flag=flat.at(-.47,-.12);
   art.cylinder(...flag,.007,.38,cap,'#7c7667',6);
-  art.surface([at(flag,cap+.38),at([flag[0]-.22,flag[1]-.027],cap+.343),
-    at([flag[0]-.17,flag[1]-.017],cap+.25),at(flag,cap+.273)],'#587f4e');
+  art.flag([flag[0],cap+.379,flag[1]],.22,.108,-3.02,'plain','#587f4e');
 
   const entry=building(art,entranceHall,.57);
   const front=edgeFacing(walls(art,entranceHall),0,-1);

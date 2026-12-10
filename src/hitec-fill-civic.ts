@@ -1,14 +1,49 @@
 import { pointInPolygon } from './geo.mjs';
 import { hitecBuildingSites as sites } from './hitec-fill-places';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
-import { frame, middle, type Point3, type SiteArt } from './site-model-kit';
+import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { buildFrontage } from './landmark-boundaries';
+import { parkingLane, parkingPortal, parkingSpaces } from './landmark-parking';
+import { ikeaParking } from './mall-parking-layout';
 
 const oxide='#9f594e';
+
+function ikeaPylon(art:SiteArt){
+  // The mast sits on the verge between the forecourt and IKEA Circle.
+  const x=-938.61,z=-383.96,y=art.floor(x,z);
+  const head:Ring=Array.from({length:3},(_,i)=>{
+    const angle=.12+i*Math.PI*2/3;
+    return [x+.81*Math.cos(angle),z+.81*Math.sin(angle)];
+  });
+  art.cylinder(x,z,.16,.085,y,'#aaa795',14);
+  art.cylinder(x,z,.10,2.70,y+.04,'#b5b3a3',14,.074);
+  for(const level of [.81,1.80,2.39])art.cylinder(x,z,.104,.031,y+level,'#9b9e95',14,.097);
+  art.prism(head,y+2.71,.27,'#285c8e','#305e84');
+  const braces=head.map(([u,v]):Point3=>[u,y+2.685,v]);
+  const collar:Point3=[x,y+2.22,z];
+  for(const [i,[u,h,v]] of braces.entries()){
+    const next=braces[(i+1)%3];
+    art.beam([u,h,v],next,.031,'#454f50');
+    art.beam(collar,[u,h,v],.036,'#485252');
+    const middle:Point3=[(u+next[0])*.5,h,(v+next[2])*.5];
+    art.beam(collar,middle,.028,'#525a58');
+    const joint:Point3=[(x+u)*.55-x*.10,y+2.48,(z+v)*.55-z*.10];
+    art.beam(joint,middle,.018,'#50595b');
+  }
+  for(const face of walls(art,head)){
+    word(face,'IKEA',.50,y+2.841,.067,'#edc55c',false,.012,'lamp');
+  }
+  art.grade(oval(x,z,.61,.36,16),.032,'#7a855e');
+  for(let i=0;i<5;i++){
+    const a=i*Math.PI*2/5;
+    art.rock(x+Math.cos(a)*.43,z+Math.sin(a)*.25,.19,.12,y+.041,'#627c4e',a);
+  }
+}
 
 export function* buildIkea(art:SiteArt) {
   const {outline,height}=sites.ikea.parts[0];
   const f=frame(outline),y=art.floor(f.x,f.z),top=y+height;
-  art.grade(sites.ikea.grounds,.037,'#b1b0a5');
+  art.grade(sites.ikea.grounds,.015,'#b1b0a5');
   art.prism(outline,y-.16,height+.16,'#286093','#b5b3a7');
   const faces=walls(art,outline);
   const front=edgeFacing(faces,.61,.8);
@@ -71,6 +106,21 @@ export function* buildIkea(art:SiteArt) {
   roofEdge(art,outline,top+.032,'#a0a8a2',.066);
   for(const u of [-f.w*.234,0,f.w*.24])for(const v of [-f.d*.20,f.d*.14]){
     if(pointInPolygon(...f.at(u,v),outline))equipment(art,f,u,v,.65,.40,top+.037,.12);
+  }
+  // Separate the driveways from the entrance concourse and connect both to the surface lanes.
+  for(const {points,width,direction} of ikeaParking)parkingLane(art,points,width,direction);
+  parkingPortal(art,outline,[-944.211,-384.632],.78,'P1 COLLECTION','#285986');
+  parkingPortal(art,outline,[-963.737,-376.105],.78,'P2 PARKING','#285986');
+  parkingPortal(art,outline,[-942.737,-378.053],.74,'PARKING EXIT','#285986');
+  parkingSpaces(art,[-954.263,-368.842],[-951.421,-371.158],11,1);
+  parkingSpaces(art,[-942.368,-379.0],[-945.211,-376.421],10,-1);
+  ikeaPylon(art);
+  for(const [t,pattern] of [[.24,'india'],[.38,'sweden']] as const){
+    const [x,,z]=front.point(t,0,.79),base=art.floor(x,z)+.031;
+    art.cylinder(x,z,.052,.075,base,'#bfbeb2',10);
+    art.cylinder(x,z,.018,2.23,base+.054,'#c1c0b4',9,.011);
+    art.cylinder(x,z,.025,.033,base+2.286,'#c8c7b8',7);
+    art.flag([x+.010,base+2.22,z],.345,pattern==='india'?.23:.216,.16,pattern);
   }
   for(const t of [.05,.16,.72,.85,.96]){
     const [x,,z]=front.point(t,y,1.15);
@@ -136,66 +186,94 @@ export function* buildDeccan(art:SiteArt) {
 
 export function* buildShilpa(art:SiteArt) {
   const [hall,annex]=sites.shilpa.parts;
-  art.grade(sites.shilpa.grounds,.056,'#b4ab9a');
-  const f=frame(hall.outline),y=art.floor(f.x,f.z);
-  const top=y+hall.height;
-  art.prism(hall.outline,y-.1,hall.height+.10,'#ded7c7','#b8aa97');
-  const faces=walls(art,hall.outline);
-  const front=edgeFacing(faces,1,.28);
+  const plaster='#e4d9c5',trim='#f1e5d2',pillars='#a45b51',stone='#c1af98';
+  const plaza:Ring=[[-909.30,-512.77],[-906.96,-512.69],[-899.35,-517.04],[-898.55,-519.61],
+    [-899.69,-522.42],[-901.93,-523.61],[-904.48,-522.34],[-906.75,-520.38],[-909.84,-515.19]];
+  art.grade(plaza,.042,'#b8aa95');
+  const f=frame(hall.outline),y=art.floor(f.x,f.z),top=y+hall.height;
+  art.prism(hall.outline,y-.31,hall.height+.31,plaster,'#a69886');
+  const faces=walls(art,hall.outline),front=edgeFacing(faces,1,.24);
   for(const face of faces){
-    const bays=Math.max(1,Math.round(face.length/.49));
-    face.ledge(0,1,top-.11,top+.005,.066,'#e2d5bc');
-    face.panel(0,1,y-.025,y+.15,'#af8e7b');
+    const bays=Math.max(1,Math.round(face.length/.48));
+    face.ledge(0,1,top-.112,top+.016,.094,trim);
+    face.panel(0,1,y-.038,y+.135,'#a09181');
     for(let i=0;i<bays;i++){
-      const t=(i+.5)/bays,step=.5/bays;
-      const left=t-step*.72,right=t+step*.72;
-      face.ledge(left-step*.20,left,y+.13,top-.18,.087,oxide);
-      for(let storey=0;storey<3;storey++){
-        const h=y+.28+storey*.55;
-        face.panel(left,right,h,h+.345,'#7d8a87','glass');
-        face.panel(t-.026/bays,t+.026/bays,h,h+.345,'#9d9382','metal',.020);
+      const t=(i+.5)/bays,a=(i+.14)/bays,b=(i+.86)/bays;
+      face.ledge(i/bays,i/bays+.11/bays,y+.125,top-.13,.119,pillars);
+      for(let storey=0;storey<2;storey++){
+        const low=y+.27+storey*.74;
+        face.panel(a,b,low,low+.54,'#637b80','glass',.029);
+        face.panel(t-.015/bays,t+.015/bays,low,low+.54,'#574e43','metal',.049);
+        face.panel(a,b,low+.29,low+.322,'#63594b','metal',.049);
+        if((i+storey)%3===0)face.panel(a+.015/bays,t-.021/bays,low+.035,low+.27,'#c4aa83','window-light',.049);
       }
+      const low=top-.34;
+      face.panel(a,b,low,low+.18,oxide,'solid',.033);
+      art.beam(face.point(t,low+.013,.046),face.point(t,top-.069,.087),.042,trim);
     }
     yield;
   }
-  front.ledge(.15,.88,y+.89,y+.97,.41,'#bfb2a1');
-  front.panel(.26,.72,y+.10,y+.85,'#69483a','solid',.031);
-  for(let j=0;j<6;j++){
-    const level=y+.022+j*.037;
-    front.ledge(.11,.92,y-.038,level,.54-j*.060,'#cabca6');
+  const [fx,,fz]=front.point(.50,0,.68),ground=art.floor(fx,fz)+.055;
+  const landing=Math.max(ground+.186,y+.066);
+  front.ledge(.05,.95,ground-.07,landing,.275,stone);
+  for(let j=0;j<7;j++){
+    const level=ground+(landing-ground)*(j+1)/7;
+    front.ledge(.045,.955,ground-.04,level,.72-j*.063,j%2?'#cbbba0':'#c2ad91');
   }
-  word(front,'SHILPAKALA VEDIKA',.50,y+1.264,Math.min(.036,front.length*.95/72),'#a28252',false,.033);
+  front.ledge(.19,.81,y+.18,y+.85,.147,'#dbccb3');
+  front.panel(.26,.74,y+.19,y+.80,'#704f3b','solid',.151);
+  for(const t of [.37,.50,.63])front.panel(t-.007,t+.007,y+.255,y+.77,'#a17a5a','metal',.159);
+  front.ledge(.16,.84,y+.86,y+1.26,.106,trim);
+  word(front,'SHILPAKALA VEDIKA',.50,y+1.065,Math.min(.043,front.length*.62/68),'#c6a15d',false,.113,'lamp');
+  for(const t of [.13,.47,.86]){
+    const [x,,z]=front.point(t,y,.09);
+    art.glow(x,z,y+.145,2.15,2.6);
+  }
 
   const hx=-909.0,hz=-517.15;
-  const roofing:[number,number][]=[[2.38,0],[2.37,.09],[2.23,.16],[1.95,.26],[1.49,.36],[.91,.42],[.38,.45],[0,.45]];
-  art.profile(hx,hz,top,roofing,'#877369',36);
-  for(let rib=0;rib<24;rib++){
-    const a=rib/24*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+  const roofing:[number,number][]=[[2.37,0],[2.31,.08],[2.12,.16],[1.84,.23],[1.35,.32],[.55,.38],[0,.39]];
+  art.profile(hx,hz,top,roofing,'#847773',36);
+  for(let rib=0;rib<20;rib++){
+    const a=rib/20*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
     for(let i=1;i<roofing.length-1;i++){
       const [r0,h0]=roofing[i-1],[r1,h1]=roofing[i];
-      art.beam([hx+c*r0,top+h0+.008,hz+s*r0],[hx+c*r1,top+h1+.008,hz+s*r1],.025,'#9c8577');
+      art.beam([hx+c*r0,top+h0+.009,hz+s*r0],[hx+c*r1,top+h1+.009,hz+s*r1],.021,'#998780');
     }
   }
-  art.cylinder(hx,hz,.51,.035,top+.45,'#ad8d70',24,.39);
   const [ax,az]=middle(annex.outline),ay=art.floor(ax,az),atop=ay+annex.height;
-  art.prism(annex.outline,ay-.09,annex.height+.09,'#d0c4ad','#b9ab93');
-  art.profile(ax,az,atop,[[2.52,0],[2.51,.065],[2.29,.095],[1.86,.20],[1.30,.32],[.52,.38],[0,.40]],'#b29c81',40);
-  art.profile(ax,az,atop+.4,[[.46,0],[.42,.06],[.26,.16],[.12,.19],[0,.19]],'#a98d71',20);
+  art.prism(annex.outline,ay-.24,annex.height+.24,'#cdb59f','#b6a995');
+  art.profile(ax,az,atop,[[2.54,0],[2.48,.051],[2.26,.12],[1.87,.18],[1.19,.28],[.44,.325],[0,.33]],'#ad9f90',36);
+  art.cylinder(ax,az,.41,.092,atop+.33,'#c4af94',16);
   for(const [i,face] of walls(art,annex.outline).entries()){
-    face.panel(.21,.79,ay+.48,ay+1.11,i%3===0?'#566d70':'#778781','glass');
-    face.ledge(.75,.86,ay+.08,atop-.06,.085,'#a5755d');
+    face.panel(.16,.84,ay+.42,ay+1.04,i%3===0?'#586f72':'#798580','glass');
+    face.ledge(.76,.94,ay+.08,atop-.06,.072,'#a87563');
+    face.ledge(0,1,atop-.165,atop-.08,.047,trim);
   }
-  art.path([[-904.04,-512.44],[-905.3,-514.12],[-905.66,-516.50]],1.24,.067,'#c9bcaa');
-  art.path([[-905.20,-514.15],[-908.0,-512.72],[-911.4,-513.12]],.49,.068,'#bbb19e');
-  for(const t of [.19,.52,.80]){
-    const [x,,z]=front.point(t,y,.63);
-    art.uplight(x,z,3.8,13);
+  art.path([[-907.88,-511.93],[-906.61,-513.08],[-905.55,-514.78],[fx,fz]],1.12,.055,'#ccbda7');
+  art.path([[-905.55,-514.78],[-903.94,-516.12],[-902.58,-518.29],[-902.72,-519.56]],.62,.056,'#c7b9a5');
+  const [px,pz]=[-903.87,-516.03];
+  for(let i=0;i<5;i++){
+    const d=.09+i*.095;
+    const diamond:Ring=[[px-d,pz],[px,pz-d],[px+d,pz],[px,pz+d],[px-d,pz]];
+    art.path(diamond,.032,.059,'#ab906d');
   }
-  for(const [x,z] of [[-905.1,-513.2],[-906.6,-512.7],[-909.1,-513.2],[-900.98,-519.2],[-901.61,-517.99]]){
-    art.tree(x,z,.8,'#75896b',true);
-    poleLight(art,x-.15,z+.36,.44);
+  for(const [x,z] of [[-910.54,-513.88],[-905.72,-514.12],[-903.23,-514.92],[-901.04,-516.73],[-899.41,-518.33],[-905.99,-521.39],[-904.39,-524.89]]){
+    art.tree(x,z,.60,'#6b845e',true);
+    poleLight(art,x-.19,z+.23,.43);
   }
-  yield;
+  const wall={masonry:'#ac927e',cap:'#d5c0a6',iron:'#5d5350',base:.20,rail:.158,pitch:1.12,picketSpacing:.048};
+  const runs:Ring[]=[
+    [[-909.01,-512.62],[-913.45,-514.72],[-913.59,-515.60],[-912.82,-519.69],[-912.30,-520.81],[-904.27,-527.35]],
+    [[-903.29,-528.08],[-902.38,-528.71],[-899.39,-524.24],[-897.98,-521.25],[-897.63,-519.14],[-897.78,-517.65],[-901.93,-514.87],[-907.48,-511.38]],
+  ];
+  yield* buildFrontage(art,runs,wall);
+  const gate=[[ -909.01,-512.62],[-907.48,-511.38]] as const;
+  for(const [x,z] of gate){
+    const floor=art.floor(x,z);
+    art.box(x,z,.19,.19,.50,floor,'#ab8570');
+    art.box(x,z,.24,.24,.037,floor+.50,trim);
+    art.lamp(x,z,floor+.55);
+  }
 }
 
 export function* buildTWorks(art:SiteArt) {

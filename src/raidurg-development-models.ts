@@ -48,7 +48,7 @@ function fence(art:SiteArt,a:MapPoint,b:MapPoint,height:number,barriers=false){
     }
     if(barriers&&i%3!==2){
       const [x,y,z]=point((l+r)/2,.014);
-      art.box(x,z,length/count*.98,.15,.12,y,i%2?'#d8a26d':'#c28859',-Math.atan2(b[1]-a[1],b[0]-a[0]));
+      art.box(x,z,length/count*.98,.12,.12,y,i%2?'#d8a26d':'#c28859',-Math.atan2(b[1]-a[1],b[0]-a[0]));
     }
   }
   art.beam(point(0,height),point(1,height),.022,'#9aa69e');
@@ -155,9 +155,12 @@ function* mall(art:SiteArt){
   const gate=access[1],base=art.floor(...gate);
   art.box(gate[0]-.53,gate[1]-.20,.36,.51,.27,base,'#aeb6aa',.73,'metal');
   art.box(gate[0]-.53,gate[1]-.20,.42,.56,.055,base+.265,'#718983',.73,'metal');
-  for(let i=0;i<worksite.length;i++){
+  // Keep the temporary blocks behind the hoarding, clear of the junction and ramp shoulder.
+  const [cx,cz]=middle(worksite);
+  const hoarding:Ring=worksite.map(([x,z])=>[cx+(x-cx)*.973,cz+(z-cz)*.973]);
+  for(let i=0;i<hoarding.length;i++){
     if(i===7)continue;
-    fence(art,worksite[i],worksite[(i+1)%worksite.length],.284,true);
+    fence(art,hoarding[i],hoarding[(i+1)%hoarding.length],.284,true);
     if(i%3===2)yield;
   }
   yield* shell(art,podiumNorth,5);

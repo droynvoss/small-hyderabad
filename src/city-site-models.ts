@@ -40,7 +40,7 @@ const districtHeritageKeys=new Set(districtHeritageSites.map(site=>site.key));
 const westernAndStationKeys=new Set(westernAndStationSites.map(site=>site.key));
 const easternAndIsbKeys=new Set(easternAndIsbSites.map(site=>site.key));
 const lakesideAndCityKeys=new Set(lakesideAndCitySites.map(site=>site.key));
-type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurvey>>;batchSize?:number;
+type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurvey>>;batchSize?:number;centerBatches?:boolean;
   createActivity?:(site:CitySite,art:SiteArt,coverage:SiteCoverage,signal?:AbortSignal)=>SiteActivity|undefined;
   addDetails?:(model:T.Group,art:SiteArt,coverage:SiteCoverage,signal:AbortSignal)=>Promise<void>;
   createProjection?:typeof createVanGoghProjection;
@@ -82,6 +82,7 @@ let banjaraModels:Promise<SiteModels>|undefined;
 let gudimalkapurModels:Promise<SiteModels>|undefined;
 let banjaraHillsModels:Promise<SiteModels>|undefined;
 let kbrPerimeterModels:Promise<SiteModels>|undefined;
+let techPrecinctModels:Promise<SiteModels>|undefined;
 let raidurgAreaModels:Promise<SiteModels>|undefined;
 let raidurgWalkModels:Promise<SiteModels>|undefined;
 let hitecCampusModels:Promise<SiteModels>|undefined;
@@ -310,6 +311,9 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('sainikpuri-education:'))return sainikpuriEducationModels??=import('./sainikpuri-education-models')
     .then<SiteModels>(({sainikpuriEducationBuilders})=>({builders:sainikpuriEducationBuilders}))
     .catch(error=>{sainikpuriEducationModels=undefined;throw error;});
+  if(key==='saved:sarath'||key.startsWith('tech-precinct:'))return techPrecinctModels??=import('./tech-precinct-models')
+    .then<SiteModels>(({techPrecinctBuilders})=>({builders:techPrecinctBuilders,batchSize:18,centerBatches:true}))
+    .catch(error=>{techPrecinctModels=undefined;throw error;});
   if(key.startsWith('kbr-perimeter:'))return kbrPerimeterModels??=import('./kbr-perimeter-models')
     .then<SiteModels>(({kbrPerimeterBuilders})=>({builders:kbrPerimeterBuilders}))
     .catch(error=>{kbrPerimeterModels=undefined;throw error;});
@@ -480,7 +484,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
   if(signal.aborted)return;
   const build=models.builders[site.key],survey=models.survey?models.survey[site.key]:{};
   if(!build||!survey)throw new Error(`Missing artwork for ${site.id}`);
-  const art=new SiteArt(site,terrain,site.id==='shilparamam-madhapur'?14:models.batchSize);
+  const art=new SiteArt(site,terrain,site.id==='shilparamam-madhapur'?14:models.batchSize,models.centerBatches);
   const sculptureName:PaintedAsset|undefined=site.key==='ambedkar'?'ambedkar':
     site.key==='neighborhood-landmark:masab'?'masab-seated-buddha':undefined;
   let sculpture:Awaited<ReturnType<typeof loadPaintedAsset>>|undefined;

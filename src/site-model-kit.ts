@@ -8,12 +8,13 @@ import type { CitySite } from './city-site-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { applyHeritageSurface, applyIllustratedMaterial } from './illustrated-material';
 import { oldCityPaintAtlas } from './old-city-painted-surfaces';
+import { applyFlagWind, expandFlagBounds, flagClothGeometry, type FlagPattern } from './flag-cloth';
 
 export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
 export type SiteLightAnchor = { position:Point3; range:number; power:number };
 type SiteWater={feature:MapPolygon;geometry:T.BufferGeometry;color:string};
-type Finish = 'solid'|'architectural'|'granite'|'lime-plaster'|'glass'|'roof-glazing'|'ground'|'canopy'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit'|'old-city-paint';
+type Finish = 'solid'|'architectural'|'granite'|'lime-plaster'|'glass'|'roof-glazing'|'ground'|'canopy'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit'|'old-city-paint'|'flag-cloth';
 
 const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   solid:new T.MeshStandardMaterial({vertexColors:true,roughness:.87,side:T.DoubleSide}),
@@ -26,6 +27,7 @@ const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   metal:new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.23,side:T.DoubleSide}),
   ground:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
   'old-city-paint':new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),
+  'flag-cloth':new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide}),
   canopy:new T.MeshStandardMaterial({vertexColors:true,roughness:1}),
   gold:new T.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.23,emissive:'#ce8433',emissiveIntensity:.015}),
   floodlight:new T.MeshStandardMaterial({vertexColors:true,roughness:.52,emissive:'#f3f1df',emissiveIntensity:0}),
@@ -100,10 +102,12 @@ export class SiteArt {
   private readonly nightLights:SiteLightAnchor[]=[];
   private readonly origin:Point3;
   private readonly surfaceGrids:TerrainField['surfaceGrids'];
+  private readonly batchOffset:number;
 
-  constructor(private site:Pick<CitySite,'id'|'center'>,private terrain:TerrainField,private batchSize=0) {
+  constructor(private site:Pick<CitySite,'id'|'center'>,private terrain:TerrainField,private batchSize=0,centerBatches=false) {
     this.origin=[site.center[0],0,site.center[1]];
     this.surfaceGrids=terrain.surfaceGrids;
+    this.batchOffset=centerBatches?.5:0;
   }
 
   floor=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
@@ -139,7 +143,7 @@ export class SiteArt {
       }
       piece.computeBoundingBox();
       const {min,max}=piece.boundingBox!;
-      const cell=(a:number,b:number)=>Math.floor((a+b)*.5/this.batchSize);
+      const cell=(a:number,b:number)=>Math.floor((a+b)*.5/this.batchSize+this.batchOffset);
       key=`${finish}:${cell(min.x,max.x)}:${cell(min.z,max.z)}`;
     }
     let batch=this.batches.get(key);
@@ -274,6 +278,10 @@ export class SiteArt {
     }
   }
 
+  flag(origin:Point3,width:number,height:number,heading:number,pattern:FlagPattern,color='#ffffff'){
+    this.add(flagClothGeometry(origin,width,height,heading,pattern),color,'flag-cloth');
+  }
+
   lamp(x:number,z:number,y:number) {
     this.cylinder(x,z,.084,.055,y,'#fff1c8',8,.073);
     this.box(x,z,.09,.10,.037,y+.015,'#ead5a6',0,'lamp');
@@ -308,6 +316,7 @@ export class SiteArt {
         const geometry=mergeGeometries(pieces);
         if(geometry){
           geometry.computeBoundingSphere();
+          if(finish==='flag-cloth')expandFlagBounds(geometry);
           let material=materials.get(finish);
           if(!material){
             material=surfaceMaterials[finish].clone();
@@ -316,6 +325,7 @@ export class SiteArt {
             else if(finish==='glass'||finish==='metal')applyIllustratedMaterial(material,.4);
             else if(finish==='granite'||finish==='lime-plaster')applyHeritageSurface(material,finish);
             if(finish==='old-city-paint')material.map=oldCityPaintAtlas();
+            if(finish==='flag-cloth')applyFlagWind(material);
             if(finish==='glass'){
               const compile=material.onBeforeCompile;
               const key=material.customProgramCacheKey();

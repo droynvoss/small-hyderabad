@@ -17,13 +17,16 @@ function curbRamp(art:SiteArt,tip:MapPoint,toward:MapPoint,width:number) {
   return [tip[0]+dx*.18,tip[1]+dz*.18] as MapPoint;
 }
 
-function* pavement(art:SiteArt,{points:survey,width,roadSide,finish='stone'}:WalkSurface,gaps:[boolean,boolean]) {
+function* pavement(art:SiteArt,{points:survey,width,roadSide,finish='stone',accessCuts}:WalkSurface,gaps:[boolean,boolean]) {
   const paved=finish==='pavers',court=finish==='court';
   const points=survey.slice();
   if(gaps[0])points[0]=curbRamp(art,points[0],points[1],width);
   if(gaps[1])points[points.length-1]=curbRamp(art,points.at(-1)!,points.at(-2)!,width);
-  art.path(points,width+.04,.113,'#747f78');
-  art.path(points,width,.151,paved?'#ab9f8d':court?'#bcb5a4':'#b0b0a8');
+  const finishColor=paved?'#ab9f8d':court?'#bcb5a4':'#b0b0a8';
+  if(!accessCuts){
+    art.path(points,width+.04,.113,'#747f78');
+    art.path(points,width,.151,finishColor);
+  }
   let distance=0,nextLamp=2.9;
   for(let i=1;i<points.length;i++){
     const [x,z]=points[i-1],[u,v]=points[i],length=Math.hypot(u-x,v-z);
@@ -33,9 +36,27 @@ function* pavement(art:SiteArt,{points:survey,width,roadSide,finish='stone'}:Wal
       const [a,b]=point(along,across);
       return [a,art.floor(a,b)+lift,b];
     };
+    const cuts=accessCuts?.[i]??[];
+    if(accessCuts){
+      const quad=(a:number,b:number,h1:number,h2:number,half:number,color:string)=>{
+        art.surface([surface(a,-half,h1),surface(b,-half,h2),surface(b,half,h2),surface(a,half,h1)],color,'ground');
+      };
+      const apron=.075,half=width*.5+.019;
+      let from=0;
+      for(const [start,end] of cuts){
+        const left=Math.max(from,start-apron),right=Math.min(length,end+apron);
+        if(left>from)quad(from,left,.151,.151,half,finishColor);
+        if(start>left)quad(left,start,.151,.034,half,finishColor);
+        quad(start,Math.min(length,end),.034,.034,half,'#a9a496');
+        if(right>end)quad(end,right,.034,.151,half,finishColor);
+        from=right;
+      }
+      if(from<length)quad(from,length,.151,.151,half,finishColor);
+    }
     const squares=Math.ceil(length/.31);
     for(let j=0;j<squares;j++){
       const a=j/squares*length,b=(j+1)/squares*length;
+      if(cuts.some(([start,end])=>b>start-.075&&a<end+.075))continue;
       if(roadSide){
         const edge=roadSide*(width*.5-.010),outer=edge+roadSide*.031;
         const color=(i+j)%2===0?'#517665':'#d3d1c2';

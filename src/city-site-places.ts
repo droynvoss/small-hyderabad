@@ -57,6 +57,7 @@ import { hitecCampusSites, type HitecCampusKey } from './hitec-campus-places';
 import { raidurgDevelopmentSites, type RaidurgDevelopmentKey } from './raidurg-development-places';
 import type { RaidurgWalkKey } from './raidurg-walk-layout';
 import { kbrPerimeterSites, type KbrPerimeterKey } from './kbr-perimeter-places';
+import { techPrecinctSites, type TechPrecinctKey } from './tech-precinct-places';
 import { gudimalkapurPlaces, type GudimalkapurKey } from './gudimalkapur-places';
 import { westernStreetscapeSites, type BanjaraHillKey, type RaidurgAreaKey } from './western-streetscape-places';
 
@@ -81,7 +82,7 @@ export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskco
   |'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
-  |BanjaraHillKey|KbrPerimeterKey|GudimalkapurKey|RaidurgAreaKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
+  |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
   |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
 
 export type CitySite = {
@@ -442,6 +443,7 @@ export const citySites: CitySite[] = [
   ...inorbitSites,
   ...westernStreetscapeSites,
   ...kbrPerimeterSites,
+  ...techPrecinctSites,
   ...gudimalkapurPlaces,
   ...raidurgDevelopmentSites,
   ...hitecCampusSites,

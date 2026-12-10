@@ -115,8 +115,7 @@ function* golf(art:SiteArt) {
       flags++;
       const y=art.floor(x,z)+.055;
       art.cylinder(x,z,.012,.28,y,'#e3ded0',6);
-      art.surface([[x,y+.28,z],[x+.135,y+.238,z],[x,y+.18,z]],'#aa694b');
-      art.surface([[x,y+.18,z],[x+.135,y+.238,z],[x,y+.28,z]],'#aa694b');
+      art.flag([x,y+.28,z],.135,.10,.10,'pennant','#aa694b');
     }
     yield;
   }

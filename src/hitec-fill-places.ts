@@ -27,6 +27,12 @@ const deccan:Ring=[
   [-926.09,-442.76],[-926.97,-442.21],[-927.77,-441.29],[-928.32,-440.49],[-928.70,-439.65],
   [-928.91,-438.81],[-928.99,-437.38],[-928.65,-436.08],[-928.19,-435.20],[-927.37,-434.28],[-926.43,-433.56],
 ];
+const shilpaSmallFootprints=[
+  'ba6df05f-0a7d-47d5-b54a-9a613c01bdb3','3a215d8e-8290-4e04-bc11-43a090fb463f','bd531281-60c1-4928-8e4c-a1e6a191029e',
+  '5486c22c-c40e-4e88-86ad-6e3756310001','d514a188-aa47-40dc-b29b-bf702972a21c','9dde8604-0f06-438a-ba3d-22521a358363',
+  '522c9a18-fa76-434c-a466-07161d38a925','93ea24c7-891e-446c-a0f9-c04f9988b988','10e4e8ea-28cc-4ea1-badf-0935c9c15a2a',
+  '0e210a15-c068-4ad9-acf0-a4f4f35bf6ad','6c2fd5e5-3452-469f-8467-10051412bb0d','c71f267a-4c1e-4dc9-b4ea-2b78be5b7bc0',
+];
 const shilpaHall:Ring=[
   [-912.856,-514.105],[-912.664,-515.181],[-912.989,-515.239],[-912.026,-520.620],
   [-910.346,-520.320],[-910.204,-521.115],[-909.501,-520.989],[-909.373,-521.706],
@@ -108,15 +114,13 @@ export const hitecBuildingSites = {
   },
   shilpa:{
     key:'shilpa',id:'shilpakala-vedika',name:'Shilpakala Vedika',category:'Shilparamam · Auditorium',
-    center:[-907.25,-518.55],angle:.51,span:25,lift:2.9,radius:11,clearTrees:[-914.4,-524.8,-900.15,-511.7],
+    center:[-905.28,-517.96],pin:[-904.70,-516.30],angle:.91,span:24,lift:1.72,radius:13,clearTrees:[-913.2,-524.8,-900.2,-513.4],
     aliases:['Shilpakalavedika','Shilpakala Vedika Main Entrance','Shilparamam Auditorium','Shilpa Kala Vedika'],
     color:'#b38368',fact:'The auditorium at Shilparamam hosts theatre, music and dance. Its terracotta detailing and broad entrance steps face HITEC City.',
     parts:[{outline:shilpaHall,height:2.12,floors:4},{outline:shilpaAnnex,height:1.55,floors:2}],
     grounds:[[-913.76,-520.0],[-910.20,-524.18],[-905.31,-524.63],[-900.18,-522.77],
       [-900.30,-519.35],[-903.51,-512.13],[-908.47,-512.00],[-912.67,-512.90]],
-    superseded:['ba6df05f-0a7d-47d5-b54a-9a613c01bdb3','6c2fd5e5-3452-469f-8467-10051412bb0d',
-      'bd531281-60c1-4928-8e4c-a1e6a191029e','c71f267a-4c1e-4dc9-b4ea-2b78be5b7bc0',
-      'd514a188-aa47-40dc-b29b-bf702972a21c','3a215d8e-8290-4e04-bc11-43a090fb463f'],
+    superseded:shilpaSmallFootprints,
   },
   gowra:{
     key:'gowra',id:'gowra-palladium',name:'Gowra Palladium',category:'Raidurg · Offices',
