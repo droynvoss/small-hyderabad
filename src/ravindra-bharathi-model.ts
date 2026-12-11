@@ -1,6 +1,6 @@
 import { addDistrictTree } from './district-tree-art';
 import { yard } from './heritage-district-kit';
-import { edgeFacing, poleLight, walls, type Wall } from './hitec-facade';
+import { poleLight, type Wall } from './hitec-facade';
 import { auditoriumCourt, auditoriumWalk } from './lakdikapul-layout';
 import { auditoriumIron, boundaryPier, ironBoundary } from './landmark-boundary-kit';
 import { buildFrontage } from './landmark-boundaries';

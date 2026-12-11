@@ -15,7 +15,7 @@ const sites=survey.sites as Record<keyof typeof survey.sites,Part[]>;
 const grounds=survey.grounds as Record<keyof typeof survey.grounds,Ring>;
 const zones=survey.zones as {buildings:Block[];paving:Ring[];crossings:Crossing[]}[];
 const white='#e4ddcd';
-const warm='#ebba78', glass='#566e73';
+const glass='#566e73';
 const leaf='#657a50';
 const awnings=['#a17857','#6f8580','#a66b60','#698093','#9f9464','#a17871'];
 const wallsColor=['#c3b7a3','#c9c1af','#c5b4aa','#b9beb0','#b8b5a9','#c8bfa9'];

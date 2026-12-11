@@ -1,8 +1,7 @@
 import { poleLight, roofEdge, walls, word } from './hitec-facade';
-import { yard } from './heritage-district-kit';
 import { ravindraBharathi } from './ravindra-bharathi-model';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
-import { block, curtain, lettering, porchStrip, roof } from './streetscape-model-kit';
+import { block, curtain, lettering, roof } from './streetscape-model-kit';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import survey from './waterfront-survey.json';

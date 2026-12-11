@@ -1,12 +1,12 @@
 import { yard } from './heritage-district-kit';
-import { poleLight } from './hitec-facade';
-import { roadSurfaceLift } from './map-geometry';
+import { roadSurfaceLift, visitStrip } from './map-geometry';
+import { smoothRoad } from './road-layout.mjs';
 import {
   saidabadBridgeAxis,saidabadElevatedRoads,saidabadFasciaGap,saidabadRoadLift,saidabadRamps,
 } from './saidabad-roads.mjs';
-import { concrete,iron,canopy,patterns } from './saidabad-art';
+import { concrete } from './saidabad-art';
 import { along } from './southeast-art';
-import type { Ring, SiteArt } from './site-model-kit';
+import type { Point3, Ring, SiteArt } from './site-model-kit';
 
 const steel='#636e71',brace='#7a8381';
 const southDeck=saidabadElevatedRoads[0];
@@ -40,7 +40,25 @@ function gantryLamp(art:SiteArt,x:number,z:number,turn:number,y:number,spread:nu
 }
 
 export function* steelFlyover(art:SiteArt){
-  const axis=saidabadBridgeAxis as Ring;
+  const axis=smoothRoad(saidabadBridgeAxis,1.35) as Ring;
+  const medianTop=.116;
+  const medianProfile={elevationAt:(x:number,z:number)=>height(art,x,z),maxSegment:1.35,
+    omitAt:(x:number,z:number)=>(saidabadRoadLift(x,z,southDeck)??0)<.07};
+  const point=(v:number[],offset=0):Point3=>[v[0],v[1]+offset,v[2]];
+  // One divider above the seam, with a continuous underside between the two
+  // road meshes. Paint the concrete blocks in the opening-day livery.
+  visitStrip(axis,.115,medianTop,medianProfile,(left,right,nextLeft,nextRight)=>{
+    art.surface([point(left),point(nextLeft),point(nextRight),point(right)],'#c6b58e');
+    art.surface([point(right),point(nextRight),point(nextRight,-.255),point(right,-.255)],'#696b63');
+    art.surface([point(left,-.255),point(nextLeft,-.255),point(nextLeft),point(left)],'#696b63');
+  });
+  visitStrip(axis,.125,medianTop+.001,{...medianProfile,marks:{length:.24,spacing:.56}},
+    (left,right,nextLeft,nextRight)=>{
+      art.surface([point(left),point(nextLeft),point(nextRight),point(right)],'#dfbd58');
+      art.surface([point(right),point(nextRight),point(nextRight,-.114),point(right,-.114)],'#c9a247');
+      art.surface([point(left,-.114),point(nextLeft,-.114),point(nextLeft),point(left)],'#c9a247');
+    });
+  yield;
   for(let i=1;i<axis.length;i++){
     const [x,z]=axis[i-1],[u,v]=axis[i],dx=u-x,dz=v-z,length=Math.hypot(dx,dz),angle=Math.atan2(dz,dx);
     const steps=Math.ceil(length/2.3);
@@ -75,7 +93,7 @@ export function* steelFlyover(art:SiteArt){
   });
   along(axis,7.3,([x,z],turn,i)=>{
     if(z<432||z>628||saidabadFasciaGap(x,z,southDeck))return;
-    if(i%2===0)gantryLamp(art,x,z,turn,height(art,x,z),.38);
+    if(i%2===0)gantryLamp(art,x,z,turn,height(art,x,z)+medianTop,.38);
   });
   yield;
 
@@ -102,34 +120,11 @@ export function* steelFlyover(art:SiteArt){
         const ay=height(art,ax,az,road),by=height(art,bx,bz,road);
         if(ay-a.grade(0,0)<.29||by-b.grade(0,0)<.29||
           Math.min(Math.hypot(ax-road.mergeAt![0],az-road.mergeAt![1]),Math.hypot(bx-road.mergeAt![0],bz-road.mergeAt![1]))<2.7)continue;
-        for(const side of [-.203,.203]){
-          art.beam(a.point(0,side,ay-.075),b.point(0,side,by-.075),.075,steel,.057);
-          art.beam(a.point(0,side,ay+.041),b.point(0,side,by+.041),.075,concrete,.042);
-        }
+        for(const side of [-.132,.132])
+          art.beam(a.point(0,side,ay-.107),b.point(0,side,by-.107),.060,steel,.064);
       }
     }
     yield;
   }
 
-  const fronts:Ring[]=[
-    [[391.61,414.52],[391.51,421.7],[391.19,426.92],[390.81,429.53]],
-    [[415.87,474.48],[416.99,479.7],[418.31,484.65]],
-    [[427.61,542.45],[429.64,548.83],[432.52,556.72]],
-    [[441.94,579.96],[443.07,583.08],[444.04,584.66]],
-    [[460.49,649.15],[459.89,652.15],[459.41,654.43]],
-  ];
-  for(const frontage of fronts){
-    patterns(art,frontage);
-    along(frontage,4.3,([x,z])=>poleLight(art,x,z,.59));
-    yield;
-  }
-  for(const [x,z,a] of [[429.1,541.63,-.4],[415.68,473.21,.23],[445.35,586.41,.39],[460.24,652.16,1.74]])
-    canopy(art,x,z,a,.76,.24,'#777f74');
-  for(const [x,z,turn] of [[387.78,454.47,.6],[413.41,467.14,1.2],[430.92,540.81,1.31],[444.79,588.37,.76]]){
-    const q=yard(art,x,z,turn),y=q.grade(0,0)+.10;
-    q.box(0,0,.047,.047,.54,y,iron);
-    q.box(0,0,.09,.053,.162,y+.441,'#4f5551');
-    for(const [i,color] of ['#b56558','#d7b071','#72a688'].entries())
-      q.box(0,.032,.047,.019,.039,y+.455+i*.045,color, i===2?'accent-lamp':'solid');
-  }
 }

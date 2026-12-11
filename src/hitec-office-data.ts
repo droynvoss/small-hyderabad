@@ -1,7 +1,7 @@
 import { unproject } from './geo.mjs';
 
 export type Point = readonly [number, number];
-export type Profile = 'thub' | 'galaxy' | 'skyview' | 'park-cube' | 'park-arc' | 'twitza' | 'commerzone' | 'knowledge-court' | 'knowledge-spine' | 'campus-office';
+export type Profile = 'thub' | 'galaxy' | 'skyview' | 'park-cube' | 'park-arc' | 'twitza' | 'commerzone' | 'knowledge-court' | 'knowledge-spine' | 'knowledge-magma' | 'campus-office';
 
 export type HitecOffice = {
   id: string;
@@ -65,21 +65,28 @@ export const hitecOffices: readonly HitecOffice[] = [
     height:10,rotation:-.68388,floors:22,heightBasis:'mapped',profile:'commerzone',sign:'COMMERZONE',
     plan:[[-3.694,-9.613],[-3.694,7.481],[6.221,7.553],[6.506,2.031],[1.976,1.776],[2.001,-9.559]]}),
   site({id:'knowledge-city-court',name:'Sattva Knowledge City Orwell',sign:'ORWELL',
-    aliases:['Orwell Block','Orwell 1','Orwell 2','Knowledge City Parcel 3'],fact:'The paired Orwell wings flank a landscaped entry and a broad canopy.',center:[-890.36,-306.625],
+    aliases:['Orwell Block','Orwell 1','Orwell 2','Orwell 3','Orwell Parcel 3'],fact:'Orwell’s three office wings share a landscaped arrival court and cloud-shaped canopies.',center:[-890.36,-306.625],
     footprintIds:['1930eacd-3e56-4e13-b0aa-2f6aa74990e9'],width:12.22,depth:12.49,
-    height:8.15,rotation:-.69754,floors:18,heightBasis:'estimated',profile:'knowledge-court',
-    plan:[[2.982,4.227],[6.831,4.119],[6.707,-5.432],[-5.391,-5.327],[-5.391,7.003],[.227,7.058],
+    height:8.15,rotation:-.69754,floors:14,heightBasis:'estimated',profile:'knowledge-court',
+    // The east wall is behind the curb of the existing service lane.
+    plan:[[2.982,4.227],[6.714,4.119],[6.590,-5.432],[-5.391,-5.327],[-5.391,7.003],[.227,7.058],
       [.228,3.417],[-2.286,3.515],[-2.228,-1.818],[2.892,-2.013]]}),
   site({id:'knowledge-city-spine',name:'Sattva Knowledge City Octave',sign:'OCTAVE',
-    aliases:['Octave Block','JPMorgan Knowledge City','Sattva Octave'],fact:'Octave has a long blue-glass frontage and a large shared entrance court.',center:[-880.79,-324.17],
+    aliases:['Octave Block','Sattva Octave'],fact:'Octave has a long blue-glass frontage and a large shared entrance court.',center:[-880.79,-324.17],
     footprintIds:['d6f16134-a210-4a91-af5b-384c0d5aa0b5'],width:6.23,depth:20.86,
-    height:7.32,rotation:-.69339,floors:16,heightBasis:'estimated',profile:'knowledge-spine',
+    height:7.32,rotation:-.69339,floors:17,heightBasis:'estimated',profile:'knowledge-spine',
     plan:[[2.274,-10.719],[-2.76,-10.722],[-2.76,10.134],[3.468,10.134],[3.469,4.503],[.337,4.505],[.343,-7.254],[2.267,-7.254]]}),
+  site({id:'knowledge-city-magma',name:'Sattva Knowledge City Magma',center:[-872.41,-321.79],
+    footprintIds:['5829d936-a2c2-4a59-8736-625582bb6329'],width:11.3,depth:11.77,
+    height:7.15,rotation:0,floors:17,heightBasis:'estimated',profile:'knowledge-magma',sign:'MAGMA',
+    plan:[[5.81,-4.08],[3.56,-5.95],[.85,-2.69],[.02,-3.37],[-5.49,3.26],[-2.42,5.82]],
+    aliases:['Magma Block','Block E1 Magma','Magma Parcel 4','Magma Knowledge City'],
+    fact:'Magma is the blue-glass office block along Knowledge City Road, between Octave and Elixir. Its ground-floor frontage has cafés and restaurants.'}),
   site({id:"knowledge-city-nova",name:"Sattva Knowledge City Nova",center:[-888.11,-334.51],
     footprintIds:["9e8c91b9-a509-46fd-a873-c6853582dd56"],width:13.5,depth:13.44,height:5.02,rotation:0,floors:9,heightBasis:"estimated",profile:"campus-office",
     plan:[[-2.32,3.8],[0.47,6.02],[7.3,-1.95],[4.51,-4.23],[1.83,-1.04],[0.58,-2.01],[3.2,-5.2],[0.64,-7.42],[-6.2,0.78],[-3.58,2.95],[-2.67,1.75],[-1.47,2.78]],style:"stone",sign:"NOVA",aliases:["Novartis Knowledge City","Nova Block","Parcel 1"],fact:"Nova is the Novartis office building at the north end of Knowledge City."}),
   site({id:"knowledge-city-argus",name:"Sattva Knowledge City Argus",center:[-902.35,-315.61],
-    footprintIds:["7e5fd024-20c5-4584-8f00-53793fde4b94"],width:13.530000000000001,depth:13.24,height:7.95,rotation:0,floors:18,heightBasis:"estimated",profile:"campus-office",
+    footprintIds:["7e5fd024-20c5-4584-8f00-53793fde4b94"],width:13.53,depth:13.24,height:7.95,rotation:0,floors:18,heightBasis:"estimated",profile:"campus-office",
     plan:[[6.49,-0.51],[-1.66,-7.2],[-7.04,-0.66],[-4.47,1.45],[-1.22,-2.51],[1.78,-0.04],[-1.47,3.92],[1.11,6.04]],style:"fins",sign:"ARGUS",aliases:["Argus Block","Parcel 2","Knowledge City Gate 11"],fact:"Argus is the office block beside T-Hub, accessed from Knowledge City’s Gate 11."}),
   site({id:"avance-rover",name:"aVance Rover (H01A)",center:[-998.38,-466.79],
     footprintIds:["c45145d9-4806-4778-8181-caf9b81c4435"],width:7.5,depth:7.02,height:4.35,rotation:0,floors:10,heightBasis:"estimated",profile:"campus-office",
@@ -96,12 +103,8 @@ export const hitecOffices: readonly HitecOffice[] = [
     fact:"Atlas is the broad northern office block. CapitaLand lists seven office floors above the ground and stilt levels."}),
   site({id:"knowledge-city-elixir",name:"Sattva Knowledge City Elixir",center:[-877.92,-313.47],footprintIds:["cd6c0e02-7416-40cf-91d9-0df24dce1c73"],
     width:4.97,depth:5.76,height:3.48,rotation:0,floors:7,heightBasis:'estimated',profile:'campus-office',
-    plan:[[-1.26,2.84],[1.88,-1.08],[1.56,-1.33],[1.85,-1.69],[0.34,-2.92],[-3.09,1.35]],style:"diamond",sign:"ELIXIR",aliases:["Elixir Tower","District 150","The Quorum Hyderabad","Knowledge City Gate 6"],
+    plan:[[-1.26,2.84],[1.88,-1.08],[1.56,-1.33],[1.85,-1.69],[0.34,-2.92],[-3.09,1.35]],style:"diamond",sign:"ELIXIR",aliases:["Elixir Tower","Knowledge City Gate 6"],
     fact:"Elixir is the lower amenities building at Gate 6, home to The Quorum and district150."}),
-  site({id:"knowledge-city-magma",name:"Sattva Knowledge City Magma",center:[-865.05,-313.35],footprintIds:["79ae7cf0-14eb-4e74-82dd-db1706a84e13"],
-    width:16.41,depth:17.66,height:7.23,rotation:0,floors:17,heightBasis:'estimated',profile:'campus-office',
-    plan:[[-7.67,3.65],[-2.37,7.92],[1.28,3.76],[-2.25,0.74],[1.62,-3.87],[5.15,-0.96],[8.74,-5.12],[3.21,-9.74]],style:"ribbon",sign:"MAGMA",aliases:["Magma Block","Magma Parcel IV"],
-    fact:"The tall blue-glass Magma office and the smaller Elixir amenities building make up Block E1."}),
   site({id:'knowledge-city-opel',name:'Sattva Knowledge City Opel',center:[-896.85,-324.72],
     footprintIds:['a1433a6a-643d-40d5-bbdb-538434f9c60e'],width:8.78,depth:8.24,height:7.08,rotation:0,floors:13,heightBasis:'estimated',profile:'campus-office',
     plan:[[3.89,2.02],[-2.43,-3.31],[-4.89,-0.4],[1.43,4.93]],style:'inset',sign:'OPEL',aliases:['Opel Block','Opal Block','Parcel 5','Goldman Sachs Knowledge City','Citco Knowledge City'],

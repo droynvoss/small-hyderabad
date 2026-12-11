@@ -256,10 +256,10 @@ export class SiteArt {
     this.waterAreas.push({feature:{p,holes:openings},geometry,color});
   }
 
-  path(points:Ring,width:number,offset:number,color:string) {
+  path(points:Ring,width:number,offset:number,color:string,finish:'ground'|'floodlit'='ground') {
     const base:number[]=[];
     strip(base,points,width,offset,{maxSegment:3});
-    this.triangles(this.drape(base),color,'ground');
+    this.triangles(this.drape(base),color,finish);
   }
 
   tree(x:number,z:number,height:number,color='#688760',palm=false,finish:Finish='solid') {

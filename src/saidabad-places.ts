@@ -51,9 +51,9 @@ const dmrlFootprintHeights=[
 
 export const saidabadSites=[
   place('flyover','chanchalguda-santoshnagar-flyover','Chanchalguda–Santoshnagar Steel Flyover','Saidabad · Elevated corridor',
-    [424.1,526.3],252,.52,.69,155,
-    'The steel viaduct opened in September 2026. It links Chanchalguda with Santoshnagar and carries a branch toward Champapet above the older junctions.',{
-      labelSpan:358,detailSpan:[145,341],importance:6,pin:[429.8,540.15],
+    [436.05,564.4],115,.79,1.06,155,
+    'The four-lane flyover runs from the Government Printing Press in Chanchalguda to Yadagiri Theatre in Santoshnagar. A Saidabad on-ramp joins the deck, and the I.S. Sadan exit descends toward Champapet.',{
+      polar:1.03,labelSpan:358,detailSpan:[145,341],importance:6,pin:[429.8,540.15],
       aliases:['APJ Abdul Kalam Steel Bridge','Saidabad Steel Bridge','Nalgonda X Roads Steel Flyover','I.S. Sadan Flyover','Santosh Nagar Flyover']}),
   place('press','chanchalguda-government-printing-press','Government Printing Press','Chanchalguda · Printing works',
     [394.3,424.5],23,-.79,.66,14,

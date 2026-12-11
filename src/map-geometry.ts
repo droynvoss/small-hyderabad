@@ -285,7 +285,8 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     });
   };
   const addFlyoverSides=(road:Road,width:number,options:StripOptions)=>{
-    const name='flyover fascia',color='#aeb1a5';
+    const saidabad=road.profile?.startsWith('saidabad-');
+    const name=saidabad?'Saidabad crash barriers':'flyover fascia',color=saidabad?'#c4b99f':'#aeb1a5';
     let batch=batches.get(name);
     if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias:6});
     const {points,indices}=batch;
@@ -294,16 +295,25 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       const lift=(p:number[])=>T.MathUtils.smoothstep(high(p),.02,.18);
       const start=lift(a),end=lift(b);
       if(start+end<.02)return;
-      const upper=(p:number[],i:number[],factor:number)=>[p[0]+(i[0]-p[0])*.07,p[1]+factor*.093,p[2]+(i[2]-p[2])*.07];
+      const top=saidabad ? .115 : .093;
+      const inset=saidabad ? .10 : .07;
+      const upper=(p:number[],i:number[],factor:number)=>[p[0]+(i[0]-p[0])*inset,p[1]+factor*top,p[2]+(i[2]-p[2])*inset];
       const index=points.length/3;
       points.push(a[0],a[1]-.119*start,a[2],b[0],b[1]-.119*end,b[2],
-        a[0],a[1]+.093*start,a[2],b[0],b[1]+.093*end,b[2],...upper(a,insideA,start),...upper(b,insideB,end));
+        a[0],a[1]+top*start,a[2],b[0],b[1]+top*end,b[2],...upper(a,insideA,start),...upper(b,insideB,end));
       indices.push(index,index+1,index+3,index,index+3,index+2,
         index+2,index+3,index+5,index+2,index+5,index+4);
     };
     visitStrip(road.p,width,roadSurfaceLift(road),options,(a,b,c,d)=>{
-      if(!saidabadFasciaGap((a[0]+c[0])*.5,(a[2]+c[2])*.5,road))wall(a,c,b,d);
-      if(!saidabadFasciaGap((b[0]+d[0])*.5,(b[2]+d[2])*.5,road))wall(b,d,a,c);
+      if(road.profile==='saidabad-deck'){
+        // The center barrier spans both directions. Only the outer side
+        // belongs to this pavement strip, and only the southbound side forks.
+        if(road.p[0][1]>road.p.at(-1)![1]||!saidabadFasciaGap((b[0]+d[0])*.5,(b[2]+d[2])*.5,road))wall(b,d,a,c);
+        return;
+      }
+      if(saidabad&&saidabadFasciaGap((a[0]+b[0]+c[0]+d[0])*.25,(a[2]+b[2]+c[2]+d[2])*.25,road))return;
+      wall(a,c,b,d);
+      wall(b,d,a,c);
     });
   };
   let visited=0;
@@ -327,6 +337,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       :(elevationAt?.(x,z)??0)+grade*.54;
     const shaped={...road,p:smoothRoad(road.p,pavementWidth(road))};
     const bridge=road.y===1&&kind==='secondary';
+    const saidabad=road.profile?.startsWith('saidabad-');
     const omitAt=cutForRoad?.(road);
     const maxSegment=fineGrade?.(centerline)?.62:bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
     const options:StripOptions={elevationAt:sampleRoad,maxSegment,
@@ -339,12 +350,12 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       if(!districtOverview&&!path&&!pavedSquare&&!(road.pavement&&road.y))add('shoulder','#b2b5ac',0,shaped,width+(detail?.102:width<pavementWidth(road)?.055:.123),y,options,coverage);
       // The outer edge of the narrow shoulder is below a pixel at district scale.
       const pavementWidthAtZoom=districtOverview&&!pavedSquare?width+.075:width;
-      add(pavedSquare?'Charminar pavers':raised?'raised secondary':kind,
-        pavedSquare?'#b0a69a':raised?'#717a80':paint.color,paint.priority+1,shaped,pavementWidthAtZoom,surfaceY,options,coverage);
+      add(saidabad?'Saidabad asphalt':pavedSquare?'Charminar pavers':raised?'raised secondary':kind,
+        saidabad?'#46545d':pavedSquare?'#b0a69a':raised?'#717a80':paint.color,paint.priority+1,shaped,pavementWidthAtZoom,surfaceY,options,coverage);
     }
     const lakdikapulBridge=!detail&&grade===1&&kind==='trunk'&&
       centerline.p.some(([x,z])=>(lakdikapulRoadLift(x,z,centerline)??0)>.1);
-    if(!detail&&grade>0&&(road.pavement||lakdikapulBridge)&&!road.mergeAt&&road.profile!=='rk-puram-flyover'){
+    if(!detail&&grade>0&&(road.pavement||lakdikapulBridge)&&(!road.mergeAt||saidabad)&&road.profile!=='rk-puram-flyover'){
       addFlyoverSides(shaped,width,{...options,maxSegment:1.4});
     }
     if(detail&&!districtOverview&&main&&!pavedSquare&&!road.k.endsWith('_link')&&paint.priority>=3&&width>=.55){

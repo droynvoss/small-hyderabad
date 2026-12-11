@@ -1,6 +1,5 @@
 import { osmaniaHospital } from './afzal-gunj-details';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { doorOn } from './heritage-district-kit';
+import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { photoHospital } from './district-hospital-exteriors';
 import { buildShilparamam } from './shilparamam-model';
 import { exterior, frame, type SiteArt, type Ring } from './site-model-kit';

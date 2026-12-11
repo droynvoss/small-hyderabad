@@ -6,6 +6,20 @@ export type KbrPerimeterKey = `kbr-perimeter:${Parcel}`;
 type Place = Omit<CitySite,'key'|'footprintIds'|'footprintHeights'>;
 
 const parcels:Record<Parcel,Place>={
+  ivy:{
+    id:'phoenix-ivy-jubilee-hills',name:'Phoenix Ivy',category:'Jubilee Hills · Offices',
+    center:[-574.57,-173.04],pin:[-573.66,-174.65],span:18,angle:2.24,lift:4.47,radius:7,
+    importance:4,detailSpan:[80,144],labelSpan:155,
+    aliases:['Ivy Building','D E Shaw Ivy','Neuland Laboratories','Neuland Corporate Office'],
+    fact:'The copper-clad office building beside D. E. Shaw houses Neuland Laboratories and an additional D. E. Shaw office that opened in 2022.',
+  },
+  deshaw:{
+    id:'de-shaw-india',name:'D. E. Shaw India',category:'Jubilee Hills · Offices',
+    center:[-571.49,-169.44],pin:[-569.25,-172.54],span:19,angle:2.21,lift:2.52,radius:8,
+    importance:4,detailSpan:[77,141],labelSpan:160,
+    aliases:['DE Shaw','D E Shaw & Co','DESIS','D. E. Shaw India Private Limited'],
+    fact:'The five-floor Jubilee Hills headquarters opened in 2014 on Road No. 1 across from KBR Park.',
+  },
   mantri:{
     id:'mantri-a-jubilee-hills',name:'Mantri A',category:'Jubilee Hills Check Post · Residential development',
     center:[-522.31,-230.94],pin:[-522.31,-231.70],span:39,angle:2.79,polar:1.06,lift:2,radius:20,

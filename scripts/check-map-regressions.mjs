@@ -174,15 +174,15 @@ async function cardCheck(tab,fixture) {
   await tab.call('selectPlace',fixture.place);
   const card=await until(async()=>{
     const state=await tab.call('card');
-    return state.open&&state.shifted&&state.lightPositions.length&&state;
+    return state.open&&state.shifted&&state.lightLevels.some(level=>level>.005)&&state;
   },'mobile landmark card and night lighting');
   assert.ok(card.landmarkY<card.panelY-60,'The selected landmark sits too close to the card');
   await tab.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:78,y:171});
   await delay(150);
-  assert.deepEqual((await tab.call('card')).lightPositions,card.lightPositions,'Night lights moved on pointer hover');
-  const {moves,brightestMove}=await tab.call('lightHandoff');
-  assert.ok(moves>0,'The transfer did not exercise a light changing position');
-  assert.ok(brightestMove<.041,'A light moved before it dimmed ('+brightestMove.toFixed(3)+')');
+  assert.deepEqual((await tab.call('card')).lightLevels,card.lightLevels,'Night lighting changed on pointer hover');
+  const {before,shifted}=await tab.call('lightStability');
+  assert.ok(before.some(level=>level>.005),'The selected landmark has no illuminated surfaces');
+  assert.deepEqual(shifted,before,'Fixed world positions changed lighting when the camera crossed the texture grid');
   await tab.evaluate("document.querySelector('#map-detail').close()");
   await until(async()=>!(await tab.call('card')).shifted,'the full view after closing the card');
 }

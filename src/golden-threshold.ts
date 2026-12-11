@@ -12,7 +12,7 @@ const northWest:Ring=[[94.60,183.04],[96.01,183.31],[96.60,183.43]];
 const northEast:Ring=[[97.40,183.58],[99.33,183.74]];
 const stepsStart:[number,number]=[95.97,186.67];
 const stone='#a49c8d', cap='#c1b7a5', iron='#304239', warm='#e5dcc6', trim='#faf2de';
-const door='#68584a', roof='#b9a998', earth='#aea38c';
+const door='#68584a', roof='#b9a998';
 
 function boundary(art:SiteArt,run:Ring,rail:boolean) {
   for(let i=1;i<run.length;i++){

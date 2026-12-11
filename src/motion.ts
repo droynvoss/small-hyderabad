@@ -1440,6 +1440,9 @@ export class CityMotion {
     const scale = THREE.MathUtils.clamp(span / 135,.84,1.65);
     const coverage=1-THREE.MathUtils.smoothstep(span,920,1150);
     const laneInfluence=1-THREE.MathUtils.smoothstep(span,160,240);
+    // At district zoom the axles are subpixel. Keep road elevation and corner
+    // easing, but skip the extra height samples for each vehicle's pitch and roll.
+    const simplifiedPose=overviewTraffic||span>=520;
     for (const fleet of this.fleet) {
       const fleetIndex=fleet.type;
       const clearance=FLEET_CLEARANCE[fleetIndex]*scale;
@@ -1459,9 +1462,9 @@ export class CityMotion {
           const clock=THREE.MathUtils.lerp(this.cityProgress,this.highwayProgress,path.highwayShare);
           const paced=roadDistance(clock*vehicle.rate+end*vehicle.phase,end,true);
           const distance=roadPaceAt(paced,path.pacing,path.lengths);
-          let lane=this.positionVisibleRoadVehicle(path,distance,overviewTraffic);
+          let lane=this.positionVisibleRoadVehicle(path,distance,simplifiedPose);
           if(lane===undefined||!this.frustum.intersectsSphere(VEHICLE_BOUNDS))continue;
-          if(!overviewTraffic){
+          if(!simplifiedPose){
             if(this.roadClearanceAt&&laneInfluence>0)lane=this.adjustRoadLane(vehicle,distance,lane,clearance,now,elapsed,laneInfluence);
             this.tiltRoadVehicle(path,distance,lane,fleetIndex,scale);
           }

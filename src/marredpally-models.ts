@@ -2,9 +2,9 @@ import type {MapPoint} from './transit-data';
 import type {MarredpallyKey} from './marredpally-places';
 import {frame,oval,type Ring,type SiteArt,type Point3} from './site-model-kit';
 import {edgeFacing,poleLight,roofEdge,walls} from './hitec-facade';
-import {block,glazedLevel,lettering,nightEntry,roof} from './streetscape-model-kit';
+import {block,glazedLevel,lettering,roof} from './streetscape-model-kit';
 
-const chalk='#e7e4cb',grass='#77835c',fence='#657c6a';
+const chalk='#e7e4cb';
 
 function railFence(art:SiteArt,p:Ring,height:number,color:string) {
   for(let i=1;i<p.length;i++){

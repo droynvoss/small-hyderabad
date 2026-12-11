@@ -350,22 +350,50 @@ function hardRockSign(art:SiteArt,x:number,z:number,y:number,angle:number,guitar
     pos(r*.89,center+.034,.056),pos(-r*.89,center+.034,.056)],'#713e43');
 }
 
-function *hardrock(art:SiteArt) {
-  const part=landmarkFootprints('hardrock').parts[0],f=frame(part.p),y=art.floor(f.x,f.z);
-  yield* office(art,part,{base:'#758990',glass:'#647f8c',trim:'#9fa9a6',floors:16});
-  const front=edgeFacing(walls(art,part.p),.77,.64);
-  front.panel(.10,.38,y+.04,y+.69,'#ada99d','solid',.105);
-  front.panel(.115,.365,y+.08,y+.51,'#495d64','glass',.130);
-  front.ledge(.10,.38,y+.54,y+.68,.33,'#807970');
-  word(front,'HARD ROCK CAFE',.24,y+.61,.031,'#e5ae74',false,.34,'lamp');
-  const [x,,z]=front.point(.355,y,.82),angle=Math.atan2(front.nx,front.nz);
-  hardRockSign(art,x,z,art.floor(x,z)+.08,angle,true);
-  for(const p of [.12,.24,.36]){
-    const [x,,z]=front.point(p,y,.42);
-    art.uplight(x,z,3.3,11);
+
+function* hardrock(art:SiteArt) {
+  // Magma owns the office tower. This place owns the entrance and the Rock Shop.
+  const {p}=surveyed.hardrock.parts[0];
+  const front=edgeFacing(walls(art,p),.77,.64);
+  const center=.365, start=.244, end=.484;
+  const [entryX,,entryZ]=front.point(center,0,.42);
+  const y=art.floor(entryX,entryZ)+.04;
+  const turn=Math.atan2(front.nx,front.nz);
+  front.panel(start,end,y+.018,y+.651,'#494948','solid',.15);
+  for(let bay=0;bay<8;bay++){
+    const a=start+(end-start)*bay/8,b=start+(end-start)*(bay+1)/8;
+    const panels=bay===3||bay===4;
+    front.panel(a+.002,b-.004,y+.055,y+.499,panels?'#435a62':'#6c8589','glass',.174);
+    if(!panels)front.panel(a+.006,b-.008,y+.14,y+.32,['#a1704b','#927660','#c4a375'][bay%3],'window-light',.179);
+    front.panel(a+.003,b-.005,y+.512,y+.537,'#41494a','metal',.205);
   }
-  const [entryX,,entryZ]=front.point(.24,y,.5);
-  art.grade(pad(entryX,entryZ,3.47,.86,angle),.086,'#b8b1a3');
+  for(const focus of [.345,.369]){
+    front.panel(focus,focus+.004,y+.13,y+.317,'#bcc4b9','metal',.194);
+  }
+  front.ledge(start-.003,end+.002,y+.548,y+.673,.34,'#53483c');
+  word(front,'HARD ROCK CAFE',center,y+.601,.032,'#f0cb84',false,.353,'lamp');
+  word(front,'ROCK SHOP',.294,y+.456,.021,'#db6954',false,.186,'lamp');
+  word(front,'COLLECTIBLES',.436,y+.456,.016,'#db6954',false,.186,'lamp');
+  const [x,,z]=front.point(.454,y,.72);
+  hardRockSign(art,x,z,art.floor(x,z)+.06,turn,true);
+
+  const apron=[front.point(start,y,.15),front.point(end,y,.15),front.point(end,y,1.01),front.point(start,y,1.01)]
+    .map(([x,,z]):MapPoint=>[x,z]);
+  art.grade(apron,.052,'#a79e91');
+  const [ax,,az]=front.point(center,0,.26),[bx,,bz]=front.point(center,0,1.02);
+  art.path([[ax,az],[bx,bz]],.61,.060,'#c3bbb0');
+  for(const t of [.26,.475]){
+    const [x,,z]=front.point(t,0,.64);
+    const base=art.floor(x,z)+.054;
+    art.cylinder(x,z,.098,.088,base,'#8d8d83',8);
+    art.cylinder(x,z,.085,.043,base+.072,'#64794e',8);
+  }
+  for(const t of [.279,center,.450]){
+    const [x,,z]=front.point(t,0,.29);
+    art.box(x,z,.08,.064,.013,y+.548,'#ecd3a1',turn,'lamp');
+    art.glow(x,z,y+.32,1.65,2.7);
+  }
+  yield;
 }
 
 function *gvk(art:SiteArt) {

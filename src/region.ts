@@ -22,6 +22,7 @@ type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void>; detail:boo
 type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistance?:number;cacheSize?:number;
   geometryBudget?:()=>number;
   allowBuild?:()=>boolean;
+  allowFetch?:()=>boolean;
   prepare?: (group:T.Group)=>Promise<unknown>|undefined;
   onMountBase?:(tile:Tile)=>void;
   tileBounds?:Record<string,[number,number,number,number]>};
@@ -103,10 +104,11 @@ export class RegionTiles {
     this.root.clear();
   }
   resumeGeometry() {
+    this.startFetches();
     this.scheduleMount();
   }
   private startFetches() {
-    if(this.closed)return;
+    if(this.closed||(this.root.children.length&&this.options.allowFetch?.()===false))return;
     while(this.active<5&&this.queue.length) {
       const entry=this.queue.shift()!;
       if(entry.requested||!this.wanted.has(entry))continue;

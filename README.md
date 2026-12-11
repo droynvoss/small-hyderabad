@@ -60,6 +60,30 @@ Express and MMTS trains move on published schedules in Hyderabad time. The expre
 - Inter is distributed under the SIL Open Font License. Phosphor icons are distributed under the MIT License. [Inter licence](public/licenses/inter/LICENSE) · [Phosphor licence](public/licenses/phosphor/LICENSE)
 - The KTM 390 Duke motorcycle adapts NNTCAD’s [CC0 model](https://cults3d.com/en/3d-model/game/ktm-duke-390-3d-model-motorcycle-3d-model-free-download-diy-print-3d). The map version is simplified, rescaled, and painted black and orange. The Banjara Hills showroom also uses Motocross 3D’s [KTM 450 EXC](https://sketchfab.com/3d-models/ktm-450-exc-d4a99a39c0ff48378ba47af8f8b74dea) and espero7757’s [KTM 790 Adventure R Rally (2020)](https://sketchfab.com/3d-models/ktm-790-adv-r-rally-2020-0ec0d02e4ae949ba8840207aca8e5c3c), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Both were simplified, rescaled, and converted to vertex colors for the map.
 
+## Showroom display vehicles
+
+These display vehicles use the models credited below under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The meshes were simplified, grounded, scaled to metres, and converted to baked vertex colors for the close-up showroom views.
+
+| Model | Creator | Source |
+| --- | --- | --- |
+| Volkswagen Golf GTI | giuffridamassimino | [Sketchfab](https://sketchfab.com/3d-models/volkswagen-golf-gti-d576cd566ab74a37bfb4168c5348c21a) · [Objaverse copy](https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-031/d576cd566ab74a37bfb4168c5348c21a.glb) |
+| VW Beetle Florida v2 | Libau Media (robinmikart) | [Sketchfab](https://sketchfab.com/3d-models/vw-beetle-florida-v2-aa3c40db85234d1c9b261c5734ea99a9) · [Map Madness adaptation](https://github.com/freaxnx01/game-rhyflitzer/blob/main/assets/beetle.LICENSE.md), repainted for the map |
+| 1975 Porsche 911 Turbo | Lionsharp Studios | [Sketchfab](https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e) |
+| Royal Enfield Classic 350 | Mansoor | [Sketchfab](https://sketchfab.com/3d-models/royal-enfield-classic-350-f6495bfbffe443e89c499a2ba8766c88) |
+| Mahindra Thar 4×4 | MB Mahesh | [Sketchfab](https://sketchfab.com/3d-models/thar-4x4-66ee970b18014c98a1750064b65657b0) |
+| Mahindra Scorpio | Gouravsuthar | [Sketchfab](https://sketchfab.com/3d-models/indian-car-scorpio-3d-model-for-free-4905188a9985423db9c9b67ec97a7c29) |
+| Mercedes-AMG GT Roadster | Res1n | [Sketchfab](https://sketchfab.com/3d-models/mercedes-amg-gt-roadster-30255e1d942a455e970e7c776998f695) |
+| Ducati Panigale V4 | ROY | [Sketchfab](https://sketchfab.com/3d-models/ducati-panigale-v4-47f87e3d70f644289e34cbff91255d0c) |
+| 2022 Suzuki Baleno | tonielpro520 | [Sketchfab](https://sketchfab.com/3d-models/2022-suzuki-baleno-118b0c8c99a04a7da06d7afefac445b5) |
+| Triumph Street Triple Motorcycle | Emm | [Sketchfab](https://sketchfab.com/3d-models/triumph-street-triple-motorcycle-78d2e5aee3e14d3c9233cc0ce71dee11) |
+| Honda Africa Twin Low Poly | KidBi-Gaming | [Sketchfab](https://sketchfab.com/3d-models/honda-africa-twin-low-poly-game-ready-3d-model-58419276f8d3406cab5524b20124271e) |
+| 2011–13 Toyota Kijang Innova 2.0 G | untitled.vvti | [Sketchfab](https://sketchfab.com/3d-models/2011-13-toyota-kijang-innova-20-g-tgn40-3069bcbb3ee843a0bd2aa148c7a43130) |
+| BMW M4 Competition M Package | SRT Performance | [Sketchfab](https://sketchfab.com/3d-models/bmw-m4-competition-m-package-5c0a2dafb1ad408d9fc9eeef9aee531b) |
+| BMW X5 (G05) | BMW Car IT GmbH | [BMW Digital Car 3D](https://github.com/bmwcarit/digital-car-3d/tree/master/G05) |
+| Audi R8 | wallon | [Sketchfab](https://sketchfab.com/3d-models/audi-r8-e17e438f076f4427a58d93aa779edaed) |
+
+The Porsche model's display floor and clearcoat overlay were removed and its body was recolored. Body, glass, and tire colors were added to the unpainted Baleno mesh, and the Honda frame was recolored.
+
 ## License
 
 Copyright © 2026 Small Hyderabad contributors. The application code and original artwork are available under the [GNU General Public License version 3](LICENSE) (GPL-3.0-only), without warranty. Third-party datasets, fonts, and dependencies retain their own licences.

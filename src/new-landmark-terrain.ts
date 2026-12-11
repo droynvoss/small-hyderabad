@@ -3,7 +3,7 @@ import { addDistrictTree } from './district-tree-art';
 import { openArch, gable, yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { buildFrontage } from './landmark-boundaries';
-import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { oval, type Ring, type SiteArt } from './site-model-kit';
 import { kondapurWell, kumandanWell } from './new-landmark-places';
 
 const stone=['#a4977e','#b2a28a','#978a73','#b8aa90','#998c7a'];

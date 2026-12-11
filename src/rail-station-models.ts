@@ -136,6 +136,7 @@ export class StationBuilder {
     let pieces=this.lamps.get(tone);
     if(!pieces)this.lamps.set(tone,pieces=[]);
     pieces.push(new T.BoxGeometry(w,.035,d).translate(x,y,z));
+    if(tone==='platform')this.lightCourt(x,z,y-.08,2.75,4.4);
   }
 
   glass(x:number,z:number,w:number,d:number,h:number,y:number,color:string) {
@@ -233,6 +234,13 @@ export class StationBuilder {
           [q[0]-side*.076,q[1]+.01,q[2]],[p[0]-side*.076,p[1]+.01,p[2]]],stationPalette.edge);
       }
     }
+    const roofStart=roofCenter-roof*.5,roofEnd=roofCenter+roof*.5;
+    for(let z=center-length*.5+1.9;z<center+length*.5;z+=3.8){
+      if(roof>0&&z>roofStart-.65&&z<roofEnd+.65)continue;
+      const x=middle(z)+width*.26,base=top(x,z);
+      this.box(x,z,.036,.040,.68,base,stationPalette.steel);
+      this.lamp(x,z,base+.68,.13,.07);
+    }
     if(roof<=0)return;
     const x=middle(roofCenter);
     const y=top(x,roofCenter)+.56;
@@ -265,8 +273,8 @@ export class StationBuilder {
       if(i%2===1){
         this.box(x,z-.47,.24,.59,.053,heightAt+.12,'#736965');
         this.box(x+.032,z-.47,.053,.58,.14,heightAt,stationPalette.iron);
-        this.lamp(x,z-.47,y-.035);
       }
+      this.lamp(x,z-.47,y-.035);
     }
   }
 

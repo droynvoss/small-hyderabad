@@ -1,6 +1,7 @@
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { edgeFacing, poleLight, walls } from './hitec-facade';
 import { buildParkHyatt } from './park-hyatt-model';
+import { buildItcKohenur } from './itc-kohenur-model';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
 
@@ -69,64 +70,6 @@ function deckPool(art:SiteArt,x:number,z:number,w:number,d:number,y:number,angle
   for(let i=0;i<6;i++){
     const u=w*((i+.5)/6-.5)*.88;
     art.box(x+u*Math.cos(angle),z-u*Math.sin(angle),.028,d*.84,.01,y+.102,'#85afb0',angle);
-  }
-}
-
-function *kohenur(art:SiteArt,geo:SiteSurvey) {
-  const rings=geo.shapes!, y=base(art,rings[0]);
-  art.grade(geo.grounds![0],.09,'#879573');
-  // The two mapped shards meet at the west end. Upper floors lean and step back.
-  for(const [i,ring] of rings.entries()){
-    art.prism(ring,y-.48,1.02,'#b1a891','#c6b99e');
-    const ground=scaled(ring,.97,.04,.02);
-    const crown=scaled(ring,.88,i?.39:.31,i?.24:-.20);
-    const facets=exterior(ground);
-    const top=i?4.85:5.22;
-    for(let k=0;k<facets.length;k++){
-      const j=(k+1)%facets.length,[a,b]=facets[k],[c,d]=facets[j];
-      const [e,g]=crown[k],[h,l]=crown[j];
-      const lerp=(t:number,n:number):Point3=>[
-        a+(c-a)*t+(e-a+(h-c-e+a)*t)*n,
-        y+.51+top*n,
-        b+(d-b)*t+(g-b+(l-d-g+b)*t)*n,
-      ];
-      art.surface([lerp(0,0),lerp(1,0),lerp(1,1),lerp(0,1)],k%3===0?'#6e8180':'#546a70','glass');
-      const bays=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.38)), floors=14;
-      for(let f=0;f<=floors;f++){
-        const v=f/floors;
-        art.beam(lerp(0,v),lerp(1,v),f%4===0?.069:.034,f%4===0?'#a8aaa1':'#7c8c8a');
-        if(f===floors)continue;
-        for(let s=0;s<bays;s++){
-          const u=(s+.1)/bays, t=(s+.89)/bays;
-          const lower=(f+.17)/floors, upper=(f+.87)/floors;
-          const shade=((s+f*3+k+i)%5);
-          const [m,n]=[d-b,a-c],len=Math.hypot(m,n);
-          const pane=(u:number,v:number):Point3=>{const [x,y,z]=lerp(u,v);return[x-m/len*.017,y,z-n/len*.017];};
-          art.surface([pane(u,lower),pane(t,lower),pane(t,upper),pane(u,upper)],
-            shade===4?'#a89676':glazing[shade],shade===4&&f%3===1?'lamp':'glass');
-        }
-        yield;
-      }
-      for(let s=0;s<=bays;s++){
-        const u=s/bays;
-        art.beam(lerp(u,0),lerp(u,1),s===0||s===bays?.083:.027,s===0||s===bays?'#bac0b4':'#84918e');
-      }
-    }
-    art.prism(crown,y+.51+top,.09,'#a9aaa1','#9c9e8e');
-    const roof=scaled(crown,.76);
-    art.prism(roof,y+.60+top,.074,'#ab9d84','#81936f');
-    const f=frame(crown);
-    for(let n=0;n<8;n++){
-      const [tx,tz]=f.at((n-3.5)*f.w*.076,0);
-      if(Math.hypot(tx-f.x,tz-f.z)<f.w*.35)art.rock(tx,tz,.15,.16,y+.70+top,'#879470',n);
-    }
-    yield;
-  }
-  for(const [x,z] of [[-849.3,-298.3],[-851.3,-296.8],[-852.6,-296.4],[-845.7,-307.5]])art.tree(x,z,1.35,'#758964',true);
-  const entry=edgeFacing(walls(art,rings[0]),-.8,.54);
-  for(const t of [.22,.52,.79]){
-    const [x,,z]=entry.point(t,0,.31);
-    art.uplight(x,z,3.1,7.4);
   }
 }
 
@@ -273,4 +216,4 @@ function *thepark(art:SiteArt,geo:SiteSurvey) {
   }
 }
 
-export const hotelSiteBuilders={kohenur,hyatt:buildParkHyatt,leela,krishna,thepark};
+export const hotelSiteBuilders={kohenur:buildItcKohenur,hyatt:buildParkHyatt,leela,krishna,thepark};

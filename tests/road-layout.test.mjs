@@ -8,10 +8,24 @@ import { mindspaceUnderpassProfile } from '../src/mindspace-underpass.mjs';
 import { RoadClearance } from '../src/road-clearance.ts';
 import { isCharminarPlazaRoad } from '../src/charminar-pedestrian.mjs';
 import { createRoadTrafficGraph, roadDistance, splitRoadJunctions, travelDistance } from '../src/road-traffic.mjs';
+import { saidabadElevatedRoads, saidabadRoadLift } from '../src/saidabad-roads.mjs';
 
 import { alignLakefrontRoads, lakefrontTrip } from '../src/lakefront-roads.mjs';
 
 const readCenterlines=()=>JSON.parse(readFileSync(new URL('../public/data/road-centerlines.json',import.meta.url),'utf8'));
+
+test('Saidabad carriageways share one deck elevation and ramps meet it at the join',()=>{
+  const [south,, ,north,entry,exit]=saidabadElevatedRoads;
+  for(const z of [413.06,422,485,585,621,630,637,643.58]){
+    assert.equal(saidabadRoadLift(445,z,south),saidabadRoadLift(445,z,north));
+  }
+  for(const ramp of [entry,exit]){
+    const join=ramp.mergeAt;
+    const street=ramp===entry?ramp.p[0]:ramp.p.at(-1);
+    assert.equal(saidabadRoadLift(...street,ramp),0);
+    assert.equal(saidabadRoadLift(...join,ramp),saidabadRoadLift(...join,south));
+  }
+});
 
 test('traffic uses exact same-level junctions and leaves overpasses separate',()=>{
   const through={k:'primary',p:[[0,0],[4,0],[8,0]]};

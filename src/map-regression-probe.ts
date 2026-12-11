@@ -416,7 +416,7 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       roofMeshes:mode('solid')+mode('metal')+mode('glass'),
       lights:art.filter(mesh=>mesh.material instanceof T.MeshStandardMaterial&&mesh.material.emissiveIntensity>.3).length+
         mode('window-light'),
-      lampSources:[...exterior.visibleLampAnchors(city.controls.target.x,city.controls.target.z,city.getSpan()*.67)].length,
+      lampSources:[...exterior.visibleLightGroups()].reduce((count,{anchors})=>count+anchors.length,0),
       roads:(roadProbes??[]).map(point=>{
         const deck=surfaceAt(roads,point)[0];
         return {point,clearance:deck===undefined?null:deck-exterior.terrain.sampleSurface(...point),
@@ -452,46 +452,33 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       landmarkY:canvas.getBoundingClientRect().top+(1-reference.y)*canvas.clientHeight/2,
       panelY:dialog?.getBoundingClientRect().top,
       shifted:Boolean(city.camera.view?.enabled),
-      lightPositions:city['landmarkLamps'].filter(light=>light.intensity>.04).map(light=>light.position.toArray()),
+      lightLevels:nightLightingAt(lightingSamples()),
     };
   }
 
-  function lightHandoff() {
-    const destination=city.root.getObjectByName('secretariat');
-    if(!destination)throw Error('Secretariat light destination is missing');
-    const lamps=city['landmarkLamps'],anchors=city['lampAnchors'];
-    const saved=lamps.map((light,i)=>({
-      intensity:light.intensity,position:light.position.clone(),distance:light.distance,anchor:anchors[i],
-    }));
-    const target=city.controls.target.clone(),paused=city['paused'];
-    let moves=0,brightestMove=0;
-    try{
-      city['paused']=false;
-      city.controls.target.copy(destination.position);
-      for(let step=0;step<105;step++){
-        const before=lamps.map(light=>({intensity:light.intensity,position:light.position.clone()}));
-        city['updateLandmarkLamps'](48,1/30);
-        for(const [i,light] of lamps.entries()){
-          if(light.position.equals(before[i].position))continue;
-          moves++;
-          brightestMove=Math.max(brightestMove,before[i].intensity);
-        }
-      }
-    }finally{
-      city.controls.target.copy(target);
-      city['paused']=paused;
-      for(const [i,state] of saved.entries()){
-        lamps[i].position.copy(state.position);
-        lamps[i].intensity=state.intensity;
-        lamps[i].distance=state.distance;
-        anchors[i]=state.anchor;
-      }
-    }
-    return {moves,brightestMove};
+  function lightingSamples():[number,number][] {
+    const {x,z}=city.controls.target;
+    return [-9,-6,-3,0,3,6,9].flatMap(dx=>[-9,-6,-3,0,3,6,9].map(dz=>[x+dx,z+dz] as [number,number]));
+  }
+
+  function nightLightingAt(points:readonly (readonly [number,number])[]){
+    return points.map(([x,z])=>city['siteNightField'].sample(x,z));
+  }
+
+  function lightStability() {
+    const points=lightingSamples(),target=city.controls.target.clone(),span=city.getSpan();
+    const before=nightLightingAt(points);
+    city.controls.target.x+=106;
+    city['updateLandmarkLighting'](span);
+    const shifted=nightLightingAt(points);
+    city.controls.target.copy(target);
+    city['updateLandmarkLighting'](span);
+    return {before,shifted};
   }
 
   function siteMetrics(id:string) {
     const model=city['siteDetails'].find(detail=>detail.site.id===id)?.model??city['railStations'].getObjectByName(id)
+      ??city['landmarks'].getObjectByName(id)
       ??[...city['expansionScenes'].values()].find(scene=>scene.root.visible&&scene.root.getObjectByName(id))?.root.getObjectByName(id);
     if(!model?.visible)return null;
     const meshes=drawables(model);
@@ -537,5 +524,5 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   Object.assign(window,{mapRegression:{prepareView,ready,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
     corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
     setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
-    metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,siteSightlines,selectPlace,card,lightHandoff,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
+    metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,siteSightlines,selectPlace,card,lightStability,nightLightingAt,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
 }

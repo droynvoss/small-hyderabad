@@ -1,8 +1,13 @@
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { hitecWorksites, type HitecCampusKey } from './hitec-campus-places';
+import { knowledgeCourtyards } from './knowledge-city-grounds';
+import { raidurgNeighborBuilders } from './raidurg-neighbor-models';
+import { parkingLane } from './landmark-parking';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import { towerCrane } from './tower-crane';
+import { parkedCar } from './saidabad-art';
+import { yard } from './heritage-district-kit';
 import type { MapPoint } from './transit-data';
 
 type Worksite=(typeof hitecWorksites)[number];
@@ -134,12 +139,12 @@ function* imageTower(art:SiteArt,site:Worksite) {
   yield;
 
   const wings=[
-    {ring:rect(-.409,-.396,.380,-.116),levels:19,glass:11,side:'wing'},
-    {ring:rect(-.404,.113,.385,.398),levels:18,glass:9,side:'wing'},
-    {ring:rect(-.125,-.118,.380,.113),levels:20,glass:8,side:'core'},
+    {ring:rect(-.409,-.396,.380,-.116),levels:19,glass:11},
+    {ring:rect(-.404,.113,.385,.398),levels:18,glass:9},
+    {ring:rect(-.125,-.118,.380,.113),levels:20,glass:8},
   ];
   const base=y+.78;
-  for(const [wing,{ring,levels,glass,side}] of wings.entries()){
+  for(const [wing,{ring,levels,glass}] of wings.entries()){
     const faces=walls(art,ring);
     const entry=edgeFacing(faces,-.75,.64);
     for(const face of faces){
@@ -260,18 +265,264 @@ function* skyviewGrounds(art:SiteArt){
 }
 
 function* knowledgeGrounds(art:SiteArt) {
-  const walks:Ring[]=[
-    [[-907.9,-332.4],[-903.3,-328.9],[-898.1,-324.6]],
-    [[-897.8,-320.4],[-893.4,-316.9],[-889.8,-313.9]],
-    [[-883.6,-312.8],[-880.4,-308.9],[-876.9,-305.9]],
-  ];
-  for(const walk of walks){
-    tread(art,walk,.45);
-    const [x,z]=walk[1];
-    planter(art,x+.48,z-.68,1.17,.53,-.71);
-    poleLight(art,x-.34,z+.39,.55);
+  yield* knowledgeCourtyards(art);
+  yield* magmaStreetGrounds(art);
+  yield* knowledgeWestGrounds(art);
+  yield* knowledgeParkingApproaches(art);
+}
+
+function parkingSign(art:SiteArt,x:number,z:number,turn:number,text='PARKING') {
+  const f=yard(art,x,z,turn),y=art.floor(x,z);
+  const outline=f.rectangle(0,0,.38,.072);
+  f.box(0,0,.10,.092,.12,y,'#949b8b');
+  art.prism(outline,y+.12,.28,'#455b59','#718078');
+  word(walls(art,outline)[2],text,.5,y+.25,.013,'#e9dfbc',false,.017,'lamp');
+}
+
+function shelteredDrive(art:SiteArt,x:number,z:number,turn:number,width:number,length:number) {
+  const f=yard(art,x,z,turn),outline=f.rectangle(0,0,width,length);
+  const height=Math.max(...outline.map(p=>art.floor(...p)))+.37;
+  art.prism(outline,height,.072,'#7d8983','#afb0a2');
+  for(const v of [-length*.39,0,length*.39]){
+    for(const u of [-width*.41,width*.41]){
+      const y=f.grade(u,v);
+      f.box(u,v,.062,.075,height-y,y,'#858d81');
+    }
+    f.box(0,v,width*.83,.049,.024,height-.024,'#c1b597','lamp');
+  }
+  for(const v of [-length*.28,length*.28])art.glow(...f.at(0,v),height-.045,1.55,2.25);
+  art.path([f.at(0,-length*.5),f.at(0,length*.5)],width*.65,.062,'#6d7673');
+}
+
+function* knowledgeParkingApproaches(art:SiteArt) {
+  // Gate 10 feeds the split private drive and the rear approach to Opel.
+  parkingLane(art,[[-902.49,-307.48],[-902.22,-307.82],[-894.85,-316.87],[-898.17,-319.70],[-903.69,-324.43]],.32);
+  parkingLane(art,[[-893.75,-316.03],[-899.78,-308.87],[-901.47,-307.14],[-901.70,-306.86]],.32);
+  shelteredDrive(art,-894.12,-314.03,.698,.48,2.48);
+  parkingSign(art,-903.57,-308.70,.698,'P');
+  parkingSign(art,-895.02,-315.91,.698);
+  yield;
+
+  // The north gates serve the Nova loop and the Octave–Magma drive separately.
+  parkingLane(art,[[-879.21,-337.93],[-880.27,-336.62],[-886.95,-328.22],[-887.46,-328.04],[-890.1,-330.17]],.32);
+  parkingLane(art,[[-875.41,-337.98],[-876.70,-336.61],[-885.02,-326.17],[-890.95,-318.85]],.35);
+  shelteredDrive(art,-872.89,-328.94,.698,.74,4.42);
+  parkingSign(art,-879.32,-336.35,.698,'P');
+  parkingSign(art,-876.41,-335.79,.698);
+  yield;
+
+  // Gate 6 and the Elixir drop-off split on the west side of Knowledge City Road.
+  parkingLane(art,[[-876.01,-311.71],[-876.88,-312.47],[-877.84,-311.33],[-876.94,-310.57]],.32);
+  const gate=yard(art,-876.19,-311.38,.698),y=art.floor(-876.19,-311.38);
+  const booth=gate.rectangle(0,0,.27,.26);
+  art.prism(booth,y,.27,'#9fa59a','#adaf9e');
+  for(const face of walls(art,booth))face.panel(.17,.83,y+.073,y+.231,'#587272','glass');
+  parkingSign(art,-877.23,-310.80,.698,'P');
+  yield;
+}
+
+function* magmaStreetGrounds(art:SiteArt) {
+  const at=(t:number,inset:number):MapPoint=>[-889.13+27.70*t-.763*inset,-294.26-32.69*t-.646*inset];
+  // Orwell, Elixir and Magma share the northwest verge. The two Gate 6 lanes stay open.
+  for(const [start,end] of [[.04,.465],[.518,.956]]){
+    const side=(t:number)=>at(t,.76);
+    const width=(end-start)*42.85,sections=Math.ceil(width/.81),bars=Math.ceil(width/.117);
+    art.path([at(start,.495),at(end,.495)],.224,.037,'#b4a99c');
+    for(let j=0;j<sections;j++){
+      const t=start+(end-start)*j/sections,next=start+(end-start)*(j+1)/sections;
+      const point=(k:number,h:number)=>{
+        const [x,z]=side(k);
+        return [x,art.floor(x,z)+h,z] as const;
+      };
+      const a=point(t,.09),b=point(next,.09);
+      art.beam([...a],[...b],.071,j%3===0?'#6f736d':'#565d58',.15);
+      for(const y of [.173,.331])art.beam([...point(t,y)],[...point(next,y)],.018,'#7e8a89');
+      art.beam([...point(t,.15)],[...point(t,.353)],.030,'#879290');
+      art.path([at(t,.39),at(next,.39)],.034,.052,j%2?'#748a6f':'#dddcd0');
+      if(t>=.442&&j%2===0){
+        const [x,z]=at((t+next)*.5,1.035);
+        art.ellipsoid(x,z,art.floor(x,z)+.127,.29,.11,.24,'#607653',.70);
+      }
+    }
+    for(let i=0;i<bars;i++){
+      const [x,z]=side(start+(end-start)*i/bars);
+      art.box(x,z,.012,.014,.192,art.floor(x,z)+.154,'#95a09e');
+    }
     yield;
   }
+  for(const t of [.464,.519]){
+    const [x,z]=at(t,.76),y=art.floor(x,z);
+    art.box(x,z,.153,.155,.37,y,'#616963',.70);
+    art.box(x,z,.171,.174,.032,y+.37,'#b9bdb1',.70);
+    art.glow(x,z,y+.34,1.38,1.7);
+  }
+  // The fence curves around the small corner building and meets the north frontage.
+  const returnWall:Ring=[at(.956,.76),[-863.05,-326.37],[-862.91,-326.68],
+    [-862.86,-326.92],[-862.97,-327.13],[-863.124,-327.242]];
+  for(let i=1;i<returnWall.length;i++)frontageRailing(art,returnWall[i-1],returnWall[i]);
+  art.path([[-868.65,-322.552],[-868.925,-322.780],[-869.025,-322.864]],.75,.056,'#b3b8af');
+}
+
+function frontageRailing(art:SiteArt,a:MapPoint,b:MapPoint) {
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1]),posts=Math.ceil(length/.88);
+  const at=(t:number,h:number):[number,number,number]=>{
+    const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
+    return [x,art.floor(x,z)+h,z];
+  };
+  for(let i=0;i<posts;i++){
+    const t=i/posts,u=(i+1)/posts;
+    art.beam(at(t,.069),at(u,.069),.102,i%4?'#646d64':'#747a70',.126);
+    for(const y of [.135,.212,.30])art.beam(at(t,y),at(u,y),.018,'#adb6ad');
+    art.beam(at(t,.094),at(t,.339),.039,'#818b85');
+    for(let j=1;j<6;j++){
+      const v=t+(u-t)*j/6;
+      art.beam(at(v,.121),at(v,.322),.012,'#8b9590');
+    }
+  }
+}
+
+function* knowledgeWestGrounds(art:SiteArt) {
+  // The street wall breaks at the existing driveways and Argus pedestrian stairs.
+  const stretches:Ring[]=[
+    [[-913.483,-315.417],[-909.372,-312.275]],
+    [[-908.944,-311.929],[-908.65,-311.677]],
+    [[-907.47,-310.663],[-903.248,-307.039]],
+    [[-902.056,-306.05],[-900.256,-304.567]],
+    [[-899.832,-304.217],[-890.192,-296.275]],
+    [[-875.471,-336.869],[-867.780,-330.872]],
+    [[-867.251,-330.460],[-863.124,-327.242]],
+    [[-885.916,-344.462],[-878.964,-338.776]],
+  ];
+  for(const [index,[a,b]] of stretches.entries()){
+    frontageRailing(art,a,b);
+    if(index<5){
+      const inside=(p:MapPoint):MapPoint=>[p[0]+.19,p[1]-.23];
+      art.path([inside(a),inside(b)],.250,.038,'#a6a99b');
+    }
+    yield;
+  }
+
+  // Follow the outside of the innovation campus and the Nova–Opel service
+  // approach. Each break leaves the corresponding driveway curb-to-curb.
+  const returns:Ring[]=[
+    [[-921.36,-342.92],[-915.07,-337.76],[-915.14,-336.48]],
+    [[-925.08,-337.88],[-924.97,-335.48],[-924.45,-333.87],[-924.21,-333.51]],
+    [[-923.32,-332.20],[-922.52,-330.61],[-921.66,-329.68]],
+    [[-924.23,-327.31],[-923.04,-326.33]],
+    [[-921.84,-325.36],[-921.13,-324.77]],
+    [[-918.42,-319.24],[-915.14,-316.40],[-914.40,-315.84]],
+    [[-920.32,-320.89],[-920.20,-320.77],[-918.98,-319.72]],
+    [[-921.28,-321.80],[-920.89,-321.43]],
+    [[-899.28,-333.86],[-899.17,-333.36],[-901.41,-330.65]],
+    [[-902.63,-329.15],[-903.39,-328.20]],
+  ];
+  for(const run of returns){
+    for(let i=1;i<run.length;i++)frontageRailing(art,run[i-1],run[i]);
+    yield;
+  }
+
+  const novaEntry=yard(art,-879.74,-337.16,.698);
+  const novaRoof=novaEntry.rectangle(0,0,1.98,.38);
+  const novaSoffit=Math.max(...novaRoof.map(p=>art.floor(...p)))+.53;
+  art.prism(novaRoof,novaSoffit,.087,'#646f64','#a89572');
+  for(const side of [-1,1]){
+    const [x,z]=novaEntry.at(side*.86,0),y=art.floor(x,z);
+    art.box(x,z,.144,.15,novaSoffit-y,y,'#aaa99c',novaEntry.angle);
+    art.box(x,z,.19,.197,.057,y,'#7d8176',novaEntry.angle);
+    art.glow(x,z,novaSoffit-.032,1.28,1.9);
+  }
+  novaEntry.box(0,0,1.55,.032,.017,novaSoffit-.01,'#d5c59b','lamp');
+  yield;
+
+  // Gate 10's lintel spans the two mapped service lanes. All solid supports are outside them.
+  const roof:Ring=[[-903.58,-309.04],[-901.08,-306.90],[-900.56,-307.58],[-903.12,-309.72]];
+  const deck=Math.max(...roof.map(p=>art.floor(...p)))+.52;
+  art.prism(roof,deck,.118,'#a9ab9f','#b9b9aa');
+  for(const [x,z,w] of [[-903.57,-309.08,.18],[-901.84,-307.55,.15],[-900.59,-307.49,.18]]){
+    const y=art.floor(x,z);
+    art.box(x,z,w,w,deck-y,y,'#b1b4a8',-.71);
+    art.box(x,z,w+.041,w+.041,.072,y,'#777f74',-.71);
+  }
+  for(const point of [[-903.79,-309.32],[-900.52,-307.41]] as Ring){
+    const [x,z]=point,y=art.floor(x,z)+.055,booth=yard(art,x,z,.71);
+    const outline=booth.rectangle(0,0,.35,.36);
+    art.prism(outline,y-.04,.32,'#aeb4a9','#c5c5b5');
+    for(const face of walls(art,outline)){
+      face.panel(.13,.87,y+.094,y+.233,'#4f6968','glass',.008);
+      face.panel(.48,.54,y+.094,y+.233,'#9aa897','metal',.013);
+    }
+    booth.box(0,0,.383,.384,.041,y+.279,'#c6c8b8');
+  }
+  const street=walls(art,roof)[0];
+  street.panel(.87,.982,deck+.018,deck+.099,'#5c765c','solid',.012);
+  word(street,'GATE 10',.925,deck+.033,.009,'#e4e6d7',false,.023);
+  for(const t of [.22,.67]){
+    const [x,,z]=street.point(t,0,-.19);
+    art.box(x,z,.17,.075,.022,deck-.025,'#e4d3aa',-.71,'lamp');
+    art.glow(x,z,deck-.06,1.75,1.9);
+  }
+  yield;
+
+  const stairs:Ring=[[-908.02,-311.13],[-907.62,-311.60],[-907.23,-312.05],[-906.88,-312.46]];
+  art.path(stairs,.78,.036,'#b4b6a8');
+  const [sx,sz]=stairs[1],stair=yard(art,sx,sz,.70),base=art.floor(sx,sz)+.045;
+  for(let i=0;i<6;i++)stair.box(0,.195-i*.077,.79,.091,.031,base+i*.017,'#bbbcae');
+  for(const side of [-1,1]){
+    const [x,z]=stair.at(side*.58,0);
+    art.ellipsoid(x,z,art.floor(x,z)+.23,.24,.19,.47,'#627557',.70);
+    art.uplight(x,z,2.2,3.2);
+  }
+}
+
+function* knowledgeParking(art:SiteArt) {
+  const lot:Ring=[[-914.98,-335.18],[-911.85,-332.94],[-918.72,-324.52],[-922.2,-327.06]];
+  art.grade(lot,.039,'#8c9188');
+  // Keep one aisle clear alongside each end of the parking rows.
+  parkingLane(art,[[-922.84,-327.71],[-922.46,-327.43],[-922.07,-327.38],[-921.60,-327.01],
+    [-920.27,-328.54],[-917.73,-331.52],[-914.98,-334.79]],.39,1);
+  parkingLane(art,[[-914.98,-334.79],[-913.13,-333.67],[-912.19,-332.90],[-914.35,-330.24],
+    [-917.96,-326.01],[-919.15,-324.64],[-919.15,-324.20],[-918.77,-323.45],[-918.96,-322.92]],.40,1);
+  const guard=yard(art,-921.34,-325.48,.698),guardFloor=guard.grade(0,0);
+  const booth=guard.rectangle(0,0,.30,.24);
+  art.prism(booth,guardFloor,.28,'#a0a79c','#c6c6b5');
+  for(const face of walls(art,booth))face.panel(.16,.84,guardFloor+.09,guardFloor+.24,'#5c7671','glass');
+  parkingSign(art,-922.53,-326.82,.698);
+  parkingSign(art,-918.22,-324.52,.698,'EXIT');
+  const lotEdges:Ring[]=[
+    [[-922.42,-327.03],[-918.86,-324.39]],
+    [[-914.82,-335.32],[-912.01,-333.29]],
+  ];
+  for(const edge of lotEdges)art.path(edge,.11,.069,'#c3bca7');
+  const rows:Ring[]=[
+    [[-914.773,-334.547],[-912.30,-332.981]],
+    [[-915.813,-333.133],[-913.05,-331.198]],
+    [[-916.867,-331.813],[-914.02,-329.862]],
+    [[-918.013,-330.48],[-915.213,-328.347]],
+    [[-919.027,-329.0],[-916.387,-326.92]],
+    [[-920.2,-327.627],[-917.64,-325.79]],
+  ];
+  const colors=['#c2c3ba','#7f8988','#4f626a','#9b9c91'];
+  for(const [index,[from,to]] of rows.entries()){
+    const start=(t:number):MapPoint=>[from[0]+(to[0]-from[0])*t,from[1]+(to[1]-from[1])*t];
+    const a=start(.115),b=start(.885);
+    const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),nx=-dz/length,nz=dx/length;
+    const at=(t:number,n=0):MapPoint=>[a[0]+t*dx+n*nx,a[1]+t*dz+n*nz];
+    const stalls=Math.floor(length/.306);
+    art.path([a,b],.42,.047,'#b0ad9e');
+    art.path([at(.03),at(.97)],.37,.055,'#6c7c63');
+    for(const t of [.12,.37,.64,.87]){
+      const [x,z]=at(t);
+      if(pointInPolygon(x,z,lot))art.tree(x,z,.43,'#62785c');
+    }
+    for(const side of [-1,1])for(let i=1;i<stalls;i++){
+      const a=at(i/stalls,side*.228),b=at(i/stalls,side*.67),c=at((i+.5)/stalls,side*.445);
+      if(![a,b,c].every(p=>pointInPolygon(...p,lot)))continue;
+      art.path([a,b],.011,.050,'#c9c9b7');
+      if((index*5+i*7+side)%13===2)parkedCar(art,...c,Math.atan2(nz,nx)+(side<0?Math.PI:0),colors[(i+index)%colors.length]);
+    }
+    yield;
+  }
+  for(const [x,z] of [[-918.68,-326.23],[-917.35,-330.10],[-914.44,-333.54]])poleLight(art,x,z,.50);
 }
 
 function* commerzoneGrounds(art:SiteArt) {
@@ -291,7 +542,18 @@ export const hitecCampusBuilders:Record<HitecCampusKey,ArtBuilder>={
   'hitec-campus:building-1':art=>worksite(art,hitecWorksites[1]),
   'hitec-campus:building-8':art=>worksite(art,hitecWorksites[2]),
   'hitec-campus:building-18':art=>worksite(art,hitecWorksites[3]),
-  'hitec-campus:skyview':skyviewGrounds,
+  'hitec-campus:skyview':function*(art){yield* skyviewGrounds(art); yield* raidurgNeighborBuilders.skyviewEdges(art);},
+  'hitec-campus:gardenia':raidurgNeighborBuilders.gardenia,
+  'hitec-campus:nagarjuna':raidurgNeighborBuilders.nagarjuna,
+  'hitec-campus:equinox':raidurgNeighborBuilders.equinox,
+  'hitec-campus:dallas':raidurgNeighborBuilders.dallas,
+  'hitec-campus:iocl':raidurgNeighborBuilders.iocl,
+  'hitec-campus:tworks-ev':raidurgNeighborBuilders.tWorksEv,
+  'hitec-campus:orbit-grounds':raidurgNeighborBuilders.orbitGrounds,
+  'hitec-campus:galaxy-grounds':raidurgNeighborBuilders.galaxyGrounds,
+  'hitec-campus:twitza-grounds':raidurgNeighborBuilders.twitzaGrounds,
+  'hitec-campus:knowledge-park-grounds':raidurgNeighborBuilders.knowledgeParkEdges,
   'hitec-campus:knowledge':knowledgeGrounds,
-  'hitec-campus:commerzone':commerzoneGrounds,
+  'hitec-campus:knowledge-parking':knowledgeParking,
+  'hitec-campus:commerzone':function*(art){yield* commerzoneGrounds(art); yield* raidurgNeighborBuilders.commerzoneEdges(art);},
 };

@@ -11,7 +11,8 @@ type Point=[number,number];
 type Alignment={id:string;center:Point;direction:Point};
 type ApproachSection=[along:number,offset:number,halfWidth?:number];
 type Underpass=Alignment&{halfWidth:number;deckHalf:number;approach:number;depth:number;finish:'concrete'|'granite'|'steel'|'painted';
-  sections?:ApproachSection[];mural?:string[];soffit?:string;roadClass?:string;roadProfile?:string;clearanceBar?:number};
+  sections?:ApproachSection[];mural?:string[];soffit?:string;roadClass?:string;roadProfile?:string;clearanceBar?:number;
+  surfaceDeck?:[start:number,end:number]};
 type Gate=Alignment&{halfWidth:number;padHalf:number;rails:[Point,Point][];style:'lane'|'yard'|'main'|'station'|'road'};
 type Road={p:readonly (readonly number[])[];y?:number;k?:string;profile?:string};
 
@@ -47,6 +48,10 @@ const underpasses:Underpass[]=[
   // Distillery Road at James Street, Street View 2IPzgoUi-FfLZW8LTP3kbQ
   {id:'james-street-railway-underpass',center:[267.02,-299.12],direction:[.530,-.848],
     halfWidth:.53,deckHalf:.79,approach:4.95,depth:.48,finish:'steel'},
+  // The paired carriageways dip under Lalaguda Gate's two running rails.
+  {id:'lalaguda-gate-underpass',center:[630.225,-396.052],direction:[.535,.84485],
+    halfWidth:1.09,deckHalf:1.03,approach:4.05,depth:.59,finish:'concrete',roadClass:'tertiary',
+    soffit:'#82857d',surfaceDeck:[-2.88,-1.91],sections:[[-4.05,.26],[-3.46,.28],[-1.95,.023],[0,.01],[2.60,0],[5.85,-.05]]},
   // Uttam Nagar Road at Safilguda, Street View zbQ7CDDOdxdA-tq-WZZFVw
   {id:'safilguda-railway-underpass',center:[716.51,-602.15],direction:[.887,.462],
     halfWidth:1.1,deckHalf:1.24,approach:8.15,depth:.52,finish:'painted'},
@@ -252,6 +257,17 @@ function buildUnderpass(crossing:Underpass,terrain:TerrainField) {
       art.beam(floor(end,-edge,.121),floor(end,edge,.121),.065,cap);
       if(finish==='steel')for(let v=-w;v<=w;v+=.115)
         art.beam(floor(end,v,-.039),floor(end,v,.109),.021,'#939b98');
+    }
+  }
+  if(crossing.surfaceDeck){
+    // The local access road has its own slab above the north portal.
+    const [a,b]=crossing.surfaceDeck,edge=w+.15;
+    const top=[floor(a,-edge,.069),floor(a,edge,.069),floor(b,edge,.069),floor(b,-edge,.069)];
+    art.surface(top,cap);
+    art.surface([...top].reverse().map(([x,y,z])=>[x,y-.12,z]),soffit??wall);
+    for(const u of [a,b]){
+      art.beam(floor(u,-edge,.009),floor(u,edge,.009),.12,wall);
+      art.beam(floor(u,-edge,.116),floor(u,edge,.116),.06,cap);
     }
   }
   if(crossing.clearanceBar!==undefined){
