@@ -26,10 +26,10 @@ type Manifest={
   tileSize:number;tiles:Record<string,MapBounds>;roads:Road[];parks:MapPolygon[];
   water:MapPolygon[];buildingCount:number;source:string;overviewBuildings?:Building[];
 };
-type Artwork={
+export type Artwork={
   id:string;center:[number,number];near:number;far:number;build:(art:SiteArt)=>Generator<void>;
   masks?:number[][][];radius?:number;isTrain?:boolean;
-  animate?:(model:T.Group,seconds:number,elevation:(x:number,z:number)=>number)=>number|void;
+  animate?:(model:T.Group,seconds:number,elevation:(x:number,z:number)=>number,span:number,coverage:SiteCoverage)=>number|void;
 };
 type ArtState={
   art:Artwork;bounds:T.Box3;coverage:SiteCoverage;model?:T.Group;loadedAt?:number;blocked?:boolean;
@@ -545,7 +545,7 @@ export class ExpansionScene {
       if(model){
         const arrive=animate?T.MathUtils.smoothstep(time-entry.loadedAt!,0,260):1;
         coverage.value=visible?arrive*(1-T.MathUtils.smoothstep(span,art.near,art.far)):0;
-        if(coverage.value>0)coverage.value*=art.animate?.(model,this.clock.value,this.elevation)??1;
+        if(coverage.value>0)coverage.value*=art.animate?.(model,this.clock.value,this.elevation,span,coverage)??1;
         model.visible=coverage.value>0;
         pending ||= model.visible&&arrive<1;
       }else if(!entry.blocked&&!this.building&&visible&&span<art.far*1.16){

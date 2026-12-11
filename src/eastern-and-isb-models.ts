@@ -6,6 +6,8 @@ import { karmanghatTankOpening, type EasternAndIsbKey, type SurveyPart } from '.
 import survey from './eastern-and-isb-survey.json';
 import { gate, parkedCar, patterns, trees, wallLine } from './saidabad-art';
 import { along, litWalk } from './southeast-art';
+import { drawIsbGrounds, isbExecutiveCentre, isbVillageCourts, villageEntrance } from './isb-campus-art';
+import { isbExecutiveFootprint } from './eastern-and-isb-sites';
 
 const easternSurvey=survey as unknown as Record<EasternAndIsbKey,{parts:SurveyPart[];boundary?:Ring}>;
 
@@ -425,56 +427,48 @@ function* nilayam(art:SiteArt) {
   yield* drawNilayamGardens(art);
 }
 
-const villages:[
-  string,[number,number],number
-][]=[['STUDENT VILLAGE 1',[-1306.8,-352.1],.58],['STUDENT VILLAGE 2',[-1347.7,-356.25],.70],
-  ['STUDENT VILLAGE 3',[-1351.6,-322.3],.77],['STUDENT VILLAGE 4',[-1313.2,-315.3],.50]];
-
 function* isbCampus(art:SiteArt) {
   for(const [index,record] of easternSurvey.isbCampus.parts.entries()){
-    const isVillage=record.kind?.startsWith('student'),facility=record.kind==='facility';
-    const tower=record.n?.startsWith('Housing Tower');
-    const h=tower?Math.max(2.1,record.h??2.4):
+    if(record.id===isbExecutiveFootprint){
+      yield* isbExecutiveCentre(art,record.p);
+      continue;
+    }
+    const courtyard=isbVillageCourts[record.kind??'']?.center;
+    const facility=record.kind==='facility',tower=record.n?.startsWith('Housing Tower');
+    const height=tower?Math.max(2.1,record.h??2.4):
       Math.max(facility?.54:.62,Math.min(record.h??(facility?.8:.87),facility?1.91:1.55));
-    const floors=Math.max(1,Math.round(h/.32));
-    const {outline,baseY,top,faces,f}=shell(art,record,h,facility?'#c7b89c':isVillage?'#c7b89e':'#cfc1a6',
-      isVillage?'#b0a991':'#a8a38d');
+    const floors=Math.max(1,Math.round(height/.32));
+    const color=courtyard?'#d0c1a3':facility?'#bfb29c':'#c8b99b';
+    const {outline,baseY,top,faces,f}=shell(art,record,height,color,courtyard?'#b9b2a0':'#a7a38f');
     for(const [j,face] of faces.entries()){
-      windows(face,baseY,h,floors,j+index);
-      if(isVillage&&face.length>1.75){
-        face.ledge(.09,.91,baseY+.17,baseY+.22,.083,'#a99e82');
-        face.ledge(.16,.82,top-.083,top-.043,.063,'#b4a68b');
+      windows(face,baseY,height,floors,j+index);
+      if(courtyard&&face.length>.85){
+        face.ledge(.03,.97,baseY+.058,baseY+.11,.038,'#b1a187');
+        face.ledge(.04,.96,top-.074,top-.04,.046,'#c5b99c');
       }
     }
-    roofEdge(art,outline,top,'#c7b99c',isVillage?.039:.061);
-    if(f.w>2.4&&f.d>1.18)equipment(art,f,Math.min(.46,f.w*.18),0,.29,.22,top,isVillage?.073:.11);
+    roofEdge(art,outline,top,courtyard?'#cdc3a9':'#c7b99c',courtyard?.039:.061);
+    if(f.w>2.4&&f.d>1.18)equipment(art,f,Math.min(.46,f.w*.18),0,.29,.22,top,courtyard?.073:.11);
+    if(courtyard&&Math.hypot(courtyard[0]-f.x,courtyard[1]-f.z)<5){
+      villageEntrance(art,edgeFacing(faces,courtyard[0]-f.x,courtyard[1]-f.z),baseY);
+    }
     if(record.n==='ISB Recreation Centre'||record.n==='ISB Admission Office'){
-      const front=edgeFacing(faces,.63,.76);
+      const front=edgeFacing(faces,.154,-.988);
       nameplate(front,record.n.includes('Recreation')?'RECREATION CENTRE':'ADMISSIONS',top-.14);
-      entries(art,front,baseY);
+      if(record.n.includes('Recreation')){
+        entries(art,front,baseY);
+        for(const [x,z,width] of [[-1348.59,-339.88,3.36],[-1349.14,-336.52,3.52]]){
+          art.box(x,z,width,.23,.062,top+.008,'#6b8581',-.154,'glass');
+          for(let mullion=0;mullion<8;mullion++){
+            const u=(mullion-3.5)*width/8;
+            art.box(x+u*.988,z+u*.154,.022,.237,.012,top+.068,'#9f9e8c',-.154);
+          }
+        }
+      }
     }
     yield;
   }
-  for(const [caption,[x,z],angle] of villages){
-    const stay=yard(art,x,z,angle),floor=stay.grade(0,0);
-    art.grade(stay.rectangle(0,0,2.70,1.63),.053,'#9fb38a');
-    art.path([stay.at(-1.95,0),stay.at(1.87,0)],.20,.060,'#c1b195');
-    for(const side of [-1,1]){
-      const u=stay.at(side*1.32,.60);
-      art.tree(...u,.58,'#718e69');
-      poleLight(art,...stay.at(side*1.15,-.6),.42);
-    }
-    const panel=stay.rectangle(0,-.82,.86,.12);
-    art.prism(panel,floor+.032,.36,'#b6a587','#c8bb9d');
-    nameplate(edgeFacing(walls(art,panel),Math.sin(angle),Math.cos(angle)),caption,floor+.27);
-    yield;
-  }
-  const rec=yard(art,-1352.6,-344.5,.27);
-  for(let i=0;i<3;i++)poleLight(art,...rec.at((i-1)*2.05,-.08),.55);
-  for(const [x,z] of [[-1340.1,-344.8],[-1333.2,-345.7],[-1319.0,-348.1],[-1322.8,-328.5],[-1341.6,-329.1]]){
-    poleLight(art,x,z,.51);
-    art.tree(x+.22,z-.18,.61,'#77916a');
-  }
+  yield* drawIsbGrounds(art);
 }
 
 export const easternAndIsbBuilders:Record<EasternAndIsbKey,(art:SiteArt)=>Generator>={

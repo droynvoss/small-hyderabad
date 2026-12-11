@@ -16,7 +16,7 @@ const transportEnvKeys = [
 
 const siteFootprintData=new Set([
   'city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json',
-  'musi-footprints.json','nizampet-footprints.json','tech-precinct-index.json','west-campus-index.json','workyard-index.json',
+  'mahindra-boundary-footprints.json','mahindra-campus-footprints.json','musi-footprints.json','nizampet-footprints.json','thammidikunta-retired-footprints.json','tech-precinct-index.json','west-campus-index.json','workyard-index.json',
 ]);
 
 const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);

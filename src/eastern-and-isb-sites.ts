@@ -5,6 +5,16 @@ import { easternAndIsb } from './city-site-footprint-index.json';
 
 export type EasternAndIsbKey='pocharam'|'nslOne'|'nslTwo'|'miniShilpa'|'ccmb'|'iict'|'indoorStadium'|'kamineni'|'temple'|'nilayam'|'isbCampus';
 export type SurveyPart={id:string;p:Ring;at:MapPoint;h?:number;n?:string;kind?:string};
+export const isbExecutiveFootprint='20740564-aae3-474e-bd94-b4b30267ac18';
+export const isbExecutiveHeight=1.49;
+
+// Building fragments at the gateway and the covered link to the rotunda.
+export const retiredIsbFootprints=[
+  '6dd3ccc8-a498-4f89-82ec-2f186932b351','00904851-b92d-445a-9410-e7927d6dd76f',
+  'c21c0fc4-b6a5-47a3-ae36-bdc43c577fa6','ff9a1065-fbf9-4522-b7f0-2c1aad7d4714',
+  '8bb93ae2-b65b-465e-9bed-00ea0bc2a2e0','7846fbc1-889c-4cb8-828a-45e29f6bb2e7',
+  'd5f04031-4579-4099-8b46-0f3d3487c29a',
+];
 const footprintIndex=easternAndIsb as Record<EasternAndIsbKey,{id:string;h?:number}[]>;
 type Profile=Omit<CitySite,'footprintIds'|'footprintHeights'|'key'>&{key:EasternAndIsbKey;heights?:number[]};
 
@@ -51,8 +61,8 @@ const profiles:Profile[]=[
     aliases:['Rashtrapathi Nilayam','Rashtrapati Nilayam Bolarum','Residency House Bolarum','Presidential Retreat Hyderabad'],
     fact:'Built as Residency House in 1860, it became the President of India’s southern winter residence in 1955. The estate now has a public visitor route through the residence and gardens.'},
   {key:'isbCampus',id:'isb-hyderabad-campus',name:'Indian School of Business, Hyderabad Campus',category:'Gachibowli · University',
-    center:[-1332.5,-339.7],pin:[-1332.1,-348],span:125,angle:.68,lift:.92,radius:80,
-    aliases:['ISB','ISB Hyderabad','Indian School of Business','ISB Hyderabad Campus','ISB Gachibowli','ISB Campus','ISB Student Village','ISB Recreation Centre','Indian School of Business Hyderabad'],
+    center:[-1332.5,-339.7],pin:[-1332.1,-348],span:125,angle:.68,lift:.92,radius:131,detailSpan:[205,412],
+    aliases:['ISB','ISB Hyderabad','Indian School of Business','ISB Hyderabad Campus','ISB Gachibowli','ISB Campus','ISB Student Village','ISB Recreation Centre','Motilal Oswal Executive Centre','Indian School of Business Hyderabad'],
     fact:'ISB’s first postgraduate cohort arrived in 2001. The 260-acre residential campus has four student villages around the Academic Centre, with faculty housing and recreation grounds along the campus loop.'},
 ];
 
@@ -60,5 +70,5 @@ export const karmanghatTankOpening={center:[636.15,723.38] as MapPoint,angle:.19
 
 export const easternAndIsbSites:CitySite[]=profiles.map(({heights,...profile})=>({
   ...profile,footprintIds:footprintIndex[profile.key].map(part=>part.id),
-  footprintHeights:footprintIndex[profile.key].map((part,index)=>heights?.[index]??part.h??.7),
+  footprintHeights:footprintIndex[profile.key].map((part,index)=>part.id===isbExecutiveFootprint?isbExecutiveHeight:(heights?.[index]??part.h??.7)),
 }));

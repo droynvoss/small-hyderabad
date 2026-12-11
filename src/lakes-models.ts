@@ -1,3 +1,4 @@
+import type { Artwork } from './expansion-scene';
 import { project, seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
@@ -22,6 +23,7 @@ type Model={
   radius:number;
   masks?:Ring[];
   build:(art:SiteArt)=>Generator<void>;
+  animate?:Artwork['animate'];
 };
 
 type Tower={p:Ring;floors:number;exposed?:boolean};
@@ -184,11 +186,20 @@ const westernSites=[
   ['the-trilight-kokapet',138,294,25],['frontline-seven',104,218,50],
 ] as const;
 
+let aviaryBirds:Promise<void>|undefined;
+let animateAviary:typeof import('./deccan-aviary-birds').updateAviaryBirds|undefined;
+
 export const lakeExpansionModels:Model[]=[
   makeModel('osman-sagar-dam',91,183,33,osmanDam),
   makeModel('himayat-sagar-dam',94,181,27,himayatDam),
   makeModel('gandipet-landscape-park',105,218,45,gandipetPark,survey.gardenMasks['gandipet-landscape-park'] as Ring[]),
-  makeModel('himayatsagar-eco-hill-park',114,196,60,himayatPark,survey.gardenMasks['himayatsagar-eco-hill-park'] as Ring[]),
+  {...makeModel('himayatsagar-eco-hill-park',114,196,60,himayatPark,survey.gardenMasks['himayatsagar-eco-hill-park'] as Ring[]),
+    animate:(...args)=>{
+      if(args[3]<55&&!aviaryBirds)aviaryBirds=import('./deccan-aviary-birds').then(module=>{animateAviary=module.updateAviaryBirds;})
+        .catch(()=>{aviaryBirds=undefined;});
+      animateAviary?.(...args);
+    },
+  },
   makeModel('chilkur-balaji-temple',69,129,15,chilkurTemple,survey.chilkur as Ring[]),
   makeModel('golkonda-resort-gandipet',83,166,36,golkondaResort,golkondaResortMasks),
   makeModel('jewel-of-nizam-minar-gandipet',66,148,11,golkondaMinar,golkondaMinarMasks),

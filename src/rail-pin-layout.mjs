@@ -1,0 +1,53 @@
+const padding=4;
+const pinWidth=52;
+const offsets=[
+  [0,0],[-1,0],[1,0],[0,-1],[0,1],
+  [-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2],
+  [-2,-1],[2,-1],[-2,1],[2,1],[-1,-2],[1,-2],[-1,2],[1,2],
+];
+
+function overlaps(pin,other) {
+  return Math.abs(pin.x-other.x)<(pin.w+other.w)/2+padding
+    &&pin.y>other.y-other.h-padding&&pin.y-pin.h<other.y+padding;
+}
+
+/**
+ * Find a place for an interactive train number. Station labels are soft obstacles
+ * so a tightly packed junction can still show every train.
+ */
+export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations) {
+  const left=pinWidth/2+6,right=Math.max(left,width-left);
+  const top=Math.min(64+pinHeight,height-pinHeight),bottom=Math.max(top,height-78);
+  const x=Math.max(left,Math.min(right,anchor.x));
+  const y=Math.max(top,Math.min(bottom,anchor.y-12));
+  const stepX=pinWidth+padding,stepY=pinHeight+padding;
+  const pin={x,y,w:pinWidth,h:pinHeight};
+  const blocked=(blocks)=>blocks.some(other=>overlaps(pin,other));
+  if(!blocked(occupied)&&!blocked(stations))return pin;
+
+  // Keep each label close to its train. Small overlaps with station labels cost
+  // roughly one slot, so the label is not sent across a busy station or city.
+  const stationCost=stepX**2;
+  let nearest,score=Infinity;
+  function consider(u,v) {
+    pin.x=u;
+    pin.y=v;
+    const distance=(u-x)**2+(v-y)**2;
+    if(distance>=score||blocked(occupied))return;
+    const cost=distance+(blocked(stations)?stationCost:0);
+    if(cost>=score)return;
+    score=cost;
+    nearest={...pin};
+  }
+  for(const [column,row] of offsets){
+    const u=x+column*stepX,v=y+row*stepY;
+    if(u>=left&&u<=right&&v>=top&&v<=bottom)consider(u,v);
+  }
+  if(nearest)return nearest;
+
+  // Search the usable viewport only when nearby slots already contain trains.
+  for(let u=left;u<=right;u+=stepX){
+    for(let v=top;v<=bottom;v+=stepY)consider(u,v);
+  }
+  return nearest??{x,y,w:pinWidth,h:pinHeight};
+}

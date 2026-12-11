@@ -385,8 +385,14 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 #rail-route-stops li span:last-child { float: right; margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
 #rail-route-stops li:is(.next-stop,[aria-current]) { color: var(--ink); background: var(--selected); }
 .city-canvas.over-train { cursor: pointer; }
-.rail-pin { z-index: 5; }
-.flight-pin.rail-pin::after { height: calc(6px + var(--rail-pin-lift, 0px)); }
+.flight-pin.rail-pin { z-index: 5; translate: -50% -100%; }
+.flight-pin.rail-pin::after {
+  top: var(--rail-pin-origin, 100%);
+  height: var(--rail-pin-tail, 6px);
+  rotate: var(--rail-pin-heading, 0rad);
+  transform-origin: top;
+  pointer-events: none;
+}
 .rail-pin[aria-pressed=true] { z-index: 6; outline: 2px solid #ffc35a; }
 
 #station-access { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 8px; }

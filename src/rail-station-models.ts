@@ -2,7 +2,7 @@ import * as T from 'three';
 import { neredmetRailLayouts } from './neredmet-rail-models';
 import moulaBoundaries from './moula-rail-station-boundaries.json';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { kazipetBridge, railStationPoint, type RailStationSite } from './rail-station-sites';
+import { kachegudaMuseumPoint, kazipetBridge, railStationPoint, type RailStationSite } from './rail-station-sites';
 import type { SiteLightAnchor } from './site-model-kit';
 import { buildSecunderabadRedevelopment } from './secunderabad-junction-model';
 import { createJunctionCraneMotion } from './junction-cranes';
@@ -614,7 +614,7 @@ function buildKachegudaForecourt(b:StationBuilder) {
 }
 
 function buildKachegudaMuseum(b:StationBuilder) {
-  const x=-2.66,z=24.57,y=b.ground(x,z),ivory='#e5dfcf',trim='#b7aa95',green='#6d7971';
+  const [x,z]=kachegudaMuseumPoint,y=b.ground(x,z),ivory='#e5dfcf',trim='#b7aa95',green='#6d7971';
   b.box(x+.18,z,1.06,2.77,.71,y-.06,'#c9bfac');
   for(const side of [-1,1]){
     b.box(x-.65,z+side*.87,.38,1.04,.72,y-.06,ivory);
@@ -625,7 +625,20 @@ function buildKachegudaMuseum(b:StationBuilder) {
   b.box(x-.095,z,1.46,2.79,.063,y+.741,'#dfd8c8');
   b.arch(x-.361,z,y+.055,.57,.515,'#6d675b');
   b.box(x-.57,z,.47,.68,.057,y+.043,'#b8aa94');
-  b.board(x-.86,z+.45,y+.618,.66,.11,-Math.PI/2,false,'Rail Museum');
+  b.board(x-.86,z+.46,y+.616,.76,.12,-Math.PI/2,false,'RAIL MUSEUM');
+  b.paving(x-1.68,z-1.38,x-.87,z+1.35,'#bcb19c',.036);
+  b.paving(x-2.36,z-.38,x-1.66,z+.37,'#c2b5a0',.034);
+  for(const [a,c] of [[-1.31,-.4],[.4,1.31]]){
+    for(const p of [a,c]){
+      const railZ=z+p,g=b.ground(x-1.65,railZ);
+      b.box(x-1.65,railZ,.043,.042,.21,g+.022,'#666d65');
+    }
+    b.beam([x-1.65,b.ground(x-1.65,z+a)+.205,z+a],[x-1.65,b.ground(x-1.65,z+c)+.205,z+c],.018,'#666d65');
+  }
+  for(const offset of [-1.17,1.17]){
+    b.glass(x-.857,z+offset,.032,.153,.218,y+.156,'#7c8580');
+    b.lamp(x-.881,z+offset,y+.408,.041,.061);
+  }
   b.lamp(x-.506,z,y+.61,.12,.17);
   b.lightCourt(x-.90,z-.01,y+.45,2.8,6);
   const sx=x-.98,sz=z-.64;

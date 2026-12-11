@@ -40,7 +40,8 @@ import type { InfrastructureActivity } from './infrastructure-activity';
 import { retiredIndustrialFootprints } from './industrial-landmark-places';
 import { bhelWorksContext } from './workyard-places';
 import { kukatpallyBlocks, kukatpallyMassing, supersededKukatpallyFootprints } from './kukatpally-places';
-import { mahindraPavementCut } from './mahindra-campus-roads';
+import { mahindraEntranceClearances, mahindraPavementCut } from './mahindra-campus-roads';
+import mahindraBoundaryFootprints from './mahindra-boundary-footprints.json';
 import { kmitPavementCut } from './kmit-grounds';
 import { mahindraSurroundSites } from './mahindra-surrounds-places';
 import { nizampetVillas } from './nizampet-places';
@@ -49,6 +50,9 @@ import { lakdikapulContext } from './lakdikapul-places';
 import { eastCorridorContext, retiredLakeshoreFootprints } from './east-corridor-places';
 import { auditoriumPavementCut, clearsLakdikapulWalks, lakdikapulRoadLift, mmtsFootbridgePavementCut } from './lakdikapul-layout';
 import { alignRaidurgPond, clearsRaidurgWalks, raidurgWalkContext } from './raidurg-walk-layout';
+import { alignThammidikuntaAccess, restoreThammidikuntaShoreline, replacesDecemberLandmarkRoad, thammidikuntaCompound } from './december-landmark-layout';
+import { decemberGroundOpenings } from './december-landmark-places';
+import thammidikuntaRetiredFootprints from './thammidikunta-retired-footprints.json';
 import { restoreSunnamShoreline, sunnamObsoleteRoad, sunnamOldFootprints } from './sunnam-cheruvu-layout';
 import { raidurgSkywalkFootprints } from './raidurg-skywalk-layout';
 import { clearsNampallyWalks } from './nampally-layout';
@@ -93,6 +97,7 @@ import { hitexGrounds, supersededVenueFootprints, venueMassing } from './venue-p
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { labelOrder, officeDetailSpans, overviewLandmarks, placeLeftView, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from './site-prominence.mjs';
 import { setModelNight, setSiteNight, SiteArt, type Ring, type SiteLightAnchor } from './site-model-kit';
+import { retiredIsbFootprints } from './eastern-and-isb-sites';
 import { retiredZooAviaryFootprints } from './zoo-layout';
 import { accessWalkPoints, stationAccessIdFor, type StationAccessGeometry, type StationAccessId } from './station-access-points';
 import { airportLightAnchors, createApronService, setAirportNight, type createCargoTrucks } from './airport-service';
@@ -200,9 +205,9 @@ const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...hitecCampu
 const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagalapalle'),...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nampallyContext,...lakdikapulContext,...raidurgWalkContext,...eastCorridorContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets,...yapralContext,...neredmetStreets,...districtArtSites];
 const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=secunderabadCorrections;
 // Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
-const replacedFootprints=new Set([...sunnamOldFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
+const replacedFootprints=new Set([...sunnamOldFootprints,...thammidikuntaRetiredFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
   ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,...supersededHitecCampusFootprints,
-  ...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
+  ...retiredIsbFootprints,...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
   // The surveyed Punjagutta Metro model puts the station above the road.
   '2b030d23-f025-4d52-8a71-521a2e04265d',
   // Obsolete structures and duplicate gate parts on the Secretariat paths and parking areas.
@@ -530,14 +535,14 @@ export class City {
     this.roadSignals=new TrafficSignals(this.elevationAt);
     this.root.add(this.roadSignals.group);
     this.data=data={...data,rail:continuousRailways([...data.rail,lallagudaChord]),
-      roads:data.roads.filter(road=>keepRgiaRoad(road)&&!sunnamObsoleteRoad(road)),water:neighborhoodWaterways(data.water.filter(area=>!falseRgiaWater(area)).map(area=>{
+      roads:data.roads.filter(road=>keepRgiaRoad(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road)).flatMap(alignThammidikuntaAccess),water:neighborhoodWaterways(data.water.filter(area=>!falseRgiaWater(area)).flatMap(area=>{
         // The western NTR Gardens pavilion sits on masonry surrounded by the ornamental pond.
         const [x,z]=area.p[0]??[];
-        if(!area.n&&!area.line&&x===16.57&&z===-76.65)return {...area,n:'NTR Gardens pavilion pond',holes:[ntrPavilionIsland]};
-        return restoreSunnamShoreline(alignRaidurgPond(alignRkPuramShoreline(area)));
+        if(!area.n&&!area.line&&x===16.57&&z===-76.65)return [{...area,n:'NTR Gardens pavilion pond',holes:[ntrPavilionIsland]}];
+        return restoreThammidikuntaShoreline(restoreSunnamShoreline(alignRaidurgPond(alignRkPuramShoreline(area))));
       })),
       parks:data.parks.filter(area=>area.k!=='apron'||!plannedRgiaApron(area.p))};
-    const openRoads=drivable.filter(road=>keepRgiaRoad(road)&&!replacesRacegroundPavement(road)&&!sunnamObsoleteRoad(road)).map(rgiaDepartureRoad);
+    const openRoads=drivable.filter(road=>keepRgiaRoad(road)&&!replacesRacegroundPavement(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road)).flatMap(alignThammidikuntaAccess).map(rgiaDepartureRoad);
     drivable=splitRoadJunctions(alignLakefrontRoads(alignHyderabadFlyovers(openRoads)));
     this.overheadRoads=drivable;
     this.roadMarkings=indexRoadMarkings(drivable,data.meta.tileSize);
@@ -607,7 +612,12 @@ export class City {
       }
       this.treesClearOf.push(bounds.expandByScalar(.6));
     }
-    for(const clearTrees of [...citySites.map(site=>site.clearTrees),nimsConstructionTreeBounds]){
+    const mahindraSportTreeClearance=[
+      [-324.05,-1824.30,-318.78,-1819.15],[-329.21,-1825.20,-325.20,-1822.07],
+      [-322.00,-1875.89,-317.96,-1872.93],[-326.03,-1880.43,-324.06,-1873.30],
+      [-340.05,-1894.45,-327.41,-1883.20],[-346.50,-1849.08,-342.45,-1844.22],
+    ];
+    for(const clearTrees of [...citySites.map(site=>site.clearTrees),...mahindraSportTreeClearance,...mahindraEntranceClearances,nimsConstructionTreeBounds]){
       if(!clearTrees)continue;
       const [x,z,east,south]=clearTrees;
       this.treesClearOf.push(new T.Box3(new T.Vector3(x,0,z),new T.Vector3(east,0,south)));
@@ -1332,7 +1342,7 @@ export class City {
     const karmanghat=this.siteDetails.find(detail=>detail.site.id==='karmanghat-hanuman-temple');
     const ground=this.terrain.makeGround(painting,[
       ...railwayUnderpassOpenings(),
-      ...landmarkGroundOpenings.flatMap(({key,opening})=>{
+      ...[...landmarkGroundOpenings,...decemberGroundOpenings].flatMap(({key,opening})=>{
         const detail=this.siteDetails.find(candidate=>candidate.site.key===key);
         return detail?[{...opening,coverage:detail.coverage}]:[];
       }),
@@ -1479,6 +1489,9 @@ export class City {
     setSiteNight(this.landmarks,this.mode==='night');
   }
   private *buildTile(tile:Tile,key:string,group:T.Group,detail:boolean):Generator<void> {
+    if(key==='-5_-3'&&tile.buildings.some(building=>building.id===thammidikuntaCompound.id))
+      tile={...tile,buildings:tile.buildings.map(building=>building.id===thammidikuntaCompound.id
+        ?{...building,p:thammidikuntaCompound.p}:building)};
     const [tileX,tileZ]=key.split('_').map(Number);
     const size=this.data.meta.tileSize;
     const paint=districtsTouching([tileX*size,tileZ*size,(tileX+1)*size,(tileZ+1)*size]);
@@ -1506,7 +1519,8 @@ export class City {
     // Keep the real parts of neighbouring roofs when a mapped parcel crosses a surveyed site.
     const corrections:Record<string,number[][]|null|undefined>|undefined=key==='1_-2'?secunderabadFootprintCorrections:
       key==='3_-5'||key==='4_-5'||key==='-2_-2'?sainikpuriFootprintCorrections:
-      key==='1_2'||key==='2_2'?saidabadFootprintCorrections:undefined;
+      key==='1_2'||key==='2_2'?saidabadFootprintCorrections:
+      key==='-2_-10'||key==='-2_-9'?mahindraBoundaryFootprints:undefined;
     const footprints=corrections?tile.buildings.flatMap(building=>{
       const corrected=building.id?corrections[building.id]:undefined;
       if(corrected===null)return [];
@@ -1533,7 +1547,7 @@ export class City {
       key==='-6_-3'?tileRoads.map(alignSarathServiceRoad):
         key==='-3_-1'?tileRoads.map(alignBmwShowroomAccess):tileRoads;
     const localRoads=alignedRoads.filter(road=>!isMainRoad(road)&&road.k!=='runway'&&road.k!=='taxiway'&&
-      !replacesNtrPondPavement(road)&&keepRgiaRoad(road)&&!sunnamObsoleteRoad(road));
+      !replacesNtrPondPavement(road)&&keepRgiaRoad(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road)).flatMap(alignThammidikuntaAccess);
     const markings=this.roadMarkings.get(key)??[];
     yield* drawRoads([...localRoads,...markings],streets,roads,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade);
     const streetOverview=this.mobileViewport?new T.Group():undefined;
@@ -3312,13 +3326,14 @@ export class City {
     let text:string;
     if(this.transportFocus==='metro'){
       const {available,active,nextDepartureAt}=this.motion.getMetroStatus();
-      if(active)text=`Metro · ${active} timetable estimates`;
-      else if(nextDepartureAt)text=`Metro · next scheduled ${metroClock.format(nextDepartureAt)} IST`;
-      else text=available?'Metro · no scheduled trains':'Metro · timetable unavailable · demo trains';
+      if(active)text=`Metro \u00b7 ${active} timetable estimates`;
+      else if(nextDepartureAt)text=`Metro \u00b7 next scheduled ${metroClock.format(nextDepartureAt)} IST`;
+      else text=available?'Metro \u00b7 no scheduled trains':'Metro \u00b7 timetable unavailable \u00b7 demo trains';
     }else{
       const {express,mmts,timetableLabel}=this.motion.getRailwayCounts(this.simTime);
       const schedule=timetableLabel??'MMTS simulation';
-      text=`${express} Express ${express===1?'train':'trains'} • ${mmts} MMTS ${mmts===1?'train':'trains'} • ${schedule}`;
+      text=[`${express} Express ${express===1?'train':'trains'}`,
+        `${mmts} MMTS ${mmts===1?'train':'trains'}`,schedule].join(' \u2022 ');
     }
     if(label.textContent!==text){label.textContent=text;label.title=text;}
   }

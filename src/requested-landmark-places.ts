@@ -135,7 +135,7 @@ const landmarks={
   },
   hardrock:{
     id:'hard-rock-cafe-hitec-city',name:'Hard Rock Cafe, HITEC City',category:'Knowledge City · Restaurant',center:[-871.54,-319.34],pin:[-871.75,-319.54],
-    span:9.2,angle:.61,polar:.68,lift:.76,radius:5,importance:2,labelSpan:86,aliases:['Hard Rock Cafe Madhapur','Hard Rock Cafe Hitech City','Rock Shop Knowledge City'],
+    span:9.2,angle:1.91,polar:.68,lift:.76,radius:5,importance:2,labelSpan:86,aliases:['Hard Rock Cafe Madhapur','Hard Rock Cafe Hitech City','Rock Shop Knowledge City'],
     fact:'The HITEC City café frontage sits on the ground floor of Magma, inside the Knowledge City perimeter.',
   },
   wonderla:{

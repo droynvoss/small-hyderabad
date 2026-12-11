@@ -21,11 +21,14 @@ export function walls(art:SiteArt,outline:Ring,inward=false) {
     };
     const ledge=(start:number,end:number,low:number,high:number,depth:number,color:string)=>{
       if(end<=start||high<=low)return;
-      panel(start,end,low,high,color,'solid',depth);
-      art.surface([point(start,high),point(start,high,depth),point(end,high,depth),point(end,high)],color);
-      art.surface([point(start,low),point(end,low),point(end,low,depth),point(start,low,depth)],color);
-      art.surface([point(start,low),point(start,low,depth),point(start,high,depth),point(start,high)],color);
-      art.surface([point(end,low),point(end,high),point(end,high,depth),point(end,low,depth)],color);
+      const a=point(start,low),b=point(start,high),c=point(end,high),d=point(end,low);
+      const outerA=point(start,low,depth),outerB=point(start,high,depth);
+      const outerC=point(end,high,depth),outerD=point(end,low,depth);
+      const front=[outerA,outerB,outerC,outerD];
+      art.surfaces([
+        sign>0?front:front.reverse(),[b,outerB,outerC,c],[a,d,outerD,outerA],
+        [a,outerA,outerB,b],[d,c,outerC,outerD],
+      ],color);
     };
     return {length,nx,nz,textDirection:-sign,point,panel,ledge};
   }).filter(face=>face.length>.035);

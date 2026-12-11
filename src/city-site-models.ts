@@ -52,6 +52,7 @@ type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurv
   createInfrastructureActivity?:typeof createInfrastructureActivity;
   createLowerTankBundActivity?:typeof createLowerTankBundActivity;
   createDistrictGroundPatch?:typeof createDistrictGroundPatch;};
+let decemberLandmarkModels:Promise<SiteModels>|undefined;
 let originalModels:Promise<SiteModels>|undefined, newerModels:Promise<SiteModels>|undefined, campusModels:Promise<SiteModels>|undefined;
 let fortModels:Promise<SiteModels>|undefined,tombModels:Promise<SiteModels>|undefined;
 let sunnamModels:Promise<SiteModels>|undefined;
@@ -102,7 +103,7 @@ let sainikpuriEducationModels:Promise<SiteModels>|undefined;
 let workyardModels:Promise<SiteModels>|undefined;
 let kukatpallyLandmarkModels:Promise<SiteModels>|undefined;
 let kukatpallyModels:Promise<SiteModels>|undefined;
-let mahindraCampus:Promise<SiteModels>|undefined;
+let mahindraCampus:Promise<SiteModels>|undefined,isbCampusModels:Promise<SiteModels>|undefined;
 let mahindraSurroundings:Promise<SiteModels>|undefined;
 let civicAndSchoolModels:Promise<SiteModels>|undefined;
 let savedPlaceModels:Promise<SiteModels>|undefined;
@@ -383,6 +384,9 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('neighborhood-landmark:'))return neighborhoodLandmarkModels??=import('./neighborhood-landmark-models')
     .then<SiteModels>(({neighborhoodLandmarkBuilders})=>({builders:neighborhoodLandmarkBuilders,batchSize:14}))
     .catch(error=>{neighborhoodLandmarkModels=undefined;throw error;});
+  if(key.startsWith('december-landmark:'))return decemberLandmarkModels??=import('./december-landmark-models')
+    .then<SiteModels>(({decemberLandmarkBuilders:builders})=>({builders}))
+    .catch(error=>{decemberLandmarkModels=undefined;throw error;});
   if(key.startsWith('new-landmark:'))return newLandmarkModels??=import('./new-landmark-models')
     .then<SiteModels>(({newLandmarkBuilders,createCyclingActivity})=>({builders:newLandmarkBuilders,createActivity:createCyclingActivity,batchSize:17}))
     .catch(error=>{newLandmarkModels=undefined;throw error;});
@@ -457,6 +461,15 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('district:'))return districtModels??=import('./district-models')
     .then<SiteModels>(({districtBuilders})=>({builders:districtBuilders}))
     .catch(error=>{districtModels=undefined;throw error;});
+  if(key==='isbCampus')return isbCampusModels??=Promise.all([
+    import('./eastern-and-isb-models'),import('./isb-landscape'),
+  ]).then<SiteModels>(([{easternAndIsbBuilders},{drawIsbLandscape}])=>({
+    builders:{isbCampus:function* (art){
+      yield* easternAndIsbBuilders.isbCampus(art);
+      yield* drawIsbLandscape(art);
+    }},
+    batchSize:34,
+  })).catch(error=>{isbCampusModels=undefined;throw error;});
   if(easternAndIsbKeys.has(key))return easternAndIsbModels??=import('./eastern-and-isb-models')
     .then<SiteModels>(({easternAndIsbBuilders})=>({builders:easternAndIsbBuilders}))
     .catch(error=>{easternAndIsbModels=undefined;throw error;});

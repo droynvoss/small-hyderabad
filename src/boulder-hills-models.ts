@@ -1,6 +1,7 @@
 import { doorOn } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { drawIsbAcademic } from './isb-academic-art';
+import { exterior, frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { LakesideAndCityKey } from './lakeside-and-city-sites';
 import survey from './lakeside-and-city-survey.json';
 
@@ -202,58 +203,8 @@ export function* golfEdge(art:SiteArt) {
   }
 }
 
-export function* isbAcademic(art:SiteArt) {
-  const [wings,atrium,...annexes]=lakesideSurvey.isbAcademic;
-  const {outline,f,level,top,faces}=shell(art,wings,2.08,sandstone,'#b6a68a');
-  const courtyard=wings.holes?.flatMap(p=>walls(art,p))??[];
-  for(const [i,face] of [...faces,...courtyard].entries()){
-    if(face.length<.36)continue;
-    const out=i<faces.length?1:-1;
-    const bays=Math.max(2,Math.round(face.length/.37));
-    for(let floor=0;floor<4;floor++){
-      const y=level+.22+floor*.435;
-      face.ledge(.012,.988,y-.056,y-.028,.049*out,'#b3a388');
-      for(let bay=0;bay<bays;bay++){
-        const t=(bay+.5)/bays,hw=Math.min(.115/face.length,.34/bays);
-        face.panel(t-hw,t+hw,y,y+.235,'#728482','glass',.028*out);
-        if((floor+bay*2+bays)%7===0)face.panel(t-hw*.88,t+hw*.88,y+.021,y+.201,'#d9b881','lamp',.035*out);
-      }
-    }
-    yield;
-  }
-  roofEdge(art,outline,top,'#c5b59c',.080);
-  const [cx,cz]=middle(atrium.p);
-  const upper=oval(cx,cz,2.07,2.06,34,f.angle);
-  art.prism(atrium.p,level-.06,2.36,sandstone,'#aea087');
-  art.prism(upper,level+1.51,2.02,'#c5b69d','#a9987f');
-  roofEdge(art,upper,level+3.54,'#e0d0b0',.115);
-  const raisedCrown=oval(cx,cz,1.46,1.46,30,f.angle);
-  art.prism(raisedCrown,level+3.52,.147,'#9b947e','#ada084');
-  for(const [index,face] of walls(art,upper).entries()){
-    for(let floor=0;floor<3;floor++){
-      const h=level+1.65+floor*.50;
-      face.panel(.21,.79,h,h+.34,'#758884','glass',.028);
-      if((index*3+floor)%11===0)face.panel(.25,.75,h+.04,h+.292,'#dcb988','lamp',.045);
-    }
-    if(index%2===0)face.ledge(.02,.16,level+1.47,level+3.54,.076,'#beae91');
-  }
-  for(const [index,record] of annexes.entries()){
-    const part=shell(art,record,index===0?.59:.43,'#b5ab95','#aaa08b');
-    roofEdge(art,part.outline,part.top,'#c5b8a1',.043);
-  }
-  const front=edgeFacing(faces,.81,.58),a=Math.atan2(front.nx,front.nz);
-  const [fx,,fz]=front.point(.5,level,.66);
-  const fn=(width:number,depth:number):[number,number]=>[
-    fx+width*Math.cos(a)+depth*Math.sin(a),fz-width*Math.sin(a)+depth*Math.cos(a),
-  ];
-  for(let i=0;i<7;i++)art.box(...fn(0,i*.145),2.24+i*.104,.16,(7-i)*.047,level,'#bbaa8f',a);
-  for(const sign of [-1,1]){
-    const [x,z]=fn(sign*1.6,.85);
-    art.uplight(x,z,2.7,5);
-    const [u,v]=fn(sign*1.82,1.86);
-    art.tree(u,v,.67,'#788f68');
-    poleLight(art,u,v+.19,.57);
-  }
+export function isbAcademic(art:SiteArt) {
+  return drawIsbAcademic(art,lakesideSurvey.isbAcademic);
 }
 
 export function* infosysGachibowli(art:SiteArt) {
