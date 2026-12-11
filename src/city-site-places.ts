@@ -79,11 +79,12 @@ import { sainikpuriAvenueSites, sainikpuriAvenueBlocks, type SainikpuriAvenueKey
 import { marredpallySites, type MarredpallyKey } from './marredpally-places';
 import moulaFootprints from './moula-rail-footprints.json';
 import { showroomSites, type ShowroomKey } from './showroom-places';
+import { decemberLandmarkSites, type DecemberLandmarkKey } from './december-landmark-places';
 import { myHomeAbhra } from './my-home-abhra-places';
 import { raidurgVenueSites, type RaidurgVenueKey } from './raidurg-venue-places';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
-  |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
+  |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
@@ -400,6 +401,7 @@ export const citySites: CitySite[] = [
   ...kukatpallySites,
   ...kukatpallyLandmarks,
   ...civicAndSchoolSites,
+  ...decemberLandmarkSites,
   ...tenHeritageSites,
   ...tenPublicSites,
   ...icrisatSites,

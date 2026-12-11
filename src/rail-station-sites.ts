@@ -20,6 +20,8 @@ export type RailStationSite = {
   aliases?: string[];
 };
 
+export const kachegudaMuseumPoint:MapPoint=[-2.66,24.57];
+
 export const railStationSites: RailStationSite[] = [
   {
     id:'rail-moula-ali',name:'Moula Ali Railway Station',pin:'Moula Ali',
@@ -98,7 +100,7 @@ export const railStationSites: RailStationSite[] = [
       '347e4276-07b7-4fd5-a07e-18ebe8325578','53d06b70-e21d-4eff-a411-56acb4902058','9c04ccb3-38a3-4068-af67-d8f134b08a85',
       '432113dd-ac05-4a90-b6a6-82b8ae5409c3','58a2c78d-a0df-4e19-8b89-7abc6fde41cd','a371732a-f131-48f7-923e-deae6d7e6a8b',
       '22ef386a-afc4-4754-b24f-a4418393ad12'],
-    aliases: ['Kachiguda station','KCG railway station','Kacheguda Rail Museum'],
+    aliases: ['Kachiguda station','KCG railway station'],
   },
   {
     id: 'rail-hyderabad-deccan-nampally', name: 'Hyderabad Deccan (Nampally)', pin: 'Hyderabad Deccan',

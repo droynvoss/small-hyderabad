@@ -4,10 +4,10 @@ import mahindraFootprints from './mahindra-campus-footprints.json';
 export const campusAndAvenueSites:CitySite[]=[
   {
     key:"mahindra",id:"mahindra-university",name:"Mahindra University",category:"Bahadurpally · Campus",
-    center:[-319.8,-1843],pin:[-308.94,-1819.37],span:90,angle:-2.44,lift:3.0,radius:55,
+    center:[-319.8,-1851],pin:[-308.94,-1819.37],span:104,angle:-2.44,lift:3.0,radius:67,
     detailSpan:[138,230],importance:4,labelSpan:420,
-    clearTrees:[-331.42,-1840.55,-321.69,-1825.10],
-    fact:"The Bahadurpally campus includes the original École Centrale engineering school, The Hive residences and a six-lane athletics track around the football pitch.",
+    clearTrees:[-332.5,-1839.33,-322.16,-1822.97],
+    fact:"The Bahadurpally campus includes the original École Centrale engineering school, two football grounds and a six-lane athletics track.",
     aliases:["Mahindra University Hyderabad","Mahindra École Centrale","The Hive Mahindra University",
       "École Centrale Main Building","Mahindra University Ecole Centrale School of Engineering Main building",
       "Mahindra University academic entrance","Mahindra Main Building"],

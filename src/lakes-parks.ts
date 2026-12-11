@@ -14,7 +14,7 @@ export function trace([west,south,east,north]:[number,number,number,number],widt
 }
 
 const gandipet=trace([78.3139,17.3799,78.3182,17.3837],1250,1120);
-const kothwal=trace([78.3702,17.3115,78.3766,17.3202],1120,1522);
+export const kothwal=trace([78.3702,17.3115,78.3766,17.3202],1120,1522);
 const ring=(at:(x:number,z:number)=>MapPoint,xy:number[][]):Ring=>xy.map(([x,z])=>at(x,z));
 const close=(points:Ring):Ring=>[...points,points[0]];
 const crown=(art:SiteArt,[x,z]:MapPoint,seed:number,h=.7)=>art.tree(x,z,h,sage[seed%sage.length],seed%13===5);
@@ -263,7 +263,7 @@ function boardwalk(art:SiteArt,line:Ring) {
   }
 }
 
-function aviary(art:SiteArt,edges:Ring) {
+function aviary(art:SiteArt,edges:Ring,entry:MapPoint) {
   const center:MapPoint=[edges.reduce((n,p)=>n+p[0],0)/edges.length,
     edges.reduce((n,p)=>n+p[1],0)/edges.length];
   const [cx,cz]=center,cap=art.floor(cx,cz)+2.22;
@@ -271,19 +271,43 @@ function aviary(art:SiteArt,edges:Ring) {
   const ridge:Point3=[cx,cap+.87,cz];
   const upper=(x:number,z:number):Point3=>[x,cap-.41+Math.cos((z-cz)*.12)*.27,z];
   along(close(edges),1.02,([x,z],_,i)=>{
+    if(Math.hypot(x-entry[0],z-entry[1])<.55)return;
     const top=upper(x,z);
     art.beam([x,art.floor(x,z)+.086,z],top,.036,'#646c60');
     if(i%2===0)art.beam(top,ridge,.033,'#778475');
   });
   for(let i=0;i<edges.length;i++){
     const [a,b]=[edges[i],edges[(i+1)%edges.length]];
-    for(const f of [0,.08,.38,.66,.89]){
+    for(const f of [.08,.20,.32,.44,.56,.68,.80,.90]){
       const p=(at:MapPoint):Point3=>{
         const [x,z]=at,[u,y,v]=upper(x,z);
         return [u+(cx-u)*f,y+(ridge[1]-y)*f,v+(cz-v)*f];
       };
       art.beam(p(a),p(b),f===0?.062:.033,f===0?'#707b69':'#6b806e');
     }
+    const count=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.28);
+    for(let j=0;j<count;j++){
+      const x=a[0]+(b[0]-a[0])*j/count,z=a[1]+(b[1]-a[1])*j/count;
+      if(Math.hypot(x-entry[0],z-entry[1])<.56)continue;
+      art.beam([x,art.floor(x,z)+.083,z],upper(x,z),.012,'#687865');
+    }
+  }
+}
+
+export const aviaryPerches=[[696,343,.68],[737,278,-.49],[783,412,.98],[805,268,1.44],[770,484,-1.26]] as const;
+
+function aviaryHabitat(art:SiteArt) {
+  for(const [u,v,rx,rz] of [[707,414,.79,.46],[788,309,.56,.77]]){
+    const [x,z]=kothwal(u,v);
+    art.grade(oval(x,z,rx+.14,rz+.13,24),.085,'#9a9674');
+    art.water(oval(x,z,rx,rz,24),.098,'#54847c');
+    for(const offset of [-.29,.32])art.rock(x+offset,z+.30,.19,.11,art.floor(x+offset,z+.30)+.066,'#a49880');
+  }
+  for(const [i,[u,v]] of aviaryPerches.entries()){
+    const [x,z]=kothwal(u,v),y=art.floor(x,z);
+    art.tree(x+.41,z-.25,.59,sage[i]);
+    art.beam([x-.21,y+.086,z],[x-.16,y+.62,z],.052,'#89785f');
+    art.beam([x-.21,y+.60,z],[x+.24,y+.66,z+.06],.035,'#89785f');
   }
 }
 
@@ -314,9 +338,14 @@ export function* himayatPark(art:SiteArt) {
   const cage=ring(kothwal,[[565,455],[605,435],[632,404],[651,366],[672,311],[709,263],[755,232],
     [808,220],[846,233],[860,260],[856,321],[848,361],[851,429],[841,474],[827,506],
     [786,519],[748,516],[710,505],[661,492],[604,485],[573,477]]);
-  aviary(art,cage);
-  const [ax,az]=kothwal(600,440);
-  signAt(art,ax,az,.12,1.15,'AVIARY','#606d58');
+  const door=kothwal(596,440);
+  aviary(art,cage,door);
+  const entrance=[kothwal(567,423),kothwal(583,430),door,kothwal(617,453),kothwal(661,464)];
+  gardenWalk(art,entrance,.62);
+  yield;
+  aviaryHabitat(art);
+  const [ax,az]=kothwal(576,438);
+  signAt(art,ax,az,.12,1.15,'DECCAN BIRDS AVIARY','#606d58');
   yield;
 
   const recreational=ring(kothwal,[[384,730],[404,708],[433,707],[463,732],[470,761],[460,785],[443,803],[421,819],[398,808],[384,779]]);

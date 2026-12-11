@@ -96,6 +96,10 @@ export function oval(x:number,z:number,rx:number,rz:number,count=36,angle=0):Rin
   });
 }
 
+function appendSurface(positions:number[],vertices:readonly Point3[]) {
+  for(let n=2;n<vertices.length;n++)positions.push(...vertices[0],...vertices[n-1],...vertices[n]);
+}
+
 export class SiteArt {
   private readonly batches=new Map<string,{finish:Finish;pieces:T.BufferGeometry[]}>();
   private readonly waterAreas:SiteWater[]=[];
@@ -161,7 +165,13 @@ export class SiteArt {
 
   surface(vertices:Point3[],color:string,finish:Finish='solid') {
     const positions:number[]=[];
-    for(let n=2;n<vertices.length;n++)positions.push(...vertices[0],...vertices[n-1],...vertices[n]);
+    appendSurface(positions,vertices);
+    this.triangles(positions,color,finish);
+  }
+
+  surfaces(faces:readonly Point3[][],color:string,finish:Finish='solid') {
+    const positions:number[]=[];
+    for(const face of faces)appendSurface(positions,face);
     this.triangles(positions,color,finish);
   }
 

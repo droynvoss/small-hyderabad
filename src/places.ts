@@ -2,8 +2,9 @@ import { mgbsStationId } from './mgbs-layout';
 import { metroNearbyLinks } from './metro-nearby-places';
 import { hitecCampusPlaces } from './hitec-campus-places';
 import { hitecOffices } from './hitec-office-data';
-import { railStationById, railStationPoint } from './rail-station-sites';
+import { kachegudaMuseumPoint, railStationById, railStationPoint } from './rail-station-sites';
 import { citySites } from './city-site-places';
+import { mahindraCampusPlaces } from './mahindra-campus-places';
 import { metroStationNotes } from './metro-station-data';
 import { placeFacts } from './place-facts';
 import { secunderabadOverview } from './secunderabad-sites';
@@ -17,6 +18,7 @@ export type Place = {
 };
 const [secunderabadLon,secunderabadLat]=unproject(...secunderabadOverview.center);
 const [oldCityLon,oldCityLat]=unproject(...oldCityOverview.center);
+const [museumLon,museumLat]=unproject(...railStationPoint(railStationById.get('rail-kacheguda')!,kachegudaMuseumPoint));
 const mappedPlaces: Place[] = [
   {id:'hussain-sagar', name:'Hussain Sagar', local:'హుస్సేన్ సాగర్', category:'Lake',lon:78.4748,lat:17.4239,span:378,
     description:'A little blue heart between Hyderabad and Secunderabad. Follow Necklace Road around the water, find the Buddha on his island, or just watch the city go by.',fact:'Built in 1562 · Hyderabad & Secunderabad'},
@@ -75,8 +77,17 @@ const mappedPlaces: Place[] = [
     lon:78.41286,lat:17.37919,span:21,angle:1.68,polar:.84,lift:.57,labelSpan:90,description:'',
     fact:'The Victory Gate guards the southeast rampart, where the public road still bends through its paired stone arches.',
     aliases:['Victory Gate','Fateh Darwaja','Golconda outer gate']},
+  {id:'kacheguda-rail-museum',name:'Rail Museum, Kacheguda',category:'Kacheguda · Railway museum',
+    lon:museumLon,lat:museumLat,span:12,angle:3.94,polar:1.02,lift:.56,labelSpan:56,description:'',
+    fact:'The South Central Railway museum beside Kacheguda’s historic station tells the story of the region’s railways through photographs, equipment and models.',
+    aliases:['Kacheguda Rail Museum','Kachiguda Railway Museum','Rail Heritage Museum']},
+  {id:'deccan-birds-aviary',name:'Deccan Birds Aviary',category:'Kothwalguda · Himayatsagar Eco Hill Park',
+    lon:78.37445,lat:17.31812,span:27,angle:.74,lift:1.0,labelSpan:150,description:'',
+    fact:'A walk-in aviary stands inside the Kothwalguda Eco Hill Park, beside Himayat Sagar.',
+    aliases:['Kothwalguda Aviary','Kothwalguda Bird Park','Himayat Sagar Aviary']},
   ...zooPlaces,
   ...hitecCampusPlaces,
+  ...mahindraCampusPlaces,
   ...citySites.filter(site=>site.name).map(site=>{
     const [lon,lat]=unproject(...(site.id==='university-of-hyderabad'?[-1450,-510] as const:site.center));
     return {id:site.id,name:site.name,lon,lat,category:site.category,span:site.span,

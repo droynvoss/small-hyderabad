@@ -1,9 +1,10 @@
 import { Vector3, type Camera } from 'three';
 import type { CityMotion } from './motion';
 
-const trainPinLifts=[0,28,56];
+import { railPinPlacement } from './rail-pin-layout.mjs';
 
 export type RailPinBounds={x:number;y:number;w:number;h:number};
+type TrainPin={index:number;number:string;name:string;x:number;y:number};
 
 export class RailPins {
   private readonly root=document.createElement('div');
@@ -12,6 +13,7 @@ export class RailPins {
   private readonly projected=new Vector3();
   private readonly occupied:RailPinBounds[]=[];
   private readonly shown=new Set<number>();
+  private readonly labels:TrainPin[]=[];
   private selected?:number;
 
   constructor(container:HTMLElement,private readonly select:(index:number)=>void){
@@ -29,6 +31,7 @@ export class RailPins {
            stationBounds?:readonly RailPinBounds[],pinHeight=24){
     this.points.length=0;
     this.occupied.length=0;
+    this.labels.length=0;
     const shown=this.shown;
     shown.clear();
     motion.visitRailTargets((index,number,name,world)=>{
@@ -42,22 +45,16 @@ export class RailPins {
       }
       if((!showPins&&index!==this.selected)||this.points.length===first)return;
       const center=this.points[first+Math.floor((this.points.length-first)/2)];
-      if(center.x<32||center.x>width-32||center.y<79||center.y>height-72)return;
-      let lift=0;
-      if(stationBounds){
-        const pin={x:center.x,y:center.y-12,w:52,h:pinHeight};
-        const overlaps=(other:RailPinBounds)=>Math.abs(pin.x-other.x)<(pin.w+other.w)/2+3
-          &&pin.y>other.y-other.h-3&&pin.y-pin.h<other.y+3;
-        if(index!==this.selected){
-          const available=trainPinLifts.find(candidate=>{
-            pin.y=center.y-12-candidate;
-            return pin.y-pin.h>=40&&!stationBounds.some(overlaps)&&!this.occupied.some(overlaps);
-          });
-          if(available===undefined)return;
-          lift=available;
-        }
-        this.occupied.push(pin);
-      }
+      if(!stationBounds&&(center.x<32||center.x>width-32||center.y<79||center.y>height-72))return;
+      this.labels.push({index,number,name,x:center.x,y:center.y});
+    });
+    const selected=this.labels.findIndex(label=>label.index===this.selected);
+    if(selected>0)this.labels.unshift(...this.labels.splice(selected,1));
+    for(const label of this.labels){
+      const {index,number,name}=label;
+      const pin=stationBounds?railPinPlacement(label,width,height,pinHeight,this.occupied,stationBounds):
+        {x:label.x,y:label.y-12,w:52,h:pinHeight};
+      if(stationBounds)this.occupied.push(pin);
       shown.add(index);
       let button=this.buttons.get(index);
       if(!button){
@@ -74,11 +71,19 @@ export class RailPins {
         button.textContent=number;
         button.setAttribute('aria-label','Follow '+name);
       }
-      const transform=`translate(${Math.round(center.x)}px, ${Math.round(center.y-lift)}px)`;
+      const x=Math.round(pin.x),y=Math.round(pin.y);
+      const transform=`translate(${x}px, ${y}px)`;
       if(button.style.transform!==transform)button.style.transform=transform;
-      const leader=`${lift}px`;
-      if(button.style.getPropertyValue('--rail-pin-lift')!==leader)button.style.setProperty('--rail-pin-lift',leader);
-    });
+      const above=Math.round(label.y)>=y;
+      const dx=Math.round(label.x)-x,dy=Math.round(label.y)-y+(above?0:pinHeight);
+      const length=Math.round(Math.hypot(dx,dy));
+      const heading=Math.round(Math.atan2(-dx,dy)*100)*.01;
+      const leader=`--rail-pin-origin:${above?'100%':'0%'};--rail-pin-tail:${length}px;--rail-pin-heading:${heading}rad`;
+      if(button.dataset.leader!==leader){
+        button.dataset.leader=leader;
+        button.style.cssText=`transform:${transform};${leader}`;
+      }
+    }
     for(const [index,button] of this.buttons){
       const hidden=!shown.has(index);
       if(button.hidden!==hidden)button.hidden=hidden;
