@@ -78,8 +78,11 @@ export default defineConfig(({ command, mode }) => {
             if (vegetationData.has(file)) return 'map-vegetation-data';
             if (transportRenderers.has(file)) return 'map-transport';
             if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
+            if (file==='showroom-places.ts'||file==='showroom-survey.json') return 'map-showrooms';
+            if (file==='raidurg-venue-places.ts'||file==='hitec-campus-places.ts'||file==='raidurg-neighbor-layout.ts') return 'map-west-site-catalog';
             if (file==='city-site-places.ts') return 'map-site-catalog';
-            if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts') return 'map-west-site-catalog';
+            if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';
+            if (file==='sunnam-cheruvu-layout.ts') return 'map-west-site-catalog';
             if (file==='places.ts') return 'map-places';
           },
         },

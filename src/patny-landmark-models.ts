@@ -195,13 +195,16 @@ function* hotel(art:SiteArt) {
 }
 
 function* temple(art:SiteArt) {
-  const [porch,sanctuary,hall]=mahakali;
+  const [sanctuary]=mahakali;
+  const porch:Part={p:[[277.50,-354.22],[277.16,-354.28],[276.85,-352.10],[277.19,-352.05]],h:.76};
   const f=frame(porch.p),y=art.floor(f.x,f.z)-.035;
-  const faces=walls(art,porch.p),front=edgeFacing(faces,.18,-1);
+  const faces=walls(art,porch.p),front=edgeFacing(faces,1,.15);
+  const worshipHall:Ring=[[275.64,-354.64],[277.21,-354.28],[277.01,-353.16],[275.43,-353.61]];
+  art.prism(worshipHall,y+.06,.50,'#b9ad92','#adab96');
   art.prism(porch.p,y,.113,'#a99d83','#b8ab93');
   art.prism(porch.p,y+.525,.117,'#c9bda0','#c3bca8');
   roofEdge(art,porch.p,y+.66,'#ae9979',.068);
-  for(const face of faces.filter(face=>face!==front&&face.nz<.3)){
+  for(const face of faces.filter(face=>face!==front)){
     face.ledge(0,1,y+.11,y+.535,.008,'#c5b599');
     face.panel(.13,.87,y+.31,y+.47,'#a99b83','solid',.011);
   }
@@ -254,18 +257,7 @@ function* temple(art:SiteArt) {
   s.box(.11,.09,.25,.20,.09,base+1.002,'#c8ae80');
   yield;
 
-  const a=frame(hall.p),courtY=art.floor(a.x,a.z)-.035,court=yard(art,a.x,a.z,-a.angle);
-  art.prism(hall.p,courtY,.20,'#bdac91','#cec1a6');
-  const opening=court.rectangle(0,0,.52,.45);
-  art.prism(hall.p,courtY+.63,.12,'#d3c6ac','#d0caba',[opening]);
-  for(const u of [-1.02,-.51,.51,1.02])for(const v of [-.43,.43]){
-    court.box(u,v,.095,.11,.50,courtY+.17,'#a39276');
-    court.box(u,v,.14,.15,.054,courtY+.584,'#b8a482');
-  }
-  for(const side of [-1,1]){
-    court.box(0,side*.53,1.97,.082,.047,courtY+.746,'#bdaf98');
-    art.glow(...court.point(0,side*.34,courtY+.43),1.45,2.5);
-  }
+
   yield;
 }
 

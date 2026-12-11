@@ -1,7 +1,7 @@
 import { heritagePlans as plans } from './heritage-district-places';
-import { edgeFacing, poleLight, roofEdge, walls } from './hitec-facade';
+import { edgeFacing, poleLight, walls } from './hitec-facade';
 import { clock, cross, doorOn, gable, wideSteps, yard } from './heritage-district-kit';
-import { frame, type Ring, type SiteArt } from './site-model-kit';
+import { type Ring, type SiteArt } from './site-model-kit';
 
 export function* buildSpanishMosque(art:SiteArt) {
   const maps=plans.spanish,s=yard(art,80.10,-431.66,-Math.PI/2+.067),y=s.grade(0,0);

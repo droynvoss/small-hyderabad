@@ -4,7 +4,7 @@ import { oval, type Ring, type SiteArt } from './site-model-kit';
 import { buildFrontage } from './landmark-boundaries';
 import { addDistrictTree } from './district-tree-art';
 
-const pale='#dfceae',trim='#eadfc9',oldStone='#a79b83',shadow='#6e6a60';
+const pale='#dfceae',trim='#eadfc9',shadow='#6e6a60';
 const masonry={masonry:'#b8a98d',cap:'#cfc1a7',iron:'#595e53',base:.24,rail:0,pitch:1.05};
 
 function* palaceWing(art:SiteArt,q:Yard,u:number,v:number,w:number,d:number,y:number,columns:number) {

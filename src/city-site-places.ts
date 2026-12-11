@@ -51,6 +51,7 @@ import { jubileeLandmarks, type JubileeLandmarkKey } from './jubilee-landmark-pl
 import { gvkSurroundsSites, type GvkSurroundsKey } from './gvk-surrounds-places';
 import { nanakramgudaSurroundsSites, type NanakramgudaSurroundsKey } from './nanakramguda-surrounds-places';
 import { ecilAreaSites, type EcilAreaKey } from './ecil-area-places';
+import { sunnamCheruvuSite } from './sunnam-cheruvu-place';
 import { sainikpuriEducationSites, type SainikpuriEducationKey } from './sainikpuri-education-places';
 
 import { hitecCampusSites, type HitecCampusKey } from './hitec-campus-places';
@@ -77,12 +78,15 @@ import { precincts, type PrecinctKey } from './precinct-places';
 import { sainikpuriAvenueSites, sainikpuriAvenueBlocks, type SainikpuriAvenueKey } from './sainikpuri-avenue-places';
 import { marredpallySites, type MarredpallyKey } from './marredpally-places';
 import moulaFootprints from './moula-rail-footprints.json';
+import { showroomSites, type ShowroomKey } from './showroom-places';
+import { myHomeAbhra } from './my-home-abhra-places';
+import { raidurgVenueSites, type RaidurgVenueKey } from './raidurg-venue-places';
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
-  |'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
+  |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
   |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
-  |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
+  |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
   |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
 
 export type CitySite = {
@@ -111,6 +115,7 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  ...showroomSites,
   {key:'moula-diesel-yard',id:'moula-ali-diesel-loco-shed',name:'Moula Ali Diesel Loco Shed',category:'Moula Ali · Railway maintenance',
     center:[887.2,-409.4],pin:[895.5,-409.4],span:65,angle:-.88,polar:.76,lift:.5,radius:37,
     importance:4,detailSpan:[83,147],labelSpan:172,footprintIds:moulaFootprints.diesel,
@@ -273,11 +278,12 @@ export const citySites: CitySite[] = [
   {
     key:"kohenur",id:"itc-kohenur",name:"ITC Kohenur",category:"Durgam Cheruvu · Hotel",
     center:[-848.6,-304.8],pin:[-848.5,-303.9],span:28,angle:0.75,lift:4.2,radius:13,
-    fact:"Faceted wings and landscaped terraces overlook Durgam Cheruvu. The hotel takes its name and design cues from the Koh-i-Noor diamond.",
+    fact:"A faceted sandstone-toned hotel and its planted banquet terraces overlook Durgam Cheruvu. The hotel takes its name and design cues from the Koh-i-Noor diamond.",
     aliases:["ITC Koh-i-Noor","ITC Kohinoor","Kohenur Hotel"],
-    footprintHeights:[5.25,5.15],
+    footprintHeights:[5.35,.89,.18,.29,.29],
     footprintIds:[
       "86d59b32-b793-4edb-97f6-602eb3f9feb3","49c129f6-3474-4c6c-bce9-86cd3b29aa1e",
+      "cc806e21-57ea-4ef9-a124-ec2ff0da86b2","6b7fda8e-9c00-4c35-b4d1-da1c6f465ae4","9c64d156-f04c-4a72-838d-2c54dd95dceb",
     ],
   },
   {
@@ -446,11 +452,14 @@ export const citySites: CitySite[] = [
   ...techPrecinctSites,
   ...gudimalkapurPlaces,
   ...raidurgDevelopmentSites,
+  ...raidurgVenueSites,
+  myHomeAbhra,
   ...hitecCampusSites,
   ...jubileeLandmarks,
   ...gvkSurroundsSites,
   ...nanakramgudaSurroundsSites,
   ...ecilAreaSites,
+  sunnamCheruvuSite,
   ...sainikpuriEducationSites,
 ];
 

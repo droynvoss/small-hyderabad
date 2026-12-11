@@ -6,7 +6,7 @@ import type { MapPoint } from './transit-data';
 export type HitecFillKey = 'ikea'|'deloitte'|'deccan'|'shilpa'|'gowra'|'gateway'|'trident'|'westin'|'avance5'|'tworks';
 type Massing = {outline:Ring; height:number; floors:number};
 type BuildingSite = Omit<CitySite,'key'|'footprintIds'> & {
-  key:HitecFillKey; color:string; parts:Massing[]; superseded:string[]; grounds?:Ring;
+  key:HitecFillKey; color:string; roofColor?:string; parts:Massing[]; superseded:string[]; grounds?:Ring;
 };
 
 const ikea:Ring=[
@@ -166,9 +166,10 @@ export const hitecBuildingSites = {
   },
   tworks:{
     key:'tworks',id:'t-works',name:'T-Works',category:'Raidurg · Prototyping',
-    center:[-919.85,-338.05],angle:.48,span:21,lift:2.08,radius:7,
+    center:[-919.85,-338.05],angle:-.66,polar:.83,span:21,lift:2.08,radius:7,
+    importance:3,labelSpan:275,detailSpan:[97,174],
     aliases:['T Works','T-Works Foundation','Telangana T-Works','T Works Hyderabad'],
-    color:'#3b4c51',fact:'Telangana’s prototyping centre sits beside T-Hub. The black workshop building has tall glass bays and a red sign on its corner.',
+    color:'#465b63',roofColor:'#d8d5c5',fact:'Telangana’s prototyping centre sits beside T-Hub. The workshop has tall glass bays, a pale roof with red lettering and a stepped entrance plaza.',
     parts:[{outline:tworks,height:1.83,floors:3}],
     superseded:['2a690c1f-d33c-4d06-a20a-ca71555c95bb'],
   },
@@ -177,7 +178,7 @@ export const hitecBuildingSites = {
 const sites:BuildingSite[]=Object.values(hitecBuildingSites);
 const profileId=(key:HitecFillKey,i:number)=>key+'-massing-'+i;
 
-export const hitecFillSites:CitySite[]=sites.map(({parts,superseded:_,color:__,grounds:___,...site})=>({
+export const hitecFillSites:CitySite[]=sites.map(({parts,superseded:_,color:__,grounds:___,roofColor:____,...site})=>({
   ...site,footprintIds:parts.map((_,i)=>profileId(site.key,i)),
 }));
 export const supersededHitecFootprints=new Set(sites.flatMap(site=>site.superseded));
@@ -186,5 +187,5 @@ export const hitecFillFootprints:{tilePoint:MapPoint;building:Building}[]=sites.
   site.parts.map(({outline,height,floors},i)=>({
     tilePoint:outline[0],
     building:{id:profileId(site.key,i),n:site.name,p:[...outline,outline[0]],h:height,levels:floors,
-      facadeColor:site.color,roofColor:'#a29e92'},
+      facadeColor:site.color,roofColor:site.roofColor??'#a29e92'},
   })));

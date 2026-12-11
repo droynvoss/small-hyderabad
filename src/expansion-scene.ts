@@ -243,15 +243,12 @@ export class ExpansionScene {
   get miniFeatures() {return this.manifest;}
   get hasGroundPaint() {return Boolean(this.paint);}
 
-  *visibleLampAnchors(x:number,z:number,reach:number) {
+  *visibleLightGroups() {
     if(!this.root.visible)return;
-    for(const {art,model,coverage} of this.art){
+    for(const {model,coverage} of this.art){
       if(!model?.visible||coverage.value<.04)continue;
-      if(Math.hypot(art.center[0]-x,art.center[1]-z)>reach+(art.radius??20))continue;
-      for(const anchor of model.userData.nightLights as SiteLightAnchor[]){
-        const distance=Math.hypot(anchor.position[0]-x,anchor.position[2]-z);
-        if(distance<reach+anchor.range)yield {anchor,distance,coverage:coverage.value};
-      }
+      const anchors=model.userData.nightLights as SiteLightAnchor[];
+      if(anchors?.length)yield {anchors,opacity:coverage.value};
     }
   }
 

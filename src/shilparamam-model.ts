@@ -1,11 +1,11 @@
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
-import { doorOn, openArch, yard } from './heritage-district-kit';
+import { openArch, yard } from './heritage-district-kit';
 import { exterior, frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import type { MapPoint } from './transit-data';
 
 type VillageSurvey={boundary?:Ring;ponds?:Ring[];parts:{p:Ring;at:MapPoint;h?:number}[]};
-const paper='#e7cbae',stucco='#bf805e',terracotta='#96604a',brick='#9c5643',iron='#59644c';
+const paper='#e7cbae',stucco='#bf805e',terracotta='#96604a',brick='#9c5643';
 const craftPaint=['#b75c44','#cc9f55','#687a77','#82728b','#5d7870','#d3b483','#a67350'];
 const gateCenter:MapPoint=[-907.81,-529.20];
 // The first points follow the northwest curb of the mapped service road.

@@ -22,7 +22,7 @@ north[0]=[389.58,412.73]; north[north.length-1]=[459.84,643.58];
 
 const startRising=[415.34,475.67],mergeIn=south[16];
 const mergeOut=south[25],endFalling=[474.09,601.17];
-const up=[startRising,[416.59,480.16],[418.31,486.6],[420.51,494.08],mergeIn];
+const up=[startRising,[416.39,480.16],[417.98,486.6],[420.17,494.08],mergeIn];
 const down=[mergeOut,[441.86,582.3],[443.26,585.05],[445.28,587.26],[449.18,590.14],
   [454.10,592.62],[460.69,596.08],[467.30,599.11],endFalling];
 /** @param {number[][]} p @param {string} [profile] @param {number} [pavement] @param {{mergeAt?:number[]}} [extra] */
@@ -41,9 +41,9 @@ const ease=t=>{const a=Math.max(0,Math.min(1,t));return a*a*(3-2*a);};
 const deckLift=.83;
 export function saidabadRoadLift(x,z,road){
   if(road.profile==='saidabad-deck'){
-    const northbound=road.p[0][1]>road.p.at(-1)[1];
-    const landing=northbound?north.at(-1)[1]:south.at(-1)[1];
-    return deckLift*ease((z-413.06)/18.7)*ease((landing-z)/22.6);
+    // Both directions share the same deck. The staggered transitions into the
+    // ground network are routing anchors beyond the common abutments.
+    return deckLift*ease((z-south[0][1])/18.7)*ease((north.at(-1)[1]-z)/22.6);
   }
   if(road.profile==='saidabad-up')return deckLift*ease((z-startRising[1])/(mergeIn[1]-startRising[1]));
   if(road.profile==='saidabad-down')return deckLift*ease((endFalling[0]-x)/(endFalling[0]-459.4));
@@ -73,6 +73,10 @@ export function addSaidabadRoads(roads){
 }
 
 export function saidabadFasciaGap(x,z,road){
-  if(road.profile!=='saidabad-deck')return false;
-  return Math.hypot(x-mergeIn[0],z-mergeIn[1])<1.55||Math.hypot(x-mergeOut[0],z-mergeOut[1])<1.55;
+  if(road.profile==='saidabad-up'||road.profile==='saidabad-down'){
+    const join=road.mergeAt;
+    return Boolean(join&&Math.hypot(x-join[0],z-join[1])<(road.profile==='saidabad-up'?4.4:2.8));
+  }
+  return road.profile==='saidabad-deck'&&
+    (Math.hypot(x-mergeIn[0],z-mergeIn[1])<3.6||Math.hypot(x-mergeOut[0],z-mergeOut[1])<2.4);
 }

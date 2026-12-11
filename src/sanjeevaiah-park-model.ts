@@ -9,7 +9,7 @@ import type { MapPoint } from './transit-data';
 import data from './sanjeevaiah-walks.json';
 
 const survey=data as unknown as Record<keyof typeof data,Ring|Ring[]>;
-const stone='#b7ad93', edging='#a5a287', pine='#53765a', hedge='#678254';
+const stone='#b7ad93', pine='#53765a', hedge='#678254';
 const paths=survey.walks as Ring[];
 const parkWidth=.47;
 

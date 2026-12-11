@@ -1,4 +1,11 @@
 {
+  "ivy": [
+    ["bd380b38-c0b4-4e02-810f-08bf1ce32bdf", 4.38]
+  ],
+  "deshaw": [
+    ["ae999dd4-3000-4c21-b9b3-5ad36338c32b", 2.50],
+    ["dbbe953c-114f-4ada-91c4-556c3aab406d", 0]
+  ],
   "mantri": [
     [
       "9d028cf0-54e4-4fc9-a2c6-c8b7b4329e0f",

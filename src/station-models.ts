@@ -4,6 +4,7 @@ import { METRO_TRAIN_HEIGHT, RAIL_TRAIN_HEIGHT } from './motion';
 import { metroProfile } from './metro-station-data';
 import { metroTrackLift } from './metro-track-height';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+import type { SiteLightAnchor } from './site-model-kit';
 import type { Route, Station, TransitData } from './transit-data';
 
 type ElevationAt = (x: number, z: number) => number;
@@ -137,6 +138,15 @@ export function createStationModels(transit: TransitData, elevationAt: Elevation
       }
       model.position.set(x,y,z);
       model.rotation.y = platform.heading;
+      if(!metro){
+        const lights:SiteLightAnchor[]=[];
+        const heading=platform.heading,c=Math.cos(heading),s=Math.sin(heading);
+        for(const side of [-1,1])for(const along of [-4.65,-1.55,1.55,4.65]){
+          const across=side*.90,px=x+c*across+s*along,pz=z-s*across+c*along;
+          lights.push({position:[px,y+.57,pz],range:2.22,power:3.90});
+        }
+        model.userData.nightLights=lights;
+      }
       group.add(model);
     }
   }

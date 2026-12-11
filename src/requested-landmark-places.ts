@@ -134,9 +134,9 @@ const landmarks={
     fact:'Opened in 2009, the Banjara Hills mall is known for its freestanding saltwater aquarium. The Hard Rock Cafe frontage is part of the mall model.',
   },
   hardrock:{
-    id:'hard-rock-cafe-hitec-city',name:'Hard Rock Cafe, HITEC City',category:'Knowledge City · Restaurant',center:[-872.85,-318.4],
-    span:20,angle:.87,lift:.75,radius:10,importance:2,labelSpan:79,aliases:['Hard Rock Cafe Madhapur','Hard Rock Cafe Hitech City'],
-    fact:'The HITEC City branch fronts Knowledge City Road in Raidurg and hosts live music performances.',
+    id:'hard-rock-cafe-hitec-city',name:'Hard Rock Cafe, HITEC City',category:'Knowledge City · Restaurant',center:[-871.54,-319.34],pin:[-871.75,-319.54],
+    span:9.2,angle:.61,polar:.68,lift:.76,radius:5,importance:2,labelSpan:86,aliases:['Hard Rock Cafe Madhapur','Hard Rock Cafe Hitech City','Rock Shop Knowledge City'],
+    fact:'The HITEC City café frontage sits on the ground floor of Magma, inside the Knowledge City perimeter.',
   },
   wonderla:{
     id:'wonderla-hyderabad',name:'Wonderla Hyderabad',category:'Raviryal · Amusement park',center:[681.58,2089.28],

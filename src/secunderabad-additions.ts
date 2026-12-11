@@ -16,7 +16,7 @@ const sites: Record<SecunderabadContext,[string,MapPoint,number]>={
   patny:['Patny Central Mall',[314.75,-386.95],11],
   patnyStreetfront:['The Chennai Shopping Mall – Patny Center',[315.10,-392.48],7],
   taj:['Taj Mahal Hotel, Secunderabad',[310.0,-394.2],7],
-  mahakali:['Ujjaini Mahakali Temple',[277.38,-353.11],7],
+  mahakali:['Ujjaini Mahakali Temple',[277.00,-353.25],7],
 };
 
 const publicPlaces: Partial<Record<SecunderabadContext,Partial<CitySite>>> = {
@@ -33,8 +33,8 @@ const publicPlaces: Partial<Record<SecunderabadContext,Partial<CitySite>>> = {
     category:'Patny · Hotel and restaurant',span:20,angle:-2.65,importance:3,detailSpan:[83,142],labelSpan:219,
     fact:'The Secunderabad branch of Taj Mahal Hotel stands on Sarojini Devi Road beside Chennai Shopping Mall.',
     aliases:['Taj Mahal Hotel Patny','Taj Mahal Restaurant Secunderabad','Taj Mahal Hotel SD Road']},
-  mahakali:{id:'ujjaini-mahakali-temple',pin:[276.65,-354.41],lift:.95,
-    category:'General Bazaar · Temple',span:14,angle:2.80,importance:5,detailSpan:[90,146],labelSpan:288,
+  mahakali:{id:'ujjaini-mahakali-temple',pin:[277.73,-353.25],lift:.60,
+    category:'General Bazaar · Temple',span:11,angle:1.43,polar:.73,importance:5,detailSpan:[90,146],labelSpan:288,
     fact:'The shrine’s gilded gates open onto Mahankali Street in General Bazaar, where Secunderabad’s Lashkar Bonalu celebrations are centred.',
     aliases:['Sri Ujjaini Mahankali','Ujjaini Mahakali Devasthanam','Ujjaini Mahankali Temple','Lashkar Bonalu temple']},
 };

@@ -56,7 +56,7 @@ function floorTiles(art:SiteArt,q:Yard,w:number,d:number,x:number,z:number,offse
     art.path([q.at(x+i,z-d*.5),q.at(x+i,z+d*.5)],.012,offset+.016,'#a9a08d');
 }
 
-function gravestone(art:SiteArt,q:Yard,u:number,v:number,y:number,length:number,colour:string) {
+function gravestone(q:Yard,u:number,v:number,y:number,length:number,colour:string) {
   q.box(u,v,.264,length,.049,y,shade);
   q.box(u,v,.229,length*.92,.050,y+.046,trim);
   q.box(u,v,.180,length*.83,.063,y+.093,colour);
@@ -260,7 +260,7 @@ export function* buildPaigah(art:SiteArt) {
         if(i%4===0)finial(art,...q.at(u,v),y+.356,.47);
       }
       const bodies=f.w>.91?[-f.w*.19,f.w*.19]:[0];
-      for(const u of bodies)gravestone(art,q,u,0,y+.071,Math.min(.62,f.d*.71),colour);
+      for(const u of bodies)gravestone(q,u,0,y+.071,Math.min(.62,f.d*.71),colour);
     }
     yield;
   }

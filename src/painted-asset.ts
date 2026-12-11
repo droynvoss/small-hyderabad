@@ -1,9 +1,11 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyIllustratedMaterial } from './illustrated-material';
+import type { Showroom } from './showroom-places';
 
 export type VandeCar='vande-cab'|'vande-coach'|'vande-pantograph';
 export type VandeAsset=VandeCar|`${VandeCar}-saffron`;
+type ShowroomAsset=`showroom-${Exclude<Showroom,'volkswagen'>|'scorpio'|'bmw-x5'|'vw-golf'|'vw-beetle'}`;
 
 export type SpecialLhbAsset='lhb-shatabdi'|'lhb-eog'|'lhb-vistadome'|'lhb-humsafar'
   |'lhb-amrit-brake'|'lhb-amrit-general'|'lhb-amrit-pantry'|'lhb-amrit-sleeper'|'lhb-amrit-wap5'|'lhb-amrit-wap7'|'lhb-brake'|'lhb-duronto'|'lhb-economy'|'lhb-general'|'lhb-pantry'|'lhb-power'|'lhb-sleeper'|'lhb-wap5'|'lhb-wdp4d';
@@ -11,7 +13,7 @@ export type SpecialLhbAsset='lhb-shatabdi'|'lhb-eog'|'lhb-vistadome'|'lhb-humsaf
 export type PaintedAsset = 'elephant'|'giraffe'|'tiger'|'hippo'|'rickshaw'|'scooter'
   |'lion'|'lioness'|'bear'|'deer'|'rhino'|'leopard'|'gaur'|'hyena'|'macaque'
   |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'ambedkar'|'masab-seated-buddha'|'hussain-sagar-buddha'|'ktm-duke-390'|'ktm-450-exc'|'ktm-790-adventure'|'bus'|'cab'|'truck'|'wap4'|'wap7'|'wag9'|'lhb'|'icf-sleeper'|'icf-general'
-  |VandeAsset|SpecialLhbAsset;
+  |VandeAsset|SpecialLhbAsset|ShowroomAsset;
 
 type PaintedMesh={geometry:T.BufferGeometry;material:T.MeshStandardMaterial};
 type PendingAsset={mesh:Promise<PaintedMesh>;consumers:number};

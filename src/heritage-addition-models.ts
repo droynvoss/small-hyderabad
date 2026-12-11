@@ -8,7 +8,7 @@ import shapes from './heritage-addition-outlines.json';
 import { hillEntrance, hillFortApproach } from './palace-approach-models';
 
 const outlines=shapes as unknown as Record<keyof typeof shapes,Ring>;
-const lime='#d1c6a7', sandstone='#aa8967', granite='#776b58', dark='#45443d', iron='#48554b';
+const sandstone='#aa8967', granite='#776b58', dark='#45443d';
 const leaf=['#4d6742','#59794b','#657f4d','#516c49'];
 
 function fence(art:SiteArt,path:Ring,height:number,depth:number,wall:string,cap:string,posts=0) {

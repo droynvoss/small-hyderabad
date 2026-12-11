@@ -181,6 +181,7 @@ function shelter(art:SiteArt,at:MapPoint,angle:number,width:number,depth:number,
   art.box(x,z,width*1.15,depth*1.14,.09,y+h+.10,roof,angle);
   const [a,b]=point(0,depth*.34);
   art.box(a,b,.16,.075,.034,y+h+.063,'#edcf9e',angle,'lamp');
+  art.glow(a,b,y+h+.075,Math.max(1.8,width*1.15),4.1);
 }
 
 function aviary(art:SiteArt,h:ZooHabitat) {
@@ -231,6 +232,32 @@ function viewingBay(art:SiteArt,h:ZooHabitat) {
   art.box(a,b,.41,.075,.17,y+.34,'#657965',h.angle);
   art.box(a,b,.31,.083,.038,y+.407,'#d7c8a8',h.angle);
   lampPost(art,...side(h.rx*.22,h.rz*.85));
+}
+
+function habitatLamps(art:SiteArt,h:ZooHabitat,ring:Ring,blocked:SafariRoad) {
+  const place=local(h.at,h.angle);
+  const safari=h.kind==='safari';
+  const broad=Math.max(h.rx,h.rz);
+  const count=safari&&broad>5?8:broad>3?4:2;
+  const reach=safari?Math.max(3.6,broad*.94):Math.max(2.4,broad*.86);
+  // Shielded maintenance lights sit near the enclosure edge, clear of visitor
+  // paths and the safari route. Their softer pools overlap inside the habitat.
+  for(let i=0;i<count;i++){
+    const angle=2*Math.PI*i/count+.42;
+    const u=Math.cos(angle)*h.rx,v=Math.sin(angle)*h.rz;
+    for(const edge of [.93,.84,.75]){
+      const [x,z]=place(u*edge,v*edge);
+      if(!pointInPolygon(x,z,ring)||blocked(x,z,.47))continue;
+      const y=art.floor(x,z),height=safari?.88:.57;
+      const aim=-Math.atan2(h.at[1]-z,h.at[0]-x);
+      art.cylinder(x,z,.020,height,y+.072,'#596958',7,.014);
+      art.box(x,z,.101,.062,.048,y+height+.069,'#516358',aim);
+      art.box(x,z,.087,.051,.011,y+height+.059,'#e0c69e',aim,'lamp');
+      const [a,b]=place(u*(edge-.095),v*(edge-.095));
+      art.glow(a,b,y+height+.064,reach,safari?3.7:4.3);
+      break;
+    }
+  }
 }
 
 function habitatDetails(art:SiteArt,h:ZooHabitat,ring:Ring,road?:SafariRoad) {
@@ -300,6 +327,7 @@ export function *buildZooEnclosures(art:SiteArt,safariRoad:SafariRoad,paths:Ring
     if(h.kind==='aviary'){
       aviary(art,h);
       viewingBay(art,h);
+      habitatLamps(art,h,ring,clear);
       yield;
       continue;
     }
@@ -369,6 +397,7 @@ export function *buildZooEnclosures(art:SiteArt,safariRoad:SafariRoad,paths:Ring
     }
     habitatDetails(art,h,ring,h.kind==='safari'?safariRoad:undefined);
     viewingBay(art,h);
+    if(h.key!=='wetland')habitatLamps(art,h,ring,clear);
     yield;
   }
 }
@@ -459,7 +488,7 @@ function reptileHouse(art:SiteArt,at:MapPoint,angle:number,width:number,depth:nu
   }
 }
 
-export function *buildZooVisitorDetails(art:SiteArt,paths:Ring[],shore:Ring) {
+export function *buildZooVisitorDetails(art:SiteArt,paths:Ring[],shore:Ring,rail:Ring) {
   for(const [key,width,depth,angle,roof] of [
     ['reptiles',3.7,2.2,-.26,'#8b8c78'],['nocturnal',2.68,1.68,-.36,'#788a78'],
     ['museum',2.17,1.45,.14,'#ae8270'],['aquarium',2.25,1.38,-.16,'#6c928b'],
@@ -487,22 +516,33 @@ export function *buildZooVisitorDetails(art:SiteArt,paths:Ring[],shore:Ring) {
     lampPost(art,...place(width*.51,depth*.55),true);
     yield;
   }
+  const railClearance=segmentClearance([rail],.8),pathClearance=segmentClearance(paths,.8);
+  const previous:MapPoint[]=[];
   for(const [index,path] of paths.entries()){
-    if(![0,3,6,13,18,27,28,29,30].includes(index))continue;
-    let next=index===0?.45:1.7;
+    const safari=index>=4&&index<=8;
+    const main=[0,1,2,3,18,23,24,25,27,28,30].includes(index);
+    const spacing=index===0?1.75:safari?5.6:main?3.2:3.9;
+    let next=Math.min(1.25,spacing*.35);
     for(let i=1;i<path.length;i++){
       const [x,z]=path[i-1],[a,b]=path[i],distance=Math.hypot(a-x,b-z);
       if(distance<.01)continue;
-      for(;next<=distance;next+=index===0?1.75:3.65){
-        const f=next/distance, nx=x+(a-x)*f+(b-z)*.52/distance,nz=z+(b-z)*f-(a-x)*.52/distance;
-        if(!pointInPolygon(nx,nz,shore))lampPost(art,nx,nz,index===3||index===18);
+      for(;next<=distance;next+=spacing){
+        const f=next/distance,px=x+(a-x)*f,pz=z+(b-z)*f;
+        for(const side of [1,-1]){
+          const nx=px+side*(b-z)*.55/distance,nz=pz-side*(a-x)*.55/distance;
+          if(pointInPolygon(nx,nz,shore)||railClearance(nx,nz)<.36||pathClearance(nx,nz)<.37||
+            previous.some(([u,v])=>(u-nx)**2+(v-nz)**2<1.5**2))continue;
+          lampPost(art,nx,nz,main||safari);
+          previous.push([nx,nz]);
+          break;
+        }
       }
       next-=distance;
     }
     yield;
   }
   const [,bridge]=zooExhibits['viewpoint-bridge'], y=art.floor(...bridge);
-  art.box(...bridge,2.38,.75,.119,y+.145,'#b4aa96',-.45);
+  art.box(...bridge,2.38,.75,.119,y+.145,'#b4aa96',-.45,'floodlit');
   const side=local(bridge,-.45);
   for(const v of [-.34,.34]){
     const [a,b]=side(-1.11,v),[x,z]=side(1.11,v);

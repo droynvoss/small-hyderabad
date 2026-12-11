@@ -1,5 +1,5 @@
 import {pointInPolygon} from './geo.mjs';
-import {doorOn, gable, yard} from './heritage-district-kit';
+import {gable, yard} from './heritage-district-kit';
 import {edgeFacing, roofEdge, walls, word, type Wall} from './hitec-facade';
 import {frame, type Ring, type SiteArt} from './site-model-kit';
 import type {MapPoint} from './transit-data';

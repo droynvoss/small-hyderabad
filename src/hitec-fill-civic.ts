@@ -1,12 +1,38 @@
 import { pointInPolygon } from './geo.mjs';
 import { hitecBuildingSites as sites } from './hitec-fill-places';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, equipment, letters, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { buildFrontage } from './landmark-boundaries';
 import { parkingLane, parkingPortal, parkingSpaces } from './landmark-parking';
 import { ikeaParking } from './mall-parking-layout';
 
 const oxide='#9f594e';
+
+function ikeaParkingLights(art:SiteArt,outline:Ring){
+  // The northern approach begins beyond the forecourt perimeter.
+  poleLight(art,-954.57,-364.27,.77);
+  const placed:Ring=[];
+  for(const lane of ikeaParking){
+    let nextLight=1.25;
+    for(let i=1;i<lane.points.length;i++){
+      const [x,z]=lane.points[i-1],[u,v]=lane.points[i];
+      const dx=u-x,dz=v-z,length=Math.hypot(dx,dz);
+      for(;nextLight<length;nextLight+=3.15){
+        const fraction=nextLight/length,offset=lane.width*.5+.15;
+        for(const side of [-1,1]){
+          const px=x+dx*fraction-dz/length*offset*side;
+          const pz=z+dz*fraction+dx/length*offset*side;
+          if(!pointInPolygon(px,pz,sites.ikea.grounds)||pointInPolygon(px,pz,outline))continue;
+          if(placed.some(([a,b])=>Math.hypot(px-a,pz-b)<1.9))break;
+          poleLight(art,px,pz,.83);
+          placed.push([px,pz]);
+          break;
+        }
+      }
+      nextLight-=length;
+    }
+  }
+}
 
 function ikeaPylon(art:SiteArt){
   // The mast sits on the verge between the forecourt and IKEA Circle.
@@ -33,6 +59,7 @@ function ikeaPylon(art:SiteArt){
   for(const face of walls(art,head)){
     word(face,'IKEA',.50,y+2.841,.067,'#edc55c',false,.012,'lamp');
   }
+  art.glow(x,z,y+2.78,2.35,2.1);
   art.grade(oval(x,z,.61,.36,16),.032,'#7a855e');
   for(let i=0;i<5;i++){
     const a=i*Math.PI*2/5;
@@ -57,6 +84,18 @@ export function* buildIkea(art:SiteArt) {
       const t=i/bays;
       face.panel(t-.014/face.length,t+.014/face.length,y+.29,top-.07,'#306b9d','metal',.017);
     }
+    const baysOfLights=Math.ceil(face.length/3.05);
+    for(let i=0;i<baysOfLights;i++){
+      const t=(i+.5)/baysOfLights;
+      const underCanopy=face===front&&t>=.08&&t<=.92;
+      const lightY=underCanopy?y+.535:y+.73;
+      const depth=underCanopy?.42:.12;
+      const half=.11/face.length;
+      face.ledge(t-half,t+half,lightY+.018,lightY+.047,depth,'#77858a');
+      face.panel(t-half*.78,t+half*.78,lightY,lightY+.024,'#e9dfbc','lamp',depth+.006);
+      const [x,,z]=face.point(t,0,depth+.11);
+      art.glow(x,z,lightY,3.30,underCanopy?3.9:2.9);
+    }
     if(face===front){
       face.panel(.04,.63,y+.60,top-.04,'#c49a36','metal',.022);
       for(const [low,high] of [[y+.70,y+.86],[y+1.37,top-.08]]){
@@ -70,13 +109,12 @@ export function* buildIkea(art:SiteArt) {
       for(let i=0;i<12;i++){
         const t=.17+i*.033;
         face.panel(t,t+.029,y+.04,y+.53,i%4===0?'#6f8e95':'#526d80','glass',.019);
+        if(i%4!==3)face.panel(t+.003,t+.026,y+.11,y+.46,i%4===0?'#d1bc8a':'#b9b994','window-light',.024);
       }
       for(const t of [.18,.35,.53]){
         const [x,,z]=face.point(t,y,.37);
         art.cylinder(x,z,.06,.57,y,'#79877f',9);
         art.lamp(x,z,y+.52);
-        const [gx,,gz]=face.point(t,y,.62);
-        art.uplight(gx,gz,4.05,11);
       }
       for(let i=0;i<6;i++){
         const left=.23+i*.043;
@@ -92,8 +130,8 @@ export function* buildIkea(art:SiteArt) {
     }
     yield;
   }
-  word(front,'IKEA',.81,top-.44,.125,'#eac852',false,.065);
-  if(mainSign!==front)word(mainSign,'IKEA',.52,top-.48,.122,'#eac852',false,.065);
+  word(front,'IKEA',.81,top-.44,.125,'#eac852',false,.065,'lamp');
+  if(mainSign!==front)word(mainSign,'IKEA',.52,top-.48,.122,'#eac852',false,.065,'lamp');
   for(let strip=0;strip<32;strip++){
     const u=f.w*(strip/32-.483);
     for(let piece=0;piece<6;piece++){
@@ -109,6 +147,7 @@ export function* buildIkea(art:SiteArt) {
   }
   // Separate the driveways from the entrance concourse and connect both to the surface lanes.
   for(const {points,width,direction} of ikeaParking)parkingLane(art,points,width,direction);
+  ikeaParkingLights(art,outline);
   parkingPortal(art,outline,[-944.211,-384.632],.78,'P1 COLLECTION','#285986');
   parkingPortal(art,outline,[-963.737,-376.105],.78,'P2 PARKING','#285986');
   parkingPortal(art,outline,[-942.737,-378.053],.74,'PARKING EXIT','#285986');
@@ -263,7 +302,8 @@ export function* buildShilpa(art:SiteArt) {
   }
   const wall={masonry:'#ac927e',cap:'#d5c0a6',iron:'#5d5350',base:.20,rail:.158,pitch:1.12,picketSpacing:.048};
   const runs:Ring[]=[
-    [[-909.01,-512.62],[-913.45,-514.72],[-913.59,-515.60],[-912.82,-519.69],[-912.30,-520.81],[-904.27,-527.35]],
+    [[-909.01,-512.62],[-910.70,-513.14],[-912.25,-513.78],[-912.64,-513.89],[-912.76,-513.903],[-912.96,-513.960],[-913.09,-514.072],[-913.57,-514.32],[-914.04,-514.95],
+      [-913.25,-518.74],[-912.97,-519.88],[-912.52,-520.85],[-904.27,-527.35]],
     [[-903.29,-528.08],[-902.38,-528.71],[-899.39,-524.24],[-897.98,-521.25],[-897.63,-519.14],[-897.78,-517.65],[-901.93,-514.87],[-907.48,-511.38]],
   ];
   yield* buildFrontage(art,runs,wall);
@@ -279,20 +319,21 @@ export function* buildShilpa(art:SiteArt) {
 export function* buildTWorks(art:SiteArt) {
   const {outline,height}=sites.tworks.parts[0];
   const f=frame(outline),y=art.floor(f.x,f.z),top=y+height;
-  art.prism(outline,y-.12,height+.12,'#343d41','#7d8381');
-  const faces=walls(art,outline),front=edgeFacing(faces,.42,.91);
+  art.prism(outline,y-.17,height+.17,'#424951','#d8d5c5');
+  const faces=walls(art,outline),front=edgeFacing(faces,-.65,.76);
   for(const [e,face] of faces.entries()){
     const bays=Math.floor(face.length/.22);
     face.ledge(0,1,top-.084,top,.054,'#313d43');
     for(let i=0;i<bays;i++){
       const a=(i+.08)/bays,b=(i+.92)/bays;
-      const glass=face===front?i>bays*.24:i<Math.floor(bays*.52);
+      const glass=face===front?i>bays*.12:i<Math.floor(bays*.55);
       if(glass){
-        face.panel(a,b,y+.12,top-.13,['#3f5b66','#52747d','#577781','#3c5968'][(i+e*3)%4],'glass');
-        face.panel(a,b,y+.16,y+.36,i%4===2?'#8e8d72':'#526b74',i%4===2?'lamp':'glass',.015);
+        face.panel(a,b,y+.12,top-.13,['#466776','#52747d','#577781','#3c5968'][(i+e*3)%4],'glass');
+        face.panel(a,b,y+.18,y+.78,'#d0b48a','window-light',.019);
+        if(i%3!==0)face.panel(a+.017,b-.015,y+.98,top-.21,'#b2aa8d','window-light',.020);
         face.panel(a,b,y+.86,y+.892,'#8c9895','metal',.021);
       }else{
-        face.panel(a,b,y+.06,top-.13,i%3===1?'#465159':'#36434a','metal');
+        face.panel(a,b,y+.06,top-.13,i%3===1?'#8c9d9d':'#78898f','metal');
       }
     }
     yield;
@@ -301,16 +342,30 @@ export function* buildTWorks(art:SiteArt) {
   front.ledge(lettering-.10,lettering+.10,y-.05,top+.07,.083,'#333c40');
   word(front,'T-WORKS',lettering,y+1.00,.057,'#cf524c',true,.097);
   front.ledge(.35,.68,y+.47,y+.55,.32,'#40494c');
-  roofEdge(art,outline,top+.035,'#6e7673');
-  for(let i=0;i<12;i++){
-    const u=f.w*(i/12-.46);
-    art.box(...f.at(u,0),.042,f.d*.88,.026,top+.033,'#969c95',f.angle,'metal');
+  roofEdge(art,outline,top+.033,'#b4b7aa');
+  for(let i=0;i<28;i++){
+    const u=f.w*((i+.5)/28-.5)*.92;
+    art.box(...f.at(u,0),.024,f.d*.89,.011,top+.009,'#c4c4b5',f.angle,'metal');
   }
-  for(const u of [-1.28,1.08])equipment(art,f,u,-.45,.54,.50,top+.035,.17);
-  const terrace=[front.point(.06,y,.075),front.point(.95,y,.075),front.point(.95,y,1.03),front.point(.06,y,1.03)];
+  for(const v of [.30,.97])for(let i=0;i<11;i++){
+    const u=f.w*((i+.5)/11-.5)*.76;
+    art.box(...f.at(u,v),.078,.34,.035,top+.011,'#939f9d',f.angle,'metal');
+    art.box(...f.at(u,v),.053,.276,.009,top+.046,'#708589',f.angle,'glass');
+  }
+  // The roof lettering sits over the western strip seen in the aerial.
+  const caption='T-WORKS',cell=.195;
+  for(const [i,ch] of [...caption].entries()){
+    for(const [row,line] of letters[ch].entries())for(const [col,pixel] of [...line].entries()){
+      if(pixel==='0')continue;
+      const u=(i*4+col-(caption.length*4-2)/2)*cell;
+      const v=-.86+(row-2)*cell;
+      art.box(...f.at(u,v),cell+.004,cell+.004,.007,top+.032,'#834f46',f.angle);
+    }
+  }
+  const terrace=[front.point(.11,y,.08),front.point(.85,y,.08),front.point(.85,y,.66),front.point(.11,y,.66)];
   art.grade(terrace.map(([x,,z])=>[x,z]),.043,'#b7b0a3');
   for(const t of [.10,.26,.75,.89]){
-    const [x,,z]=front.point(t,y,.79);
+    const [x,,z]=front.point(t,y,.56);
     art.cylinder(x,z,.11,.071,art.floor(x,z),'#b2ac9e',10);
     art.rock(x,z,.13,.12,art.floor(x,z)+.09,'#768a66');
   }
