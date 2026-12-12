@@ -1,4 +1,5 @@
 import { golcondaCourtFootprints } from './golconda-ruin-survey';
+import { palaceReplacedAnnexes } from './chowmahalla-layout';
 import { khajagudaBuildingSites, type KhajagudaBuildingKey } from './khajaguda-building-places';
 import { gachibowliSportsSites, type GachibowliSportsKey } from './gachibowli-sports-places';
 import { hitexApproachSites, type HitexApproachKey } from './hitex-approach-places';
@@ -31,7 +32,14 @@ import { secunderabadSites, type SecunderabadKey } from './secunderabad-sites';
 import { secunderabadLocalLandmarks } from './secunderabad-additions';
 import { oldCitySites, type OldCityKey } from './old-city-places';
 import { campusAndAvenueSites } from './campus-site-places';
+import { osmaniaExpansionSites, type OsmaniaKey } from './osmania-expansion-places';
+import { osmaniaCampusInfill, type OsmaniaCampusKey } from './osmania-campus-infill-places';
 import { westCampusSites, type WestCampusKey } from './west-campus-places';
+import { uohCampusSites, type UohCampusKey } from './uoh-campus-places';
+import { iiitCampusSites, type IiitCampusKey } from './iiit-campus-places';
+import { manuuNeighbourhoodSites, type ManuuNeighbourhoodKey } from './manuu-neighbourhood-places';
+import { manuuCampusSites, type ManuuCampusKey } from './manuu-campus-places';
+import falaknumaMapCorrections from './falaknuma-map-corrections.json';
 import { skylineSites, type SkylineKey } from './skyline-site-places';
 import { hitecFillSites, type HitecFillKey } from './hitec-fill-places';
 import { districtHeritageSites, type DistrictHeritageKey } from './heritage-district-places';
@@ -86,7 +94,7 @@ import { raidurgVenueSites, type RaidurgVenueKey } from './raidurg-venue-places'
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
-  |'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
+  |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
   |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
 
@@ -185,12 +193,12 @@ export const citySites: CitySite[] = [
   },
   {
     key:'palace',id:'chowmahalla-palace',name:'Chowmahalla Palace',category:'Old City · Palace',
-    center:[69.4,527.2],pin:[70.6,524.5],span:49,angle:-2.91,lift:2.8,radius:27,clearTrees:[63.2,507.1,76.1,553],
+    center:[70.3,526.3],pin:[73.35,513.14],span:44,angle:2.82,lift:.7,radius:33,clearTrees:[63.2,507.1,76.1,555.4],
     fact:'Khilwat Mubarak faces the northern courtyard. The four palaces of the southern court are arranged around its garden and pool.',
     aliases:['Chowmohalla Palace','Khilwat Mubarak','Chowmahallat'],
     footprintIds:['1bfdead7-55dd-427f-bdf9-fa919038a71e','9242a627-fb43-46e1-b83b-6ca99471beab','8dc53a79-7829-45fd-be2e-ea27b2f29e74',
       '97958984-28a2-4bd0-9e49-b503a0644929','f819f672-f945-489f-8454-28cc0ffb7265','b6b82194-be1f-4966-8a1b-77997ea340a3',
-      '19fb1452-581e-49e7-b9aa-cd4c6c8366be'],
+      '19fb1452-581e-49e7-b9aa-cd4c6c8366be',...palaceReplacedAnnexes],
   },
   {
     key:'museum',id:'salar-jung-museum',name:'Salar Jung Museum',category:'Dar-ul-Shifa · Museum',
@@ -267,13 +275,14 @@ export const citySites: CitySite[] = [
   },
   {
     key:"falak",id:"taj-falaknuma-palace",name:"Taj Falaknuma Palace",category:"Falaknuma · Palace",
-    center:[15,813],pin:[26.7,815.3],span:65,angle:-1.27,lift:3.4,radius:64,detailSpan:[84,151],
+    center:[18.4,819.0],pin:[26.7,815.3],span:67,angle:2.66,lift:3.4,radius:69,detailSpan:[110,189],
     clearTrees:[14.45,812.5,31.1,835.3],
     fact:"The hilltop palace has a colonnaded entrance, a long palm court and the ironwork verandah of Gol Bungalow at the south end.",
     aliases:["Falaknuma Palace","Taj Falaknuma","Mirror of the Sky"],
-    footprintHeights:[2.1,0.62,0.7],
+    footprintHeights:[2.1,.62,.7,...falaknumaMapCorrections.heights],
     footprintIds:[
       "8172c720-29aa-4dea-b81c-7658365b88b1","cc5390f8-2fd3-4682-9b19-578e69d3b8d5","362ca10a-6bd5-466b-843a-83d83e862931",
+      ...falaknumaMapCorrections.ids,
     ],
   },
   {
@@ -367,6 +376,8 @@ export const citySites: CitySite[] = [
     ],
   },
   ...campusAndAvenueSites,
+  ...osmaniaExpansionSites,
+  ...osmaniaCampusInfill,
   {key:'mah-laqa-bai',id:'mah-laqa-bai-tomb',name:'Mah Laqa Bai’s Tomb',category:'Moula Ali · Garden tomb',
     center:[1005.33,-678.18],pin:[1005.57,-678.35],span:15,angle:.50,polar:1.01,lift:.27,radius:8,
     detailSpan:[35,63],labelSpan:104,importance:4,
@@ -377,6 +388,10 @@ export const citySites: CitySite[] = [
     footprintHeights:[.61,.68,.70,.53],
   },
   ...westCampusSites,
+  ...uohCampusSites,
+  ...iiitCampusSites,
+  ...manuuCampusSites,
+  ...manuuNeighbourhoodSites,
   ...skylineSites,
   ...hitecFillSites,
   ...districtHeritageSites,

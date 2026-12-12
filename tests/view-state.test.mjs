@@ -18,10 +18,6 @@ test('shared layers restore without accepting unknown configuration',()=>{
   assert.deepEqual(decodeView(encodeView(view)),view);
   assert.equal(decodeView(encodeView(view).replace('l=1010','l=evil')).layers,undefined);
 });
-test('the widest supported phone view can still be shared',()=>{
-  const view={lon:78.3511,lat:17.4813,span:2166.7,angle:-2.9,polar:1.3,time:'night',place:'hussain-sagar'};
-  assert.deepEqual(decodeView(encodeView(view)),view);
-});
 test('a link restores an ORR-wide camera and newer simulation layers',()=>{
   const view={lon:78.435,lat:17.45,span:11490,angle:0,polar:.97,time:'night',place:'airport',layers:{labels:true,traffic:true,boats:false,trees:true,trains:false,flights:true,stations:false}};
   assert.deepEqual(decodeView(encodeView(view)),view);

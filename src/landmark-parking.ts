@@ -51,13 +51,13 @@ export function parkingPortal(art:SiteArt,outline:Ring,point:MapPoint,width:numb
   art.glow(lx,lz,y+.30,2.2,4.1);
 }
 
-export function parkingSpaces(art:SiteArt,start:MapPoint,end:MapPoint,count:number,side:number) {
+export function parkingSpaces(art:SiteArt,start:MapPoint,end:MapPoint,count:number,side:number,offset=.073) {
   const [x,z]=start,[a,b]=end,len=Math.hypot(a-x,b-z);
   const dx=(a-x)/len,dz=(b-z)/len;
   for(let i=0;i<=count;i++){
     const t=i/count*len,u=x+dx*t,v=z+dz*t;
     const p:MapPoint=[u-dz*.43*side,v+dx*.43*side];
-    art.path([[u,v],p],.019,.073,'#ede1c6');
+    art.path([[u,v],p],.019,offset,'#ede1c6');
   }
 }
 

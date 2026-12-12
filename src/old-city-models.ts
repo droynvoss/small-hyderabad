@@ -1,9 +1,10 @@
 import { buildCharminarMarketGround, createMarketPedestrians } from './charminar-market-ground';
 import { buildGulzarHouz } from './charminar-gulzar-art';
+import { buildKhursheedJah } from './khursheed-jah-model';
 import type { CitySite } from './city-site-places';
 import { pointInPolygon } from './geo.mjs';
-import { clock, doorOn, flutedColumn, wideSteps, yard } from './heritage-district-kit';
-import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { clock, doorOn, yard } from './heritage-district-kit';
+import { edgeFacing, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { drawLaadFront, drawLaadRoof, frontageFace, laadFrontage } from './laad-bazaar-frontage';
 import { OldCityPaint } from './old-city-painted-surfaces';
 import { drawRouteFront, drawRouteTerrace, routeFrontage, routePalette } from './old-city-route-facades';
@@ -394,47 +395,6 @@ function* nizamia(art:SiteArt) {
   }
 }
 
-function* devdi(art:SiteArt) {
-  const p=data.devdi,f=frame(p.p),s=yard(art,f.x,f.z,-f.angle),y=art.floor(f.x,f.z)-.04;
-  const face=edgeFacing(walls(art,p.p),.27,-1);
-  const [x,,z]=face.point(.5,y,.30),turn=Math.atan2(-face.nx,-face.nz);
-  const entry=yard(art,x,z,turn),w=face.length;
-  art.grade(data.paths.devdiGround,.114,'#919e78');
-  art.path([entry.at(0,-.43),entry.at(0,-7.61)],.67,.139,'#c9bda4');
-  art.prism(p.p,y,1.38,'#d4cbb8','#aca697');
-  roofEdge(art,p.p,y+1.37,'#e2d8c0',.095);
-  for(const wall of walls(art,p.p)){
-    const bays=Math.min(8,Math.max(1,Math.round(wall.length/.45)));
-    for(let i=0;i<bays;i++){
-      doorOn(art,wall,(i+.5)/bays,y+.18,Math.min(.26,wall.length/bays*.63),.425,cream,'#858878','round',i%4===1);
-      doorOn(art,wall,(i+.5)/bays,y+.777,Math.min(.244,wall.length/bays*.61),.361,cream,window,'round',i%5===2);
-    }
-    wall.ledge(0,1,y+.668,y+.717,.062,'#e3d8bf');
-  }
-  entry.box(0,-.065,w*.948,.65,.185,y,'#bdaf96');
-  wideSteps(art,entry,0,-.90,w*.91,.176,.565,y,'#c7bba2',9);
-  for(let i=0;i<6;i++){
-    const c=entry.at(w*(i-2.5)*.163,-.27);
-    flutedColumn(art,...c,y+.194,1.13,.062,'#dcd2ba','#e6dbc4');
-    if(i%2===0)art.uplight(...entry.at(w*(i-2.5)*.163,-.80),2.6,6);
-  }
-  entry.box(0,-.13,w*.96,.63,.088,y+1.313,'#e7dcc5');
-  entry.box(0,-.13,w*.984,.69,.057,y+1.401,'#d4c5aa');
-  entry.box(0,-.13,w*.953,.64,.083,y+1.458,'#dfd3b8');
-  for(let i=0;i<21;i++)entry.box(w*(i-10)*.042,-.451,.045,.041,.066,y+1.407,'#e7dcc5');
-  const a=entry.point(-w*.441,-.47,y+1.538),b=entry.point(w*.441,-.47,y+1.538),tip=entry.point(0,-.47,y+1.75);
-  art.surface([a,b,tip],'#cabea6');
-  art.beam(a,tip,.051,'#eee2c7');
-  art.beam(b,tip,.051,'#eee2c7');
-  const p2=s.rectangle(0,0,f.w*.42,f.d*.44);
-  art.prism(p2,y+1.37,.16,'#c9bfaa');
-  for(const [u,v] of [[-1.12,-2.15],[1.10,-2.18],[-1.02,-5.31],[1.04,-5.4]]){
-    const p=entry.at(u,v);
-    if(pointInPolygon(...p,data.paths.devdiGround))poleLight(art,...p,.52);
-  }
-  yield;
-}
-
 export const oldCityBuilders:Record<OldCityKey,(art:SiteArt)=>Generator>={
   'old-city:0':art=>streetBlock(art,0),'old-city:1':art=>streetBlock(art,1),
   'old-city:2':art=>streetBlock(art,2),'old-city:3':art=>streetBlock(art,3),
@@ -442,7 +402,7 @@ export const oldCityBuilders:Record<OldCityKey,(art:SiteArt)=>Generator>={
   'old-city:laad':buildCharminarMarketGround,
   'old-city:farasha':farasha,'old-city:gulzar':buildGulzarHouz,'old-city:kaman':art=>kaman(art),
   'old-city:machli':art=>kaman(art,'north'),'old-city:kali':art=>kaman(art,'east'),'old-city:sher':art=>kaman(art,'west'),
-  'old-city:chowk':chowk,'old-city:nizamia':nizamia,'old-city:devdi':devdi,
+  'old-city:chowk':chowk,'old-city:nizamia':nizamia,'old-city:devdi':art=>buildKhursheedJah(art,data.devdi.p,data.paths.devdiGround),
 };
 
 export function createOldCityActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage,signal?:AbortSignal) {

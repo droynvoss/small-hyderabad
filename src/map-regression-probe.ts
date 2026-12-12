@@ -120,9 +120,12 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     });
   }
 
-  function terrainMetrics(model:string,points:Point[]) {
-    const site=city.root.getObjectByName(model);
-    const meshes=site?drawables(site).filter(mesh=>mesh.name==='ground'):[];
+  function terrainMetrics(model:string|string[],points:Point[]) {
+    const ids=Array.isArray(model)?model:[model];
+    const meshes=ids.flatMap(id=>{
+      const site=city.root.getObjectByName(id);
+      return site?drawables(site).filter(mesh=>mesh.name==='ground'):[];
+    });
     if(!meshes.length)throw Error(model+' has no terrain-following mesh');
     return points.map(point=>({
       point,clearance:(surfaceAt(meshes,point)[0]??-150)-city['elevationAt'](...point),

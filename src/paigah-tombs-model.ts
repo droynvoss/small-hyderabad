@@ -1,4 +1,4 @@
-import { heritagePlans } from './heritage-district-places';
+import { paigahCourtyardPlans } from './heritage-district-places';
 import { doorOn, flutedColumn, openArch, yard, type Yard } from './heritage-district-kit';
 import { addDistrictTree } from './district-tree-art';
 import { edgeFacing, roofEdge, walls, word } from './hitec-facade';
@@ -155,33 +155,6 @@ function* mosque(art:SiteArt) {
   for(const u of [-.63,.63])art.uplight(...q.at(u,.65),1.88,3.6);
 }
 
-function* connectedGallery(art:SiteArt) {
-  const q=yard(art,414.17,677.51,.015),y=q.grade(0,0)+.041;
-  const half=1.37,depth=1.00;
-  floorTiles(art,q,2.92,1.22,0,0,.073);
-  for(const side of [-1,1]){
-    for(let i=0;i<5;i++){
-      const u=-half+i*half*.5;
-      const [x,z]=q.at(u,side*.47);
-      flutedColumn(art,x,z,y,.515,.044,lime,trim);
-    }
-    for(let i=0;i<4;i++){
-      cutArch(art,q,-half+(i+.5)*half*.5,side*.47,y+.075,.585,.441,.112);
-      yield;
-    }
-    q.box(0,side*.49,2.89,.134,.045,y+.564,trim);
-    ornaments(art,q,0,side*.49,y+.637,2.86);
-  }
-  for(const end of [-1,1]){
-    const arch=yard(art,...q.at(end*half,0),Math.PI*.5+.015);
-    cutArch(art,arch,0,0,y+.077,.79,.44,.125);
-  }
-  art.prism(q.rectangle(0,0,2.90,1.10),y+.610,.050,'#bfaf96','#c5b79d',
-    [q.rectangle(0,0,.62,depth*.53)]);
-  for(const v of [-.44,.44])for(const u of [-half,half])finial(art,...q.at(u,v),y+.657,.72);
-  yield;
-}
-
 function lattice(art:SiteArt,s:ReturnType<typeof yard>,u:number,v:number,y:number,w:number,h:number,tone:string,pattern:number) {
   const halfW=w/2;
   const strip=(a:number,b:number,x:number,z:number,thickness:number)=>{
@@ -202,33 +175,86 @@ function lattice(art:SiteArt,s:ReturnType<typeof yard>,u:number,v:number,y:numbe
     const rx=w/columns*.46,ry=h/rows*.46;
     const p:[number,number][]=[[x-rx,yy],[x,yy+ry],[x+rx,yy],[x,yy-ry]];
     for(let k=0;k<4;k++)strip(...p[k],...p[(k+1)%4],.012);
-    if(pattern%3===0){
+    if(pattern===0){
       strip(...p[0],...p[2],.009);
       strip(...p[1],...p[3],.009);
-    }else if(pattern%3===1){
+    }else if(pattern===1){
       const star=Array.from({length:16},(_,i):[number,number]=>{
         const a=i*Math.PI/8,r=i%2?.30:.83;
         return [x+Math.cos(a)*rx*r,yy+Math.sin(a)*ry*r];
       });
       for(let i=0;i<star.length;i++)strip(...star[i],...star[(i+1)%star.length],.0065);
       for(const j of [0,4,8,12])strip(...p[(j/4+2)%4],...star[j],.006);
-    }else{
+    }else if(pattern===2){
       const flower=Array.from({length:12},(_,i):[number,number]=>{
         const a=i*Math.PI/6,petal=i%2===0?.66:.37;
         return [x+Math.cos(a)*rx*petal,yy+Math.sin(a)*ry*petal];
       });
       for(let i=0;i<flower.length;i++)strip(...flower[i],...flower[(i+1)%flower.length],.008);
       for(const j of [0,3,6,9])strip(...flower[j],...p[j/3],.0075);
+    }else{
+      // Ten-point rosettes are documented on the thin terracotta screens.
+      const points=Array.from({length:20},(_,i):[number,number]=>{
+        const a=i*Math.PI/10,r=i%2?.44:.98;
+        return [x+Math.cos(a)*rx*r,yy+Math.sin(a)*ry*r];
+      });
+      for(let i=0;i<points.length;i++)strip(...points[i],...points[(i+1)%points.length],.009);
     }
   }
 }
 
-const roofed=new Set([1,3,7,9,11,13,17,18,20,24,28]);
+const roofed=new Set([1]);
+
+function* restoredEnclosures(art:SiteArt) {
+  const q=yard(art,415.78,677.55,.015),y=q.grade(0,0)+.038;
+  const layouts=[
+    {u:-2.65,w:1.07,d:1.25,pattern:0,colour:'#dbd4bd'},
+    {u:-1.39,w:1.10,d:1.25,pattern:1,colour:'#d5c6a8'},
+    {u:-.20,w:1.16,d:1.27,pattern:3,colour:'#c59f7f'},
+    {u:1.10,w:1.25,d:1.34,pattern:2,colour:'#dfd3b7'},
+    {u:2.45,w:1.19,d:1.35,pattern:1,colour:'#d3c4a7'},
+  ];
+  floorTiles(art,q,6.91,2.11,0,.12,.082);
+  for(const {u,w,d,pattern,colour} of layouts){
+    const s=yard(art,...q.at(u,0),q.turn);
+    floorTiles(art,s,w,d,0,0,.114);
+    const edge=s.rectangle(0,0,w*.85,d*.82);
+    art.path([...edge,edge[0]],.030,.141,'#a8886d');
+    for(const side of [-1,1]){
+      lattice(art,s,0,side*d*.48,y+.112,w*.95,.295,colour,pattern);
+      const end=yard(art,...s.at(side*w*.48,0),q.turn+Math.PI/2);
+      lattice(art,end,0,0,y+.112,d*.95,.295,trim,pattern);
+      s.box(0,side*d*.46,w,.075,.045,y+.108,shade);
+      s.box(0,side*d*.47,w,.067,.039,y+.409,trim);
+      for(const a of [-1,1]){
+        s.box(side*w*.477,a*d*.461,.080,.084,.348,y+.113,ivoryWall);
+        if(pattern===1||pattern===3)finial(art,...s.at(side*w*.477,a*d*.461),y+.472,.49);
+      }
+    }
+    gravestone(s,pattern===2?-.18:0,0,y+.142,Math.min(.77,d*.67),colour);
+    if(pattern===2)gravestone(s,.19,.024,y+.142,d*.57,'#d9cbb0');
+    const c=s.at(0,.91);
+    if(pattern!==3)art.uplight(...c,1.98,3.8);
+    yield;
+  }
+  // The continuous shaded edge links the separate chambers without capping their open courts.
+  for(let i=0;i<10;i++){
+    const u=(i-4.5)*.624;
+    cutArch(art,q,u,-.876,y+.137,.515,.453,.114);
+    flutedColumn(art,...q.at(u-.255,-.87),y+.087,.515,.041,lime,trim);
+    if(i%3===2)yield;
+  }
+  q.box(0,-.90,6.36,.265,.065,y+.616,trim);
+  ornaments(art,q,0,-.998,y+.678,6.26);
+}
+
+const ivoryWall='#e9dfc4';
 
 export function* buildPaigah(art:SiteArt) {
-  art.grade(heritagePlans.grounds.paigah,.037,'#aaa18b');
+  art.grade([[408.75,675.63],[419.93,675.78],[420.87,676.36],[420.46,681.24],
+    [418.56,682.96],[409.85,682.69],[408.49,680.07]],.037,'#aaa18b');
   yield* entrance(art);
-  for(const [i,{p}] of heritagePlans.paigah.entries()){
+  for(const {index:i,plan:{p}} of paigahCourtyardPlans){
     if(i===4||i===19)continue;
     const f=frame(p),q=yard(art,f.x,f.z,-f.angle),y=q.grade(0,0)+.025;
     const colour=pale[i%pale.length];
@@ -247,12 +273,12 @@ export function* buildPaigah(art:SiteArt) {
     }else{
       art.prism(p,y-.063,.134,shade,colour);
       for(const v of [-f.d*.46,f.d*.46]){
-        lattice(art,q,0,v,y+.093,f.w*.86,.265,lime,i+Number(v>0));
+        lattice(art,q,0,v,y+.093,f.w*.86,.265,lime,(i+Number(v>0))%4);
         q.box(0,v,f.w*.89,.055,.031,y+.356,trim);
       }
       for(const u of [-f.w*.447,f.w*.447]){
         const end=yard(art,...q.at(u,0),q.turn+Math.PI*.5);
-        lattice(art,end,0,0,y+.095,f.d*.86,.249,colour,i+2);
+        lattice(art,end,0,0,y+.095,f.d*.86,.249,colour,(i+2)%4);
         end.box(0,0,f.d*.90,.058,.034,y+.355,trim);
       }
       for(const v of [-f.d*.46,f.d*.46])for(const u of [-f.w*.45,f.w*.45]){
@@ -265,13 +291,35 @@ export function* buildPaigah(art:SiteArt) {
     yield;
   }
   yield* mosque(art);
-  yield* connectedGallery(art);
+  yield* restoredEnclosures(art);
+  const forecourt=yard(art,413.55,680.77,.017);
+  floorTiles(art,forecourt,3.35,1.15,0,0,.076);
+  const south=yard(art,410.28,679.71,.016);
+  floorTiles(art,south,1.24,1.08,0,0,.094);
+  for(const sign of [-1,1]){
+    south.box(sign*.51,0,.13,1.14,.50,south.grade(0,0)+.043,lime,'lime-plaster');
+    const side=yard(art,...south.at(sign*.5,0),south.turn+Math.PI/2);
+    cutArch(art,side,0,0,south.grade(0,0)+.12,.61,.28,.14);
+  }
+  const southY=south.grade(0,0);
+  gravestone(south,0,0,southY+.117,.65,lime);
+  roofEdge(art,south.rectangle(0,0,1.17,1.10),southY+.57,trim,.052);
+  const eastCourt=yard(art,416.94,679.34,.022),eastY=eastCourt.grade(0,0);
+  floorTiles(art,eastCourt,1.38,1.15,0,0,.099);
+  gravestone(eastCourt,0,0,eastY+.13,.66,lime);
+  for(const sign of [-1,1]){
+    lattice(art,eastCourt,0,sign*.52,eastY+.125,1.29,.255,lime,2);
+    eastCourt.box(0,sign*.53,1.36,.070,.068,eastY+.380,trim);
+    const side=yard(art,...eastCourt.at(sign*.646,0),eastCourt.turn+Math.PI/2);
+    lattice(art,side,0,0,eastY+.125,1.07,.255,trim,1);
+    for(const depth of [-.52,.52])finial(art,...eastCourt.at(sign*.655,depth),eastY+.415,.46);
+  }
 
   for(const path of [
     [[410.87,678.93],[411.81,678.40],[416.81,678.45],[417.56,677.25]],
-    [[410.64,675.62],[410.60,675.02],[412.60,675.02],[414.06,675.17],[416.87,675.16],[418.20,675.30]],
-    [[411.08,676.65],[414.15,676.48],[417.32,676.47],[418.48,676.22]],
-    [[416.99,675.21],[416.99,673.10],[416.95,671.20],[416.75,670.53]],
+    [[410.64,676.57],[411.08,676.47],[412.15,676.60],[415.21,676.61],[418.32,676.69],[419.13,676.94]],
+    [[412.52,680.54],[414.0,680.12],[416.42,679.98],[418.45,679.05],[419.17,677.55]],
+    [[410.83,679.72],[411.57,679.74],[412.52,680.54]],
   ] as Ring[]){
     art.path(path,.187,.075,paving);
     art.path(path,.122,.089,'#c8bda4');
@@ -290,18 +338,15 @@ export function* buildPaigah(art:SiteArt) {
   art.cylinder(...tank.at(0,0),.051,.09,ty+.02,trim,10,.023);
   for(const v of [-.43,.43])for(const u of [-.28,0,.28])tank.box(u,v,.053,.055,.085,ty+.06,trim);
   for(const section of [
-    [[409.52,670.90],[413.91,670.96],[416.65,670.88]],
-    [[417.28,670.89],[418.72,670.91],[418.88,673.43]],
-    [[418.94,674.15],[419.00,675.74]],
-    [[409.52,670.90],[409.50,673.17],[409.50,674.70]],
-    [[409.49,675.38],[409.43,678.70],[410.72,679.23]],
-    [[419,676.47],[418.98,679.34],[418.71,681.43],[418.43,682.21]],
-    [[410.72,679.23],[409.98,680.47],[409.81,682.45]],
+    [[409.46,676.39],[411.26,676.23],[411.68,676.26],[415.89,676.34],[417.06,676.39]],
+    [[417.49,676.38],[418.66,676.42],[419.77,676.58],[420.16,677.54],[420.16,679.83],
+      [419.65,681.02],[418.43,682.21]],
+    [[409.46,676.39],[409.31,678.56],[408.77,679.25],[408.92,681.07],[409.81,682.45]],
   ] as Ring[]){
     wallLine(art,section,.25,trim);
     yield;
   }
-  for(const [i,[x,z]] of ([[409.15,677.79],[411.95,680.91],[415.85,680.78],[416.56,678.96],[418.45,677.27],
-    [408.69,673.44],[418.65,672.44]] as MapPoint[]).entries())
+  for(const [i,[x,z]] of ([[409.15,677.79],[411.95,680.91],[415.75,681.15],[416.01,679.81],[418.98,678.45],
+    [408.94,677.11],[419.51,680.11]] as MapPoint[]).entries())
     addDistrictTree(art,x,z,.82+i%3*.14,i===4?2:0,24+i,'oldCity');
 }

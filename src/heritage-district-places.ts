@@ -43,8 +43,15 @@ export const supersededHeritageFootprints=new Set([
   '6ae1a4dc-9a33-4a95-9442-fa24a235ce4f',
 ]);
 
+export const paigahCourtyardPlans=[0,1,4,6,10,15,16,19].map(index=>({index,plan:heritagePlans.paigah[index]}));
+const paigahReplacementIds=[
+  '478b9093-24a5-4ab7-8bc9-c9107fd8992e', // Surveyed south enclosure.
+  'b0ef8bb4-be0b-4e86-9f38-59af2e1971ba', // Narrow base-map massing in the south court.
+  '9bff48b1-828a-4a52-a9d0-2f24f956c48d', // Open southeast enclosure.
+];
+
 const mapped=(key:MappedKey,footprintHeights:number[],site:Omit<CitySite,'key'|'footprintIds'|'footprintHeights'>):CitySite=>({
-  ...site,key,footprintIds:heritagePlans[key].map(plan=>plan.id),footprintHeights,
+  ...site,key,footprintIds:key==='paigah'?[...paigahCourtyardPlans.map(({plan})=>plan.id),...paigahReplacementIds]:heritagePlans[key].map(plan=>plan.id),footprintHeights,
 });
 
 export const districtHeritageSites:CitySite[]=[
@@ -73,9 +80,9 @@ export const districtHeritageSites:CitySite[]=[
     aliases:['Telangana High Court','High Court for the State of Telangana','Hyderabad High Court','Nayapul High Court'],
     fact:'The historic High Court stands on the south bank of the Musi. Pink stone domes, arched galleries and corner turrets mark the long riverside façade.',
   }),
-  mapped('paigah',heritagePlans.paigah.map(x=>x.p.length>=7?.68:.47),{
+  mapped('paigah',[...paigahCourtyardPlans.map(({plan})=>plan.p.length>=7?.68:.47),.41,.23,.40],{
     id:'paigah-tombs',name:'Paigah Tombs',category:'Phisal Banda · Heritage',
-    center:[414.18,676.72],pin:[414.04,675.61],angle:.45,polar:1.03,span:23,lift:.57,radius:14,clearTrees:[409.4,670.6,418.6,682.1],
+    center:[414.61,678.41],pin:[412.12,679.85],angle:.38,polar:1.03,span:21,lift:.37,radius:14,clearTrees:[409.40,676.31,419.60,681.78],
     aliases:['Paigah Tombs Santosh Nagar','Maqbara Shams Al Umara','Paigah Necropolis'],
     fact:'The Paigah family’s tombs occupy adjoining courtyards. Their lime-stucco screens use geometric and floral patterns that vary from one enclosure to the next.',
   }),

@@ -1,5 +1,6 @@
 import type { CitySite } from './city-site-places';
 import mahindraFootprints from './mahindra-campus-footprints.json';
+import bitsFootprints from './bits-campus-footprints.json';
 
 export const campusAndAvenueSites:CitySite[]=[
   {
@@ -50,18 +51,14 @@ export const campusAndAvenueSites:CitySite[]=[
   {
     key:"iiit",id:"iiit-hyderabad",name:"IIIT Hyderabad",category:"Gachibowli · Campus",
     center:[-1240,-460.1],pin:[-1226.21,-446.72],span:82,angle:-0.46,lift:3.1,radius:52,
-    detailSpan:[105,171],
+    detailSpan:[105,171],importance:4,labelSpan:320,
+    campusLabel:{switchSpan:78,kind:"campus",text:"IIIT Hyderabad"},
     fact:"Research Street runs between academic blocks. Students gather at Tarangini Amphitheatre, the campus canteens, and Felicity Ground.",
-    aliases:["IIIT-H","International Institute of Information Technology Hyderabad","Kohli Research Block","Nilgiri","Vindhya",
-      "Tarangini Amphitheatre","Tarangini Amphitheater","Felicity Ground","Research Street","IIIT Basketball Court",
-      "Vindhya Canteen","Juice Canteen","IIIT Open Air Gym","IIIT Football Ground"],
-    footprintHeights:[2.15,1.41,1.23,1.3,2.12,.76,.10,.11,.35,.26,.35,.35,.35],
+    aliases:["IIIT-H","International Institute of Information Technology Hyderabad","Tarangini Amphitheatre",
+      "Tarangini Amphitheater","Research Street","IIIT Basketball Court","Vindhya Canteen","Juice Canteen","IIIT Open Air Gym"],
+    footprintHeights:[.76,.11,.35,.26,.35,.35,.35],
     footprintIds:[
-      "fe27f05b-d77b-4956-9696-0afc74335118","122969e2-2a0d-4ad6-a837-f2bc81812adc","dcc94b30-76d6-44f4-8bc2-465a93ed9517",
-      "6b96a2cf-2dda-4952-aed3-9988da314ec6","d688d08d-6770-4652-905e-c6030ad15df1",
-      "68488728-0234-49dc-ab0f-b8a04cd44462","7c38ad37-fdd6-4e04-b504-1d0b3b3c5a0d","f7619a56-64e1-4924-b0a3-c5a98bad5057",
-      "3260f7bb-ce7f-4092-86eb-e88b3c852d9d","4ad3dd1f-d0a7-4d40-8132-969793682d06","decf0421-560f-4120-a55a-a297d5309f64",
-      "6e1d1aac-4969-4928-a3da-62d87e3975aa","2be06ab1-a7b5-4568-b0b9-a9aad212483e",
+      "68488728-0234-49dc-ab0f-b8a04cd44462","f7619a56-64e1-4924-b0a3-c5a98bad5057","3260f7bb-ce7f-4092-86eb-e88b3c852d9d","4ad3dd1f-d0a7-4d40-8132-969793682d06","decf0421-560f-4120-a55a-a297d5309f64","6e1d1aac-4969-4928-a3da-62d87e3975aa","2be06ab1-a7b5-4568-b0b9-a9aad212483e",
     ],
   },
   {
@@ -70,9 +67,9 @@ export const campusAndAvenueSites:CitySite[]=[
     detailSpan:[108,196],importance:5,labelSpan:1390,
     fact:"The Gachibowli campus links north and south academic clusters through Deccan woodland, granite outcrops and lakes.",
     aliases:["UoH","HCU","Hyderabad Central University","Central University Hyderabad","UoH Administration Building"],
-    footprintHeights:[1.4,1.1,0.92],
+    footprintHeights:[1.4,1.1],
     footprintIds:[
-      "1d152ebd-afd9-4c0b-bc3c-ed8d2b9fe432","6cf705a4-a4ee-471c-826a-5401fbb8771d","1a7f0b9d-fe65-4142-ba91-6ecf34bea004",
+      "1d152ebd-afd9-4c0b-bc3c-ed8d2b9fe432","6cf705a4-a4ee-471c-826a-5401fbb8771d",
     ],
   },
   {
@@ -88,13 +85,12 @@ export const campusAndAvenueSites:CitySite[]=[
   },
   {
     key:"manuu",id:"manuu",name:"Maulana Azad National Urdu University",category:"Gachibowli · Campus",
-    center:[-1096.1,-244.3],pin:[-1100.3,-243.9],span:48,angle:0.97,lift:4.35,radius:31,
-    fact:"The administrative building has pale walls, arched glazing and small green domes. The Gachibowli campus also houses lecture halls and the Central Library.",
+    center:[-1069,-237],pin:[-1100.3,-243.9],span:149,angle:.73,lift:.8,radius:101,
+    detailSpan:[154,290],importance:5,labelSpan:480,
+    campusLabel:{switchSpan:100,kind:"campus",text:"MANUU"},
+    fact:"The Gachibowli campus has wooded granite slopes, a ring of paths through Osmania Central Park, and academic and residential blocks between its two entrances.",
     aliases:["MANUU","Urdu University Hyderabad","Abul Kalam Azad Urdu University"],
-    footprintHeights:[2.12,1.01,1.24],
-    footprintIds:[
-      "e9883a4e-8769-417a-a494-551e1d879512","617e282e-d3f8-4995-976c-ad6155abded4","91e7b014-8963-492e-9848-8fa092da68da",
-    ],
+    footprintIds:[],
   },
   {
     key:"malla",id:"malla-reddy-university",name:"Malla Reddy University",category:"Maisammaguda · Campus",
@@ -109,14 +105,12 @@ export const campusAndAvenueSites:CitySite[]=[
   },
   {
     key:"bits",id:"bits-hyderabad",name:"BITS Pilani, Hyderabad Campus",category:"Jawahar Nagar · Campus",
-    center:[1130.2,-1554],pin:[1131.64,-1557.34],span:63,angle:2.4,lift:3.25,radius:47,
-    fact:"The red-and-cream academic buildings surround landscaped courts. This view includes the library and the auditorium.",
-    aliases:["BITS Hyderabad","BITS Pilani Hyderabad","BPHC","BITS Hyderabad Library"],
-    footprintHeights:[1.62,1.25,1.76,0.94],
-    footprintIds:[
-      "4e2d1a2c-6e9c-4975-8d53-e3dfacb6b84f","4cb50723-4388-4198-9f28-54dd75b11968","126361c5-efa2-4e1d-8618-3fb637675868",
-      "2e469509-b239-4948-ab28-ed60f286c383",
-    ],
+    center:[1140,-1543],pin:[1132.1,-1564.05],span:104,angle:.24,lift:2.1,radius:98,
+    detailSpan:[111,190],importance:4,labelSpan:390,
+    fact:"Marine Drive links the main gate to the academic buildings, Rock Garden, student residences and sports grounds.",
+    aliases:["BITS Hyderabad","BITS Pilani Hyderabad","BPHC"],
+    footprintHeights:Object.values(bitsFootprints.heights),
+    footprintIds:Object.keys(bitsFootprints.heights),
   },
   {
     key:"anurag",id:"anurag-university",name:"Anurag University",category:"Venkatapur · Campus",

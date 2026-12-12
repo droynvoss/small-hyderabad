@@ -79,7 +79,7 @@ export const expansionEntrances:Place[]=[
   {id:'himayat-sagar',name:'Himayat Sagar',category:'Himayat Sagar · Reservoir',lat:17.31343,lon:78.35362,span:750,angle:.65,
     description:'',fact:'This reservoir on the Esi is one of Hyderabad’s twin historic reservoirs.',
     aliases:['Himayatsagar','Himayat Sagar Lake']},
-  {id:'iit-hyderabad',name:'IIT Hyderabad',category:'Kandi · Campus',lat:17.5922,lon:78.1233,span:365,angle:-.58,
+  {id:'iit-hyderabad',name:'IIT Hyderabad',category:'Kandi · Campus',lat:17.59401,lon:78.12338,span:64,angle:.26,
     description:'',fact:'The campus at Kandi brings together academic buildings, research facilities, student housing, and sports grounds.',
     aliases:['IITH','Indian Institute of Technology Hyderabad','IIT H campus','Kandi IIT']},
   {id:'gitam-hyderabad',name:'GITAM Hyderabad',category:'Rudraram · Campus',lat:17.55045,lon:78.16583,span:126,angle:-.68,lift:3,

@@ -2,12 +2,12 @@ import { pointInPolygon, seededRandom } from './geo.mjs';
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
-import { flutedColumn } from './heritage-district-kit';
 import { kbrEastGateFence, kbrNorthGateFence, kbrWestParkingFence } from './kbr-visitor-layout';
 import { inKbrPilot } from './kbr-pilot-area';
 import { buildFrontage } from './landmark-boundaries';
 import { moulaTerrain } from './hill-and-lake-details';
 import { falaknumaApproach } from './palace-approach-models';
+import { estate, palaceArrival, palacePalmCourt, palaceServiceGrounds, palaceTerraces } from './falaknuma-estate';
 
 const lime='#e4dac0', white='#f0e6cd', mortar='#b9ac91', shadow='#746d5d';
 
@@ -190,12 +190,12 @@ function *moula(art:SiteArt,geo:SiteSurvey) {
 }
 
 function *falak(art:SiteArt,geo:SiteSurvey) {
-  const rings=geo.shapes!,fullPlan=rings[0],holes=geo.holes!;
-  const plan=fullPlan.filter(([,z])=>z<834.5);
+  const rings=geo.shapes!,fullPlan=rings[0],holes=[...geo.holes!,estate.serviceCourt,estate.poolCourt];
+  const plan=estate.core;
   const y=Math.max(...fullPlan.map(p=>art.floor(...p)))+.14;
   const low=Math.min(...fullPlan.map(p=>art.floor(...p)));
-  art.prism(fullPlan,low-.09,y-low+.18,'#b0a18b','#d3c4ac',holes);
-  art.prism(plan,y+.11,1.62,'#dad0b9','#b8b19f',holes);
+  art.prism(plan,low-.09,y-low+.18,'#b0ada0','#d0c9bb',holes);
+  art.prism(plan,y+.11,1.62,'#d8d4c8','#b0aea1',holes);
   for(const [k,outline] of [plan,...holes].entries()){
     const ring=exterior(outline);
     const net=ring.reduce((s,[x,z],i)=>{const [a,b]=ring[(i+1)%ring.length];return s+x*b-z*a;},0);
@@ -203,7 +203,7 @@ function *falak(art:SiteArt,geo:SiteSurvey) {
     for(let i=0;i<ring.length;i++){
       const [a,b]=ring[i],[c,d]=ring[(i+1)%ring.length];
       const len=Math.hypot(c-a,d-b);
-      if(len<.46)continue;
+      if(len<.46||(k===0&&Math.max(b,d)<816.78))continue;
       const angle=-Math.atan2(d-b,c-a),nx=sign*(d-b)/len,nz=sign*(a-c)/len;
       art.box((a+c)/2+nx*.046,(b+d)/2+nz*.046,len,.13,.075,y+1.65,white,angle);
       const count=Math.max(1,Math.round(len/.54));
@@ -223,66 +223,23 @@ function *falak(art:SiteArt,geo:SiteSurvey) {
       if(i%3===0)yield;
     }
   }
-  const nx=26.9,nz=812.84;
-  art.box(nx,nz,7.75,.86,.22,y+.07,'#d4c5ab',.002);
-  art.box(nx,nz-.16,7.48,1.04,.147,y+1.59,white,.002);
-  for(let i=0;i<10;i++){
-    const x=nx+(i-4.5)*.74;
-    art.cylinder(x,nz-.60,.073,1.31,y+.24,white,10,.062);
-    art.box(x,nz-.60,.20,.20,.07,y+.21,lime);
-    art.box(x,nz-.60,.196,.189,.043,y+1.52,lime);
+  const nx=26.9,nz=815.75;
+  yield* palaceArrival(art,nx,nz,y);
+  yield* falaknumaApproach(art,geo.grounds![2]);
+  yield* palacePalmCourt(art,holes[0]);
+  for(const [x,z,w,d,h] of [[25.53,817.30,1.02,1.08,.24],[28.82,817.09,.73,1.07,.26],
+    [26.9,818.02,3.35,1.80,.28],[24.33,823.42,.52,4.78,.20],[17.63,827.33,1.28,3.03,.19],
+    [28.92,829.80,.48,3.55,.21],[26.58,833.16,2.20,1.35,.23]]){
+    art.box(x,z,w,d,h,y+1.73,'#a9aa9e');
+    art.box(x,z,w*1.02,d*1.02,.051,y+1.73+h,'#c8c6b7');
   }
-  for(const side of [-1,1]){
-    const x=nx+side*2.41;
-    art.beam([x,y+1.90,nz-.68],[nx,y+2.76,nz-.68],.127,white);
-    art.box(nx+side*3.83,nz,.34,1.0,.13,y+1.71,lime);
-  }
-  art.surface([[nx-2.42,y+1.92,nz-.67],[nx+2.42,y+1.92,nz-.67],[nx,y+2.75,nz-.67]],'#ded4bb');
-  art.surface([[nx-2.42,y+1.92,nz-.60],[nx+2.42,y+1.92,nz-.60],[nx,y+2.75,nz-.60]],'#b6ac98');
-  art.cylinder(nx,nz-.64,.082,.19,y+2.70,'#bc9b61',10,.061);
-  art.beam([nx,y+2.69,nz-.642],[nx,y+2.98,nz-.642],.038,'#a48959');
-  for(const [x,z,w,d,h] of [[23.65,814.6,1.32,2.65,.24],[30.0,814.44,1.22,2.43,.27],
-    [27.0,814.28,3.81,1.62,.37],[24.31,823.42,.79,4.81,.20],[18.37,826.76,2.81,4.08,.29],
-    [28.72,829.80,.70,3.55,.24],[26.58,833.09,2.20,1.55,.26]]){
-    art.box(x,z,w,d,h,y+1.73,'#b4af9f');
-    art.box(x,z,w*1.02,d*1.03,.058,y+1.73+h,'#c8c1ac');
-  }
-  for(const x of [23.35,24.86,26.05,27.73,28.96,30.17]){
-    art.box(x,812.14,.097,.087,.037,y+.17,'#dfbf94',0,'lamp');
-  }
-  for(const x of [24.31,29.42])art.glow(x,812.31,y+.71,4.30,12.3);
-  yield* falaknumaApproach(art,nx,nz,y+.29,geo.grounds![2]);
-
-  // The courtyard lies inside the surveyed void, with a central basin and palms.
-  const court=holes[0], cx=26.58;
-  art.grade(court,.137,'#c7bca8');
-  const lawns:Ring[]=[
-    [[25.01,822.94],[25.20,826.21],[26.14,825.99],[26.01,822.53],[25.24,822.51]],
-    [[26.84,823.01],[27.02,826.28],[27.96,826.05],[27.83,822.59],[27.06,822.58]],
-    [[24.94,827.29],[25.13,830.56],[26.07,830.33],[25.94,826.87],[25.17,826.85]],
-    [[26.83,827.41],[27.01,830.68],[27.95,830.45],[27.82,826.99],[27.05,826.98]],
-  ];
-  for(const lawn of lawns)art.grade(lawn,.157,'#859269');
-  art.path([[26.42,821.56],[26.47,831.46]],.32,.168,'#d2c4ad');
-  for(const x of [25.48,27.50]){
-    for(const [j,z] of [822.89,825.06,828.03,830.08].entries()){
-      art.tree(x,z,1.14+(j%2)*.12,'#778b67',true);
-      art.box(x+.28,z,.059,.061,.047,art.floor(x+.28,z)+.19,'#dbbd8c',0,'lamp');
-    }
-  }
-  for(const [x,z] of [[25.50,824.03],[27.52,828.66]])art.glow(x,z,art.floor(x,z)+1.1,3.1,11.6);
-  art.path([[25.05,826.50],[28.13,826.50]],.22,.169,'#d8ccb9');
-  const [poolX,poolZ]=[cx,826.43],poolY=art.floor(poolX,poolZ);
-  art.cylinder(poolX,poolZ,.61,.105,poolY+.15,'#b9aa90',24);
-  art.cylinder(poolX,poolZ,.526,.032,poolY+.253,'#6f9a9a',24);
-  art.cylinder(poolX,poolZ,.11,.22,poolY+.267,'#c3baa5',12,.06);
-  art.cylinder(poolX,poolZ,.18,.063,poolY+.472,'#bcaf96',16,.16);
-  art.glow(poolX,poolZ,poolY+.38,1.65,4.3);
   yield;
 
+  const cx=26.58;
   // The south terrace retains the open ironwork and glazed roof of Gol Bungalow.
   const z=834.50, deck=y+.83, cap=y+1.76;
   const iron='#727b78';
+  art.box(cx,z,1.12,.92,deck-low+.11,low-.09,'#b9b4a5');
   art.box(cx,z,1.18,.92,.112,deck,'#d7cbb4');
   art.box(cx,z,1.18,.94,.060,cap,iron);
   art.box(cx,z,1.115,.89,.027,cap+.052,'#7e999e',0,'glass');
@@ -324,35 +281,9 @@ function *falak(art:SiteArt,geo:SiteSurvey) {
     yield;
   }
   const [formalLawn,lowerGarden]=geo.grounds!;
-  art.grade(formalLawn,.11,'#879b71');
-  const basin:MapPoint=[27.08,804.25],basinLevel=art.floor(...basin);
-  art.cylinder(...basin,.48,.114,basinLevel+.075,'#bfb396',20);
-  art.cylinder(...basin,.384,.035,basinLevel+.188,'#7f9e94',20);
-  art.cylinder(...basin,.081,.067,basinLevel+.215,'#c8b89a',12);
-  const ornament:MapPoint=[26.87,809.90];
-  art.cylinder(...ornament,.089,.065,art.floor(...ornament)+.108,'#d7c9ac',10);
-  for(const [x,z] of [[24.20,805.0],[24.19,808.75],[29.38,805.25],[29.31,809.12]]){
-    art.tree(x,z,.44,'#768a63');
-  }
-  yield;
-  art.grade(lowerGarden,.11,'#8a9d74');
-  const f=frame(lowerGarden);
-  for(let m=0;m<24;m++){
-    const [x,z]=f.at((m%12/11-.5)*f.w*.80,(m<12?-1:1)*f.d*.31);
-    if(!pointInPolygon(x,z,lowerGarden))continue;
-    art.tree(x,z,.79+(m%5)*.05,'#788b64',m%3===0);
-  }
-  const basinY=art.floor(f.x,f.z);
-  art.cylinder(f.x,f.z,.43,.16,basinY+.12,'#bcab90',20);
-  art.cylinder(f.x,f.z,.38,.04,basinY+.27,'#7ca09e',20);
-  art.cylinder(f.x,f.z,.065,.26,basinY+.26,'#c9c3ac',10);
-  yield;
-  for(const x of [22.76,30.82]){
-    for(const z of [813.36,815.68]){
-      const h=art.floor(x,z);
-      flutedColumn(art,x,z,Math.min(y+.13,h+.59),1.32,.062,white,lime);
-    }
-  }
+  yield* palaceTerraces(art,formalLawn,lowerGarden);
+  yield* palaceServiceGrounds(art);
+
 }
 
 function *vihara(art:SiteArt,geo:SiteSurvey) {

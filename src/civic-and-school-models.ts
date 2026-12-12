@@ -1,3 +1,4 @@
+import { hpsCampusGrounds } from './hps-campus-grounds';
 import type { MapPoint } from './transit-data';
 import { ameenpurShallows } from './hill-and-lake-details';
 import { sandalwoodGeometry } from './kbr-canopy';
@@ -149,9 +150,15 @@ function* hps(art:SiteArt) {
   front.box(0,.10,5.15,2.54,1.69,fy,ivory);
   front.box(0,.10,5.26,2.68,.13,fy+1.67,trim);
   const entrance=walls(art,front.rectangle(0,.10,5.15,2.54))[2];
+  entrance.ledge(0,1,fy+1.617,fy+1.67,.13,'#e5d9be');
+  for(let i=0;i<25;i++){
+    const t=(i+.5)/25;
+    entrance.ledge(t-.0055,t+.0055,fy+1.541,fy+1.637,.139,'#ded0b5');
+  }
   for(const t of [.13,.34,.50,.66,.87]){
     const width=t===.50?.55:.37;
-    doorOn(art,entrance,t,fy+.135,width,.53,trim,'#8d7963','round');
+    doorOn(art,entrance,t,fy+.135,width,.58,trim,'#9a8669','pointed');
+    entrance.ledge(t-.035,t+.035,fy+.597,fy+.677,.080,'#e4d6b8');
     doorOn(art,entrance,t,fy+.91,width,.52,trim,glass,'pointed',t===.34||t===.66);
     entrance.ledge(t-.018,t+.018,fy+.12,fy+1.43,.042,'#cdbea4');
   }
@@ -159,13 +166,15 @@ function* hps(art:SiteArt) {
   for(const u of [-1.92,1.92]){
     front.box(u,.11,.75,2.61,.34,fy+1.67,ivory);
     front.box(u,.52,.83,1.62,.094,fy+1.98,trim);
-    cupola(art,...front.at(u,.52),fy+2.08,.46,.79,trim);
+    cupola(art,...front.at(u,.79),fy+2.09,.56,.84,trim);
+    for(const a of [-.36,.36])cupola(art,...front.at(u+a,1.24),fy+1.83,.132,.255,ivory);
     for(const du of [-.31,.31])stoneFinial(art,...front.at(u+du,1.31),fy+2.06,.29,trim);
   }
   for(const side of [-1,1]){
-    const w=yard(art,...front.at(side*3.41,-1.67),front.turn);
-    openArcade(art,w,0,.15,1.68,fy,.83,4,ivory,true,.16);
-    w.box(0,-.17,1.9,.75,.10,fy+.81,trim);
+    const w=yard(art,...front.at(side*3.36,.99),front.turn);
+    openArcade(art,w,0,.15,1.65,fy,.90,3,ivory,true,.14);
+    w.box(0,-.13,1.79,.76,.091,fy+.86,trim);
+    crenels(w,1.69,.186,fy+.945,ivory,.168);
   }
   const stairBottom=front.grade(0,2.28);
   wideSteps(art,front,0,2.64,2.84,Math.max(.17,fy-stairBottom),1.35,stairBottom,'#b9ad9b',10);
@@ -179,7 +188,16 @@ function* hps(art:SiteArt) {
   }
   yield;
   const f=frame(dorm.p),b=yard(art,f.x,f.z,-.48),cy=b.grade(0,0);
-  art.prism(dorm.p,cy-.35,dorm.h+.35,'#d9d1be',buildGrey);
+  const quad=b.rectangle(0,-.07,2.39,2.40);
+  art.prism(dorm.p,cy-.35,dorm.h+.35,'#d9d1be',buildGrey,[quad],'lime-plaster');
+  art.grade(quad,.069,'#b3aa92');
+  art.grade(b.rectangle(0,-.07,1.08,1.08),.084,'#788960');
+  art.tree(...b.at(0,-.07),.78,'#657b51');
+  roofEdge(art,quad,cy+dorm.h+.025,trim,.060);
+  for(const face of walls(art,quad,true)){
+    face.ledge(0,1,cy+.64,cy+.69,.073,trim);
+    for(const t of [.18,.39,.61,.82])doorOn(art,face,t,cy+.19,.27,.43,trim,glass,'round',t===.61);
+  }
   for(const face of walls(art,dorm.p)){
     if(face.length<.55)continue;
     const n=Math.max(1,Math.round(face.length/.46));
@@ -191,20 +209,7 @@ function* hps(art:SiteArt) {
   wideSteps(art,b,0,3.2,2.54,.38,1.3,b.grade(0,3.2),'#b3a893');
   art.path([front.at(3.8,2.4),[-73.8,-436.8],b.at(0,3.2)],.55,.03,'#bfae92');
   for(const part of school){schoolBlock(art,part,'#c9ba9e','#e1d6bf');yield;}
-  const field=yard(art,-77.3,-424.5,-.46);
-  art.grade(field.rectangle(0,0,13.6,15.3),.022,'#a18c69');
-  art.grade(field.rectangle(0,0,12.0,13.9),.024,'#9a946b');
-  art.grade(field.rectangle(0,-1.1,.40,2.12),.033,'#bdae85');
-  for(const z of [-.14,.85])art.path([field.at(-.22,z),field.at(.22,z)],.021,.044,'#e6dfc6');
-  for(const z of [-6.5,6.5])for(const x of [-6.8,6.8])art.tree(...field.at(x,z),.75,'#758959');
-  court(art,yard(art,-68.3,-429.3,-.50),0,0,3.18,2.6,'#a5896e');
-  court(art,yard(art,-72.0,-450.45,-.38),0,0,3.09,1.88,'#779786');
-  for(const [i,[x,z,rx,rz,count]] of [[-101.5,-442.1,2.45,8.7,26],[-97.8,-451.1,2.6,4.7,18],
-    [-80.2,-448.2,3.55,2.04,14],[-98.0,-423.45,2.3,3.6,13],
-    [-68.6,-418.15,1.55,5.0,15],[-62.25,-444.8,2.4,4.4,14],[-68.62,-446.0,2.5,2.8,12]].entries()){
-    gardenGrove(art,x,z,rx,rz,count,i);
-    yield;
-  }
+  yield* hpsCampusGrounds(art,survey.hps.parts.map(({p})=>p));
   poleLight(art,...b.at(-3.2,2.32));
 }
 

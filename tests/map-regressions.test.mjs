@@ -4,6 +4,8 @@ import {test} from 'node:test';
 import {gunzipSync} from 'node:zlib';
 import {pointInPolygon,project} from '../src/geo.mjs';
 import {alignHyderabadFlyovers,directionOf,roadContinuation,roadKey} from '../src/hyderabad-flyovers.mjs';
+import {gachibowliFlyoverLift,isGachibowliDeck} from '../src/gachibowli-junction.mjs';
+import {createRoadTrafficGraph,splitRoadJunctions} from '../src/road-traffic.mjs';
 import {fitParallelRoads,pavementWidth,smoothRoad} from '../src/road-layout.mjs';
 import {decodeView} from '../src/view-state.mjs';
 import {retiredZooAviaryFootprints,zooHabitats} from '../src/zoo-layout.ts';
@@ -181,4 +183,52 @@ test('every mapped building that intersects the Exotic Aviary is retired',()=>{
   const sources=['tiles','buildings'].flatMap(kind=>JSON.parse(gunzipSync(readFileSync(dataFile(kind+'/'+tile+'.json.gz')))).buildings);
   const overlaps=sources.filter(({p})=>inBoxFootprint(p,aviary.at,aviary.angle,aviary.rx,aviary.rz));
   assert.deepEqual([...new Set(overlaps.map(({id})=>id))].sort(),[...retiredZooAviaryFootprints].sort());
+});
+
+test('Gachibowli flyovers preserve both ramp connections and their crossing levels',()=>{
+  const graph=createRoadTrafficGraph(splitRoadJunctions(roads));
+  let step=graph.next();
+  while(!step.done)step=graph.next();
+  const {entries,trip}=step.value;
+  const decks=roads.filter(isGachibowliDeck);
+  assert.equal(decks.length,6);
+  for(const deck of decks){
+    const lane=entries.get(deck)?.[0];
+    assert.ok(lane&&directionOf(deck)===1);
+    const [start,end]=[deck.p[0],deck.p.at(-1)];
+    const approach=roads.find(road=>!road.y&&road.profile===deck.profile&&roadKey(road.p.at(-1))===roadKey(start));
+    const exit=roads.find(road=>!road.y&&road.profile===deck.profile&&roadKey(road.p[0])===roadKey(end));
+    assert.ok(approach&&exit,deck.n+' has both ground connections');
+    assert.equal(trip(entries.get(approach)[0],deck).edges[1]?.road,deck);
+    assert.equal(trip(lane,exit).edges[1]?.road,exit);
+    for(const at of [start,end])assert.equal(gachibowliFlyoverLift(deck.profile,...at),0,deck.n+' meets the approach without a step');
+  }
+  for(const [high,low] of [['gachibowli-pjr','gachibowli-shilpa'],['gachibowli-pjr','gachibowli-flyover'],['gachibowli-shilpa','gachibowli-flyover']]){
+    let crossings=0;
+    for(const a of decks.filter(deck=>deck.profile===high))for(const b of decks.filter(deck=>deck.profile===low)){
+      const at=intersectingPaths(a.p,b.p);
+      if(!at)continue;
+      crossings++;
+      assert.ok(gachibowliFlyoverLift(high,...at)-gachibowliFlyoverLift(low,...at)>.50,high+' clears '+low);
+    }
+    assert.ok(crossings>0,high+' crosses '+low);
+  }
+});
+
+test('the tourism institute walls and entrance clear the campus and neighbouring roofs',()=>{
+  const read=name=>JSON.parse(readFileSync(new URL('../src/'+name,import.meta.url),'utf8'));
+  const site=read('manuu-neighbourhood-survey.json').nithm;
+  const corrections=read('manuu-map-corrections.json');
+  const custom=new Set(site.blocks.map(block=>block.source));
+  const park=JSON.parse(gunzipSync(readFileSync(dataFile('buildings/-6_-2.json.gz'))));
+  const roofs=[...site.blocks,...park.buildings.filter(({id})=>!custom.has(id)&&!corrections.retired.includes(id))];
+  for(const run of site.fences){
+    for(const point of run)assert.ok(!pointInPolygon(...point,corrections.nithmPond));
+    for(const building of roofs){
+      const ring=[...building.p,building.p[0]];
+      assert.ok(!run.some(point=>pointInPolygon(...point,building.p))&&!intersectingPaths(run,ring),building.id??building.source);
+    }
+  }
+  const [gate]=site.gates;
+  assert.ok(!roofs.some(({p})=>pointInPolygon(gate[0],gate[1],p)));
 });

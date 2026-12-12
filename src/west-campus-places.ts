@@ -86,16 +86,20 @@ const places:Record<Landmark,Info>={
   'uoh-north-academic':['School of Physics','University of Hyderabad · North campus',
     'The Physics and Engineering Sciences blocks adjoin the northern academic roads and Golden Jubilee Guest House.',50,2,['UoH Physics','UoH School of Engineering Sciences and Technology']],
   'uoh-social-sciences':['School of Social Sciences','University of Hyderabad · Academic campus',
-    'The Social Sciences complex is near the lecture halls and Savitribai Phule DST Auditorium.',42,2,['Savitribai Phule DST Auditorium','UoH Social Sciences']],
+    'The Social Sciences complex is near the lecture halls and Savitribai Phule DST Auditorium.',42,2,['UoH Social Sciences']],
   'uoh-life-sciences':['School of Life Sciences','University of Hyderabad · South campus',
-    'The Life Sciences buildings share the south campus with the College for Integrated Studies and Centre for Nanotechnology.',72,3,['UoH South Campus','Centre for Nanotechnology UoH','College for Integrated Studies']],
+    'The Life Sciences buildings share the south campus with the College for Integrated Studies and Centre for Nanotechnology.',72,3,['UoH South Campus']],
   'uoh-hostel-quarter':['North Campus Hostels','University of Hyderabad · Student housing',
     'The research hostels and the older lettered residence blocks occupy the wooded ground west of administration.',66,2,['UoH NRS Hostel','Hyderabad Central University Hostels']],
   'uoh-arts-communications':['Sarojini Naidu School of Arts & Communication','University of Hyderabad · Arts campus',
-    'The arts complex is on the Gachibowli side of the campus, near the Dr. Reddy’s Institute of Life Sciences.',53,2,['SN School UoH','Dr Reddy Institute of Life Sciences']],
+    'The arts complex is on the Gachibowli side of the campus, near the Dr. Reddy’s Institute of Life Sciences.',53,2,['SN School UoH']],
 };
 
 const healthCityLabelSpan=92;
+const campusFocus:Partial<Record<Landmark,{center:MapPoint;span:number;radius:number}>>={
+  'uoh-life-sciences':{center:[-1592.18,-569.70],span:50,radius:106},
+  'uoh-arts-communications':{center:[-1335.33,-507.53],span:45,radius:48},
+};
 const healthCityBuildings:Partial<Record<Landmark,string>>={
   'malla-reddy-narayana-hospital':'Narayana Multispeciality',
   'malla-reddy-hospital-suraram':'Teaching Hospital',
@@ -109,12 +113,13 @@ export const westCampusSites:CitySite[]=[...Object.entries(places).map<CitySite>
   return {
     key:'west-campus:'+id as WestCampusKey,id,name,category,fact,span,importance,aliases,
     campusLabel:campusText?{text:campusText,kind:'building',switchSpan:healthCityLabelSpan}:undefined,
-    center:center as MapPoint,radius,angle:id==='npci-puppalaguda'?2.82:id==='gsm-mall'?.38:id==='uoh-amphitheatre'?2.45:.7,
+    center:center as MapPoint,radius,angle:id==='uoh-library'?1.39:id==='uoh-life-sciences'?-1.8:id==='npci-puppalaguda'?2.82:id==='gsm-mall'?.38:id==='uoh-amphitheatre'?2.45:.7,
     pin:id==='uoh-amphitheatre'?[-1538.33,-536.86]:id==='tifr-hyderabad'?[-1702.62,-437.83]:undefined,
     lift:tall?Math.max(...floors)*.325:Math.max(...floors)*.37,
     detailSpan:tall?[144,290]:[100,203],
+    ...campusFocus[id],
     footprintIds:ids,footprintHeights:floors.map(floors=>floors?floors*(tall?.325:.37):.026),
-    clearTrees:['npci-puppalaguda','gsm-mall','malla-reddy-narayana-hospital','uoh-idrc','uoh-amphitheatre'].includes(id)
+    clearTrees:id==='uoh-library'?[-1437.8, -536.0, -1432.1, -528.8]:['npci-puppalaguda','gsm-mall','malla-reddy-narayana-hospital','uoh-idrc','uoh-amphitheatre'].includes(id)
       ?bounds as CitySite['clearTrees']:undefined,
   };
 }),{

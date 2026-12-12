@@ -2,6 +2,7 @@ import { saidabadFasciaGap } from './saidabad-roads.mjs';
 import * as T from 'three';
 import type { MapPolygon, Road } from './region';
 import { isMainRoad, pavementWidth, roadJunctions, smoothRoad, uniqueRoadEdges } from './road-layout.mjs';
+import { gachibowliPiers, gachibowliWidthAt, isGachibowliDeck } from './gachibowli-junction.mjs';
 import { flyoverWidthAt } from './hyderabad-flyovers.mjs';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { pointInPolygon } from './geo.mjs';
@@ -316,6 +317,29 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       wall(b,d,a,c);
     });
   };
+  if(!detail&&elevationAt&&surfaceAt){
+    const supports=roads.flatMap(road=>(gachibowliPiers(road)??[]).map(([x,z,heading,span])=>{
+      const base=elevationAt(x,z),deck=surfaceAt(x,z,road);
+      return {x,z,heading,span,base,height:deck-base-.10};
+    })).filter(({height})=>height>.17);
+    if(supports.length){
+      const concrete=new T.MeshStandardMaterial({color:'#9b9d95',roughness:.87});
+      const columns=new T.InstancedMesh(new T.CylinderGeometry(.12,.15,1,8),concrete,supports.length);
+      const caps=new T.InstancedMesh(new T.BoxGeometry(1,.095,1),concrete,supports.length);
+      columns.name='Gachibowli flyover columns';caps.name='Gachibowli flyover pier caps';
+      const form=new T.Object3D();
+      for(const [i,{x,z,heading,span,base,height}] of supports.entries()){
+        form.position.set(x,base+height*.5,z);form.scale.set(1,height,1);form.updateMatrix();
+        columns.setMatrixAt(i,form.matrix);
+        form.position.y=base+height;
+        form.rotation.y=-heading;
+        form.scale.set(.28,1,span);form.updateMatrix();
+        caps.setMatrixAt(i,form.matrix);
+        form.rotation.y=0;
+      }
+      parent.add(columns,caps);
+    }
+  }
   let visited=0;
   const roadsPerSlice=detail?64:12;
   for(const road of detail?uniqueRoadEdges(roads):roads){
@@ -338,11 +362,14 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const shaped={...road,p:smoothRoad(road.p,pavementWidth(road))};
     const bridge=road.y===1&&kind==='secondary';
     const saidabad=road.profile?.startsWith('saidabad-');
+    const gachibowli=isGachibowliDeck(road);
     const omitAt=cutForRoad?.(road);
     const maxSegment=fineGrade?.(centerline)?.62:bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
     const options:StripOptions={elevationAt:sampleRoad,maxSegment,
-      endPadding:Math.min(.095,width*.14),widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):undefined,omitAt};
-    const raised=grade>0&&kind==='secondary';
+      endPadding:Math.min(.095,width*.14),
+      widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):
+        centerline.profile?.startsWith('gachibowli-')?(x,z)=>gachibowliWidthAt(centerline,x,z)??1:undefined,omitAt};
+    const raised=grade>0&&(kind==='secondary'||gachibowli);
     // The primary network has one precise pavement at every zoom. Tiles add only
     // side streets, paths and painted details to that same network.
     if(!detail||!main){
@@ -358,7 +385,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     if(!detail&&grade>0&&(road.pavement||lakdikapulBridge)&&(!road.mergeAt||saidabad)&&road.profile!=='rk-puram-flyover'){
       addFlyoverSides(shaped,width,{...options,maxSegment:1.4});
     }
-    if(detail&&!districtOverview&&main&&!pavedSquare&&!road.k.endsWith('_link')&&paint.priority>=3&&width>=.55){
+    if(detail&&!districtOverview&&main&&!pavedSquare&&(!road.k.endsWith('_link')||gachibowli)&&paint.priority>=3&&width>=.55){
       add(raised?'bridge markings':'lane markings',raised?'#dde6e5':'#d2d9d6',9,shaped,raised?.036:.027,surfaceY+.012,
         {...options,endPadding:0,omitAt:(x,z)=>Boolean(options.omitAt?.(x,z)||junction?.(x,z,road)),
           marks:{length:raised?.57:.43,spacing:raised?1.5:1.18}},detail.markings);

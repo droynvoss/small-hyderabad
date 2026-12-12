@@ -85,26 +85,12 @@ export function* hillFortApproach(art:SiteArt,deck:number) {
     {masonry:'#9b886f',cap:'#b3a185',base:.17,rail:0,pitch:1.34,iron:'#5d635a'});
 }
 
-export function* falaknumaApproach(art:SiteArt,x:number,z:number,deck:number,compound:Ring) {
+export function* falaknumaApproach(art:SiteArt,compound:Ring) {
   const road='#a49f94',edge='#b4aa96',stone='#d3c3a5',cream='#eee0c7';
   for(const path of [falakLowDrive,falakUpperDrive,falakEastDrive]){
     art.path(path,.78,.093,edge);
     art.path(path,.62,.121,road);
     yield;
-  }
-  art.grade([[23.65,810.43],[29.95,810.41],[30.15,811.30],[28.40,811.57],[25.33,811.58],[23.58,811.25]],
-    .131,'#c3b9a5');
-  art.path([[x,810.79],[x,z-1.21]],1.50,.137,stone);
-  const entry=yard(art,x,z,Math.PI);
-  approachSteps(art,entry,1.23,.33,2.27,deck,stone);
-  // Two terraced returns at the ends of the formal carriage court.
-  for(const side of [-1,1]){
-    const u=x+side*1.19;
-    for(const nz of [z-1.24,z-.43]){
-      const y=art.floor(u,nz)+.126;
-      art.box(u,nz,.14,.14,.20,y,'#c2b398');
-      art.box(u,nz,.18,.18,.039,y+.20,cream);
-    }
   }
   for(const [a,b] of [[9.79,816.86],[12.48,814.56],[15.78,811.28],[19.78,811.34],[22.97,811.31],[30.17,810.45]]){
     poleLight(art,a,b,.58);

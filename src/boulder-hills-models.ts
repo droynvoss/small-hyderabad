@@ -1,5 +1,5 @@
 import { doorOn } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { drawIsbAcademic } from './isb-academic-art';
 import { exterior, frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { LakesideAndCityKey } from './lakeside-and-city-sites';

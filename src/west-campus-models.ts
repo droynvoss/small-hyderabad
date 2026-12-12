@@ -1,6 +1,6 @@
 
-import { seededRandom } from './geo.mjs';
-import { yard } from './heritage-district-kit';
+import { pointInPolygon, seededRandom } from './geo.mjs';
+import { wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import { towerCrane } from './tower-crane';
@@ -138,6 +138,44 @@ function towerFacades(face:Wall,base:number,floors:number,p:Finish,index:number,
     if(i%4===0)face.ledge(t-w*2,t+w*2,base+.04,base+floors*p.floor-.08,.079,p.wall);
   }
 }
+function libraryFront(art:SiteArt,face:Wall,base:number,top:number) {
+  // Taller white arches sit in front of the recessed reading-room glazing.
+  if(face.length<.72)return;
+  const [x,,z]=face.point(.5,0);
+  const angle=Math.atan2(face.nx,face.nz),q=yard(art,x,z,-angle);
+  const bays=Math.max(2,Math.min(7,Math.round(face.length/.68)));
+  const width=face.length/bays;
+  face.ledge(.016,.984,top-.185,top-.104,.085,'#deded2');
+  for(let i=0;i<bays;i++){
+    const t=(i+.5)/bays;
+    const [a,,b]=face.point(t,0,.060),[c,,d]=face.point(t,0,.074);
+    art.arch(a,b,base+.12,width*.85,.72,angle,'#eeece0',false,'architectural');
+    art.arch(c,d,base+.145,width*.68,.617,angle,'#647d82',false,'glass');
+    face.panel(t-.012,t+.012,base+.14,base+.614,'#d7d7cf','metal',.085);
+    face.panel(t-.235/bays,t+.235/bays,base+.18,base+.38,'#dec48f','window-light',.084);
+  }
+  const forecourt=q.rectangle(0,.294,Math.min(3.87,face.length*.70),.54);
+  art.grade(forecourt,.077,'#c2baaa');
+  wideSteps(art,q,0,.51,Math.min(1.84,face.length*.44),.135,.30,art.floor(...q.at(0,.59))+.05,'#cbc2ae',5);
+  for(const u of [-1,1]){
+    const [a,b]=q.at(u*Math.min(1.78,face.length*.34),.44);
+    art.uplight(a,b,2.0,7);
+  }
+}
+
+function lifeSciencesSolar(art:SiteArt,block:Block,top:number) {
+  const f=frame(block.p);
+  // Keep the roof arrays off the parapets and clear of the open courtyards.
+  for(let u=-f.w*.43;u<f.w*.43;u+=.57)for(let v=-f.d*.43;v<f.d*.43;v+=.30){
+    if(Math.sin(u*4.8+v*.60)+Math.sin(v*4.1)<-.35)continue;
+    const corners=[f.at(u-.25,v-.11),f.at(u+.25,v-.11),f.at(u+.25,v+.11),f.at(u-.25,v+.11)];
+    if(!corners.every(([x,z])=>pointInPolygon(x,z,block.p)&&!block.holes?.some(h=>pointInPolygon(x,z,h))))continue;
+    const [x,z]=f.at(u,v);
+    art.box(x,z,.50,.22,.023,top+.026,'#536d73',f.angle,'metal');
+    for(const offset of [-.13,0,.13])art.box(...f.at(u+offset,v),.010,.22,.005,top+.049,'#7e9397',f.angle,'metal');
+  }
+}
+
 function arches(art:SiteArt,face:Wall,base:number,level:number,color:string) {
   const bays=Math.min(12,Math.max(3,Math.round(face.length/.70)));
   const angle=Math.atan2(face.nx,face.nz);
@@ -232,7 +270,7 @@ function *complex(art:SiteArt,s:Survey,id:string){
     for(const face of faces){
       if(face.length<.32)continue;
       towerFacades(face,y,f,p,i,s.construction===true);
-      if(id==='uoh-library')arches(art,face,y,.13,'#e8e8df');
+      if(id==='uoh-library'&&face.length>1.2)arches(art,face,y,.13,'#e8e8df');
       if(id==='tifr-hyderabad'||id==='aparna-neo-mall'){
         face.panel(.06,.94,y+h*.43,top-.095,p.glass,'glass',.042);
         const bays=Math.max(4,Math.round(face.length/.31));
@@ -248,7 +286,8 @@ function *complex(art:SiteArt,s:Survey,id:string){
       const height=f>12?.49:.35;
       lobby(face,y,height,p.glass);
       canopy(art,face,y+height+.055,.44,f>12?.28:.23);
-      if(name)label(face,name,y+(f>12?.62:.57));
+      if(name)label(face,name,y+(id==='uoh-library'?.93:f>12?.62:.57));
+      if(id==='uoh-library')libraryFront(art,face,y,top);
     }
     if(id==='mahatma-gandhi-institute-gandipet'&&i===0){
       arches(art,face,y,.51,'#e7e1cc');
@@ -296,7 +335,14 @@ function *complex(art:SiteArt,s:Survey,id:string){
       }
     }
     roofEdge(art,block.p,top-.015,p.trim,.077);
-    equipment(art,mass.f,0,0,Math.min(.72,mass.f.w*.3),Math.min(.60,mass.f.d*.3),top,.135);
+    if((id==='uoh-life-sciences'||id==='uoh-library')&&i===0)lifeSciencesSolar(art,block,top);
+    else {
+      const w=Math.min(.72,mass.f.w*.3),d=Math.min(.60,mass.f.d*.3);
+      const corners=[mass.f.at(-w*.56,-d*.60),mass.f.at(w*.56,-d*.60),
+        mass.f.at(w*.56,d*.60),mass.f.at(-w*.56,d*.60)];
+      if(corners.every(([x,z])=>pointInPolygon(x,z,block.p)&&!block.holes?.some(h=>pointInPolygon(x,z,h))))
+        equipment(art,mass.f,0,0,w,d,top,.135);
+    }
     yield;
   }
   grounds(art,s,name);

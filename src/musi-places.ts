@@ -1,6 +1,7 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import footprints from './musi-footprints.json';
+import haveliSurvey from './purani-haveli-survey.json';
 
 type Landmark='college'|'haveli'|'madina'|'nayapul'|'puranapul'|'afzal'|'ashur'|'aza'|'market'|'mch'|'imlibun';
 type Context='afzal-streets'|'darul-streets'|'west-bank'|'centre-bank'|'east-bank'|'imlibun-banks';
@@ -10,7 +11,7 @@ const landmarks:Entry[]=[
   ['college','government-city-college','Government City College','Nayapul · College',[50.5,406.2],23,.49,1.7,5,
     'The red Indo-Saracenic building opened as Dar-ul-Uloom in 1921. City College alumni include football coach Syed Abdul Rahim.',
     ['City College','Dar-ul-Uloom']],
-  ['haveli','purani-haveli','Purani Haveli and the Nizam’s Museum','Purani Haveli · Palace and museum',[188.0,446.3],25,.35,1.22,5,
+  ['haveli','purani-haveli','Purani Haveli and the Nizam’s Museum','Purani Haveli · Palace and museum',[187.8,443.0],36,2.86,.54,5,
     'The Jubilee Pavilion displays gifts and mementos of the seventh Nizam, Mir Osman Ali Khan. The City Museum, which opened next door in 2012, traces Hyderabad’s history.',
     ['Purani Haveli','Nizams Museum','Nizam Museum','Jubilee Pavilion','Masarrat Mahal','City Museum','Hyderabad City Museum']],
   ['madina','madina-building','Madina Building','Madina Junction · Market',[114.4,407.9],17,1.02,1.74,4,
@@ -41,13 +42,20 @@ const landmarks:Entry[]=[
     'Hyderabad’s former municipal headquarters stood opposite Aza Khana-e-Zohra. Part of its front collapsed in August 2025.',
     ['Old MCH Office','Darulshifa MCH Office']],
 ];
+export const retiredHaveliFootprints=[...haveliSurvey.dropped,'4e7da30f-22f6-43d0-96e7-07f8a778e921'];
 const owned=footprints as unknown as Record<string,[string,number][]>;
+const addedHaveliFootprints:[string,number][]=[
+  ...haveliSurvey.galleries.flatMap(({id,height}):[string,number][]=>id?[[id,height]]:[]),
+  ...haveliSurvey.gateParts.map((id):[string,number]=>[id,.85]),
+];
+const landmarkFootprints=(key:Landmark)=>key==='haveli'?[...(owned.haveli??[]),...addedHaveliFootprints]:owned[key]??[];
 export const musiSites:CitySite[]=landmarks.map(([key,id,name,category,center,span,angle,lift,importance,fact,aliases])=>({
   key:`musi:${key}`,id,name,category,center,span,angle,lift,importance,fact,aliases,polar:.87,
-  radius:key==='market'?34:span*.58,
+  radius:key==='market'?34:key==='haveli'?24:span*.58,
+  ...(key==='haveli'&&{pin:[190.25,444.20] as MapPoint}),
   clearTrees:key==='college'?[45.9,408.9,55.9,415.1]:undefined,
   detailSpan:key==='market'?[62,125]:[101,192],labelSpan:key==='market'?185:225,
-  footprintIds:(owned[key]??[]).map(([id])=>id),footprintHeights:(owned[key]??[]).map(([,h])=>h),
+  footprintIds:landmarkFootprints(key).map(([id])=>id),footprintHeights:landmarkFootprints(key).map(([,h])=>h),
 }));
 
 const context:[Context,MapPoint,number][]=[
