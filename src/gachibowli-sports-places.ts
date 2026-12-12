@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { Building } from './region';
 import type { MapPoint } from './transit-data';
 
-export type GachibowliSportsKey = `gachibowli-sports:${'stadium'|'indoor'|'aquatic'|'training'}`;
+export type GachibowliSportsKey = `gachibowli-sports:${'stadium'|'indoor'|'aquatic'|'training'|'authority'}`;
 
 export const gachibowliStadiumCenter:MapPoint=[-1283.65,-459.2];
 export const gachibowliStadiumTurn=-.022;
@@ -53,6 +53,15 @@ export const gachibowliSportsSites:CitySite[]=[
     aliases:['GMC Balayogi Aquatic Complex','Gachibowli Swimming Pool','Gachibowli Diving Pool'],
     footprintIds:['41e36f87-f739-4b44-b262-48f32b2634ed','456df8a3-5041-48e8-9483-8c7f5ab35075','eba8b763-d4a4-4573-907c-e559a86977bd'],
     footprintHeights:[1.42,1.57,.3],
+  },
+  {
+    key:'gachibowli-sports:authority',id:'sports-authority-telangana-gachibowli',name:'Sports Authority of Telangana',
+    category:'Gachibowli · Sports complex entrance',center:[-1244.3,-489.2],pin:[-1240.312,-490.897],span:26,angle:2.28,lift:.42,radius:22,
+    importance:4,detailSpan:[94,190],labelSpan:105,
+    fact:'The signed Gachibowli Sports Complex entrance connects the Old Mumbai Highway to the aquatic centre, indoor arena and stadium grounds.',
+    aliases:['SATG Gachibowli','SATS Gachibowli','Gachibowli Stadium Main Gate'],
+    footprintIds:['e0fdefb3-2fd9-4992-9c6a-4559b57ae418','ec4cf5fe-fb6b-40c8-b7e1-be939ad3b2db'],
+    footprintHeights:[.65,.30],
   },
   {
     key:'gachibowli-sports:training',id:'gachibowli-hockey-grounds',name:'Gachibowli Hockey Grounds',

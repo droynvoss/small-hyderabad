@@ -1,3 +1,4 @@
+import stationContext from './station-context-index.json';
 import type { CitySite } from './city-site-places';
 import type { Ring } from './site-model-kit';
 import type { MapPoint } from './transit-data';
@@ -45,6 +46,23 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
   };
 });
 
+const contextHeights=stationContext as unknown as Record<string,[id:string,height:number][]>;
+function stationNeighbourhood(id:string,name:string,center:MapPoint,span:number,angle:number,radius:number,fact:string):CitySite {
+  const parts=contextHeights[id];
+  return {key:`metro-nearby:${id}`,id,name,category:'Station surroundings',center,span,angle,polar:.92,
+    lift:.39,radius,labelSpan:span*1.35,detailSpan:[76,142],importance:2,fact,
+    footprintIds:parts.map(([id])=>id),footprintHeights:parts.map(([,height])=>height)};
+}
+
+metroNearbySites.push(
+  stationNeighbourhood('greenlands-begumpet','Greenlands, Begumpet',[-77.40,-358.4],44,2.56,28,
+    'Greenlands links the Blue Line station with the offices, shops and side streets south of Begumpet railway station.'),
+  stationNeighbourhood('kacheguda-station-road','Kacheguda Station Road',[358.2,165.7],38,4.33,23,
+    'The street connects the heritage station and rail museum with the temple and shops of Veeranna Gutta.'),
+  stationNeighbourhood('hotel-tourist-plaza-kacheguda','Hotel Tourist Plaza',[333.34,167.2],13,2.91,4,
+    'The hotel stands on Kacheguda Station Road near Shri Shyam Mandir.'),
+);
+
 export const metroNearbyLinks:Record<string,string[]>={
   'miyapur':['miyapur-metro-rail-depot','mrwa-park-miyapur'],
   'jntu-college':['jntuh','kphb-rythu-bazaar','mehfil-nizampet'],
@@ -85,7 +103,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'paradise':['paradise-secunderabad'],
   'rasoolpura':['begumpet-hockey-stadium'],
   'prakash-nagar':['shoppers-stop-begumpet'],
-  'begumpet':['lifestyle-begumpet','country-club-begumpet'],
+  'begumpet':['greenlands-begumpet','rail-begumpet','lifestyle-begumpet','country-club-begumpet'],
   'madhura-nagar':['al-saba-madhura-nagar'],
   'yusufguda':['kotla-indoor-stadium'],
   'road-no-5-jubilee-hills':['telangana-spice-kitchen'],

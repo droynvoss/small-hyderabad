@@ -1,3 +1,4 @@
+import { stationContextBuilders } from './station-context-models';
 import { doorOn, flutedColumn, gable, yard } from './heritage-district-kit';
 import { equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
@@ -247,6 +248,6 @@ function* render(art:SiteArt,spec:ContextSpec) {
   }
 }
 
-export const metroNearbyBuilders=Object.fromEntries(metroNearbySurveys.map(spec=>[
+export const metroNearbyBuilders={...stationContextBuilders,...Object.fromEntries(metroNearbySurveys.map(spec=>[
   `metro-nearby:${spec.id}`,(art:SiteArt)=>render(art,spec),
-])) as Record<MetroNearbyKey,(art:SiteArt)=>Generator>;
+]))} as Record<MetroNearbyKey,(art:SiteArt)=>Generator>;

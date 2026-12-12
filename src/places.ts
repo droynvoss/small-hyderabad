@@ -5,6 +5,8 @@ import { hitecOffices } from './hitec-office-data';
 import { kachegudaMuseumPoint, railStationById, railStationPoint } from './rail-station-sites';
 import { citySites } from './city-site-places';
 import { mahindraCampusPlaces } from './mahindra-campus-places';
+import { bitsCampusPlaces } from './bits-campus-places';
+import { osmaniaDepartmentPlaces } from './osmania-campus-infill-places';
 import { metroStationNotes } from './metro-station-data';
 import { placeFacts } from './place-facts';
 import { secunderabadOverview } from './secunderabad-sites';
@@ -88,6 +90,8 @@ const mappedPlaces: Place[] = [
   ...zooPlaces,
   ...hitecCampusPlaces,
   ...mahindraCampusPlaces,
+  ...bitsCampusPlaces,
+  ...osmaniaDepartmentPlaces,
   ...citySites.filter(site=>site.name).map(site=>{
     const [lon,lat]=unproject(...(site.id==='university-of-hyderabad'?[-1450,-510] as const:site.center));
     return {id:site.id,name:site.name,lon,lat,category:site.category,span:site.span,
@@ -404,7 +408,14 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'rail-nilayam':['hyderabad-bhavan','ncl-pearl','metro-secunderabad-east','central-secunderabad'],
   'alfa-hotel-secunderabad':['rail-secunderabad-junction','monda-market','central-secunderabad'],
   'yashoda-secunderabad':['ncl-pearl','kims-secunderabad'],
-  'osmania-university':['osmania-main-library','osmania-law-college','osmania-landscape-garden'],
+  'osmania-university':['osmania-main-library','osmania-college-of-science','osmania-law-college','osmania-landscape-garden','osmania-tagore-auditorium'],
+  'osmania-college-of-engineering':['osmania-ncc-gate','osmania-diamond-jubilee-library','osmania-ncam','osmania-pushpak-ground','osmania-university'],
+  'osmania-college-of-commerce':['osmania-law-college','osmania-main-library','osmania-university'],
+  'osmania-college-of-science':['osmania-university','osmania-landscape-garden','osmania-tagore-auditorium'],
+  'osmania-tagore-auditorium':['osmania-nagaiah-amphitheatre','osmania-landscape-garden','osmania-college-of-science','osmania-university'],
+  'osmania-cfrd':['osmania-controller','osmania-examination-branch','osmania-administrative-building','osmania-university'],
+  'osmania-administrative-building':['osmania-cfrd','osmania-examination-branch','osmania-vice-chancellor-office'],
+  'osmania-oxygen-park':['osmania-college-of-technology','osmania-physical-education','osmania-pushpak-ground'],
   'osmania-main-library':['osmania-university','osmania-law-college','osmania-landscape-garden'],
   'osmania-law-college':['osmania-university','osmania-main-library','osmania-landscape-garden'],
   'osmania-landscape-garden':['osmania-university','osmania-main-library','osmania-law-college'],
@@ -504,6 +515,9 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'metro-secunderabad-east':['rail-secunderabad-junction','railway-reservation-complex','rail-nilayam','central-secunderabad'],
   'metro-secunderabad-west':['alfa-hotel-secunderabad'],
   'metro-durgam-cheruvu':['itph-block-a','mindspace-building-14'],
+  'rail-begumpet':['metro-begumpet','greenlands-begumpet','lifestyle-begumpet','country-club-begumpet'],
+  'rail-kacheguda':['kacheguda-station-road','kacheguda-rail-museum','shri-shyam-mandir-kacheguda','hotel-tourist-plaza-kacheguda'],
+  'kacheguda-station-road':['rail-kacheguda','kacheguda-rail-museum','shri-shyam-mandir-kacheguda','hotel-tourist-plaza-kacheguda'],
 };
 for(const [station,nearby] of Object.entries(metroNearbyLinks)){
   const id='metro-'+station;
@@ -528,7 +542,7 @@ export function stationPlace(station:Station,routes:Route[]):Place {
     : station.id==='metro-parade-grounds'?'Blue Line station. The skywalk links it to the Green Line at JBS Parade Ground.'
     : undefined;
   const metro=station.kind==='metro';
-  const span=metro?(station.id==='metro-uppal'?34:station.lines.length>1?30:25):35;
+  const span=metro?(station.id==='metro-uppal'?34:station.id==='metro-begumpet'?34:station.lines.length>1?30:25):35;
   const mgbs=station.id===mgbsStationId;
   return {id:station.id,name:mgbs?'MGBS Metro':station.name,category,lon,lat,span:mgbs?42:span,description:'',
     aliases:mgbs?['Mahatma Gandhi Bus Station Metro','MG Bus Station Metro','MGBS interchange']:undefined,

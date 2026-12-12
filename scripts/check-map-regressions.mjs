@@ -343,7 +343,9 @@ async function run() {
             }
           }
           if(fixture.ground){
-            const samples=await tab.call('terrainMetrics',fixture.model,fixture.ground);
+            const groundModels=fixture.groundModels?[fixture.model,...fixture.groundModels]:fixture.model;
+            for(const id of fixture.groundModels??[])await until(()=>tab.call('ready',fixture.at,id),id+' ground');
+            const samples=await tab.call('terrainMetrics',groundModels,fixture.ground);
             for(const [i,point] of samples.entries()){
               const [min,max]=fixture.groundClearances?.[i]??[.025,.24];
               assert.ok(point.clearance>min&&point.clearance<max,

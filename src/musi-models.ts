@@ -9,6 +9,7 @@ import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './sit
 import { mgbsRoadCrossings, bridgeDeck, bridgeLength, bridgePoint, nayaCrossings, puranaCrossings } from './musi-bridges';
 import type { MusiKey } from './musi-places';
 import survey from './musi-survey.json';
+import { buildPuraniHaveli } from './purani-haveli-model';
 
 type Structure={id:string;p:Ring;h:number;holes?:Ring[]};
 type Shop=Structure&{f:MapPoint;gap:number;kind:string};
@@ -121,52 +122,8 @@ function* college(art:SiteArt){
   }
 }
 
-function pediment(art:SiteArt,face:Wall,y:number,width:number,height:number,color:string) {
-  const d=width*.5/face.length;
-  const a=face.point(.5-d,y,.068),b=face.point(.5+d,y,.068),c=face.point(.5,y+height,.068);
-  art.surface([a,b,c],color);art.beam(a,c,.042,lime);art.beam(c,b,.042,lime);
-}
-
 function* haveli(art:SiteArt){
-  art.grade(grounds.haveli,.054,'#b5aa93');
-  const axis=yard(art,187.3,446.35,.103);
-  art.grade(axis.rectangle(0,.5,4.15,9.6),.061,'#bdb49a');
-  for(const u of [-1.45,1.47]){
-    art.grade(axis.rectangle(u,-.17,1.06,7.7),.079,'#93966e');
-    for(const v of [-2.1,2.37]){
-      const p=axis.at(u,v);art.tree(...p,.70,'#7d8a64');
-    }
-  }
-  const [x,z]=axis.at(0,-.64),g=art.floor(x,z);
-  art.cylinder(x,z,.58,.10,g+.06,'#b1a48a',28);
-  art.cylinder(x,z,.477,.014,g+.164,'#697e7a',28);
-  art.cylinder(x,z,.069,.18,g+.168,'#c4b699',10);
-  for(const [i,part] of parts.haveli.entries()){
-    const {y,faces}=carvedWing(art,part,['#dbc499','#f0d8ad','#b6a48a'],2,false);
-    const court=edgeFacing(faces,i===0?-1:1,i===2?-.82:0);
-    floorBand(court,y+part.h-.03,'#e4c798',.092);
-    const n=Math.min(10,Math.max(2,Math.round(court.length/.68)));
-    for(let j=1;j<n;j++){
-      const [a,,b]=court.point(j/n,y,.068);
-      flutedColumn(art,a,b,y+.08,part.h*.87,.033,'#ebd5ad',lime);
-    }
-    for(const t of [.18,.82]){
-      const v=court.point(t,y,.33);
-      art.uplight(v[0],v[2],2.3,5.4);
-    }
-    if(i!==2){pediment(art,court,y+part.h,Math.min(court.length*.52,2.0),.31,'#dec39b');}
-    yield;
-  }
-  const gate=axis.rectangle(0,5.55,3.5,.42),y=axis.grade(0,5.55);
-  // The entrance is an open gateway with masonry jambs and a raised centre.
-  for(const side of [-1,1]){
-    axis.box(side*1.34,5.55,.79,.46,.70,y,'#ccb58d');
-    axis.box(side*1.68,5.54,.19,.52,.83,y,'#ebcf9e');
-    poleLight(art,...axis.at(side*1.51,5.14),.56);
-  }
-  axis.box(0,5.55,3.51,.47,.125,y+.71,'#ddc499');
-  const front=edgeFacing(walls(art,gate),0,1);
-  word(front,'NIZAM MUSEUM',.5,y+.773,.019,'#826b52',false,.032);
+  yield* buildPuraniHaveli(art,parts.haveli,grounds.haveli);
 }
 
 function* madina(art:SiteArt){

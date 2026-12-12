@@ -3,6 +3,7 @@ import { yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { litWalk, railings, visitors, walk } from './southeast-art';
+import { sportsAuthorityGrounds } from './gachibowli-sports-grounds';
 import { stadiumMast } from './stadium-lighting';
 import type { MapPoint } from './transit-data';
 
@@ -362,4 +363,5 @@ export const gachibowliSportsBuilders={
   'gachibowli-sports:indoor':indoor,
   'gachibowli-sports:aquatic':aquatic,
   'gachibowli-sports:training':training,
+  'gachibowli-sports:authority':sportsAuthorityGrounds,
 };

@@ -33,8 +33,8 @@ const places: [Landmark,string,string,MapPoint,number,number,number,string,strin
   ['nizamia','nizamia-unani-hospital','Nizamia General Hospital',[103.7,496.95],23,1.18,1.62,
     'The historic government hospital and college beside Charminar teach and practise Unani medicine.',
     ['Nizamia Government General Hospital','Unani Hospital','Government Nizamia Tibbi College']],
-  ['devdi','khursheed-jah-devdi','Khursheed Jah Devdi',[14.07,524.29],25,.34,1.30,
-    'The Paigah palace in Shah Gunj faces a long forecourt. Its Corinthian portico and broad stairs were restored in 2026.',
+  ['devdi','khursheed-jah-devdi','Khursheed Jah Devdi',[14.65,521.84],21,2.866,.58,
+    'The Paigah palace in Shah Gunj faces a long forecourt. Its columned portico, broad stone stairs and barrel-vaulted roof overlook the cricket ground.',
     ['Khurshid Jah Baradari','Khursheed Jah Baradari','Khursheed Jah Palace','Khurshid Jah Devdi']],
   ['farasha','farasha-cafe','Farasha Café',[95.54,483.9],13,.34,.66,
     'This Irani café sits on the Laad Bazaar side of Charminar, a few doors from Nimrah.',
@@ -45,11 +45,18 @@ export const oldCitySites=places.map(([key,id,name,center,span,angle,lift,fact,a
   const parts=key in index?index[key as keyof typeof index]:key==='machli'?[{id:'e898c8aa-a3eb-4e81-b13c-585d213002d1',h:0}]:[];
   return {
     key:`old-city:${key}`,id,name,center,span,angle,lift,fact,aliases,category:'Old City',
+    pin:key==='devdi'?[15.27,519.75]:undefined,
     radius:key==='laad'?28:key==='devdi'?15:key==='nizamia'?10:6,
     detailSpan:[108,166],
     labelSpan:key==='machli'||key==='kali'||key==='sher'?43:undefined,
-    clearTrees:key==='chowk'?[59.95,477.2,65.80,484.13]:key==='devdi'?[11,515,18,525]:
+    clearTrees:key==='chowk'?[59.95,477.2,65.80,484.13]:key==='devdi'?[10.4,511.7,19.8,529.8]:
       key==='gulzar'?[104.8,461.3,107.55,463.85]:undefined,
     footprintIds:parts.map(part=>part.id),footprintHeights:parts.map(part=>part.h),
   };
 });
+
+// The Devdi's stair apron is open in the aerial survey and in the restored facade photograph.
+export const devdiForecourtFootprints: Record<string, null> = {
+  'cc285cea-1972-45ff-98d8-ca6efd4ed807': null,
+  'bc520696-285f-43ea-9e78-dc3d1f5281d6': null,
+};

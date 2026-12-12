@@ -1,7 +1,8 @@
 import {pointInPolygon} from './geo.mjs';
-import {poleLight, walls} from './hitec-facade';
+import {poleLight, roofEdge, walls} from './hitec-facade';
 import {frame,middle,oval,type Point3,type Ring,type SiteArt} from './site-model-kit';
 import {lettering} from './streetscape-model-kit';
+import {yard} from './heritage-district-kit';
 import type {MapPoint} from './transit-data';
 import data from './iiit-campus-survey.json';
 
@@ -30,28 +31,52 @@ function along(points:Ring){
   };
 }
 
-function *tarangini(art:SiteArt){
+export function *buildIiitTarangini(art:SiteArt){
   const {stageRooms,seatingInner,seatingOuter}=site;
   art.grade(site.tarangini,.085,'#a49e90');
   art.path(site.amphiWalk,.30,.12,'#b6ad9a');
   const [x,z]=middle(stageRooms),deck=art.floor(x,z)+.13;
   const base=Math.min(...stageRooms.map(p=>art.floor(...p)))-.04;
   art.prism(stageRooms,base,deck-base,'#b7ac91',concrete);
-  art.prism(stageRooms,deck,.64,'#d5c7a4','#c5b790');
-  const studio=frame(stageRooms);
+  art.prism(stageRooms,deck,.69,'#d6c7aa','#b8b2a3',[],'lime-plaster');
+  roofEdge(art,stageRooms,deck+.715,'#e0d1b7',.072);
   for(const edge of walls(art,stageRooms)){
-    if(edge.length<.63)continue;
-    for(const level of [.16,.43])edge.panel(.18,.82,deck+level,deck+level+.068,'#5a6561','glass',.018);
+    if(edge.length<.46)continue;
+    for(const level of [.18,.46]){
+      edge.ledge(.06,.94,deck+level-.013,deck+level+.114,.018,'#e0dac9');
+      edge.panel(.21,.79,deck+level+.008,deck+level+.093,'#4d5655','glass',.020);
+      const panes=Math.max(3,Math.round(edge.length/.145));
+      for(let n=1;n<panes;n++){
+        const t=.21+.58*n/panes;
+        edge.panel(t-.006,t+.006,deck+level+.008,deck+level+.093,'#afa998','solid',.023);
+      }
+    }
     yield;
   }
-  const rim=oval(studio.x+.13,studio.z+.30,.77,.46,26,-.20).slice(4,22);
+  const studio=yard(art,-1242.91,-479.61,.33);
+  studio.box(0,-.085,.81,.47,.53,deck+.31,'#d6c7aa','lime-plaster');
+  studio.box(0,-.088,.82,.49,.027,deck+.837,'#c2b6a2');
+  studio.box(0,.157,.36,.049,.29,deck+.31,'#555d56');
+  for(const side of [-1,1])studio.box(side*.159,.192,.027,.028,.28,deck+.31,'#d6cbb7');
   const stageFloor=deck+.025;
-  const stage:Ring=[...rim,[studio.x+.64,studio.z+.26],[studio.x-.51,studio.z+.08]];
-  art.surface(stage.map(([x,z])=>[x,stageFloor,z]),'#d6d5c7');
+  const arc=(rx:number,rz:number):Ring=>Array.from({length:23},(_,i)=>{
+    const theta=Math.PI*i/22;
+    return studio.at(rx*Math.cos(theta),.12+rz*Math.sin(theta));
+  });
+  const apron=arc(.96,.74),rim=arc(.70,.49);
+  const stage:Ring=[...apron,studio.at(-.73,-.18),studio.at(.73,-.18)];
+  art.prism(stage,base,stageFloor-base,'#918479','#d3cebf');
   for(let i=1;i<rim.length;i++){
-    const [x,z]=rim[i-1],[a,b]=rim[i];
-    art.surface([[x,stageFloor,z],[a,stageFloor,b],[a,stageFloor+.31,b],[x,stageFloor+.31,z]],'#89514b');
-    art.beam([x,stageFloor+.314,z],[a,stageFloor+.314,b],.025,'#ddd2ae');
+    const [x,z]=rim[i-1],[a,b]=rim[i],top=stageFloor+.47;
+    art.surface([[x,stageFloor,z],[a,stageFloor,b],[a,top,b],[x,top,z]],'#83463f');
+    art.beam([x,top,z],[a,top,b],.032,'#e2d4bb');
+  }
+  for(const side of [-1,1]){
+    for(let step=1;step<=3;step++){
+      const [x,z]=studio.at(side*(1.08-step*.073),.30);
+      const low=art.floor(x,z);
+      studio.box(side*(1.08-step*.073),.30,.106,.27,Math.max(.026,(stageFloor-low)*step/3),low,'#c9c2b2');
+    }
   }
   const outer=along(seatingOuter),inner=along(seatingInner),sections=19;
   const at=(s:number,t:number)=>lerp(inner(t),outer(t),s);
@@ -71,7 +96,20 @@ function *tarangini(art:SiteArt){
       art.surface([point(d,x),point(c,y),point(b,y),point(a,x)],aisle?'#c2b394':'#d8cbb4');
       const baseA=tier===0?grade(a):seatTops[j],baseB=tier===0?grade(b):seatTops[j+1];
       art.surface([point(a,baseA),point(b,baseB),point(b,y),point(a,x)],aisle?'#b0a58e':wall);
-      if(tier===7)art.surface([point(c,grade(c)),point(d,grade(d)),point(d,x),point(c,y)],wall);
+      if(aisle){
+        const m=lerp(a,d,.49),n=lerp(b,c,.49);
+        const r=lerp(a,d,.77),s=lerp(b,c,.77);
+        art.surface([point(m,x+.011),point(n,y+.011),point(s,y+.011),point(r,x+.011)],'#dfd2b7');
+      }
+      if(tier===7){
+        art.surface([point(c,grade(c)),point(d,grade(d)),point(d,x),point(c,y)],wall);
+        if(!aisle){
+          art.beam(point(d,x+.17),point(c,y+.17),.016,steel);
+          art.beam(point(d,x+.093),point(c,y+.093),.011,steel);
+          art.beam(point(d,x),point(d,x+.17),.018,steel);
+          if(j===sections-1||j===4||j===11)art.beam(point(c,y),point(c,y+.17),.018,steel);
+        }
+      }
       if(j===0)art.surface([point(d,grade(d)),point(a,grade(a)),point(a,x),point(d,x)],wall);
       if(j===sections-1)art.surface([point(b,grade(b)),point(c,grade(c)),point(c,y),point(b,y)],wall);
     }
@@ -85,8 +123,9 @@ function *tarangini(art:SiteArt){
     art.glow(x,z,y+.533,1.6,1.8);
   }
   for(const [dx,dz] of [[-.43,.19],[.49,.34]]){
-    art.box(studio.x+dx,studio.z+dz,.048,.046,.053,deck+.04,'#eed6a1',studio.angle,'lamp');
-    art.glow(studio.x+dx,studio.z+dz,deck+.10,1.75,1.75);
+    const [x,z]=studio.at(dx,dz);
+    art.box(x,z,.048,.046,.053,deck+.04,'#eed6a1',studio.angle,'lamp');
+    art.glow(x,z,deck+.10,1.75,1.75);
   }
 }
 
@@ -146,7 +185,7 @@ function *sportsSpace(art:SiteArt,kind:'volleyball'|'tennis'|'badminton') {
   yield;
 }
 
-function *football(art:SiteArt) {
+export function *buildIiitFootball(art:SiteArt) {
   art.grade(site.football,.094,'#9e8969');
   const f=frame(site.football),w=f.w*.46,d=f.d*.44;
   courtBorder(art,f,w,d);
@@ -242,11 +281,13 @@ function *researchStreet(art:SiteArt) {
   yield;
 }
 
-export function *buildIiitSharedSpaces(art:SiteArt) {
-  art.grade(site.felicity,.082,'#a48e71');
+export function *buildIiitFelicity(art:SiteArt) {
+  art.grade(site.felicity,.109,'#a78965');
+  art.path([...site.felicity,site.felicity[0]],.099,.121,'#9a876b');
   yield;
-  yield* football(art);
-  yield* tarangini(art);
+}
+
+export function *buildIiitSharedSpaces(art:SiteArt) {
   yield* basketball(art);
   yield* gym(art);
   for(const court of ['volleyball','tennis','badminton'] as const)yield* sportsSpace(art,court);

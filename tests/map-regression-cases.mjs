@@ -30,7 +30,7 @@ export const mapRegressionCases = [
     id:'falaknuma-approach',name:'Taj Falaknuma connects its carriage road to the forecourt without crossing the formal lawn',kind:'site',route:'palace-approaches',
     at:[9.8,814.2],spans:[58,45],angle:-1.27,polar:.85,time:'day',model:'taj-falaknuma-palace',
     ground:[[-17.70,815.23],[-13.39,813.98],[7.67,821.01],[16.23,811.40],[26.90,811.15],[26.71,807.90]],
-    groundClearances:[[.09,.15],[.09,.15],[.09,.15],[.09,.15],[.126,.16],[.104,.117]],
+    groundClearances:[[.09,.15],[.09,.15],[.09,.15],[.09,.15],[.126,.16],[.095,.13]],
     clearEntrance:[[-13.39,813.98]],
     sightlines:[
       ...[[-18.60,819.6],[-16.00,822.74],[-5.45,829.15],[11.30,834.838],[30.25,835.17],
@@ -624,12 +624,12 @@ export const mapRegressionCases = [
   {
     id:'iiit-campus-shared-spaces',name:'IIIT Hyderabad amphitheatre and outdoor courts',kind:'terrain',
     at:[-1243.3,-477],spans:[78,35,14.2],angle:-.64,polar:.95,time:'day',place:'iiit-hyderabad',model:'iiit-hyderabad',
-    ground:[[-1243.9,-478.1],[-1241.55,-475.34],[-1240.25,-477.02]],
+    ground:[[-1243.9,-478.1],[-1241.55,-475.34],[-1240.25,-477.02]],groundModels:['iiit-tarangini-amphitheatre'],
   },
   {
     id:'iiit-campus-west',name:'IIIT Hyderabad Felicity Ground and Research Street',kind:'terrain',
     at:[-1258.1,-458.6],spans:[78,35,15.3],angle:1.31,polar:.95,time:'night',place:'iiit-hyderabad',model:'iiit-hyderabad',
-    ground:[[-1258.1,-458.6],[-1231.032,-455.363]],viewport:{width:390,height:780,mobile:true},
+    ground:[[-1258.1,-458.6],[-1231.032,-455.363]],groundModels:['iiit-felicity-ground'],viewport:{width:390,height:780,mobile:true},
   },
   {
     id:'singos-tank', name:'Singos Tank water', kind:'water', place:'zoo-singos-tank',

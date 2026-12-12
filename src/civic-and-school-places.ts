@@ -1,3 +1,4 @@
+import hpsCampus from './hps-campus-index.json';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import civicIndex from './civic-and-school-index.json';
@@ -97,8 +98,15 @@ function landmark(key:SurveyedLandmarkKey,survey:SurveyEntry,details:PlaceDetail
   return {key,...details,center:survey.center,pin:survey.pin,
     footprintIds:survey.buildings.map(([id])=>id),footprintHeights:survey.buildings.map(([,height])=>height)};
 }
-export const civicAndSchoolSites=(Object.keys(civic) as CivicKey[]).map(key=>
-  landmark(`civic:${key}`,civicIndex[key] as SurveyEntry,civic[key]));
+const hpsFootprints=hpsCampus.buildings as [id:string,height:number][];
+export const retiredHpsFootprints=hpsCampus.retired;
+export const civicAndSchoolSites=(Object.keys(civic) as CivicKey[]).map(key=>{
+  const site=landmark(`civic:${key}`,civicIndex[key] as SurveyEntry,civic[key]);
+  if(key!=='hps')return site;
+  return {...site,center:[-87.2,-452.9] as MapPoint,pin:[-80.0,-430.2] as MapPoint,span:102,radius:73,lift:.55,
+    footprintIds:[...site.footprintIds,...hpsFootprints.map(([id])=>id)],
+    footprintHeights:[...site.footprintHeights!,...hpsFootprints.map(([,height])=>height)]};
+});
 export const savedPlaceSites=(Object.keys(saved) as SavedKey[]).map(key=>{
   const [id,name,neighbourhood,category,fact]=saved[key];
   const [span,angle,lift,radius]=savedViews[key]??[14,.60,1.30,5];

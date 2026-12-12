@@ -1,11 +1,11 @@
 
 import { yard } from './heritage-district-kit';
-import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import survey from './uoh-west-survey.json';
 
-const plaster='#dfddce', shade='#b9bab3', red='#b45e4c', glass='#6d8186', amber='#ddc79d';
+const plaster='#dfddce', shade='#b9bab3', glass='#6d8186', amber='#ddc79d';
 
 function ringSector(x:number,z:number,inner:number,outer:number,start:number,end:number,steps:number):Ring {
   const arc=(radius:number)=>Array.from({length:steps+1},(_,i):MapPoint=>{
@@ -42,22 +42,26 @@ function roofBlock(art:SiteArt,p:Ring,floors:number,paint=plaster){
 
 export function* idrc(art:SiteArt){
   const x=-1512.84,z=-579.52,y=art.floor(x,z)+.11;
-  const perimeter=survey.idrc as Ring;
   const arcCuts=[-.08,.46,1.12,1.94,2.74,3.56,4.32,5.28,Math.PI*2-.08];
-  const radial=oval(x,z,9.38,9.34,52);
+  const radial=oval(x,z,9.71,9.68,52);
   art.grade(radial,.037,'#b7ad99');
   const lawn=oval(x,z,6.71,6.71,42);
   art.grade(lawn,.059,'#82906e');
-  const outerPath=oval(x,z,9.12,9.02,52);
+  const outerPath=oval(x,z,9.56,9.52,52);
   art.path([...outerPath,outerPath[0]],.23,.076,'#bbbaa9');
   for(let i=0;i<arcCuts.length-1;i++){
     const bend=arcCuts[i],next=arcCuts[i+1];
     const outer=i===6?9.28:i===4?9.31:8.87;
     const panel=ringSector(x,z,6.89,outer,bend+.016,next-.016,6);
-    const f=roofBlock(art,panel,3,i%4===2?'#d8d8ce':plaster);
-    const [a,b]=f.f.at(0,0);
-    art.box(a,b,.37,.52,.134,f.y+f.height,'#aaa699',f.f.angle);
-    poleLight(art,x+9.11*Math.cos(bend+.2),z+9.11*Math.sin(bend+.2),.57);
+    const block=roofBlock(art,panel,3,i%4===2?'#d8d8ce':plaster);
+    const bearing=(bend+next)/2;
+    const a=x+7.93*Math.cos(bearing),b=z+7.93*Math.sin(bearing);
+    art.box(a,b,.37,.52,.104,block.y+block.height,'#aaa699',Math.PI/2-bearing);
+    if(i===1){
+      const face=walls(art,panel)[3];
+      word(face,'IDC',.5,block.y+.98,.056,'#eee7d4',false,.06,'lamp');
+    }
+    poleLight(art,x+9.57*Math.cos(bearing),z+9.57*Math.sin(bearing),.57);
     yield;
   }
   const q=yard(art,x,z,-.54);
@@ -68,17 +72,14 @@ export function* idrc(art:SiteArt){
       yield;
     }
     for(const across of [-1,1]){
-      q.box(axis*2.40,across*2.07,.68,.86,1.08,y,red);
-      art.lamp(...q.at(axis*1.98,across*2.14),y+.68);
-      art.tree(...q.at(axis*4.12,across*3.28),.84,'#78835d');
+      art.lamp(...q.at(axis*1.85,across*1.77),y+.52);
+      art.tree(...q.at(axis*4.44,across*3.54),.84,'#78835d');
     }
-    for(const strip of [[q.at(axis*4.0,0),q.at(axis*6.8,0)],[q.at(0,axis*4.0),q.at(0,axis*6.8)]] as Ring[]){
+    for(const strip of [[q.at(axis*3.86,0),q.at(axis*6.79,0)],[q.at(0,axis*4.05),q.at(0,axis*6.79)]] as Ring[]){
       art.path(strip,.44,.087,'#c2baab');
       for(const [x,z] of strip)art.lamp(x,z,art.floor(x,z)+.12);
     }
   }
-  const facade=edgeFacing(walls(art,perimeter),.16,1);
-  word(facade,'IDC',.5,y+.96,.066,'#eee7d4',false,.08,'lamp');
 }
 
 export function* amphitheatre(art:SiteArt){

@@ -10,19 +10,13 @@ export type CampusStructure={p:Ring;holes?:Ring[];height:number;style:string};
 type Look={walls:string;roof:string;trim:string;glass:string;storeys:number;arch?:boolean;bands?:boolean};
 const looks:Record<string,Look>={
   mahindra:{walls:'#ac6f59',roof:'#b4a090',trim:'#ede0ca',glass:'#617673',storeys:3,bands:true},
-  arts:{walls:'#a59780',roof:'#aaa18c',trim:'#cdbfa3',glass:'#6e7062',storeys:3,arch:true,bands:true},
+  arts:{walls:'#b1a088',roof:'#afa48d',trim:'#d5c5a8',glass:'#747364',storeys:3,arch:true,bands:true},
   'osmania-library':{walls:'#b2a48c',roof:'#b7ae98',trim:'#d2c4a8',glass:'#727873',storeys:3,arch:true},
-  kohli:{walls:'#9caaa7',roof:'#aeb3a7',trim:'#c7cbc0',glass:'#5d7e86',storeys:5,bands:true},
-  vindhya:{walls:'#d5d2bf',roof:'#c0bfae',trim:'#e2dfcc',glass:'#6f807d',storeys:3},
   'uoh-admin':{walls:'#c8bca2',roof:'#c2b7a5',trim:'#e1d3b9',glass:'#657e77',storeys:3,bands:true},
   'jntu-admin':{walls:'#abb1ab',roof:'#b5b7ac',trim:'#cfd0c0',glass:'#638390',storeys:3,bands:true},
-  manuu:{walls:'#e1dbc5',roof:'#c9c9b6',trim:'#eee7cf',glass:'#5d8175',storeys:3,arch:true,bands:true},
-  'manuu-library':{walls:'#d1ad9d',roof:'#718987',trim:'#e5cdb8',glass:'#64837f',storeys:2},
   malla:{walls:'#cdbca4',roof:'#bcae91',trim:'#e1d5ba',glass:'#667d76',storeys:4,bands:true},
-  bits:{walls:'#ab7865',roof:'#bda993',trim:'#ddd0b5',glass:'#687e7b',storeys:3,bands:true},
   anurag:{walls:'#d9d1bc',roof:'#c1b5a1',trim:'#ece1cc',glass:'#687d79',storeys:4,bands:true},
   concu:{walls:'#9f7560',roof:'#b29d84',trim:'#898375',glass:'#567673',storeys:1},
-  'glass-block':{walls:'#b9bbb0',roof:'#b2b6ab',trim:'#d6d2c0',glass:'#627e83',storeys:5,bands:true},
   sports:{walls:'#adb0a2',roof:'#879f92',trim:'#cac8af',glass:'#738989',storeys:1},
   auditorium:{walls:'#b08f78',roof:'#bdac97',trim:'#d3c0a3',glass:'#5c7878',storeys:2},
   block:{walls:'#c4b9a5',roof:'#b1ab99',trim:'#d6c9b1',glass:'#71857e',storeys:3},
@@ -116,13 +110,13 @@ function canopy(art:SiteArt,f:Face,y:number,width:number,depth:number,color:stri
 function *artsFront(art:SiteArt,f:Face,y:number,height:number) {
   const width=Math.min(f.w*.58,5.15),edge=f.d*.497;
   const [a,b]=f.at(0,edge+.05);
-  art.box(a,b,width,1.04,height*1.16,y-.02,'#a29680',f.angle);
+  art.box(a,b,width,1.04,height*1.16,y-.02,'#b4a68e',f.angle,'granite');
   const [rx,rz]=f.at(0,edge-.61);
   art.box(rx,rz,width*.90,2.25,.25,y+height,'#b4aa93',f.angle);
   art.box(rx,rz,width*.77,1.91,.072,y+height+.22,'#c3b79d',f.angle);
   for(const side of [-1,1]){
     const [x,z]=f.at(width*.45*side,edge+.61);
-    art.cylinder(x,z,.254,height*1.22,y,'#a79b82',8,.217);
+    art.cylinder(x,z,.254,height*1.22,y,'#b3a289',8,.217);
     for(let i=0;i<9;i++)art.cylinder(x,z,.269-i*.003,.04,y+i*height*.153,'#bcb092',8);
     art.cylinder(x,z,.283,.13,y+height*1.21,'#b3a78d',8);
     art.dome(x,z,.237,.279,y+height*1.32,'#bbb093',false);
@@ -135,6 +129,23 @@ function *artsFront(art:SiteArt,f:Face,y:number,height:number) {
   for(let j=0;j<7;j++){
     const [x,z]=f.at(width*(j/6-.5)*.80,edge+.53);
     art.box(x,z,.125,.19,.14,y+height*1.14,'#c3b699',f.angle);
+  }
+  for(const side of [-1,1]){
+    const u=side*width*.395,[x,z]=f.at(u,edge+.597),[innerX,innerZ]=f.at(u,edge+.614);
+    art.arch(x,z,y+height*.525,.46,.68,f.angle,'#d1bea0');
+    art.arch(innerX,innerZ,y+height*.559,.35,.54,f.angle,'#847967');
+    for(let i=0;i<5;i++){
+      const [a,b]=f.at(u+(i-2)*.056,edge+.628);
+      art.box(a,b,.015,.027,.43,y+height*.572,'#c1ac8f',f.angle);
+    }
+    for(let i=0;i<6;i++){
+      const [a,b]=f.at(u,edge+.64);
+      art.box(a,b,.30,.024,.015,y+height*.572+i*.067,'#c1ac8f',f.angle);
+    }
+    for(const inset of [-.29,.29]){
+      const [a,b]=f.at(u+inset,edge+.600);
+      art.box(a,b,.079,.097,height*.93,y+.055,'#c3b296',f.angle,'granite');
+    }
   }
   for(let row=1;row<=6;row++){
     const [x,z]=f.at(0,edge+.572);
@@ -231,7 +242,7 @@ function *campus(art:SiteArt,geo:SiteSurvey) {
       const g=frame(court);
       if(g.w>2&&g.d>2){
         art.grade(court,.048,'#9aa37b');
-        if((index===0||p.style==='bits')&&g.d>3){
+        if(index===0&&g.d>3){
           pool(art,g.x,g.z,Math.min(.52,g.d*.21));
           for(const t of [-.26,.26]){
             const [x,z]=g.at(g.w*t,g.d*.20);
@@ -243,34 +254,8 @@ function *campus(art:SiteArt,geo:SiteSurvey) {
     const width=Math.min(f.w*.68,3.15),edge=f.d*.50;
     if(p.style==='arts'){
       yield* artsFront(art,f,y,h);
-    }else if(p.style==='mahindra'||p.style==='anurag'||p.style==='bits'){
+    }else if(p.style==='mahindra'||p.style==='anurag'){
       portico(art,f,y,width,Math.min(1.32,h*.80),cream,p.style==='mahindra');
-      if(p.style==='bits'){
-        const [x,z]=f.at(0,0);
-        art.cylinder(x,z,.61,.17,y+h,cream,8);
-        art.dome(x,z,.60,.31,y+h+.16,'#c7b69b',false);
-      }
-    }else if(p.style==='manuu'){
-      const [x,z]=f.at(0,edge+.027);
-      art.arch(x,z,y+.045,width*.76,h*.79,f.angle,'#eae4ce');
-      const [a,b]=f.at(0,edge+.062);
-      art.arch(a,b,y+.071,width*.62,h*.74,f.angle,'#6e9383',true,'glass');
-      for(const u of [-.40,0,.40]){
-        const [x,z]=f.at(u*f.w,edge*.62);
-        art.cylinder(x,z,.46,.21,y+h,cream,12);
-        art.dome(x,z,.39,.43,y+h+.20,'#8d9d82');
-        art.cylinder(x,z,.025,.14,y+h+.62,'#a88e5a',8);
-      }
-      stairs(art,f,y,width,edge);
-    }else if(p.style==='kohli'){
-      const [x,z]=f.at(0,edge*.95);
-      const rounded=oval(x,z,width*.57,.44,18,f.angle);
-      art.prism(rounded,y+.18,h*.80,l.glass,l.roof);
-      for(let row=0;row<l.storeys;row++){
-        const tier=oval(x,z,width*.57+.011,.465,18,f.angle);
-        art.prism(tier,y+.19+(row+1)*h*.80/l.storeys,.04,l.trim);
-      }
-      if(p.style==='kohli')stairs(art,f,y,width,edge);
     }else if(p.style==='jntu-admin'||p.style==='uoh-admin'||p.style==='malla'){
       canopy(art,f,y+h*.57,width,1.4,p.style==='jntu-admin'?'#7a969e':cream);
       if(p.style==='jntu-admin'){
@@ -292,10 +277,7 @@ function *campus(art:SiteArt,geo:SiteSurvey) {
   }
 }
 
-function *iiit(art:SiteArt,geo:SiteSurvey){
-  yield* campus(art,{...geo,courts:[]});
-  yield* buildIiitSharedSpaces(art);
-}
+function iiit(art:SiteArt){return buildIiitSharedSpaces(art);}
 
 function* osmania(art:SiteArt,geo:SiteSurvey) {
   const [arts,annex]=geo.structures!;
@@ -322,6 +304,6 @@ function* osmaniaLaw(art:SiteArt,geo:SiteSurvey) {
 
 export const campusBuilders={
   'osmania-library':osmaniaLibrary,'osmania-law':osmaniaLaw,'osmania-landscape':landscapeGarden,
-  mahindra:campus,osmania,iiit,uoh:campus,jntuh:campus,manuu:campus,
-  malla:campus,bits:campus,anurag:campus,concu:campus,
+  mahindra:campus,osmania,iiit,uoh:campus,jntuh:campus,
+  malla:campus,anurag:campus,concu:campus,
 };

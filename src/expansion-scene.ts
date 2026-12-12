@@ -26,6 +26,8 @@ type Manifest={
   tileSize:number;tiles:Record<string,MapBounds>;roads:Road[];parks:MapPolygon[];
   water:MapPolygon[];buildingCount:number;source:string;overviewBuildings?:Building[];
 };
+type Landcover=[number[][],string][];
+type RoadCorrections=Record<string,Road['p'][]>;
 export type Artwork={
   id:string;center:[number,number];near:number;far:number;build:(art:SiteArt)=>Generator<void>;
   masks?:number[][][];radius?:number;isTrain?:boolean;
@@ -102,7 +104,7 @@ function plainGround() {
   return texture;
 }
 
-function joinedGround(paint:HTMLImageElement,terrain:TerrainField,cityTerrain:TerrainField,cityPaint?:T.CanvasTexture,annual?:HTMLImageElement) {
+function joinedGround(paint:HTMLImageElement,terrain:TerrainField,cityTerrain:TerrainField,cityPaint?:T.CanvasTexture,annual?:HTMLImageElement,landcover?:Landcover) {
   const canvas=document.createElement('canvas');
   canvas.width=paint.width;canvas.height=paint.height;
   const ctx=canvas.getContext('2d')!;
@@ -122,6 +124,22 @@ function joinedGround(paint:HTMLImageElement,terrain:TerrainField,cityTerrain:Te
     fade.addColorStop(0,'transparent');fade.addColorStop(1,'#fff');
     edge.fillStyle=fade;edge.fillRect(0,0,strip.width,strip.height);
     ctx.drawImage(strip,canvas.width-strip.width,0);
+  }
+  if(landcover?.length){
+    const [west,north,east,south]=terrain.bounds;
+    const px=canvas.width/(east-west),pz=canvas.height/(south-north);
+    ctx.save();
+    ctx.globalAlpha=.61;
+    ctx.filter=`blur(${Math.max(1.3,1.55*(px+pz)/2)}px)`;
+    for(const [outline,tint] of landcover){
+      ctx.beginPath();
+      for(const [i,[x,z]] of outline.entries()){
+        if(i===0)ctx.moveTo((x-west)*px,(z-north)*pz);
+        else ctx.lineTo((x-west)*px,(z-north)*pz);
+      }
+      ctx.closePath();ctx.fillStyle=tint;ctx.fill();
+    }
+    ctx.restore();
   }
   return new T.CanvasTexture(canvas);
 }
@@ -145,17 +163,29 @@ async function loadGroundPaint(id:ExpansionId,signal:AbortSignal,file='terrain-p
   catch {return undefined;}
 }
 
+function applyRoadCorrections(roads:Road[],corrections?:RoadCorrections):Road[] {
+  if(!corrections)return roads;
+  return roads.flatMap(road=>{
+    const coordinate=(point:number[])=>point.map(value=>value.toFixed(2)).join(',');
+    const edit=corrections[road.k+':'+coordinate(road.p[0])+':'+coordinate(road.p.at(-1)!)];
+    return edit?edit.map(p=>({...road,p})):road;
+  });
+}
+
 export async function buildExpansion(area:Expansion,cityTerrain:TerrainField,hooks:Hooks,signal:AbortSignal,cityPaint?:T.CanvasTexture,cityPaintReady?:Promise<void>) {
-  const [manifest,artwork,places,terrain,paint,annual]=await Promise.all([
+  const [manifest,artwork,places,terrain,paint,annual,roadCorrections,iitLandcover]=await Promise.all([
     loadManifest(area.id,signal),models[area.id](),loadExpansionPlaces(area.id),
     area.extendsTerrain?loadTerrainField(`extensions/${area.id}/terrain.json`,signal,8,48,cityTerrain,releaseQuery(area.id)):cityTerrain,
     loadGroundPaint(area.id,signal),
     area.extendsTerrain?loadGroundPaint(area.id,signal,'terrain-annual.webp'):undefined,
+    area.id==='iit-hyderabad'?import('./iit-hyderabad-road-corrections.json').then(module=>module.default):undefined,
+    area.id==='iit-hyderabad'?import('./iit-hyderabad-landcover.json').then(module=>module.default as Landcover):undefined,
   ]);
   if(area.extendsTerrain)await cityPaintReady;
   if(signal.aborted)return;
+  manifest.roads=applyRoadCorrections(manifest.roads,roadCorrections);
   const scene=new ExpansionScene(area,manifest,terrain,artwork,hooks,signal,paint,
-    paint&&area.extendsTerrain?joinedGround(paint,terrain,cityTerrain,cityPaint,annual):undefined);
+    paint&&area.extendsTerrain?joinedGround(paint,terrain,cityTerrain,cityPaint,annual,iitLandcover):undefined,roadCorrections);
   await scene.buildSurfaces();
   if(signal.aborted){scene.dispose();return;}
   for(const place of places)hooks.addPlace(place,terrain);
@@ -192,7 +222,7 @@ export class ExpansionScene {
   private landBatchData:{roads:Road[];bounds:T.Box3}[];
 
   constructor(readonly area:Expansion,private manifest:Manifest,readonly terrain:TerrainField,artwork:Artwork[],
-      private hooks:Hooks,private signal:AbortSignal,private paint?:HTMLImageElement,ground?:T.Texture) {
+      private hooks:Hooks,private signal:AbortSignal,private paint?:HTMLImageElement,ground?:T.Texture,private roadCorrections?:RoadCorrections) {
     this.root.name=`Map extension: ${area.id}`;
     this.roads.name='Extension main roads';
     this.water.name='Extension water';
@@ -321,10 +351,11 @@ export class ExpansionScene {
     group.name=`Extension tile ${key}`;
     group.userData.roadClearance=new RoadClearance(tile.buildings,this.elevation);
     group.add(roads,buildings,land,trees);
-    const local=tile.roads.filter(road=>!isMainRoad(road));
+    const tileRoads=applyRoadCorrections(tile.roads,this.roadCorrections);
+    const local=tileRoads.filter(road=>!isMainRoad(road));
     const localWidth=fitParallelRoads(local);
     const adjusted=(road:Road)=>isMainRoad(road)?this.roadWidth(road):localWidth(road);
-    yield* drawRoads(tile.roads,roads,this.roadDetail,this.elevation,undefined,this.roadY,adjusted);
+    yield* drawRoads(tileRoads,roads,this.roadDetail,this.elevation,undefined,this.roadY,adjusted);
     yield* this.buildMassings(buildings,tile.buildings);
     for(const park of tile.parks){
       if(shapeArea(park.p)<150){
@@ -341,7 +372,7 @@ export class ExpansionScene {
       if(canopy)trees.add(canopy);
       yield;
     }
-    const lit=tile.roads.filter(road=>isMainRoad(road)||/^(residential|living_street)$/.test(road.k));
+    const lit=tileRoads.filter(road=>isMainRoad(road)||/^(residential|living_street)$/.test(road.k));
     const lights=createStreetLights(lit,extents,this.elevation);
     lights.visible=this.mode==='night'&&this.roadDetail.markings.value>0;
     group.add(lights);

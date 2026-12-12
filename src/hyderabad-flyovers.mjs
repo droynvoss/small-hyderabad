@@ -1,6 +1,7 @@
 import { addSaidabadRoads } from './saidabad-roads.mjs';
 import { alignLbNagarSection } from './lb-nagar-roads.mjs';
 import { pavementWidth } from './road-layout.mjs';
+import { alignGachibowliJunction } from './gachibowli-junction.mjs';
 import { alignMindspaceUnderpass } from './mindspace-underpass.mjs';
 
 const pointKey=point=>point.join(',');
@@ -70,7 +71,7 @@ export function rkPuramFlyoverLift(x) {
 }
 
 export function alignHyderabadFlyovers(roads) {
-  return addSaidabadRoads(roads.flatMap(road=>{
+  return addSaidabadRoads(alignGachibowliJunction(roads).flatMap(road=>{
     if(road.p.length<2)return [road];
     const underpass=alignMindspaceUnderpass(road);
     if(underpass)return [underpass];

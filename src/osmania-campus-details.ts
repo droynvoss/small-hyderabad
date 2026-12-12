@@ -55,13 +55,23 @@ export function* artsGrounds(art:SiteArt) {
     yield;
   }
   const axis=yard(art,656.31,-148.94,-.505);
+  const basin=axis.rectangle(0,0,1.00,3.52);
+  const lining=axis.rectangle(0,0,.78,3.30);
+  art.grade(lining,.108,'#7d9c98');
+  art.path([...basin,basin[0]],.081,.141,'#b7a68a');
+  art.path([...lining,lining[0]],.034,.122,'#d0bd9c');
+  for(let i=0;i<5;i++){
+    const [x,z]=axis.at(0,-1.18+i*.59),floor=art.floor(x,z);
+    art.cylinder(x,z,.093,.043,floor+.109,'#9caa99',10,.079);
+    art.cylinder(x,z,.026,.056,floor+.15,'#b2ac98',8);
+  }
   for(const side of [-1,1]){
-    const bed=axis.rectangle(side*.24,0,.38,3.62);
-    art.grade(bed,.100,'#748458');
-    art.path([...bed,bed[0]],.041,.129,'#c0b397');
-    for(let i=0;i<11;i++){
-      const [x,z]=axis.at(side*.24,-1.60+i*.32);
-      art.rock(x,z,.12,.073+(.025*(i%3)),art.floor(x,z)+.118,foliage[i%foliage.length],i);
+    const bed=axis.rectangle(side*.655,0,.20,3.57);
+    art.grade(bed,.109,'#6d8052');
+    art.path([...bed,bed[0]],.034,.129,'#b39578');
+    for(let i=0;i<10;i++){
+      const [x,z]=axis.at(side*.655,-1.51+i*.338);
+      art.rock(x,z,.103,.063+(i%3)*.015,art.floor(x,z)+.12,foliage[i%foliage.length],i);
     }
   }
   for(const [x,z] of [[653.46,-147.89],[658.52,-150.78]]){
@@ -247,21 +257,7 @@ export function* landscapeGarden(art:SiteArt) {
     [677.08,-122.46],[677.10,-119.04],[681.29,-116.02],[676.00,-110.76],[669.58,-105.71],[660.18,-108.42]],paths,74,4471);
   yield* plantGrove(art,[[670.53,-141.85],[681.12,-142.50],[690.23,-139.47],[695.62,-134.73],[692.54,-125.94],
     [687.30,-121.24],[684.79,-124.87],[684.19,-128.67],[684.03,-140.45],[675.65,-140.81]],paths,71,4472);
-  const terraces=yard(art,700.04,-116.55,.359);
-  const paving=terraces.rectangle(0,-.58,4.30,1.62);
-  art.grade(paving,.067,'#b9ae96');
-  const rowLevel=terraces.grade(0,0)+.093;
-  for(let i=0;i<11;i++){
-    const v=.20+i*.193;
-    for(const side of [-1,1]){
-      const [x,z]=terraces.at(side*1.02,v),ground=art.floor(x,z)-.016;
-      const top=Math.max(ground+.049,rowLevel+i*.043);
-      terraces.box(side*1.02,v,1.83,.193,top-ground,ground,i%3===0?'#a37d68':'#b08b74');
-      terraces.box(side*1.02,v+.060,1.83,.028,.019,top-.006,'#c29e81');
-    }
-    if(i%4===3)yield;
-  }
-  art.path([[694.24,-113.11],[697.13,-113.42],[698.57,-113.32],[699.61,-113.71]],.39,.052,pathStone);
+  art.path([[694.24,-113.11],[697.07,-113.23]],.39,.052,pathStone);
   for(let i=1;i<pondTrail.length-3;i++){
     const [x,z]=pondTrail[i], y=art.floor(x,z);
     for(const [j,[dx,dz]] of [[-.29,-.46],[.35,.37],[.55,.20]].entries())

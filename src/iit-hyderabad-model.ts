@@ -4,11 +4,13 @@ import {frame,middle,oval,type Point3,type Ring,type SiteArt} from './site-model
 import {lettering} from './streetscape-model-kit';
 import type {MapPoint} from './transit-data';
 import survey from './iit-hyderabad-survey.json';
+import {iitHyderabadGrounds} from './iit-hyderabad-grounds';
+import {iitHyderabadInfill} from './iit-hyderabad-infill';
 
-type SurveyKey=Exclude<keyof typeof survey,'hostels'|'towers'|'seating'|'stops'|'crossings'|'rocks'|'edges'|'gates'|'streetlights'|'landscape'|'canopies'>;
+type SurveyKey=Exclude<keyof typeof survey,'hostels'|'towers'|'seating'|'stops'|'crossings'|'rocks'|'gates'|'streetlights'|'landscape'>;
 const data=survey as Record<SurveyKey,Ring> & {
-  edges:Ring; hostels:Ring[][]; towers:Ring[]; gates:Ring; crossings:[MapPoint,number,number][]; stops:Ring;
-  seating:[MapPoint,number][]; rocks:Ring; streetlights:Ring; landscape:Ring; canopies:Ring;
+  hostels:Ring[][]; towers:Ring[]; gates:Ring; crossings:[MapPoint,number,number][]; stops:Ring;
+  seating:[MapPoint,number][]; rocks:Ring; streetlights:Ring; landscape:Ring;
 };
 const shape=(key:SurveyKey)=>data[key];
 const pale='#d8d6c8',plaster='#c1bdb0',steel='#727e75',pavement='#bdb8a6',ink='#556a68';
@@ -38,7 +40,7 @@ function podium(art:SiteArt,ring:Ring,y:number,color=plaster,cap=pale){
   art.prism(ring,low,Math.max(.032,y-low),color,cap);
 }
 
-type FacadeRecipe={levels:number; height:number; color:string; bands?:string; sign?:string; vertical?:boolean; face?:[number,number]};
+type FacadeRecipe={levels:number; height:number; color:string; bands?:string; sign?:string; vertical?:boolean; braces?:boolean; face?:[number,number]};
 function *facade(art:SiteArt,ring:Ring,recipe:FacadeRecipe){
   const {levels,height,color,bands=pale,vertical=false}=recipe,f=frame(ring);
   const y=art.floor(f.x,f.z)+.13,step=height/(levels+.65);
@@ -57,6 +59,14 @@ function *facade(art:SiteArt,ring:Ring,recipe:FacadeRecipe){
         edge.panel(left,right,sill,head,windowColors[(c+row*3+i)%4],'glass');
         if((c*3+row*7+i)%13===2)edge.panel(left+.014/edge.length,right-.014/edge.length,sill+.018,head-.012,'#eacb9a','window-light',.015);
         if(vertical&&row===levels-1)edge.ledge((c+.04)/columns,(c+.13)/columns,y+.025,y+height-.05,.077,bands);
+      }
+    }
+    if(recipe.braces&&edge.length>2.7){
+      const frames=Math.ceil(edge.length/2.3);
+      for(let i=0;i<frames;i++){
+        const a=i/frames+.025,b=(i+1)/frames-.025;
+        art.beam(edge.point(a,y+.12,.103),edge.point(b,y+height-.13,.103),.067,'#666861');
+        art.beam(edge.point(a,y+height-.13,.111),edge.point(b,y+.12,.111),.067,'#777b70');
       }
     }
     yield;
@@ -332,13 +342,13 @@ function *theatre(art:SiteArt){
 function *outdoorCourts(art:SiteArt){
   for(const key of ['football','hockey'] as const){
     const ring=shape(key),f=frame(ring);
-    art.grade(ring,.053,key==='football'?'#8c9e6e':'#a1a878');
+    art.grade(ring,.053,key==='football'?'#849963':'#909e66');
     const fw=Math.min(f.w,f.d)*.456,fd=Math.max(f.w,f.d)*.457;
     const field=f.w>f.d?frame([f.at(-f.w/2,-f.d/2),f.at(-f.w/2,f.d/2),f.at(f.w/2,f.d/2),f.at(f.w/2,-f.d/2)]):f;
     const paint=field.w>field.d?{...field,at:(u:number,v:number)=>field.at(v,u)}:field;
     for(let i=0;i<8;i++){
       const a=paint.at(-fw,-fd+i*fd/4),b=paint.at(fw,-fd+i*fd/4);
-      line(art,[a,b],.025,.064,key==='football'?'#9aab7c':'#b1b486');
+      line(art,[a,b],.025,.064,key==='football'?'#95a670':'#a2ae76');
     }
     fieldLines(art,paint,fw,fd,.074);
     yield;
@@ -403,6 +413,81 @@ function *sportsFields(art:SiteArt){
   yield;
 }
 
+function *school(art:SiteArt){
+  const ring=shape('school'),f=frame(ring),y=art.floor(f.x,f.z)+.073,top=y+1.02;
+  const court=rectangle(f,0,-.07,f.w*.33,f.d*.30);
+  podium(art,ring,y,'#96978a','#b4b3a1');
+  art.prism(ring,y,top-y,'#c5c6b9','#d6d5c5',[court]);
+  art.grade(court,.084,'#a1a78a');
+  roofEdge(art,ring,top+.051,'#e0dfd3',.061);
+  roofEdge(art,court,top+.025,'#c4c5b8',.045);
+  for(const face of walls(art,ring).concat(walls(art,court,true))){
+    const columns=Math.ceil(face.length/.30);
+    for(let row=0;row<3;row++){
+      const sill=y+.08+row*.29;
+      for(let n=0;n<columns;n++)face.panel((n+.15)/columns,(n+.81)/columns,
+        sill,sill+.14,(n+row)%3===0?'#708583':'#596f6e','glass',.016);
+      face.ledge(.03,.97,sill-.038,sill-.011,.036,'#c4c5b7');
+    }
+    yield;
+  }
+  const street=edgeFacing(walls(art,ring),0,1);
+  street.ledge(.047,.94,y+.31,top-.02,.073,'#9f664e');
+  for(let col=0;col<Math.round(street.length/.085);col++){
+    const t=(col+.7)*.085/street.length;
+    if(t>.901)break;
+    for(let row=0;row<8;row++){
+      const at=t+(row%2)*.021/street.length,h=y+.37+row*.072;
+      street.panel(at,at+.033/street.length,h,h+.036,'#754938','solid',.081);
+    }
+    if(col%12===11)yield;
+  }
+  const corner=street;
+  const [x,_,z]=corner.point(.44,y,.39);
+  const angle=-Math.atan2(-corner.nx,corner.nz);
+  art.box(x,z,1.85,.81,.128,y+.30,'#e4e0d0',angle);
+  for(const t of [.24,.62]){
+    const [a,h,b]=corner.point(t,y,.65);
+    art.box(a,b,.094,.094,.33,h,'#d0ccbb',angle);
+  }
+  corner.panel(.27,.62,y+.012,y+.292,'#6c7570','glass',.031);
+  const [a,h,b]=corner.point(.44,y+.256,.65);
+  art.glow(a,b,h,2.6,4.2);
+  const sign=rectangle({...f,x,z,angle,at:(u,v)=>[x+u*Math.cos(angle)+v*Math.sin(angle),z-u*Math.sin(angle)+v*Math.cos(angle)]},0,0,1.86,.83);
+  lettering(edgeFacing(walls(art,sign),0,1),'D.A.V. SCHOOL',y+.344,'#2f4b5a',.023,.5,.006,false);
+  const route:Ring=[[x,z],[x,z+.64],[x+.57,z+.73]];
+  art.path(route,.42,.097,'#bcb5a3');
+  yield;
+}
+
+function *diningHall(art:SiteArt,group:0|1){
+  const ring=shape(group===0?'oldMess':'newMess'),f=frame(ring);
+  const y=art.floor(f.x,f.z)+.085,top=y+(group===0?.88:1.05);
+  podium(art,ring,y,'#9c998d','#bfbab0');
+  art.prism(ring,y,top-y,'#b8b5a2','#c7c3b2');
+  roofEdge(art,ring,top+.055,'#ded9c7',.063);
+  const shell=walls(art,ring);
+  for(const face of shell){
+    const count=Math.ceil(face.length/.30);
+    face.panel(.038,.962,y+.085,top-.078,'#617777','glass',.016);
+    for(let i=0;i<count;i++){
+      const a=(i+.06)/count,b=(i+.18)/count;
+      face.ledge(a,b,y+.018,top-.018,group===1?.095:.060,group===1?'#b3a879':'#d1c8b1');
+      if(i%3===1)face.panel((i+.29)/count,(i+.87)/count,y+.159,top-.16,'#f2d5a4','window-light',.024);
+    }
+    face.ledge(.025,.975,top-.057,top-.024,.18,pale);
+    if(group===0)face.ledge(.026,.974,y+.42,y+.477,.091,pale);
+    yield;
+  }
+  const front=edgeFacing(shell,0,group===0?1:-1);
+  lettering(front,group===0?'MESS A':'STUDENT DINING',top-.11,'#eee8d4',.029,.5,.094);
+  for(const t of [.23,.50,.77]){
+    const [x,h,z]=front.point(t,top-.16,.17);
+    art.glow(x,z,h,3.5,4.8);
+  }
+  for(const u of [-.27,0,.27])equipment(art,f,u*f.w,-f.d*.15,.55,.35,top,.14);
+}
+
 function *hostelBlocks(art:SiteArt,group:0|1){
   for(const [i,ring] of data.hostels[group].entries()){
     const levels=group===1?10:i===11?5:6;
@@ -443,7 +528,7 @@ function *hostelBlocks(art:SiteArt,group:0|1){
     }
     yield;
   }
-  yield* facade(art,shape(group===0?'oldMess':'newMess'),{levels:2,height:.93,color:'#bbb79c',sign:group===0?'OLD MESS':'STUDENT DINING'});
+  yield* diningHall(art,group);
 }
 
 function *towers(art:SiteArt){
@@ -457,29 +542,78 @@ function *exactBlocks(art:SiteArt,blocks:readonly (readonly [SurveyKey,FacadeRec
 }
 
 function *mainGate(art:SiteArt){
-  const house=shape('gate'),f=frame(house),[a,b]=data.gates;
-  yield* facade(art,house,{levels:1,height:.32,color:'#b8b5a0',bands:'#d1c9aa'});
-  const [x,z]=lerp(a,b,.51),dx=b[0]-a[0],dz=b[1]-a[1],angle=-Math.atan2(dz,dx);
-  const panel=[x-.06,z+.58] as MapPoint;
-  const p=art.floor(...panel),l=1.64;
-  art.box(...panel,l,.53,.16,p+.02,'#aeaa93',angle);
-  art.box(...panel,l*.965,.493,.033,p+.18,'#566961',angle);
-  const ring:Ring=rectangle({...f,x:panel[0],z:panel[1],angle,at:(u,v)=>[panel[0]+u*Math.cos(angle)+v*Math.sin(angle),panel[1]-u*Math.sin(angle)+v*Math.cos(angle)]},0,0,l*.966,.496);
-  lettering(edgeFacing(walls(art,ring),0,1),'IIT HYDERABAD',p+.179,'#ebe7cc',.021,.5,.035);
-  for(const [i,g] of [a,b].entries()){
-    const q:MapPoint=[g[0]+(i===0?-0.49:.49),g[1]-.10];
-    const y=art.floor(...q);
-    art.box(...q,.23,.24,.57,y,'#bebba5',angle);
-    art.box(...q,.293,.30,.059,y+.56,pale,angle);
-    poleLight(art,q[0]+(i===0?-.21:.21),q[1]-.33,.61);
+  const house=shape('gate'),cabin=frame(house);
+  yield* facade(art,house,{levels:1,height:.31,color:'#c3bdaf',bands:'#d9d2c0',face:[1,0]});
+  canopy(art,cabin,0,-.10,cabin.w*.84,.31,art.floor(cabin.x,cabin.z)+.031,.30);
+
+  // The highway-facing precast panels stand between the two slip lanes.
+  const west:MapPoint=[-3655.68,-1948.36],east:MapPoint=[-3648.10,-1946.70];
+  const heading=-Math.atan2(east[1]-west[1],east[0]-west[0]);
+  const mid=lerp(west,east,.5);
+  const local={...cabin,x:mid[0],z:mid[1],angle:heading,at:(u:number,v:number):MapPoint=>[
+    mid[0]+u*Math.cos(heading)+v*Math.sin(heading),mid[1]-u*Math.sin(heading)+v*Math.cos(heading),
+  ]};
+  const length=Math.hypot(east[0]-west[0],east[1]-west[1]);
+  const rail=rectangle(local,0,0,length,.105);
+  const front=edgeFacing(walls(art,rail),0,1);
+  const divisions=15;
+  for(let i=0;i<divisions;i++){
+    const a=i/divisions,b=(i+1)/divisions;
+    const [x,z]=lerp(west,east,(a+b)/2);
+    const ground=art.floor(x,z)-.025;
+    art.box(x,z,length/divisions,.111,.283,ground,'#bcb6a5',heading);
+    art.box(x,z,length/divisions,.127,.028,ground+.280,'#d1ccba',heading);
+    for(const t of [.3,.7]){
+      const center=a+(b-a)*t,w=(b-a)*.138;
+      art.surface([front.point(center-w,ground+.193,.008),front.point(center+w,ground+.193,.008),
+        front.point(center,ground+.107,.008)],i%2===0?'#969482':'#a19b89');
+    }
+    if(i%3===0){
+      const q=lerp(west,east,a);
+      art.box(...q,.109,.137,.321,art.floor(...q)-.023,'#c0baa7',heading);
+    }
+    if(i%5===4)yield;
   }
-  canopy(art,f,.28,-.233,f.w*.79,.43,art.floor(f.x,f.z)+.05,.28);
-  for(let i=0;i<4;i++){
-    const q:MapPoint=[x-1.57+i*.59,z-1.15];
-    const y=art.floor(...q);
-    art.box(...q,.17,.17,.041,y+.034,'#b1ad95',angle);
-    art.tree(...q,.40+i*.042,'#728d61',i%2===0);
+
+  const sign:MapPoint=local.at(0,-.18);
+  const signGround=art.floor(...sign);
+  const panel=rectangle(local,0,-.18,2.48,.177);
+  art.prism(panel,signGround,.44,'#6b6d5d','#c9c4b0');
+  const signFace=edgeFacing(walls(art,panel),0,1);
+  signFace.panel(.033,.967,signGround+.267,signGround+.42,'#5d6357','solid',.007);
+  lettering(signFace,'IIT HYDERABAD',signGround+.30,'#eee9d6',.025,.50,.014,false);
+
+  const island:Ring=[[-3654.93,-1948.45],[-3653.52,-1950.58],[-3652.68,-1950.72],
+    [-3650.15,-1949.96],[-3648.70,-1947.40]];
+  art.grade(island,.031,'#81935f');
+  art.path(close(island),.092,.051,'#b9b49e');
+  const axis:Ring=[[-3653.01,-1951.89],[-3652.74,-1954.29],[-3652.62,-1956.75],[-3652.52,-1958.21]];
+  art.path(axis,.19,.069,'#c7c0ad');
+  for(const u of [-2.08,-1.45,1.38,2.06]){
+    const p=local.at(u,-.43);
+    art.tree(...p,.60,'#718b56',true,'canopy');
+    art.rock(...local.at(u+.19,-.27),.11,.13,art.floor(...p)+.029,'#777d4b',heading,'canopy');
   }
+  for(const p of [[-3652.91,-1952.65],[-3650.40,-1954.42],[-3647.63,-1949.65]] as Ring)
+    poleLight(art,...p,.63);
+
+  // The small exit cabin sits outside the east lane, behind the frontage.
+  const exit:MapPoint=[-3647.87,-1948.29];
+  const y=art.floor(...exit);
+  art.box(...exit,.46,.34,.32,y,'#c6c1af',heading);
+  art.box(...exit,.53,.41,.061,y+.32,'#d7d2c3',heading);
+  art.box(exit[0]-.19,exit[1],.038,.239,.133,y+.114,'#6e8783',heading,'glass');
+  art.box(exit[0],exit[1]+.144,.295,.046,.135,y+.11,'#718983',heading,'glass');
+  art.glow(exit[0]-.20,exit[1],y+.2,2.2,3.7);
+
+  const mast:MapPoint=[-3647.35,-1953.66];
+  const mastGround=art.floor(...mast);
+  art.grade(oval(...mast,.72,.68,22),.043,'#a1a383');
+  art.cylinder(...mast,.23,.12,mastGround,'#c1bba3',12);
+  art.cylinder(...mast,.043,3.05,mastGround+.09,'#aeb5b1',9,.017);
+  art.flag([mast[0],mastGround+3.11,mast[1]],.915,.61,.30,'india');
+  art.uplight(mast[0]+.26,mast[1],3.7,6.2);
+  yield;
 }
 
 function *solar(art:SiteArt){
@@ -549,36 +683,128 @@ function *furniture(art:SiteArt,minimum:number,maximum:number){
   }
 }
 
-function *boundaryWalls(art:SiteArt,min:number,max:number){
-  const ring=data.edges;
-  for(let i=0;i<ring.length;i++){
-    const a=ring[i],b=ring[(i+1)%ring.length],middle=lerp(a,b,.5),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    if(middle[1]<min||middle[1]>=max||length<.08)continue;
-    const segments=Math.max(1,Math.ceil(length/1.4));
-    for(let s=0;s<segments;s++){
-      const p=lerp(a,b,s/segments),q=lerp(a,b,(s+1)/segments),m=lerp(p,q,.5);
-      if(data.gates.some(([x,z])=>Math.hypot(x-m[0],z-m[1])<1.22))continue;
-      const y=art.floor(...p),v=art.floor(...q);
-      art.surface([point(p,y-.02),point(q,v-.02),point(q,v+.143),point(p,y+.143)],'#b8ae92');
-      art.beam(point(p,y+.14),point(q,v+.14),.028,'#c0b89f');
+function *conventionCentre(art:SiteArt){
+  const ring=shape('convention'),f=frame(ring),y=art.floor(f.x,f.z)+.075;
+  podium(art,ring,y,'#908c7f','#bfbaaa');
+  // The halls read as separate roof volumes over a paved interior street.
+  const halls=[
+    [-.21,-.23,.46,.41,1.48],[.258,-.285,.39,.34,1.05],
+    [-.32,.185,.26,.25,.81],[-.005,.13,.26,.23,1.02],
+    [-.29,.407,.29,.15,.68],[.019,.397,.23,.15,.77],
+    [.283,.09,.23,.17,.86],[.339,-.108,.17,.13,.70],
+    [.027,-.455,.19,.075,.94],[-.356,-.443,.15,.095,.72],
+    [.046,-.144,.10,.13,.64],[-.278,.024,.15,.11,.71],
+  ];
+  for(const [u,v,a,b,h] of halls){
+    const w=f.w*a,d=f.d*b,x=u*f.w,z=v*f.d;
+    const shell=rectangle(f,x,z,w,d);
+    if(!shell.every(p=>pointInPolygon(...p,ring)))continue;
+    art.prism(shell,y,h,'#b5b0a1','#d5cfc0');
+    const faces=walls(art,shell);
+    for(const edge of faces){
+      const count=Math.ceil(edge.length/.37);
+      edge.panel(.07,.93,y+.08,y+.29,'#66827d','glass');
+      for(let col=1;col<count;col++){
+        edge.ledge(col/count-.014,col/count+.014,y+.064,y+.33,.042,'#bfb8a6');
+        if((col+count)%3===1)edge.panel((col-.69)/count,(col-.18)/count,y+.12,y+.25,'#eacb99','window-light',.017);
+      }
     }
+    // Deep eaves and separate stepped headhouses break up the pale concrete roof.
+    for(const level of [.43,h-.035]){
+      art.box(...f.at(x,z),w+.15,d+.15,.048,y+level,'#d1cabb',f.angle);
+    }
+    if(h>.9)art.box(...f.at(x,z-d*.15),w*.51,d*.49,.10,y+h,'#cbc5b7',f.angle);
     yield;
+  }
+  const face=edgeFacing(walls(art,ring),0,1);
+  lettering(face,'CONVENTION CENTRE',y+.29,'#f6e6c4',.022,.45,.05);
+  const [x,h,z]=face.point(.52,y+.24,.11);
+  art.glow(x,z,h,2.5,3);
+}
+
+function *guestHousePond(art:SiteArt){
+  const pond:Ring=[[-3681.36,-2038.66],[-3670.83,-2038.70],[-3670.84,-2030.98],
+    [-3674.00,-2030.98],[-3674.10,-2031.62],[-3678.85,-2031.64],[-3678.85,-2032.04],[-3681.36,-2032.04]];
+  art.water(pond,.025,'#598584');
+  art.path(close(pond),.19,.054,'#bbb7a6');
+  const approach:Ring=[[-3681.6,-2039.14],[-3670.48,-2039.14],[-3670.48,-2030.90]];
+  art.path(approach,.38,.065,'#b6ae96');
+  for(const z of [-2037.4,-2035,-2032.7])poleLight(art,-3670.53,z,.48);
+  yield;
+}
+
+function *guestHouse(art:SiteArt){
+  const ring=shape('guest'),f=frame(ring),y=art.floor(f.x,f.z)+.095;
+  const length=f.w*.90,depth=f.d*.86,wing=1.07;
+  const courts:Ring[]=[
+    rectangle(f,-length*.09,-depth*.216,length*.19,depth*.26),
+    rectangle(f,-length*.09,depth*.216,length*.19,depth*.26),
+    rectangle(f,length*.258,0,length*.18,depth*.34),
+  ];
+  const runs=[
+    [-length*.25,0,wing,depth], [length*.09,0,wing,depth*.92],
+    [length*.42,-depth*.23,wing,depth*.43], [length*.42,depth*.25,wing,depth*.42],
+    [0,-depth*.42,length,wing],[-length*.13,0,length*.52,wing],[0,depth*.42,length*.86,wing],
+  ];
+  for(const [i,[u,v,w,d]] of runs.entries()){
+    const shell=rectangle(f,u,v,w,d),height=i%3===1?1.36:1.20;
+    podium(art,shell,y,'#938475','#b5a99a');
+    art.prism(shell,y,height,'#c3b5a4','#cac2af');
+    for(const edge of walls(art,shell)){
+      const count=Math.round(edge.length/.31);
+      if(count<4)continue;
+      for(let floor=0;floor<4;floor++){
+        const slab=y+.065+floor*.27;
+        edge.ledge(.022,.978,slab,slab+.05,.11,floor%2===i%2?'#9e584c':'#ad6958');
+        for(let col=0;col<count;col++){
+          if((col+2*floor+i)%9===0)continue;
+          const a=(col+.14)/count,b=(col+.84)/count;
+          edge.panel(a,b,slab+.065,slab+.208,'#60736d','glass');
+          if((col+3*floor+i)%6===0)edge.panel(a+.016/edge.length,b-.016/edge.length,slab+.081,slab+.192,'#eccd99','window-light',.021);
+        }
+      }
+    }
+    art.box(...f.at(u,v),w+.035,d+.035,.052,y+height,'#d0c8b7',f.angle);
+    yield;
+  }
+  for(const [i,court] of courts.entries()){
+    const [x,z]=middle(court);
+    art.grade(court,.043,i===0?'#859268':'#ada48b');
+    if(i===0)art.tree(x,z,.77,'#708c5c');
+    else art.box(x,z,.56,.47,.09,art.floor(x,z)+.025,'#a19c80',f.angle);
   }
 }
 
-function *grove(art:SiteArt,points:Ring){
-  for(const [i,p] of points.entries()){
-    const seed=(Math.sin(p[0]*7.1+p[1]*13.4)+1)*.5,height=.41+seed*.43;
-    art.tree(...p,height,['#627f56','#708764','#748d5c','#637b52'][Math.floor(seed*3.999)],false);
-    if(i%12===11)yield;
+function *arrivalTower(art:SiteArt){
+  const x=-3651.18,z=-1955.42,y=art.floor(x,z),angle=-.06;
+  const f={angle,at:(u:number,v:number):MapPoint=>[x+u*Math.cos(angle)+v*Math.sin(angle),z-u*Math.sin(angle)+v*Math.cos(angle)]};
+  const at=f.at;
+  art.box(...at(0,0),.81,.56,.145,y,'#a7a89b',angle);
+  art.box(...at(0,0),.62,.21,2.45,y+.13,'#d2cec0',angle);
+  art.box(...at(-.242,-.09),.13,.21,2.58,y+.13,'#c1beaf',angle);
+  art.box(...at(.193,.116),.13,.038,1.95,y+.48,'#b1aca0',angle);
+  for(let i=0;i<6;i++){
+    art.box(...at(.14-i*.041,.122),.078,.023,.31,y+.51+i*.19,i%2===0?'#89948c':'#aab3a1',angle);
   }
+  const plaque:Ring=[at(-.34,.24),at(.34,.24),at(.34,.38),at(-.34,.38)];
+  art.prism(plaque,y+.11,.14,'#555751','#787971');
+  const face=edgeFacing(walls(art,plaque),0,1);
+  lettering(face,'I   IITH',y+.151,'#ede8d1',.012,.50,.015);
+  const [hx,hy,hz]=face.point(.415,y+.179,.018);
+  art.box(hx, hz,.058,.012,.040,hy,'#aa4b42',angle);
+  for(const side of [-1,1]){
+    const p=at(side*.58,-.36);
+    art.tree(...p,1.05,'#677e52',false,'canopy');
+    art.uplight(...at(side*.33,.31),2.2,3.9);
+  }
+  yield;
 }
 
 type Model={
   id:string; center:MapPoint; near:number; far:number; build:(art:SiteArt)=>Generator<void>; masks?:Ring[]; radius?:number;
 };
 const scene=(id:string,anchor:MapPoint,[near,far]:[number,number],radius:number,build:Model['build'],masks?:Ring[]):Model=>({id,center:anchor,near,far,radius,build,masks});
-const place=(id:string,key:SurveyKey,radius:number,build:Model['build'],masks=true)=>scene(id,middle(shape(key)),[27,95],radius,build,masks?[shape(key)]:undefined);
+const place=(id:string,key:SurveyKey,radius:number,build:Model['build'],masks=true)=>scene(id,middle(shape(key)),[77,128],radius,build,masks?[shape(key)]:undefined);
 const offices:readonly (readonly [string,SurveyKey,FacadeRecipe])[]=[
   ['iith-admin','admin',{levels:5,height:1.90,color:'#bab9a8',vertical:true,sign:'ADMIN BLOCK'}],
   ['iith-design','design',{levels:4,height:1.55,color:'#abaa9b',bands:'#c8c7b8',vertical:true,sign:'DEPARTMENT OF DESIGN'}],
@@ -586,14 +812,11 @@ const offices:readonly (readonly [string,SurveyKey,FacadeRecipe])[]=[
   ['iith-computer-science','computer',{levels:5,height:1.92,color:'#bdbaaa',bands:'#d0cebe',vertical:true,sign:'CSE AND EE'}],
   ['iith-technology-research-park','trp',{levels:5,height:2.07,color:'#acb1a4',bands:'#d9d6c7',vertical:true,sign:'TECHNOLOGY RESEARCH PARK'}],
   ['iith-technology-incubation-park','tip',{levels:5,height:1.94,color:'#b4afa4',bands:'#c2c7b4',vertical:true,sign:'iTIC'}],
-  ['iith-convention-centre','convention',{levels:3,height:1.67,color:'#b7b5a6',vertical:true,sign:'CONVENTION CENTRE'}],
-  ['iith-guest-house','guest',{levels:6,height:2.32,color:'#b9b2a0',bands:'#cec8b7',sign:'GUEST HOUSE'}],
   ['iith-hospital','health',{levels:2,height:.88,color:'#c4bfac',sign:'IIT HYDERABAD HOSPITAL'}],
-  ['iith-dav-school','school',{levels:3,height:1.05,color:'#bdab8b',bands:'#d3b895',sign:'DAV PUBLIC SCHOOL'}],
 ];
 const teaching:readonly (readonly [SurveyKey,FacadeRecipe])[]=[
   ['oldA',{levels:7,height:2.62,color:'#aba99c',vertical:true,sign:'ACADEMIC BLOCK A'}],
-  ['oldB',{levels:6,height:2.34,color:'#a9a89a',vertical:true,sign:'ACADEMIC BLOCK B'}],
+  ['oldB',{levels:6,height:2.34,color:'#a6a79c',vertical:true,braces:true,sign:'ACADEMIC BLOCK B'}],
   ['oldC',{levels:7,height:2.60,color:'#b4afa0',vertical:true,sign:'ACADEMIC BLOCK C'}],
   ['oldAnnex',{levels:4,height:1.47,color:'#bdb6a6',vertical:true}],
   ['maths',{levels:5,height:1.88,color:'#c2bfb2',vertical:true,sign:'MATHEMATICS AND PHYSICS'}],
@@ -601,37 +824,29 @@ const teaching:readonly (readonly [SurveyKey,FacadeRecipe])[]=[
   ['msme',{levels:5,height:1.80,color:'#bfbdae',vertical:true,sign:'MSME'}],
   ['biomed',{levels:5,height:1.82,color:'#c7c2b2',vertical:true,sign:'BIOTECHNOLOGY'}],
 ];
-const groveTiles=new Map<string,Ring>();
-for(const p of data.canopies){
-  const key=Math.floor(p[0]/30)+'_'+Math.floor(p[1]/30);
-  const batch=groveTiles.get(key)??[];
-  batch.push(p);
-  groveTiles.set(key,batch);
-}
-const groveCenter=(points:Ring):MapPoint=>points.reduce(([x,z],[a,b])=>[x+a/points.length,z+b/points.length],[0,0] as MapPoint);
-
 export const iitHyderabadModels:Model[]=[
-  place('iith-library','library',7,library),
+  place('iith-library','library',9,library),
+  place('iith-convention-centre','convention',13,conventionCentre),
+  place('iith-guest-house','guest',13,guestHouse),
+  scene('iith-guest-house-pond',[-3676,-2035],[53,149],11,guestHousePond),
+  scene('iith-arrival-tower',[-3651.18,-1955.42],[48,109],5,arrivalTower),
   place('iith-lecture-halls','lecture',14,lectureHalls),
+  place('iith-dav-school','school',10,school),
   place('iith-sports-complex','sports',15,sportsPavilions),
-  scene('iith-north-sports-fields',middle(shape('cricket')),[28,95],24,sportsFields),
+  scene('iith-north-sports-fields',middle(shape('cricket')),[67,129],24,sportsFields),
   place('iith-athletics-track','track',14,athletics,false),
   place('iith-open-air-theatre','amphitheatre',6,theatre,false),
   place('iith-solar-farm','solar1',12,solar,false),
-  scene('iith-main-gate',[-3651.7,-1948.7],[21,72],10,mainGate,[shape('gate')]),
-  scene('iith-outdoor-courts',[-3575.8,-2137],[34,115],14,outdoorCourts),
-  scene('iith-academic-quadrant',[-3627.4,-2109],[42,132],25,art=>exactBlocks(art,teaching),teaching.map(([key])=>shape(key))),
-  scene('iith-hostel-circle',[-3605.9,-2154.4],[38,125],37,art=>hostelBlocks(art,0),[...data.hostels[0],shape('oldMess')]),
-  scene('iith-north-hostels',[-3632.5,-2155.8],[34,126],19,art=>hostelBlocks(art,1),[...data.hostels[1],shape('newMess')]),
-  scene('iith-faculty-towers',[-3662,-2006],[38,140],25,towers,data.towers.slice(0,-1)),
+  scene('iith-main-gate',[-3651.7,-1948.7],[46,101],11,mainGate,[shape('gate')]),
+  scene('iith-outdoor-courts',[-3575.8,-2137],[60,139],14,outdoorCourts),
+  scene('iith-academic-quadrant',[-3627.4,-2109],[69,144],25,art=>exactBlocks(art,teaching),teaching.map(([key])=>shape(key))),
+  scene('iith-hostel-circle',[-3605.9,-2154.4],[74,148],37,art=>hostelBlocks(art,0),[...data.hostels[0],shape('oldMess')]),
+  scene('iith-north-hostels',[-3632.5,-2155.8],[74,146],19,art=>hostelBlocks(art,1),[...data.hostels[1],shape('newMess')]),
+  scene('iith-faculty-towers',[-3662,-2006],[63,140],25,towers,data.towers.slice(0,-1)),
   scene('iith-married-housing',middle(data.towers.at(-1)!),[30,90],10,art=>facade(art,data.towers.at(-1)!,{levels:7,height:2.56,color:'#c9baaa',bands:'#d7c8b3'}),data.towers.slice(-1)),
   ...offices.map(([id,key,recipe])=>place(id,key,12,art=>facade(art,shape(key),recipe))),
-  ...[...groveTiles].map(([key,points])=>scene('iith-grove-'+key,groveCenter(points),[23,87],24,art=>grove(art,points))),
-  ...[[-2240,-2150],[-2150,-2060],[-2060,-2000],[-2000,-1914]].flatMap(([min,max],i)=>{
-    const center:MapPoint=[-3635,(min+max)/2];
-    return [
-      scene('iith-campus-furniture-'+i,center,[27,104],105,art=>furniture(art,min,max)),
-      scene('iith-campus-boundary-'+i,center,[25,112],107,art=>boundaryWalls(art,min,max)),
-    ];
-  }),
+  ...iitHyderabadInfill,
+  ...iitHyderabadGrounds,
+  ...[[-2240,-2150],[-2150,-2060],[-2060,-2000],[-2000,-1914]].map(([min,max],i)=>
+    scene('iith-campus-furniture-'+i,[-3635,(min+max)/2],[27,104],105,art=>furniture(art,min,max))),
 ];

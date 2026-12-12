@@ -10,6 +10,7 @@ import { westPaintBounds } from './map-expansions';
 import { rgiaWoodlandOutlines } from './rgia-woodland';
 import { golcondaGroundWash } from './golconda-landcover';
 import { qutbGroundWash } from './qutb-landcover';
+import osmaniaGroundWash from './osmania-landcover.json';
 import { rockHills } from './rock-hill-survey';
 
 const atlasSize = 2048;
@@ -140,23 +141,28 @@ function paintAirportWoodland(context:CanvasRenderingContext2D,bounds:readonly n
   context.restore();
 }
 
-function paintHeritageGround(context:CanvasRenderingContext2D,bounds:readonly number[]) {
+type GroundWash=readonly {outline:MapPolygon["p"];holes?:MapPolygon["holes"];color:string}[];
+const universityWashBounds=[-1670,-763,-1240,-305];
+
+function paintHeritageGround(context:CanvasRenderingContext2D,bounds:readonly number[],universityWash?:GroundWash) {
   paintGroundWash(context,bounds,[-746,202,-646,283],golcondaGroundWash);
   paintGroundWash(context,bounds,[-770,73,-685,139],qutbGroundWash);
+  paintGroundWash(context,bounds,[598,-225,780,94],osmaniaGroundWash,.92);
+  if(universityWash)paintGroundWash(context,bounds,universityWashBounds,universityWash,.64);
   for(const hill of rockHills)paintGroundWash(context,bounds,hill.bounds,hill.paint,.97);
 }
 
 function paintGroundWash(context:CanvasRenderingContext2D,bounds:readonly number[],
-  [left,top,right,bottom]:readonly number[],wash:typeof golcondaGroundWash,opacity=.86) {
+  [left,top,right,bottom]:readonly number[],wash:GroundWash,opacity=.86) {
   const [west,north,east,south]=bounds;
   const sx=atlasSize/(east-west),sz=atlasSize/(south-north);
   const x=Math.floor((left-west)*sx)-3,z=Math.floor((top-north)*sz)-3;
   const {canvas,context:local}=makeCanvas(Math.ceil((right-west)*sx)+3-x,Math.ceil((bottom-north)*sz)+3-z);
   local.setTransform(sx,0,0,sz,-west*sx-x,-north*sz-z);
-  for(const {outline,color} of wash){
+  for(const {outline,holes,color} of wash){
     local.fillStyle=color;
-    traceArea(local,{p:outline});
-    local.fill();
+    traceArea(local,{p:outline,holes});
+    local.fill('evenodd');
   }
   context.save();
   context.filter='blur(0.85px)';
@@ -235,9 +241,13 @@ async function loadPaint(source: string) {
 export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSignal,bounds:readonly number[]) {
   const revision=import.meta.env.WEST_MAP_REVISION;
   const westInfill=`${import.meta.env.BASE_URL}data/extensions/iit-hyderabad/terrain-infill.webp${revision?`?v=${revision}`:''}`;
-  const [base,west,annual]=await Promise.allSettled([loadPaint(mainlandPaint),loadPaint(westInfill),loadPaint(annualPaint)]);
-  const paints=[base,west,annual];
-  if(signal.aborted||paints.every(paint=>paint.status==='rejected'))return false;
+  const [base,west,annual,university]=await Promise.allSettled([
+    loadPaint(mainlandPaint),loadPaint(westInfill),loadPaint(annualPaint),import('./uoh-campus-landcover.json'),
+  ]);
+  if(signal.aborted)return false;
+  const hasMainlandPaint=[base,west,annual].some(paint=>paint.status==='fulfilled');
+  const universityWash=university.status==='fulfilled'?university.value.default:undefined;
+  if(!hasMainlandPaint&&!universityWash)return false;
   const canvas=texture.image as HTMLCanvasElement;
   const context=canvas.getContext('2d')!;
   context.save();
@@ -249,11 +259,15 @@ export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSigna
     context.drawImage(west.value,(left-x0)*sx,(top-z0)*sz,(right-left)*sx,(bottom-top)*sz);
   }
   if(annual.status==='fulfilled')context.drawImage(annual.value,0,0,canvas.width,canvas.height);
-  paintAirportWoodland(context,bounds);
-  paintHeritageGround(context,bounds);
-  context.globalCompositeOperation='soft-light';
-  context.globalAlpha=.56;
-  addPigment(context,44,23,705);
+  if(hasMainlandPaint){
+    paintAirportWoodland(context,bounds);
+    paintHeritageGround(context,bounds,universityWash);
+    context.globalCompositeOperation='soft-light';
+    context.globalAlpha=.56;
+    addPigment(context,44,23,705);
+  }else if(universityWash){
+    paintGroundWash(context,bounds,universityWashBounds,universityWash,.64);
+  }
   context.restore();
   texture.needsUpdate=true;
   return true;

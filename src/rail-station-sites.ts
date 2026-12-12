@@ -94,7 +94,7 @@ export const railStationSites: RailStationSite[] = [
   },
   {
     id: 'rail-kacheguda', name: 'Kacheguda Railway Station', pin: 'Kacheguda',
-    origin: [376.398, 164.057], heading: 5.5672, focus: [-2, 13.9], angle: 4.33, span: 32,
+    origin: [376.398, 164.057], heading: 5.5672, focus: [-8.7, 12.9], angle: 4.33, span: 43,
     note: 'A central clock tower, domed turrets and arched entrances distinguish the heritage station. The station also houses a rail museum.',
     footprintIds: ['dcdd7d9d-0ff1-412c-9645-fe6dd8ab056d','bf6a002e-b97a-4433-8712-1e7a9d38d770',
       '347e4276-07b7-4fd5-a07e-18ebe8325578','53d06b70-e21d-4eff-a411-56acb4902058','9c04ccb3-38a3-4068-af67-d8f134b08a85',
@@ -134,7 +134,7 @@ export const railStationSites: RailStationSite[] = [
   },
   {
     id: 'rail-begumpet', name: 'Begumpet Railway Station', pin: 'Begumpet',
-    origin: [-73.666, -374.047], heading: 1.3942, focus: [1.55, 13.4], angle: 2.57, span: 32,
+    origin: [-73.666, -374.047], heading: 1.3942, focus: [-4.7, 9.3], angle: 2.57, span: 44,
     note: 'A copper-toned portico and tall timber-colored fins frame the 2025 entrance. The new footbridge connects the two platforms.',
     footprintIds: ['20b4dfec-9646-455f-b98a-caaaf05f63dc','b9e9c03d-7205-4582-aa01-0fd5112f465a','a1f13085-6d4b-4ceb-a51e-2d778dadacb0'],
     forecourt: [3.9,15.98,4.3,7],

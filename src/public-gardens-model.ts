@@ -5,6 +5,7 @@ import { poleLight } from './hitec-facade';
 import { publicGardensGate, sideGardenGate } from './nampally-garden-gate';
 import { buildFrontage } from './landmark-boundaries';
 import { corridorBoundary } from './nampally-layout';
+import { publicGardenVenues } from './nampally-garden-venues';
 import { createPedestrians } from './site-pedestrians';
 import type { SiteCoverage } from './site-detail-fade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -117,7 +118,7 @@ function fountainBasin(art:SiteArt){
   const x=46.31,z=102.21,y=art.floor(x,z),rim='#b9b19b';
   art.grade(oval(x,z,1.31,1.26,28),.053,'#b7ac95');
   art.profile(x,z,y+.054,[[.84,0],[.86,.036],[.85,.081],[.81,.100],[.75,.100],[.72,.076],[.72,.008]],rim,28);
-  art.cylinder(x,z,.727,.012,y+.062,'#7d866e',28);
+  art.cylinder(x,z,.727,.012,y+.062,'#a39f86',28);
   art.profile(x,z,y+.063,[[.17,0],[.15,.057],[.11,.111],[.12,.171],[.22,.195],
     [.24,.216],[.20,.231],[.07,.224],[.044,.259],[.013,.284]],'#a9a492',22);
   for(let i=0;i<6;i++){
@@ -163,7 +164,13 @@ export function* publicGardens(art:SiteArt){
   const west:Ring=[[33.62,95.94],[31.15,88.85],[34.26,74.44],[34.36,58.15],[44.20,52.03],
     north.at(-1)!];
   const [museumNorth,museumSouth,...lakesideRuns]=roadside;
-  yield* buildFrontage(art,[[...front,museumNorth[0]],museumSouth.slice(-1).concat(...lakesideRuns.slice(0,-1)),[...roadside.at(-1)!,...west]],
+  // Leave openings where the auditorium approaches cross the southern fence.
+  const south: Ring[] = [
+    [...roadside.at(-1)!, [55.15,100.26]],
+    [[54.15,100.06],[46.55,98.53]],
+    [[45.55,98.33],...west],
+  ];
+  yield* buildFrontage(art,[[...front,museumNorth[0]],museumSouth.slice(-1).concat(...lakesideRuns.slice(0,-1)),...south],
     {masonry:'#b7af9a',cap:'#d2c9b1',iron:'#4c5d50',base:.153,rail:.193,pitch:.76});
   // The museum uses the existing Public Gardens wall on Public Garden Road.
   // Street View shows a pale plinth, spaced masonry piers and dark vertical iron here.
@@ -183,6 +190,7 @@ export function* publicGardens(art:SiteArt){
   sculptureGarden(art);
   fountainBasin(art);
   lakeEdge(art);
+  yield* publicGardenVenues(art);
   yield;
 
   for(const [i,[x,z]] of beds.entries())flowerbed(art,x,z,i);
