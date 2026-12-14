@@ -1,6 +1,5 @@
 import { applyFlagWind, expandFlagBounds, flagClothGeometry } from './flag-cloth';
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { places } from './places';
 import { project, seededRandom, pointInPolygon } from './geo.mjs';
 import { applyIllustratedMaterial } from './illustrated-material';
@@ -1061,46 +1060,61 @@ export function landmarkSiteData(){
   return [...sites,...extras.filter(extra=>!sites.some(site=>site.model===extra.model))];
 }
 
-/** Merge parts by material to keep each landmark independently cullable. */
+/** Write transformed parts into their final batch without cloning each mesh. */
 function batchSite(source:T.Group) {
-  const groups=new Map<T.Material,T.BufferGeometry[]>();
-  const used=new Set<T.BufferGeometry>();
+  const groups=new Map<T.Material,T.Mesh<T.BufferGeometry,T.Material>[]>();
   const reusable=new Set<T.BufferGeometry>([boxes,spheres,smallSpheres,flatPaneGeometry]);
-  const shared=new Set(reusable);
+  const temporary=new Set<T.BufferGeometry>();
   source.updateMatrixWorld(true);
   source.traverse(object=>{
-    if(!(object instanceof T.Mesh))return;
-    if(used.has(object.geometry))shared.add(object.geometry);
-    used.add(object.geometry);
-  });
-  source.traverse(object=>{
     if(!(object instanceof T.Mesh)||Array.isArray(object.material))return;
-    // Owned geometry is already temporary and can be transformed in place.
-    const geometry=shared.has(object.geometry)?object.geometry.clone():object.geometry;
-    if(!geometry.index){
-      const count=geometry.getAttribute('position').count;
-      const indices=count<=65536?new Uint16Array(count):new Uint32Array(count);
-      for(let i=0;i<count;i++)indices[i]=i;
-      geometry.setIndex(new T.BufferAttribute(indices,1));
-    }
-    geometry.clearGroups();
-    geometry.applyMatrix4(object.matrixWorld);
-    const items=groups.get(object.material)??[];
-    items.push(geometry);
-    groups.set(object.material,items);
+    const group=groups.get(object.material);
+    if(group)group.push(object);
+    else groups.set(object.material,[object]);
+    if(!reusable.has(object.geometry))temporary.add(object.geometry);
   });
+
   const site=new T.Group();
-  for(const [appearance,pieces] of groups){
-    const merged=mergeGeometries(pieces,false);
-    if(merged){
-      merged.computeBoundingSphere();
-      site.add(new T.Mesh(merged,appearance));
+  const normalMatrix=new T.Matrix3(),vertex=new T.Vector3();
+  for(const [appearance,parts] of groups){
+    const attributes=Object.entries(parts[0].geometry.attributes);
+    let vertexCount=0,indexCount=0;
+    for(const {geometry} of parts){
+      const count=geometry.getAttribute('position').count;
+      vertexCount+=count;
+      indexCount+=geometry.index?.count??count;
     }
-    for(const piece of pieces)piece.dispose();
+    const merged=new T.BufferGeometry();
+    const indices=vertexCount>=65536?new Uint32Array(indexCount):new Uint16Array(indexCount);
+    for(const [name,{itemSize}] of attributes)
+      merged.setAttribute(name,new T.BufferAttribute(new Float32Array(vertexCount*itemSize),itemSize));
+
+    let base=0,offset=0;
+    for(const {geometry,matrixWorld} of parts){
+      const count=geometry.getAttribute('position').count;
+      const index=geometry.index;
+      if(index){
+        for(let i=0;i<index.count;i++)indices[offset++]=base+index.getX(i);
+      }else{
+        for(let i=0;i<count;i++)indices[offset++]=base+i;
+      }
+      normalMatrix.getNormalMatrix(matrixWorld);
+      for(const [name,{itemSize}] of attributes){
+        const input=geometry.getAttribute(name).array;
+        const output=merged.getAttribute(name).array;
+        if(name==='position'){
+          for(let i=0;i<count;i++)vertex.fromArray(input,i*3).applyMatrix4(matrixWorld).toArray(output,(base+i)*3);
+        }else if(name==='normal'){
+          for(let i=0;i<count;i++)vertex.fromArray(input,i*3).applyNormalMatrix(normalMatrix).toArray(output,(base+i)*3);
+        }else output.set(input,base*itemSize);
+      }
+      base+=count;
+    }
+    merged.setIndex(new T.BufferAttribute(indices,1));
+    merged.computeBoundingSphere();
+    site.add(new T.Mesh(merged,appearance));
   }
-  for(const geometry of used)
-    if(shared.has(geometry)&&!reusable.has(geometry))
-      geometry.dispose();
+  for(const geometry of temporary)geometry.dispose();
   return site;
 }
 

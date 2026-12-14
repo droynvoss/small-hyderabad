@@ -731,7 +731,7 @@ function* lakefrontPromenade(art:SiteArt,_survey:unknown,site:CitySite) {
 }
 
 type Builder=(art:SiteArt,survey:unknown,site:CitySite)=>Generator;
-export const infrastructureBuilders:Record<Exclude<InfrastructureKey,'infra:depot'>,Builder>={
+export const infrastructureBuilders:Record<Exclude<InfrastructureKey,'infra:depot'|'infra:sailing-annexe'>,Builder>={
   'infra:step':stepwell,'infra:wind':wind,'infra:filter':filter,'infra:amber':amber,
   'infra:market':market,'infra:solar':solar,'infra:cycle':cycle,
   'infra:yacht':yacht,'infra:ntr':ntr,'infra:secretariat':secretariatGrounds,

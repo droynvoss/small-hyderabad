@@ -4,6 +4,7 @@ import type { CitySite } from './city-site-places';
 import type { TerrainField } from './terrain';
 import type { MapPoint } from './transit-data';
 import { profiledWaterLift } from './map-geometry';
+import { sailingCourses } from './sailing-annexe-layout';
 import { sailingCourse, sailingDock } from './durgam-waterfront-paths';
 import { healthwaySectionFor, infrastructureSurvey as survey } from './infrastructure-places';
 import { infrastructurePoint, groundCurve, toyRailCurve, depotWashPath, depotWashCenter, depotWashAngle, depotWashLength,
@@ -119,6 +120,102 @@ function sailboats(group:T.Group,courses:MapPoint[][],surface:(x:number,z:number
       hull.position.y=surface(hull.position.x,hull.position.z)+.031+Math.sin(time*1.7+offset*34)*.013;
     }
   };
+}
+
+const regattaSail=new T.MeshStandardMaterial({color:'#eee9dd',roughness:.88,side:T.DoubleSide});
+const regattaCloth=new T.BufferGeometry();
+regattaCloth.setAttribute('position',new T.Float32BufferAttribute([
+  0,.51,.065, -.025,.326,.012, .051,.244,.058,
+  0,.51,.065, .051,.244,.058, .133,.171,-.093,
+  -.025,.326,.012, -.023,.132,.012, .051,.244,.058,
+  -.023,.132,.012, .047,.130,.029, .051,.244,.058,
+  .051,.244,.058, .047,.130,.029, .133,.171,-.093,
+  .047,.130,.029, .161,.131,-.14, .133,.171,-.093,
+],3));
+regattaCloth.computeVertexNormals();
+
+function sailingRegatta(group:T.Group,water:number){
+  type BoatPart={pose:T.Matrix4;local:T.Matrix4};
+  const batches:{sample:T.Mesh<T.BufferGeometry,T.Material>;parts:BoatPart[]}[]=[];
+  const area=new T.Box3();
+  const boats=sailingCourses.flatMap((points,course)=>{
+    const curve=groundCurve(points,()=>0,0,true),count=course===0?4:3;
+    for(const point of curve.getPoints(48))area.expandByPoint(point);
+    const period=curve.getLength()/(course===0?.27:.305);
+    return Array.from({length:count},(_,i)=>{
+      const hull=new T.Group(),rig=new T.Group();
+      const type=i%3,short=type===0,width=short?.104:.098,length=short?.164:type===1?.235:.255;
+      const color:Tone=(['blue','rust','teal','cream'] as const)[(i+course)%4];
+      piece(hull,color,0,.009,0,width,.026,length,sphereGeometry);
+      piece(hull,'white',0,.041,0,width*.965,.031,length*.965,sphereGeometry);
+      piece(hull,'charcoal',0,.063,-.033,width*.68,.006,length*.40,sphereGeometry);
+      piece(hull,'metal',0,.200,.067,.007,.29,.007);
+      for(const crewZ of type===2?[-.062,-.124]:[-.077]){
+        piece(hull,color,.033,.088,crewZ,.025,.036,.024,sphereGeometry);
+        piece(hull,'cream',.037,.124,crewZ,.014,.017,.014,sphereGeometry);
+      }
+      const mainsail=new T.Mesh(regattaCloth,regattaSail);
+      mainsail.name='sailing-dinghy-sail';
+      mainsail.scale.set(short?.99:1.06,short?.71:.96,1);
+      mainsail.position.y=short?.029:-.014;
+      rig.add(mainsail);
+      if(type===2){
+        const jib=new T.Mesh(regattaCloth,regattaSail);
+        jib.rotation.y=Math.PI*.88;
+        jib.scale.set(.58,.59,.46);
+        jib.position.set(0,.019,.162);
+        rig.add(jib);
+      }
+      for(const side of [-1,1]){
+        const wake=piece(hull,'water',side*.039,-.015,-length-.066,.011,.007,.126,sphereGeometry);
+        wake.rotation.y=side*.17;
+      }
+      // Share draws across the fleet while retaining each hull and sail's motion.
+      for(const [carrier,pose] of [[hull,hull.matrix],[rig,rig.matrixWorld]] as const){
+        for(const child of carrier.children){
+          if(!(child instanceof T.Mesh)||Array.isArray(child.material))continue;
+          child.updateMatrix();
+          const part={pose,local:child.matrix};
+          const batch=batches.find(({sample})=>sample.geometry===child.geometry&&sample.material===child.material);
+          if(batch)batch.parts.push(part);
+          else batches.push({sample:child,parts:[part]});
+        }
+        carrier.clear();
+      }
+      return {hull,rig,follow:routeFollower(curve,hull),period,phase:(i+.17)/count+course*.048};
+    });
+  });
+  const bounds=area.expandByScalar(1).getBoundingSphere(new T.Sphere());
+  bounds.center.y=water;
+  const instances=batches.map(({sample,parts})=>{
+    const mesh=new T.InstancedMesh(sample.geometry,sample.material,parts.length);
+    mesh.name=sample.name;
+    mesh.boundingSphere=bounds;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    group.add(mesh);
+    return {mesh,parts};
+  });
+  const matrix=new T.Matrix4();
+  const update=(time:number,night:boolean)=>{
+    group.visible=!night;
+    if(night)return;
+    for(const {hull,rig,follow,period,phase} of boats){
+      follow(wrap(time/period+phase));
+      const trim=Math.tanh(Math.sin(hull.rotation.y-.89)*2.2);
+      hull.rotation.z=.13*trim+.037*Math.sin(time*1.19+phase*18);
+      rig.rotation.y=.40*trim;
+      hull.position.y=water+.028+.008*Math.sin(time*1.39+phase*27);
+      hull.updateMatrix();
+      rig.updateMatrix();
+      rig.matrixWorld.multiplyMatrices(hull.matrix,rig.matrix);
+    }
+    for(const {mesh,parts} of instances){
+      for(const [index,{pose,local}] of parts.entries())mesh.setMatrixAt(index,matrix.multiplyMatrices(pose,local));
+      mesh.instanceMatrix.needsUpdate=true;
+    }
+  };
+  update(0,false);
+  return update;
 }
 
 function miniatureTrain(group:T.Group,terrain:TerrainField) {
@@ -313,6 +410,10 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
     case 'infra:yacht': {
       const water=terrain.sample(...lakeLevelAt())+.12;
       update=sailboats(group,yachtCourses,()=>water);layer='boats';break;
+    }
+    case 'infra:sailing-annexe': {
+      const water=terrain.sample(...lakeLevelAt())+.12;
+      update=sailingRegatta(group,water);layer='boats';break;
     }
     case 'durgam-waterfront': {
       const water=(x:number,z:number)=>terrain.sampleSurface(x,z)+profiledWaterLift;

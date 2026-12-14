@@ -23,20 +23,24 @@ export function buffer(positions:number[], colors?:number[]) {
 export function triangle(out:number[],a:number[],b:number[],c:number[],y:number) {
   out.push(a[0],y,a[1],b[0],y,b[1],c[0],y,c[1]);
 }
+function quadTurn(a:number[],b:number[],c:number[]) {
+  return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);
+}
+function convexQuad(out:number[],[a,b,c,d]:number[][],y:number) {
+  const direction=Math.sign(quadTurn(a,b,c));
+  if(!direction||!(quadTurn(b,c,d)*direction>0&&quadTurn(c,d,a)*direction>0&&quadTurn(d,a,b)*direction>0))return false;
+  if(direction>0){triangle(out,a,c,b,y);triangle(out,a,d,c,y);}
+  else{triangle(out,a,b,c,y);triangle(out,a,c,d,y);}
+  return true;
+}
 export function polygon(out:number[],p:number[][],y:number,holes:number[][][]=[]){
+  const noHoles=!holes.length;
+  const rawQuad=noHoles&&(p.length===4||(p.length===5&&p[4][0]===p[0][0]&&p[4][1]===p[0][1]));
+  if(rawQuad&&convexQuad(out,p,y))return;
   const clean=(ring:number[][])=>ring.filter((a,i)=>!i||((a[0]!==ring[i-1][0]||a[1]!==ring[i-1][1])&&(i!==ring.length-1||a[0]!==ring[0][0]||a[1]!==ring[0][1])));
   const outer=clean(p);
   if(outer.length<3)return;
-  if(outer.length===4&&!holes.length){
-    const [a,b,c,d]=outer;
-    const turn=(x:number[],y:number[],z:number[])=>(y[0]-x[0])*(z[1]-y[1])-(y[1]-x[1])*(z[0]-y[0]);
-    const direction=Math.sign(turn(a,b,c));
-    if(direction&&[turn(b,c,d),turn(c,d,a),turn(d,a,b)].every(next=>next*direction>0)){
-      if(direction>0){triangle(out,a,c,b,y);triangle(out,a,d,c,y);}
-      else{triangle(out,a,b,c,y);triangle(out,a,c,d,y);}
-      return;
-    }
-  }
+  if(!rawQuad&&noHoles&&outer.length===4&&convexQuad(out,outer,y))return;
   const inner=holes.map(clean).filter(ring=>ring.length>=3);
   const points=outer.concat(...inner);
   const vectors=(ring:number[][])=>ring.map(a=>new T.Vector2(a[0],a[1]));

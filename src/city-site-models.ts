@@ -8,6 +8,7 @@ import { SiteArt } from './site-model-kit';
 import * as T from 'three';
 import { createSiteWater } from './district-water';
 import type { CitySite, CitySiteKey } from './city-site-places';
+import { hotelSites } from './hotel-district-places';
 import { campusAndAvenueSites } from './campus-site-places';
 import { westCampusSites } from './west-campus-places';
 import { uohCampusSites } from './uoh-campus-places';
@@ -36,6 +37,7 @@ import { masabStatue } from './neighborhood-landmark-water';
 type Builders = Partial<Record<CitySiteKey, (art:SiteArt,survey:SiteSurvey,site:CitySite,sculpted?:boolean)=>Generator>>;
 export type SiteActivity={group:T.Group;update:(time:number,joinClear?:()=>boolean)=>void;
   maxSpan?:number;metroLine?:DepotLine;focus?:MapPoint;radius?:number};
+const hotelKeys=new Set(hotelSites.map(site=>site.key));
 const olderSites=new Set<CitySiteKey>(['bhooja','museum','zoo','iskcon','stadium','parade','club']);
 const campusKeys=new Set(campusAndAvenueSites.map(site=>site.key));
 const skylineKeys=new Set(skylineSites.map(site=>site.key));
@@ -77,6 +79,7 @@ let kotiAbidsModels:Promise<SiteModels>|undefined;
 let nizampetModels:Promise<SiteModels>|undefined;
 let industrialLandmarkModels:Promise<SiteModels>|undefined;
 let infrastructureModels:Promise<SiteModels>|undefined;
+let sailingAnnexeModels:Promise<SiteModels>|undefined;
 let requestedModels:Promise<SiteModels>|undefined;
 let heritageAdditionModels:Promise<SiteModels>|undefined;
 let newLandmarkModels:Promise<SiteModels>|undefined;
@@ -157,11 +160,14 @@ async function loadOriginalModels():Promise<SiteModels> {
   return {survey:shapes.default as unknown as SiteModels['survey'],builders:{...heritageBuilders,...publicSiteBuilders},createZooActivity,createUppalCricket};
 }
 
+let hotelModels:Promise<SiteModels>|undefined;
+
 async function loadNewerModels():Promise<SiteModels> {
-  const [shapes,{hotelSiteBuilders},{neighborhoodSiteBuilders}]=await Promise.all([
-    import('./city-landmark-survey.json'),import('./hotel-site-models'),import('./neighborhood-site-models'),
+  const [shapes,{buildItcKohenur},{buildParkHyatt},{neighborhoodSiteBuilders}]=await Promise.all([
+    import('./city-landmark-survey.json'),import('./itc-kohenur-model'),import('./park-hyatt-model'),import('./neighborhood-site-models'),
   ]);
-  return {survey:shapes.default as unknown as SiteModels['survey'],builders:{...hotelSiteBuilders,...neighborhoodSiteBuilders}};
+  return {survey:shapes.default as unknown as SiteModels['survey'],
+    builders:{kohenur:buildItcKohenur,hyatt:buildParkHyatt,...neighborhoodSiteBuilders}};
 }
 
 async function loadCampusModels():Promise<SiteModels> {
@@ -476,6 +482,11 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('mahindra-surrounds-'))return mahindraSurroundings??=import('./mahindra-surrounds-models')
     .then<SiteModels>(({mahindraSurroundBuilders})=>({builders:mahindraSurroundBuilders}))
     .catch(error=>{mahindraSurroundings=undefined;throw error;});
+  if(key==='infra:sailing-annexe')return sailingAnnexeModels??=Promise.all([
+    import('./sailing-annexe-model'),import('./infrastructure-activity'),
+  ]).then<SiteModels>(([{buildSailingAnnexe},{createInfrastructureActivity}])=>({
+    builders:{'infra:sailing-annexe':buildSailingAnnexe},createInfrastructureActivity,batchSize:16,
+  })).catch(error=>{sailingAnnexeModels=undefined;throw error;});
   if(key.startsWith('infra:'))return infrastructureModels??=Promise.all([import('./infrastructure-models'),import('./infrastructure-activity')])
     .then<SiteModels>(([{infrastructureBuilders},{createInfrastructureActivity}])=>({builders:infrastructureBuilders,createInfrastructureActivity}))
     .catch(error=>{infrastructureModels=undefined;throw error;});
@@ -532,6 +543,9 @@ function modelsFor(key:CitySiteKey) {
   if(key==='mah-laqa-bai')return mahLaqaModels??=import('./mah-laqa-bai-model')
     .then<SiteModels>(({mahLaqaTomb})=>({builders:{'mah-laqa-bai':mahLaqaTomb},batchSize:9}))
     .catch(error=>{mahLaqaModels=undefined;throw error;});
+  if(hotelKeys.has(key))return hotelModels??=import('./hotel-site-models')
+    .then<SiteModels>(({hotelSiteBuilders})=>({builders:hotelSiteBuilders,batchSize:14}))
+    .catch(error=>{hotelModels=undefined;throw error;});
   if(campusKeys.has(key))return campusModels??=loadCampusModels().catch(error=>{campusModels=undefined;throw error;});
   if(skylineKeys.has(key))return skylineModels??=loadSkylineModels().catch(error=>{skylineModels=undefined;throw error;});
   if(key==='fort')return fortModels??=Promise.all([import('./city-site-geometry.json'),import('./golconda-fort')])

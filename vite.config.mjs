@@ -15,7 +15,7 @@ const transportEnvKeys = [
 ];
 
 const siteFootprintData=new Set([
-  'city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
+  'sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
   'mahindra-boundary-footprints.json','mahindra-campus-footprints.json','bits-campus-footprints.json','osmania-expansion-footprints.json','musi-footprints.json','nizampet-footprints.json','thammidikunta-retired-footprints.json','tech-precinct-index.json','west-campus-index.json','workyard-index.json',
 ]);
 
@@ -79,7 +79,7 @@ export default defineConfig(({ command, mode }) => {
             if (transportRenderers.has(file)) return 'map-transport';
             if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
             if (file==='showroom-places.ts'||file==='showroom-survey.json') return 'map-showrooms';
-            if (file==='raidurg-venue-places.ts'||file==='hitec-campus-places.ts'||file==='raidurg-neighbor-layout.ts') return 'map-west-site-catalog';
+            if (file==='raidurg-venue-places.ts'||file==='hitec-campus-places.ts'||file==='raidurg-neighbor-layout.ts'||file==='hotel-district-places.ts') return 'map-west-site-catalog';
             if (file==='uoh-campus-index.json'||file==='uoh-campus-places.ts'||file==='uoh-campus-footprint-corrections.json') return 'map-uoh-catalog';
             if (file==='osmania-campus-infill-index.json'||file==='osmania-campus-infill-places.ts') return 'map-osmania-catalog';
             if (file==='campus-site-places.ts'||file==='falaknuma-map-corrections.json') return 'map-campus-base-catalog';

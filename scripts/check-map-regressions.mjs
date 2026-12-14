@@ -296,11 +296,17 @@ async function run() {
             },fixture.name+' overview massings and pin',12000);
           }
           if(fixture.kind==='site'){
-            const state=await tab.call('siteMetrics',fixture.model);
+            const state=await tab.call('siteMetrics',fixture.model,Boolean(fixture.modelExtent));
             assert.ok(state?.geometry,fixture.name+' has no visible artwork');
+            if(fixture.modelExtent)assert.ok(state.bounds?.every((n,i)=>n<=fixture.modelExtent[i]),
+              fixture.name+' has geometry outside its site '+JSON.stringify(state.bounds));
             if(fixture.nightLights)assert.ok(state.lights>0,fixture.name+' has no lit facades');
             for(const finish of fixture.finishes??[])
               assert.ok(state.finishes.includes(finish),fixture.name+' is missing '+finish);
+            if(fixture.animatedFinish)await until(async()=>{
+              const stats=await tab.call('siteMetrics',fixture.model);
+              return stats?.finishes.includes(fixture.animatedFinish);
+            },fixture.name+' moving models');
             if(fixture.walkersBelow)await until(async()=>{
               const stats=await tab.call('siteMetrics',fixture.model);
               return stats&&(span<fixture.walkersBelow?stats.walkers>=fixture.walkerCount:stats.walkers===0);
