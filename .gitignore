@@ -14,3 +14,5 @@ __pycache__/
 *.osm.pbf
 *.tif
 public/data/raw-*.json
+
+.convex/

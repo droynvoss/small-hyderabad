@@ -12,6 +12,7 @@ import { golcondaGroundWash } from './golconda-landcover';
 import { qutbGroundWash } from './qutb-landcover';
 import osmaniaGroundWash from './osmania-landcover.json';
 import { rockHills } from './rock-hill-survey';
+import jubileeSurvey from './jubilee-venue-corrections.json';
 
 const atlasSize = 2048;
 const urbanCellSize = 32;
@@ -150,6 +151,8 @@ function paintHeritageGround(context:CanvasRenderingContext2D,bounds:readonly nu
   paintGroundWash(context,bounds,[598,-225,780,94],osmaniaGroundWash,.92);
   if(universityWash)paintGroundWash(context,bounds,universityWashBounds,universityWash,.64);
   for(const hill of rockHills)paintGroundWash(context,bounds,hill.bounds,hill.paint,.97);
+  const {bounds:parkBounds,paint}=jubileeSurvey.rockGarden;
+  paintGroundWash(context,bounds,parkBounds,paint,.94);
 }
 
 function paintGroundWash(context:CanvasRenderingContext2D,bounds:readonly number[],

@@ -190,9 +190,10 @@ function directedPath(trip:{edges:DirectedRoad[];closed:boolean},shapes:Map<Road
   for(const {road,reverse} of trip.edges){
     let shaped=shapes.get(road);
     if(!shaped){shaped=smoothRoad(road.p,pavementWidth(road));shapes.set(road,shaped);}
-    const ordered=reverse?[...shaped].reverse():shaped;
-    if(!points.length)points.push(ordered[0]);
-    for(const point of ordered.slice(1)){
+    const start=reverse?shaped.length-1:0,step=reverse?-1:1;
+    if(!points.length)points.push(shaped[start]);
+    for(let i=1;i<shaped.length;i++){
+      const point=shaped[start+i*step];
       const [x,z]=points.at(-1)!;
       if(Math.hypot(point[0]-x,point[1]-z)<=.002)continue;
       points.push(point);
@@ -341,7 +342,7 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
     if(!exit)continue;
     const junction=roadKey(exit.p[0]);
     const approach=connections.get(junction)?.find(road=>
-      road.k==='primary'&&(road.y??0)===i&&directionOf(road)!==-1&&roadKey(road.p.at(-1))===junction);
+      road.k==='primary'&&road.p.length>1&&(road.y??0)===i&&directionOf(road)!==-1&&roadKey(road.p[road.p.length-1])===junction);
     const path=route(approach??exit,true,exit);
     if(path)fleets[0].push({path,phase:.23+i*.39,rate:.97,variant:i,
       color:new THREE.Color(i===0?'#a69684':'#777e86')});

@@ -95,11 +95,13 @@ export function* createRoadTrafficGraph(roads) {
       extent[3] = Math.max(extent[3], z);
     }
     const edges = [];
+    // The two directed edges share their centerline and endpoint tangents.
+    const fromStart=tangent(road.p,true),fromEnd=tangent(road.p,false);
+    if(!Math.hypot(...fromStart)||!Math.hypot(...fromEnd))continue;
+    const first=roadKey(road.p[0]),last=roadKey(road.p.at(-1));
     for (const reverse of direction === -1 ? [true] : direction === 1 ? [false] : [false,true]) {
-      const points = reverse ? [...road.p].reverse() : road.p;
-      const outward = tangent(points,true), inward = tangent(points,false);
-      if (!Math.hypot(...outward) || !Math.hypot(...inward)) continue;
-      const start = roadKey(points[0]), end = roadKey(points.at(-1));
+      const outward=reverse?fromEnd:fromStart,inward=reverse?fromStart:fromEnd;
+      const start=reverse?last:first,end=reverse?first:last;
       const edge = { road, reverse, outward, inward, start, end, extent };
       edges.push(edge);
       const list = outgoing.get(start);

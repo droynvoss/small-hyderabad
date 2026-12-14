@@ -16,19 +16,22 @@ const neighbourhoodAliases = new Map([
   ['panjagutta','punjagutta'],['panjaguta','punjagutta'],
 ]);
 
-export function rankPlaceResults(index,query,limit=8) {
+export function rankPlaceResults(index,query,limit=8,featured) {
   const typed=normalizePlaceName(query), area=neighbourhoodAliases.get(typed)??typed;
   if(!typed)return [];
   const guide=neighbourhoodGuides.get(area);
   const byId=guide?new Map(guide.map((id,i)=>[id,i])):undefined;
   return index.flatMap(result=>{
     const name=normalizePlaceName(result.name);
-    if(guide){
-      if(name===area&&result.category==='Neighbourhood')return [{result,rank:0}];
-      const priority=byId.get(result.place?.id);
-      return priority===undefined?[]:[{result,rank:priority+1}];
-    }
     const category=normalizePlaceName(result.category);
+    if(guide){
+      if(name===area&&category==='neighbourhood')return [{result,rank:0}];
+      const id=result.place?.id;
+      const priority=byId.get(id);
+      if(priority!==undefined)return [{result,rank:priority+(featured?2:1)}];
+      if(featured?.has(id)&&(name+' '+category).includes(area))return [{result,rank:8}];
+      return [];
+    }
     const aliases=result.place?.aliases?.map(normalizePlaceName)??[];
     const stationLabel=category.endsWith(' station')?name+' '+category:'';
     const rank=name===typed?(category==='neighbourhood'?-1:result.place?0:2):stationLabel===typed?0:aliases.includes(typed)?1:
@@ -37,6 +40,10 @@ export function rankPlaceResults(index,query,limit=8) {
       name.includes(typed)?5:aliases.some(alias=>alias.includes(typed))?6:
       (name+' '+category).includes(typed)?7:Infinity;
     return Number.isFinite(rank)?[{result,rank}]:[];
-  }).sort((a,b)=>a.rank-b.rank||Number(!a.result.place)-Number(!b.result.place))
+  }).sort((a,b)=>{
+    const exact=Number(b.rank<=1)-Number(a.rank<=1);
+    const promoted=featured?Number(featured.has(b.result.place?.id))-Number(featured.has(a.result.place?.id)):0;
+    return exact||promoted||a.rank-b.rank||Number(!a.result.place)-Number(!b.result.place);
+  })
     .slice(0,limit).map(({result})=>result);
 }

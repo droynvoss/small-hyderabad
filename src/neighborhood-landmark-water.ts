@@ -1,5 +1,6 @@
 import type { MapPolygon } from './region';
 import type { Ring } from './site-model-kit';
+import jubileeSurvey from './jubilee-venue-corrections.json';
 
 // Waterlines and crest alignments traced separately from the cadastral limits.
 export const ramanthapurWater:Ring=[
@@ -40,7 +41,12 @@ const lakeNames=new Set(['ramanthapur cheruvu','ramanthapur lake','ramanthapur p
   'bathukamma kunta','batkammakunta','bhatukamma kunta','injapur cheruvu','masab cheruvu']);
 
 export function neighborhoodWaterways(water:MapPolygon[]):MapPolygon[] {
-  return [...water.filter(area=>area.line||!lakeNames.has(area.n?.toLowerCase()??'')),
+  return [...water.filter(area=>{
+    if(area.line)return true;
+    const [x,z]=area.p[0]??[];
+    // The earlier outline joined these two tanks across the trail between them.
+    return (x!==-538.97||z!==-54.49)&&!lakeNames.has(area.n?.toLowerCase()??'');
+  }),...jubileeSurvey.rockGarden.water,
     {n:'Ramanthapur Pedda Cheruvu',k:'water',p:ramanthapurWater},
     {n:'Bathukamma Kunta',k:'water',p:bathukammaWater},
     {n:'Masab Cheruvu',k:'water',p:masabWater}];

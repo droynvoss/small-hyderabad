@@ -29,13 +29,18 @@ export function roadJunctions(roads) {
   const cell=(x,z)=>Math.floor(x/cellSize)+','+Math.floor(z/cellSize);
   for(const road of roads){
     if(road.k==='path'||road.k==='cycleway'||road.k==='footway')continue;
+    const level=grade(road),width=pavementWidth(road);
+    let previous,current=road.p[0]&&key(road.p[0]);
     for(let i=0;i<road.p.length;i++){
-      const point=road.p[i],id=grade(road)+':'+key(point);
+      const point=road.p[i],id=level+':'+current;
+      const next=i+1<road.p.length?key(road.p[i+1]):undefined;
       let node=nodes.get(id);
-      if(!node)nodes.set(id,node={point,level:grade(road),branches:new Set(),width:0});
-      node.width=Math.max(node.width,pavementWidth(road));
-      if(i>0)node.branches.add(key(road.p[i-1]));
-      if(i+1<road.p.length)node.branches.add(key(road.p[i+1]));
+      if(!node)nodes.set(id,node={point,level,branches:new Set(),width:0});
+      node.width=Math.max(node.width,width);
+      if(previous!==undefined)node.branches.add(previous);
+      if(next!==undefined)node.branches.add(next);
+      previous=current;
+      current=next;
     }
   }
   for(const node of nodes.values()){
@@ -44,10 +49,12 @@ export function roadJunctions(roads) {
     if(list)list.push(node);else junctions.set(id,[node]);
   }
   return (x,z,road)=>{
-    const gx=Math.floor(x/cellSize),gz=Math.floor(z/cellSize);
+    const gx=Math.floor(x/cellSize),gz=Math.floor(z/cellSize),level=grade(road);
     for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
-      for(const node of junctions.get((gx+dx)+','+(gz+dz))??[]){
-        if(node.level===grade(road)&&Math.hypot(x-node.point[0],z-node.point[1])<node.width*.65+.11)
+      const candidates=junctions.get((gx+dx)+','+(gz+dz));
+      if(!candidates)continue;
+      for(const node of candidates){
+        if(node.level===level&&Math.hypot(x-node.point[0],z-node.point[1])<node.width*.65+.11)
           return true;
       }
     }

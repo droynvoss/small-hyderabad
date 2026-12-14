@@ -1,5 +1,6 @@
 import { gardenTree, shrub } from './alwal-scenery';
 import { secunderabadClub, trimulgherryJail } from './cantonment-heritage';
+import { deccanClub } from './secunderabad-club-grounds';
 import { allSaints, garrisonWesley } from './cantonment-churches';
 import { saintsWalk, wesleyWalk } from './cantonment-churchyards';
 import { karkhana, karkhanaWalk, lalBazaar, lalWalk, marketWalk, rythuBazaar, schoolWalk, stMichaels } from './cantonment-streets';
@@ -108,6 +109,7 @@ export const cantonmentBuilders:Record<CantonmentKey,(art:SiteArt)=>Generator>={
   'cantonment:school':stMichaels,
   'cantonment:karkhana':karkhana,
   'cantonment:club':secunderabadClub,
+  'cantonment:deccan':deccanClub,
 };
 
 const walks:Partial<Record<CantonmentKey,PedestrianRoute[]>>={

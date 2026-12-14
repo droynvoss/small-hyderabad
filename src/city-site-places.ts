@@ -93,7 +93,11 @@ import { decemberLandmarkSites, type DecemberLandmarkKey } from './december-land
 import { myHomeAbhra } from './my-home-abhra-places';
 import { raidurgVenueSites, type RaidurgVenueKey } from './raidurg-venue-places';
 
-export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
+import { hillsPublicSites, type HillsPublicSiteKey } from './hills-public-sites-places';
+
+import { jubileeVenues, type JubileeVenueKey } from './jubilee-venue-places';
+
+export type CitySiteKey = JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
@@ -103,6 +107,7 @@ export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskco
 export type CitySite = {
   key: CitySiteKey;
   id: string;
+  artworkSiteId?: string;
   name: string;
   category: string;
   center: MapPoint;
@@ -127,6 +132,8 @@ export type CitySite = {
 
 export const citySites: CitySite[] = [
   ...showroomSites,
+  ...hillsPublicSites,
+  ...jubileeVenues,
   {key:'moula-diesel-yard',id:'moula-ali-diesel-loco-shed',name:'Moula Ali Diesel Loco Shed',category:'Moula Ali · Railway maintenance',
     center:[887.2,-409.4],pin:[895.5,-409.4],span:65,angle:-.88,polar:.76,lift:.5,radius:37,
     importance:4,detailSpan:[83,147],labelSpan:172,footprintIds:moulaFootprints.diesel,

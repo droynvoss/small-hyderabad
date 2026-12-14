@@ -450,26 +450,38 @@ function* virinchi(art:SiteArt){
 }
 
 function* police(art:SiteArt){
-  for(const [i,part] of footprints('police').entries()){
-    const {y,top,faces,axis}=shell(art,part,i?'#ab9b87':'#a67966','#a9a498');
-    const front=edgeFacing(faces,-.82,.52);
-    for(const face of faces){
-      for(let n=1;n<Math.floor(part.height/.082);n++)
-        face.panel(.01,.99,y+n*.082,y+n*.082+.011,'#b3927d','solid',.016);
-      if(face.length>.30)windows(face,y+.13,i?1:2,i?.22:.38,darkGlass);
-      face.ledge(0,1,top-.115,top+.035,.043,'#bcae98');
+  const {outline,height}=footprints('police')[0],axis=frame(outline);
+  const floors=outline.map(at=>art.floor(...at));
+  const y=Math.max(...floors)+.045,base=Math.min(...floors)-.14,top=y+height;
+  art.prism(outline,base,top-base,'#babbac','#b3b0a2');
+  const faces=walls(art,outline),front=edgeFacing(faces,-.50,.87);
+  for(const face of faces){
+    face.panel(.006,.994,base,y+.396,'#996e58','solid',.017);
+    for(let n=1;n<5;n++){
+      const z=y+n*.073;
+      face.panel(.007,.993,z,z+.009,'#b48e75','solid',.022);
     }
-    if(i===0){
-      front.ledge(.08,.92,top-.111,top+.03,.048,'#536b7a');
-      sign(front,'POLICE',top-.034,'#efdbc3',.024,.051,true);
-      front.panel(.30,.69,y+.035,y+.37,'#666864','glass',.028);
-      canopy(art,front,y+.39,.82,.15,'#82776c');
-    }
-    const [x,,z]=front.point(.50,y,.17);
-    art.glow(x,z,y+.44,2.2,7);
-    equipment(art,axis,0,-.18,.18,.17,top,.08);
-    yield;
+    face.ledge(.006,.994,top-.073,top+.029,.048,'#dedbc8');
+    windows(face,y+.56,1,.33,'#64787a');
   }
+  front.panel(.38,.66,y+.021,y+.382,'#464c47','glass',.043);
+  front.ledge(.33,.71,y+.374,y+.422,.14,'#c8c2a9');
+  front.ledge(.085,.925,top-.201,top-.086,.049,'#526771');
+  sign(front,'POLICE',top-.141,'#eddfc1',.021,.059,true);
+  // Keep the public forecourt split from the carriageway by the verge.
+  art.grade([[-304.47,-189.53],[-303.21,-191.02],[-302.14,-190.57],[-302.02,-189.77]],.034,'#aaa397');
+  art.path([[-304.54,-189.18],[-304.25,-189.54],[-303.59,-190.14],[-302.86,-190.87]],.42,.051,'#bbb09b');
+  for(const [x,z] of [[-304.44,-189.44],[-303.75,-189.16]]){
+    const ground=art.floor(x,z);
+    art.box(x,z,.16,.17,.35,ground-.025,'#9e998a',.31);
+    art.box(x,z,.178,.19,.046,ground+.322,'#c3baa5',.31);
+  }
+  const [x,,z]=front.point(.52,y,.105);
+  const surface=art.floor(x,z);
+  art.box(x,z,.46,.17,Math.max(.047,y-surface+.055),surface-.018,'#b1aa98',axis.angle);
+  art.glow(x,z,y+.39,2.5,6);
+  equipment(art,axis,.12,-.16,.25,.20,top,.09);
+  yield;
 }
 
 export const banjaraLandmarkBuilders:Record<BanjaraLandmarkKey,Builder> = {

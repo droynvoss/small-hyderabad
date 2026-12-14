@@ -2,6 +2,8 @@ import { equipment, poleLight } from './hitec-facade';
 import { frame, middle, oval, type SiteArt } from './site-model-kit';
 import { buildCinemaGrounds, buildLabsGrounds, buildTrustGrounds } from './road-two-grounds';
 import type { MapPoint } from './transit-data';
+import { gardenIron, ironBoundary } from './landmark-boundary-kit';
+import { parkingSpaces } from './landmark-parking';
 import { block, curtain, gate, lettering, nightEntry, porchStrip, raisedPlanter, roof, street, type Exterior, type StreetscapeSurvey } from './streetscape-model-kit';
 import { lumbiniMallOutline, type BanjaraHillKey } from './western-streetscape-places';
 import surveyData from './banjara-hills-survey.json';
@@ -154,33 +156,81 @@ function* lake(art:SiteArt,{water,grounds}:StreetscapeSurvey){
   }
 }
 
+const radissonPool:MapPoint[]=[[-250.44,-190.42],[-249.74,-190.43],[-249.72,-188.39],[-250.42,-188.39]];
+
 function* radisson(art:SiteArt,{parts}:StreetscapeSurvey){
-  const exterior=block(art,parts[0],'#e4dfd1','#bcbaab',[1,.15]);
+  const exterior=block(art,{...parts[0],holes:[radissonPool]},'#d9d1bf','#c7bdab',[1,.02]);
   const {front,grade,top,axis}=exterior;
-  yield* curtain(exterior,5,{band:'punched',pitch:.55,frame:'#c1bba8',colors:clearGlass},.38,.16);
-  const left=.29,right=.71;
-  front.ledge(left,right,grade+.37,top-.14,.066,'#eee7d9');
-  for(let row=0;row<6;row++){
-    const y=grade+.43+(top-grade-.59)*row/6;
-    const dy=(top-grade-.59)/6;
-    for(let i=0;i<10;i++){
-      const a=left+(right-left)*(i+.06)/10,b=left+(right-left)*(i+.94)/10;
-      front.panel(a,b,y+.013,y+dy-.023,clearGlass[(i+row)%4],'glass',.075);
-      if(row<2&&(i+row)%3===0)front.panel(a,b,y+.025,y+dy-.030,'#e6be80','window-light',.083);
+  yield* curtain(exterior,6,{band:'punched',pitch:.49,frame:'#b4a88f',colors:clearGlass},.34,.17);
+  for(const [i,face] of exterior.faces.entries()){
+    if(face.length<.37)continue;
+    for(let floor=0;floor<6;floor++){
+      const h=grade+.38+(top-grade-.58)*(floor+1)/6;
+      face.ledge(.019,.981,h-.045,h+.009,.052,'#c4b69d');
     }
+    if(i%3===2)yield;
   }
-  const entry=nightEntry(art,front,'#e6e0cb',.91,.63);
-  porchStrip(art,front,.16,.85,0,1.13,'#b6a290');
-  lettering(front,'RADISSON BLU',top-.11,'#e7f0eb',.06,.52,.092);
-  for(const t of [.14,.29,.71,.86]){
-    const [x,,z]=front.point(t,entry,1.02);
-    art.tree(x,z,.73,'#729564',true);
-    art.uplight(x,z,2.6,8);
+  const left=.12,right=.88;
+  front.ledge(left,right,grade+.34,top-.17,.063,'#c1b298');
+  for(let row=0;row<6;row++){
+    const y=grade+.41+(top-grade-.63)*row/6;
+    const dy=(top-grade-.63)/6;
+    for(let i=0;i<11;i++){
+      const a=left+(right-left)*(i+.10)/11,b=left+(right-left)*(i+.91)/11;
+      front.panel(a,b,y+.012,y+dy-.022,clearGlass[(i+row)%4],'glass',.077);
+      if((i*3+row*5)%7<2)front.panel(a,b,y+.025,y+dy-.031,'#e6be80','window-light',.081);
+    }
+    yield;
   }
-  roof(art,exterior,'#d4cbb9');
-  const [x,z]=axis.at(axis.w*.06,axis.d*.16);
-  art.box(x,z,axis.w*.22,axis.d*.23,.062,top+.024,'#dfd7c3',axis.angle);
-  art.box(x,z,axis.w*.17,axis.d*.19,.014,top+.086,'#5195a1',axis.angle,'glass');
+  const entry=nightEntry(art,front,'#e6e0cb',.70,.70);
+  porchStrip(art,front,.08,.94,0,1.30,'#b0a490');
+  lettering(front,'RADISSON BLU',top-.115,'#f2ead8',.052,.52,.089);
+  for(const t of [.13,.87]){
+    const [x,,z]=front.point(t,entry,1.04);
+    art.tree(x,z,.87,'#6c8d60',true);
+    art.uplight(x,z,3.1,7);
+  }
+  roof(art,exterior,'#ded4bf',false);
+  for(const [x,z,w,d,h] of [
+    [-251.4,-195.1,1.19,.74,.19],[-252.77,-193.99,.75,1.3,.21],
+    [-252.6,-188.93,1.00,1.65,.13],[-250.68,-192.9,1.6,1.29,.23],
+  ]){
+    art.box(x,z,w,d,h,top+.017,'#a9a79c',axis.angle);
+    art.box(x,z,w+.035,d+.049,.027,top+h+.017,'#d0c5b3',axis.angle);
+    equipment(art,axis,(x-axis.x)*Math.cos(axis.angle)-(z-axis.z)*Math.sin(axis.angle),
+      (x-axis.x)*Math.sin(axis.angle)+(z-axis.z)*Math.cos(axis.angle),w*.53,d*.61,top+h+.05,.087);
+  }
+  const poolDeck=grade+.59;
+  art.prism(radissonPool,poolDeck-.08,.077,'#cec2a7');
+  art.box(-250.08,-189.42,.510,1.73,.027,poolDeck,'#3d8aa1',0,'glass');
+  for(const x of [-250.3,-249.84])art.box(x,-189.42,.036,1.79,.027,poolDeck+.027,'#e9dfc9');
+  for(const z of [-190.28,-188.55])art.box(-250.08,z,.47,.037,.027,poolDeck+.027,'#e9dfc9');
+  for(const z of [-190.03,-189.71,-189.39,-189.07,-188.76])
+    art.box(-249.78,z,.078,.181,.025,poolDeck+.035,'#e2d4b8');
+  for(const [x,z] of [[-250.42,-190.28],[-249.78,-188.63]])art.lamp(x,z,poolDeck+.12);
+  yield;
+
+  const mainGate:MapPoint[]=[[-246.93,-192.82],[-246.85,-191.81]];
+  const serviceGate:MapPoint[]=[[-254.47,-190.77],[-254.48,-190.03]];
+  art.path([[-246.48,-192.35],[-246.96,-192.30],[-247.73,-192.27],[-248.19,-192.63]],.64,.071,'#a69d8c');
+  art.path([[-247.68,-192.25],[-247.59,-191.21],[-247.82,-190.29],[-248.30,-189.50],[-248.95,-188.81]],.43,.070,'#b7aa92');
+  art.path([[-254.75,-190.41],[-254.05,-190.42],[-253.90,-190.43]],.54,.070,'#a8a28f');
+  parkingSpaces(art,[-247.32,-191.93],[-247.24,-190.74],4,1);
+  gate(art,mainGate[0],mainGate[1],'#6c7267');
+  gate(art,serviceGate[0],serviceGate[1],'#6c7267');
+  yield* ironBoundary(art,[
+    [mainGate[1],[-246.84,-190.48],[-247.14,-189.47],[-247.91,-188.62],[-249.17,-187.35],[-251.81,-186.71],[-254.38,-186.8],serviceGate[1]],
+    [serviceGate[0],[-254.52,-196.43],[-253.95,-196.70],[-248.02,-196.69],[-247.25,-195.91],mainGate[0]],
+  ],{...gardenIron,wall:'#a99b83',cap:'#c5b79c',metal:'#64695c',post:'#b6a789',plinth:.115,height:.271});
+  for(const [x,z] of [
+    [-247.63,-195.36],[-247.48,-194.62],[-247.22,-193.84],[-247.17,-193.24],
+    [-247.28,-190.43],[-247.69,-189.47],[-248.52,-188.71],[-249.33,-187.72],
+    [-250.24,-187.42],[-251.14,-187.02],[-252.16,-186.96],[-253.26,-187.03],
+    [-254.19,-187.82],[-254.10,-188.57],[-254.22,-189.36],[-254.25,-194.08],[-254.28,-195.17],
+  ]){
+    art.tree(x,z,.49+Math.abs(Math.sin(z))*0.26,'#577b55');
+    if(Math.abs(Math.sin(x))>.65){raisedPlanter(art,x,z+.21,0,.24);art.uplight(x,z+.19,2.3,4.8);}
+  }
 }
 
 function* hospital(art:SiteArt,{parts}:StreetscapeSurvey){
@@ -372,6 +422,6 @@ export const banjaraHillsBuilders=Object.fromEntries(Object.entries(buildings).m
     if(key==='trust')yield* buildTrustGrounds(art);
     else if(key==='labs')yield* buildLabsGrounds(art);
     else if(key==='cineplex')yield* buildCinemaGrounds(art);
-    else yield* street(art,survey);
+    else if(key!=='radisson')yield* street(art,survey);
   }
 ])) as Record<BanjaraHillKey,(art:SiteArt)=>Generator<void>>;

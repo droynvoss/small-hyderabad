@@ -77,7 +77,7 @@ const sites = {
   },
   police:{
     id:'banjara-hills-police-station',name:'Banjara Hills Police Station',category:'Banjara Hills · Police station',
-    center:[-311.1,-193.71],span:11,angle:-.62,lift:1.23,radius:3.9,importance:2,labelSpan:68,
+    center:[-302.67,-191.44],pin:[-303.20,-190.72],span:12,angle:-.53,lift:1.24,radius:4.4,importance:2,labelSpan:92,
     fact:'The local station on Green Mosque Lane serves Banjara Hills and surrounding neighbourhoods under Hyderabad Police’s Jubilee Hills Zone.',
     aliases:['Banjara Hills PS','Green Mosque Lane Police Station'],
   },

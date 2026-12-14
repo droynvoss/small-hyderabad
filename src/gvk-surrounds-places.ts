@@ -6,7 +6,7 @@ export const gvkSurroundsSites:CitySite[]=[
   {
     key:'gvk-surrounds:hyatt-place',id:'hyatt-place-banjara-hills',name:'Hyatt Place Banjara Hills',
     category:'Banjara Hills · Hotel',center:[-185.43,-160.44],span:22,angle:1.27,lift:3.45,radius:8,
-    importance:3,clearTrees:[-188.3,-166.6,-182.86,-156.1],labelSpan:100,detailSpan:[106,165],aliases:['Hyatt Place Hyderabad','Hyatt Place GVK One'],
+    importance:3,clearTrees:[-188.3,-166.6,-182.86,-156.1],labelSpan:304,detailSpan:[106,165],aliases:['Hyatt Place Hyderabad','Hyatt Place GVK One'],
     fact:'Hyatt Place sits opposite GVK One on Road No. 1. Its rooftop has an outdoor swimming pool and the Zing SkyBar terrace.',
     footprintIds:['5de99429-1e98-43d8-82b3-a549f7a185d2'],footprintHeights:[3.48],
   },

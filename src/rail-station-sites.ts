@@ -90,7 +90,7 @@ export const railStationSites: RailStationSite[] = [
       'b04fd910-0973-4e65-826c-1ca44d5a8627','a6f41701-4599-491f-a73f-b612832fd289','a3014efb-fb17-47a9-88bf-899ea0ef75a5',
       '617a249a-4cb9-4cd3-af31-145d89fe22e3','446e0c4a-8155-4f47-a10c-44481504fa01','22c3d8c3-645c-4662-a042-b9dac338ec4e',
       'f37c612e-e336-4387-802a-74f649ec63cd','03c63bea-e874-4a2b-a45a-62f2c31e38c5','c61a5382-ae36-4a6f-8f0d-dd8d4644f316'],
-    aliases: ['Secunderabad railway station','Secunderabad railway junction','SC railway station'],
+    aliases: ['Secunderabad Railway Station','Secunderabad Railway Junction','Secunderabad Station','SC Railway Station'],
   },
   {
     id: 'rail-kacheguda', name: 'Kacheguda Railway Station', pin: 'Kacheguda',

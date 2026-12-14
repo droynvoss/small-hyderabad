@@ -83,9 +83,15 @@ export const cantonmentSites:CitySite[]=[
     aliases:['Karkhana Temple Arch Bus Stop','Karkhana Kaman','Vikrampuri Shops','Karkhana Market'],
     fact:'Karkhana Temple Arch is a bus stop on the corridor between Vikrampuri, Trimulgherry and Alwal. The nearby shopfronts open onto Rajiv Rahadari.',
   }),
+  place('deccan',{
+    id:'deccan-club',name:'Deccan Club',category:'East Marredpally · Social and sports club',
+    center:[457.15, -439.47],span:19,angle:-1.86,polar:.92,lift:1.18,radius:12,importance:3,detailSpan:[55,110],labelSpan:127,
+    aliases:['The Deccan Club','Deccan Club East Marredpally'],
+    fact:'The East Marredpally club fronts Entrenchment Road. Its facilities include badminton, swimming, snooker and dining.',
+  }),
   place('club',{
     id:'secunderabad-club',name:'Secunderabad Club',category:'Picket · Heritage clubhouse',
-    center:[347.4,-529.56],span:37,angle:-2.113,lift:1.67,radius:22,importance:4,detailSpan:[88,181],labelSpan:213,
+    center:[347.4,-529.56],span:48,angle:-2.113,lift:1.67,radius:34,importance:4,detailSpan:[88,181],labelSpan:213,
     clearTrees:[343.45,-533.03,351.73,-524.2],
     aliases:['Secunderabad Club Picket','Secunderabad Club Wellington Road','Picket Club'],
     fact:'The club traces its origins to 1878. Studio One reconstructed the heritage main building, including its entrance portico and verandas, after the 2022 fire.',

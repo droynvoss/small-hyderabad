@@ -90,6 +90,8 @@ let showroomModels:Promise<SiteModels>|undefined;
 let ramalayamModels:Promise<SiteModels>|undefined;
 let banjaraModels:Promise<SiteModels>|undefined;
 let gudimalkapurModels:Promise<SiteModels>|undefined;
+let hillsPublicModels:Promise<SiteModels>|undefined;
+let jubileeVenueModels:Promise<SiteModels>|undefined;
 let banjaraHillsModels:Promise<SiteModels>|undefined;
 let kbrPerimeterModels:Promise<SiteModels>|undefined;
 let techPrecinctModels:Promise<SiteModels>|undefined;
@@ -364,6 +366,12 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('kbr-perimeter:'))return kbrPerimeterModels??=import('./kbr-perimeter-models')
     .then<SiteModels>(({kbrPerimeterBuilders})=>({builders:kbrPerimeterBuilders}))
     .catch(error=>{kbrPerimeterModels=undefined;throw error;});
+  if(key.startsWith('jubilee-venue:'))return jubileeVenueModels??=import('./jubilee-venue-models')
+    .then<SiteModels>(({jubileeVenueBuilders})=>({builders:jubileeVenueBuilders,batchSize:18,centerBatches:true}))
+    .catch(error=>{jubileeVenueModels=undefined;throw error;});
+  if(key.startsWith('hills-public:'))return hillsPublicModels??=import('./hills-public-sites-models')
+    .then<SiteModels>(({hillsPublicBuilders})=>({builders:hillsPublicBuilders}))
+    .catch(error=>{hillsPublicModels=undefined;throw error;});
   if(key.startsWith('banjara-hills:'))return banjaraHillsModels??=import('./banjara-hills-models')
     .then<SiteModels>(({banjaraHillsBuilders})=>({builders:banjaraHillsBuilders}))
     .catch(error=>{banjaraHillsModels=undefined;throw error;});

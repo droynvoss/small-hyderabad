@@ -12,6 +12,8 @@ const transportEnvKeys = [
   'ADSB_FI_ENABLED',
   'ADSB_LOL_API_KEY',
   'ADSB_LOL_REQUESTS_PER_DAY',
+  'FLIGHT_CACHE_CONVEX_SITE_URL',
+  'FLIGHT_CACHE_SECRET',
 ];
 
 const siteFootprintData=new Set([
@@ -79,7 +81,8 @@ export default defineConfig(({ command, mode }) => {
             if (transportRenderers.has(file)) return 'map-transport';
             if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
             if (file==='showroom-places.ts'||file==='showroom-survey.json') return 'map-showrooms';
-            if (file==='raidurg-venue-places.ts'||file==='hitec-campus-places.ts'||file==='raidurg-neighbor-layout.ts'||file==='hotel-district-places.ts') return 'map-west-site-catalog';
+            if (file==='raidurg-venue-places.ts'||file==='hitec-campus-places.ts'||file==='raidurg-neighbor-layout.ts'||file==='hotel-district-places.ts'||file==='hills-public-sites-places.ts'||file==='banjara-roadside-places.ts'||
+              ['jubilee-venue-places.ts','jubilee-venue-index.json','jubilee-venue-corrections.json'].includes(file)) return 'map-west-site-catalog';
             if (file==='uoh-campus-index.json'||file==='uoh-campus-places.ts'||file==='uoh-campus-footprint-corrections.json') return 'map-uoh-catalog';
             if (file==='osmania-campus-infill-index.json'||file==='osmania-campus-infill-places.ts') return 'map-osmania-catalog';
             if (file==='campus-site-places.ts'||file==='falaknuma-map-corrections.json') return 'map-campus-base-catalog';

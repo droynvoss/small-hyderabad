@@ -18,6 +18,25 @@ const roads=alignHyderabadFlyovers(data('road-centerlines.json'));
 const index=roadIndex(roads);
 const region=data('region.json');
 
+test('the Rock Garden keeps its lakes, bund and connecting trail separate',()=>{
+  const {rockGarden}=JSON.parse(readFileSync(new URL('../src/jubilee-venue-corrections.json',import.meta.url),'utf8'));
+  const {rock}=JSON.parse(readFileSync(new URL('../src/jubilee-venue-survey.json',import.meta.url),'utf8'));
+  const [west,east]=rockGarden.water;
+  const close=ring=>[...ring,ring[0]];
+  assert.ok(pointInPolygon(-533,-54,west.p));
+  assert.ok(pointInPolygon(-513.6,-60.8,east.p));
+  assert.ok(!intersectingPaths(close(west.p),close(east.p)));
+  const paths=rock.patches.filter(({kind})=>kind==='gravel');
+  for(const p of [[-535.977,-52.124],[-528.961,-51.045],[-519.178,-59.815],[-517.89,-58.196]]){
+    assert.ok(paths.some(({p:ring,holes})=>pointInPolygon(...p,ring)&&!holes.some(hole=>pointInPolygon(...p,hole))));
+    assert.ok(!rockGarden.water.some(({p:ring})=>pointInPolygon(...p,ring)));
+  }
+  for(const lake of rockGarden.water){
+    assert.ok(!paths.some(({p})=>intersectingPaths(close(p),close(lake.p))));
+    assert.ok(!rock.trees.some(([x,z])=>pointInPolygon(x,z,lake.p)));
+  }
+});
+
 test('the redeveloped ITPH plots suppress the old Orion and Mariner footprints',()=>{
   const {retired}=JSON.parse(readFileSync(new URL('../src/inorbit-footprint-index.json',import.meta.url),'utf8'));
   const {buildings}=JSON.parse(gunzipSync(readFileSync(dataFile('buildings/-5_-2.json.gz'))));

@@ -74,7 +74,7 @@ const entries:Entry[] = [
   ['medicover-financial-district','Nanakramguda','Medicover Hospitals, Financial District','MEDICOVER',24,'glass',deepBlue,
     'This 24-storey hospital opened in March 2026 on Myscape Road next to District One. Medicover’s directory also lists it under Kokapet.',['Medicover Kokapet','Medicover Nanakramguda']],
   ['rainbow-banjara-hills','Banjara Hills','Rainbow Children’s Hospital, Banjara Hills','RAINBOW',7,'frames',rainbow,
-    'Rainbow opened its first children’s hospital in 1999 on Banjara Hills Road No. 2. It remains the group’s flagship Hyderabad campus.',['Rainbow Road No 2','Rainbow Flagship']],
+    'Rainbow opened its first children’s hospital in 1999 on Banjara Hills Road No. 2. It remains the group’s flagship Hyderabad campus.',['Rainbow Road No 2','Rainbow Flagship'],-.17],
   ['rainbow-heart-institute','Banjara Hills','Rainbow Children’s Heart Institute','RAINBOW',7,'bands',pearl,
     'The standalone children’s heart institute opened in 2019 on Banjara Hills Road No. 10.',['Rainbow RCHI','Rainbow Road No 10']],
   ['rainbow-financial-district','Nanakramguda','Rainbow Children’s Hospital, Financial District','RAINBOW',16,'glass',deepBlue,

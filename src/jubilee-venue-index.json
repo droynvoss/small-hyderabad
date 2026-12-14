@@ -1,0 +1,19 @@
+{
+  "sevalal": {"center":[-313.385,-119.499],"radius":6.12,"footprintIds":["7c9d4e42-93f4-4b40-8ecb-9b997fb702f7"],"footprintHeights":[1.88],"clearTrees":[-317.935,-122.05,-310.228,-117.344]},
+  "adivasi": {"center":[-313.852,-115.405],"radius":6.46,"footprintIds":["42ae0562-d269-4db7-a490-244767c5b233"],"footprintHeights":[1.82],"clearTrees":[-318.808,-117.918,-310.326,-113.176]},
+  "jagjivan": {"center":[-316.578,-111.65],"radius":7.02,"footprintIds":["537d4960-d04a-4e81-bf9f-2d9f5852fafa","2e501f0c-2d6c-453d-8bdc-d91cfd4ffd9c"],"footprintHeights":[1.7,1.5],"clearTrees":[-319.099,-113.8,-310.949,-109.256]},
+  "gymkhana": {"center":[-470.954,-228.196],"radius":4.64,"footprintIds":["f552f975-d099-4724-b8f1-6bac3c697631"],"footprintHeights":[1.36],"clearTrees":[-473.689,-230.732,-468.406,-225.65]},
+  "asci": {"center":[-264.801,-238.714],"radius":18.92,"footprintIds":["f9562f42-2825-4ec8-b521-c996c97b38dc","jubilee-asci-massing-2"],"footprintHeights":[1.23,0.78],"clearTrees":[-269.412,-248.252,-249.513,-236.564]},
+  "obul": {"center":[-590.407,-367.82],"radius":13.0,"footprintIds":["f0efc1d9-3b2b-4212-bcf1-a566dd376315","ec7cc758-6f08-481a-925e-44def65dc01e","74fc146c-4fe0-4363-bde1-93c45914851f","3c09b037-cb56-4f88-a177-f0cbd2bf9ba7","1fef0072-4754-4130-aa86-f1372eff885f","154f76cb-0f1d-411b-b8fa-726627f4028c"],"footprintHeights":[1.38,0.8,0.59,0.68,0.83,0.85],"clearTrees":[-596.118,-374.205,-580.125,-362.983]},
+  "ashiana": {"center":[-181.416,-126.184],"radius":6.05,"footprintIds":["3300723c-8380-461d-b4f6-d5f30e7ca348","8d127c09-a246-4d48-9281-83b069d2e21c","jubilee-ashiana-massing-3"],"footprintHeights":[0.74,0.49,0.63],"clearTrees":[-184.467,-130.339,-179.293,-124.767]},
+  "roastery": {"center":[-583.926,-144.586],"radius":3.46,"footprintIds":["89128cb2-e0ab-4126-886a-c31e2353af13","4508787e-0fdd-4984-a157-5e811bc1e4d5"],"footprintHeights":[0.92,0.44],"clearTrees":[-585.441,-146.637,-582.393,-143.149]},
+  "valencia": {"center":[-324.436,-221.165],"radius":9.96,"footprintIds":["ce9cd75c-8936-42e5-ae2f-67588a2c1dc1","jubilee-valencia-massing-2"],"footprintHeights":[3.95,3.68],"clearTrees":[-328.023,-224.109,-319.604,-213.5]},
+  "ratio": {"center":[-624.064,-263.916],"radius":3.21,"footprintIds":["cb424be4-8ad4-40da-9e9b-8f02a1ec5238"],"footprintHeights":[0.7],"clearTrees":[-625.472,-265.299,-622.46,-262.258]},
+  "aaromale": {"center":[-619.672,-87.123],"radius":6.03,"footprintIds":["1afd557e-0efb-483d-84a9-557c7f22db86","c6b6357b-e55f-4876-b5fd-5047a4096bec"],"footprintHeights":[0.64,0.39],"clearTrees":[-621.694,-91.596,-617.164,-85.621]},
+  "sangam": {"center":[-522.283,-336.176],"radius":3.18,"footprintIds":["12eaba62-c8fb-4e56-8cda-038ab68b7e80"],"footprintHeights":[0.75],"clearTrees":[-523.942,-337.631,-521.182,-334.606]},
+  "sabha": {"center":[-616.542,-102.748],"radius":3.5,"footprintIds":["386294ab-4e87-44c3-98e2-81d334603518"],"footprintHeights":[0.9],"clearTrees":[-617.535,-104.016,-615.762,-100.345]},
+  "bahrisons": {"center":[-666.504,-347.378],"radius":3.61,"footprintIds":["177c9898-d43c-4378-863d-701eb424f527"],"footprintHeights":[1.14],"clearTrees":[-668.154,-349.205,-664.508,-345.926]},
+  "luna": {"center":[-544.859,-249.317],"radius":3.85,"footprintIds":["ad45790f-9a15-4a13-9712-f1164ebfed11"],"footprintHeights":[0.91],"clearTrees":[-547.064,-250.695,-543.311,-247.356]},
+  "rock": {"center":[-523.426,-59.748],"radius":29.9,"footprintIds":[],"footprintHeights":[]},
+  "hakimpet": {"center":[-642.668,-53.037],"radius":21.14,"footprintIds":[],"footprintHeights":[]}
+}
