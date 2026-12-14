@@ -1,9 +1,12 @@
+import { addDistrictTree } from './district-tree-art';
+import { buildFrontage } from './landmark-boundaries';
+import { parkedCar } from './saidabad-art';
 import { edgeFacing, poleLight, walls, type Wall } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, footpath, lettering, nightEntry, roof } from './streetscape-model-kit';
 import type { MapPoint } from './transit-data';
-import type { TenPublicKey } from './ten-public-places';
-import { nimsSurvey, ninSurvey } from './ten-public-survey';
+import { nimsAnnexCatalog, type TenPublicKey } from './ten-public-places';
+import { nimsAnnexOutlines, nimsCourts, nimsSurvey, ninSurvey } from './ten-public-survey';
 import { nimsExpansion } from './nims-construction';
 
 export { createTenPublicActivity } from './nims-construction';
@@ -128,11 +131,110 @@ function nimsGuardhouse(art:SiteArt){
   lampInCanopy(art,...at(.04,-.29),y+.348,.086);
 }
 
+function* nimsGrounds(art:SiteArt){
+  const cement='#c0b8a5', pavement='#92918a', striping='#ded7c0';
+  const waiting:Ring=[[-141.24,-193.16],[-138.58,-194.34],[-137.82,-194.50],[-137.88,-195.64],[-140.28,-194.54],[-141.40,-194.23]];
+  art.grade(waiting,.123,'#ad9a87');
+  for(const [x,z] of [[-140.85,-193.78],[-140.24,-193.65],[-139.90,-194.57]] as Ring){
+    const y=art.floor(x,z)+.126;
+    art.box(x,z,.33,.10,.059,y+.066,'#9a816a',.39);
+    art.box(x,z-.041,.33,.015,.073,y+.11,'#a68b72',.39);
+    for(const dx of [-.12,.12])art.box(x+dx,z,.039,.062,.069,y,'#78776d',.39);
+  }
+  for(const [path,width] of [
+    [[[-146.63,-191.20],[-145.47,-191.55],[-140.85,-194.16],[-138.52,-195.66],[-137.65,-195.95],[-136.64,-195.99]],.57],
+    [[[-109.84,-198.57],[-116.98,-195.74],[-122.50,-193.54],[-127.11,-191.72],[-129.65,-190.63],[-128.52,-188.02]],.65],
+    [[[-109.51,-197.55],[-115.49,-194.87],[-117.42,-193.87],[-124.69,-189.86],[-128.52,-188.02],
+      [-129.09,-186.16],[-130.58,-182.64],[-134.99,-180.85],[-142.39,-179.74],[-146.58,-189.59],[-146.63,-191.20]],.54],
+  ] as [Ring,number][])art.path(path,width,.116,pavement);
+  art.path([[-128.54,-188.19],[-127.99,-185.14],[-128.52,-183.93],[-130.04,-182.20],[-130.88,-181.90]],.24,.127,cement);
+  art.path([[-136.57,-195.93],[-135.69,-195.64],[-135.31,-194.90]],.31,.127,cement);
+  art.path([[-140.95,-193.84],[-139.86,-194.4],[-138.58,-194.87],[-137.92,-194.75]],.26,.143,cement);
+  art.path([[-125.51,-191.32],[-123.18,-192.48],[-121.21,-193.32],[-119.96,-193.68]],.28,.152,cement);
+  art.path([[-130.03,-189.88],[-129.29,-190.17],[-127.62,-191.32]],.20,.142,cement);
+  art.grade([[-122.55,-193.34],[-120.07,-194.55],[-119.69,-194.37],[-119.63,-193.59],[-122.1,-192.57]],.138,'#a9a59d');
+
+  // Hospital-side walls stop at the public approaches and join the existing worksite enclosure.
+  const walls:Ring[]=[
+    [[-110.96,-199.22],[-114.36,-198.98],[-118.72,-200.05],[-126.47,-198.63],[-127.20,-198.15]],
+    [[-129.18,-197.55],[-132.35,-196.89],[-135.75,-196.35],[-138.69,-196.57],[-142.68,-194.55],
+      [-145.01,-193.05],[-146.02,-192.43],[-147.22,-191.91]],
+    [[-147.13,-190.37],[-147.71,-189.23],[-147.27,-188.0],[-146.36,-186.84]],
+    [[-144.9,-185.88],[-144.4,-184.34],[-143.17,-181.10],[-142.93,-179.96],[-142.74,-178.76],[-140.48,-177.72],[-138.61,-176.27],[-136.98,-175.87]],
+    [[-133.41,-174.93],[-132.24,-174.55],[-130.53,-175.13],[-126.22,-177.86],[-123.19,-179.35],[-120.94,-180.89],
+      [-118.20,-183.24],[-118.78,-184.32]],
+    [[-118.57,-185.44],[-119.66,-186.43],[-119.08,-187.91],[-118.29,-189.90],[-117.00,-190.47],[-114.4,-192.06],[-110.42,-194.14],[-108.36,-195.98]],
+  ];
+  yield* buildFrontage(art,walls,{masonry:'#b3a48d',cap:'#cfc6b2',iron:'#616760',base:.18,rail:.082,pitch:.84});
+  for(const [x,z] of [[-147.28,-191.9],[-147.15,-190.35],[-118.78,-184.27],[-118.54,-185.45]] as Ring){
+    const g=art.floor(x,z);
+    art.box(x,z,.136,.135,.345,g,'#b9ad95');
+    art.box(x,z,.162,.16,.018,g+.34,'#dacfbc');
+    art.box(x,z,.069,.06,.036,g+.357,'#edd7aa',0,'lamp');
+  }
+
+  const laybys:[MapPoint,number,number][]=[
+    [[-140.92,-193.30],.546,5],[[-125.35,-188.59],.43,7],[[-130.97,-182.32],.37,4],
+  ];
+  for(const [at,heading,count] of laybys){
+    const p=local(...at,heading);
+    art.grade(rect(p,0,0,.26*count+.04,.56),.118,pavement);
+    art.path([p(-.13*count,.245),p(.13*count,.245)],.021,.130,striping);
+    for(let i=0;i<=count;i++){
+      const u=(i-count*.5)*.26;
+      art.path([p(u,-.245),p(u,.245)],.018,.133,striping);
+      if(i<count&&(i+count)%3!==0){
+        const [x,z]=p(u+.13,0);
+        parkedCar(art,x,z,heading+Math.PI/2,['#d1ccc3','#7f9399','#a09683','#c9cbcc'][i%4]);
+      }
+    }
+  }
+  for(const [x,z] of [[-120.74,-193.61],[-121.39,-193.33],[-121.94,-193.07]] as Ring){
+    const p=local(x,z,.44);
+    art.path([p(-.28,.15),p(.28,.15),p(.28,-.15),p(-.28,-.15)],.018,.158,striping);
+  }
+  for(const [x,z,angle] of [[-122.86,-192.58,.44],[-133.44,-181.87,.40],[-144.10,-184.65,-1.16]]){
+    const p=local(x,z,angle);
+    for(let i=0;i<5;i++)art.path([p(-.19+i*.094,-.24),p(-.19+i*.094,.24)],.047,.151,striping);
+  }
+  for(const [x,z] of [[-146.1,-191.15],[-143.45,-193.57],[-141.7,-193.72],[-137.87,-194.78],
+    [-120.16,-193.31],[-116.06,-194.16],[-123.91,-189.04],[-128.98,-188.54],[-134.94,-182.91],
+    [-138.25,-181.22],[-144.18,-184.04],[-132.29,-176.31],[-119.85,-185.29]] as Ring){
+    poleLight(art,x,z,.62);
+  }
+  yield;
+
+  const canopy:[number,number,number][]=[
+    [-145.32,-190.37,.84],[-145.82,-189.01,.94],[-144.65,-186.13,1.14],[-143.34,-187.46,.98],
+    [-141.50,-188.40,.91],[-140.20,-185.50,1.0],[-141.19,-184.47,1.33],[-141.76,-183.24,1.12],
+    [-143.30,-183.88,.98],[-141.68,-181.28,1.05],[-140.57,-181.16,.98],[-139.19,-181.29,1.27],
+    [-137.96,-181.56,1.24],[-136.96,-182.66,1.25],[-136.03,-183.30,1.12],[-135.28,-183.75,.93],
+    [-139.31,-182.51,1.35],[-140.36,-183.56,1.35],[-138.04,-183.57,1.27],[-135.13,-176.81,.82],
+    [-131.42,-175.50,.84],[-126.47,-177.38,.88],[-126.22,-181.68,.91],[-124.09,-184.91,.91],
+    [-124.75,-187.25,.77],[-122.5,-190.45,.77],[-121.35,-190.55,.67],[-120.00,-191.21,.89],
+    [-118.62,-192.53,.95],[-118.16,-190.56,.79],[-116.75,-192.10,1.0],[-114.70,-193.79,.93],
+    [-138.72,-195.74,.70],[-140.39,-193.89,.72],[-141.11,-194.4,.82],[-142.37,-193.32,.86],
+    [-137.03,-187.68,.58],[-135.25,-187.16,.69],
+    [-140.69,-182.47,1.15],[-141.98,-182.12,1.14],[-142.49,-183.19,1.42],
+    [-141.77,-185.22,1.29],[-140.12,-184.18,1.17],[-139.39,-183.68,1.38],
+    [-138.68,-182.72,1.35],[-137.03,-183.50,1.22],[-136.12,-182.53,1.10],
+    [-139.17,-180.52,.89],[-140.50,-178.95,1.02],[-137.38,-177.64,1.22],
+    [-135.03,-174.99,.79],[-132.93,-175.31,1.12],[-131.24,-182.91,.93],
+    [-128.15,-185.76,.74],[-126.32,-185.15,1.18],[-124.90,-184.93,.73],
+    [-123.74,-186.22,.75],[-122.44,-184.76,.79],[-119.52,-185.71,.66],
+  ];
+  for(const [i,[x,z,h]] of canopy.entries())addDistrictTree(art,x,z,h,i%8===2?2:i%3===1?1:0,i,'oldCity');
+  for(const [x,z,rw,rd] of [[-139.18,-182.63,1.25,.78],[-141.53,-184.70,1.14,.76],[-137.38,-182.95,1.0,.71],
+    [-136.15,-187.94,.42,.33],[-118.37,-191.74,.72,.53]]){
+    art.grade(oval(x,z,rw,rd,22,.39),.073,'#78815d');
+  }
+}
+
 function* nims(art:SiteArt){
   const stone='#c7ad8c', stoneCap='#d1bc9f', glass=['#51737a','#668589','#456b75','#5c7f83'];
   const {outpatient,outpatientWing,specialty,emergency,rearClinic}=nimsSurvey;
   const specialtyRing:Ring=[...specialty.outline,[-130.50,-191.04],[-128.81,-191.70],[-127.1,-192.54],specialty.outline[0]];
-  const spec=block(art,{p:specialtyRing,h:2.92},stone,'#bfb7a2',[.45,1]);
+  const spec=block(art,{p:specialtyRing,h:2.92,holes:nimsCourts.specialty},stone,'#bfb7a2',[.45,1]);
   roof(art,spec,stoneCap);
   const rounded=spec.faces.filter(f=>f.nz>.45);
   for(const [i,face] of spec.faces.entries()){
@@ -152,7 +254,7 @@ function* nims(art:SiteArt){
   const specialtyEntrance=edgeFacing(spec.faces,.3,1);
   const sy=nightEntry(art,specialtyEntrance,stoneCap,.56,.86,'#789194');
   lettering(specialtyEntrance,'SPECIALTY BLOCK',sy+.56,'#eee7d6',.033,.5,.09);
-  const e=block(art,{p:emergency.outline,h:2.84},stone,'#b4ae9e',[.25,1]);
+  const e=block(art,{p:emergency.outline,h:2.84,holes:nimsCourts.emergency},stone,'#b4ae9e',[.25,1]);
   roof(art,e,stoneCap);
   for(const [i,face] of e.faces.entries()){
     if(face.length<.6)continue;
@@ -190,10 +292,19 @@ function* nims(art:SiteArt){
   const oldColor='#c0baa5';
   const oldStyle={band:'punched',pitch:.54,colors:['#596e6b','#69817d','#788683'],frame:'#a7a493'} as const;
   for(const [part,height] of [[outpatient,1.56],[outpatientWing,1.53],[rearClinic,2.62]] as const){
-    const clinic=block(art,{p:part.outline,h:height},oldColor,'#b7b3a2',[.45,-1]);
+    const clinic=block(art,{p:part.outline,h:height,holes:part===outpatient?nimsCourts.outpatient:undefined},oldColor,'#b7b3a2',[.45,-1]);
     roof(art,clinic,'#cdc7b1',false);
     yield* curtain(clinic,Math.round(height/.31),{...oldStyle,colors:[...oldStyle.colors]},.23,.08);
   }
+  for(const [i,part] of nimsAnnexCatalog.entries()){
+    const annex=block(art,{p:nimsAnnexOutlines[i],h:part.height},part.height>2?'#c4b8a1':'#c7c0af','#b6b0a2',[.42,1]);
+    roof(art,annex,'#d0c4ae');
+    yield* curtain(annex,part.levels,{...oldStyle,colors:[...oldStyle.colors]},.13,.09);
+  }
+  for(const ring of [...nimsCourts.specialty,...nimsCourts.emergency]){
+    art.grade(ring,.066,'#999783');
+  }
+  art.grade(nimsCourts.outpatient[0],.091,'#a2997d');
   const x=-138.26,z=-194.21,a=.43,op=local(x,z,a),opY=art.floor(x,z)+.034;
   art.grade(rect(op,0,-.61,2.45,1.47),.083,'#a8a296');
   arcRoof(art,op,2.04,-.98,.06,opY+.56,.40,'#ddd5bf','#e5c7af');
@@ -225,8 +336,9 @@ function* nims(art:SiteArt){
   }
   ambulance(art,-120.71,-193.57,.42);
   ambulance(art,-122.30,-192.85,.42);
-  nimsGateway(art,-116.98,-196.13,.50);
+  nimsGateway(art,-116.98,-195.74,-1.18);
   nimsGuardhouse(art);
+  yield* nimsGrounds(art);
   yield* nimsExpansion(art);
 }
 

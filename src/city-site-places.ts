@@ -1,3 +1,5 @@
+import { sailingAnnexeSite } from './sailing-annexe-layout';
+import { hotelSites, type HotelSiteKey } from './hotel-district-places';
 import { golcondaCourtFootprints } from './golconda-ruin-survey';
 import { palaceReplacedAnnexes } from './chowmahalla-layout';
 import { khajagudaBuildingSites, type KhajagudaBuildingKey } from './khajaguda-building-places';
@@ -93,7 +95,7 @@ import { raidurgVenueSites, type RaidurgVenueKey } from './raidurg-venue-places'
 
 export type CitySiteKey = 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
-  |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|'leela'|'krishna'|'thepark'|'avenue'|'vihara'
+  |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
   |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
@@ -316,37 +318,7 @@ export const citySites: CitySite[] = [
       "5855a734-ad15-470c-8b4c-071acddca834",
     ],
   },
-  {
-    key:"leela",id:"the-leela-hyderabad",name:"The Leela, Hyderabad",category:"Banjara Hills · Hotel",
-    center:[-278.45,-249.13],span:23,angle:0.48,lift:3.75,radius:10,
-    fact:"The Indo-Persian inspired exterior has a tall central entrance, pale framed windows, and dark roofs over its wings.",
-    aliases:["The Leela Hyderabad","Leela Palace Hyderabad","Leela Banjara Hills"],
-    footprintHeights:[4.05],
-    footprintIds:[
-      "d6477d3b-353b-499d-bcaf-acb0a9ac73aa",
-    ],
-  },
-  {
-    key:"krishna",id:"taj-krishna-hyderabad",name:"Taj Krishna, Hyderabad",category:"Banjara Hills · Hotel",
-    center:[-160,-124.6],pin:[-160.9,-127.3],span:32,angle:0.93,lift:3.0,radius:15,
-    fact:"Arched windows line the hotel’s stepped wings above landscaped lawns and a pool terrace.",
-    aliases:["Taj Krishna Hyderabad","Taj Krishna"],
-    footprintHeights:[3.15,0.68],
-    footprintIds:[
-      "30bcdfad-460b-4559-8f93-9b458cb10846","fae93a92-79d0-4290-aa99-08f9dde951a8",
-    ],
-  },
-  {
-    key:"thepark",id:"the-park-hyderabad",name:"The Park, Hyderabad",category:"Somajiguda · Hotel",
-    center:[-30.1,-207.9],span:24,angle:2.25,lift:3.2,radius:12,
-    clearTrees:[-34.65,-212.9,-25.1,-202.8],
-    fact:"Three wings surround an elevated courtyard and pool. Perforated metal screens shade the glazing and frame views toward Hussain Sagar.",
-    aliases:["The Park Hyderabad","Park Hotel Somajiguda","The Park Somajiguda"],
-    footprintHeights:[3.0],
-    footprintIds:[
-      "fc4babb5-55ad-41d3-b8c1-df5142fd4105",
-    ],
-  },
+  ...hotelSites,
   {
     key:"avenue",id:"sainikpuri-5th-avenue",name:"Sainikpuri 5th Avenue",category:"Vayupuri · Streetscape",
     center:[835.4,-917.6],pin:[825.4,-919],span:47,angle:0.19,lift:1.85,radius:35,
@@ -413,6 +385,7 @@ export const citySites: CitySite[] = [
   ...workyardSites,
   ...industrialLandmarks,
   ...infrastructureSites,
+  sailingAnnexeSite,
   ...kukatpallySites,
   ...kukatpallyLandmarks,
   ...civicAndSchoolSites,

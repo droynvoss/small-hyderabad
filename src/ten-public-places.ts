@@ -4,6 +4,19 @@ export type TenPublicKey = 'ten-public:nims'|'ten-public:nin'|'ten-public:nagala
 type PublicSite = Omit<CitySite,'key'> & {key:TenPublicKey};
 
 export const nimsConstructionTreeBounds:[number,number,number,number]=[-150.72,-173.16,-122.84,-154.18];
+export const nimsAnnexCatalog=[
+  {id:'5fcd186d-e2b2-4041-a763-03ef5151d610',height:2.27,levels:5},
+  {id:'03050a5a-5329-458a-9f07-0652fc85e070',height:2.58,levels:6},
+  {id:'bd56c160-4fc1-488b-8d94-66403d6e73df',height:.47,levels:1},
+  {id:'da637a1e-d801-4f06-b9cc-31d4176dee68',height:.46,levels:1},
+  {id:'3e118492-9d57-4fa1-b234-1245fb284f44',height:2.26,levels:5},
+  {id:'b60087db-0369-43fd-a5c7-5f4b4f033707',height:2.54,levels:6},
+  {id:'12b1e310-421d-4073-a183-dc026f40c7ec',height:1.09,levels:2},
+  {id:'faf4e079-004f-42c0-8cc9-6ce89c530c4a',height:2.95,levels:6},
+  {id:'6b22abbd-1da7-4912-92fd-c171ac16f173',height:1.17,levels:2},
+  {id:'47699d23-a90f-4c7e-aa5d-8ec4de983adc',height:2.12,levels:5},
+];
+
 const retiredNimsFootprints=[
   '03f2b1a8-bf11-4c89-9160-d99c22a1b5e8','2b9a51d2-5996-465e-9944-803a18dcf51c',
   '44ea2b07-3969-4e20-aa3c-3259ecbcf722','fe8ab3a8-6912-4904-8c10-3adefef71154',
@@ -26,15 +39,15 @@ const retiredNimsFootprints=[
 
 export const tenPublicSites = [
   {key:'ten-public:nims',id:'nizams-institute-of-medical-sciences',name:'Nizam’s Institute of Medical Sciences',
-    category:'Punjagutta · Hospital',center:[-134.3,-177.8],pin:[-127.6,-194.9],span:64,angle:.72,lift:2.7,
-    radius:44,importance:4,detailSpan:[110,205],labelSpan:184,clearTrees:[-141,-198.85,-116.4,-190.7],
+    category:'Punjagutta · Hospital',center:[-129.6,-188.1],pin:[-127.6,-194.9],span:64,angle:.72,lift:2.7,
+    radius:44,importance:4,detailSpan:[110,205],labelSpan:184,clearTrees:[-147.2,-198.85,-116.4,-176.7],
     fact:'NIMS began as an orthopaedic hospital in 1964. Its Punjagutta campus provides specialist care and postgraduate medical training. A 2,020-bed expansion is under construction at Erramanzil.',
     aliases:['NIMS','NIMS Hospital','Nizam’s Orthopaedic Hospital','NIMS Punjagutta','NIMS Specialty and Trauma Hospital'],
     footprintIds:[
       'f7ef0338-063d-403b-ab26-1b97e4bc92f0','86c1a59f-9889-4b07-86e0-9c3cc62412cd',
       '0bfdd57c-ec4a-4583-a0bc-a38c8c07aaac','09fa3988-2294-4c70-8e49-8255e1989dba',
-      '892504af-2a35-4fcf-ae07-02763e580fb2',...retiredNimsFootprints,
-    ],footprintHeights:[1.55,1.55,2.94,2.84,2.66,...retiredNimsFootprints.map(()=>.04)]},
+      '892504af-2a35-4fcf-ae07-02763e580fb2',...nimsAnnexCatalog.map(part=>part.id),...retiredNimsFootprints,
+    ],footprintHeights:[1.55,1.55,2.94,2.84,2.66,...nimsAnnexCatalog.map(part=>part.height),...retiredNimsFootprints.map(()=>.04)]},
   {key:'ten-public:nin',id:'national-institute-of-nutrition',name:'National Institute of Nutrition',
     category:'Tarnaka · Research institute',center:[667.9,-253.15],pin:[667.65,-255.08],span:36,angle:2.64,lift:1.42,
     radius:24,importance:3,detailSpan:[75,151],labelSpan:155,clearTrees:[660.35,-259.8,672.9,-250.75],

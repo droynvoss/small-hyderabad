@@ -128,8 +128,8 @@ const landmarks={
     fact:'ICICI’s Hyderabad regional offices occupy blue-glass towers with large recessed openings. The Financial District branch is on the same site.',
   },
   gvk:{
-    id:'gvk-one-mall',name:'GVK One Mall',category:'Banjara Hills · Shopping centre',center:[-174.5,-159.4],
-    span:29,angle:-.90,lift:3.1,radius:10,importance:4,clearTrees:[-181.4,-166.7,-169.6,-149.0],
+    id:'gvk-one-mall',name:'GVK One Mall',category:'Banjara Hills · Shopping centre',center:[-175.1,-159.8],
+    span:27,angle:-.90,lift:3.1,radius:10,importance:4,clearTrees:[-181.4,-166.7,-169.6,-149.0],
     aliases:['GVK One','GVK 1','Hard Rock Cafe GVK One'],
     fact:'Opened in 2009, the Banjara Hills mall is known for its freestanding saltwater aquarium. The Hard Rock Cafe frontage is part of the mall model.',
   },

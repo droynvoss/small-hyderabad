@@ -4,7 +4,7 @@ export class MapGraphicsError extends Error {
   }
 }
 
-export function createMapContext() {
+export function createMapContext(width:number,height:number) {
   const presets: WebGLContextAttributes[] = [
     { antialias: true, powerPreference: 'high-performance' },
     { antialias: false, powerPreference: 'default' },
@@ -13,6 +13,8 @@ export function createMapContext() {
 
   for (const options of presets) {
     const canvas = document.createElement('canvas');
+    canvas.width=Math.max(1,width);
+    canvas.height=Math.max(1,height);
     function captureFailure(event: Event) {
       const message = (event as WebGLContextEvent).statusMessage?.trim();
       if (message) detail = message;

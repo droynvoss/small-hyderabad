@@ -1,4 +1,6 @@
 import { alignHpsCampusRoad } from './hps-campus-roads';
+import { replacesSailingApproach } from './sailing-annexe-layout';
+import { hotelFootprintRefinements, hotelServiceRoad, hotelTreeClearance, replacedHotelArtefacts } from './hotel-district-places';
 import { retiredHpsFootprints } from './civic-and-school-places';
 import { retiredHaveliFootprints } from './musi-places';
 import { RailPins, type RailPinBounds } from './rail-pins';
@@ -228,7 +230,7 @@ const oldCityFootprintCorrections={...palaceNeighbourFootprints,...devdiForecour
 const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagalapalle'),...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nampallyContext,...lakdikapulContext,...raidurgWalkContext,...eastCorridorContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets,...yapralContext,...neredmetStreets,...districtArtSites];
 const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=secunderabadCorrections;
 // Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
-const replacedFootprints=new Set([...retiredHpsFootprints,...retiredHaveliFootprints,...falaknumaMapCorrections.retired,...manuuMapCorrections.retired,...osmaniaFootprints.retired,...sunnamOldFootprints,...thammidikuntaRetiredFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
+const replacedFootprints=new Set([...replacedHotelArtefacts,...retiredHpsFootprints,...retiredHaveliFootprints,...falaknumaMapCorrections.retired,...manuuMapCorrections.retired,...osmaniaFootprints.retired,...sunnamOldFootprints,...thammidikuntaRetiredFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
   ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,...supersededHitecCampusFootprints,
   ...retiredIsbFootprints,...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
   // The surveyed Punjagutta Metro model puts the station above the road.
@@ -313,6 +315,7 @@ export class City {
   private mobileViewport=false;
   private overviewRaster=false;
   private controlGesture=false;
+  private desktopOverviewSlowUntil=0;
   private mobileMotionUntil=0;
   private detailWait?:{promise:Promise<void>;resume:()=>void};
   private detailedWater=new T.Group();
@@ -591,7 +594,7 @@ export class City {
       outline:p,minX:Math.min(...p.map(v=>v[0])),maxX:Math.max(...p.map(v=>v[0])),
       minZ:Math.min(...p.map(v=>v[1])),maxZ:Math.max(...p.map(v=>v[1])),
     }));
-    this.renderer=new T.WebGLRenderer(createMapContext());
+    this.renderer=new T.WebGLRenderer(createMapContext(container.clientWidth,container.clientHeight));
     this.renderer.setClearColor('#efece2');
     this.renderer.debug.checkShaderErrors=import.meta.env.DEV;
     this.renderer.outputColorSpace=T.SRGBColorSpace;
@@ -802,7 +805,12 @@ export class City {
   private get mobileArtworkBusy() {
     return this.mobileViewport&&(this.mobileInputActive||this.animation!==undefined);
   }
-  private surfacePreparationBudget=()=>this.mobileArtworkBusy?0:this.cameraMotionActive?1:3;
+  private denseDesktopOverview(span:number) {
+    return !this.mobileViewport&&this.transportFocus==='city'&&span>=240&&span<635
+      &&this.tiles.root.visible&&this.tiles.root.children.length>=6;
+  }
+  private surfacePreparationBudget=()=>this.mobileArtworkBusy||
+    (this.cameraMotionActive&&this.denseDesktopOverview(this.getSpan()))?0:this.cameraMotionActive?1:3;
   private usesDistrictOverview(span:number) {
     return this.mobileViewport&&span>=540&&this.transportFocus==='city';
   }
@@ -821,7 +829,8 @@ export class City {
   private waitForDistrictDetail() {
     // Keep a loaded district responsive during rotation and zoom. The first
     // tiles and close views can still start while the camera is moving.
-    const loadedDistrict=this.getSpan()>=540&&this.tiles.root.children.length>=12;
+    const span=this.getSpan();
+    const loadedDistrict=this.denseDesktopOverview(span)||(span>=540&&this.tiles.root.children.length>=12);
     return this.waitForDetail(loadedDistrict);
   }
   private resumeDeferredDetail() {
@@ -1549,6 +1558,7 @@ export class City {
       key==='1_2'||key==='2_2'?saidabadFootprintCorrections:
       key==='-2_-10'||key==='-2_-9'?mahindraBoundaryFootprints:
       key==='0_2'?oldCityFootprintCorrections:
+      key==='-1_-1'?hotelFootprintRefinements:
       key==='5_-8'||key==='6_-8'?bitsCampusFootprints.refined:
       tileX===-6&&(tileZ===-2||tileZ===-1)?manuuMapCorrections.refined:
       (tileX===-1||tileX===0)&&(tileZ===3||tileZ===4)?falaknumaMapCorrections.refined:undefined;
@@ -1598,7 +1608,11 @@ export class City {
       key==='-6_-3'?tileRoads.map(alignSarathServiceRoad):
         key==='-3_-1'?tileRoads.map(alignBmwShowroomAccess):key==='5_-8'?tileRoads.map(alignBitsPoolRoad):tileRoads;
     const localRoads=alignedRoads.filter(road=>!isMainRoad(road)&&road.k!=='runway'&&road.k!=='taxiway'&&
-      !replacesNtrPondPavement(road)&&keepRgiaRoad(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road)).flatMap(alignThammidikuntaAccess);
+      !replacesNtrPondPavement(road)&&(key!=='1_-2'||!replacesSailingApproach(road))&&keepRgiaRoad(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road))
+      .flatMap(road=>{
+        const service=hotelServiceRoad(key,road);
+        return service?alignThammidikuntaAccess(service):[];
+      });
     const markings=this.roadMarkings.get(key)??[];
     yield* drawRoads([...localRoads,...markings],streets,roads,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade);
     const streetOverview=this.mobileViewport?new T.Group():undefined;
@@ -1708,7 +1722,7 @@ export class City {
     this.buildingTiers.set(tile,near);
     const metroArt=standard.some(building=>building.id&&metroFrontages[building.id])
       ?new SiteArt({id:'metro-streetscape',center:[0,0]},this.terrain):undefined;
-    const overview=this.mobileViewport?[] as {positions:number[];colors:number[]}[]:undefined;
+    const overview:{positions:number[];colors:number[]}[]=[];
     yield* this.buildBuildingBatch(standard,mass,undefined,metroArt,coverage,paint,subdivision,pilotFacades,overview);
     if(metroArt){
       const streetscape=metroArt.finish(this.metroBlockCoverage);
@@ -1968,8 +1982,13 @@ export class City {
     const manuuClearings=tileX===-6&&(tileZ===-2||tileZ===-1)?manuuMapCorrections.clearings:[];
     const nearbyManuuClearings=tileX===-6&&(tileZ===-2||tileZ===-3)?manuuMapCorrections.nearbyClearings:[];
     const palaceClearings=tileX===0&&tileZ===4?falaknumaMapCorrections.clearings:[];
+    const onHotelGround=hotelTreeClearance(west,north,east,south);
+    const reach=points.reduce((max,point)=>Math.max(max,point.s),0);
+    // The KBR pilot also fits surveyed trees after the tile has loaded.
+    const clearings=pilot?this.treesClearOf:this.treesClearOf.filter(({min,max})=>
+      min.x<east+reach&&max.x>west-reach&&min.z<south+reach&&max.z>north-reach);
     const fit:TreeClearance=({x,z,s:radius},minimum)=>{
-      if(qutbAccessContains(x,z)||exposedHillRock(x,z))return 0;
+      if(qutbAccessContains(x,z)||exposedHillRock(x,z)||onHotelGround?.(x,z))return 0;
       const s=Math.min(radius,distanceToRoad(x,z,radius),buildings.nearbyDistance(x,z,-Infinity,radius)-.07);
       if(s<minimum||insideRgiaRotary(x,z)||!clearsToyRail(x,z,s)||!clearsIndiraWalks(x,z,s)||!clearsAdditionalCivicWalks(x,z,s)
         ||!clearsNampallyWalks(x,z,s)||!clearsLakdikapulWalks(x,z,s)||!clearsRaidurgWalks(x,z,s))return 0;
@@ -1978,7 +1997,7 @@ export class City {
         (manuuClearings.length&&x>-1140&&x<-1075&&z>-270&&z<-195&&manuuClearings.some(ring=>pointInPolygon(x,z,ring)))||
         (nearbyManuuClearings.length&&x>-1126&&x<-1051&&z>-383&&z<-270&&nearbyManuuClearings.some(ring=>pointInPolygon(x,z,ring)))||
         (palaceClearings.length&&x>14&&x<33&&z>802&&z<829&&palaceClearings.some(ring=>pointInPolygon(x,z,ring)))||
-        open.some(area=>pointInPolygon(x,z,area.p))||this.treesClearOf.some(({min,max})=>x>min.x-s&&x<max.x+s&&z>min.z-s&&z<max.z+s))return 0;
+        open.some(area=>pointInPolygon(x,z,area.p))||clearings.some(({min,max})=>x>min.x-s&&x<max.x+s&&z>min.z-s&&z<max.z+s))return 0;
       if(water.some(({feature,bounds:{min,max}})=>x>=min.x&&x<=max.x&&z>=min.y&&z<=max.y&&pointInPolygon(x,z,feature.p)&&
         !feature.holes?.some(hole=>pointInPolygon(x,z,hole))))return 0;
       if(this.airfields.some(field=>x>=field.minX&&x<=field.maxX&&z>=field.minZ&&z<=field.maxZ&&pointInPolygon(x,z,field.outline)))return 0;
@@ -2393,6 +2412,9 @@ export class City {
     const streets=1-T.MathUtils.smoothstep(span,435,970),paths=1-T.MathUtils.smoothstep(span,175,435);
     const markings=1-T.MathUtils.smoothstep(span,105,310);
     const overview=this.usesDistrictOverview(span);
+    // At district scale, keep the surveyed roof silhouettes and taller walls.
+    // The detailed meshes still take over before façades become legible.
+    const desktopBuildings=!this.mobileViewport&&span>=250&&this.transportFocus==='city';
     for(const tile of this.tiles.root.children){
       if(!tile.visible)continue;
       const style=tile.userData.style as TileStyle;
@@ -2406,12 +2428,17 @@ export class City {
       if(style.streets.visible)for(const mesh of style.streets.children)mesh.visible=mesh.userData.coverage.value>0;
       style.buildings.value=mass*loaded;
       style.mass.visible=style.buildings.value>0;
-      const showOverview=overview&&this.mode==='day';
-      if(style.buildingOverview&&style.buildingOverview.visible!==showOverview){
-        style.buildingOverview.visible=showOverview;
-        for(const item of style.mass.children){
-          if(item instanceof T.Mesh&&(item.geometry.hasAttribute('facade')||item.geometry.hasAttribute('shadowVertex')))
-            item.visible=!showOverview;
+      if(style.buildingOverview){
+        const showOverview=(overview||desktopBuildings)&&this.mode==='day';
+        const showShadows=!(overview&&showOverview);
+        if(style.buildingOverview.visible!==showOverview||style.buildingOverview.userData.showShadows!==showShadows){
+          style.buildingOverview.visible=showOverview;
+          style.buildingOverview.userData.showShadows=showShadows;
+          for(const item of style.mass.children){
+            if(!(item instanceof T.Mesh))continue;
+            if(item.geometry.hasAttribute('facade'))item.visible=!showOverview;
+            else if(item.geometry.hasAttribute('shadowVertex'))item.visible=showShadows;
+          }
         }
       }
       style.trees.visible=trees;
@@ -2597,7 +2624,10 @@ export class City {
       }
     }
     const bufferChanged=!this.mobileArtworkBusy&&this.updateOverviewRaster(span);
-    const pacedOverview=this.usesDistrictOverview(span)&&this.tiles.root.visible&&this.tiles.root.children.length>=16;
+    const desktopOverview=this.denseDesktopOverview(span);
+    if(desktopOverview&&frame>=.046&&time-this.lastRender<150)this.desktopOverviewSlowUntil=time+650;
+    const pacedOverview=(this.usesDistrictOverview(span)&&this.tiles.root.visible&&this.tiles.root.children.length>=16)
+      ||(desktopOverview&&time<this.desktopOverviewSlowUntil);
     if(pacedOverview){
       // Keep input responsive at the display cadence. Give an expensive
       // overview draw and its scene updates about two refresh intervals.

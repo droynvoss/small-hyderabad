@@ -7,7 +7,7 @@ import uppalDepotFootprints from './uppal-depot-footprints.json';
 
 type Location = keyof typeof survey.centers | 'cycle';
 type Lakefront = 'tank-bund-south'|'tank-bund-north'|'necklace-road-south'|'necklace-road-west'|'necklace-road-north';
-export type InfrastructureKey = `infra:${Location|'secretariat'|Lakefront}`;
+export type InfrastructureKey = `infra:${Location|'secretariat'|'sailing-annexe'|Lakefront}`;
 
 export const ntrPavilionIsland:MapPoint[]=[[17.68,-77.45],[21.99,-77.01],[22.20,-76.71],
   [22.14,-76.23],[21.88,-76.03],[17.62,-76.43],[17.42,-76.68],[17.45,-77.16]];
