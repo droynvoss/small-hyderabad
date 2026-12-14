@@ -8,8 +8,8 @@ import { primeNearbyFlights } from './flight-reader';
 import type { AircraftSelection } from './live-transport';
 import type { RailwayDetails } from './railway-details';
 import { loadMetroTimetable, type TransitData } from './transit-data';
-import { additionalRailStations } from './rail-station-sites';
-import { places, neighbourhoods, nearbyStationLandmarks, stationPlace, type Place } from './places';
+import { additionalRailStations, railStationSites } from './rail-station-sites';
+import { places, neighbourhoods, nearbyStationLandmarks, detailedRailPlace, stationPlace, type Place } from './places';
 import { citySiteById } from './city-site-places';
 import { explorePreviewIds, exploreSuggestions } from './explore-places';
 import { unproject } from './geo.mjs';
@@ -142,7 +142,12 @@ let inspectedFlight:string|undefined;
 let inspectedTrain:string|undefined;
 const railwayStations=new Map<string,string>();
 let inspectedPlace:string|undefined;
-const stationFocusById=new Map<string,'metro'|'rail'>([['nagalapalle-railway-station','rail']]);
+const featuredRailPlaces=railStationSites.filter(site=>explorePreviewIds.has(site.id)).map(detailedRailPlace);
+const discoverablePlaces=[...places,...featuredRailPlaces];
+const stationFocusById=new Map<string,'metro'|'rail'>([
+  ['nagalapalle-railway-station','rail'],
+  ...featuredRailPlaces.map(place=>[place.id,'rail'] as const),
+]);
 let routeRequest:AbortController|undefined;
 let routeKey='';
 let displayedRoute:FlightRoute|undefined;
@@ -337,10 +342,16 @@ function selectPlace(place:Place,instant=false) {
 
 type Result={name:string;category:string;lon:number;lat:number;place?:Place;span:number};
 const searchIndex:Result[]=[
-  ...places.map(p=>({name:p.name,category:p.category,lon:p.lon,lat:p.lat,place:p,span:p.span})),
+  ...discoverablePlaces.map(p=>({name:p.name,category:p.category,lon:p.lon,lat:p.lat,place:p,span:p.span})),
   ...neighbourhoods.map(p=>({...p,category:'Neighbourhood',span:230})),
 ];
+type SearchRow={name:string;category:string;x:number;z:number};
 let indexRequest:Promise<void>|undefined;
+let localCatalogLoaded=false;
+let featuredPlaces=explorePreviewIds;
+let featuredRequestPending=false;
+let featuredRefreshAt=0;
+const discoveryConfigured=Boolean(import.meta.env.VITE_CONVEX_URL?.trim());
 const expansionIndexReady=new Set<string>();
 function buildSearchIndex(transit:TransitData) {
   for(const station of transit.stations){
@@ -350,58 +361,116 @@ function buildSearchIndex(transit:TransitData) {
     searchIndex.push({name:p.name,category:p.category,lon:p.lon,lat:p.lat,span:p.span,place:p});
   }
 }
-function loadSearchIndex(){
+
+function searchRows(rows:SearchRow[]) {
+  const seen=new Set(searchIndex.map(place=>`${normalize(place.name)}:${place.category}`));
+  const mappedNames=new Map<string,Result[]>();
+  for(const result of searchIndex){
+    if(!result.place)continue;
+    for(const label of [result.name,...(result.place.aliases??[])]){
+      const name=normalize(label),matches=mappedNames.get(name);
+      if(matches)matches.push(result);else mappedNames.set(name,[result]);
+    }
+  }
+  const results:Result[]=[];
+  for(const {name,category,x,z} of rows){
+    const normalized=normalize(name),key=`${normalized}:${category}`;
+    if(seen.has(key))continue;
+    const [lon,lat]=unproject(x,z);
+    if((category==='Building'||category==='Park or area')&&mappedNames.get(normalized)?.some(match=>{
+      const pin=match.place&&citySiteById.get(match.place.id)?.pin;
+      if(pin&&Math.hypot(pin[0]-x,pin[1]-z)<6.5)return true;
+      return Math.hypot(match.lon-lon,match.lat-lat)<.0006;
+    }))continue;
+    seen.add(key);
+    results.push({name,category,lon,lat,span:category==='Neighbourhood'?310:140});
+  }
+  return results;
+}
+
+function refreshOpenSearch() {
+  if(document.activeElement===search&&!$('search-results').hidden)renderSearch();
+}
+
+function loadSearchExpansions(){
   for(const {id} of expansions)if(!expansionIndexReady.has(id)){
     expansionIndexReady.add(id);
     void loadExpansionPlaces(id).then(entries=>{
       for(const p of entries)searchIndex.push({name:p.name,category:p.category,lon:p.lon,lat:p.lat,place:p,span:p.span});
-      if(document.activeElement===search&&search.value.trim()&&!$('search-results').hidden)renderSearch();
+      refreshOpenSearch();
     }).catch(()=>expansionIndexReady.delete(id));
   }
+}
+
+function loadLocalCatalog() {
   indexRequest??=fetch(`${import.meta.env.BASE_URL}data/search.json`,{priority:'low'}).then(response=>{
     if(!response.ok)throw new Error(`Search index: ${response.status}`);
     return response.json() as Promise<[string,string,number,number][]>;
   }).then(rows=>{
-    const seen=new Set(searchIndex.map(place=>`${normalize(place.name)}:${place.category}`));
-    const mappedNames=new Map<string,Result[]>();
-    for(const result of searchIndex){
-      if(!result.place)continue;
-      for(const label of [result.name,...(result.place.aliases??[])]){
-        const name=normalize(label), matches=mappedNames.get(name);
-        if(matches)matches.push(result);else mappedNames.set(name,[result]);
-      }
-    }
-    for(const [name,category,x,z] of rows){
-      const normalized=normalize(name),key=`${normalized}:${category}`;
-      if(seen.has(key))continue;
-      const [lon,lat]=unproject(x,z);
-      if(category==='Building'&&mappedNames.get(normalized)?.some(match=>{
-        const pin=match.place&&citySiteById.get(match.place.id)?.pin;
-        if(pin&&Math.hypot(pin[0]-x,pin[1]-z)<6.5)return true;
-        return Math.hypot(match.lon-lon,match.lat-lat)<.0006;
-      }))continue;
-      seen.add(key);
-      searchIndex.push({name,category,lon,lat,span:category==='Neighbourhood'?310:140});
-    }
-    if(document.activeElement===search&&search.value.trim()&&!$('search-results').hidden)renderSearch();
+    searchIndex.push(...searchRows(rows.map(([name,category,x,z])=>({name,category,x,z}))));
+    localCatalogLoaded=true;
+    refreshOpenSearch();
   }).catch(()=>{indexRequest=undefined;});
 }
+
+function loadFeaturedPlaces() {
+  if(!discoveryConfigured||featuredRequestPending||performance.now()<featuredRefreshAt)return;
+  featuredRequestPending=true;
+  void import('./convex-discovery').then(module=>module.readFeatured()).then(ids=>{
+    featuredPlaces=new Set(ids.filter(id=>explorePreviewIds.has(id)));
+    featuredRefreshAt=performance.now()+300_000;
+    exploreOrder=undefined;
+    refreshOpenSearch();
+  }).catch(()=>{featuredRefreshAt=performance.now()+30_000;}).finally(()=>{featuredRequestPending=false;});
+}
+
 const search=$<HTMLInputElement>('search');
+const coordinatePattern=/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/;
 let exploreOrder:Map<string,number>|undefined;
+let catalogTimer:number|undefined,catalogRevision=0;
+let remoteSearch:{term:string;rows:SearchRow[]}|undefined;
+
+function scheduleCatalogSearch() {
+  window.clearTimeout(catalogTimer);
+  const revision=++catalogRevision;
+  const term=normalize(search.value).slice(0,80);
+  if(!term||localCatalogLoaded||coordinatePattern.test(search.value.trim())||remoteSearch?.term===term)return;
+  if(!discoveryConfigured){
+    loadLocalCatalog();
+    return;
+  }
+  if(term.length<3)return;
+  catalogTimer=window.setTimeout(()=>{
+    void import('./convex-discovery').then(module=>module.searchPlaces(term)).then(response=>{
+      if(revision!==catalogRevision)return;
+      if(!response.ready){loadLocalCatalog();return;}
+      remoteSearch={term,rows:response.rows};
+      refreshOpenSearch();
+    }).catch(()=>{if(revision===catalogRevision)loadLocalCatalog();});
+  },190);
+}
+
 function closeSearch() {
   $('search-results').hidden=true;
   search.setAttribute('aria-expanded','false');
   exploreOrder=undefined;
+  window.clearTimeout(catalogTimer);
+  catalogRevision++;
 }
 function renderSearch() {
-  const q=normalize(search.value.trim()),container=$('search-results');container.replaceChildren();
+  const q=normalize(search.value).slice(0,80),container=$('search-results');container.replaceChildren();
   $('clear-search').hidden=!search.value;
-  const coordinates=search.value.trim().match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
+  const coordinates=search.value.trim().match(coordinatePattern);
   let results:Result[];
-  if(q)results=rankPlaceResults(searchIndex,q);
+  if(q){
+    results=rankPlaceResults(searchIndex,q,8,featuredPlaces);
+    if(!localCatalogLoaded&&remoteSearch?.term===q&&results.length<8){
+      results.push(...searchRows(remoteSearch.rows).slice(0,8-results.length));
+    }
+  }
   else {
-    exploreOrder??=new Map([...explorePreviewIds].map(id=>[id,Math.random()]));
-    const suggested=exploreSuggestions(places,currentView(),exploreOrder);
+    exploreOrder??=new Map([...featuredPlaces].map(id=>[id,Math.random()]));
+    const suggested=exploreSuggestions(discoverablePlaces,currentView(),exploreOrder,featuredPlaces);
     const heading=document.createElement('h2');
     heading.className='search-suggestion-title';
     heading.textContent=suggested.nearby?'Explore nearby':'Explore Hyderabad';
@@ -415,6 +484,14 @@ function renderSearch() {
     const icon=document.createElement('span');icon.dataset.icon=/station/i.test(result.category)?'train':'map-pin';
     const text=document.createElement('span'),name=document.createElement('strong'),category=document.createElement('small');
     name.textContent=result.name;category.textContent=result.category;text.append(name,category);button.append(icon,text);
+    if(result.place&&featuredPlaces.has(result.place.id)){
+      const star=document.createElement('span');
+      star.className='search-feature-star';
+      star.setAttribute('role','img');
+      star.setAttribute('aria-label','Featured place');
+      star.textContent='★';
+      name.prepend(star);
+    }
     if(result.place&&explorePreviewIds.has(result.place.id)){
       const thumbnail=document.createElement('img');
       thumbnail.className='search-preview';
@@ -440,13 +517,19 @@ function renderSearch() {
   }
   container.hidden=false;search.setAttribute('aria-expanded','true');mountIcons(container);
 }
-search.addEventListener('input',renderSearch);search.addEventListener('focus',()=>{loadSearchIndex();renderSearch();});
+search.addEventListener('input',()=>{renderSearch();scheduleCatalogSearch();});
+search.addEventListener('focus',()=>{
+  loadSearchExpansions();
+  loadFeaturedPlaces();
+  renderSearch();
+  scheduleCatalogSearch();
+});
 search.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'){e.preventDefault();$('search-results').querySelector<HTMLButtonElement>('button')?.focus();}
   if(e.key==='Enter'){e.preventDefault();$('search-results').querySelector<HTMLButtonElement>('button')?.click();}
   if(e.key==='Escape'){if(detailDialog.open)detailDialog.close();closeSearch();search.blur();}
 });
-$('clear-search').addEventListener('click',()=>{search.value='';renderSearch();search.focus();});
+$('clear-search').addEventListener('click',()=>{search.value='';renderSearch();scheduleCatalogSearch();search.focus();});
 const controlsHelp=$<HTMLDetailsElement>('controls-help');
 const layersButton=$<HTMLButtonElement>('layers-button');
 const layersPanel=$('layers-panel');
@@ -515,7 +598,8 @@ $('shuffle').addEventListener('click',()=>{
       return;
     }
   }
-  const place=city.nextShufflePlace(previousShuffle);
+  loadFeaturedPlaces();
+  const place=city.nextShufflePlace(previousShuffle,roll<.65?featuredPlaces:undefined);
   if(place){previousShuffle=place.id;selectPlace(place);}
 });
 
@@ -559,6 +643,7 @@ const about=$<HTMLDialogElement>('about-dialog'),shareDialog=$<HTMLDialogElement
 const aboutTablist=about.querySelector<HTMLElement>('[role="tablist"]')!;
 const aboutTabs=[...aboutTablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 const aboutPanels=[...about.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+let changelogRequested=false;
 function selectAboutTab(tab:HTMLButtonElement) {
   for(const button of aboutTabs){
     const selected=button===tab;
@@ -570,6 +655,15 @@ function selectAboutTab(tab:HTMLButtonElement) {
     panel.hidden=!selected;
     if(selected)panel.tabIndex=0;
     else panel.removeAttribute('tabindex');
+    if(selected&&tab.id==='changelog-tab'&&!changelogRequested){
+      changelogRequested=true;
+      void import('./about-changelog').then(module=>module.mountChangelog(panel)).catch(()=>{
+        changelogRequested=false;
+        const status=panel.querySelector<HTMLElement>('[role="status"]')!;
+        status.textContent='The changelog couldn’t load. Reopen this tab to try again.';
+        status.hidden=false;
+      });
+    }
   }
 }
 for(const tab of aboutTabs)tab.addEventListener('click',()=>selectAboutTab(tab));

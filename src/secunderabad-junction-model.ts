@@ -88,6 +88,25 @@ function southTerminal(b:StationBuilder) {
   }
   b.board(front+.123,-4.01,y+.79,3.92,.213,-Math.PI/2);
   b.lamp(front+.108,-3.91,y+.91,.23,3.73);
+  const arrivals=[-5.23,-2.79],departures=[.29,2.74];
+  for(const [side,entrances] of [['Arrivals',arrivals],['Departures',departures]] as const){
+    for(const entry of entrances){
+      b.board(outer-.081,entry,roof-.279,1.13,.158,-Math.PI/2,false,side);
+      b.paving(outer+.15,entry-.33,front-.15,entry+.33,'#bfc4bb',.143);
+      b.paving(outer+.24,entry-.034,front-.15,entry+.034,'#c0a86c',.150);
+      for(const z of [entry-.42,entry+.42]){
+        const y=b.ground(outer-.26,z)+.13;
+        b.box(outer-.26,z,.055,.055,.216,y,'#7d888b');
+        b.box(outer-.26,z,.06,.06,.031,y+.154,'#c7a86d');
+      }
+    }
+  }
+  for(const [a,bay] of [[-8.1,-7.25],[4.5,5.34]]){
+    const at=(a+bay)/2,x=outer+.28,base=b.ground(x,at)+.136;
+    b.box(x,at,.178,bay-a,.068,base+.124,'#838672');
+    for(const z of [a+.090,bay-.090])b.box(x,z,.073,.067,.122,base,'#8d9999');
+    b.box(x+.074,at,.055,bay-a,.139,base+.164,'#97846a');
+  }
   for(const at of [-6.1,-1.74,3.46,6.91]){
     b.lightCourt(canopyCenter,at,y+2.33,6.5,16.3);
     b.lamp(-19.40,at,y+.41,.098,.34);

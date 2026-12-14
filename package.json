@@ -12,12 +12,16 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "test:map": "node --test tests/map-regressions.test.mjs && node scripts/check-map-regressions.mjs",
-    "data:transit": "node scripts/fetch-transit.mjs --refresh"
+    "data:transit": "node scripts/fetch-transit.mjs --refresh",
+    "build:vercel": "node scripts/vercel-build.mjs",
+    "convex:dev": "convex dev",
+    "convex:seed": "convex run releaseSetup:seed"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@phosphor-icons/core": "^2.1.1",
     "@vercel/analytics": "^2.0.1",
+    "convex": "1.51.2",
     "suncalc": "^2.1.4",
     "three": "^0.181.0"
   },
@@ -28,6 +32,7 @@
   },
   "license": "GPL-3.0-only",
   "allowScripts": {
+    "esbuild@0.27.0": true,
     "esbuild@0.28.2": true
   }
 }

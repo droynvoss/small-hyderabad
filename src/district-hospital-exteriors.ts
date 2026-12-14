@@ -1,3 +1,4 @@
+import { rainbowBanjara } from './rainbow-banjara-model';
 import { buildLvpeiGrounds } from './lvpei-campus-model';
 import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, type Ring, type SiteArt } from './site-model-kit';
@@ -107,11 +108,6 @@ const exteriors:Partial<Record<string,WindowWall>>={
   'medicover-secunderabad':{
     wall:'#dedcd0',roof:'#bdbdb1',piers:'#c5c9bf',panes:blue,crown:'#d8d9cb',groups:[[.08,.43],[.52,.90]],
     base:.24,cap:.17,levels:6,signAt:1.105,signColor:'#315e80',front:[.13,-.99],eaves:.25,bay:.224,
-  },
-  'rainbow-banjara-hills':{
-    ...quietBlue,wall:'#c8bdb0',roof:'#ae9f83',piers:'#b2a38e',panes:dark,crown:'#c8b296',
-    groups:[[.08,.33],[.41,.63],[.70,.95]],base:.26,cap:.20,levels:4,signAt:.84,signColor:purple,
-    eaves:.18,band:'#99685c',bay:.33,endWindows:true,front:[.40,.92],
   },
   'rainbow-heart-institute':{
     ...quietBlue,wall:'#d9d8cd',roof:'#b2b3a5',piers:'#d0d2c6',panes:['#6b9195','#7fa3a5','#538389'],
@@ -413,6 +409,7 @@ export function photoHospital(art:SiteArt,profile:Hospital) {
   if(id==='yashoda-secunderabad')return yashodaSecunderabad(art,profile);
   if(id==='yashoda-hitec-city')return terraceHospital(art,profile);
   if(id==='medicover-financial-district')return financialHospital(art,profile);
+  if(id==='rainbow-banjara-hills')return rainbowBanjara(art,profile.data.parts);
   if(id==='lvpei-banjara-hills')return eyeCampus(art,profile);
   const spec=exteriors[id];
   return spec&&fieldHospital(art,profile,spec);

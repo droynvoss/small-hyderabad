@@ -2,7 +2,7 @@ import { mgbsStationId } from './mgbs-layout';
 import { metroNearbyLinks } from './metro-nearby-places';
 import { hitecCampusPlaces } from './hitec-campus-places';
 import { hitecOffices } from './hitec-office-data';
-import { kachegudaMuseumPoint, railStationById, railStationPoint } from './rail-station-sites';
+import { kachegudaMuseumPoint, railStationById, railStationPoint, type RailStationSite } from './rail-station-sites';
 import { citySites } from './city-site-places';
 import { mahindraCampusPlaces } from './mahindra-campus-places';
 import { bitsCampusPlaces } from './bits-campus-places';
@@ -536,13 +536,15 @@ for(const [station,nearby] of Object.entries(metroNearbyLinks)){
   }
 }
 
+export function detailedRailPlace(site:RailStationSite):Place {
+  const [lon,lat]=unproject(...railStationPoint(site,site.focus));
+  return {id:site.id,name:site.name,category:'Railway station',lon,lat,
+    span:site.span,description:'',fact:placeFacts[site.id]??site.note,aliases:site.aliases};
+}
+
 export function stationPlace(station:Station,routes:Route[]):Place {
   const detailed=railStationById.get(station.id);
-  if(detailed){
-    const [lon,lat]=unproject(...railStationPoint(detailed,detailed.focus));
-    return {id:station.id,name:detailed.name,category:'Railway station',lon,lat,
-      span:detailed.span,description:'',fact:placeFacts[station.id]??detailed.note,aliases:detailed.aliases};
-  }
+  if(detailed)return detailedRailPlace(detailed);
   const [lon,lat]=station.id==='metro-uppal'?unproject(1011.7,46.5):unproject(...station.p);
   const category=station.kind==='metro'?'Metro station':'MMTS station';
   const lines=station.lines.map(id=>routes.find(route=>route.id===id)?.name).filter(Boolean);
@@ -565,7 +567,7 @@ export const neighbourhoods = [
   {name:'Somajiguda',lon:78.459,lat:17.422},
   {name:'Khairatabad',lon:78.459,lat:17.409},
   {name:'Himayatnagar',lon:78.492,lat:17.403},
-  {name:'Banjara Hills',lon:78.44,lat:17.417},
+  {name:'Banjara Hills',lon:78.441,lat:17.4192},
   {name:'Abids',lon:78.476,lat:17.391},
   {name:'Old City',lon:78.484,lat:17.366},
   {name:'Jubilee Hills',lon:78.416,lat:17.430},

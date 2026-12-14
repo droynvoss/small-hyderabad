@@ -153,7 +153,8 @@ export function directionOf(road) {
   return 0;
 }
 
-export const roadKey=point=>point.map(value=>value.toFixed(2)).join(',');
+/** @param {readonly number[]} point */
+export const roadKey=([x,z])=>x.toFixed(2)+','+z.toFixed(2);
 
 export function roadContinuation(section,prior,end,candidates,used=new Set()) {
   const [x,z]=end,ax=x-prior[0],az=z-prior[1],inbound=Math.hypot(ax,az);

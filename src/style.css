@@ -83,6 +83,7 @@ kbd { color: var(--ink); font: 11px Inter, system-ui, sans-serif; background: va
 .search-result > [data-icon] { width: 16px; height: 16px; color: var(--muted); }
 .search-result>span { min-width: 0; }
 .search-result strong { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-feature-star { color: var(--muted); opacity: .7; font-size: .8em; margin-inline-end: .45em; }
 .search-result small { display: block; color: var(--muted); margin-top: 2px; }
 .empty-search { padding: 14px 11px; color: var(--muted); }
 .top-actions { position: absolute; top: var(--edge-top); right: var(--edge-end); z-index: 26; display: flex; gap: 8px; align-items: center; }
@@ -288,6 +289,8 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 .about-credit-group h3, .about-release h3 { font-size: 14px; margin-block-end: 6px; }
 .about-release time { display: block; margin-block-end: 4px; color: var(--muted); font-size: 12px; }
 .about-release h3 a { color: inherit; }
+.about-changelog-status { color: var(--muted); }
+.about-changelog-more { margin-block-start: 14px; }
 .share-dialog input { width: 100%; border: 1px solid var(--rule); border-radius: 8px; padding: 9px; margin-top: 12px; color: var(--ink); background: var(--hover); }
 .primary-button { background: #285e77; color: #f9fcff; padding: 10px 14px; border-radius: 8px; margin-top: 12px; }
 .noscript { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: #efece2; }

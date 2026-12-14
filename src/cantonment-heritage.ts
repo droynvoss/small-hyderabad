@@ -3,6 +3,7 @@ import { doorOn, gable, wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls } from './hitec-facade';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 import outlines from './cantonment-layout.json';
+import { picketClubGrounds } from './secunderabad-club-grounds';
 
 const slate='#59665e',amber='#e3bb83';
 const baseAt=(art:SiteArt,p:Ring)=>Math.min(...p.map(at=>art.floor(...at)))-.065;
@@ -51,6 +52,7 @@ export function* trimulgherryJail(art:SiteArt) {
 }
 
 export function* secunderabadClub(art:SiteArt) {
+  yield* picketClubGrounds(art);
   const rows=outlines.club as Ring[];
   const names=new Set([3,4,5,10,11,15,16]);
   for(const [i,p] of rows.entries()){

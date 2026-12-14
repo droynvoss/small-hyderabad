@@ -1,3 +1,5 @@
+import { sharedFlightLookup } from '../lib/flight-cache.mjs';
+
 const airportCode = /^[A-Z]{3,4}$/;
 const callsignCode = /^(?=[A-Z0-9]*\d)[A-Z0-9]{3,9}$/;
 const routes = new Map();
@@ -54,19 +56,28 @@ export async function GET(request) {
   }
   const cached = routes.get(callsign);
   let route = cached?.expiry > now ? cached.route : null;
+  let refreshing=false;
   if (key && !(cached?.expiry > now) && now >= pauseUntil) {
     let req = pending.get(callsign);
     if (!req) {
-      req = lookup(callsign, key).then(result => {
-        if (routes.size >= 256) routes.delete(routes.keys().next().value);
-        routes.set(callsign, { route: result, expiry: Date.now() + (result ? 900_000 : 300_000) });
+      req = sharedFlightLookup('route:'+callsign,async()=>{
+        const route=await lookup(callsign,key);
+        const ttlMs=route?900_000:300_000;
+        return {value:{route,expiry:Date.now()+ttlMs},ttlMs,backoffMs:Math.max(0,pauseUntil-Date.now())};
+      }).then(result=>{
+        if(result.value){
+          if(routes.size>=256)routes.delete(routes.keys().next().value);
+          routes.set(callsign,result.value);
+        }
         return result;
-      }).finally(() => pending.delete(callsign));
-      pending.set(callsign, req);
+      }).finally(()=>pending.delete(callsign));
+      pending.set(callsign,req);
     }
-    route = await req;
+    const result=await req;
+    route=result.value?.route??null;
+    refreshing=result.source==='busy';
   }
-  const lifetime = route ? 300 : 60;
+  const lifetime = route ? 300 : refreshing ? 1 : 60;
   return Response.json({ route }, { headers: {
     'Cache-Control': 'public, max-age=0',
     'Vercel-CDN-Cache-Control': `public, s-maxage=${lifetime}`,

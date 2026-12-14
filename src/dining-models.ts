@@ -132,12 +132,11 @@ function* sistersAtHitex(art:SiteArt) {
   art.glow(x,z,porch+.54,1.84,3.2);
 }
 
-type OtherSisters='sisterRoad4'|'sisterRoad12'|'sisterJubilee'|'sisterKompally';
+type OtherSisters='sisterRoad4'|'sisterJubilee'|'sisterKompally';
 const sisterStyle:Record<OtherSisters,{
   paint:string;trim:string;floors:number;facing:MapPoint;board:string;at:number;deck:boolean;
 }>={
-  sisterRoad4:{paint:'#c6bbad',trim:'#b7c3be',floors:2,facing:[-.4,.9],board:'#4f7c8a',at:.68,deck:false},
-  sisterRoad12:{paint:'#d2c8b5',trim:'#d9d4c0',floors:3,facing:[.96,.18],board:'#517b9a',at:.68,deck:true},
+  sisterRoad4:{paint:'#c6bbad',trim:'#b7c3be',floors:2,facing:[-.22,-1],board:'#406784',at:.68,deck:false},
   sisterJubilee:{paint:'#a89a89',trim:'#a6aca1',floors:5,facing:[.72,-.69],board:'#596e68',at:1.41,deck:true},
   sisterKompally:{paint:'#a49d90',trim:'#c6b9a5',floors:4,facing:[1,.1],board:'#425b68',at:1.19,deck:false},
 };
@@ -165,13 +164,89 @@ function* otherSisters(art:SiteArt,key:OtherSisters) {
     sign(front,'FORTUNE TOWERS',y+1.40,.06,.94,'#62665e',cream);
     front.ledge(.14,.88,y+.27,y+.35,.118,'#a4715e');
   }else if(key==='sisterRoad4'){
-    front.ledge(.09,.91,y+.78,y+.823,.14,'#7a939b');
-  }else if(key==='sisterRoad12'){
-    const [x,z]=q.at(.29,.172);
-    art.cylinder(x,z,.087,.015,y+.44,'#dccba8',18);
-    plants(art,q,-.35,.18,.142);
+    const deck=y+.32;
+    front.ledge(.09,.91,y+.75,y+.793,.191,'#587b89');
+    q.box(0,.12,wide+.07,.235,.049,deck-.045,'#babeaf');
+    for(const u of [-.39,0,.39]){
+      const a=u*wide;
+      q.box(a,.221,.024,.022,.294,deck,'#3f647d');
+      q.box(a+.055,.135,.082,.080,.014,deck+.069,'#dfdccb');
+      q.box(a+.056,.135,.020,.018,.07,deck,'#9c9b8f');
+    }
+    q.box(0,.221,wide,.022,.018,deck+.17,'#476c86');
+    const [x,z]=q.at(0,.35),entry=q.grade(0,.35);
+    art.grade(q.rectangle(0,.20,wide+.05,.42),.038,'#b3a88f');
+    art.path([[x,z],[-254.06,-169.76]],.32,.041,'#a8a79a');
+    for(const u of [-wide*.41,wide*.41]){
+      plants(art,q,u,.23,.12);
+      q.box(u,.11,.045,.052,.28,entry,'#777d73');
+    }
+    art.lamp(x,z,entry+.38);
   }
   yield;
+}
+
+function* sistersAtBsSpaces(art:SiteArt) {
+  const [host]=survey.sisterRoad12.parts,f=frame(host.p),y=art.floor(f.x,f.z);
+  const top=y+host.h;
+  const faces=walls(art,host.p),front=edgeFacing(faces,.10,-1),side=edgeFacing(faces,1,.10);
+  const panel='#985d46',soffit='#b6ab95',trim='#526963';
+  const base=Math.min(...host.p.map(p=>art.floor(...p)))-.10;
+  art.prism(host.p,base,top-base,panel,'#bdc0b5');
+  roofEdge(art,host.p,top+.024,soffit,.099);
+  for(const face of faces){
+    const primary=face===front||face===side;
+    const count=Math.max(2,Math.ceil(face.length/(primary?.19:.27)));
+    for(let row=0;row<5;row++){
+      const floor=y+.05+row*.325;
+      for(let i=0;i<count;i++){
+        const a=(i+.045)/count,b=(i+.95)/count;
+        if(primary&&row>1&&i===count-1&&face===front)continue;
+        const tones=['#749693','#81aaa6','#628a89','#729f9b'];
+        face.panel(a,b,floor+.028,floor+.307,tones[(i+row*3)%tones.length],'glass',.028);
+        if((i+row*2)%4===1)face.panel(a+.014,b-.013,floor+.058,floor+.148,'#bbaa81','window-light',.035);
+        face.panel(a-.005,a+.007,floor+.015,floor+.310,trim,'solid',.037);
+      }
+      face.ledge(.014,.985,floor-.004,floor+.028,primary&&row===2?.106:.044,primary&&row===2?soffit:trim);
+    }
+    if(primary){
+      face.ledge(0,1,top-.033,top+.019,.152,soffit);
+      for(let i=0;i<count;i++){
+        const t=(i+.54)/count;
+        face.ledge(t-.04/count,t+.04/count,top-.052,top-.035,.119,'#e4d1a5');
+      }
+    }
+    yield;
+  }
+  sign(front,'7 SISTERS',top-.21,.29,.67,'#344660','#dbd4ac',.065);
+  sign(front,'TONI & GUY',y+1.24,.31,.70,'#4c504a','#d7d0bb',.048);
+  sign(front,'BANDHAN BANK',y+.59,.09,.62,'#475b78','#e3ddc5',.057);
+  sign(front,'MISSPRINT',y+.30,.09,.56,'#364d70','#e2d9c5',.062);
+  sign(front,'DAMAN',y+.30,.57,.93,'#b5b494','#3f634d',.062);
+  sign(side,'BS SPACES',y+.51,.08,.44,'#aa906b','#ddcbaa',.055);
+  const q=frontYard(art,front,.49,.025);
+  const curb=q.grade(0,.34);
+  const width=front.length;
+  art.grade(q.rectangle(0,.23,width*.91,.43),.047,'#b9ae97');
+  art.path([q.at(0,.37),[-325.23,-74.76],[-325.28,-75.49]],.68,.043,'#b4ac9b');
+  for(const u of [-.31,-.087,.16,.39]){
+    const start=q.at(u*width,.22),end=q.at(u*width,.423);
+    art.path([start,end],.013,.061,'#d5ccae');
+  }
+  q.box(0,.068,width*.71,.129,.057,curb+.023,'#8a8576');
+  q.box(0,.031,width*.68,.094,.101,curb+.024,'#b8b19d');
+  for(const t of [.18,.48,.75]){
+    const [x,,z]=front.point(t,y,.085);
+    art.lamp(x,z,y+.211);
+    art.uplight(x,z,1.24,3.1);
+  }
+  for(const u of [-.39,.43])plants(art,q,u*width,.15,.145);
+  const [rx,rz]=f.at(-f.w*.11,0);
+  art.box(rx,rz,f.w*.37,f.d*.55,.32,top,'#c4c3b7',f.angle);
+  for(let i=0;i<5;i++){
+    const [x,z]=f.at(-f.w*.25+i*f.w*.074,.08);
+    art.box(x,z,f.w*.067,f.d*.37,.026,top+.339,'#486368',f.angle,'metal');
+  }
 }
 
 function mallGlazing(art:SiteArt,part:Part,wallColor:string,trim:string,direction:MapPoint,levels:number) {
@@ -462,7 +537,7 @@ type Builder=(art:SiteArt)=>Generator;
 export const diningBuilders={
   'venue:sisterHitex':sistersAtHitex,
   'venue:sisterRoad4':(art:SiteArt)=>otherSisters(art,'sisterRoad4'),
-  'venue:sisterRoad12':(art:SiteArt)=>otherSisters(art,'sisterRoad12'),
+  'venue:sisterRoad12':sistersAtBsSpaces,
   'venue:sisterJubilee':(art:SiteArt)=>otherSisters(art,'sisterJubilee'),
   'venue:sisterKompally':(art:SiteArt)=>otherSisters(art,'sisterKompally'),
   'venue:prismMall':prismMall,

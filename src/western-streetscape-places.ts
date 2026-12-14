@@ -37,7 +37,7 @@ const banjara = {
   },
   radisson:{
     id:'radisson-blu-plaza-banjara-hills',name:'Radisson Blu Plaza',category:'Banjara Hills · Hotel',
-    span:23,angle:1.09,lift:3.12,radius:10,importance:3,labelSpan:153,
+    span:23,angle:1.09,lift:3.12,radius:10,importance:4,labelSpan:318,
     aliases:['Radisson Blu Plaza Hotel Hyderabad Banjara Hills','Radisson Blu Banjara Hills','Radisson Blu Plaza Hotel'],
     fact:'A glass atrium and a covered drop-off mark the entrance to the Road No. 6 hotel.',
   },

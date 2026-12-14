@@ -50,3 +50,33 @@ test('an exact area name leads even when an identically named station is indexed
   const results=[option('Nagole','Metro station','metro-nagole'),{name:'Nagole',category:'Neighbourhood'}];
   assert.equal(rankPlaceResults(results,'Nagole')[0].category,'Neighbourhood');
 });
+
+test('relevant featured places rise beneath the matching neighbourhood',()=>{
+  const results=[
+    option('Lotus Pond','Park','lotus-pond'),
+    option('Hyatt Place Banjara Hills','Banjara Hills · Hotel','hyatt-place-banjara-hills'),
+    option('Lamakaan','Banjara Hills · Cultural centre','lamakaan'),
+    option('Mahindra University','Bahadurpally · University','mahindra-university'),
+    {name:'Banjara Hills',category:'Neighbourhood'},
+  ];
+  const featured=new Set(['hyatt-place-banjara-hills','lamakaan','mahindra-university']);
+  assert.deepEqual(rankPlaceResults(results,'Banjara Hills',8,featured).map(result=>result.name),[
+    'Banjara Hills','Hyatt Place Banjara Hills','Lamakaan','Lotus Pond',
+  ]);
+  assert.equal(rankPlaceResults(results,'Lotus Pond',8,featured)[0].place.id,'lotus-pond');
+});
+
+test('Secunderabad Junction leads featured matches for partial city searches',()=>{
+  const results=[
+    option('Secunderabad Sailing Club','Hussain Sagar · Sailing club','secunderabad-sailing-club'),
+    option('Secunderabad Junction','Railway station','rail-secunderabad-junction',['Secunderabad Railway Station']),
+    option('Secunderabad Club','Picket · Heritage clubhouse','secunderabad-club'),
+    {name:'Secunderabad',category:'Neighbourhood'},
+  ];
+  const featured=new Set(['secunderabad-sailing-club','rail-secunderabad-junction']);
+  for(const query of ['Secu','Secunder','Secunderabad rail']){
+    assert.equal(rankPlaceResults(results,query,8,featured)[0].place.id,'rail-secunderabad-junction');
+  }
+  assert.equal(rankPlaceResults(results,'Secunderabad',8,featured)[1].place.id,'rail-secunderabad-junction');
+  assert.equal(rankPlaceResults(results,'Secunderabad Sailing',8,featured)[0].place.id,'secunderabad-sailing-club');
+});

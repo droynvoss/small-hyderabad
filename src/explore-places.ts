@@ -1,23 +1,19 @@
 import type { Place } from './places';
 import { project } from './geo.mjs';
 
-// Small renders of the map itself. Loading these keeps search on the existing
-// browser compositor without starting another WebGL renderer.
-export const explorePreviewIds = new Set([
-  'charminar','golconda','qutb-shahi-tombs','nehru-zoological-park','salar-jung-museum',
-  'birla-mandir','durgam-bridge','inorbit-mall','kbr-national-park','gvk-one-mall',
-  'mpm-timesquare-punjagutta','next-galleria-mall-punjagutta','lakeshore-mall-kukatpally',
-  'nizamia-observatory','jubilee-hills-international-centre',
-]);
+import featuredLandmarks from './featured-landmarks.json';
+
+// Small renders of the existing map models keep search on the compositor.
+export const explorePreviewIds:ReadonlySet<string>=new Set(featuredLandmarks);
 
 type View = {lon:number;lat:number;span:number;place?:string};
 
-export function exploreSuggestions(places:Place[],view:View|undefined,order:ReadonlyMap<string,number>) {
+export function exploreSuggestions(places:Place[],view:View|undefined,order:ReadonlyMap<string,number>,featured=explorePreviewIds) {
   const local=view!==undefined&&view.span<990;
   const focus=view&&project(view.lon,view.lat);
   const seen=new Set<string>();
   const ranked=places.flatMap(place=>{
-    if(!explorePreviewIds.has(place.id)||place.id===view?.place||seen.has(place.id))return [];
+    if(!featured.has(place.id)||place.id===view?.place||seen.has(place.id))return [];
     seen.add(place.id);
     const [x,z]=project(place.lon,place.lat);
     const distance=focus?Math.hypot(focus[0]-x,focus[1]-z):0;

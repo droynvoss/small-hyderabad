@@ -22,6 +22,55 @@ The intro replays on each development reload. Use `npm test` for the checks and 
 
 With the development server running and Chrome, Chromium or Edge installed, run `npm run test:map` before pushing map changes. It checks fixed street routes, water and terrain across zoom levels, and a mobile detail card. Use `npm run test:map -- --list` to list cases, `--case hitec-ramp` to run one browser scene, or `--mobile` to replay all scenes in a touch viewport. A failed scene prints a replay link and saves a screenshot in `.cache/map-regressions`. Set `MAP_TEST_URL` for a different local dev URL or `MAP_TEST_CHROME` to point to a browser executable.
 
+## Convex and discovery
+
+The map loads from its static assets. The changelog fetches eight entries at a time when opened, and search shows local matches while querying an indexed place catalog for wider results. Featured places are loaded when opening search or using Surprise me. Each feature has a shipped fallback when Convex is unavailable or unseeded.
+
+The internal release seed adds missing changelog and featured entries and publishes the indexed search catalog. Existing dashboard edits are preserved. To change which modeled places are promoted, adjust `enabled` in the `featuredPlaces` table. Use existing modeled place IDs and ship a matching preview for any new featured place.
+
+### Local development
+
+In one terminal, run the local backend. Choose **Local** if the Convex CLI asks where to develop. To work locally without a Convex account, use the anonymous mode documented below.
+
+```powershell
+npm install
+$env:CONVEX_AGENT_MODE = 'anonymous'
+npm run convex:dev -- --run releaseSetup:seed
+```
+
+In a second terminal, run `npm run dev`. The Convex CLI writes the public `VITE_CONVEX_URL` into the ignored `.env.local`. Restart Vite after changing it. Keep the Convex terminal running while testing. Open **About → Changelog** and use **Show older updates** to verify a second page. The browser only requests changelog data when you open that tab. Open search to verify the starred previews separately.
+
+### Cloud development
+
+Create a project at [Convex Dashboard](https://dashboard.convex.dev). To develop against your own cloud development deployment, clear anonymous mode, sign in, and select the existing project with **Cloud** as the development target.
+
+```powershell
+Remove-Item Env:CONVEX_AGENT_MODE -ErrorAction SilentlyContinue
+npx convex account login
+npm run convex:dev -- --configure existing --dev-deployment cloud --run releaseSetup:seed
+```
+
+### Vercel Preview and Production
+
+Set `main` as the Vercel project’s Production Branch. Deployments from `dev` use the Preview environment. Keep `npm run build:vercel` as the build command from `vercel.json`.
+
+| Vercel scope | Environment variable | Value |
+| --- | --- | --- |
+| Preview | `CONVEX_DEPLOY_KEY` | Preview deploy key from the Convex project settings |
+| Production | `CONVEX_DEPLOY_KEY` | Production deploy key with `deployment:deploy` permission from the production Convex deployment’s settings |
+| Development | `CONVEX_DEPLOY_KEY` | Leave unset. The local or cloud development selection provides the URL. |
+
+Paste each key directly into the matching Vercel scope as a secret. The build supplies the matching public `VITE_CONVEX_URL` to Vite. Consult the [Convex Vercel deployment guide](https://docs.convex.dev/production/hosting/vercel) for the current dashboard labels.
+
+1. Deploy the `dev` Preview and confirm its logs show a Convex preview deployment. Convex runs the release seed when it creates the preview backend. For an existing preview, refresh the data manually after a release-data change with `npx convex run --preview-name dev releaseSetup:seed` from a signed-in terminal. Check the changelog, featured previews, and search.
+2. Merge the reviewed changes to `main`. After the first successful production deploy, seed the public release and discovery data from an authenticated terminal attached to the same Convex project.
+
+   ```powershell
+   npx convex run --prod releaseSetup:seed
+   ```
+
+3. Open the production changelog and check that the request goes to the production Convex URL. Run the seed after production deployments that change the shipped content. You can also edit live release entries in the Convex dashboard.
+
 ## Deploy on Vercel
 
 Import the GitHub repository as a Vite project. The included configuration builds to `dist` and deploys the aircraft position and route functions under `/api`. The map data is bundled with the repository.
@@ -29,6 +78,31 @@ Import the GitHub repository as a Vite project. The included configuration build
 The build uses [smallhyd.com](https://smallhyd.com) for canonical links, the social preview image, and the sitemap. Set `SITE_URL` to override the origin. Enable Web Analytics in your Vercel project to count page views on the hosted site.
 
 ### Aircraft data
+
+Vercel can reuse recent aircraft snapshots and route lookups through Convex. The direct feed continues to work while the cache is unconfigured.
+
+| Variable | Vercel | Convex |
+| --- | --- | --- |
+| `FLIGHT_CACHE_CONVEX_SITE_URL` | Config. Copy the matching deployment's HTTP Actions URL. | The dashboard displays the HTTP Actions URL. No separate entry is needed. |
+| `FLIGHT_CACHE_SECRET` | Secret. Use the same value as on the matching Convex deployment. | Add it under Deployment Settings → Environment Variables. |
+
+In Convex, select the actual deployment and open **Settings → URL & Deploy Key**. Copy the origin ending in `.convex.site`. The app appends `/flight-cache` itself. The `.convex.cloud` URL is for the browser client.
+
+**Preview (`dev`)**
+
+1. Push your reviewed changes to `dev` and wait for the first Vercel Preview build. Find the `dev` preview deployment in the Convex dashboard. If it already exists and the release data changed, run `npx convex run --preview-name dev releaseSetup:seed` after the backend code deploys.
+2. Generate a Preview-only secret locally with `node -p "require('node:crypto').randomBytes(32).toString('hex')" | Set-Clipboard` in PowerShell. Paste it into the Convex `dev` preview deployment as `FLIGHT_CACHE_SECRET`.
+3. Open Vercel **Project → Settings → Environment Variables**. Add the same `FLIGHT_CACHE_SECRET` as **Secret** and the copied HTTP Actions URL as `FLIGHT_CACHE_CONVEX_SITE_URL` with type **Config**. Set the scope of both entries to **Preview → dev**.
+4. Redeploy the `dev` Vercel Preview with the updated settings. Open Aircraft and inspect Convex Logs on the preview deployment for requests to `POST /flight-cache`.
+
+**Production (`main`)**
+
+1. Select the **Production** deployment in Convex and copy its HTTP Actions URL. Generate a new secret using the same PowerShell command and set `FLIGHT_CACHE_SECRET` on that deployment.
+2. Add the two values in Vercel with the **Production** scope. Merge the verified Preview changes to `main` to trigger the production build.
+3. Once the Vercel build finishes, run `npx convex run --prod releaseSetup:seed` from the GitHub checkout using the Convex account linked to Small Hyderabad. This also runs the changelog seed, so one command updates all three data sets.
+4. Open Aircraft on production and check the Production deployment's Convex logs.
+
+For an optional local cache test, use the local `VITE_CONVEX_SITE_URL` from `.env.local` as the value of `FLIGHT_CACHE_CONVEX_SITE_URL` in the same file. Set a third, local-only `FLIGHT_CACHE_SECRET` in the file and on the local Convex deployment. Restart Vite after editing the file. Keep flight secrets server-side and outside Git.
 
 The map combines recent aircraft reports by identity and estimates motion for short gaps. Last-known aircraft are labelled while the feed reconnects. Airport surface movement depends on receiver coverage. Select an aircraft to see its recent track and any available route.
 

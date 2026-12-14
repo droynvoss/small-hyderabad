@@ -1,3 +1,5 @@
+import { readSharedFlightValue, sharedFlightLookup } from '../lib/flight-cache.mjs';
+
 const providers = {
   'flyitalyadsb': { url:'https://api.flyitalyadsb.com/v2/lat/17.36/lon/78.47/dist/74?with=route', interval:12,
     attribution:'https://flyitalyadsb.com/', license:'https://creativecommons.org/licenses/by-sa/4.0/' },
@@ -155,6 +157,20 @@ function reportAge(flight, now) {
 async function acquireSource(source, interval, key) {
   const saved = sourceCache.get(source);
   if (saved?.expiresAt > Date.now()) return saved;
+  const shared=await sharedFlightLookup('source:'+source,async(previous)=>{
+    const next=await fetchSource(source,interval,key);
+    const old=previous?.status===200?previous.body:previous?.lastGood;
+    if(next.status!==200&&old&&Date.now()-old.observedAt<=LAST_KNOWN_MS)next.lastGood=old;
+    return {value:next,ttlMs:next.expiresAt-Date.now()};
+  });
+  const result=shared.value??{
+    body:{source,unavailable:'refreshing'},status:503,expiresAt:Date.now()+2200,interval,
+  };
+  sourceCache.set(source,result);
+  return result;
+}
+
+async function fetchSource(source, interval, key) {
   let { url } = providers[source];
   const headers = { Accept:'application/json' };
   if (source === 'airlabs') {
@@ -183,9 +199,7 @@ async function acquireSource(source, interval, key) {
     status = 503;
     body = { source, unavailable:'upstream' };
   }
-  const result = { body, status, expiresAt: Date.now() + (retryAfter ?? interval) * 1000, interval };
-  sourceCache.set(source, result);
-  return result;
+  return { body, status, expiresAt: Date.now() + (retryAfter ?? interval) * 1000, interval };
 }
 
 function mergeObservation(existing, next) {
@@ -235,6 +249,11 @@ async function acquire() {
   for (const [id,flight] of updates) {
     if (reportAge(flight,now)>MAX_POSITION_AGE_SECONDS*1000) continue;
     observations.set(id,mergeObservation(observations.get(id),flight));
+  }
+  for(const {lastGood} of results){
+    for(const flight of lastGood?.flights??[]){
+      if(!observations.has(flight.id)&&reportAge(flight,now)<=LAST_KNOWN_MS)observations.set(flight.id,flight);
+    }
   }
   for (const [id,flight] of observations) {
     if (reportAge(flight,now)>LAST_KNOWN_MS) observations.delete(id);
@@ -300,8 +319,10 @@ async function selectedTrace(hex) {
   };
   const key = process.env.FLYITALY_ADSB_API_KEY;
   const now = Date.now();
-  const flight = sourceCache.get('flyitalyadsb')?.body.flights?.find(row => row.id === hex);
-  if (!key || !flight || now - flight.observedAt > FRESH_MS) return Response.json({ history:[] }, { headers });
+  if(!key)return Response.json({history:[]},{headers});
+  const source=sourceCache.get('flyitalyadsb')??await readSharedFlightValue('source:flyitalyadsb');
+  const flight=source?.body.flights?.find(row=>row.id===hex);
+  if(!flight||now-flight.observedAt>FRESH_MS)return Response.json({history:[]},{headers});
   const entry = traceCache.get(hex);
   if (entry?.until > now) return Response.json({ history:entry.history }, { headers });
   let request = traceRequests.get(hex);

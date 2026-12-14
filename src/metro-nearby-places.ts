@@ -109,7 +109,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'road-no-5-jubilee-hills':['telangana-spice-kitchen'],
   'jubilee-hills-checkpost':['jubilee-hills-international-centre','chiranjeevi-eye-blood-bank','7-sisters-jubilee-hills'],
   'peddamma-gudi':['peddamma-temple','jubilee-hills-public-school','bharatiya-vidya-bhavan-jubilee-hills','mcr-hrd-institute'],
-  'madhapur':['hotel-daspalla','ambedkar-open-university'],
+  'madhapur':['bahrisons-booksellers-hyderabad','hotel-daspalla','ambedkar-open-university'],
   'durgam-cheruvu':['krishe-sapphire'],
   'hitec-city':['nift-hyderabad','shilparamam-madhapur','mehfil-hitec-city'],
   'raidurg':['lemon-tree-premier-hitec-city','tata-communications-raidurg','mindspace-buildings-4a-4b','tcs-deccan-park','t-hub-2'],
