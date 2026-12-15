@@ -71,3 +71,20 @@ export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations
   }
   return nearest??{x,y,w:pinWidth,h:pinHeight};
 }
+
+/** Pick the nearest coach, even when its centre is outside the viewport. */
+export function pickRailSegment(segments,count,x,y,radius) {
+  let match,best=radius*radius;
+  for(let i=0;i<count;i++){
+    const segment=segments[i];
+    const {dx,dy}=segment,u=x-segment.x,v=y-segment.y;
+    const length2=dx*dx+dy*dy;
+    const t=length2?Math.min(1,Math.max(0,(u*dx+v*dy)/length2)):0;
+    const distance=(u-t*dx)**2+(v-t*dy)**2;
+    if(distance<best){
+      best=distance;
+      match=segment.index;
+    }
+  }
+  return match;
+}

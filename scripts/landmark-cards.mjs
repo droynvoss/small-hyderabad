@@ -113,7 +113,10 @@ export async function cardRenderer(){
     throw new Error('Missing Inter font');
   const mascot=await loadImage('public/mascot.png');
   const canvas=createCanvas(1200,630),g=canvas.getContext('2d');
-  const map=neighbourhoods(g);
+  let map;
+  const compact=createCanvas(800,420);
+  const scaled=compact.getContext('2d');
+  scaled.imageSmoothingQuality='high';
   const thumb=createCanvas(192,132);
   const paper=g.createLinearGradient(0,312,0,614);
   for(const [stop,alpha] of [[0,0],[.24,.15],[.54,.77],[.78,.97],[1,1]])
@@ -126,7 +129,10 @@ export async function cardRenderer(){
       writeFileSync('dist/place-previews/'+place.id+'.webp',thumb.toBuffer('image/webp',82));
       const scale=Math.max(1200/picture.width,630/picture.height);
       g.drawImage(picture,600-picture.width*scale/2,310-picture.height*scale/2,picture.width*scale,picture.height*scale);
-    }else map(...project(place.lon,place.lat));
+    }else{
+      map??=neighbourhoods(g);
+      map(...project(place.lon,place.lat));
+    }
     g.fillStyle=paper;g.fillRect(0,0,1200,630);
     g.drawImage(mascot,46,513,72,72);
     g.fillStyle='#26372f';g.font='bold 43px Inter';g.fillText('Small Hyderabad',129,565);
@@ -149,6 +155,10 @@ export async function cardRenderer(){
     g.textAlign='right';g.font='11px Inter';
     g.fillText('© OpenStreetMap contributors  ·  Overture Maps  ·  Copernicus WorldDEM-30',1170,610);
     g.textAlign='left';
-    return canvas.toBuffer('image/jpeg',77);
+    // Preserve fine model detail on featured cards. Simpler neighbourhood
+    // art uses the same aspect ratio and a smaller JPEG for link previews.
+    const output=preview?canvas:compact;
+    if(!preview)scaled.drawImage(canvas,0,0,compact.width,compact.height);
+    return {bytes:output.toBuffer('image/jpeg',preview?77:65),width:output.width,height:output.height};
   };
 }
