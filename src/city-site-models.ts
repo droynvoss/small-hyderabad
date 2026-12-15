@@ -226,6 +226,9 @@ async function loadLifeModels():Promise<SiteModels>{
 }
 let infillModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('trading:'))return import('./commercial-models').then<SiteModels>(m=>({
+    builders:{[key]:m.buildDistrict},createActivity:m.districtActivity,addDetails:m.addShopDetails,batchSize:14,
+  }));
   if(key.startsWith('campus-infill:')){
     return infillModels??=import('./campus-infill-models').then<SiteModels>(({campusDetails})=>({
       builders:Object.fromEntries(campusInfill.map(site=>[site.key,(art:SiteArt)=>campusDetails(art,site)])),batchSize:28,centerBatches:true,

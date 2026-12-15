@@ -100,7 +100,8 @@ import { hillsPublicSites, type HillsPublicSiteKey } from './hills-public-sites-
 
 import { jubileeVenues, type JubileeVenueKey } from './jubilee-venue-places';
 
-export type CitySiteKey = 'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
+import { tradingSites, type StreetKey } from './commercial-places';
+export type CitySiteKey = StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
@@ -134,6 +135,7 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  ...tradingSites,
   ...campusInfill,
   ...cityLifeSites,
   ...showroomSites,

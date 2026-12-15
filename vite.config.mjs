@@ -90,6 +90,7 @@ export default defineConfig(({ command, mode }) => {
             if (file==='manuu-campus-index.json'||file==='manuu-campus-places.ts'||file==='manuu-map-corrections.json'||file==='manuu-neighbourhood-places.ts'||file==='manuu-neighbourhood-index.json') return 'map-manuu-catalog';
             if (file==='iiit-campus-building-index.json'||file==='iiit-campus-places.ts'||file==='iiit-campus-corrections.json') return 'map-iiit-catalog';
             if (file==='campus-infill-places.ts'||file==='campus-infill-index.json'||file==='boulder-ownership.json') return 'map-campus-infill';
+            if(file==='commercial-places.ts'||file==='commercial-footprints.json')return 'map-commercial-places';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';
             if (file==='sunnam-cheruvu-layout.ts') return 'map-west-site-catalog';
