@@ -253,7 +253,7 @@ class Export(osmium.SimpleHandler):
         self.overview['orr'] = [coords(ring.simplify(.22).coords) for ring in rings]
         self.overview['urban'] = [[x, z, min(6, math.ceil(area / 75))] for (x, z), area in self.urban.items() if area > 12]
         write(output / 'region.json', self.overview)
-        write(output / 'search.json', list(self.names.values()))
+        write(output / 'search.json', [row for row in self.names.values() if row[0] != 'Manju Cinema'])
         print(f'{len(self.tiles_seen)} tiles; {self.counts}; {len(self.names)} named features', flush=True)
 
 

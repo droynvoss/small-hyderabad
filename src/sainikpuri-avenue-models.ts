@@ -1,3 +1,6 @@
+import * as T from 'three';
+import { createCarGeometry } from './road-vehicle-art';
+import { applySiteCoverage } from './site-detail-fade';
 import { edgeFacing, poleLight, roofEdge, walls, type Wall } from './hitec-facade';
 import { buildFrontage } from './landmark-boundaries';
 import { middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -1251,7 +1254,26 @@ function* bharatPetroleum(art:SiteArt) {
   // The existing service lane connects the forecourt to both adjoining streets.
   for(const [u,v] of [[-.29,.41],[.13,.41],[.54,.42]])
     art.grade(f.rect(u,v,.039,.141),.069,'#d3cabb');
-  parkedCar(art,f,.050,.058,'#b8bdb5');
+  // Pull up between the pump islands, pause, then leave through the east drive.
+  art.addMachine((model,coverage)=>{
+    const car=new T.Group();
+    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.68});
+    applySiteCoverage(material,coverage,true);
+    for(const geometry of Object.values(createCarGeometry(1,true)))car.add(new T.Mesh(geometry,material));
+    model.add(car);
+    const lane=new T.CatmullRomCurve3([[-.18,.74],[-.18,.02],[-.15,-.62],[.35,-.87],[.9,-.72],[1.22,-.1],[1.06,.56],[.22,.73]]
+      .map(([u,v])=>{const [x,z]=f.at(u,v);return new T.Vector3(x,0,z);}),true);
+    const point=new T.Vector3(),tangent=new T.Vector3();
+    const stop=.72/lane.getLength();
+    return seconds=>{
+      const t=(seconds+6)%29;
+      const progress=t<4?t/4*stop:t<17?stop:stop+(1-stop)*Math.min(1,(t-17)/12);
+      lane.getPointAt(progress,point);
+      lane.getTangentAt(progress,tangent);
+      car.rotation.y=Math.atan2(tangent.x,tangent.z);
+      car.position.set(point.x,art.floor(point.x,point.z)+.069,point.z).sub(model.position);
+    };
+  });
   yield;
 }
 

@@ -57,19 +57,14 @@ Set `main` as the Vercel project’s Production Branch. Deployments from `dev` u
 | Vercel scope | Environment variable | Value |
 | --- | --- | --- |
 | Preview | `CONVEX_DEPLOY_KEY` | Preview deploy key from the Convex project settings |
-| Production | `CONVEX_DEPLOY_KEY` | Production deploy key with `deployment:deploy` permission from the production Convex deployment’s settings |
+| Production | `CONVEX_DEPLOY_KEY` | Production deploy key with `deployment:deploy` and `deployment:functions:runInternalActions` permissions from the production Convex deployment’s settings |
 | Development | `CONVEX_DEPLOY_KEY` | Leave unset. The local or cloud development selection provides the URL. |
 
 Paste each key directly into the matching Vercel scope as a secret. The build supplies the matching public `VITE_CONVEX_URL` to Vite. Consult the [Convex Vercel deployment guide](https://docs.convex.dev/production/hosting/vercel) for the current dashboard labels.
 
 1. Deploy the `dev` Preview and confirm its logs show a Convex preview deployment. Convex runs the release seed when it creates the preview backend. For an existing preview, refresh the data manually after a release-data change with `npx convex run --preview-name dev releaseSetup:seed` from a signed-in terminal. Check the changelog, featured previews, and search.
-2. Merge the reviewed changes to `main`. After a production deploy that changes the changelog, featured places or search catalog, run the release seed from a terminal signed in to the same Convex project.
-
-   ```powershell
-   npx convex run --prod releaseSetup:seed
-   ```
-
-3. Open the production changelog and check that the request goes to the production Convex URL. You can also edit live release entries in the Convex dashboard.
+2. Merge the reviewed changes to `main`. After both builds succeed, the Vercel build queues an internal Convex action. It checks the public production marker on `https://smallhyd.com` every 30 seconds for up to 15 minutes. Only the matching live release with matching backend data runs the idempotent seed. Preview, failed and superseded builds cannot publish to production.
+3. Check Convex logs for `Published production release`. If promotion takes longer than 15 minutes, verify the deployment is live before using `npx convex run --prod releaseSetup:seed` for recovery. Open the production changelog and check that the request goes to the production Convex URL. You can also edit live release entries in the Convex dashboard.
 
 ## Deploy on Vercel
 

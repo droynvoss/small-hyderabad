@@ -6,7 +6,7 @@ const DESCRIPTION = 'Explore Hyderabad in miniature. Follow the lanes around Cha
 const SOCIAL_IMAGE = '/social/small-hyderabad.jpg';
 const IMAGE_ALT = 'Hussain Sagar on the isometric map, with the gecko mascot and Small Hyderabad title.';
 
-function siteUrl(env) {
+export function siteUrl(env) {
   const domain = env.SITE_URL || 'https://smallhyd.com';
   const url = new URL(domain.includes('://') ? domain : `https://${domain}`);
   if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash || url.username || url.password) {

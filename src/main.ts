@@ -13,6 +13,7 @@ import { places, neighbourhoods, nearbyStationLandmarks, detailedRailPlace, stat
 import { citySiteById } from './city-site-places';
 import { explorePreviewIds, exploreSuggestions } from './explore-places';
 import { unproject } from './geo.mjs';
+import { landmarkId, landmarkPath, nearbyDestinations } from './landmark-links.mjs';
 import { encodeView, decodeView } from './view-state.mjs';
 import { expansions, loadExpansionPlaces } from './map-expansions';
 import { mapOpening } from './opening';
@@ -80,7 +81,7 @@ function saveView() {
   saveTimer=setTimeout(()=>{
     if(opening.active)return;
     const view=currentView();
-    if(view)history.replaceState(null,'','#'+encodeView(view));
+    if(view)history.replaceState(null,'',viewURL(view));
     if(document.activeElement===search&&!search.value&&!$('search-results').hidden)renderSearch();
   },350);
 }
@@ -334,7 +335,8 @@ function selectPlace(place:Place,instant=false) {
   city?.focus(place,instant);
   if(!instant&&(place.fact||nearbyStationLandmarks[place.id]?.length)){
     inspectedPlace=place.id;
-    showMapDetail(place.name,place.category,place.fact,nearbyStationLandmarks[place.id],place.id);
+    const nearby=nearbyStationLandmarks[place.id]??nearbyDestinations(place,discoverablePlaces);
+    showMapDetail(place.name,place.category,place.fact,nearby,place.id);
   }else if(detailDialog.open)detailDialog.close();
   closeSearch();
   saveView();
@@ -690,9 +692,18 @@ $('about-button').addEventListener('click',()=>{
   about.showModal();
 });
 for(const d of [about,shareDialog])d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
-function shareURL() {const url=new URL(location.href),view=currentView();if(view)url.hash=encodeView(view);return url.href;}
+function viewURL(view:NonNullable<ReturnType<typeof currentView>>){
+  const url=new URL(location.href);
+  const selected=inspectedPlace===view.place||landmarkId(url.pathname)===view.place;
+  const landmark=!view.focus&&view.place!=='overview'&&
+    (selected||(view.place!==places[0].id&&searchIndex.some(entry=>entry.place?.id===view.place)));
+  url.pathname=landmark?landmarkPath(view.place):'/';
+  url.hash=encodeView(view);
+  return url.href;
+}
 async function share() {
-  const link=shareURL();
+  const view=currentView();
+  const link=view ? viewURL(view) : location.href;
   try{await navigator.clipboard.writeText(link);toast('Link copied.');}
   catch{$<HTMLInputElement>('share-link').value=link;shareDialog.showModal();$<HTMLInputElement>('share-link').select();}
 }
@@ -793,14 +804,26 @@ async function start() {
     $<HTMLButtonElement>('shuffle').disabled=false;
     buildSearchIndex(transit);
     const view=decodeView(location.hash);
-    if(view)restoreView(view);else selectPlace(places[0],true);
+    const id=landmarkId(location.pathname);
+    if(view)restoreView(view);
+    else if(id){
+      let place=searchIndex.find(entry=>entry.place?.id===id)?.place;
+      if(!place){
+        // The regional catalog stays lazy for ordinary map visits.
+        for(const area of expansions){
+          place=(await loadExpansionPlaces(area.id)).find(p=>p.id===id);
+          if(place)break;
+        }
+      }
+      selectPlace(place??places[0],true);
+    }else selectPlace(places[0],true);
     $('overture-credit').hidden=!surveys;
     $('building-credits').hidden=!surveys;
     $('building-height-credits').hidden=!surveys?.withEstimatedHeight;
     $('earth-credit').hidden=!terrain.hasData;
     $('earth-credits').hidden=!terrain.hasData;
     $('transport-detail').textContent='Road traffic and boats are simulated. Metro uses timetable estimates. MMTS replays the published timetable on mapped track sections. Regular express trains follow their published timetables, with positions estimated between stops.';
-    const introView=opening.active&&!view?.focus?readyCity.prepareIntroduction():undefined;
+    const introView=opening.active&&!id&&!view?.focus?readyCity.prepareIntroduction():undefined;
     requestAnimationFrame(()=>{
       void opening.reveal(introView);
       void loadMetroTimetable().then(timetable=>{
