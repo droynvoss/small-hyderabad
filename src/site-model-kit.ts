@@ -13,6 +13,7 @@ import { applyFlagWind, expandFlagBounds, flagClothGeometry, type FlagPattern } 
 export type Ring = MapPoint[];
 export type Point3 = [number,number,number];
 export type SiteLightAnchor = { position:Point3; range:number; power:number };
+type MachineBuilder=(model:T.Group,coverage:SiteCoverage)=>(seconds:number,night:boolean)=>void;
 type SiteWater={feature:MapPolygon;geometry:T.BufferGeometry;color:string};
 type Finish = 'solid'|'architectural'|'granite'|'lime-plaster'|'glass'|'roof-glazing'|'ground'|'canopy'|'metal'|'gold'|'lamp'|'accent-lamp'|'window-light'|'floodlight'|'floodlit'|'old-city-paint'|'flag-cloth';
 
@@ -88,6 +89,15 @@ export function frame(points:Ring) {
   };
 }
 
+export function rectangularPad(x:number,z:number,w:number,d:number,angle=0):Ring {
+  const c=Math.cos(angle),s=Math.sin(angle);
+  return [[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>[x+(a*c+b*s)/2,z+(-a*s+b*c)/2]);
+}
+
+export function pointAlong(a:MapPoint,b:MapPoint,t:number):MapPoint{
+  return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+}
+
 export function oval(x:number,z:number,rx:number,rz:number,count=36,angle=0):Ring {
   const c=Math.cos(angle),s=Math.sin(angle);
   return Array.from({length:count},(_,i)=>{
@@ -100,18 +110,26 @@ function appendSurface(positions:number[],vertices:readonly Point3[]) {
   for(let n=2;n<vertices.length;n++)positions.push(...vertices[0],...vertices[n-1],...vertices[n]);
 }
 
+type SiteBatch={finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[]}};
+
 export class SiteArt {
-  private readonly batches=new Map<string,{finish:Finish;pieces:T.BufferGeometry[]}>();
+  private readonly batches=new Map<string,SiteBatch>();
   private readonly waterAreas:SiteWater[]=[];
   private readonly nightLights:SiteLightAnchor[]=[];
+  private machines?:MachineBuilder[];
   private readonly origin:Point3;
   private readonly surfaceGrids:TerrainField['surfaceGrids'];
   private readonly batchOffset:number;
+  private readonly tint=new T.Color();
 
   constructor(private site:Pick<CitySite,'id'|'center'>,private terrain:TerrainField,private batchSize=0,centerBatches=false) {
     this.origin=[site.center[0],0,site.center[1]];
     this.surfaceGrids=terrain.surfaceGrids;
     this.batchOffset=centerBatches?.5:0;
+  }
+
+  addMachine(build:MachineBuilder) {
+    (this.machines??=[]).push(build);
   }
 
   floor=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
@@ -130,37 +148,78 @@ export class SiteArt {
     const piece=!this.batchSize&&geometry.index?geometry.toNonIndexed():geometry;
     if(geometry!==piece)geometry.dispose();
     if(finish!=='old-city-paint')piece.deleteAttribute('uv');
-    const count=piece.getAttribute('position').count;
+    const pos=piece.getAttribute('position'),count=pos.count;
     if(color!==null){
-      const tint=new T.Color(color);
+      const tint=this.tint.set(color);
       const colors=new Float32Array(count*3);
       for(let i=0;i<count;i++)tint.toArray(colors,i*3);
       piece.setAttribute('color',new T.BufferAttribute(colors,3));
     }
-    piece.translate(-this.origin[0],0,-this.origin[2]);
+    // Shift vertices and find the horizontal batch cell in a single pass.
+    // Normals and tangents are unchanged by translation.
+    const [ox,,oz]=this.origin;
+    let left=Infinity,right=-Infinity,back=Infinity,front=-Infinity;
+    for(let i=0;i<count;i++){
+      const x=pos.getX(i)-ox,z=pos.getZ(i)-oz;
+      pos.setX(i,x);pos.setZ(i,z);
+      if(this.batchSize){
+        left=Math.min(left,x);right=Math.max(right,x);
+        back=Math.min(back,z);front=Math.max(front,z);
+      }
+    }
+    if(this.batchSize&&!piece.index)this.indexFaces(piece,count);
+    this.batch(finish,left+right,back+front).pieces.push(piece);
+  }
+
+  private indexFaces(piece:T.BufferGeometry,count:number){
+    const index=count>65535?new Uint32Array(count):new Uint16Array(count);
+    for(let i=0;i<count;i++)index[i]=i;
+    piece.setIndex(new T.BufferAttribute(index,1));
+  }
+
+  private batch(finish:Finish,sumX:number,sumZ:number):SiteBatch {
     let key:string=finish;
     if(this.batchSize){
-      if(!piece.index){
-        const index=count>65535?new Uint32Array(count):new Uint16Array(count);
-        for(let i=0;i<count;i++)index[i]=i;
-        piece.setIndex(new T.BufferAttribute(index,1));
-      }
-      piece.computeBoundingBox();
-      const {min,max}=piece.boundingBox!;
-      const cell=(a:number,b:number)=>Math.floor((a+b)*.5/this.batchSize+this.batchOffset);
-      key=`${finish}:${cell(min.x,max.x)}:${cell(min.z,max.z)}`;
+      const cell=(sum:number)=>Math.floor(sum*.5/this.batchSize+this.batchOffset);
+      key=finish+':'+cell(sumX)+':'+cell(sumZ);
     }
     let batch=this.batches.get(key);
     if(!batch)this.batches.set(key,batch={finish,pieces:[]});
-    batch.pieces.push(piece);
+    return batch;
+  }
+
+  // Window bays, railings and facade panels use flat faces. Build one buffer
+  // per batch instead of allocating a geometry, normals and index for every panel.
+  private flushFaces(batch:SiteBatch){
+    if(!batch.faces)return;
+    const {positions,colors}=batch.faces;
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    geometry.computeVertexNormals();
+    if(this.batchSize)this.indexFaces(geometry,positions.length/3);
+    batch.pieces.push(geometry);
+    batch.faces=undefined;
   }
 
   private triangles(points:number[],color:string,finish:Finish='solid') {
     if(!points.length)return;
-    const geometry=new T.BufferGeometry();
-    geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
-    geometry.computeVertexNormals();
-    this.add(geometry,color,finish);
+    const [ox,,oz]=this.origin;
+    let left=Infinity,right=-Infinity,back=Infinity,front=-Infinity;
+    if(this.batchSize)for(let i=0;i<points.length;i+=3){
+      left=Math.min(left,points[i]);right=Math.max(right,points[i]);
+      back=Math.min(back,points[i+2]);front=Math.max(front,points[i+2]);
+    }
+    const batch=this.batch(finish,left+right-2*ox,back+front-2*oz);
+    const {positions,colors}=batch.faces??={positions:[],colors:[]};
+    const tint=this.tint.set(color);
+    for(let i=0;i<points.length;i+=3){
+      // Match the world-space Float32 grid of adjoining road and terrain
+      // vertices before rebasing. Otherwise shared path ends can split.
+      positions.push(Math.fround(points[i])-ox,points[i+1],Math.fround(points[i+2])-oz);
+      colors.push(tint.r,tint.g,tint.b);
+    }
+    if(positions.length>=24576)this.flushFaces(batch);
   }
 
   surface(vertices:Point3[],color:string,finish:Finish='solid') {
@@ -176,7 +235,9 @@ export class SiteArt {
   }
 
   box(x:number,z:number,w:number,d:number,height:number,y:number,color:string,angle=0,finish:Finish='solid'){
-    const box=new T.BoxGeometry(w,height,d).rotateY(angle).translate(x,y+height/2,z);
+    const box=new T.BoxGeometry(w,height,d);
+    if(angle)box.rotateY(angle);
+    box.translate(x,y+height/2,z);
     this.add(box,color,finish);
   }
 
@@ -322,7 +383,9 @@ export class SiteArt {
     const materials=new Map<Finish,T.MeshStandardMaterial>();
     let complete=false;
     try{
-      for(const [key,{finish,pieces}] of this.batches){
+      for(const [key,batch] of this.batches){
+        this.flushFaces(batch);
+        const {finish,pieces}=batch;
         const geometry=mergeGeometries(pieces);
         if(geometry){
           geometry.computeBoundingSphere();
@@ -372,6 +435,13 @@ export class SiteArt {
           group.add(mesh);
         }
         this.waterAreas.length=0;
+      }
+      if(this.machines){
+        const updates=this.machines.map(build=>build(group,coverage));
+        group.userData.updateMachines=(seconds:number,night:boolean)=>{
+          for(const update of updates)update(seconds,night);
+        };
+        this.machines=undefined;
       }
       complete=true;
     }finally{

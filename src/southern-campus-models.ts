@@ -1,15 +1,11 @@
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { yard } from './heritage-district-kit';
-import { exterior, frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { rectangularPad, exterior, frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { pointInPolygon } from './geo.mjs';
 import type { MapPoint } from './transit-data';
 
 type Building={p:Ring;h:number;holes?:Ring[]};
 
-function pad(x:number,z:number,w:number,d:number,angle=0):Ring {
-  const c=Math.cos(angle),s=Math.sin(angle);
-  return [[-w,-d],[w,-d],[w,d],[-w,d]].map(([a,b])=>[x+(a*c+b*s)/2,z+(-a*s+b*c)/2]);
-}
 
 function brickWing(art:SiteArt,part:Building,index:number) {
   const f=frame(part.p),y=art.floor(f.x,f.z),top=y+part.h;
@@ -47,7 +43,7 @@ export function* academyCampus(art:SiteArt,parts:Building[]) {
     [174.6,1746.2],[168.7,1746.3],[166.8,1741.2],[164.3,1735.7]];
   art.path(route,.56,.10,'#c5b298');
   art.path([[185.5,1747],[185.0,1752],[180.1,1757.1],[178.7,1761.8],[180.1,1770]],.49,.104,'#cbb7a0');
-  art.path([[155.4,1751.3],[161,1754.5],[167.5,1753.2],[171,1751.1],[175.4,1752.3]],.49,.102,'#c3aa93');
+  art.path([[155.4,1751.3],[161,1753.45],[167.5,1753.2],[171,1751.1],[175.4,1752.3]],.49,.102,'#c3aa93');
   const x=163.85,z=1728.35,turn=-.43,outer=oval(x,z,5.35,8.45,56,turn);
   art.grade(outer,.066,'#a78a73');
   art.grade(oval(x,z,4.60,7.68,56,turn),.083,'#829761');
@@ -55,16 +51,16 @@ export function* academyCampus(art:SiteArt,parts:Building[]) {
     const ring=oval(x,z,5.33-inset,8.42-inset,56,turn);
     art.path([...ring,ring[0]],.018,.081,'#d9c4a6');
   }
-  const pitch=pad(x,z,6.2,10.2,turn);
+  const pitch=rectangularPad(x,z,6.2,10.2,turn);
   art.path([...pitch,pitch[0]],.024,.093,'#cbd3ae');
   const cricket=oval(180.5,1720.55,7.9,8.65,44);
   art.grade(cricket,.063,'#a79c6e');
   art.grade(oval(180.5,1720.55,7.35,8.01,44),.077,'#a39c6f');
-  art.grade(pad(180.0,1720.3,.39,2.46,-.08),.084,'#c1ad83');
+  art.grade(rectangularPad(180.0,1720.3,.39,2.46,-.08),.084,'#c1ad83');
   const poolX=183.26,poolZ=1737.55,poolAngle=-.48;
-  art.grade(pad(poolX,poolZ,1.76,2.05,poolAngle),.110,'#ccbd9e');
-  art.grade(pad(poolX,poolZ,1.36,1.59,poolAngle),.128,'#5f9da2');
-  for(const dx of [-.34,0,.34])art.grade(pad(poolX+dx,poolZ-dx*.49,.025,1.39,poolAngle),.130,'#94c6c4');
+  art.grade(rectangularPad(poolX,poolZ,1.76,2.05,poolAngle),.110,'#ccbd9e');
+  art.grade(rectangularPad(poolX,poolZ,1.36,1.59,poolAngle),.128,'#5f9da2');
+  for(const dx of [-.34,0,.34])art.grade(rectangularPad(poolX+dx,poolZ-dx*.49,.025,1.39,poolAngle),.130,'#94c6c4');
   const pavilion=oval(168.86,1749.93,1.44,1.59,8,-.19),y=art.floor(168.86,1749.93);
   art.prism(pavilion,y+.54,.12,'#d3c8ad','#e4e1d6');
   for(const [x,z] of pavilion)art.cylinder(x,z,.044,.56,y,'#bdac91',8);
@@ -245,7 +241,7 @@ export function* imaratEntrance(art:SiteArt) {
   const x=308.3,z=1579.8,angle=.632;
   const c=Math.cos(angle),s=Math.sin(angle),y=art.floor(x,z);
   const p=(u:number,v:number,h:number):Point3=>[x+u*c+v*s,y+h,z-u*s+v*c];
-  const apron=pad(x-.75,z-1.07,6.42,2.47,angle);
+  const apron=rectangularPad(x-.75,z-1.07,6.42,2.47,angle);
   art.grade(apron,.076,'#94968b');
   art.path([[305.61,1576.52],[306.87,1577.82],[308.3,1579.8]],.88,.083,'#93968c');
   const curve=(u:number)=>1.63-1.41*(u/4.35)**2;
@@ -260,7 +256,7 @@ export function* imaratEntrance(art:SiteArt) {
     for(const side of [-1,1])art.beam(p(u+side*.11,0,-.06),p(u+side*pair,0,curve(u+side*pair)),.139,'#a2a9a6',.28);
     for(const h of [.57,1.02])art.beam(p(u-pair*h*.61,0,h),p(u+pair*h*.61,0,h),.10,'#9ba3a1',.27);
   }
-  const slab=pad(x,z,4.55,.40,angle),face=edgeFacing(walls(art,slab),-s,-c);
+  const slab=rectangularPad(x,z,4.55,.40,angle),face=edgeFacing(walls(art,slab),-s,-c);
   art.prism(slab,y+1.40,.28,'#d2cfc2','#c1c3b9');
   word(face,'RESEARCH CENTRE IMARAT',.5,y+1.543,.036,'#903d3e',false,.012);
   for(const u of [-2.7,2.7]){

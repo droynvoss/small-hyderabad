@@ -40,7 +40,11 @@ type Surface={
   feature:MapPolygon;mesh:T.Mesh<T.BufferGeometry,T.Material>;plain:T.MeshBasicMaterial;
   profile:WaterProfile;paint?:ReturnType<typeof createDistrictWater>;loadedAt?:number;
 };
-type Hooks={changed:()=>void;addPlace:(place:Place,terrain:TerrainField)=>void;
+type Hooks={
+  prepare:(group:T.Group)=>Promise<void>|undefined;
+  waitForMotion:()=>Promise<void>|undefined;
+  changed:()=>void;
+  addPlace:(place:Place,terrain:TerrainField)=>void;
   addModel:(group:T.Group,id:string,coverage:SiteCoverage)=>()=>void;};
 
 const models={
@@ -187,6 +191,7 @@ export async function buildExpansion(area:Expansion,cityTerrain:TerrainField,hoo
   const scene=new ExpansionScene(area,manifest,terrain,artwork,hooks,signal,paint,
     paint&&area.extendsTerrain?joinedGround(paint,terrain,cityTerrain,cityPaint,annual,iitLandcover):undefined,roadCorrections);
   await scene.buildSurfaces();
+  if(!signal.aborted)await hooks.prepare(scene.root);
   if(signal.aborted){scene.dispose();return;}
   for(const place of places)hooks.addPlace(place,terrain);
   return scene;
@@ -255,6 +260,7 @@ export class ExpansionScene {
       tiles:Object.keys(manifest.tiles),tileFormat:'gzip' as const,bounds:area.bounds,
       buildingCount:manifest.buildingCount,streetSegments:manifest.roads.length};
     this.tiles=new RegionTiles({meta},(tile,key,group)=>this.buildTile(tile,key,group),hooks.changed,undefined,{
+      prepare:hooks.prepare,allowBuild:()=>!hooks.waitForMotion(),
       folder:`extensions/${area.id}`,query:releaseQuery(area.id),viewDistance:970,detailDistance:0,cacheSize:9,tileBounds:manifest.tiles,
     });
     this.root.add(this.terrainInkRoot,this.roads,this.water,this.models,this.tiles.root,this.motion.root,this.overviewBuildings);
@@ -506,10 +512,17 @@ export class ExpansionScene {
     this.building=true;
     const {art,coverage}=entry,site=new SiteArt(art,this.terrain);
     try {
-      let deadline=performance.now()+7;
-      for(const _ of art.build(site)){
-        if(this.signal.aborted)return;
-        if(performance.now()>=deadline){await turn();deadline=performance.now()+7;}
+      // Do not assemble landmarks inside the render callback. Yield between
+      // sections and pause in-flight work as soon as camera input resumes.
+      const sections=art.build(site);
+      let done=false;
+      while(!done){
+        await turn();
+        const wait=this.hooks.waitForMotion();
+        if(wait)await wait;
+        if(this.signal.aborted){sections.return(undefined);return;}
+        const deadline=performance.now()+4;
+        do{done=!!sections.next().done;}while(!done&&performance.now()<deadline);
       }
       if(this.signal.aborted)return;
       const model=site.finish(coverage,({feature,geometry,color})=>{
@@ -522,6 +535,8 @@ export class ExpansionScene {
         mesh.name='site-water';
         return mesh;
       });
+      await this.hooks.prepare(model);
+      if(this.signal.aborted){disposeTile(model);return;}
       model.visible=false;entry.model=model;entry.loadedAt=performance.now();
       this.models.add(model);setModelNight(model,this.mode==='night');
       this.cleanup.push(this.hooks.addModel(model,art.id,coverage));
@@ -554,6 +569,8 @@ export class ExpansionScene {
     for(const {plain,profile} of this.surfaces)paintWaterColor(plain.color,profile,solar);
   }
 
+  resumeGeometry(){this.tiles.resumeGeometry();}
+
   hide() {
     this.root.visible=false;this.tiles.suspend();
   }
@@ -578,13 +595,14 @@ export class ExpansionScene {
         coverage.value=visible?arrive*(1-T.MathUtils.smoothstep(span,art.near,art.far)):0;
         if(coverage.value>0)coverage.value*=art.animate?.(model,this.clock.value,this.elevation,span,coverage)??1;
         model.visible=coverage.value>0;
+        if(model.visible)model.userData.updateMachines?.(this.clock.value,this.mode==='night');
         pending ||= model.visible&&arrive<1;
       }else if(!entry.blocked&&!this.building&&visible&&span<art.far*1.16){
         const distance=art.id===selected?-1:Math.hypot(target.x-art.center[0],target.z-art.center[1]);
         if(distance<score){candidate=entry;score=distance;}
       }
     }
-    if(candidate){void this.buildArtwork(candidate);pending=true;}
+    if(candidate&&!this.hooks.waitForMotion()){void this.buildArtwork(candidate);pending=true;}
     for(const tile of this.tiles.root.children){
       if(!tile.visible)continue;
       for(const group of tile.children){
@@ -618,7 +636,7 @@ export class ExpansionScene {
     if(traffic&&mode==='city'){
       this.motion.root.visible=true;
       this.motion.update(this.clock.value,span,camera,this.mode);
-      pending=this.motion.prepareRoadTraffic(span)||pending;
+      if(this.motion.roadTrafficPending&&!this.hooks.waitForMotion())pending=this.motion.prepareRoadTraffic(span,3,this.hooks.prepare,this.hooks.changed)||pending;
     }else this.motion.root.visible=false;
     return pending;
   }

@@ -1,3 +1,7 @@
+import { groundBoundary } from './heritage-ground-models';
+import { raceBoundary, raceDirt, raceGate, raceStables, raceTurf } from './heritage-ground-layout';
+import raceSurvey from './heritage-ground-survey.json';
+export { createRacecourseHorses } from './racecourse-horses';
 import type { MapPoint } from './transit-data';
 import type { HeritageAddition } from './heritage-addition-places';
 import { saidaniStepwellOpening } from './heritage-addition-places';
@@ -385,57 +389,85 @@ function grandstand(art:SiteArt,outline:Ring,secondary:boolean) {
 }
 
 function* race(art:SiteArt) {
-  // Turf and training loops traced independently so their widths stay consistent through the turns.
-  const turf=smoothLoop([[416.2,268.4],[414.1,255.3],[422.4,245.3],[438.4,240.85],[457.1,242.0],
-    [471.3,246.4],[477.7,256.3],[483.0,272.7],[490.5,289.5],[491.1,300.5],[486.8,307.7],
-    [477.7,312.4],[465.3,310.4],[456.2,304.6],[442.3,292.1],[430,281.6],[419.7,272.7]]);
-  const dirt=smoothLoop([[419.9,265.6],[418.2,255.9],[425.0,249.6],[439.0,245.8],[455.8,246.4],
-    [469.0,249.4],[474.8,257.6],[480.1,274.0],[486.6,290.2],[487.0,299.0],[482.5,305.6],
-    [475.7,308.8],[466.4,307.0],[458.0,301.5],[445.4,290.5],[432.6,279.4],[423.2,271.2]]);
-  art.path(turf,3.25,.059,'#658250');
-  art.path(dirt,.64,.064,'#b59e7e');
-  rail(art,turf,.125,'#e1dac5',1.12);
-  art.path(smoothLoop([[423.6,269.5],[431.0,263.7],[438.6,257.2],[448.4,253.5],[459.1,252.0],[468.2,255.5],
-    [475.2,269.3],[478.8,283.0],[483,294.3],[479.1,302.6],[472.2,304.3],[465.1,301.9],[454.2,294.5],[440.8,284.8]]),
-    .32,.058,'#af9b78');
+  const turf=smoothLoop(raceTurf),dirt=smoothLoop(raceDirt);
+  groundBoundary(art,raceBoundary,raceGate,1.4,.38,'#a39982');
+  art.grade(raceBoundary,.028,'#8c8b67');
+  art.path(turf,3.08,.060,'#657e4c');
+  art.path(dirt,1.02,.069,'#b39a77');
+  rail(art,dirt,.12,'#ddd3b9',.95);
+  for(const path of raceSurvey.infieldPaths as Ring[]){
+    art.path(path,.38,.047,'#baaa88');
+  }
   yield;
+  for(const [i,ring] of (raceSurvey.pools as Ring[]).entries()){
+    art.grade(ring,.048,i%2?'#4c6562':'#58695a');
+    art.path([...ring,ring[0]],.13,.053,'#899270');
+    const [x,z]=middle(ring);
+    if(i!==1)groves(art,[[x+.58,z+.62],[x-.66,z-.83],[x+.98,z-.84]],.61);
+  }
+  for(const [i,[x,z,r]] of raceSurvey.paddocks.entries()){
+    const ring=oval(x,z,r,r*.85,22,.45);
+    art.grade(ring,.048,i%3?'#a89777':'#a99073');
+    rail(art,[...ring,ring[0]],.133,'#d7cbb0',r>.90?.42:.32);
+    if(i%7===0){
+      const s=yard(art,x,z,.73);
+      s.box(-r*.75,0,.18,.27,.095,s.grade(-r*.75,0),'#8b8776');
+    }
+    if(i%5===4)yield;
+  }
+  for(const outline of [raceSurvey.trainingOval,raceSurvey.practiceBend] as Ring[]){
+    const ring=smoothLoop(outline);
+    art.grade(ring,.047,'#8a8868');
+    art.path(ring,.56,.055,'#ac997a');
+    rail(art,ring,.125,'#d3c9ad',.72);
+  }
+  yield;
+  const entrance:Ring=[[414.73,294.58],raceGate,[415.23,292.15],[418.66,291.38],[422.24,292.77],[424.94,295.19]];
+  art.path(entrance,.76,.055,'#ad9f8b');
+  art.grade([[416.38,292.51],[418.04,290.07],[420.99,290.32],[422.96,292.39],[421.66,293.55],[418.85,293.27]],.054,'#a59d8b');
+  const arrival=yard(art,414.85,293.08,1.52),y=arrival.grade(0,0);
+  for(const u of [-.53,.53])arrival.box(u,0,.19,.18,.52,y,'#ab9b7e');
+  arrival.box(0,0,1.23,.22,.133,y+.46,'#ddd0b4');
+  const face=edgeFacing(walls(art,arrival.rectangle(0,0,1.23,.22)),-1,.05);
+  word(face,'HYDERABAD RACE CLUB',.5,y+.54,.020,'#414840');
   grandstand(art,outlines.grandstand,false);
   grandstand(art,outlines.stewardsStand,true);
-  const set=yard(art,444.07,299.4,.74);
-  for(let i=0;i<5;i++){
-    const u=(i-2)*1.58,v=.35+(i%2)*.20,f=set.grade(u,v);
-    set.box(u,v,.99,1.68,.28,f-.05,'#b5ab92');
-    gable(art,set,u,v,1.07,1.77,f+.23,.145,'#c8c8b6','#afb6ad');
+  for(const p of [outlines.grandstand,outlines.stewardsStand]){
+    const f=frame(p),s=yard(art,f.x,f.z,-f.angle),g=s.grade(0,0);
+    for(let i=0;i<8;i++){
+      const u=f.w*((i+.5)/8-.5);
+      s.box(u,-f.d*.515,.06,.06,.59,g+.033,'#8a8f83');
+      s.box(u,-f.d*.52,.10,.09,.049,g+.612,'#c9c8bb');
+    }
+    for(const u of [-.41,-.15,.15,.41]){
+      const [x,z]=s.at(u*f.w,f.d*.57);
+      poleLight(art,x,z,.79);
+    }
+    yield;
   }
-  art.grade(smoothLoop([[444.4,253.8],[455.1,251.9],[467.7,254.1],[473.7,261.7],[477.8,274.8],
-    [483.3,289.3],[481.3,298.8],[474.5,301.6],[467.1,299.0],[453.8,288.5],[447.6,273.2]]),.043,'#7f8b62');
-  for(const [x,z,rx,rz,a] of [[467,256.3,1.2,1.06,.42],[475.89,276.82,1.48,.99,-.86],
-    [472.36,280.0,1.82,1.47,.62],[474.56,284.76,1.66,1.23,-.55],[459,296.9,2.3,.93,-.68]]){
-    art.grade(oval(x,z,rx,rz,18,a),.053,'#697a52');
+  for(const [i,{p}] of raceStables.entries()){
+    const f=frame(p),s=yard(art,f.x,f.z,-f.angle),g=s.grade(0,0);
+    const h=i===raceStables.length-1?.52:.41;
+    art.prism(p,g-.053,h+.055,'#c6bba2','#acaa96',[],'architectural');
+    gable(art,s,0,0,f.w+.12,f.d+.09,g+h,.13,i%2?'#a9afa4':'#c6c3b4','#8d9287',.11);
+    for(const wall of walls(art,p)){
+      if(wall.length<1.68)continue;
+      const count=Math.floor(wall.length/.49);
+      for(let i=0;i<count;i++){
+        const c=(i+.5)/count;
+        doorOn(art,wall,c,g+.045,.21,h*.62,'#ded0b7','#75786b','round',i%3===0);
+        wall.ledge(c-.028,c+.028,g+h*.8,g+h*.87,.062,'#bcb6a0');
+      }
+    }
+    yield;
   }
-  for(const [x,z,w,d] of [[442,269.5,1.4,.77],[447.8,272.8,.83,.66],[448.35,265.91,1.11,.92]]){
-    const f=yard(art,x,z,.76),y=f.grade(0,0);
-    f.box(0,0,w,d,.14,y-.032,'#ae9c7d');
-    gable(art,f,0,0,w+.055,d+.063,y+.108,.10,'#b2b49f','#989b89');
+  const standWalk:Ring=[[418.18,286.92],[426.72,291.65],[433.64,297.36],[439.36,299.41],[443.08,300.89]];
+  art.path(standWalk,.42,.061,'#c2b398');
+  for(const [x,z,r] of [[417.8,286.4,.67],[420.2,292.14,.84],[426.34,295.64,.79],[429.46,299.25,.72],
+    [436.99,302.05,.68],[440.64,303.00,.67],[443.35,307.12,.61],[451.47,309.13,.64],[458.89,313.30,.72]]){
+    art.tree(x,z,r,'#5d774d',true);
+    poleLight(art,x+.24,z-.21,.58);
   }
-  const paddock=smoothLoop([[431,267.5],[430,264.9],[432.5,261.8],[435.3,262.5],[438.5,265.7],[438.6,268.8],[435.4,271.4]]);
-  art.grade(paddock,.037,'#899262');
-  art.path(paddock,.59,.051,'#b39d7e');
-  rail(art,paddock,.17,'#ddd2b6',.58);
-  for(const [x,z,r] of [[426.4,254.35,1.55],[432.11,252,1.36],[443.85,277.91,.91],[438.6,272.8,1.39],[432.2,270.7,.71],[428.4,266.4,.64],
-    [437.8,277.4,.72],[446.4,280.3,.65],[448.14,284.03,.64],[440.6,274.2,.69]]){
-    const perimeter=oval(x,z,r,r*.88,23);
-    art.grade(perimeter,.04,'#9f9a6b');
-    art.path([...perimeter,perimeter[0]],.115,.06,'#cab992');
-  }
-  const homeStretch:Ring=[[414.6,284.32],[420.8,290.58],[430.7,297.5],[438.2,302.62],[446.9,309.2],[456.3,316.1]];
-  fence(art,homeStretch,.23,.108,'#a59f89','#c7bca5',1.3);
-  groves(art,[[418.2,287.1],[421.5,292.04],[432.0,296.7],[436.6,299.2],[441.3,301.5],
-    [431.91,256.09],[447.6,255.7],[455.82,261.8],[463.12,260.64],[472,278.8],[476.8,284]],1.2);
-  groves(art,[[445.5,253.3],[450,252.73],[456.7,251.6],[459.69,254.3],[466.1,257.44],[473.06,268.06],
-    [475.94,278.39],[473.88,282.4],[473.46,286.8],[478.09,292.46],[475.16,298.62],[470.79,296.99],
-    [460.64,293.5],[456.53,288.2],[453.19,284.21],[449.82,278.91]],1.15);
-  for(const [x,z] of [[418.85,282.1],[425.1,286.8],[432.0,293.28],[438.84,295.68],[444.24,301.68]])poleLight(art,x,z,.96);
 }
 
 function gopuram(art:SiteArt,s:Yard,width:number,y:number,scale=1) {

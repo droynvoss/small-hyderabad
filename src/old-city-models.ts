@@ -1,3 +1,5 @@
+import { replacedStreetFootprints } from './city-life-places';
+import { sideKaman } from './old-city-places';
 import { buildCharminarMarketGround, createMarketPedestrians } from './charminar-market-ground';
 import { buildGulzarHouz } from './charminar-gulzar-art';
 import { buildKhursheedJah } from './khursheed-jah-model';
@@ -132,6 +134,7 @@ function* streetBlock(art:SiteArt,index:number) {
   const paint=new OldCityPaint();
   const parts=index===1?[...data.zones[index],...kamanInfill as unknown as Frontage[]]:data.zones[index];
   for(const [i,b] of parts.entries()){
+    if(replacedStreetFootprints.has(b.id))continue;
     const c=middle(b.p),y=art.floor(...c)-.053,top=y+b.h;
     const pilot=laadFrontage(b.id);
     const route=b.h>=.43?routeFrontage(index,b.id,c,b.f,b.k):undefined;
@@ -205,8 +208,8 @@ function* kaman(art:SiteArt,variant:'south'|'north'|'east'|'west'='south') {
   const gate={
     south:[original.x,original.z,-original.angle,original.w,original.d*.88,2.16,'#c8b69d','#e3d1ad'],
     north:[108.52,452.04,.19,2.48,.77,1.84,'#d3c7ae','#e1d2b5'],
-    east:[116.35,467.14,1.68,2.08,.68,1.73,'#b4aa97','#dfd1b6'],
-    west:[95.42,460.78,1.73,2.04,.74,1.83,'#c1b89a','#ded1af'],
+    east:[...sideKaman.east.center,sideKaman.east.turn,2.17,.68,1.73,'#b4aa97','#dfd1b6'],
+    west:[...sideKaman.west.center,sideKaman.west.turn,2.17,.74,1.83,'#c1b89a','#ded1af'],
   } satisfies Record<string,[number,number,number,number,number,number,string,string]>;
   const [x,z,turn,width,depth,height,body,trim]=gate[variant];
   const s=yard(art,x,z,turn),y=art.floor(x,z)+.079;

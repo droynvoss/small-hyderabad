@@ -1,3 +1,4 @@
+import { raceStables, racecourseRoadCut } from './heritage-ground-layout';
 import type { MapPolygon, Road } from './region';
 import type { CitySite } from './city-site-places';
 import footprints from './heritage-addition-footprints.json';
@@ -38,8 +39,8 @@ const additions:Record<HeritageAddition,Omit<CitySite,'key'|'footprintIds'|'foot
     aliases:['Saidani Maa Tomb','Saidaani Maa Tomb','Saidani Ma Baoli','Saidani Ma Stepwell'],
   },
   race:{
-    id:'hyderabad-race-club',name:'Hyderabad Race Club',category:'Malakpet · Racecourse',center:[427,286],pin:[427.8,288.8],
-    span:58,angle:.56,polar:.87,lift:.6,radius:76,detailSpan:[108,190],labelSpan:195,importance:7,
+    id:'hyderabad-race-club',name:'Hyderabad Race Club',category:'Malakpet · Racecourse',center:[444.6,276.9],pin:[426.6,287.4],
+    span:81,angle:.57,polar:.92,lift:.5,radius:65,detailSpan:[128,210],labelSpan:220,importance:7,
     fact:'The Malakpet racecourse has a turf oval, a dirt training circuit and tiered grandstands along the home straight.',
     aliases:['Malakpet Racecourse','Hyderabad Race Course','HRC','Race Course'],
   },
@@ -63,8 +64,17 @@ const additions:Record<HeritageAddition,Omit<CitySite,'key'|'footprintIds'|'foot
   },
 };
 
+const raceBoundaryFootprints=[
+  '9fc2c58f-8fc5-44a1-96bd-5104e6e4a592','93e3444a-1cd0-4623-bb48-b5b313b1eaac',
+  '57fdcf3d-35b6-41d2-ab1f-d417485e5261','b95b9477-567c-4090-89af-47deca148da5',
+];
+
 export const heritageAdditionSites=Object.entries(additions).map(([name,site]):CitySite=>{
-  const parts=footprints[name as HeritageAddition] as [id:string,height:number][];
+  const original=footprints[name as HeritageAddition] as [id:string,height:number][];
+  const parts=name==='race'?[
+    ...original,...raceStables.map(({id}):[string,number]=>[id,.46]),
+    ...raceBoundaryFootprints.map((id):[string,number]=>[id,.23]),
+  ]:original;
   return {...site,key:`heritage-addition:${name as HeritageAddition}`,
     footprintIds:parts.map(([id])=>id),footprintHeights:parts.map(([,height])=>height)};
 });
@@ -82,13 +92,11 @@ const foxSagarShoreline={
     [62,-1293.0],[67,-1290.4],[74,-1287.4],[79,-1285.4],[85,-1283.0]] as [number,number][],
 };
 
-const racegroundServiceJoins=[[431.54,265.4],[439.27,273.24],[435.79,269.72],[442.32,276.23],
-  [440.6,256.77],[449.66,277.04],[463.52,245.47]];
-
 export function replacesRacegroundPavement(road:Road) {
-  if(road.y||road.k!=='service')return false;
-  return road.p.some(([x,z])=>x>425&&x<487&&z>243&&z<307&&
-    racegroundServiceJoins.some(([u,v])=>Math.abs(x-u)<.012&&Math.abs(z-v)<.012));
+  const cuts=racecourseRoadCut(road);
+  if(!cuts||road.k!=='service')return false;
+  const [x,z]=road.p[Math.floor(road.p.length/2)]??[];
+  return x!==undefined&&z!==undefined&&cuts(x,z);
 }
 
 export function correctFoxSagarShoreline(body:MapPolygon):MapPolygon {

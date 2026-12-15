@@ -1,9 +1,12 @@
+import { buildFrontage } from './landmark-boundaries';
+import { buildCityWallGate } from './city-wall-gates';
+import { dabirpuraGateway, puranapulGateway } from './city-wall-gate-layout';
 import { parkApproach, parkWalks } from './mgbs-layout';
 import { riverWall } from './afzal-gunj-details';
 import type { MapPoint } from './transit-data';
 import { pointInPolygon } from './geo.mjs';
 import { smoothRoad } from './road-layout.mjs';
-import { doorOn, flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
+import { doorOn, flutedColumn, gable, openArch, wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { mgbsRoadCrossings, bridgeDeck, bridgeLength, bridgePoint, nayaCrossings, puranaCrossings } from './musi-bridges';
@@ -17,7 +20,7 @@ const parts=survey.parts as unknown as Record<string,Structure[]>;
 const grounds=survey.grounds as unknown as Record<string,Ring>;
 const riverWater=survey.water as unknown as Ring[];
 const streets=survey.streets as unknown as Record<string,{center:MapPoint;parts:Shop[]}>;
-const lime='#dbd2b8',warm='#d8c196',glass='#586663';
+const warm='#d8c196',glass='#586663';
 
 function stepFront(art:SiteArt,face:Wall,y:number,width:number,run=.48,height=.15) {
   const [x,,z]=face.point(.5,y,.02);
@@ -30,10 +33,12 @@ function floorBand(face:Wall,y:number,color:string,depth=.045) {
   face.ledge(0,1,y,y+.048,depth,color);
 }
 
-function carvedWing(art:SiteArt,part:Structure,palette:[string,string,string],floors:number,pointed=true,occupied=true) {
-  const f=frame(part.p),y=art.floor(f.x,f.z),h=part.h;
+function carvedWing(art:SiteArt,part:Structure,palette:[string,string,string],floors:number,pointed=true,occupied=true,raised=false) {
+  const f=frame(part.p),h=part.h;
+  const y=raised?Math.max(...part.p.map(([x,z])=>art.floor(x,z)))+.05:art.floor(f.x,f.z);
+  const base=raised?Math.min(...part.p.map(([x,z])=>art.floor(x,z)))-.07:y-.14;
   const [stone,trim,roof]=palette;
-  art.prism(part.p,y-.14,h+.14,stone,roof,part.holes);
+  art.prism(part.p,base,y+h-base,stone,roof,part.holes);
   const faces=walls(art,part.p);
   const level=(h-.19)/floors;
   for(const [side,face] of faces.entries()){
@@ -198,14 +203,14 @@ function* afzal(art:SiteArt){
 function* ashur(art:SiteArt){
   art.grade(grounds.ashur,.055,'#cebd9d');
   const q=yard(art,113.45,398.94,.03),pale='#d2c39c',green='#608269';
-  art.grade(q.rectangle(.15,.15,5.0,2.98),.077,'#c5b394');
-  art.path([q.at(-2.15,0),q.at(2.65,0)],.86,.080,'#d5c5a8');
+  art.grade(q.rectangle(.15,-.05,4.68,2.46),.077,'#c5b394');
+  for(const v of [-1.22,1.12])art.path([q.at(-2.10,v),q.at(2.46,v)],.043,.086,'#aa9980');
   const [cx,cz]=q.at(.27,.1),ground=q.grade(.27,.10);
   art.prism(oval(cx,cz,.66,.63,8,Math.PI/8),ground+.06,.14,'#b4c2a8','#d1c4a6');
   art.prism(oval(cx,cz,.531,.508,8,Math.PI/8),ground+.206,.011,'#6d8e86');
   art.cylinder(cx,cz,.077,.17,ground+.168,'#c6b89e');
-  for(const [i,part] of parts.ashur.entries()){
-    const {f,y,faces}=carvedWing(art,part,[pale,'#e4d4ad','#969984'],1,false);
+  for(const [i,part] of parts.ashur.slice(0,2).entries()){
+    const {f,y,faces}=carvedWing(art,part,[pale,'#e4d4ad','#969984'],1,false,true,true);
     const hall=edgeFacing(faces,i===0?1:-1,0),n=i===0?5:3;
     for(let j=0;j<n;j++){
       const t=(j+.5)/n,w=hall.length/n*.82;
@@ -224,43 +229,72 @@ function* ashur(art:SiteArt){
     }
     yield;
   }
-  for(const v of [-1.19,1.14])for(const u of [-1.72,1.7]){
-    const [x,z]=q.at(u,v);art.tree(x,z,.44,'#7f8964');
+  // The gateway is a passage through the range, with a room on either side.
+  const gate=yard(art,116.38,399.02,Math.PI/2+.02);
+  const low=Math.max(gate.grade(0,-.55),gate.grade(0,.55))+.061;
+  openArch(art,gate,1.16,.76,low,.68,.86,1.06,pale,'#ecdfbf');
+  const face=edgeFacing(walls(art,gate.rectangle(0,0,1.16,1.06)),1,0);
+  const height=parts.ashur[2].h;
+  for(const [u,width] of [[-.82,.48],[1.0,.84]]){
+    const room=gate.rectangle(u,0,width,.85);
+    art.prism(room,low-.22,height+.22,pale,'#969984');
+    roofEdge(art,room,low+height+.024,'#e4d4ad',.05);
+    doorOn(art,edgeFacing(walls(art,room),-1,0),.5,low+.10,.32,.43,pale,green,'round');
   }
-  const arch=q.rectangle(3.06,0,.18,1.80);
-  const face=edgeFacing(walls(art,arch),1,0),low=q.grade(3.06,0);
-  for(const v of [-.79,.79])q.box(3.05,v,.22,.23,.83,low,pale);
-  q.box(3.04,0,.21,1.95,.147,low+.74,pale);
-  for(let i=0;i<12;i++)q.box(3.01,(i-5.5)*.107,.024,.025,.55,low+.19,green);
-  word(face,'BADSHAHI',.50,low+.815,.019,'#e0cba4',false,.025);
+  gate.box(0,0,1.23,1.14,.05,low+.86,'#e4d4ad');
+  art.path([[119.93,399.13],[117.35,399.04],[116.38,399.02],[115.19,399]],.68,.092,'#d1c3a3');
+  word(face,'BADSHAHI',.50,low+.79,.019,'#735d40',false,.025);
+  yield* buildFrontage(art,[grounds.ashur],{masonry:'#baaa89',cap:'#dfcfaa',iron:green,base:.37,rail:0,pitch:1.04});
+  for(const [x,z] of [[115.54,398.03],[112.58,397.28]])poleLight(art,x,z,.43);
   art.glow(cx,cz,ground+.41,2.5,5);
 }
 
 function* aza(art:SiteArt){
-  const [part]=parts.aza,{y,faces,f}=carvedWing(art,part,['#ddd8c6','#f0e3c9','#bcb4a0'],2);
+  const [part]=parts.aza,{y,faces}=carvedWing(art,part,['#ddd8c6','#f0e3c9','#bcb4a0'],2);
   art.grade(grounds.aza,.051,'#b6af92');
   const face=edgeFacing(faces,.60,.55),jade='#71996d';
   const [x,,z]=face.point(.5,y,.16),q=yard(art,x,z,Math.atan2(-face.nx,face.nz));
-  const porch=q.rectangle(0,0,Math.min(face.length*.72,1.68),.43);
-  art.prism(porch,y-.02,1.70,'#e5dfcd','#bfb99f');
-  const arch=edgeFacing(walls(art,porch),face.nx,face.nz);
-  doorOn(art,arch,.5,y+.08,Math.min(1.06,arch.length*.77),1.29,lime,'#536859','pointed');
-  doorOn(art,arch,.50,y+.10,Math.min(.57,arch.length*.46),.76,'#e2d8bf','#3f5652','pointed');
-  stepFront(art,arch,y+.015,arch.length*.89,.53,.16);
-  const plan=yard(art,f.x,f.z,-f.angle);
-  for(const [u,v,r,h] of [[-.82,-.30,.34,.53],[.83,-.29,.34,.53],[0,.58,.50,.67],[-.85,.78,.23,.36],[.87,.78,.23,.36]]){
-    const [x,z]=plan.at(u,v);
-    art.cylinder(x,z,r*.93,.14,y+1.55,'#ded6bf',12);
-    finial(art,x,z,y+1.68,r,h,'#d9d3bb',jade);
+  const width=Math.min(face.length*.74,2.65),porticoDepth=.53;
+  const bay=width/3;
+  // April 2026 street view shows three deep verandah bays and four open lanterns.
+  for(let i=0;i<4;i++){
+    const u=(i-1.5)*bay;
+    q.box(u,porticoDepth*.62,.174,.16,1.28,y+.065,'#e9e1cb','lime-plaster');
+    q.box(u,porticoDepth*.62,.219,.207,.073,y+.058,'#b3ac97');
+    q.box(u,porticoDepth*.62,.204,.181,.069,y+1.226,'#f0e7d0');
+    q.box(u,.27,.19,.15,.21,y+1.68,'#e7dfca','lime-plaster');
+    q.box(u,.27,.29,.29,.040,y+1.868,'#f1ead6');
+    const [a,b]=q.at(u,.27);
+    art.dome(a,b,.139,.112,y+1.902,jade);
+    const [lx,lz]=q.at(u,.345);
+    art.arch(lx,lz,y+1.752,.071,.087,q.angle,'#444e45',false);
   }
-  for(const t of [.17,.34,.66,.83]){
-    const [a,,b]=face.point(t,y,.103);
-    minaret(art,a,b,y+1.45,.42,.048,'#e4ddc6',jade);
+  for(let i=0;i<3;i++){
+    const u=(i-1)*bay;
+    const [a,b]=q.at(u,.185);
+    art.arch(a,b,y+.227,bay*.59,.739,q.angle,'#667273',false);
+    const [c,d]=q.at(u,.193);
+    art.arch(c,d,y+.271,bay*.48,.613,q.angle,'#87948b',false);
+    for(const offset of [-.07,0,.07])q.box(u+offset,.202,.016,.023,.49,y+.28,'#a3a491');
+    const left=u-bay*.5;
+    for(let j=0;j<12;j++){
+      const j0=j/12,j1=(j+1)/12;
+      const p=left+bay*j0,k=left+bay*j1;
+      const arc=(t:number)=>y+1.0+Math.sin(Math.PI*t)*.24;
+      art.surface([q.point(p,.365,arc(j0)),q.point(k,.365,arc(j1)),q.point(k,.365,y+1.38),
+        q.point(p,.365,y+1.38)],'#e2dac2','lime-plaster');
+    }
   }
-  for(const u of [-.71,.71]){
-    const [x,z]=q.at(u,.65);
-    art.uplight(x,z,2.6,3.7);
+  q.box(0,.18,width+.26,.75,.067,y+1.372,'#d1c7ad','lime-plaster');
+  q.box(0,.18,width+.37,.81,.060,y+1.423,'#eee6d1','lime-plaster');
+  wideSteps(art,q,0,.68,width*.89,.09,.46,y+.02,'#aa9f85',3);
+  for(const side of [-1,1]){
+    const [a,b]=q.at(side*(width*.5+.42),-.24);
+    art.box(a,b,.39,.43,.20,y+1.49,'#e4dbc5',q.angle,'lime-plaster');
+    art.cylinder(a,b,.217,.077,y+1.67,'#c9c2a9',10);
+    finial(art,a,b,y+1.734,.215,.25,'#d9d4bf',jade);
   }
+  for(const u of [-.71,.71])art.uplight(...q.at(u,.65),2.6,3.7);
   yield;
 }
 
@@ -397,18 +431,15 @@ function* spanModel(art:SiteArt,span:Crossing,openings:number,pointed:boolean,we
 function* puranapul(art:SiteArt) {
   yield* spanModel(art,puranaCrossings[0],22,true,true);
   yield* spanModel(art,puranaCrossings[1],9,false,false);
-  // The gateway stands by the south abutment, behind the traffic circle.
-  const q=yard(art,-69.90,426.02,.26),g=q.grade(0,0);
-  for(const side of [-1,1]){
-    q.box(side*.37,0,.32,.27,.81,g,'#d5cdb7');
-    q.box(side*.48,0,.145,.30,.92,g,'#e2d8c1');
+  const footbridge=puranaCrossings[0];
+  for(const [i,t] of [.12,.20,.29,.42,.54,.77,.83].entries()){
+    const [x,z]=bridgePoint(footbridge,t,-.28),y=bridgeDeck(footbridge,t,art.floor);
+    const stand=yard(art,x,z,1.233);
+    stand.box(0,0,.28,.15,.08,y+.009,'#9c805f');
+    for(const side of [-1,1])stand.box(side*.117,0,.017,.019,.208,y+.035,'#68685c');
+    stand.box(0,0,.298,.192,.024,y+.235,['#aa8761','#819289','#a29a7b'][i%3]);
   }
-  q.box(0,0,1.11,.30,.19,g+.73,'#d8cdb2');
-  q.box(0,0,1.17,.32,.054,g+.895,'#e2d8bf');
-  const face=edgeFacing(walls(art,q.rectangle(0,0,1.11,.30)),0,1);
-  doorOn(art,face,.5,g+.73,.411,.15,'#e3d8bd','#a99a80','pointed');
-  for(const u of [-.48,.48])finial(art,...q.at(u,0),g+.93,.047,.12,lime,lime);
-  art.uplight(...q.at(0,.45),2.4,7);
+  yield* buildCityWallGate(art,puranapulGateway);
 }
 
 function* nayapul(art:SiteArt) {
@@ -463,6 +494,19 @@ function shopfront(art:SiteArt,shop:Shop,n:number,wholesale:boolean) {
   for(let j=0;j<nBays;j++){
     const t=(j+.5)/nBays,open=(n+j)%4!==2;
     front.panel(t-.43/nBays,t+.43/nBays,y+.035,fascia-.042,open?'#695c4e':'#8d9188','solid',.019);
+    if(wholesale){
+      front.ledge(t-.45/nBays,t-.39/nBays,y+.03,fascia-.03,.036,'#c2af95');
+      front.ledge(t+.39/nBays,t+.45/nBays,y+.03,fascia-.03,.037,'#c2af95');
+      if(open){
+        front.panel(t-.31/nBays,t+.29/nBays,y+.082,y+.142,['#a38c60','#83634e','#c0ad77'][(j+n)%3],'solid',.024);
+        front.ledge(t-.31/nBays,t+.29/nBays,y+.078,y+.102,.048,'#987d62');
+      }else{
+        for(let panel=1;panel<=4;panel++){
+          const height=y+.055+panel*.038;
+          if(height<fascia-.075)front.panel(t-.40/nBays,t+.40/nBays,height,height+.007,'#787e77','solid',.024);
+        }
+      }
+    }
     front.panel(t-.35/nBays,t+.35/nBays,fascia-.12,fascia-.065,open?'#e0c191':'#a3a697',open?'lamp':'solid',.024);
     if(lip>.036){
       const a=front.point(t-.48/nBays,fascia+.018,.026),b=front.point(t+.48/nBays,fascia+.018,.026);
@@ -651,6 +695,7 @@ function* imlibunBanks(art:SiteArt){
 }
 export const musiBuilders:Record<MusiKey,(art:SiteArt)=>Generator>={
   'musi:college':college,'musi:haveli':haveli,'musi:madina':madina,'musi:afzal':afzal,
+  'musi:dabirpura':art=>buildCityWallGate(art,dabirpuraGateway),
   'musi:ashur':ashur,'musi:aza':aza,'musi:mch':mch,'musi:puranapul':puranapul,'musi:nayapul':nayapul,
   'musi:imlibun':imlibunPark,
   'musi:imlibun-banks':imlibunBanks,

@@ -74,7 +74,9 @@ export const campusAndAvenueSites:CitySite[]=[
   },
   {
     key:"jntuh",id:"jntuh",name:"Jawaharlal Nehru Technological University Hyderabad",category:"Kukatpally · Campus",
-    center:[-773,-1013.4],pin:[-770.98,-1019.21],span:56,angle:2.15,lift:2.85,radius:35,
+    center:[-776,-989.5],pin:[-770.98,-1019.21],span:94,angle:2.55,lift:1.15,radius:57,
+    detailSpan:[118,196],importance:5,labelSpan:405,labelText:'JNTU Hyderabad',
+    clearTrees:[-800,-981,-785,-965],
     fact:"The Kukatpally campus includes the blue-gray Administrative Block, a curved entrance canopy, the library and the School of Information Technology.",
     aliases:["JNTUH","JNTU Hyderabad","JNTU Kukatpally","JNTUH Administrative Block"],
     footprintHeights:[1.5,1.55,1.43,1.25,1.82],

@@ -8,6 +8,12 @@ export type OldCityKey = `old-city:${Landmark|Block}`;
 
 export const oldCityOverview={center:[68,496] as MapPoint,span:104,angle:.32};
 
+// The openings sit on the road centerlines on either side of Gulzar Houz.
+export const sideKaman = {
+  east:{center:[117.45,464.68] as MapPoint,turn:Math.PI/2+Math.atan2(6.46,33.90)},
+  west:{center:[95.42,460.08] as MapPoint,turn:Math.PI/2+Math.atan2(1.83,7.65)},
+};
+
 const places: [Landmark,string,string,MapPoint,number,number,number,string,string[]][]=[
   ['laad','laad-bazaar','Laad Bazaar',[88.5,480.2],35,.29,.38,
     'Lacquer bangle makers display their work along the lane that runs west from Charminar.',
@@ -24,10 +30,10 @@ const places: [Landmark,string,string,MapPoint,number,number,number,string,strin
   ['machli','machli-kaman','Machli Kaman',[108.52,452.04],15,2.84,1.68,
     'The northern gateway of Char Kaman faces Gulzar Houz. Its name recalls the ceremonial fish once hung beneath its arch.',
     ['Machhli Kaman','Machili Kaman','Fish Arch','North Char Kaman']],
-  ['kali','kali-kaman','Kali Kaman',[116.35,467.14],15,-1.20,1.54,
+  ['kali','kali-kaman','Kali Kaman',sideKaman.east.center,15,-1.20,1.54,
     'The eastern gateway of Char Kaman is also known as the Kaman of Shambhoo Pershad.',
     ['Kali Kamān','Kaman of Shambhoo Pershad','East Char Kaman']],
-  ['sher','sher-e-batil-kaman','Sher-e-Batil Kaman',[95.42,460.78],15,1.22,1.61,
+  ['sher','sher-e-batil-kaman','Sher-e-Batil Kaman',sideKaman.west.center,15,1.22,1.61,
     'The western gateway of Char Kaman stands on the Ghansi Bazaar approach to Gulzar Houz.',
     ['Sehar E Batil Ki Kaman','Sihr-i-Batil','Kaman Sher Dil','West Char Kaman']],
   ['nizamia','nizamia-unani-hospital','Nizamia General Hospital',[103.7,496.95],23,1.18,1.62,

@@ -73,7 +73,8 @@ export class SiteNightField {
             vec2 lightUV = (siteNightPosition.xz - siteNightOrigin) / ${windowSize.toFixed(5)};
             if (all(greaterThan(lightUV, vec2(0.0))) && all(lessThan(lightUV, vec2(1.0)))) {
               vec4 field = texture2D(siteNightTexture, lightUV);
-              float height = (field.g * 256.0 + field.b) * ${heightScale.toFixed(1)} / 257.0 - ${heightOffset.toFixed(1)};
+              float height = (field.g * 256.0 + field.b) * ${heightScale.toFixed(1)}
+                / (257.0 * max(field.r, 1.0 / 255.0)) - ${heightOffset.toFixed(1)};
               float rise = siteNightPosition.y - height;
               float falloff = 1.0 - smoothstep(0.8, 1.35 + field.a * 15.0, abs(rise));
               // Upward-facing surfaces receive much less spill from fixtures below them.
@@ -118,6 +119,9 @@ export class SiteNightField {
     origin.set(this.windowX,this.windowZ);
     if(!this.bytes){
       this.bytes=new Uint8Array(pixels*pixels*4);
+      // A daytime frame may already have allocated immutable 1x1 storage.
+      // Release that allocation before the first full-size night upload.
+      this.texture.dispose();
       this.texture.image={data:this.bytes,width:pixels,height:pixels};
     }else this.bytes.fill(0);
     for(const [anchors,key] of this.current){
@@ -137,7 +141,9 @@ export class SiteNightField {
     const minZ=Math.max(0,Math.ceil(cz-radius)),maxZ=Math.min(pixels-1,Math.floor(cz+radius));
     if(minX>maxX||minZ>maxZ)return;
     const peak=Math.min(1,2.5*power/Math.max(2,range*range))*opacity*255;
-    const height=Math.round(T.MathUtils.clamp((y+heightOffset)/heightScale,0,1)*65535);
+    // Premultiply the packed height so bilinear filtering at the edge of a
+    // pool of light doesn't pull it down towards the empty texel's -64.
+    const heightScalePerByte=T.MathUtils.clamp((y+heightOffset)/heightScale,0,1)*257;
     const spread=Math.round(Math.min(range/15,1)*255);
     const radiusSquared=radius*radius;
     for(let row=minZ;row<=maxZ;row++){
@@ -147,6 +153,7 @@ export class SiteNightField {
         const value=Math.round(peak*t*t);
         const i=(row*pixels+col)*4;
         if(value<=bytes[i])continue;
+        const height=Math.round(heightScalePerByte*value);
         bytes[i]=value;
         bytes[i+1]=height>>8;
         bytes[i+2]=height&255;

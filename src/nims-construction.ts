@@ -1,8 +1,5 @@
-import { BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { CitySite } from './city-site-places';
-import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
-import type { Point3, Ring, SiteArt } from './site-model-kit';
+import { deckLight, movingJib } from './tower-crane';
+import type { Ring, SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
 type Bay = [west:number,north:number,east:number,south:number];
@@ -17,7 +14,7 @@ const works:Works[]=[
 const cranes:[x:number,z:number,h:number,angle:number,reach:number][]=[
   [-145.48,-168.21,5.11,.81,5.9],[-136.91,-166.17,5.51,-2.57,6.55],[-131.46,-159.66,5.32,1.37,5.48],
 ];
-const zinc='#9fa5a0',cable='#776b58',orange='#c68e50';
+const zinc='#9fa5a0',orange='#c68e50';
 
 function outline([x,z,e,s]:Bay):Ring {return [[x,z],[e,z],[e,s],[x,s]];}
 
@@ -66,6 +63,7 @@ function shell(art:SiteArt,{p,voids,floors,shade}:Works){
     }
   }
   const roof=baseY+floors*floorHeight;
+  for(const u of [x+.51,e-.51])deckLight(art,u,(z+s)/2,roof);
   for(let j=0;j<7;j++){
     const a=x+.22+(e-x-.44)*(j%4+.45)/4,b=j>3?s-.47:z+.43;
     art.box(a,b,Math.min(1.03,(e-x)*.15),.45,.028,roof+.013,j%3===0?'#9d6d61':'#ae8270');
@@ -115,7 +113,11 @@ export function* nimsExpansion(art:SiteArt){
     art.box(x,z,w+.10,d+.09,.055,y+.22,'#7896a4');
     art.lamp(x+w*.45,z+d*.42,y+.24);
   }
-  for(const [x,z,h] of cranes){mast(art,x,z,h);yield;}
+  for(const [x,z,h,angle,reach] of cranes){
+    mast(art,x,z,h);
+    movingJib(art,x,z,art.floor(x,z)+h+.15,angle,reach,orange);
+    yield;
+  }
   for(const [x,z] of [[-142.6,-161.2],[-125.55,-164.54],[-141.65,-170.39],[-129.15,-154.46]] as MapPoint[]){
     const y=art.floor(x,z);
     art.box(x,z,.034,.57,.034,y,'#959789');
@@ -123,45 +125,4 @@ export function* nimsExpansion(art:SiteArt){
     art.box(x,z,.18,.081,.042,y+.789,'#fff2d1',0,'lamp');
     art.glow(x,z,y+.78,2.4,7.4);
   }
-}
-
-export function createTenPublicActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage){
-  if(site.key!=='ten-public:nims')return;
-  const group=new Group();
-  const material=new MeshStandardMaterial({vertexColors:true,roughness:.8});
-  applySiteCoverage(material,coverage,true);
-  group.position.set(-site.center[0],0,-site.center[1]);
-  const up=new Vector3(0,1,0);
-  const arms=cranes.map(([x,z,h,angle,reach],i)=>{
-    const parts:BoxGeometry[]=[];
-    const piece=(part:BoxGeometry,color:string)=>{
-      const tint=new Color(color),n=part.getAttribute('position').count;
-      part.deleteAttribute('uv');
-      part.setAttribute('color',new Float32BufferAttribute(Array.from({length:n},()=>[tint.r,tint.g,tint.b]).flat(),3));
-      parts.push(part);
-    };
-    const boom=(a:Point3,b:Point3,width:number,color:string)=>{
-      const axis=new Vector3(...b).sub(new Vector3(...a)),length=axis.length();
-      const orient=new Quaternion().setFromUnitVectors(up,axis.divideScalar(length));
-      piece(new BoxGeometry(width,length,width).applyQuaternion(orient)
-        .translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),color);
-    };
-    const a:Point3=[-reach*.31,0,0],b:Point3=[reach,0,0],tip:Point3=[0,.55,0];
-    boom(a,b,.072,orange);
-    boom(tip,a,.029,orange);
-    boom(tip,b,.023,orange);
-    piece(new BoxGeometry(.26,.16,.24).translate(-reach*.256,-.05,0),'#a79d8a');
-    piece(new BoxGeometry(.24,.14,.24).translate(.12,-.03,0),'#60756d');
-    boom([reach*.75,0,0],[reach*.75,-1.2,0],.014,cable);
-    piece(new BoxGeometry(.061,.076,.041).translate(reach*.75,-1.18,0),cable);
-    const mesh=new Mesh(mergeGeometries(parts)!,material);
-    parts.forEach(part=>part.dispose());
-    mesh.position.set(x,art.floor(x,z)+h+.15,z);
-    mesh.rotation.y=angle;
-    group.add(mesh);
-    return {mesh,angle,phase:i*1.92};
-  });
-  return {group,maxSpan:118,update(time:number){
-    for(const {mesh,angle,phase} of arms)mesh.rotation.y=angle+Math.sin(time*.11+phase)*.37;
-  }};
 }

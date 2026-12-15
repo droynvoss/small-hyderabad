@@ -3,7 +3,7 @@ import { walls, word } from './hitec-facade';
 import { createStoredKingfisherGeometry } from './observed-aircraft';
 import { kingfisherCenter, kingfisherHeading, type RaidurgDevelopmentKey } from './raidurg-development-places';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
-import { towerCrane } from './tower-crane';
+import { deckLight, siteExcavator, towerCrane, workFloodlights } from './tower-crane';
 import type { MapPoint } from './transit-data';
 
 const worksite:Ring=[
@@ -132,6 +132,7 @@ function* shell(art:SiteArt,outline:Ring,levels:number,west=false){
     const [x,z]=axis.at(u*axis.w,v*axis.d);
     if(!pointInPolygon(x,z,outline))continue;
     art.box(x,z,.86,1.06,.28,y,'#b7aea0',axis.angle);
+    deckLight(art,x,z,y+.28,axis.angle);
     for(const side of [-1,1]){
       const [a,b]=axis.at(u*axis.w+side*.32,v*axis.d);
       art.box(a,b,.071,.84,.19,y+.28,'#a99b89',axis.angle);
@@ -168,11 +169,15 @@ function* mall(art:SiteArt){
   yield* shell(art,foundation,2);
   towerCrane(art,-934.36,-374.4,5.27,-.22,'#d3aa57',5.45);
   towerCrane(art,-935.32,-355.27,5.83,.75,'#b77462',4.58,.39);
+  const pad:MapPoint=[-927.04,-363.21];
+  siteExcavator(art,...pad,.23,.08);
+  for(const [x,z] of [[-927.91,-364.85],[-926.21,-359.95],[-922.43,-369.67]])
+    workFloodlights(art,x,z,art.floor(x,z)+.07);
   const random=seededRandom(76574);
   for(let i=0;i<42;i++){
     const x=-929+random()*7,z=-367+random()*12;
     if([podiumNorth,podiumWest,foundation,excavation].some(poly=>pointInPolygon(x,z,poly)))continue;
-    if(!pointInPolygon(x,z,worksite))continue;
+    if(!pointInPolygon(x,z,worksite)||Math.hypot(x-pad[0],z-pad[1])<1.29)continue;
     const y=art.floor(x,z)+.08;
     const c=i%4===0?'#898278':'#9f7058';
     for(let j=0;j<4;j++)art.box(x+j*.047,z+i%3*.022,.035,.32,.046,y,c,.73);

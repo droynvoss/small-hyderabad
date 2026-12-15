@@ -201,8 +201,20 @@ const plots: { outline: Ring; soil: string; crop: string; rows: number }[] = [
   { outline: [[825, 816], [984, 811], [989, 913], [826, 917]], soil: '#8f865c', crop: '#8a9662', rows: 22 },
 ];
 
-function field(art: SiteArt, { outline, soil, crop, rows }: (typeof plots)[number]) {
-  const shape = outline.map(([x, y]) => overhead(x, y));
+// Trial blocks west of the campus follow the slight skew of the farm roads.
+const westFields: Ring[] = [
+  [[-2105.9,-1215.9],[-2085.8,-1216.7],[-2084.7,-1185.5],[-2105,-1184.9]],
+  [[-2084.1,-1216.7],[-2063.4,-1217.4],[-2062.5,-1186.2],[-2083.2,-1185.5]],
+  [[-2105,-1183.2],[-2084.4,-1183.9],[-2083.9,-1162.9],[-2104,-1162.3]],
+  [[-2082.7,-1183.9],[-2062.7,-1184.4],[-2061.8,-1163.6],[-2082.1,-1162.9]],
+  [[-2103.5,-1160.9],[-2083.7,-1161.4],[-2083.5,-1151.9],[-2098.2,-1151.7]],
+  [[-2082.1,-1161.3],[-2062,-1162],[-2061.6,-1154.4],[-2081.8,-1153]],
+  [[-2096.9,-1150],[-2083.4,-1150.4],[-2082.9,-1140.4],[-2091.9,-1140.1]],
+  [[-2081.7,-1150.3],[-2061.8,-1150.8],[-2061.6,-1141.1],[-2081.5,-1140.7]],
+  [[-2081.2,-1139.3],[-2061.7,-1139.7],[-2060.9,-1119.9],[-2080.7,-1119.1]],
+];
+
+function field(art: SiteArt, shape:Ring, soil:string, crop:string, rows:number) {
   const [a, b, c, d] = shape;
   art.grade(shape, .025, soil);
   const rowPoint = (left: MapPoint, right: MapPoint, fraction: number): MapPoint => [
@@ -243,7 +255,12 @@ export function* icrisatCampus(art: SiteArt) {
   lakeBank(art);
   yield;
   for (const plot of plots) {
-    field(art, plot);
+    field(art,plot.outline.map(([x,y])=>overhead(x,y)),plot.soil,plot.crop,plot.rows);
+    yield;
+  }
+  for(const [i,shape] of westFields.entries()){
+    const palette=plots[(i*3+2)%plots.length];
+    field(art,shape,palette.soil,palette.crop,i<4?18:10);
     yield;
   }
 }

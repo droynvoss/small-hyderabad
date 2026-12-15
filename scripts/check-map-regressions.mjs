@@ -484,6 +484,18 @@ async function run() {
               Math.abs(rotated.span-view.span)<1;
           },fixture.name+' close-up camera rotation');
         }
+        if(fixture.ameerpet||fixture.id==='nampally-rail-works'){
+          // A loaded child can still disappear if its parent is hidden on a mode switch.
+          await tab.call('setTransportFocus','aircraft');
+          try{
+            await tab.call('prepareView',caseView(fixture,fixture.spans.at(-1)));
+            await tab.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
+            assert.deepEqual(await tab.call('groundTransit',fixture.place),{station:true,tracks:true},
+              fixture.name+' lost its ground geometry in Aircraft mode');
+          }finally{
+            await tab.call('setTransportFocus','city');
+          }
+        }
         if(fixture.railHighlight){
           await tab.call('setTransportFocus','rail');
           try{

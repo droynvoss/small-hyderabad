@@ -1,3 +1,4 @@
+import { yard } from './heritage-district-kit';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { SiteSurvey } from './heritage-site-models';
@@ -370,6 +371,26 @@ function distance2(x:number,z:number,path:Ring) {
   return best;
 }
 
+function parkPeafowl(art:SiteArt,x:number,z:number,angle:number,male:boolean,height=0) {
+  const q=yard(art,x,z,angle),y=q.grade(0,0)+height;
+  const neck=male?'#236789':'#52674c';
+  const back=male?'#687e4e':'#85765d';
+  art.ellipsoid(x,z,y+.065,.064,.036,.036,back,q.angle);
+  art.taperedRod(q.point(-.035,0,y+.073),q.point(-.062,0,y+.133),.023,.013,neck,8);
+  art.ellipsoid(...q.at(-.069,0),y+.139,.023,.015,.015,neck,q.angle);
+  art.ellipsoid(...q.at(-.089,0),y+.138,.010,.006,.006,'#ab9a77',q.angle);
+  for(const side of [-1,1]){
+    art.beam(q.point(.014,side*.017,y+.058),q.point(.019,side*.017,y+.006),.006,'#877456');
+    art.ellipsoid(...q.at(-.071,side*.010),y+.143,.009,.004,.005,'#dfd7bf',q.angle);
+  }
+  for(let i=0;i<3;i++)art.beam(q.point(-.072,0,y+.144),q.point(-.063,(i-1)*.008,y+.166),.003,neck);
+  for(let i=0;i<5;i++){
+    const v=(i-2)*.012,length=(male?.220:.131)-Math.abs(i-2)*.016;
+    art.beam(q.point(.030,v*.33,y+.081),q.point(length,v,y+.043),.014,back);
+    if(male)art.ellipsoid(...q.at(length-.022,v),y+.053,.016,.004,.006,i%2?'#31868a':'#b69962',q.angle);
+  }
+}
+
 function *kbr(art:SiteArt,geo:SiteSurvey) {
   const forest=geo.grounds![0], random=seededRandom(19641024), waters=geo.water!;
   const canopy=['#667f59','#71885d','#789064','#698660','#82956d','#8a9d73'];
@@ -389,6 +410,15 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
       }
     }
     yield;
+  }
+  for(const [x,z,angle,male] of [
+    [-411.6,-192.1,.83,true],[-413.4,-189.8,-.30,false],[-421.5,-185.9,1.25,true],
+    [-422.4,-183.8,-1.50,false],[-440.4,-173.0,2.44,true],[-442.1,-171.4,1.48,false],
+  ] as const){
+    if(pointInPolygon(x,z,forest)&&waters.every(water=>!pointInPolygon(x,z,water))&&
+      geo.paths!.every(path=>distance2(x,z,path)>.22)){
+      parkPeafowl(art,x,z,angle,male);
+    }
   }
   const palace=geo.shapes![0],f=frame(palace), y=art.floor(f.x,f.z);
   art.prism(palace,y-.09,1.25,'#d2c6a9','#bab29a');

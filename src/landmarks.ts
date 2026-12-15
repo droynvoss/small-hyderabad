@@ -611,22 +611,43 @@ function secretariat(parent:T.Group) {
     cupola(0,z,6.70,1.01,true);
   }
 
-  // The projecting eastern ceremonial entrance with its recessed passage.
-  const entrance=side(parent,0,4.98);
-  flatPane(entrance,1.56,1.16,0,.22,.060,'#785c52');
-  box(entrance,3.47,.111,1.19,0,.16,.621,graniteEdge);
-  for (const z of [.06,1.03]) {
-    for (const x of [-1.53,-1.19,1.19,1.53]) column(entrance,x,.27,z,1.05,.089,ivory);
+  for(const turn of [0,2]){
+    const east=turn===0;
+    const entrance=side(parent,turn,4.981);
+    const w=east?3.49:2.87,depth=east?1.36:.96,overhang=east?1.04:.81;
+    const roofY=east?1.37:1.18;
+    // Both central porticos have a stone plinth, steps and recessed glazed doors.
+    flatPane(entrance,1.62,1.07,0,.27,.069,'#555e5d');
+    box(entrance,1.63,.22,.034,0,.225,.102,granite);
+    for(const x of [-.78,-.39,0,.39,.78])box(entrance,.045,.98,.048,x,.31,.116,ivory);
+    for(const y of [.48,.88,1.18])box(entrance,1.64,.042,.046,0,y,.119,trim);
+    for(const x of [-.57,-.19,.19,.57])flatPane(entrance,.28,.33,x,.94,.108,'#a59b82');
+    for(let step=0;step<5;step++){
+      const length=depth+.42-step*.103;
+      box(entrance,w-.03,.038,length,0,.035+step*.038,.15+length*.5,step%2?graniteEdge:granite);
+    }
+    for(const z of [.18,overhang]){
+      for(const x of [-.437,-.342,.342,.437])column(entrance,x*w,.225,z,roofY-.225,.076,ivory);
+    }
+    box(entrance,w,.155,depth,0,roofY,.62*depth,ivory);
+    box(entrance,w-.105,.048,depth-.073,0,roofY+.155,.62*depth,trim);
+    for(let i=0;i<25;i++){
+      const x=(i-12)*w*.037;
+      box(entrance,.050,.051,.063,x,roofY-.013,1.10*depth,'#bbb4a4');
+    }
+    for(const x of [-.91,.91]){
+      disc(entrance,.04,.09,x,.927,.31,'#987748',.056,8);
+      disc(entrance,.063,.084,x,1.007,.31,'#f1dfa8',.048,8);
+    }
+    if(!east)continue;
+    const pediment=new T.Shape();
+    pediment.moveTo(-.96,0);
+    pediment.quadraticCurveTo(-.29,.018,0,.25);
+    pediment.quadraticCurveTo(.29,.018,.96,0);
+    pediment.closePath();
+    part(entrance,new T.ExtrudeGeometry(pediment,{depth:.12,bevelEnabled:false,curveSegments:8}),ivory,0,1.571,1.19);
+    stuccoBead(entrance,0,1.702,1.319,.079,.073,.018,goldPanel);
   }
-  box(entrance,3.49,.187,1.38,0,1.367,.602,ivory);
-  box(entrance,3.37,.059,1.28,0,1.554,.599,trim);
-  const pediment=new T.Shape();
-  pediment.moveTo(-.96,0);
-  pediment.quadraticCurveTo(-.29,.018,0,.25);
-  pediment.quadraticCurveTo(.29,.018,.96,0);
-  pediment.closePath();
-  part(entrance,new T.ExtrudeGeometry(pediment,{depth:.12,bevelEnabled:false,curveSegments:8}),ivory,0,1.565,1.16);
-  stuccoBead(entrance,0,1.698,1.297,.079,.073,.018,goldPanel);
 }
 
 function granite(parent:T.Group,seed:number,count:number,radius:number,height:number){

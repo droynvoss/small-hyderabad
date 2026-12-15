@@ -1,13 +1,12 @@
 import { doorOn } from './heritage-district-kit';
-import { riverWall } from './afzal-gunj-details';
 import type { MapPoint } from './transit-data';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import type { LakesideAndCityKey } from './lakeside-and-city-sites';
-import { boulderClub, boulderVillas, golfEdge, infosysGachibowli, isbAcademic, lakesideSurvey } from './boulder-hills-models';
+import { precinct, boulderClub, boulderVillas, golfEdge, infosysGachibowli, isbAcademic, lakesideSurvey } from './boulder-hills-models';
 
 const cream='#e2dac6';
-type BuildingKey=Exclude<LakesideAndCityKey,'golf'>;
+type BuildingKey=Exclude<LakesideAndCityKey,'golf'|'retreat'|'badminton'>;
 
 function sign(face:Wall,caption:string,y:number,inkColor:string,back:string,portion=.90) {
   const pixel=Math.min(.079,face.length*portion/(caption.length*4+3));
@@ -88,6 +87,7 @@ function* amazon(art:SiteArt) {
 }
 
 function* golf(art:SiteArt) {
+  yield* precinct(art,'golf');
   const {areas}=lakesideSurvey.golf;
   let flags=0;
   for(const [index,{p,k}] of areas.entries()){
@@ -264,7 +264,7 @@ function* library(art:SiteArt) {
     }
     yield;
   }
-  const front=edgeFacing(faces,Math.sin(2.13),Math.cos(2.13));
+  const front=edgeFacing(faces,-.13,.99);
   const t=.50,[x,,z]=front.point(t,base,.09),heading=Math.atan2(front.nx,front.nz);
   art.arch(x,z,base+.30,1.52,1.60,heading,'#f0e8d3');
   art.arch(x+front.nx*.024,z+front.nz*.024,base+.31,1.15,1.41,heading,'#8e9893');
@@ -274,8 +274,16 @@ function* library(art:SiteArt) {
   art.ellipsoid(u,v,base+1.30,.19,.19,.033,'#628983',heading);
   art.ellipsoid(u+front.nx*.028,v+front.nz*.028,base+1.30,.12,.12,.023,'#7b9b92',heading);
   for(let i=0;i<6;i++){
-    const [a,,b]=front.point(t,base,.17+i*.122);
-    art.box(a,b,2.17+i*.068,.125,.051+(5-i)*.048,base,'#d9cfb8',heading);
+    const [a,,b]=front.point(t,base,.17+i*.122),ground=art.floor(a,b);
+    const tread=Math.max(ground+.058,base+.305-i*.05);
+    art.box(a,b,2.13+i*.049,.128,tread-ground+.06,ground-.06,'#d9cfb8',heading);
+  }
+  front.ledge(.16,.84,base+1.51,base+1.539,.089,'#eae1cf');
+  word(front,'STATE CENTRAL LIBRARY',.50,base+1.555,.030,'#61574b',false,.042);
+  for(const t of [.11,.23,.77,.89]){
+    const [a,,b]=front.point(t,base,.108);
+    art.cylinder(a,b,.063,1.36,base+.30,'#e6dcca',10,.045,'lime-plaster');
+    art.cylinder(a,b,.082,.055,base+1.61,'#eae2cc',10);
   }
   roofEdge(art,outline,top,'#ddd4bf',.071);
   equipment(art,f,-.17,.13,.49,.28,top,.13);
@@ -283,8 +291,8 @@ function* library(art:SiteArt) {
     const [a,,b]=front.point(t+offset,base,.79);
     art.uplight(a,b,3.1,8);
   }
-  const [a,,b]=front.point(.50,base,1.01),[c,,d]=front.point(.50,base,1.82);
-  art.path([[a,b],[c,d]],1.47,.064,'#b5ad99');
+  const [a,,b]=front.point(.50,base,1.01);
+  art.path([[a,b],[140.53,346.45],[140.30,347.45]],.81,.074,'#b5ad99');
   const beds:MapPoint[][]=[[[141.30,346.08],[142.20,346.26],[142.65,345.79],[141.35,345.45]],
     [[143.79,344.80],[144.83,345.04],[145.07,344.31],[144.21,344.09]]];
   for(const bed of beds){
@@ -293,10 +301,9 @@ function* library(art:SiteArt) {
     const [x,z]=middle(bed);art.tree(x,z,.66,'#6f855d');
     yield;
   }
-  yield* riverWall(art,[[140.41,346.57],[142.28,346.95],[143.52,347.02]],.25);
-  yield* riverWall(art,[[144.48,346.43],[145.48,345.23],[145.63,343.22]],.25);
 }
 
 export const lakesideAndCityBuilders:Record<Exclude<LakesideAndCityKey,'hyderabadGolf'>,(art:SiteArt)=>Generator>={
+  retreat:art=>precinct(art,'retreat'),badminton:art=>precinct(art,'badminton'),
   amazon,golf,glass,olive,paradise,shadab,nimrah,library,boulderClub,boulderVillas,golfEdge,isbAcademic,infosysGachibowli,
 };

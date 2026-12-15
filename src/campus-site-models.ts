@@ -13,6 +13,7 @@ const looks:Record<string,Look>={
   arts:{walls:'#b1a088',roof:'#afa48d',trim:'#d5c5a8',glass:'#747364',storeys:3,arch:true,bands:true},
   'osmania-library':{walls:'#b2a48c',roof:'#b7ae98',trim:'#d2c4a8',glass:'#727873',storeys:3,arch:true},
   'uoh-admin':{walls:'#c8bca2',roof:'#c2b7a5',trim:'#e1d3b9',glass:'#657e77',storeys:3,bands:true},
+  'glass-block':{walls:'#a6aead',roof:'#a7acaa',trim:'#d6d8d0',glass:'#456676',storeys:5,bands:true},
   'jntu-admin':{walls:'#abb1ab',roof:'#b5b7ac',trim:'#cfd0c0',glass:'#638390',storeys:3,bands:true},
   malla:{walls:'#cdbca4',roof:'#bcae91',trim:'#e1d5ba',glass:'#667d76',storeys:4,bands:true},
   anurag:{walls:'#d9d1bc',roof:'#c1b5a1',trim:'#ece1cc',glass:'#687d79',storeys:4,bands:true},

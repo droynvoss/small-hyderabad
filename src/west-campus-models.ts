@@ -3,7 +3,7 @@ import { pointInPolygon, seededRandom } from './geo.mjs';
 import { wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
-import { towerCrane } from './tower-crane';
+import { deckLight, towerCrane } from './tower-crane';
 import { along, bench, railings, signAt, walk } from './southeast-art';
 import healthSurvey from './health-city-survey.json';
 import type { MapPoint } from './transit-data';
@@ -335,6 +335,11 @@ function *complex(art:SiteArt,s:Survey,id:string){
       }
     }
     roofEdge(art,block.p,top-.015,p.trim,.077);
+    if(s.construction){
+      const [x,z]=mass.f.at(-mass.f.w*.25,0);
+      if(pointInPolygon(x,z,block.p)&&!block.holes?.some(h=>pointInPolygon(x,z,h)))
+        deckLight(art,x,z,top,mass.f.angle);
+    }
     if((id==='uoh-life-sciences'||id==='uoh-library')&&i===0)lifeSciencesSolar(art,block,top);
     else {
       const w=Math.min(.72,mass.f.w*.3),d=Math.min(.60,mass.f.d*.3);
@@ -349,7 +354,7 @@ function *complex(art:SiteArt,s:Survey,id:string){
   if(id==='chaitanya-bharathi-gandipet'||id==='mahatma-gandhi-institute-gandipet')academicGrounds(art,id);
   if(s.construction){
     const first=s.blocks[0],f=frame(first.p),at=f.at(f.w*.36,0);
-    towerCrane(art,...at,first.f*p.floor+1.02,f.angle+.6,'#b0965d',Math.min(4.8,f.w*1.3));
+    towerCrane(art,...at,first.f*p.floor+1.77,f.angle+.6,'#b0965d',Math.min(4.8,f.w*1.3));
   }
 }
 function *office(art:SiteArt,s:Survey){

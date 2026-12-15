@@ -1,9 +1,10 @@
+import { dabirpuraGateway } from './city-wall-gate-layout';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import footprints from './musi-footprints.json';
 import haveliSurvey from './purani-haveli-survey.json';
 
-type Landmark='college'|'haveli'|'madina'|'nayapul'|'puranapul'|'afzal'|'ashur'|'aza'|'market'|'mch'|'imlibun';
+type Landmark='college'|'haveli'|'madina'|'nayapul'|'puranapul'|'dabirpura'|'afzal'|'ashur'|'aza'|'market'|'mch'|'imlibun';
 type Context='afzal-streets'|'darul-streets'|'west-bank'|'centre-bank'|'east-bank'|'imlibun-banks';
 export type MusiKey=`musi:${Landmark|Context}`;
 type Entry=[key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,lift:number,importance:number,fact:string,aliases?:string[]];
@@ -20,6 +21,9 @@ const landmarks:Entry[]=[
   ['nayapul','nayapul','Nayapul','Afzal Gunj · Bridge',[121.0,372.4],27,-1.10,1.01,5,
     'The nineteenth-century Afzal Gunj crossing links the north bank to Madina. A parallel bridge opened in 1999.',
     ['Naya Pul','Afzal Gunj Bridge','Nayapool','Naya Pul Bridge']],
+  ['dabirpura','dabeerpura-darwaza','Dabirpura Darwaza','Dabirpura · City gate',dabirpuraGateway.at,11,-.93,1.06,6,
+    'Two octagonal bastions flank the surviving gateway in the old city wall. Dabirpura Road passes through its pointed arch.',
+    ['Dabeerpura Darwaza','Dabirpura Gate','Dabeerpura Gate']],
   ['puranapul','puranapul','Puranapul','Dhoolpet · Bridge',[-72.1,416.1],27,-1.18,1.05,5,
     'The first bridge across the Musi dates to 1578. Twenty-two masonry arches carry the old crossing beside the modern road bridge.',
     ['Purana Pul','Puranapool','Puranapul Bridge','Purana Pul Darwaza']],
@@ -48,7 +52,11 @@ const addedHaveliFootprints:[string,number][]=[
   ...haveliSurvey.galleries.flatMap(({id,height}):[string,number][]=>id?[[id,height]]:[]),
   ...haveliSurvey.gateParts.map((id):[string,number]=>[id,.85]),
 ];
-const landmarkFootprints=(key:Landmark)=>key==='haveli'?[...(owned.haveli??[]),...addedHaveliFootprints]:owned[key]??[];
+const gatewayFootprints:Partial<Record<Landmark,[string,number][]>>={
+  dabirpura:[['545af864-e682-49d9-ac5d-7910b545f455',.62]],
+  puranapul:[['95e9bdaa-6884-4ca9-b404-f8e2f04fcb16',1.32]],
+};
+const landmarkFootprints=(key:Landmark)=>key==='haveli'?[...(owned.haveli??[]),...addedHaveliFootprints]:gatewayFootprints[key]??owned[key]??[];
 export const musiSites:CitySite[]=landmarks.map(([key,id,name,category,center,span,angle,lift,importance,fact,aliases])=>({
   key:`musi:${key}`,id,name,category,center,span,angle,lift,importance,fact,aliases,polar:.87,
   radius:key==='market'?34:key==='haveli'?24:span*.58,

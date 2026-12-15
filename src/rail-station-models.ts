@@ -1,10 +1,13 @@
 import * as T from 'three';
 import { neredmetRailLayouts } from './neredmet-rail-models';
 import moulaBoundaries from './moula-rail-station-boundaries.json';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { kachegudaMuseumPoint, kazipetBridge, railStationPoint, type RailStationSite } from './rail-station-sites';
 import type { SiteLightAnchor } from './site-model-kit';
+import type { MapPoint } from './transit-data';
 import { buildSecunderabadRedevelopment } from './secunderabad-junction-model';
+import { excavatorCab } from './tower-crane';
+import { junctionTraffic } from './junction-traffic';
 import { createJunctionCraneMotion } from './junction-cranes';
 
 type ElevationAt = (x: number, z: number) => number;
@@ -25,15 +28,19 @@ const stationPalette = {
   darkGlass:'#34535b', sleeper:'#a49a86',
 };
 
-const indexedBox=new T.BoxGeometry();
-const unitBox=indexedBox.toNonIndexed();
-indexedBox.dispose();
+// Reuse the template vertices and original triangle order across the whole station.
+const unitBox=new T.BoxGeometry();
 const unitVertices=unitBox.getAttribute('position').array;
 const unitNormals=unitBox.getAttribute('normal').array;
-unitBox.dispose();
+const boxIndices=unitBox.index!.array;
+const unitCrown=mergeVertices(new T.IcosahedronGeometry(1,1).deleteAttribute('uv').scale(1,.83,.89),1e-6);
+const crownIndices=unitCrown.index!.array;
+const crownVertices=unitCrown.getAttribute('position').array;
+const crownNormals=unitCrown.getAttribute('normal').array;
 const tints=new Map<string,T.Color>();
 
 class SurfaceBatch {
+  private indices:number[]=[];
   private positions:number[]=[];
   private normals:number[]=[];
   private colors:number[]=[];
@@ -50,10 +57,10 @@ class SurfaceBatch {
     const positions=geometry.getAttribute('position');
     const normals=geometry.getAttribute('normal');
     const {index}=geometry;
-    const count=index?.count??positions.count;
+    const start=this.positions.length/3;
+    for(let i=0;i<(index?.count??positions.count);i++)this.indices.push(start+(index?index.getX(i):i));
     const {r,g,b}=this.tint(color);
-    for(let i=0;i<count;i++){
-      const vertex=index?index.getX(i):i;
+    for(let vertex=0;vertex<positions.count;vertex++){
       this.positions.push(positions.getX(vertex),positions.getY(vertex),positions.getZ(vertex));
       this.normals.push(normals.getX(vertex),normals.getY(vertex),normals.getZ(vertex));
       this.colors.push(r,g,b);
@@ -64,6 +71,8 @@ class SurfaceBatch {
   box(x:number,y:number,z:number,width:number,height:number,length:number,color:string,rotation?:T.Matrix3) {
     const {r,g,b}=this.tint(color);
     const matrix=rotation?.elements;
+    const start=this.positions.length/3;
+    for(const index of boxIndices)this.indices.push(start+index);
     for(let i=0;i<unitVertices.length;i+=3){
       const px=unitVertices[i]*width,py=unitVertices[i+1]*height,pz=unitVertices[i+2]*length;
       const nx=unitNormals[i],ny=unitNormals[i+1],nz=unitNormals[i+2];
@@ -80,8 +89,21 @@ class SurfaceBatch {
     }
   }
 
+  crown(x:number,y:number,z:number,radius:number,color:string) {
+    const {r,g,b}=this.tint(color),c=Math.cos(x+z),s=Math.sin(x+z);
+    const start=this.positions.length/3;
+    for(const index of crownIndices)this.indices.push(start+index);
+    for(let i=0;i<crownVertices.length;i+=3){
+      const u=crownVertices[i],v=crownVertices[i+2],nx=crownNormals[i],nz=crownNormals[i+2];
+      this.positions.push(x+radius*(c*u+s*v),y+radius*crownVertices[i+1],z+radius*(c*v-s*u));
+      this.normals.push(c*nx+s*nz,crownNormals[i+1],c*nz-s*nx);
+      this.colors.push(r,g,b);
+    }
+  }
+
   mesh(material=masonryMaterial) {
     const geometry=new T.BufferGeometry();
+    geometry.setIndex(this.indices);
     geometry.setAttribute('position',new T.Float32BufferAttribute(this.positions,3));
     geometry.setAttribute('normal',new T.Float32BufferAttribute(this.normals,3));
     geometry.setAttribute('color',new T.Float32BufferAttribute(this.colors,3));
@@ -92,7 +114,7 @@ class SurfaceBatch {
 export class StationBuilder {
   private parts = new SurfaceBatch();
   private glazing = new SurfaceBatch();
-  private lamps = new Map<LightTone,T.BufferGeometry[]>();
+  private lamps = new Map<LightTone,SurfaceBatch>();
   private nightLights:SiteLightAnchor[] = [];
   private railParts = new SurfaceBatch();
   private boards:{x:number;y:number;z:number;width:number;height:number;angle:number;yellow:boolean;caption?:string}[] = [];
@@ -117,13 +139,17 @@ export class StationBuilder {
     this.parts.box((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,w,length,depth,color,rotation);
   }
 
+  crown(x:number,z:number,y:number,r:number,color:string) {
+    this.parts.crown(x,y,z,r,color);
+  }
+
   dome(x:number,z:number,y:number,r:number,h:number,color:string) {
     const profile=[[.99,0],[1,.13],[.99,.36],[.89,.56],[.68,.75],[.33,.9],[.11,1],[0,1]];
     const curve=profile.map(([a,b])=>new T.Vector2(r*a,y+h*b));
     this.parts.add(new T.LatheGeometry(curve,12).translate(x,0,z),color);
   }
 
-  private polygon(points:Point3[],color:string) {
+  polygon(points:Point3[],color:string) {
     const triangles:number[]=[];
     for(let i=2;i<points.length;i++)triangles.push(...points[0],...points[i-1],...points[i]);
     const mesh=new T.BufferGeometry();
@@ -134,8 +160,8 @@ export class StationBuilder {
 
   lamp(x:number,z:number,y:number,w=.27,d=.052,tone:LightTone='platform') {
     let pieces=this.lamps.get(tone);
-    if(!pieces)this.lamps.set(tone,pieces=[]);
-    pieces.push(new T.BoxGeometry(w,.035,d).translate(x,y,z));
+    if(!pieces)this.lamps.set(tone,pieces=new SurfaceBatch());
+    pieces.box(x,y,z,w,.035,d,'#ffffff');
     if(tone==='platform')this.lightCourt(x,z,y-.08,2.75,4.4);
   }
 
@@ -234,15 +260,26 @@ export class StationBuilder {
           [q[0]-side*.076,q[1]+.01,q[2]],[p[0]-side*.076,p[1]+.01,p[2]]],stationPalette.edge);
       }
     }
+    // Keep the entire platform lit, including gaps between sheds and bridge spans.
+    const pools=Math.ceil(length/2.25);
+    for(let i=0;i<pools;i++){
+      const z=center+length*((i+.5)/pools-.5),x=middle(z);
+      this.lightCourt(x,z,top(x,z)+.39,2.65,1.95);
+    }
     const roofStart=roofCenter-roof*.5,roofEnd=roofCenter+roof*.5;
     for(let z=center-length*.5+1.9;z<center+length*.5;z+=3.8){
-      if(roof>0&&z>roofStart-.65&&z<roofEnd+.65)continue;
+      if(profile.shelters?z>-26&&z<14:roof>0&&z>roofStart-.65&&z<roofEnd+.65)continue;
       const x=middle(z)+width*.26,base=top(x,z);
       this.box(x,z,.036,.040,.68,base,stationPalette.steel);
       this.lamp(x,z,base+.68,.13,.07);
     }
-    if(roof<=0)return;
-    const x=middle(roofCenter);
+    for(const [a,b] of profile.shelters??[[roofStart,roofEnd]]){
+      if(b>a)this.shelter(middle((a+b)/2),(a+b)/2,b-a,width,style,tint);
+    }
+  }
+
+  private shelter(x:number,roofCenter:number,roof:number,width:number,style:string,tint:string){
+    const top=(u:number,v:number)=>this.ground(u,v)+.26;
     const y=top(x,roofCenter)+.56;
     const w=width*.94;
     if(style==='parapet'){
@@ -274,11 +311,14 @@ export class StationBuilder {
         this.box(x,z-.47,.24,.59,.053,heightAt+.12,'#736965');
         this.box(x+.032,z-.47,.053,.58,.14,heightAt,stationPalette.iron);
       }
-      this.lamp(x,z-.47,y-.035);
+      if(i>0){
+        const at=z-(roof-.34)/(2*bays);
+        this.lamp(x,at,y-.046,Math.min(.44,w*.68),.077);
+      }
     }
   }
 
-  footbridge(x1:number,x2:number,z:number,width:number,h:number,tint:string,open=false) {
+  footbridge(x1:number,x2:number,z:number,width:number,h:number,tint:string,open=false,stairs:'out'|'in'|'internal'='out') {
     const mid=(x1+x2)*.5, length=x2-x1;
     const base=Math.max(this.ground(x1,z),this.ground(x2,z));
     const floor=base+h;
@@ -293,15 +333,26 @@ export class StationBuilder {
       if(!open)this.box(mid,railZ,length,.045,.19,floor+.51,'#b4bfbd');
     }
     if(!open){
-      this.box(mid,z,length+.18,width+.15,.095,floor+.76,tint);
-      for(let x=x1+.7;x<x2;x+=1.4)this.box(x,z,.04,width+.17,.031,floor+.85,stationPalette.steel);
+      // End the public bridge roof at the north hall fascia. The landing
+      // continues inside, where the hall already supplies the roof.
+      const roofEnd=stairs==='internal'?10.875:x2+.09;
+      this.box((x1-.09+roofEnd)/2,z,roofEnd-x1+.09,width+.15,.095,floor+.76,tint);
+      for(let x=x1+.7;x<Math.min(x2,roofEnd-.03);x+=1.4)this.box(x,z,.04,width+.17,.031,floor+.85,stationPalette.steel);
     }
-    for(const [x,side] of [[x1,1],[x2,-1]] as const){
+    for(let x=x1+.62;x<x2;x+=1.64){
+      this.lamp(x,z+width*.45,floor+.467,.36,.051,'gold');
+      this.lightCourt(x,z,floor+.36,2.15,1.32);
+    }
+    for(const [x,direction] of [[x1,1],[x2,-1]] as const){
+      const side=stairs==='in'?-direction:direction;
       const ground=this.ground(x,z);
       this.box(x,z,width*.8,width*.78,floor+.69-ground,ground,'#abb3af');
       this.box(x,z-.27,width*.54,.038,.58,floor-.05,'#516c73');
+      // Indoor landings already have a ceiling beneath the terminal roof.
+      if(stairs==='internal')continue;
       this.box(x,z,width*.87,width*.85,.095,floor+.72,stationPalette.steel);
       const steps=12, run=3.0;
+      this.lightCourt(x,z+side*(width/2+run*.65),ground+.76,2.38,2.56);
       for(let n=0;n<steps;n++){
         const landing=z+side*(width/2+run*(n+.5)/steps);
         const step=floor-(floor-ground-.22)*(n+1)/steps;
@@ -375,6 +426,14 @@ export class StationBuilder {
     root.name=this.site.id;
     root.position.set(this.site.origin[0],this.elevation,this.site.origin[1]);
     root.rotation.y=this.site.heading;
+    const court=this.site.forecourt;
+    if(court){
+      const [x,z,width,length]=court, count=Math.ceil(length/2.65);
+      for(let i=0;i<count;i++){
+        const at=z+length*((i+.5)/count-.5);
+        this.lightCourt(x,at,this.ground(x,at)+.69,2.6+width*.25,3.1);
+      }
+    }
     root.userData.nightLights=this.nightLights;
     root.add(this.parts.mesh());
     if(this.railParts.hasGeometry){
@@ -384,12 +443,18 @@ export class StationBuilder {
     }
     if(this.glazing.hasGeometry)root.add(this.glazing.mesh(glazingMaterial));
     for(const [tone,pieces] of this.lamps){
-      const mesh=new T.Mesh(mergeGeometries(pieces)!,lensMaterials[tone]);
+      const mesh=pieces.mesh(lensMaterials[tone]);
       mesh.name=tone==='platform'?'station-lamps':`station-${tone}-lamps`;
       root.add(mesh);
-      pieces.forEach(piece=>piece.dispose());
     }
     this.addSigns(root,name);
+    // Only the traffic and machinery added later have moving transforms.
+    for(const mesh of root.children){
+      mesh.updateMatrix();
+      mesh.matrixAutoUpdate=false;
+    }
+    root.updateMatrix();
+    root.matrixAutoUpdate=false;
     return root;
   }
 
@@ -405,9 +470,12 @@ export class StationBuilder {
     for(const boards of groups.values()){
       const {yellow,caption=name}=boards[0];
       const canvas=document.createElement('canvas');
-      canvas.width=512;canvas.height=88;
+      const facadeBoard=!yellow&&(this.site.id==='rail-secunderabad-junction'||this.site.id==='rail-kacheguda');
+      const scale=facadeBoard?2:1;
+      canvas.width=512*scale;canvas.height=88*scale;
       const ctx=canvas.getContext('2d');
       if(!ctx)continue;
+      ctx.scale(scale,scale);
       ctx.fillStyle=yellow?'#debb50':'#343b40';ctx.fillRect(0,0,512,88);
       ctx.strokeStyle=yellow?'#85672c':'#d1c9a5';ctx.lineWidth=3;ctx.strokeRect(4,4,504,80);
       ctx.fillStyle=yellow?'#372d23':'#f6eed5';ctx.font='700 50px system-ui,sans-serif';
@@ -415,6 +483,7 @@ export class StationBuilder {
       ctx.fillText(caption.toUpperCase(),256,46,478);
       const texture=new T.CanvasTexture(canvas);
       texture.colorSpace=T.SRGBColorSpace;
+      if(facadeBoard)texture.anisotropy=4;
       const signs=boards.map(board=>new T.PlaneGeometry(board.width,board.height)
         .rotateY(board.angle).translate(board.x,board.y,board.z));
       const mesh=new T.Mesh(mergeGeometries(signs)!,new T.MeshBasicMaterial({map:texture,polygonOffset:true,polygonOffsetFactor:-2}));
@@ -431,6 +500,7 @@ type PlatformProfile = {
   center?:number;
   roof?:number;
   roofCenter?:number;
+  shelters?:[number,number][];
   tint?:string;
   style?:'gable'|'barrel'|'parapet';
   painted?:boolean;
@@ -438,6 +508,7 @@ type PlatformProfile = {
 };
 
 export function setRailStationNight(night:boolean) {
+  glazingMaterial.emissive.setHex(night?0x886442:0);
   lensMaterials.platform.emissiveIntensity=night?1.7:.1;
   lensMaterials.gold.emissiveIntensity=night?2.05:.08;
   lensMaterials.green.emissiveIntensity=night?1.38:.06;
@@ -452,7 +523,13 @@ function glazedHall(builder:StationBuilder, x:number,z:number,depth:number,lengt
   const face=x+front*depth*.502;
   builder.box(x,z,depth,length,height,y,wall);
   builder.box(x,z,depth+.12,length+.16,.105,y,trim);
-  builder.box(face,z,.042,length*.84,height*.48,y+height*.23,glass);
+  builder.glass(face,z,.042,length*.84,height*.48,y+height*.23,glass);
+  const bays=Math.ceil(length/2);
+  for(let i=0;i<bays;i++){
+    const at=z+length*((i+.5)/bays-.5);
+    builder.lamp(face+front*.055,at,y+height*.78,.065,.32,'gold');
+    builder.lightCourt(face+front*.76,at,y+.67,3,3.05);
+  }
   const windows=Math.ceil(length/.53);
   for(let i=1;i<windows;i++) {
     builder.box(face+front*.026,z+length*.84*(i/windows-.5),.048,.034,height*.5,y+height*.22,trim);
@@ -471,26 +548,31 @@ function westernCurve(z:number) {
 function builtSecunderabad(b:StationBuilder) {
   // Six passenger islands and side platforms carry ten numbered faces.
   // Position slabs by their mapped edges, clear of the surveyed train paths.
-  const platforms:PlatformProfile[]=[
-    {offset:-.88,length:47,width:1.12,center:-8,roof:19,roofCenter:-4,tint:'#8ba8b3'},
-    {offset:1.22,length:49,width:.90,center:-9,roof:15,roofCenter:0,tint:'#abb9b9'},
-    {offset:3.78,length:55,width:1.09,center:-8,roof:19,roofCenter:-5,tint:'#abb9b9'},
-    {offset:5.88,length:48,width:.61,center:-12,roof:14,roofCenter:-4,tint:'#8ba8b3'},
-    {offset:7.70,length:47,width:.82,center:-12,roof:17,roofCenter:-3,tint:'#abb9b9'},
-    {offset:9.82,length:46,width:1.32,center:-12,roof:16,roofCenter:-3,tint:'#abb9b9'},
-  ];
-  for(const platform of platforms)b.platform({...platform,painted:true});
+  // Split the sheds at concourse piers and bridge landings. A continuous
+  // slab underneath keeps the platform edges aligned with the track.
+  for(const [offset,length,width,center,start,end,tint] of [
+    [-.88,47,1.12,-8,-26,5.52,'#8ba8b3'],
+    [1.22,49,.90,-9,-26,5.52,'#abb9b9'],
+    [3.78,55,1.09,-8,-27.2,5.52,'#abb9b9'],
+    [5.88,48,.61,-12,-25.2,6.87,'#8ba8b3'],
+    [7.70,47,.82,-12,-26,5.52,'#abb9b9'],
+    [9.82,52,1.32,-9,-26,5.52,'#abb9b9'],
+  ] as const){
+    b.platform({offset,length,width,center,tint,painted:true,shelters:[
+      [start,-23.82],[offset===-.88?-16.45:-19.36,-8.78],[1.14,end],
+    ]});
+  }
   const {min,max,along,height}=kazipetBridge;
-  b.footbridge(min,max,along,1.35,height,'#d1d3c9');
+  b.footbridge(min,max,along,1.35,height,'#d1d3c9',false,'internal');
   const deck=Math.max(b.ground(min,along),b.ground(max,along))+height;
-  for(let x=min+.7;x<max;x+=1.65)b.lamp(x,along,deck+.728,.34,.105);
-  b.footbridge(-15.64,9.66,14.15,.92,1.13,'#6b8593');
+  b.footbridge(-.88,9.82,13.23,.79,1.10,'#829499',false,'in');
+  b.footbridge(-.88,9.82,-20.12,.82,1.12,'#829499');
   for(const x of [-.88,1.22,3.78,7.70]){
     const y=b.ground(x,along);
-    b.box(x,along,.61,.61,1.94,y+.08,'#adb6b1');
+    // Finish each lift shaft under the bridge roof, including on uneven grade.
+    b.box(x,along,.61,.61,deck+.76-(y+.08),y+.08,'#adb6b1');
     b.glass(x+.312,along,.032,.47,.54,y+1.27,'#5f7b83');
     b.glass(x,along-.318,.48,.032,.47,y+1.29,'#53717b');
-    b.box(x,along,.67,.66,.085,y+2.01,'#d1d1c8');
     for(let i=0;i<10;i++){
       b.box(x,along-.63-i*.207,.47,.215,.098,y+1.27-i*.099,'#b1b5aa');
     }
@@ -498,11 +580,11 @@ function builtSecunderabad(b:StationBuilder) {
     b.lamp(x,along,y+1.86,.31,.12);
   }
   buildSecunderabadRedevelopment(b);
-  for(let z=-14;z<=14;z+=7)masts(b,-14.6,9.5,z);
+  // The electrification layer supplies the separate overhead lines in the southern yard.
 }
 
 function builtKacheguda(b:StationBuilder) {
-  const x=-3.21,z=16.4, y=b.ground(x,z);
+  const x=-2.57,z=16.4, y=b.ground(x,z);
   const cream='#ded8c7', trim='#e8e0cc', russet='#9b8c7f', detail='#b8ab93';
   b.box(x,z,2.04,8.18,.82,y,cream);
   b.box(x,z,2.12,8.28,.095,y+.75,trim);
@@ -558,8 +640,15 @@ function builtKacheguda(b:StationBuilder) {
   b.beam([x-.941,y+1.329,z],[x-.942,y+1.414,z-.018],.018,'#685a49');
   b.beam([x-.942,y+1.329,z],[x-.942,y+1.31,z+.061],.016,'#685a49');
   b.board(x-1.294,z,y+.979,1.04,.15,-Math.PI/2);
-  b.box(x-1.37,z,1.36,8.66,.049,y-.014,'#b1aaa0');
-  for(let step=0;step<5;step++)b.box(x-1.37-step*.077,z,.24,1.71,.060,y+.035-step*.019,'#c3b79f');
+  // The frontage tapers sharply beside the northern turret where the two lanes merge.
+  const kerb:MapPoint[]=[[-3.86,12.14],[-3.91,13.09],[-4.07,14.20],[-4.36,16.30],[-4.70,17.95],[-5.13,18.96],[-5.24,20.56]];
+  const pavement=(u:number,v:number):Point3=>[u,b.ground(u,v)+.071,v];
+  for(let i=1;i<kerb.length;i++){
+    const [a,p]=kerb[i-1],[c,q]=kerb[i];
+    b.polygon([pavement(a,p),pavement(c,q),pavement(x,q),pavement(x,p)],'#bcb5a7');
+    b.beam(pavement(a,p),pavement(c,q),.041,trim);
+  }
+  for(let step=0;step<4;step++)b.box(x-1.35-step*.065,z,.12,1.71,.042,y+.085-step*.014,'#c3b79f');
   for(const side of [-1,1]){
     b.lightCourt(x-1.82,z+side*2.73,y+.23,4.4,8.1);
     b.lamp(x-1.29,z+side*.72,y+.82,.14,.076,'gold');
@@ -575,6 +664,8 @@ function builtKacheguda(b:StationBuilder) {
     }
   }
   b.box(x-1.40,z,.31,2.31,.055,y+.815,trim);
+  for(const v of [-.79,-.26,.26,.79])b.lamp(x-1.40,z+v,y+.783,.09,.23,'gold');
+  b.lightCourt(x-1.71,z,y+.65,3.1,4.3);
   for(const side of [-1,1]){
     for(const v of [1.77,2.18,2.59,3.02]){
       b.box(x-1.093,z+side*v,.05,.079,.083,y+.877,trim);
@@ -583,33 +674,52 @@ function builtKacheguda(b:StationBuilder) {
   }
   buildKachegudaForecourt(b);
   buildKachegudaMuseum(b);
-  b.platform({offset:-1.18,length:47,width:1.61,center:4,roof:18,roofCenter:3,tint:'#8ea5b7',painted:true});
+  b.platform({offset:-1.18,length:47,width:1.61,center:4,roof:17.6,roofCenter:2.9,tint:'#8ea5b7',painted:true});
   b.platform({offset:1.22,length:43,width:1.04,center:2,roof:17,roofCenter:0,tint:'#8ba4b1'});
   b.platform({offset:3.12,length:40,width:.88,center:2,roof:17,roofCenter:5,tint:'#8ba4b1'});
   b.platform({offset:6.54,length:44,width:1.18,center:1,roof:14,roofCenter:2,tint:'#8a9ca4'});
   b.footbridge(-1.56,6.79,-12.7,.85,1.07,'#8a9da5');
-  b.nameboard(-1.49,12.5,b.ground(-1.49,12.5)+.26,1.51,Math.PI/2);
+  b.nameboard(-1.33,11.78,b.ground(-1.33,11.78)+.26,1.51,Math.PI/2);
 }
 
 function buildKachegudaForecourt(b:StationBuilder) {
-  const x=-7.33,z=17.73,y=b.ground(x,z);
-  const ring=(radius:number)=>Array.from({length:17},(_,i)=>{
-    const t=2*Math.PI*i/16;
-    return [x+radius*Math.cos(t)*.68,z+Math.sin(t)*radius] as const;
-  });
-  const curb=ring(.48);
-  for(let i=1;i<curb.length;i++){
-    const [a,u]=curb[i-1],[c,v]=curb[i];
-    b.beam([a,y+.034,u],[c,y+.034,v],.048,'#beb8a7',.055);
+  // The planted refuge sits between the two branches of Station Road.
+  const island:MapPoint[]=[[-5.43,14.56],[-5.79,15.08],[-6.50,16.96],[-6.59,17.58],
+    [-6.40,17.72],[-6.14,17.28],[-5.76,16.28],[-5.52,15.13],[-5.43,14.56]];
+  const lip=(x:number,z:number):Point3=>[x,b.ground(x,z)+.132,z];
+  b.polygon(island.slice(0,-1).map(([x,z])=>lip(x,z)),'#6a7d5a');
+  for(let i=1;i<island.length;i++)b.beam(lip(...island[i-1]),lip(...island[i]),.059,'#c1b8a6',.047);
+  for(const [x,z,r] of [[-5.65,15.41,.115],[-5.90,16.17,.143],[-6.17,16.82,.164],[-6.35,17.23,.122]])
+    b.dome(x,z,b.ground(x,z)+.13,r,.165,'#698150');
+
+  for(const [x,z] of [[-5.79,15.85],[-6.24,17.04],[-9.4,10.05],[-6.40,29.73]]){
+    const base=b.ground(x,z)+.14;
+    b.box(x,z,.037,.037,.61,base,'#666e6b');
+    b.lamp(x,z,base+.61,.19,.08);
   }
-  b.dome(x,z,y+.015,.32,.035,'#697c63');
-  for(const [dx,dz] of [[0,.11],[-.11,-.12],[.12,-.16],[.05,.24]]){
-    b.dome(x+dx,z+dz,y+.040,.089,.11,'#6f825f');
+  // Both rows are set back in the paved pockets, away from the through lanes.
+  for(const [x,z] of [[-9.58,10.60],[-9.91,10.60],[-10.24,10.60],
+    [-6.57,29.34],[-6.94,29.34],[-7.31,29.34]]){
+    b.paving(x-.151,z-.262,x+.151,z+.262,'#a2a39a',.089);
+    for(const side of [-1,1])b.paving(x+side*.15-.011,z-.26,x+side*.15+.011,z+.238,'#d8d2bf',.097);
+    if(x===-9.91||x===-6.94)continue;
+    const y=b.ground(x,z)+.096;
+    b.box(x,z,.148,.385,.075,y,x>-8?'#b8c3c9':'#dbd9cb');
+    b.box(x,z-.022,.132,.209,.059,y+.074,'#5e747c');
+    for(const side of [-1,1])for(const end of [-1,1])
+      b.dome(x+side*.071,z+end*.119,y-.023,.045,.070,'#454949');
   }
-  for(const focus of [11.57,21.83]){
-    const a=-4.07, ground=b.ground(a,focus);
-    b.box(a,focus,.034,.034,.42,ground,'#76806f');
-    b.lamp(a,focus,ground+.407,.103,.058,'gold');
+  for(const [a,c] of [[[-10.69,10.02],[-9.29,10.02]],[[-7.58,29.72],[-6.35,29.72]]] as const){
+    b.beam([a[0],b.ground(a[0],a[1])+.107,a[1]],[c[0],b.ground(c[0],c[1])+.107,c[1]],.073,'#928d79',.199);
+    b.beam([a[0],b.ground(a[0],a[1])+.213,a[1]],[c[0],b.ground(c[0],c[1])+.213,c[1]],.091,'#bab09b',.032);
+  }
+  for(const [x,z] of [[-7.76,13.20],[-10.64,10.97],[-7.54,29.99]]){
+    const ground=b.ground(x,z);
+    b.beam([x,ground,z],[x+.029,ground+.48,z],.033,'#6d624e');
+    for(let k=0;k<5;k++){
+      const a=k*2.399;
+      b.dome(x+Math.cos(a)*.15,z+Math.sin(a)*.15,ground+.34+(k%3)*.055,.177,.240,'#64784f');
+    }
   }
 }
 
@@ -625,23 +735,15 @@ function buildKachegudaMuseum(b:StationBuilder) {
   b.box(x-.095,z,1.46,2.79,.063,y+.741,'#dfd8c8');
   b.arch(x-.361,z,y+.055,.57,.515,'#6d675b');
   b.box(x-.57,z,.47,.68,.057,y+.043,'#b8aa94');
-  b.board(x-.86,z+.46,y+.616,.76,.12,-Math.PI/2,false,'RAIL MUSEUM');
-  b.paving(x-1.68,z-1.38,x-.87,z+1.35,'#bcb19c',.036);
-  b.paving(x-2.36,z-.38,x-1.66,z+.37,'#c2b5a0',.034);
-  for(const [a,c] of [[-1.31,-.4],[.4,1.31]]){
-    for(const p of [a,c]){
-      const railZ=z+p,g=b.ground(x-1.65,railZ);
-      b.box(x-1.65,railZ,.043,.042,.21,g+.022,'#666d65');
-    }
-    b.beam([x-1.65,b.ground(x-1.65,z+a)+.205,z+a],[x-1.65,b.ground(x-1.65,z+c)+.205,z+c],.018,'#666d65');
-  }
+  b.board(x-.884,z+.38,y+.605,1.16,.166,-Math.PI/2,false,'RAIL MUSEUM');
+  b.paving(x-.986,z-1.20,x-.84,z+1.20,'#bcb19c',.064);
   for(const offset of [-1.17,1.17]){
     b.glass(x-.857,z+offset,.032,.153,.218,y+.156,'#7c8580');
     b.lamp(x-.881,z+offset,y+.408,.041,.061);
   }
   b.lamp(x-.506,z,y+.61,.12,.17);
   b.lightCourt(x-.90,z-.01,y+.45,2.8,6);
-  const sx=x-.98,sz=z-.64;
+  const sx=x-.93,sz=z-.64;
   b.box(sx,sz,.065,.066,.66,y+.043,green);
   b.box(sx,sz+.127,.04,.27,.065,y+.572,'#a65648');
   b.box(sx-.023,sz+.156,.018,.053,.061,y+.575,'#eee3cc');
@@ -654,6 +756,8 @@ function buildKachegudaMuseum(b:StationBuilder) {
   b.box(coachX,z,.245,.79,.036,coachY+.293,'#c1bbb0');
   for(let i=-2;i<=2;i++)b.glass(coachX-.117,z+i*.121,.016,.074,.043,coachY+.234,'#728f96');
 }
+
+const nampallyPad:MapPoint=[4.08,12.34];
 
 function nampallyWorks(b:StationBuilder){
   const fence='#8b9898',steel='#7b7771',earth='#ac8d67';
@@ -688,14 +792,10 @@ function nampallyWorks(b:StationBuilder){
       b.box(x,z,.027,.197,.018,y+h,'#925f43');
     }
   }
-  const cx=4.08,cz=12.6,y=b.ground(cx,cz)+.075;
-  for(const side of [-1,1])b.box(cx+side*.135,cz,.085,.438,.107,y,'#545756');
-  b.box(cx,cz,.346,.334,.095,y+.107,'#b3975b');
-  b.box(cx+.105,cz,.151,.184,.128,y+.20,'#c7a34e');
-  b.glass(cx+.114,cz+.08,.122,.024,.11,y+.224,'#58676a');
-  b.beam([cx-.11,y+.225,cz],[cx-.43,y+.443,cz-.12],.061,'#cba458');
-  b.beam([cx-.43,y+.443,cz-.12],[cx-.63,y+.114,cz-.22],.052,'#cba458');
-  b.box(cx-.64,cz-.22,.14,.113,.064,y+.086,'#6a5f52');
+  const [cx,cz]=nampallyPad,y=b.ground(cx,cz)+.075;
+  for(const side of [-1,1])b.box(cx,cz+side*.148,.622,.116,.135,y,'#514f49');
+  b.box(cx,cz,.42,.31,.072,y+.115,'#69685e');
+  b.lightCourt(cx,cz,y+.74,3.83,5.25);
   for(const z of [7.06,14.4,16.72]){
     const x=z<16?5.87:6.21,y=b.ground(x,z);
     b.box(x,z,.039,.039,.84,y,'#757d7a');
@@ -1262,9 +1362,17 @@ export function createRailStation(site:RailStationSite,elevationAt:ElevationAt,m
   model.tracks(mappedRail,...plan.trackRange);
   const cranes=site.id==='rail-secunderabad-junction'?createJunctionCraneMotion(model):undefined;
   const root=model.finish(plan.sign);
+  if(site.id==='rail-hyderabad-deccan-nampally'){
+    const [x,z]=nampallyPad;
+    const {cab,update}=excavatorCab(x,model.ground(x,z)+.075,z,Math.PI);
+    root.add(cab);
+    root.userData.updateMachines=update;
+  }
   if(cranes){
     root.userData.constructionCranes=cranes;
-    root.add(cranes.group);
+    const traffic=junctionTraffic(model);
+    root.userData.junctionTraffic=traffic;
+    root.add(cranes.group,traffic.group);
   }
   return root;
 }

@@ -1,3 +1,4 @@
+import { replacedStreetFootprints } from './city-life-places';
 import type { CitySite } from './city-site-places';
 import type { Building } from './region';
 import type { MapPoint } from './transit-data';
@@ -44,8 +45,13 @@ export type KukatpallyKey=`kukatpally:${KukatpallyBlock}`;
 type IndexEntry={center:MapPoint;radius:number;footprints:[string,number][]};
 const layout=index as unknown as Record<KukatpallyBlock,IndexEntry>;
 
+export function retiredBlock(key:KukatpallyBlock,i:number){
+  return replacedStreetFootprints.has(layout[key].footprints[i]?.[0]);
+}
+
 function siteInfo(key:KukatpallyBlock) {
-  const {center,radius,footprints}=layout[key];
+  const {center,radius}=layout[key];
+  const footprints=layout[key].footprints.filter((_,i)=>!retiredBlock(key,i));
   return {key:`kukatpally:${key}` as KukatpallyKey,center,radius,
     footprintIds:footprints.map(([id])=>id),footprintHeights:footprints.map(([,h])=>h)};
 }

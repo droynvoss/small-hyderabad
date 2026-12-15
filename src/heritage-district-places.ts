@@ -70,7 +70,8 @@ export const districtHeritageSites:CitySite[]=[
   }),
   mapped('residency',[1.47],{
     id:'british-residency-koti',name:'British Residency',category:'Koti · Heritage',
-    center:[232.82,237.75],angle:-2.61,span:24,lift:2.32,radius:9,clearTrees:[226.1,230.7,240.7,241.2],
+    center:[232.82,235.65],pin:[232.75,234.38],angle:2.98,span:26,lift:1.12,radius:45,
+    detailSpan:[108,178],labelSpan:154,clearTrees:[230.76,233.82,234.86,240.03],
     aliases:['Koti Residency','Koti British Residency','Osmania University College for Women','Kirkpatrick Residency','Koti Women’s College'],
     fact:'The former Residency was restored and reopened in 2023. Six Corinthian columns frame the north portico above a broad stair with stone lions.',
   }),
@@ -88,7 +89,7 @@ export const districtHeritageSites:CitySite[]=[
   }),
   mapped('market',[.88,.57],{
     id:'moazzam-jahi-market',name:'Moazzam Jahi Market',category:'Abids · Market',
-    center:[106.95,227.92],pin:[107.03,232.45],angle:.31,span:22,lift:2.17,radius:9,clearTrees:[100.9,223.5,112.45,233.50],
+    center:[106.95,227.92],pin:[107.03,232.45],angle:1.18,span:17.5,lift:1.57,radius:9,clearTrees:[100.9,223.5,112.45,233.50],
     aliases:['Mozamjahi Market','Mojamjahi Market','MJ Market','Moazam Jahi Market'],
     fact:'Granite arcades wrap a triangular market court. The four-faced clock tower overlooks the junction toward Jambagh.',
   }),
@@ -113,7 +114,7 @@ export const districtHeritageSites:CitySite[]=[
   }),
   mapped('birla',[1.07,.38,.4,.29,.35,.47,.41],{
     id:'birla-mandir',name:'Birla Mandir',category:'Kala Pahad · Temple',center:[43.74,-12.92],pin:[43.33,-13.45],
-    angle:1.69,span:21,lift:1.69,radius:10,importance:4,labelSpan:280,detailSpan:[105,215],clearTrees:[39.18,-16.95,48.40,-7.93],
+    angle:.76,span:17,lift:2.09,radius:16,importance:4,labelSpan:280,detailSpan:[105,215],clearTrees:[39.18,-17.23,49.44,-6.36],
     aliases:['Birla Temple','Birla Balaji Temple','Naubat Pahad Temple','Kala Pahad'],
     fact:'White marble terraces rise up Kala Pahad to the Venkateswara shrine. The 28-foot Rajagopuram and 42-foot sanctum combine South Indian and Odishan styles.',
   }),

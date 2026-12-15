@@ -155,5 +155,5 @@ export const requestedLandmarks:CitySite[]=Object.entries(landmarks).map(([name,
     'fbbd92fb-093c-4795-89c7-476bd9448043',
     'bd29e1c6-a145-4471-9abc-8257c682ee3d',
   );
-  return {...site,key:`requested-landmark:${key}`,footprintIds,footprintHeights:parts.map(([,height])=>height)};
+  return {...site,key:`requested-landmark:${key}`,footprintIds,footprintHeights:footprintIds.map((_,i)=>parts[i]?.[1]??0)};
 });

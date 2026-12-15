@@ -1,12 +1,13 @@
+import { buildSahifa } from './heritage-ground-models';
 import { pointInPolygon } from './geo.mjs';
-import { gable, yard, wideSteps } from './heritage-district-kit';
+import { doorOn, flutedColumn, gable, yard, wideSteps } from './heritage-district-kit';
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import type { DecemberLandmarkKey } from './december-landmark-places';
 import {
   hathiOpening, hathiPrecinct, krishnaParkBoundary, krishnaParkEntry, mehdipatnamEntry, mehdipatnamMarket,
-  nanakramgudaEntry, nanakramgudaTemple, rangApproach, rangGarden, shyamEntry, shyamTemple,
+  nanakramgudaEntry, nanakramgudaTemple, rangGarden, shyamEntry, shyamTemple,
   thammidikuntaBoundary, thammidikuntaCrossing, thammidikuntaEntry, thammidikuntaGarden, thammidikuntaIsland,
   thammidikuntaMainBank, thammidikuntaMainWater, thammidikuntaWalk,
 } from './december-landmark-layout';
@@ -147,34 +148,89 @@ function* buildThammidikunta(art:SiteArt) {
 }
 
 function* buildRangMahal(art:SiteArt) {
-  perimeter(art,rangGarden,true,{point:rangApproach[1],width:1.22});
-  art.path(rangApproach,.83,.046,paving);
-  const s=yard(art,225.28,248.67,.058),y=s.grade(0,0);
-  const base='#d8c5a7',shade='#b19a7f';
-  for(const u of [-.79,.79]){
-    s.box(u,0,.48,.55,.63,y-.045,base);
-    s.box(u,.06,.52,.63,.1,y+.52,shade);
-    s.box(u,.24,.45,.25,.31,y+.68,base);
-    s.box(u,.26,.53,.30,.068,y+.98,cream);
-    for(const v of [-.27,.27])s.box(u,v,.085,.068,.53,y+.055,cream);
+  const opening=perimeter(art,rangGarden,true,{point:[224.168,247.144],width:1.18});
+  if(opening)pierGate(art,opening,.29,'#9d8d75');
+  const s=yard(art,225.28,248.67,.058),y=s.grade(0,0),base='#e3d9c5',trim='#f2ead8',shade='#a99a82';
+  art.path([[222.304,246.794],[224.168,247.144],[225.23,247.42],s.at(0,0)],.63,.054,paving);
+  art.grade(rangGarden,.023,'#a89c7f');
+  art.path([s.at(0,-1.45),s.at(0,1.13),[225.64,252.46],[226.64,253.57]],.48,.057,'#c5b39a');
+  const width=3.07,depth=.51,pass=.67,apex=.69;
+  const cut=(t:number):[number,number]=>{
+    const angle=Math.PI*t,scallop=1+.043*Math.cos(angle*10);
+    return [Math.cos(angle)*pass*.5*scallop,y+.42+Math.sin(angle)*(.27)*scallop];
+  };
+  for(const side of [-1,1]){
+    s.box(side*.492,0,.318,depth,.84,y-.022,base,'lime-plaster');
+    for(const face of [-1,1]){
+      const v=face*depth*.485;
+      const shell=s.rectangle(side*1.115,face*.19,.89,.12);
+      s.box(side*1.12,face*.145,.91,.10,.56,y+.015,'#ada18d');
+      s.box(side*1.106,face*.115,.92,.28,.10,y+.56,base);
+      const visible=edgeFacing(walls(art,shell),-Math.sin(s.turn)*face,Math.cos(s.turn)*face);
+      for(const t of [.17,.49,.82]) doorOn(art,visible,t,y+.052,.245,.495,trim,'#80735c','scallop',true);
+      for(const u of [.71,1.02,1.34,1.55])flutedColumn(art,...s.at(side*u,v),y+.045,.522,.032,base,trim);
+      for(const u of [.388,.59])flutedColumn(art,...s.at(side*u,face*.33),y+.045,.416,.032,base,trim);
+      const niching=edgeFacing(walls(art,s.rectangle(side*.49,0,.32,.525)),-Math.sin(s.turn)*face,Math.cos(s.turn)*face);
+      doorOn(art,niching,.5,y+.059,.207,.38,trim,shade,'scallop');
+      s.box(side*.48,face*.272,.15,.02,.033,y+.64,'#746753');
+    }
   }
-  s.box(0,0,2.07,.61,.28,y+.602,base);
-  s.box(0,0,2.14,.67,.062,y+.865,cream);
-  for(const u of [-.94,-.67,-.40,-.13,.13,.40,.67,.94])
-    s.box(u,0,.12,.44,.12,y+.922,base);
-  const front=edgeFacing(walls(art,s.rectangle(0,0,2.07,.61)),.06,-1);
-  word(front,'RANG MAHAL',.5,y+.72,.027,'#6a5745');
-  art.glow(...s.at(0,-.38),y+.36,3.4,8.0);
+  for(let i=0;i<42;i++){
+    const a=cut(i/42),b=cut((i+1)/42);
+    for(const face of [-1,1]){
+      const v=face*depth*.5;
+      art.surface([s.point(a[0],v,a[1]),s.point(b[0],v,b[1]),s.point(b[0],v,y+.845),s.point(a[0],v,y+.845)],base,'lime-plaster');
+      art.surface([s.point(a[0],v+face*.012,a[1]),s.point(b[0],v+face*.012,b[1]),
+        s.point(b[0]*1.065,v+face*.012,b[1]+.044),s.point(a[0]*1.065,v+face*.012,a[1]+.044)],trim);
+    }
+    art.surface([s.point(a[0],-depth/2,a[1]),s.point(a[0],depth/2,a[1]),s.point(b[0],depth/2,b[1]),s.point(b[0],-depth/2,b[1])],'#beb29b');
+  }
+  for(const [u,w,roof] of [[0,1.32,.845],[-1.11,.93,.615],[1.11,.93,.615]]){
+    s.box(u,0,w+.09,.66,.041,y+roof,trim);
+    s.box(u,0,w+.02,.59,.053,y+roof+.041,base);
+    for(const side of [-1,1]){
+      for(let t=-w/2+.026;t<w/2;t+=.058){
+        s.box(u+t,side*.283,.022,.039,.086,y+roof+.087,trim);
+        s.box(u+t,side*.314,.024,.139,.038,y+roof-.015,'#746554');
+      }
+      s.box(u,side*.283,w+.032,.055,.028,y+roof+.17,trim);
+    }
+  }
+  s.box(0,0,width,.69,.04,y-.024,'#baa88d');
+  art.glow(...s.at(0,-.25),y+apex*.61,2.0,4.5);
+  yield;
   const model=yard(art,226.66,253.55,.06),m=model.grade(0,0);
-  model.box(0,0,.70,.48,.10,m,shade);
-  model.box(0,0,.62,.42,.24,m+.1,cream);
-  model.box(0,.225,.32,.12,.19,m+.1,base);
-  gable(art,model,0,.225,.35,.16,m+.29,.06,cream,shade);
-  for(const u of [-.105,-.035,.035,.105])model.box(u,.298,.025,.025,.17,m+.12,'#eee2c8');
-  for(const side of [-1,1])for(const v of [-2.8,-1.9,1.05,1.90,2.74,3.55]){
-    const x=side*.78;
-    art.grade(s.rectangle(x,v,.51,.63),.026,grass);
-    for(let t=-1;t<=1;t++)art.ellipsoid(...s.at(x+t*.14,v),s.grade(x+t*.14,v)+.087,.09,.065,.13,'#617755');
+  model.box(0,0,.93,.72,.077,m,shade);
+  model.box(0,0,.83,.59,.072,m+.077,cream);
+  model.box(0,0,.58,.41,.25,m+.142,base);
+  gable(art,model,0,.025,.62,.43,m+.377,.075,'#ad9b83',shade);
+  gable(art,model,0,.241,.38,.195,m+.351,.095,cream,shade);
+  for(const u of [-.156,-.093,-.031,.031,.093,.156])flutedColumn(art,...model.at(u,.31),m+.142,.223,.011,trim);
+  wideSteps(art,model,0,.51,.4,.052,.115,m+.02,base,5);
+  for(const d of [-.17,.17]){
+    for(const u of [-.23,0,.23]){
+      const [x,z]=model.at(u,d*1.2);
+      art.box(x,z,.066,.021,.083,m+.224,'#756f62',model.angle);
+    }
+  }
+  for(const side of [-1,1])for(const v of [-1.11,1.09,1.99,2.89,3.78,4.6]){
+    const u=side*.83,x=u+Math.sin(v*.5)*.045;
+    const patch=s.rectangle(x,v,.63,.63);
+    art.grade(patch,.047,grass);
+    art.path(close(patch),.044,.058,'#a99670');
+    for(let t=-2;t<=2;t++){
+      const [a,b]=s.at(x+t*.102,v);
+      art.ellipsoid(a,b,art.floor(a,b)+.082,.071,.064,.139,'#60794c');
+      if(t%2===0)art.ellipsoid(a,b,art.floor(a,b)+.143,.050,.032,.071,t===0?'#bb8663':'#a46c57');
+    }
+    if(v===1.09||v===3.78){
+      s.box(side*.47,v,.21,.08,.041,s.grade(side*.47,v)+.063,'#a89779');
+      poleLight(art,...s.at(side*1.16,v),.35);
+    }
+  }
+  for(const [x,z,r] of [[223.82,248.63,.68],[224.02,250.58,.69],[224.13,252.42,.61],
+    [224.45,253.61,.58],[227.66,249.28,.58],[227.55,251.32,.62],[227.34,252.73,.58]]){
+    art.tree(x,z,r,'#64794f',true);
   }
   yield;
 }
@@ -372,6 +428,7 @@ function* buildShyam(art:SiteArt) {
 export const decemberLandmarkBuilders:Record<DecemberLandmarkKey,(art:SiteArt)=>Generator<void>>={
   'december-landmark:thammidikunta':buildThammidikunta,
   'december-landmark:rang-mahal':buildRangMahal,
+  'december-landmark:sahifa':buildSahifa,
   'december-landmark:hathi-bowli':buildHathiBowli,
   'december-landmark:mehdipatnam':buildMehdipatnam,
   'december-landmark:nanakramguda-temple':buildNanakramguda,

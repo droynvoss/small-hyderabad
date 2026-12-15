@@ -1,7 +1,8 @@
+import { buildKotiGrounds } from './heritage-ground-models';
 import { heritagePlans as plans } from './heritage-district-places';
 import { edgeFacing, poleLight, roofEdge, walls } from './hitec-facade';
 import { archedWing, clock, doorOn, flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
-import { middle, oval, type SiteArt } from './site-model-kit';
+import { middle, oval, type Ring, type SiteArt } from './site-model-kit';
 
 
 export function* buildResidency(art:SiteArt) {
@@ -48,7 +49,22 @@ export function* buildResidency(art:SiteArt) {
   }
   art.path([s.at(0,3.52),s.at(0,6.28)],1.48,.049,'#baa98e');
   for(const u of [-2.32,2.30])art.tree(...s.at(u,3.58),1.18,'#778967',true);
+  const rearFront=edgeFacing(walls(art,villa),.045,1);
+  for(let i=0;i<7;i++){
+    const t=(i+.5)/7;
+    doorOn(art,rearFront,t,y+.32,.245,.53,'#e4d8bf','#788171','round',true);
+    rearFront.ledge(t-.039,t+.039,y+.925,y+.979,.07,'#e8dcc4');
+  }
+  roofEdge(art,villa,y+1.445,'#e6d6b9',.083);
+  for(let i=0;i<27;i++){
+    const u=-1.38+i*.106;
+    s.box(u,2.105,.045,.047,.083,y+1.211,'#d0bea1');
+  }
+  for(const u of [-1.09,-.56,0,.56,1.09]){
+    art.glow(...s.at(u,1.16),y+.80,1.9,4.6);
+  }
   yield;
+  yield* buildKotiGrounds(art);
 }
 
 export function* buildHighCourt(art:SiteArt) {
@@ -101,12 +117,17 @@ export function* buildHighCourt(art:SiteArt) {
 
 export function* buildMarket(art:SiteArt) {
   const [main,north]=plans.market;
-  const s=yard(art,106.90,227.14,.026),y=s.grade(0,0);
-  const colors=['#928b83','#9b9186','#a29789'];
-  art.grade([[101.28,227.15],[106.79,233.36],[111.83,227.64],[110.16,224.70],[104.35,223.9]],.040,'#b0a591');
+  const s=yard(art,106.90,227.14,.026);
+  const court:Ring=[[101.59,227.17],[106.79,232.78],[111.49,227.52],[109.96,224.94],[104.48,224.27]];
+  const y=Math.max(...[...main.p,...north.p,...court].map(point=>art.floor(...point)))+.053;
+  const ground=Math.min(...court.map(point=>art.floor(...point)))-.12;
+  const colors=['#9c9286','#a89a87','#a29789'];
+  art.prism(court,ground,y-ground,'#9b9181','#b9ab94');
   for(const [p,part] of [main,north].entries()){
     const h=p?.58:.82;
-    art.prism(part.p,y-.1,h+.1,colors[p],'#a89988');
+    const foundation=Math.min(...part.p.map(point=>art.floor(...point)))-.10;
+    art.prism(part.p,foundation,y-foundation,'#918779','#a79987');
+    art.prism(part.p,y,h,colors[p],'#a89988');
     const faces=walls(art,part.p);
     for(const [index,face] of faces.entries()){
       if(face.length<.24)continue;
@@ -120,6 +141,11 @@ export function* buildMarket(art:SiteArt) {
       }
       if(index%5===0)yield;
     }
+  }
+  for(const [x,z,heading] of [[102.12,226.54,2.51],[111.03,226.42,-2.20],[106.87,233.32,.05]]){
+    const stairs=yard(art,x,z,heading);
+    const grade=stairs.grade(0,.25),rise=Math.max(.065,y-grade);
+    wideSteps(art,stairs,0,.24,.72,rise,.43,grade-.018,'#a99a86',4);
   }
   const [cx,cz]=s.at(.10,5.32);
   const tower=oval(cx,cz,.36,.36,8,Math.PI/8),tt=art.floor(cx,cz);
@@ -139,7 +165,7 @@ export function* buildMarket(art:SiteArt) {
   // Striped stalls remain inside the open central court.
   for(let i=0;i<6;i++){
     const u=-1.34+i*.51,v=.35+Math.abs(i-2.5)*.10;
-    const floor=s.grade(u,v);
+    const floor=y;
     s.box(u,v,.39,.27,.104,floor,'#8c7e69');
     for(let stripe=0;stripe<5;stripe++){
       s.box(u+(stripe-2)*.073,v,.072,.34,.022,floor+.235,

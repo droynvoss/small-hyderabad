@@ -11,7 +11,7 @@ import { manasaHillModels, manasaQuarryModel } from './manasa-quarry';
 import { mrugavaniModels } from './mrugavani-model';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 import { along, walk } from './southeast-art';
-import { towerCrane } from './tower-crane';
+import { deckLight, towerCrane } from './tower-crane';
 import type { MapPoint } from './transit-data';
 import survey from './lakes-survey.json';
 
@@ -78,6 +78,7 @@ function residentialTower(art:SiteArt,tower:Tower,finish:Finish,seed:number) {
   q.box(0,-Math.min(f.d*.20,.68),.68,.69,.42,roof-.05,finish.wall);
   q.box(0,-Math.min(f.d*.20,.68),.75,.76,.061,roof+.36,finish.trim);
   if(tower.exposed){
+    deckLight(art,...q.at(0,-Math.min(f.d*.20,.68)),roof+.421,f.angle);
     for(const u of [-.43,.43])for(const v of [-.61,.61]){
       const p=q.at(u,v);
       art.cylinder(...p,.026,.54,roof-.01,'#8e7866',5,.016);
@@ -144,7 +145,7 @@ function* towerComplex(art:SiteArt,name:string,complex:Complex,style:string) {
   word(entrance,name,.51,y+.367,Math.min(.021,entrance.length/(name.length*5.2)),'#f2e9d0',false,.018,'lamp');
   if(officialY){
     const crane=site.at(site.w*.23,-site.d*.23);
-    towerCrane(art,...crane,Math.max(...complex.towers.map(t=>t.floors))*.31+1.29,site.angle+.83,'#ac8d52',Math.min(5,site.w*.31));
+    towerCrane(art,...crane,Math.max(...complex.towers.map(t=>t.floors))*.31+1.98,site.angle+.83,'#ac8d52',Math.min(5,site.w*.31));
   }
 }
 

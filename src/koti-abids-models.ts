@@ -3,7 +3,7 @@ import { archedWing, clock, cross, doorOn, flutedColumn, gable, yard, type Yard 
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
-import { kotiStreetBlocks, type KotiAbidsKey, type KotiStreet } from './koti-abids-places';
+import { retainedShop, kotiStreetBlocks, type KotiAbidsKey, type KotiStreet } from './koti-abids-places';
 import survey from './koti-abids-survey.json';
 
 type Footprint={p:Ring;h:number;holes?:Ring[]};
@@ -499,6 +499,7 @@ function* streetBlock(art:SiteArt,key:KotiStreet) {
   const shops=plans[key] as Frontage[];
   const market=key==='badi-chowdi'||key==='sultan-bazaar'||key==='koti-market';
   for(const [i,shop] of shops.entries()){
+    if(key==='abids-streets'&&!retainedShop(key,i))continue;
     shopfront(art,shop,i+key.length,market);
     if(i%4===3)yield;
   }

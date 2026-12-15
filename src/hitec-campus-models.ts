@@ -5,7 +5,7 @@ import { knowledgeCourtyards } from './knowledge-city-grounds';
 import { raidurgNeighborBuilders } from './raidurg-neighbor-models';
 import { parkingLane } from './landmark-parking';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
-import { towerCrane } from './tower-crane';
+import { deckLight, siteExcavator, towerCrane, workFloodlights } from './tower-crane';
 import { parkedCar } from './saidabad-art';
 import { yard } from './heritage-district-kit';
 import type { MapPoint } from './transit-data';
@@ -40,19 +40,17 @@ export function earthworks(art:SiteArt,ring:Ring,seed:number) {
     const ey=art.floor(p[0],p[2])+.075,fy=art.floor(q[0],q[2])+.075;
     art.beam([p[0],ey,p[2]],[q[0],fy,q[2]],.088,'#c0aa90');
   }
+  const du=-f.w*.10,dv=f.d*.13;
+  const [lampX,lampZ]=f.at(du-.68,dv-.59);
   for(let u=-f.w*.37;u<f.w*.4;u+=1.07)for(let v=-f.d*.37;v<f.d*.4;v+=1.03){
     const [x,z]=f.at(u,v);
-    if(!pointInPolygon(x,z,inner))continue;
+    if(!pointInPolygon(x,z,inner)||Math.hypot(u-du,v-dv)<1.48)continue;
     const y=art.floor(x,z)+.062;
     art.box(x,z,.61,.46,.10,y,random()<.38?'#9e8b74':'#b8ab94',f.angle);
     if(random()<.6)art.box(x,z,.21,.20,.16,y+.10,'#a19784',f.angle);
   }
-  const [x,z]=f.at(-f.w*.10,f.d*.13),y=art.floor(x,z)+.065;
-  art.box(x,z,.63,.31,.12,y,'#665f51',f.angle);
-  art.box(x,z,.51,.26,.20,y+.12,'#c6a566',f.angle);
-  const [u,v]=f.at(-f.w*.10+.7,f.d*.13);
-  art.beam([x,y+.30,z],[u,y+.50,v],.082,'#ba9c64');
-  art.box(u,v,.17,.20,.18,y+.32,'#777269',f.angle);
+  siteExcavator(art,...f.at(du,dv),f.angle);
+  workFloodlights(art,lampX,lampZ,art.floor(lampX,lampZ)+.062);
 }
 
 function* worksite(art:SiteArt,site:Worksite) {
@@ -115,7 +113,8 @@ function* worksite(art:SiteArt,site:Worksite) {
     art.box(x,z,Math.min(3.6,f.w*.68),.62,.075,base+.78,'#bcc6bd',f.angle,'metal');
     word(entrance,'MINDSPACE',.49,base+.81,.037,'#e3e0ce');
   }else{
-    towerCrane(art,-903.75,-396.6,site.height+1.3,.43,'#c6a168',5);
+    deckLight(art,...f.at(-f.w*.19,f.d*.19),roof+.04,f.angle);
+    towerCrane(art,-903.75,-396.6,site.height+1.71,.43,'#c6a168',5);
   }
   yield;
 }
@@ -179,6 +178,8 @@ function* imageTower(art:SiteArt,site:Worksite) {
       if(floor%3===2)yield;
     }
     const roof=base+levels*pitch-.35;
+    const span=frame(ring);
+    for(const k of [-.25,.25])deckLight(art,...span.at(span.w*k,0),base+(levels-1)*pitch+.078,span.angle);
     for(const face of faces){
       const count=Math.ceil(face.length/.78);
       for(let i=1;i<count;i++){

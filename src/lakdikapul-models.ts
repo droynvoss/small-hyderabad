@@ -255,8 +255,8 @@ function* club(art:SiteArt) {
     }
     yield;
   }
-  const q=yard(art,34.24,23.73,-1.28),y=q.grade(0,0),trim='#d3bd98';
-  art.grade(q.rectangle(0,.44,1.43,1.18),.069,'#b6ad9d');
+  const q=yard(art,33.65,24.10,-2.113),y=q.grade(0,0),trim='#d3bd98';
+  art.grade(q.rectangle(0,-.09,1.31,1.23),.069,'#b6ad9d');
   for(const u of [-.62,.62]){
     q.box(u,0,.27,.37,.68,y,trim);
     q.box(u,0,.36,.43,.063,y+.66,'#e0cbaa');

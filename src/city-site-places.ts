@@ -1,3 +1,6 @@
+import { campusInfill, campusSupplements, type InfillKey } from './campus-infill-places';
+import { cityLifeSites, cityLifeFootprints, type CityLifeKey } from './city-life-places';
+import precinctOwnership from './surveyed-precinct-ownership.json';
 import { sailingAnnexeSite } from './sailing-annexe-layout';
 import { hotelSites, type HotelSiteKey } from './hotel-district-places';
 import { golcondaCourtFootprints } from './golconda-ruin-survey';
@@ -97,7 +100,7 @@ import { hillsPublicSites, type HillsPublicSiteKey } from './hills-public-sites-
 
 import { jubileeVenues, type JubileeVenueKey } from './jubilee-venue-places';
 
-export type CitySiteKey = JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
+export type CitySiteKey = 'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
@@ -131,6 +134,8 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  ...campusInfill,
+  ...cityLifeSites,
   ...showroomSites,
   ...hillsPublicSites,
   ...jubileeVenues,
@@ -261,7 +266,7 @@ export const citySites: CitySite[] = [
     key:'parade',id:'parade-grounds',name:'Parade Grounds',category:'Secunderabad · Open grounds',
     center:[289,-454.1],pin:[301,-444.3],span:107,angle:.15,lift:2.1,radius:53,
     fact:'The open General Krishna Rao Parade Ground sits east of General Choudhuri Road. Gymkhana’s cricket fields and practice pitches are across the road.',
-    aliases:['Parade Ground Secunderabad','Gen Krishna Rao Parade Ground','Gymkhana Grounds'],
+    aliases:['Parade Ground Secunderabad','Gen Krishna Rao Parade Ground'],
     footprintIds:[],
   },
   {
@@ -375,6 +380,11 @@ export const citySites: CitySite[] = [
   ...hitecFillSites,
   ...districtHeritageSites,
   ...westernAndStationSites,
+  // Preserve the Building 14 link and card while using the Optum model for both.
+  {key:'mind14',id:'mindspace-building-14',artworkSiteId:'optum-mindspace-14',name:'Mindspace Building 14',
+    category:'HITEC City · Offices',center:[-868.84,-356.04],span:32,radius:12,angle:.36,lift:4.24,
+    aliases:['Raheja Mindspace 14','Building 14 Mindspace'],footprintIds:[],
+    fact:'Optum occupies several floors of Building 14 in Raheja Mindspace.'},
   ...lakesideAndCitySites,
   ...easternAndIsbSites,
   ...alwalSites,
@@ -417,7 +427,7 @@ export const citySites: CitySite[] = [
   ...additionalHeritageSites,
   ...additionalCivicSites,
   ...lowerTankBundSites,
-  ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'&&site.id!=='sandhya-cinemas'&&site.id!=='victoria-memorial-home'),
+  ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'&&site.id!=='sandhya-cinemas'&&site.id!=='victoria-memorial-home'&&site.id!=='sahifa-mosque'),
   ...requestedLandmarks,
   ...heritageAdditionSites,
   ...newLandmarkSites,
@@ -459,6 +469,21 @@ export const citySites: CitySite[] = [
   sunnamCheruvuSite,
   ...sainikpuriEducationSites,
 ];
+
+for(const site of citySites){
+  const existing=cityLifeFootprints[site.id]??(precinctOwnership as Record<string,(string|number)[][]>)[site.id];
+  const extra=campusSupplements.get(site.id)?.refs;
+  const replacements=extra?.length?[...(existing??[]),...extra]:existing;
+  if(!replacements)continue;
+  const current=new Set(site.footprintIds);
+  for(const [id,height] of replacements){
+    if(typeof id!=='string'||typeof height!=='number'||current.has(id))continue;
+    site.footprintHeights??=site.footprintIds.map(()=>0);
+    current.add(id);
+    site.footprintIds.push(id);
+    site.footprintHeights.push(height);
+  }
+}
 
 export const citySiteById = new Map(citySites.map(site=>[site.id,site]));
 

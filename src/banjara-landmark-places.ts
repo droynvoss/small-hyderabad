@@ -17,7 +17,7 @@ const sites = {
   },
   hotel:{
     id:'the-golkonda-hotel-masab-tank',name:'The Golkonda Hotel',category:'Masab Tank · Hotel',
-    center:[-120.3,6.35],span:15,angle:.88,lift:3.45,radius:5,importance:3,
+    center:[-120.3,6.35],span:15,angle:.66,lift:2.27,radius:8,importance:4,
     fact:'The Masab Tank hotel houses Jewel of Nizam, which serves Hyderabadi royal cuisine. Its red roof sign sits above a curved glass bay overlooking the hotel entrance.',
     aliases:['Golconda Hotel','Golkonda Hotel Hyderabad','Jewel of Nizam','Jewel of Nizam Masab Tank'],
   },

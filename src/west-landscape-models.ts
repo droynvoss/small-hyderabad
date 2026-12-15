@@ -154,42 +154,47 @@ function* hills(art:SiteArt) {
 }
 
 function* malkam(art:SiteArt) {
-  const lake=survey.malkam as Ring;
-  const promenade:Ring=[[-850.2,-158.3],[-847.2,-161.5],[-845.2,-162.4],[-843.2,-161.9],[-839.1,-160.1],[-835,-158.1],[-831.6,-154.8],[-831.1,-151.8],[-828.3,-149.7],[-826.8,-150.4],[-822.1,-146.3],[-817.6,-145.2],[-814.0,-141.8]];
-  const west:Ring=[[-850.2,-158.3],[-852,-154],[-853,-146],[-856.3,-139],[-858.2,-131],[-857.4,-126],[-853.5,-123],[-849.74,-119.93]];
-  const inner:Ring=[[-847.2,-161.5],[-845.44,-157.77],[-843.8,-154.90],[-845.87,-152.55],[-848.45,-154.39],[-850.2,-158.3]];
-  const farBank:Ring=[[-814,-141.8],[-815.3,-139.9],[-814.97,-138.6],[-814.65,-136.1],
-    [-813.36,-134.0],[-812.63,-132.44],[-813.02,-130.07],[-814.7,-127.92],[-814.83,-125.9],
-    [-815.7,-123.28],[-816.1,-120.5],[-816.4,-115.69],[-816.4,-111.5],[-817.5,-108.29],
-    [-817.9,-106.5],[-820.42,-105.11],[-823,-105.88],[-826,-106.34],[-832.29,-105.22],
-    [-836.09,-107.83],[-843.44,-112.55],[-849.74,-117.67],[-849.74,-119.93]];
-  for(const line of [promenade,west,inner,farBank]){
-    walk(art,line,.49,'#bab39d',.125);
-    litWalk(art,line,line===farBank?5.1:3.3,-.39);
-    along(line,2.9,([x,z],a,i)=>{if(i%2===0)bench(art,x+Math.sin(a)*.39,z-Math.cos(a)*.39,a);});
-    yield;
-  }
+  const lake=closed(survey.malkam as Ring);
+  const walkLine=survey.malkamWalk as Ring;
+  const dry=(x:number,z:number,clearance:number)=>
+    !pointInPolygon(x,z,lake)&&trackDistance(x,z,lake)>clearance;
+  // The modeled walk replaces the two map lines. At the west road pinch point,
+  // the shore offers no room for a separate paved path.
+  walk(art,walkLine,.38,'#bab39d',.125);
+  const rand=seededRandom(365);
+  along(walkLine,2.9,([x,z],heading,i)=>{
+    const nx=Math.sin(heading),nz=-Math.cos(heading);
+    for(const side of [1,-1]){
+      const u=x+side*nx*.34,v=z+side*nz*.34;
+      if(!dry(u,v,.26))continue;
+      if(i%2===0)bench(art,u,v,heading);
+      else poleLight(art,u,v,.44);
+      break;
+    }
+  });
+  along(walkLine,1.46,([x,z],heading,i)=>{
+    if(x<-846&&z>-160&&z<-113)return;
+    const nx=Math.sin(heading),nz=-Math.cos(heading);
+    for(const side of [1,-1]){
+      const u=x+side*nx*.82,v=z+side*nz*.82;
+      if(!dry(u,v,.45)||trackDistance(u,v,walkLine)<.52)continue;
+      if(i%3!==0)art.tree(u,v,.47+rand()*.39,scrub[i%scrub.length],i%8===2);
+      break;
+    }
+    const u=x-nx*.44,v=z-nz*.44;
+    if(i%4===0&&dry(u,v,.24))reedBed(art,u,v,.23,heading);
+  });
+  yield;
   const deck=yard(art,-815.08,-135.7,.75);
   const top=deck.grade(0,0)+.21;
   deck.box(0,0,1.21,.67,.09,top-.09,'#ad976f');
   const viewLine:Ring=[deck.at(-.59,-.28),deck.at(-.59,.30),deck.at(.53,.30)];
   railings(art,viewLine,.14,'#a5a48d');
+  walk(art,[[-813.47,-137.27],[-814.0,-136.79],deck.at(.45,-.22)],.29,'#bab39d',.125);
   art.glow(...deck.at(-.27,.12),top+.14,2.2,2.9);
-  const rand=seededRandom(365);
-  for(const line of [west,inner,promenade]){
-    along(line,1.46,([x,z],heading,i)=>{
-      const ox=Math.sin(heading)*1.13,oz=-Math.cos(heading)*1.13;
-      const [u,v]=[x+ox,z+oz];
-      if(!pointInPolygon(u,v,lake)&&[west,inner,promenade].every(r=>trackDistance(u,v,r)>.57)&&i%3!==0)
-        art.tree(u,v,.47+rand()*.39,scrub[i%scrub.length],i%8===2);
-      if(pointInPolygon(x-ox,z-oz,lake)&&!pointInPolygon(x-ox*.40,z-oz*.4,lake))
-        reedBed(art,x-ox*.44,z-oz*.44,.23,heading);
-    });
-  }
-  art.grade([[-847.26,-160.02],[-846.22,-158.05],[-845.1,-155.39],[-845.93,-154.11],[-848.18,-155.68],[-849.23,-158.25]],.103,'#708763');
-  shadeGazebo(art,-845.71,-156.76,.54,'#809084');
+  shadeGazebo(art,-831.4,-153.5,.54,'#809084');
   shadeGazebo(art,-830.35,-152.83,.62,'#8e8975');
-  signAt(art,-850.12,-158.98,1.43,1.34,'MALKAM CHERUVU','#5c7364');
+  signAt(art,-843.93,-160.74,1.43,1.34,'MALKAM CHERUVU','#5c7364');
 }
 
 export const westLandscapeBuilders: Record<WestLandscapeKey,(art:SiteArt)=>Generator> = {

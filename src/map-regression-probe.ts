@@ -480,16 +480,36 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   }
 
   function siteMetrics(id:string,measureBounds=false) {
-    const model=city['siteDetails'].find(detail=>detail.site.id===id)?.model??city['railStations'].getObjectByName(id)
+    const detail=city['siteDetails'].find(entry=>entry.site.id===id);
+    const model=detail?.model??city['railStations'].getObjectByName(id)
       ??city['landmarks'].getObjectByName(id)
       ??[...city['expansionScenes'].values()].find(scene=>scene.root.visible&&scene.root.getObjectByName(id))?.root.getObjectByName(id);
     if(!model?.visible)return null;
     const meshes=drawables(model);
     const heads=meshes.find(mesh=>mesh.name==='pedestrian-heads');
     const bounds=measureBounds?new T.Box3().setFromObject(model).getSize(new T.Vector3()).toArray():undefined;
-    return {geometry:meshes.length,bounds,finishes:[...new Set(meshes.map(mesh=>mesh.name))],
+    return {geometry:meshes.length,bounds,coverage:detail?.coverage.value??1,finishes:[...new Set(meshes.map(mesh=>mesh.name))],
       walkers:heads instanceof T.InstancedMesh?heads.count/2:0,
       lights:meshes.filter(mesh=>mesh.material instanceof T.MeshStandardMaterial&&mesh.material.emissiveIntensity>.3).length};
+  }
+
+  function racehorseMetrics() {
+    const model=city['siteDetails'].find(detail=>detail.site.id==='hyderabad-race-club')?.model;
+    const group=model?.getObjectByName('Malakpet racehorses');
+    if(!model?.visible||!group?.visible)return [];
+    return group.children.flatMap(root=>{
+      const skin=drawables(root).find(mesh=>mesh instanceof T.SkinnedMesh);
+      if(!(skin instanceof T.SkinnedMesh)||skin.skeleton.bones.length<10)return [];
+      return [{position:root.getWorldPosition(new T.Vector3()).toArray(),heading:root.rotation.y,
+        gait:skin.skeleton.bones.flatMap(bone=>bone.quaternion.toArray())}];
+    });
+  }
+
+  function groundTransit(id:string){
+    const metro=id.startsWith('metro-');
+    const stations=metro?city['metroModels']:city['railStations'];
+    const rails=metro?city['tracks']:city['railDetail'];
+    return {station:stations.visible&&Boolean(stations.getObjectByName(id)?.visible),tracks:rails.visible};
   }
 
   function cityOverview(){
@@ -522,11 +542,19 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
         result.facades+=drawCount(near.getObjectByName('KBR facade relief'));
       }
     }
-    return { ...result, time:city['mode'], span:city.getSpan() };
+    const gate=city['siteDetails'].find(detail=>detail.site.id==='kbr-park-main-gate')?.model;
+    const walkers=gate?.getObjectByName('site-activity');
+    const heads=walkers?.getObjectByName('pedestrian-heads');
+    const active=gate?.visible&&walkers?.visible;
+    const birds=active?walkers.children.filter(node=>node.name==='KBR peacock'):[];
+    return {...result,time:city['mode'],span:city.getSpan(),
+      people:active&&heads instanceof T.InstancedMesh?heads.count/2:0,
+      walker:active&&heads instanceof T.InstancedMesh?Array.from(heads.instanceMatrix.array.slice(12,15)):[],
+      peacocks:birds.map(bird=>bird.getWorldPosition(new T.Vector3()).toArray())};
   }
 
-  Object.assign(window,{mapRegression:{prepareView,ready,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
+  Object.assign(window,{mapRegression:{prepareView,ready,groundTransit,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
     corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
     setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
-    metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,siteSightlines,selectPlace,card,lightStability,nightLightingAt,expansionMetrics,reservoirFraming,siteMetrics,cityOverview}});
+    metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,siteSightlines,selectPlace,card,lightStability,nightLightingAt,expansionMetrics,reservoirFraming,siteMetrics,racehorseMetrics,cityOverview}});
 }
