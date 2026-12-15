@@ -118,10 +118,11 @@ export function createLowerTankBundActivity(site:CitySite,art:SiteArt,coverage:S
     routes.push({path:[[176.1,-64.2],[176.7,-64.9],[177.4,-66.6],[178.6,-68.2]],count:3,speed:.12,offset:.10});
   }else if(key==='snow'){
     routes.push({path:[[165.6,-107.0],[165.5,-106.5],[164.9,-105.1],[164.5,-103.9]],count:3,speed:.14,offset:.11});
-  }else if(key==='sandhya'||key==='devi'||key==='sudarshan'||key==='odeon'){
+  }else if(key==='sandhya'||key==='devi'||key==='sudarshan'||key==='odeon'||key==='saptagiri'){
     const face=cinemaFront(art,key);
-    const path=[[.16,.48],[.37,.49],[.74,.47],[.81,.31],[.23,.33]].map(([t,d])=>worldPoint(t,d,face));
-    routes.push({path,count:key==='odeon'?5:3,speed:.12,offset:.101,closed:true});
+    const outer=key==='sandhya'?1.14:key==='odeon'?.69:.56;
+    const path=[[.13,outer],[.6,outer],[.89,outer-.04],[.85,.39],[.15,.39]].map(([t,d])=>worldPoint(t,d,face));
+    routes.push({path,count:key==='sandhya'?10:key==='saptagiri'?3:5,speed:.11,offset:.101,closed:true});
   }
   if(!routes.length)return;
   const crowd=createPedestrians(art,site.center,coverage,routes);

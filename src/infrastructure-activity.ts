@@ -384,7 +384,7 @@ function marketTrucks(group:T.Group,terrain:TerrainField) {
   return (time:number)=>trucks.forEach((follow,i)=>follow(wrap(time/(128+i*17)+i*.47+.13),.14));
 }
 
-function ripple(group:T.Group,terrain:TerrainField,points:MapPoint[],width:number,lift:number) {
+function ripple(group:T.Group,terrain:TerrainField,points:MapPoint[],width:number,lift:number,drift=.68) {
   const ripples=points.flatMap(([x,z],i)=>Array.from({length:3},(_,j)=>{
     const y=terrain.sampleSurface(x,z)+lift;
     return {x,z,i,j,mesh:piece(group,'water',x,y,z,width,.012,.037,sphereGeometry)};
@@ -393,7 +393,7 @@ function ripple(group:T.Group,terrain:TerrainField,points:MapPoint[],width:numbe
     for(const {x,z,i,j,mesh} of ripples){
       const t=wrap(time*.14+j/3+i*.061);
       mesh.position.x=x+(t-.5)*.26;
-      mesh.position.z=z+(t-.5)*.68;
+      mesh.position.z=z+(t-.5)*drift;
       mesh.scale.x=width*(.25+.72*Math.sin(t*Math.PI));
     }
   };
@@ -444,7 +444,7 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
     ],.87,.128);break;
     case 'infra:step': {
       const [x,z]=survey.centers.step;
-      update=ripple(group,terrain,[[x+.64,z-.03]],.29,-1.35);
+      update=ripple(group,terrain,[[x+.64,z+.04]],.29,-1.35,.38);
       break;
     }
     default:return;

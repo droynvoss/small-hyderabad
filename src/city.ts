@@ -41,7 +41,7 @@ import { hitexApproachMassing, supersededHitexApproachFootprints } from './hitex
 import westLandscapeSurvey from './west-landscape-survey.json';
 import { clearsAdditionalCivicWalks } from './additional-civic-layout';
 import { clearsIndiraWalks } from './lower-tank-bund-paths';
-import { clearsToyRail, healthwayContext, insideStepwellOpening, ntrPavilionIsland, replacesNtrPondPavement, stepwellOpening } from './infrastructure-places';
+import { clearsToyRail, healthwayContext, alignStepwellLane, ntrPavilionIsland, replacesNtrPondPavement, stepwellOpening } from './infrastructure-places';
 import { correctFoxSagarShoreline, replacesRacegroundPavement, saidaniStepwellOpening } from './heritage-addition-places';
 import { landmarkGroundOpenings, retiredNewLandmarkFootprints } from './new-landmark-places';
 import { qutbBaolis } from './qutb-baolis';
@@ -338,8 +338,6 @@ export class City {
     road.p.some(([x,z])=>x>-858&&x<-742&&z>-334&&z<-275)||isGachibowliDeck(road)||roadNearRailUnderpass(road.p);
   private readonly roadCut=(road:Road)=>{
     if(road.y===1&&road.k==='secondary')return (x:number,z:number)=>this.bridge.coversRoad(x,z);
-    const [x,z]=stepwellOpening.center;
-    if(!road.y&&road.p.some(([a,b])=>Math.abs(a-x)<5&&Math.abs(b-z)<4))return insideStepwellOpening;
     if(road.k==='footway'&&road.y===1&&road.p.some(([x,z])=>x===211.26&&z===284.66))return ()=>true;
     const raceCut=racecourseRoadCut(road);
     if(raceCut)return raceCut;
@@ -611,7 +609,7 @@ export class City {
     // Keep the original scene order when mounting the finished terrain.
     const ground=this.buildTerrain({...data,water});
     this.prelinkArtwork(ground);
-    const openRoads=drivable.filter(road=>!replacesPalaceServiceRoad(road)&&keepRgiaRoad(road)&&!replacesRacegroundPavement(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road)).flatMap(alignThammidikuntaAccess).map(alignBitsPoolRoad).map(alignJubileeVenueRoad).map(rgiaDepartureRoad);
+    const openRoads=drivable.filter(road=>!replacesPalaceServiceRoad(road)&&keepRgiaRoad(road)&&!replacesRacegroundPavement(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road)).flatMap(alignThammidikuntaAccess).map(alignStepwellLane).map(alignBitsPoolRoad).map(alignJubileeVenueRoad).map(rgiaDepartureRoad);
     drivable=splitRoadJunctions(alignLakefrontRoads(alignHyderabadFlyovers(openRoads)));
     this.overheadRoads=drivable;
     this.roadMarkings=indexRoadMarkings(drivable,data.meta.tileSize);
@@ -1732,7 +1730,8 @@ export class City {
       if(!start||!end)return [road];
       const paths=campusRoads[[road.k,...start,...end].join(',')];
       return paths?paths.map(p=>({...road,p})):[road];
-    }):key==='3_-2'?tileRoads.flatMap(alignLallagudaWorkshopRoad):
+    }):key==='1_-2'?tileRoads.map(alignStepwellLane):
+      key==='3_-2'?tileRoads.flatMap(alignLallagudaWorkshopRoad):
       key==='-1_-3'?tileRoads.flatMap(alignHpsCampusRoad):
       key==='-6_-3'?tileRoads.map(alignSarathServiceRoad):
         key==='-3_-1'?tileRoads.map(alignBmwShowroomAccess):key==='5_-8'?tileRoads.map(alignBitsPoolRoad):tileRoads;

@@ -30,8 +30,7 @@ const profiles:Partial<Record<ContextSpec['style'],Profile>>={
   gandhi:{wall:'#d1bc9f',trim:'#ae7758',roof:'#aeb1a4',glass:'#637a78',spacing:.71,floor:.38},
 };
 
-function frontWall(art:SiteArt,p:Ring,spec:ContextSpec) {
-  const faces=walls(art,p),shape=frame(p);
+function frontWall(art:SiteArt,p:Ring,spec:ContextSpec,faces=walls(art,p),shape=frame(p)) {
   if(spec.front){
     const dx=spec.front[0]-shape.x,dz=spec.front[1]-shape.z;
     return faces.reduce((best,face)=>face.nx*dx+face.nz*dz+face.length*.052>
@@ -89,15 +88,34 @@ function entrance(art:SiteArt,front:Wall,floor:number,height:number,profile:Prof
 
 function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
   const {p,h}=spec.parts[index],f=frame(p),y=art.floor(f.x,f.z);
-  const base=y-.042,height=Math.max(.36,h),front=frontWall(art,p,spec);
+  const faces=walls(art,p),front=frontWall(art,p,spec,faces,f);
+  const base=y-.042,height=Math.max(.36,h);
+  const bawarchi=spec.id==='bawarchi-rtc-cross-roads';
   const profile={...profiles[spec.style]??profiles.civic!};
-  if(spec.palette){[profile.wall,profile.trim]=spec.palette;}
+  if(spec.palette&&(!bawarchi||index===0)){[profile.wall,profile.trim]=spec.palette;}
   art.prism(p,base,height,profile.wall,profile.roof);
   roofEdge(art,p,base+height,profile.trim,.063);
-  for(const [index,face] of walls(art,p).entries())facadeWall(face,index,base,height,profile,spec.style);
+  for(const [side,face] of faces.entries()){
+    if(bawarchi&&index===0&&face===front)continue;
+    facadeWall(face,side,base,height,profile,spec.style);
+  }
   if(index===0){
-    lettering(art,front,spec,y,height,profile);
+    if(!bawarchi)lettering(art,front,spec,y,height,profile);
     entrance(art,front,y,height,profile,spec.style);
+  }
+  if(bawarchi&&index===0){
+    front.panel(.05,.95,y+.52,y+.735,profile.glass,'glass',.024);
+    front.panel(.05,.95,y+1.06,y+1.19,profile.glass,'glass',.024);
+    for(let i=1;i<8;i++)front.ledge(i/8-.005,i/8+.005,y+.52,y+1.19,.033,profile.trim);
+    front.ledge(.02,.98,y+.744,y+1.024,.116,'#712923');
+    front.panel(.035,.965,y+.989,y+1.005,'#eac989','lamp',.12);
+    word(front,'BAWARCHI',.50,y+.865,.042,'#ffdf91',false,.123,'lamp');
+    for(let i=0;i<8;i++){
+      const a=i/8;
+      front.panel(a+.009,a+.116,y+.073,y+.428,'#233439','glass',.053);
+      front.panel(a+.015,a+.11,y+.304,y+.39,'#f3cb80','window-light',.057);
+      front.ledge(a,a+.012,y+.05,y+.47,.08,'#d3b392');
+    }
   }
   if(spec.style==='mehfil'&&index===0){
     front.panel(.084,.914,y+.15,y+.53,'#533d36','glass',.021);

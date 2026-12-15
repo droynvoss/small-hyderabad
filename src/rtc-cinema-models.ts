@@ -8,30 +8,16 @@ type Cinema = 'sandhya'|'devi'|'sudarshan'|'saptagiri'|'mayuri'|'odeon';
 type CinemaDesign = { height:number; heading:MapPoint; wall:string; roof:string; trim:string; sign:string; caption:string };
 
 const designs:Record<Cinema,CinemaDesign>={
-  sandhya:{height:1.83,heading:[-.35,.94],wall:'#d2b49e',roof:'#ae9e8f',trim:'#a15645',sign:'#f4d9ac',caption:'SANDHYA 70MM'},
+  sandhya:{height:1.83,heading:[-.35,.94],wall:'#d5d2c8',roof:'#8494a4',trim:'#a15645',sign:'#f4d9ac',caption:'SANDHYA 70MM'},
   devi:{height:1.94,heading:[.91,.43],wall:'#bcb7a2',roof:'#a69b85',trim:'#8e593e',sign:'#e9dab1',caption:'DEVI 70MM'},
-  sudarshan:{height:1.82,heading:[.92,.30],wall:'#bc8990',roof:'#b1998c',trim:'#6eabb2',sign:'#e9e4c6',caption:'SUDARSHAN 35MM'},
+  sudarshan:{height:1.82,heading:[.92,.30],wall:'#c98172',roof:'#8e817a',trim:'#8ac9c1',sign:'#e9e4c6',caption:'SUDARSHAN 35MM'},
   saptagiri:{height:1.79,heading:[.94,.40],wall:'#ab5d53',roof:'#ad9b89',trim:'#81a29a',sign:'#fae5bd',caption:'SAPTAGIRI 70MM'},
   mayuri:{height:1.35,heading:[.42,-.91],wall:'#dbc4a9',roof:'#a99b88',trim:'#aa4c4a',sign:'#f4dec5',caption:'SREE MAYURI'},
-  odeon:{height:4.15,heading:[-.8,-.60],wall:'#b3ac9b',roof:'#a8a49b',trim:'#6e7774',sign:'#f5dba6',caption:'ODEON MALL'},
+  odeon:{height:4.15,heading:[-.93,-.38],wall:'#b3ac9b',roof:'#a8a49b',trim:'#6e7774',sign:'#f5dba6',caption:'ODEON MALL'},
 };
 
 export function cinemaFront(art:SiteArt,key:Cinema){
   return edgeFacing(walls(art,survey[key][0].ring as Ring),...designs[key].heading);
-}
-
-function frames(face:Wall,y:number,w:number,top:number,rows:number,palette:string[]) {
-  const bays=Math.max(3,Math.round(face.length/w));
-  const start=y+.50, height=(top-start-.13)/rows;
-  for(let row=0;row<rows;row++)for(let i=0;i<bays;i++){
-    const a=(i+.075)/bays,b=(i+.925)/bays,low=start+row*height+.012,high=low+height-.025;
-    face.panel(a,b,low,high,palette[(i*7+row*3)%palette.length],'glass',.034);
-    if((i+row*2)%9===2)face.panel(a+.01,b-.01,low+.01,high-.014,'#dfba83','window-light',.038);
-  }
-  for(let i=0;i<=bays;i++){
-    const t=i/bays;
-    face.panel(Math.max(.004,t-.009),Math.min(.996,t+.009),start-.032,top-.075,'#c7c0aa','metal',.047);
-  }
 }
 
 function poster(face:Wall,t:number,y:number,w:number,h:number,index:number) {
@@ -55,9 +41,9 @@ function marquee(face:Wall,caption:string,y:number,trim:string,text:string,lit=t
   lettering(face,caption,y,text,.047,.5,.133,lit);
 }
 
-function entry(art:SiteArt,face:Wall,trim:string,depth:number) {
+function entry(art:SiteArt,face:Wall,trim:string,depth:number,apron=depth+.31) {
   nightEntry(art,face,trim,depth,.69,'#556c6c');
-  porchStrip(art,face,.03,.97,.034,depth+.31,'#b6ad98',.10);
+  porchStrip(art,face,.01,.99,.01,apron,'#b6ad98',.083);
   for(const t of [.06,.94]){
     const [x,,z]=face.point(t,0,depth+.22);
     poleLight(art,x,z,.48);
@@ -82,25 +68,40 @@ function* singleScreen(art:SiteArt,key:Exclude<Cinema,'odeon'>) {
   }
   yield;
   if(key==='devi'){
-    frames(front,y,.285,top,4,['#6e8586','#819492','#53696e','#93a2a0']);
-    for(const t of [.012,.989])front.ledge(t-.009,t+.009,y+.20,top+.031,.097,'#c8bda5');
-    marquee(front,d.caption,y+1.09,'#e0d5b9','#445b62');
+    // Devi's cream panel grid is capped by a red parapet and a two-tone roof sign.
+    front.ledge(0,1,y+.48,top-.44,.044,'#d6cdb1');
+    for(let i=1;i<9;i++)front.panel(i/9-.003,i/9+.003,y+.49,top-.44,'#aa987f','metal',.051);
+    for(let j=0;j<4;j++)front.ledge(.005,.995,y+.5+j*.25,y+.513+j*.25,.055,'#ae9f8b');
+    front.ledge(0,1,top-.46,top+.03,.11,'#ae5544');
+    for(const t of [.17,.74])front.ledge(t,t+.012,top-.46,top+.03,.12,'#eed1a0');
+    front.ledge(.10,.90,top+.03,top+.31,.048,'#f8efd5');
+    lettering(front,'DEVI',top+.176,'#265d6b',.044,.36,.057,false);
+    lettering(front,'70 MM',top+.164,'#a33126',.027,.69,.057,false);
+    front.ledge(.085,.915,y+.64,y+.86,.112,'#555452');
+    lettering(front,d.caption,y+.75,'#fbe2b7',.032,.5,.118);
     for(let i=0;i<5;i++)front.ledge(.71-i*.018,.974,y+.02+i*.023,y+.044+i*.023,.47-i*.058,'#a8a18d');
-    poster(front,.28,y+.49,.58,.34,1);
   }else if(key==='sudarshan'){
-    for(let i=0;i<4;i++){
-      const t=.065+i*.29;
-      front.ledge(t-.050,t+.055,y+.48,top+.065,.18,d.trim);
-      for(let row=0;row<8;row++){
-        const yy=y+.56+row*.132;
-        for(let col=0;col<3;col++){
-          const a=t+.078+col*.045;
-          if(a<.961)front.panel(a,a+.027,yy,yy+.060,'#695d63','solid',.033);
-        }
+    for(let i=0;i<5;i++){
+      const t=.10+i*.20;
+      for(const side of [-1,1]){
+        const edge=t+side*.056;
+        art.surface([front.point(t,y+.70,.19),front.point(t,top+.14,.19),
+          front.point(edge,top+.066,.065),front.point(edge,y+.70,.065)],side<0?d.trim:'#79b8b5');
+        art.surface([front.point(t,top+.14,.19),front.point(edge,top+.066,.065),
+          front.point(edge,top,.0),front.point(t,top,0)],d.trim);
+      }
+      if(i===4)break;
+      for(let row=0;row<9;row++)for(let col=0;col<3;col++){
+        const a=t+.063+col*.027;
+        front.panel(a,a+.019,y+.816+row*.10,y+.876+row*.10,'#715048','solid',.024);
       }
     }
-    marquee(front,d.caption,y+.60,'#487886',d.sign);
-    lettering(front,'SUDARSHAN',top+.145,'#4d7782',.032,.50,.042,false);
+    front.ledge(.03,.97,y+.49,y+.737,.21,'#e4decb');
+    lettering(front,d.caption,y+.614,'#3d3839',.023,.5,.219,false);
+    for(const t of [.118,.882])front.panel(t-.087,t+.087,y+.51,y+.71,'#ac3337','solid',.216);
+    for(const t of [.20,.5,.8])front.ledge(t-.006,t+.006,top,top+.39,.038,'#515962');
+    front.ledge(.15,.85,top+.17,top+.367,.053,'#335762');
+    lettering(front,d.caption,top+.27,'#e6ebcf',.026,.50,.057);
     const counter=block(art,{p:survey.sudarshan[1].ring as Ring,h:.39},'#c9b397','#a59d85',d.heading);
     entry(art,counter.front,'#927362',.17);
     const [cx,cz]=middle(p);
@@ -122,14 +123,34 @@ function* singleScreen(art:SiteArt,key:Exclude<Cinema,'odeon'>) {
     marquee(front,d.caption,y+.64,'#754745',d.sign);
     poster(front,.5,y+.22,.63,.28,2);
   }else if(key==='sandhya'){
-    for(let i=0;i<6;i++){
-      const t=.035+i*.173;
-      front.ledge(t-.014,t+.028,y+.49,top-.14,.119,'#bca58f');
-      front.panel(t+.035,Math.min(.985,t+.148),top-.47,top-.25,'#7f8780','glass',.024);
+    const ivory='#ede8d8',ink='#704239';
+    front.ledge(0,1,y+.47,top-.25,.056,ivory);
+    for(let i=0;i<9;i++){
+      const t=(i+.5)/9;
+      front.panel(t-.018,t+.018,y+.52,top-.475,'#81796c','solid',.064);
+      const [x,,z]=front.point(t,0,.067);
+      art.arch(x,z,
+        top-.47,.128,.175,Math.atan2(front.nx,front.nz),'#726f60',false);
     }
-    for(const height of [.90,1.39,1.73])front.ledge(.043,.962,y+height-.044,y+height+.038,.097,'#b5977f');
-    marquee(front,d.caption,y+.695,d.trim,d.sign);
-    lettering(front,'SANDHYA 35MM',y+1.43,'#e9dbb9',.031,.49,.115);
+    for(const h of [top-.5,top-.43,top-.24])front.ledge(0,1,h,h+.036,.098,ivory);
+    front.panel(.22,.78,top-.215,top+.018,'#554e45','solid',.04);
+    front.ledge(.305,.695,top-.21,top+.021,.101,'#f4eddc');
+    lettering(front,d.caption,top-.088,ink,.024,.5,.106,false);
+    art.surface([front.point(.273,top+.028,.127),front.point(.5,top+.151,.127),front.point(.727,top+.028,.127)],ivory);
+    for(const t of [.273,.727])art.beam(front.point(t,top+.028,.127),front.point(.5,top+.151,.127),.042,'#ada391');
+    front.ledge(.325,.675,y+.475,y+.637,.281,'#f8eacc');
+    lettering(front,'SANDHYA',y+.552,'#a4332b',.022,.5,.286,false);
+    for(const [a,b] of [[0,.29],[.68,1]]){
+      for(let j=0;j<=15;j++){
+        const t=a+(b-a)*j/15;
+        art.beam(front.point(t,y+.081,1.25),front.point(t,y+.32,1.25),.014,'#544b41');
+      }
+      for(const h of [.14,.281])art.beam(front.point(a,y+h,1.25),front.point(b,y+h,1.25),.021,'#463f36');
+    }
+    for(let j=0;j<10;j++){
+      const t=(j+.5)/10;
+      art.beam(front.point(t,top+.016,-.15),front.point(t,top+.016,-5.18),.028,'#aab4b8');
+    }
     const side=edgeFacing(exterior.faces,-d.heading[1],d.heading[0]);
     side.ledge(.24,.76,top-.295,top-.04,.072,'#a15645');
     lettering(side,'SANDHYA 35MM',top-.157,'#f4d9ac',.040,.5,.081);
@@ -144,10 +165,10 @@ function* singleScreen(art:SiteArt,key:Exclude<Cinema,'odeon'>) {
     return;
   }
   const depth=key==='devi'?.23:.26;
-  entry(art,front,d.trim,depth);
-  for(const [i,t] of [.14,.86].entries())poster(front,t,y+.44,key==='sandhya'?.39:.31,.29,i);
+  entry(art,front,d.trim,depth,key==='sandhya'?1.29:key==='devi'?.73:undefined);
+  if(key!=='sudarshan')for(const [i,t] of [.092,.908].entries())poster(front,t,y+.17,.30,.25,i);
   const [x,,z]=front.point(.5,0,depth+.24);
-  art.glow(x,art.floor(x,z)+.63,z,3.4,8.1);
+  art.glow(x,z,art.floor(x,z)+.63,3.4,8.1);
 }
 
 function* odeon(art:SiteArt) {
@@ -172,13 +193,14 @@ function* odeon(art:SiteArt) {
   lettering(edge,'INOX',y+3.595,'#f1cc72',.067,.50,.234);
   edge.ledge(.076,.924,y+.63,y+.94,.35,'#535957');
   lettering(edge,d.caption,y+.784,d.sign,.051,.50,.361);
-  lettering(edge,'ZUDIO',y+2.51,'#f5e8ce',.051,.25,.325);
-  lettering(edge,'FUNX',y+2.51,'#f2c08a',.050,.75,.325);
-  entry(art,edge,d.trim,.32);
+  edge.ledge(.055,.945,y+2.22,y+2.58,.341,'#353936');
+  lettering(edge,'ZUDIO',y+2.40,'#f5e8ce',.051,.25,.355);
+  lettering(edge,'FUNX',y+2.40,'#f2c08a',.050,.75,.355);
+  entry(art,edge,d.trim,.32,.78);
   roof(art,exterior,'#c7bead');
   for(const t of [.26,.72]){
     const [x,,z]=edge.point(t,0,.37);
-    art.glow(x,y+1.3,z,5,14);
+    art.glow(x,z,y+1.3,5,14);
   }
 }
 

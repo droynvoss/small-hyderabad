@@ -33,13 +33,13 @@ export const lowerTankBundSites=[
     'The Universal Temple welcomes visitors for prayer and meditation. The campus also houses a library and the Vivekananda Institute of Languages.',{
       pin:[174.5,-64.8],importance:4,detailSpan:[55,124],labelSpan:143,clearTrees:[172.2,-66.65,179.0,-62.55],
       aliases:['Ramakrishna Math Hyderabad','Universal Temple of Sri Ramakrishna','Ramakrishna Mutt'],footprintHeights:[1.45,.62,1.04,1.52,.96]}),
-  place('sandhya','sandhya-cinemas','Sandhya Cinemas','RTC Cross Roads · Cinema',[343.5,-21.9],15,-.36,1.1,6,
+  place('sandhya','sandhya-cinemas','Sandhya Cinemas','RTC Cross Roads · Cinema',[343.36,-21.57],13,-.24,.80,6,
     'The same complex at RTC Cross Roads houses the Sandhya 70mm and Sandhya 35mm single screens.',{
       aliases:['Sandhya 70mm','Sandhya 35mm','Sandhya Theatre','RTC X Roads'],footprintHeights:[1.83]}),
-  place('devi','devi-70mm','Devi 70mm','RTC Cross Roads · Cinema',[318.45,-13.6],15,1.06,.98,5,
-    'The glass-fronted Devi auditorium shares an entrance court with Sudarshan 35mm.',{
+  place('devi','devi-70mm','Devi 70mm','RTC Cross Roads · Cinema',[318.45,-13.6],13,1.33,.98,5,
+    'The red and cream Devi auditorium shares an entrance court with Sudarshan 35mm.',{
       aliases:['Devi Theatre','Devi 70 mm'],footprintHeights:[1.94]}),
-  place('sudarshan','sudarshan-35mm','Sudarshan 35mm','RTC Cross Roads · Cinema',[319.6,-17.4],15,1.01,.96,6,
+  place('sudarshan','sudarshan-35mm','Sudarshan 35mm','RTC Cross Roads · Cinema',[319.6,-17.4],13,1.16,.96,6,
     'Pastel turquoise bays frame the landmark single-screen cinema beside Devi.',{
       aliases:['Sudharshan 35mm','Sudarshan Theatre','Sudarshan 35 mm'],footprintHeights:[1.82,.39]}),
   place('saptagiri','saptagiri-70mm','Saptagiri 70mm','RTC Cross Roads · Cinema',[336.8,-34.6],15,1.10,1.0,6,
@@ -48,7 +48,7 @@ export const lowerTankBundSites=[
   place('mayuri','sree-mayuri','Sree Mayuri','RTC Cross Roads · Former cinema',[331.1,-26.5],15,2.72,.83,6,
     'The former Sree Mayuri single screen sat behind Saptagiri. It closed in 2021.',{
       importance:2,detailSpan:[30,76],labelSpan:73,aliases:['Sri Mayuri 70mm','Sree Mayuri Theatre'],footprintHeights:[1.35]}),
-  place('odeon','odeon-mall','Odeon Mall','RTC Cross Roads · Cinema and shopping',[335.1,-7],19,-1.16,2.06,7,
+  place('odeon','odeon-mall','Odeon Mall','RTC Cross Roads · Cinema and shopping',[335.1,-7],16,-1.77,2.06,7,
     'PVR INOX opened an eight-screen multiplex at Odeon Mall in 2026, on the RTC Cross Roads stretch of Chikkadpally.',{
       importance:4,detailSpan:[58,125],labelSpan:145,
       aliases:['INOX Odeon','PVR INOX RTC X Roads','Odeon Cinema','Odeon Theatre'],footprintHeights:[4.15]}),
