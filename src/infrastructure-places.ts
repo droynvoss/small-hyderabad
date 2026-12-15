@@ -1,3 +1,4 @@
+import type { Road } from './region';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import survey from './infrastructure-survey.json';
@@ -30,15 +31,22 @@ export const infrastructureSurvey = {
 
 export const stepwellOpening = {
   center: infrastructureSurvey.centers.step,
-  angle: -.038,
+  angle: .065,
   length: 3.60,
   width: 1.40,
 };
 
-export function insideStepwellOpening(x:number,z:number) {
-  const {center:[cx,cz],angle,length,width}=stepwellOpening;
-  const dx=x-cx,dz=z-cz,c=Math.cos(angle),s=Math.sin(angle);
-  return Math.abs(c*dx+s*dz)<length/2 && Math.abs(c*dz-s*dx)<width/2;
+// The old map link crosses the restored shaft. Keep the lane on the
+// south side and connect both approaches around the western landing.
+export function alignStepwellLane(road:Road):Road{
+  if(road.k!=='residential')return road;
+  const [x,z]=road.p[0];
+  if(x===302.1&&z===-285.48&&road.p[1]?.[0]===297.92)
+    return {...road,k:'footway',pavement:.16,p:[[302.1,-285.48],[301.84,-285.61],[301.25,-285.92],[297.64,-286.035],[297.33,-285.94],[297.28,-284.61]]};
+  if(x===295.55&&z===-284.74&&road.p[1]?.[0]===297.74)
+    return {...road,pavement:.39,p:[[295.55,-284.74],[297.28,-284.61],[297.5,-284.33],[297.63,-283.99],
+      [298.89,-283.58],[300.30,-283.36],[301.94,-282.65],[307.29,-282.54]]};
+  return road;
 }
 
 type Entry = {
@@ -84,9 +92,9 @@ const entries:Record<Location,Entry>={
     aliases:['NTR Gardens Toy Train','NTR Park Toy Train','Pearl City Express','NTR Miniature Railway'],
     span:25,radius:53,angle:.88,lift:.55,importance:5},
   step:{id:'bansilalpet-stepwell',name:'Bansilalpet Stepwell',category:'Secunderabad · Heritage waterworks',
-    fact:'The restored six-level stepwell adjoins a three-gallery interpretation centre. A garden with palms, a walking loop and an amphitheatre sits behind the gallery.',
+    fact:'The restored six-level stepwell adjoins a three-gallery interpretation centre. A walking loop leads to stepped seating behind the gallery.',
     aliases:['Bansilalpet Baoli','Bansilalpet Step Well','Nagannah Kunta Stepwell','Bansilalpet Bawdi'],
-    span:17,radius:10,angle:1.02,lift:.7,importance:5},
+    span:14,radius:10,angle:-.21,lift:.35,importance:5},
 };
 
 function splitTrack(path:MapPoint[],maximum:number) {
@@ -134,7 +142,7 @@ export const infrastructureSites:CitySite[]=Object.entries(entries).map(([key,en
     location==='step'?[296.75,-286.02,305.74,-282.34] as [number,number,number,number]:location==='solar'?[-692.97,1753.25,-622.26,1781.75] as [number,number,number,number]:undefined;
   return {...entry,key:`infra:${location}`,center,importance:entry.importance??4,
     polar:location==='step'?.74:location==='ntr'?.72:undefined,clearTrees,
-    pin:location==='step'?[296.95,-284.93]:undefined,
+    pin:location==='step'?[297.70,-285.72]:undefined,
     detailSpan:location==='ntr'?[66,130]:[Math.max(24,entry.span*1.33),Math.max(48,entry.span*2.25)],
     labelSpan:Math.max(114,entry.span*2.44),
     footprintIds:[...modelFootprints.keys()],footprintHeights:[...modelFootprints.values()]};

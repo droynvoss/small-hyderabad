@@ -300,6 +300,29 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
       i++;
     }
   }
+  // Feed both sides of the Sangeet and RTC junctions from long through streets.
+  // Share the normal spacing pass and the existing instanced vehicle batches.
+  const approaches:Point[]=[[429.03,-399],[336.63,-20.23]];
+  for(const stop of approaches){
+    const road=connections.get(roadKey(stop))?.find(r=>r.k==='primary'&&roadKey(r.p[0])===roadKey(stop)&&
+      Math.hypot(r.p.at(-1)![0]-stop[0],r.p.at(-1)![1]-stop[1])>10);
+    if(!road)continue;
+    for(const forward of [true,false]){
+      yield;
+      const path=route(road,forward);
+      if(!path||path.length<65)continue;
+      const traffic=pathTraffic.get(path)??[];
+      pathTraffic.set(path,traffic);
+      const count=Math.min(18,Math.floor(path.length/13));
+      for(let i=traffic.length;i<count;i++){
+        const type=[0,3,1,0,4][i%5],palette=type===0?BODY_PALETTE:BIKE_PALETTE;
+        const vehicle={path,phase:forward?.13:.41,rate:.91,variant:type===0?i%3:0,
+          color:new THREE.Color(type===1?'#e7b034':palette[i%palette.length])};
+        fleets[type].push(vehicle);
+        traffic.push(vehicle);
+      }
+    }
+  }
   for(const traffic of pathTraffic.values()){
     if(traffic.length<2)continue;
     const {phase}=traffic[0];

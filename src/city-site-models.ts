@@ -247,7 +247,7 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({sainikpuriAvenueBuilders,sainikpuriBlockBuilders})=>({builders:{...sainikpuriAvenueBuilders,...sainikpuriBlockBuilders},batchSize:14}))
     .catch(error=>{sainikpuriAvenueModels=undefined;throw error;});
   if(key.startsWith('marredpally:'))return marredpallyModels??=import('./marredpally-models')
-    .then<SiteModels>(({marredpallyBuilders})=>({builders:marredpallyBuilders,batchSize:16}))
+    .then<SiteModels>(({marredpallyBuilders,forecourtActivity})=>({builders:marredpallyBuilders,createActivity:forecourtActivity,batchSize:16}))
     .catch(error=>{marredpallyModels=undefined;throw error;});
   if(key==='durgam-waterfront')return durgamWaterfrontModels??=Promise.all([
     import('./durgam-waterfront-model'),import('./infrastructure-activity'),

@@ -14,6 +14,7 @@ export class RailPins {
   private readonly occupied:RailPinBounds[]=[];
   private readonly shown=new Set<number>();
   private readonly labels:TrainPin[]=[];
+  private readonly placements=new Map<number,RailPinBounds & {anchorX:number;anchorY:number;number:string}>();
   private selected?:number;
 
   constructor(container:HTMLElement,private readonly select:(index:number)=>void){
@@ -23,6 +24,7 @@ export class RailPins {
 
   setSelected(index?:number) {
     if(this.selected!==undefined)this.buttons.get(this.selected)?.setAttribute('aria-pressed','false');
+    if(index!==undefined&&index!==this.selected)this.placements.delete(index);
     this.selected=index;
     if(index!==undefined)this.buttons.get(index)?.setAttribute('aria-pressed','true');
   }
@@ -48,13 +50,27 @@ export class RailPins {
       if(!stationBounds&&(center.x<32||center.x>width-32||center.y<79||center.y>height-72))return;
       this.labels.push({index,number,name,x:center.x,y:center.y});
     });
+    if(!stationBounds)this.placements.clear();
     const selected=this.labels.findIndex(label=>label.index===this.selected);
     if(selected>0)this.labels.unshift(...this.labels.splice(selected,1));
     for(const label of this.labels){
       const {index,number,name}=label;
-      const pin=stationBounds?railPinPlacement(label,width,height,pinHeight,this.occupied,stationBounds):
+      const previous=this.placements.get(index);
+      const pin=stationBounds?railPinPlacement(label,width,height,pinHeight,this.occupied,stationBounds,
+        previous?.number===number?previous:undefined):
         {x:label.x,y:label.y-12,w:52,h:pinHeight};
-      if(stationBounds)this.occupied.push(pin);
+      if(stationBounds){
+        this.occupied.push(pin);
+        if(!previous)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number});
+        else if(pin!==previous){
+          previous.x=pin.x;
+          previous.y=pin.y;
+          previous.h=pin.h;
+          previous.anchorX=label.x;
+          previous.anchorY=label.y;
+          previous.number=number;
+        }
+      }
       shown.add(index);
       let button=this.buttons.get(index);
       if(!button){
@@ -73,7 +89,6 @@ export class RailPins {
       }
       const x=Math.round(pin.x),y=Math.round(pin.y);
       const transform=`translate(${x}px, ${y}px)`;
-      if(button.style.transform!==transform)button.style.transform=transform;
       const above=Math.round(label.y)>=y;
       const dx=Math.round(label.x)-x,dy=Math.round(label.y)-y+(above?0:pinHeight);
       const length=Math.round(Math.hypot(dx,dy));
@@ -82,10 +97,11 @@ export class RailPins {
       if(button.dataset.leader!==leader){
         button.dataset.leader=leader;
         button.style.cssText=`transform:${transform};${leader}`;
-      }
+      }else if(button.style.transform!==transform)button.style.transform=transform;
     }
     for(const [index,button] of this.buttons){
       const hidden=!shown.has(index);
+      if(hidden)this.placements.delete(index);
       if(button.hidden!==hidden)button.hidden=hidden;
     }
   }
@@ -102,6 +118,7 @@ export class RailPins {
   }
 
   clear() {
+    this.placements.clear();
     this.points.length=0;
     for(const button of this.buttons.values())button.hidden=true;
   }

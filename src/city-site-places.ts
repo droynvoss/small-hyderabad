@@ -429,7 +429,7 @@ export const citySites: CitySite[] = [
   ...additionalHeritageSites,
   ...additionalCivicSites,
   ...lowerTankBundSites,
-  ...metroNearbySites.filter(site=>site.id!=='kmit-narayanaguda'&&site.id!=='sandhya-cinemas'&&site.id!=='victoria-memorial-home'&&site.id!=='sahifa-mosque'),
+  ...metroNearbySites,
   ...requestedLandmarks,
   ...heritageAdditionSites,
   ...newLandmarkSites,

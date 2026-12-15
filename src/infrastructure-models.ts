@@ -8,7 +8,6 @@ import { infrastructureSurvey as survey, healthwaySectionFor, lakefrontEdges, nt
 import { infrastructurePoint, healthwayFrames, toyRailCurve, yachtPier, lakeLevelAt, yachtCourses } from './infrastructure-paths';
 import { buildFrontage } from './landmark-boundaries';
 import { parkedCar } from './saidabad-art';
-import { addDistrictTree } from './district-tree-art';
 import { precinctBoundary, precinctGround, precinctSurvey } from './precinct-parcels';
 
 const stone=['#af9c82','#bdaa8d','#a79680','#c0ab8b','#a2917b'];
@@ -85,8 +84,8 @@ function panel(art:SiteArt,s:Yard,u:number,v:number,w:number,d:number,y:number,c
 
 function* stepwellCampus(art:SiteArt) {
   // The interpretation centre is the narrow block between the well and garden.
-  const gallery:Ring=[[302.46,-284.52],[302.92,-284.48],[302.78,-282.96],[302.32,-283.00]];
-  const [gx,gz]=middle(gallery),floor=art.floor(gx,gz)-.04,roof=floor+.73;
+  const gallery:Ring=[[302.55,-285.04],[303.04,-285.00],[302.89,-283.31],[302.40,-283.35]];
+  const [gx,gz]=middle(gallery),floor=art.floor(gx,gz)+.025,roof=floor+.73;
   art.prism(gallery,floor,.73,'#c0c1b0','#b6b6a6');
   roofEdge(art,gallery,roof+.048,'#d0cbba',.038);
   const faces=walls(art,gallery),gardenSide=edgeFacing(faces,1,0),wellSide=edgeFacing(faces,-1,0);
@@ -112,71 +111,55 @@ function* stepwellCampus(art:SiteArt) {
     art.glow(x,z,floor+.37,1.6,2.8);
   }
   word(wellSide,'STEPWELL GALLERY',.53,floor+.315,.015,'#f3e5c9',false,.046);
-  const service=yard(art,gx,gz);
+  const service=yard(art,gx,gz,.088);
   service.box(-.044,.44,.23,.22,.141,roof+.021,'#a5a795');
   service.box(-.045,.44,.26,.25,.035,roof+.163,'#b9b7a6');
   // Stone apron carries visitors between the well and museum without covering the shaft.
-  const entryCourt:Ring=[[300.94,-285.94],[302.43,-285.53],[302.37,-283.45],[301.59,-283.60],[300.91,-284.14]];
-  art.grade(entryCourt,.042,'#b5a894');
-  art.path([[301.03,-285.19],[301.66,-285.09],[301.91,-284.71],[302.38,-284.51]],.25,.057,'#cbc0ab');
-  for(const face of walls(art,entryCourt)){
-    if(face.nz>-.65||face.length<.7)continue;
-    for(let i=0;i<=7;i++){
-      const t=.038+i*.924/7,[x,,z]=face.point(t,0);
-      art.box(x,z,.045,.050,.182,art.floor(x,z)+.028,'#7b7769');
-      if(i>0){
-        const [a,,b]=face.point(t-.924/7,0);
-        art.beam([a,art.floor(a,b)+.211,b],[x,art.floor(x,z)+.211,z],.018,'#6e6a5f');
+  const entryCourt:Ring=[[302.17,-285.18],[303.24,-285.13],[303.04,-283.01],
+    [301.95,-283.04],[300.9,-283.52],[302.17,-283.60]];
+  art.grade(entryCourt,.042,'#c7bba5');
+  // Paved gallery threshold, north and south exits and a low terraced court.
+  for(const t of [.14,.5,.86]){
+    wellSide.ledge(t-.071,t+.071,floor+.02,floor+.052,.18,'#b9aa93');
+    wellSide.ledge(t-.066,t+.066,floor+.05,floor+.075,.115,'#d5c8aa');
+  }
+  for(let i=0;i<5;i++)service.box(-.54,(i-2)*.33,.14,.297,.018,service.grade(-.54,(i-2)*.33)+.049,'#ddceb8');
+  const g=yard(art,304.32,-284.06,.018);
+  const boundary:Ring=g.rectangle(0,0,2.46,2.05);
+  art.grade(boundary,.047,'#b4a18b');
+  art.grade(g.rectangle(-.13,0,1.69,1.38),.058,'#88975e');
+  const loop=g.rectangle(-.12,0,1.82,1.57);
+  art.path([...loop,loop[0]],.142,.071,'#dbcbac');
+  art.path([g.at(-1.38,-.15),g.at(-1.03,-.15)],.244,.075,'#d5c9b5');
+  for(const face of walls(art,boundary)){
+    const runs=face.nx<-.8?[[0,.19],[.38,.52],[.69,1]]:[[0,1]];
+    for(const [a,b] of runs){
+      const count=Math.ceil((b-a)*face.length/.45);
+      for(let j=0;j<count;j++){
+        const t=a+(b-a)*j/count,end=a+(b-a)*(j+1)/count;
+        const [x,,z]=face.point(t,0),base=art.floor(x,z)+.046;
+        face.ledge(t,end,base-.05,base+.096,.033,'#b9ab92');
+        face.ledge(t,end,base+.21,base+.23,.03,'#574d40');
+        for(let k=0;k<5;k++){
+          const q=t+(end-t)*k/5;
+          face.ledge(q,q+.007,base+.09,base+.21,.023,'#6c5c49');
+        }
       }
     }
   }
-  for(const [x,z] of [[301.48,-284.25],[301.92,-283.97],[302.04,-285.09]]){
-    const y=art.floor(x,z);
-    art.box(x,z,.32,.09,.053,y+.096,'#a09b8e');
-    for(const dx of [-.108,.108])art.box(x+dx,z,.033,.066,.096,y+.015,'#85867a');
-  }
-  yield;
-
-  const g=yard(art,304.29,-283.50,-.065);
-  const boundary:Ring=g.rectangle(0,0,2.76,2.11);
-  art.grade(boundary,.025,'#a5a591');
-  art.grade(g.rectangle(0,0,2.23,1.63),.045,'#728750');
-  const loop:Ring=g.rectangle(0,0,2.40,1.78);
-  art.path([...loop,loop[0]],.13,.054,'#bdb39d');
-  art.path([g.at(-1.42,-.29),g.at(-1.18,-.29)],.20,.055,'#c5bba8');
-  for(const v of [-.67,.63]){
-    for(const u of [-.77,-.34,.36,.77]){
-      const [x,z]=g.at(u,v),y=g.grade(u,v);
-      art.ellipsoid(x,z,y+.09,.09,.085,.07,(u*v>0)?'#758651':'#547653');
-    }
-  }
-  for(const [i,[u,v]] of [[-.66,.25],[.65,-.26],[1.19,.61],[-1.14,-.66]].entries()){
-    const [x,z]=g.at(u,v);
-    addDistrictTree(art,x,z,i<2?.72:.87,i<2?2:3,67+i,'waterfront');
-    for(const span of [-1,1]){
-      const h=g.grade(u+span*.105,v+.155);
-      g.box(u+span*.105,v+.155,.17,.097,.037,h+.093,'#a5a698');
-      g.box(u+span*.105,v+.155,.054,.079,.085,h+.014,'#838b7f');
-    }
-  }
-  for(const face of walls(art,boundary)){
-    if(face.nx<-.8)continue;
-    const count=Math.max(4,Math.round(face.length/.11));
-    for(let i=0;i<=count;i++){
-      const t=i/count, [x,,z]=face.point(t,0);
-      const y=art.floor(x,z);
-      art.box(x,z,.022,.023,i%6===0?.27:.24,y+.021,'#5f695c');
-      if(i===count)continue;
-      const [a,,b]=face.point((i+1)/count,0);
-      art.beam([x,y+.25,z],[a,art.floor(a,b)+.25,b],.012,'#687164');
-    }
-  }
-  // Low seating steps at the end of the garden leave the walking loop open.
   for(let tier=0;tier<3;tier++){
-    const u=1.05+tier*.076,v=.08;
-    g.box(u,v,.145,1.00-tier*.14,.065+tier*.049,g.grade(u,v)+.03,'#a19b8b');
+    const u=.928+tier*.098;
+    for(let j=-2;j<=2;j++){
+      const v=j*.232;
+      g.box(u-.023*j*j,v,.096,.224,.067+tier*.053,g.grade(u,v)+.054,stone[tier]);
+    }
   }
-  for(const [u,v] of [[-1.01,.76],[1.02,-.73],[.99,.76]]){
+  for(const v of [-.54,.54])for(const u of [-.54,.16]){
+    const base=g.grade(u,v);
+    g.box(u,v,.36,.104,.04,base+.148,'#9d7552');
+    for(const d of [-.11,.11])g.box(u+d,v,.042,.088,.095,base+.055,'#776957');
+  }
+  for(const [u,v] of [[-1.12,.88],[1.06,-.86],[1.05,.86],[-1.11,-.88]]){
     const [x,z]=g.at(u,v);
     poleLight(art,x,z,.42);
     art.glow(x,z,g.grade(u,v)+.39,1.02,2.25);
@@ -189,7 +172,27 @@ function* stepwell(art:SiteArt) {
   const s=yard(art,...center,angle), top=s.grade(0,0)-.008;
   const hole=s.rectangle(0,0,length,width);
   art.grade(s.rectangle(-.02,0,4.65,2.02),.031,'#b6a991',[hole]);
-  const coping='#c0b195',granite='#a3927b',pool='#365953';
+  const coping='#ded8c5',granite='#948b7b',pool='#244e4a';
+  const glowAt=(u:number,v:number,y:number,range:number,power:number)=>{
+    const [x,z]=s.at(u,v);
+    art.glow(x,z,y,range,power);
+  };
+  // A walk-through pointed portal at the western landing with a stepped cornice.
+  const portal=-2.13;
+  for(const side of [-1,1]){
+    s.box(portal,side*.39,.17,.19,.739,top+.025,coping);
+    s.box(portal,side*.39,.21,.22,.07,top+.03,granite);
+    s.box(portal,side*.39,.20,.22,.04,top+.42,'#bba886');
+    const edge=(j:number,cap=false)=>s.point(portal-.09,side*.295*(1-(j/9)**1.7),top+(cap?.766:.425+.31*j/9));
+    for(let i=0;i<9;i++){
+      const a=edge(i),b=edge(i+1);
+      art.surface([a,b,edge(i+1,true),edge(i,true)],coping);
+      art.beam(a,b,.035,'#c5b392');
+    }
+  }
+  s.box(portal,0,.22,1.03,.061,top+.754,coping);
+  s.box(portal,0,.25,1.08,.028,top+.815,'#baab90');
+  glowAt(portal,0,top+.54,1.15,2.1);
   for(const side of [-1,1]){
     s.box(0,side*(width/2+.055),length+.19,.135,.126,top-.026,coping);
     const v=side*(width/2+.12);
@@ -201,9 +204,10 @@ function* stepwell(art:SiteArt) {
     art.beam(s.point(-1.88,v,top+.186),s.point(1.88,v,top+.186),.022,'#655e4f');
     art.beam(s.point(-1.88,v,top+.111),s.point(1.88,v,top+.111),.015,'#726857');
     warmStrip(art,s.point(-1.64,side*.625,top+.015),s.point(1.70,side*.625,top+.015),.028);
-    for(let i=0;i<4;i++)art.glow(...s.point(-1.15+i*.73,side*.44,top-.20),1.17,3.55);
+    for(let i=0;i<4;i++)glowAt(-1.15+i*.73,side*.44,top-.20,1.17,3.55);
   }
-  for(const u of [-1.85,1.85])s.box(u,0,.10,1.63,.092,top-.025,coping);
+  s.box(1.85,0,.10,1.63,.092,top-.025,coping);
+  for(const side of [-1,1])s.box(-1.85,side*.555,.10,.52,.092,top-.025,coping);
 
   // Descending landings recede towards the pool and expose six separate courses of retaining wall.
   for(let tier=0;tier<6;tier++){
@@ -223,15 +227,15 @@ function* stepwell(art:SiteArt) {
       if(tier===1||tier===3){
         const a=left+.12,b=right-.09,v=side*(outer-ledge-.027);
         warmStrip(art,s.point(a,v,y+.034),s.point(b,v,y+.034),.022);
-        art.glow(...s.point(.33,v*.75,y+.09),.78,2.4);
+        glowAt(.33,v*.75,y+.09,.78,2.4);
       }
     }
     s.box(right-.03,0,.077,outer*2,.249,y,stone[(tier+2)%stone.length]);
-    const run=.216,steps=4;
+    const run=.215,steps=4;
     for(let i=0;i<steps;i++){
       const u=left+(i+.5)*run/steps;
-      const height=.24+(steps-i-1)*.059;
-      s.box(u,0,run/steps+.008,outer*2-.08,height,y-.018,stone[(i+tier)%stone.length]);
+      const height=.018+(steps-i-1)*.237/steps;
+      s.box(u,0,run/steps+.002,Math.min(.51,outer*2-.18),height+.08,y-.098,stone[(i+tier)%stone.length]);
       if(i===steps-1&&tier%2===0)for(const side of [-1,1]){
         s.box(u,side*(outer-.127),.030,.112,.014,y+height-.017,'#e6c38b','lamp');
       }
@@ -279,7 +283,7 @@ function* stepwell(art:SiteArt) {
     const [a,b]=s.at(1.765,offset);
     art.arch(a,b,top-.087,.236,.297,Math.PI/2-angle,'#665c50',false);
     s.box(1.732,offset,.048,.271,.039,top-.103,'#b2a084');
-    art.glow(...s.point(1.60,offset,top-.022),.72,1.80);
+    glowAt(1.60,offset,top-.022,.72,1.80);
   }
   for(const offset of [-.585,-.195,.195,.585]){
     s.box(1.75,offset,.078,.071,.388,top-.098,'#b6a07e');
@@ -298,8 +302,11 @@ function* stepwell(art:SiteArt) {
   }
   for(const side of [-1,1]){
     const [x,z]=s.at(2.12,side*.80);
-    s.box(2.12,side*.80,.282,.27,.091,art.floor(x,z)+.02,'#a6967c');
-    art.ellipsoid(x,z,art.floor(x,z)+.123,.129,.079,.112,'#65794f');
+    s.box(2.12,side*.80,.17,.16,.117,art.floor(x,z)+.02,granite);
+    for(let i=0;i<22;i++){
+      const u=-1.68+i*.16;
+      s.box(u,side*.693,.052,.014,.062,top+.04,'#9e9380');
+    }
     for(let i=0;i<13;i++){
       const u=(i-6)*.285;
       s.box(u,side*.907,.268,.193,.018,s.grade(u,side*.907)+.039,stone[(i+2)%stone.length]);

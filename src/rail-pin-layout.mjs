@@ -6,24 +6,44 @@ const offsets=[
   [-2,-1],[2,-1],[-2,1],[2,1],[-1,-2],[1,-2],[-1,2],[1,2],
 ];
 
-function overlaps(pin,other) {
-  return Math.abs(pin.x-other.x)<(pin.w+other.w)/2+padding
-    &&pin.y>other.y-other.h-padding&&pin.y-pin.h<other.y+padding;
+function overlaps(pin,other,gap=padding) {
+  return Math.abs(pin.x-other.x)<(pin.w+other.w)/2+gap
+    &&pin.y>other.y-other.h-gap&&pin.y-pin.h<other.y+gap;
+}
+
+function blocked(pin,blocks,gap=padding) {
+  for(const other of blocks)if(overlaps(pin,other,gap))return true;
+  return false;
 }
 
 /**
  * Find a place for an interactive train number. Station labels are soft obstacles
  * so a tightly packed junction can still show every train.
  */
-export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations) {
+export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations,previous) {
   const left=pinWidth/2+6,right=Math.max(left,width-left);
   const top=Math.min(64+pinHeight,height-pinHeight),bottom=Math.max(top,height-78);
   const x=Math.max(left,Math.min(right,anchor.x));
   const y=Math.max(top,Math.min(bottom,anchor.y-12));
   const stepX=pinWidth+padding,stepY=pinHeight+padding;
   const pin={x,y,w:pinWidth,h:pinHeight};
-  const blocked=(blocks)=>blocks.some(other=>overlaps(pin,other));
-  if(!blocked(occupied)&&!blocked(stations))return pin;
+  // Packed trains can alternate between equally good slots on every frame.
+  // Keep an occupied slot through small movements and move the leader instead.
+  // A train can return to its home slot when there is room to spare.
+  if(previous&&previous.h===pinHeight){
+    const dx=anchor.x-previous.anchorX,dy=anchor.y-previous.anchorY;
+    if(!blocked(pin,occupied,10)&&!blocked(pin,stations,10))return pin;
+    if(Math.abs(dx)<=6&&Math.abs(dy)<=6&&previous.x>=left&&previous.x<=right&&
+       previous.y>=top&&previous.y<=bottom&&!blocked(previous,occupied,1))return previous;
+    if(Math.abs(dx)<stepX&&Math.abs(dy)<stepY){
+      pin.x=Math.max(left,Math.min(right,previous.x+dx));
+      pin.y=Math.max(top,Math.min(bottom,previous.y+dy));
+      if(!blocked(pin,occupied,2)&&!blocked(pin,stations,1))return pin;
+      pin.x=x;
+      pin.y=y;
+    }
+  }
+  if(!blocked(pin,occupied)&&!blocked(pin,stations))return pin;
 
   // Keep each label close to its train. Small overlaps with station labels cost
   // roughly one slot, so the label is not sent across a busy station or city.
@@ -33,8 +53,8 @@ export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations
     pin.x=u;
     pin.y=v;
     const distance=(u-x)**2+(v-y)**2;
-    if(distance>=score||blocked(occupied))return;
-    const cost=distance+(blocked(stations)?stationCost:0);
+    if(distance>=score||blocked(pin,occupied))return;
+    const cost=distance+(blocked(pin,stations)?stationCost:0);
     if(cost>=score)return;
     score=cost;
     nearest={...pin};

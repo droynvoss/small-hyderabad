@@ -87,12 +87,15 @@ function shop(art:SiteArt,face:Wall,y:number,key:Street,i:number,aisle:boolean){
     }
   }
 }
+// The west pair opens toward the metro, the rear row toward the
+// cross street and the narrow eastern shop onto the service lane.
+const rtcFronts:Ring=[[-.92,-.40],[-.92,-.39],[.38,-.92],[-.39,.92],[-.92,-.38]];
 function* block(art:SiteArt,key:Street,p:Ring,height:number,i:number){
   const signature=!i?fronts[key]:undefined;
   const h=signature?.[3]??Math.max(.55,height);
   const ys=p.map(([x,z])=>art.floor(x,z)),y=Math.max(...ys)+.096,low=Math.min(...ys)-.026,top=y+h;
   const faces=walls(art,p),f=frame(p);
-  const [dx,dz]=signature??(key==='Sultan'?[0,f.z<184?1:-1]:key==='RTC'?[-1,-.45]:
+  const [dx,dz]=signature??(key==='Sultan'?[0,f.z<184?1:-1]:key==='RTC'?rtcFronts[i]:
     key==='General'?[f.x<269?-1:1,.6]:key==='Paradise'?[0,f.z<-410?1:-1]:[-.85,-.4]);
   const front=edgeFacing(faces,dx,dz);
   const church=key==='Bible'&&!i,mall=key==='INOX'&&!i,ctc=key==='CTC'&&!i;
@@ -103,7 +106,7 @@ function* block(art:SiteArt,key:Street,p:Ring,height:number,i:number){
   for(const face of faces){
     if(face.length<.23)continue;
     const main=face===front,n=Math.max(1,Math.round(face.length/(church?.4:.54)));
-    const active=main||(face.length>1.12&&face.nx*dx+face.nz*dz>-.21);
+    const active=main||(key!=='RTC'&&face.length>1.12&&face.nx*dx+face.nz*dz>-.21);
     if(main&&(mall||church)){
       face.panel(.06,.94,y+.09,top-.22,'#305064','glass');
       for(let j=1;j<14;j++){
@@ -144,6 +147,12 @@ function* block(art:SiteArt,key:Street,p:Ring,height:number,i:number){
           for(let k=0;k<n;k++)face.ledge((k+.04)/n,(k+.95)/n,b+rise*.59,b+rise*.81,.035,signs[(row+k)%6]);
         }
       }
+    }
+    if(main&&key==='RTC'){
+      const eave=top-.14;
+      face.ledge(.038,.962,eave-.096,eave+.091,.068,signs[(i+1)%signs.length]);
+      word(face,['REFRESHMENTS','TEA','PRINTS','SNACKS','JUICE'][i],.5,eave,.026,ivory,false,.074,'lamp');
+      for(const t of [.04,.96])face.ledge(t-.017,t+.017,y+.03,eave-.092,.07,'#f4dfb7');
     }
     if(main&&signature){
       const caption=signature[2],size=Math.min(mall?.049:.024,face.length/(caption.length*5));

@@ -164,6 +164,17 @@ export const mapRegressionCases = [
     finishes:['solid','metal'],
   },
   {
+    id:'sangeet-forecourt',name:'Sangeet Circle fuel bays and service building',kind:'site',route:'sangeet',
+    at:[426.5,-401.38],model:'bharat-petroleum-sangeet',spans:[24,13],angle:.20,polar:.92,time:'night',
+    clearEntrance:[[424.57,-400.91],[428.23,-400.63],[428.41,-401.67]],
+    finishes:['solid','glass','lamp'],nightLights:true,
+  },
+  {
+    id:'sandhya-front',name:'Sandhya cinema frontage on RTC Cross Roads',kind:'site',route:'rtc-cross-roads',
+    at:[343.36,-21.57],model:'sandhya-cinemas',spans:[23,13],angle:-.24,polar:.92,time:'night',
+    finishes:['solid','lamp'],nightLights:true,
+  },
+  {
     id:'bansilalpet-campus',name:'Bansilalpet Stepwell interpretation centre, garden and lit access',kind:'site',route:'bansilalpet',
     at:[301.1,-284.9],model:'bansilalpet-stepwell',place:'bansilalpet-stepwell',spans:[43,27,17],angle:1.02,polar:.74,time:'night',
     clearEntrance:[[297.22,-285.44],[299.16,-285.76],[299.86,-285.74],[301.14,-285.85],[304.57,-284.13]],

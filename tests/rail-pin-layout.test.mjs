@@ -33,3 +33,37 @@ test('dense station labels do not send a train label away from its anchor',()=>{
   assert.equal(pin.x,anchor.x);
   assert.equal(pin.y,anchor.y-12);
 });
+
+test('moving trains keep their side of a crowded junction until there is room to recenter',()=>{
+  for(const h of [24,44]){
+    const obstacle={x:200,y:310,w:52,h};
+    let last;
+    for(let frame=0;frame<160;frame++){
+      const anchor={x:200+Math.sin(frame)*.6,y:322+Math.cos(frame)*.5};
+      const pin=railPinPlacement(anchor,390,760,h,[obstacle],[],last);
+      assert.ok(Math.abs(pin.y-obstacle.y)>=h);
+      if(last)assert.ok(Math.hypot(pin.x-last.x,pin.y-last.y)<2);
+      if(pin!==last)last={...pin,anchorX:anchor.x,anchorY:anchor.y};
+    }
+    const freed=railPinPlacement({x:200,y:322},390,760,h,[],[],last);
+    assert.equal(freed.y,310);
+  }
+});
+
+test('small movements at a busy station keep desktop and mobile train numbers stable',()=>{
+  for(const [width,h] of [[1366,24],[390,44]]){
+    const previous=[],stations=[{x:width/2,y:392,w:89,h:28}];
+    for(let frame=0;frame<120;frame++){
+      const pins=[];
+      for(let i=0;i<24;i++){
+        const anchor={x:width/2+i%7+Math.sin(i*3+frame*.18)*2,y:400+i%6+Math.sin(i*5+frame*.22)*2};
+        const old=previous[i];
+        const pin=railPinPlacement(anchor,width,760,h,pins,stations,old);
+        if(old)assert.ok(Math.hypot(pin.x-old.x,pin.y-old.y)<10);
+        assert.ok(!pins.some(o=>Math.abs(o.x-pin.x)<pin.w&&Math.abs(o.y-pin.y)<h));
+        pins.push(pin);
+        if(pin!==old)previous[i]={...pin,anchorX:anchor.x,anchorY:anchor.y};
+      }
+    }
+  }
+});
