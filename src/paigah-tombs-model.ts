@@ -1,8 +1,8 @@
 import { paigahCourtyardPlans } from './heritage-district-places';
-import { doorOn, flutedColumn, openArch, yard, type Yard } from './heritage-district-kit';
+import { doorOn, flutedColumn, openArch, wideSteps, yard, type Yard } from './heritage-district-kit';
 import { addDistrictTree } from './district-tree-art';
 import { edgeFacing, roofEdge, walls, word } from './hitec-facade';
-import { wallLine } from './saidabad-art';
+import { buildFrontage } from './landmark-boundaries';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
@@ -100,8 +100,6 @@ function* entrance(art:SiteArt) {
   }
   door.box(0,.066,1.31,.109,.032,y+.986,trim);
   word(front,'PAIGAH TOMBS',.50,y+.535,.012,'#857c66',false,.041);
-  wallLine(art,[[409.81,682.45],[411.19,682.78],[412.80,682.89]],.24,trim);
-  wallLine(art,[[414.16,682.91],[415.17,682.81],[417.62,682.64],[418.43,682.21]],.24,trim);
   const lane:Ring=[[413.74,683.29],[413.49,683.08],[413.48,682.91],[413.54,681.53],[412.50,680.54],[411.94,678.47]];
   art.path(lane,.50,.058,paving);
   art.path(lane,.40,.073,'#c9bca1');
@@ -251,8 +249,11 @@ function* restoredEnclosures(art:SiteArt) {
 const ivoryWall='#e9dfc4';
 
 export function* buildPaigah(art:SiteArt) {
-  art.grade([[408.75,675.63],[419.93,675.78],[420.87,676.36],[420.46,681.24],
-    [418.56,682.96],[409.85,682.69],[408.49,680.07]],.037,'#aaa18b');
+  // The north row sits behind the lane. Leave only the street door and the east arch open.
+  const north:Ring=[[420.64,677.83],[420.35,677.31],[419.67,676.58],[418.55,676.35],[418.53,675.79],[411.31,675.52],[409.45,675.44],[409.31,678.56],[408.77,679.25],[408.92,681.07],[409.81,682.45],[411.19,682.78],[412.82,682.89]];
+  const southWall:Ring=[[414.12,682.91],[415.17,682.81],[417.62,682.64],[418.43,682.21],[419.65,681.02],[420.16,679.83],[420.57,679.08]];
+  art.grade([...north,...southWall],.045,'#aaa18b');
+  yield* buildFrontage(art,[north,southWall],{masonry:trim,cap:lime,iron:shade,base:.33,rail:0,pitch:.89});
   yield* entrance(art);
   for(const {index:i,plan:{p}} of paigahCourtyardPlans){
     if(i===4||i===19)continue;
@@ -337,16 +338,20 @@ export function* buildPaigah(art:SiteArt) {
   }
   art.cylinder(...tank.at(0,0),.051,.09,ty+.02,trim,10,.023);
   for(const v of [-.43,.43])for(const u of [-.28,0,.28])tank.box(u,v,.053,.055,.085,ty+.06,trim);
-  for(const section of [
-    [[409.46,676.39],[411.26,676.23],[411.68,676.26],[415.89,676.34],[417.06,676.39]],
-    [[417.49,676.38],[418.66,676.42],[419.77,676.58],[420.16,677.54],[420.16,679.83],
-      [419.65,681.02],[418.43,682.21]],
-    [[409.46,676.39],[409.31,678.56],[408.77,679.25],[408.92,681.07],[409.81,682.45]],
-  ] as Ring[]){
-    wallLine(art,section,.25,trim);
-    yield;
+  const outerGate=yard(art,420.61,678.44,Math.PI/2-.03);
+  const grade=Math.max(outerGate.grade(0,0),outerGate.grade(0,.42),outerGate.grade(0,-.4))+.049;
+  openArch(art,outerGate,1.25,.75,grade,.61,.77,.24,lime,trim);
+  for(const u of [-.44,.44]){
+    outerGate.box(u,0,.22,.27,.31,grade+.73,lime,'lime-plaster');
+    flutedColumn(art,...outerGate.at(u,-.18),grade+.05,.66,.023,trim,lime);
   }
-  for(const [i,[x,z]] of ([[409.15,677.79],[411.95,680.91],[415.75,681.15],[416.01,679.81],[418.98,678.45],
-    [408.94,677.11],[419.51,680.11]] as MapPoint[]).entries())
-    addDistrictTree(art,x,z,.82+i%3*.14,i===4?2:0,24+i,'oldCity');
+  outerGate.box(0,0,1.29,.53,.058,grade+.748,trim);
+  const upper=edgeFacing(walls(art,outerGate.rectangle(0,0,1.18,.36)),1,0);
+  for(const t of [.26,.50,.74])doorOn(art,upper,t,grade+.813,.16,.188,trim,'#776b57','pointed');
+  outerGate.box(0,0,1.25,.43,.048,grade+1.048,trim);
+  wideSteps(art,outerGate,0,-.24,.81,.075,.25,grade-.05,paving,3);
+  art.path([[421.76,678.58],[420.61,678.44],[419.71,678.38],[418.92,678.47]],.30,.092,paving);
+  for(const [i,[x,z]] of ([[410.47,681.10],[411.56,681.67],
+    [417.28,681.82]] as MapPoint[]).entries())
+    addDistrictTree(art,x,z,.58+i%3*.11,0,24+i,'oldCity');
 }

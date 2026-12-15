@@ -5,6 +5,7 @@ import { yard } from './heritage-district-kit';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import data from './ap-gems-park-survey.json';
+import { siteExcavator, workFloodlights } from './tower-crane';
 
 const survey=data as {base:Ring;block:Ring;transition:Ring;round:MapPoint;openings:Ring[];front:Ring;rear:Ring;scrub:Ring};
 
@@ -62,6 +63,11 @@ export function* apGemsPark(art:SiteArt) {
     }
     if(i%5===4)yield;
   }
+  // Use the open east yard between the rotunda and the roadside hoarding.
+  const pad:Ring=[[-266.66,-129.13],[-264.19,-129.07],[-264.45,-126.13],[-266.92,-126.07]];
+  art.grade(pad,.042,'#ae997e');
+  siteExcavator(art,-265.62,-127.65,.26,.051);
+  workFloodlights(art,-266.42,-128.69,art.floor(-266.42,-128.69)+.05);
   yield* hoarding(art,survey.front,true);
   yield* hoarding(art,survey.rear,false);
   for(const [i,[x,z]] of survey.scrub.entries()){

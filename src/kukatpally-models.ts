@@ -2,7 +2,7 @@ import { pointInPolygon } from './geo.mjs';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { yard } from './heritage-district-kit';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
-import type { KukatpallyBlock, KukatpallyKey } from './kukatpally-places';
+import { retiredBlock, type KukatpallyBlock, type KukatpallyKey } from './kukatpally-places';
 import survey from './kukatpally-survey.json';
 
 const residential={
@@ -245,6 +245,7 @@ function* build(art:SiteArt,key:KukatpallyBlock) {
   const {buildings,grounds}=blocks[key];
   let podiumTop:number|undefined;
   for(const [i,b] of buildings.entries()){
+    if(retiredBlock(key,i))continue;
     const y=art.floor(...middle(b.p))+.061;
     if(b.kind==='nexus')nexus(art,b,y);
     else if(b.kind==='lulu')lulu(art,b,y);

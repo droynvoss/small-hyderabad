@@ -63,13 +63,13 @@ Set `main` as the Vercel project’s Production Branch. Deployments from `dev` u
 Paste each key directly into the matching Vercel scope as a secret. The build supplies the matching public `VITE_CONVEX_URL` to Vite. Consult the [Convex Vercel deployment guide](https://docs.convex.dev/production/hosting/vercel) for the current dashboard labels.
 
 1. Deploy the `dev` Preview and confirm its logs show a Convex preview deployment. Convex runs the release seed when it creates the preview backend. For an existing preview, refresh the data manually after a release-data change with `npx convex run --preview-name dev releaseSetup:seed` from a signed-in terminal. Check the changelog, featured previews, and search.
-2. Merge the reviewed changes to `main`. After the first successful production deploy, seed the public release and discovery data from an authenticated terminal attached to the same Convex project.
+2. Merge the reviewed changes to `main`. After a production deploy that changes the changelog, featured places or search catalog, run the release seed from a terminal signed in to the same Convex project.
 
    ```powershell
    npx convex run --prod releaseSetup:seed
    ```
 
-3. Open the production changelog and check that the request goes to the production Convex URL. Run the seed after production deployments that change the shipped content. You can also edit live release entries in the Convex dashboard.
+3. Open the production changelog and check that the request goes to the production Convex URL. You can also edit live release entries in the Convex dashboard.
 
 ## Deploy on Vercel
 
@@ -88,19 +88,11 @@ Vercel can reuse recent aircraft snapshots and route lookups through Convex. The
 
 In Convex, select the actual deployment and open **Settings → URL & Deploy Key**. Copy the origin ending in `.convex.site`. The app appends `/flight-cache` itself. The `.convex.cloud` URL is for the browser client.
 
-**Preview (`dev`)**
+The cache is optional. For production, generate a secret locally in PowerShell and paste it into both the production Convex deployment and Vercel’s **Production** scope. Add the matching HTTP Actions URL in Vercel.
 
-1. Push your reviewed changes to `dev` and wait for the first Vercel Preview build. Find the `dev` preview deployment in the Convex dashboard. If it already exists and the release data changed, run `npx convex run --preview-name dev releaseSetup:seed` after the backend code deploys.
-2. Generate a Preview-only secret locally with `node -p "require('node:crypto').randomBytes(32).toString('hex')" | Set-Clipboard` in PowerShell. Paste it into the Convex `dev` preview deployment as `FLIGHT_CACHE_SECRET`.
-3. Open Vercel **Project → Settings → Environment Variables**. Add the same `FLIGHT_CACHE_SECRET` as **Secret** and the copied HTTP Actions URL as `FLIGHT_CACHE_CONVEX_SITE_URL` with type **Config**. Set the scope of both entries to **Preview → dev**.
-4. Redeploy the `dev` Vercel Preview with the updated settings. Open Aircraft and inspect Convex Logs on the preview deployment for requests to `POST /flight-cache`.
+    node -p "require('node:crypto').randomBytes(32).toString('hex')" | Set-Clipboard
 
-**Production (`main`)**
-
-1. Select the **Production** deployment in Convex and copy its HTTP Actions URL. Generate a new secret using the same PowerShell command and set `FLIGHT_CACHE_SECRET` on that deployment.
-2. Add the two values in Vercel with the **Production** scope. Merge the verified Preview changes to `main` to trigger the production build.
-3. Once the Vercel build finishes, run `npx convex run --prod releaseSetup:seed` from the GitHub checkout using the Convex account linked to Small Hyderabad. This also runs the changelog seed, so one command updates all three data sets.
-4. Open Aircraft on production and check the Production deployment's Convex logs.
+Leave both cache variables unset on Preview unless you need to test the cache. For a test, use a separate secret and the current preview’s URL, scoped to **Preview → dev**. Update the pair when the preview is replaced. Redeploy the affected Vercel environment, open Aircraft and check the matching Convex logs for requests to POST /flight-cache.
 
 For an optional local cache test, use the local `VITE_CONVEX_SITE_URL` from `.env.local` as the value of `FLIGHT_CACHE_CONVEX_SITE_URL` in the same file. Set a third, local-only `FLIGHT_CACHE_SECRET` in the file and on the local Convex deployment. Restart Vite after editing the file. Keep flight secrets server-side and outside Git.
 
@@ -133,6 +125,8 @@ Express and MMTS trains move on published schedules in Hyderabad time. The expre
 - The KBR canopy tiles and Nehru Zoo canopy data adapt canopy height estimates from Meta and World Resources Institute (2026), Version 2 High Resolution Canopy Height Maps (CHMv2). Source imagery © 2016 Vantor. [Dataset](https://registry.opendata.aws/dataforgood-fb-forestsv2/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Inter is distributed under the SIL Open Font License. Phosphor icons are distributed under the MIT License. [Inter licence](public/licenses/inter/LICENSE) · [Phosphor licence](public/licenses/phosphor/LICENSE)
 - The Deccan Birds Aviary uses the animated [Scarlet macaw by Animundo](https://animundo.app/animals/scarlet_macaw/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The map scales and poses the rig and recolors a blue-and-gold variant.
+- KBR Park uses [Peacock 3D Model by Pratham Ambre](https://sketchfab.com/3d-models/peacock-3d-model-28890ebd5b7a400d85a1477007053bd0) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The map simplifies and recolours the mesh, separates the train and feet, and adds wings and flight animation.
+- The Malakpet racehorse adapts [Race Horse by vinish.dev](https://vinish.dev/free-3d-models/horses) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Geometry and textures were simplified for the map, and only the gallop clip is shipped.
 - The KTM 390 Duke motorcycle adapts NNTCAD’s [CC0 model](https://cults3d.com/en/3d-model/game/ktm-duke-390-3d-model-motorcycle-3d-model-free-download-diy-print-3d). The map version is simplified, rescaled, and painted black and orange. The Banjara Hills showroom also uses Motocross 3D’s [KTM 450 EXC](https://sketchfab.com/3d-models/ktm-450-exc-d4a99a39c0ff48378ba47af8f8b74dea) and espero7757’s [KTM 790 Adventure R Rally (2020)](https://sketchfab.com/3d-models/ktm-790-adv-r-rally-2020-0ec0d02e4ae949ba8840207aca8e5c3c), both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Both were simplified, rescaled, and converted to vertex colors for the map.
 
 ## Showroom display vehicles

@@ -1,3 +1,5 @@
+import {yard} from './heritage-district-kit';
+import {parkedCar} from './saidabad-art';
 import type {MapPoint} from './transit-data';
 import type {MarredpallyKey} from './marredpally-places';
 import {frame,oval,type Ring,type SiteArt,type Point3} from './site-model-kit';
@@ -429,7 +431,7 @@ function* football(art:SiteArt) {
     paint(rect(end*4.04,0,.89,2.28));
     paint(rect(end*4.30,0,.36,1.38));
     const [px,pz]=at(end*4.51,0);
-    const ground=art.floor(px,pz);
+    const ground=art.floor(px,pz)+.073;
     const upright=(u:number,v:number,y:number):Point3=>{
       const [a,b]=at(u,v);return [a,ground+y,b];
     };
@@ -471,27 +473,49 @@ const stations={
     rear:[427.94,-403.27] as MapPoint,
   },
   pearl:{
-    roof:[[468.4,-388.13],[464.88,-389.52],[463.87,-387.10],[467.39,-385.80]] as Ring,
-    yard:[[463.35,-387.36],[464.93,-390.23],[468.83,-388.94],[468.61,-387.55],[467.45,-385.51]] as Ring,
-    access:[[[463.55,-386.64],[464.47,-387.55]],[[467.38,-385.13],[467.74,-386.2]]] as Ring[],
-    rear:[466.12,-389.98] as MapPoint,
+    roof:[[467.41,-388.71],[465.28,-389.45],[464.65,-387.61],[466.78,-386.87]] as Ring,
+    yard:[[463.66,-387.51],[465.2,-391.31],[468.51,-389.64],[467.39,-385.76]] as Ring,
+    access:[[[463.77,-386.42],[464.52,-387.67]],[[466.82,-385.06],[467.35,-386.89]]] as Ring[],
+    rear:[466.65,-389.99] as MapPoint,
   },
 };
 
 function* fuel(art:SiteArt,location:keyof typeof stations) {
-  const spec=stations[location],f=frame(spec.roof),y=art.floor(f.x,f.z);
+  const spec=stations[location],f=frame(spec.roof);
+  const y=Math.max(...spec.roof.map(p=>art.floor(...p)));
   art.grade(spec.yard,.068,'#a29f91');
   for(const points of spec.access)art.path(points,.57,.091,'#a8a79c');
+  if(location==='pearl'){
+    const q=yard(art,f.x,f.z,-f.angle);
+    railFence(art,[[464.53,-389.69],[465.2,-391.31],[468.51,-389.64],[467.85,-387.41]],.21,'#425962');
+    // Two dispenser islands flank the mapped service loop.
+    const sign=yard(art,466.42,-386.46,.405),foot=sign.grade(0,0)+.068;
+    sign.box(0,0,.36,.121,.91,foot,'#24538a');
+    sign.box(0,0,.38,.13,.061,foot+.86,'#f0bd37');
+    for(let i=0;i<3;i++)sign.box(0,.068,.247,.022,.038,foot+.29+i*.096,i===2?'#ffe264':'#ecebdd','lamp');
+    const logo=walls(art,sign.rectangle(0,0,.36,.122))[2];
+    lettering(logo,'BP',foot+.713,'#ffe175',.038,.5,.027,true);
+    for(const s of [-1,1]){
+      const [x,z]=q.at(s*.899,-.62);
+      art.glow(x,z,y+.437,1.62,2.85);
+      q.box(s*.899,-.62,.25,.065,.021,y+.469,'#fff5df','lamp');
+      const [u,v]=q.at(s*.644,.44);
+      art.cylinder(u,v,.029,.143,art.floor(u,v)+.067,'#bc4739',8);
+    }
+    for(let i=0;i<5;i++)q.box(0,i*.354-.71,2.18,.022,.018,y+.593,'#aaa89e');
+    parkedCar(art,...q.at(.12,-.37),q.turn+1.57,'#b3c1bc');
+    yield;
+  }
   art.prism(spec.roof,y+.49,.103,'#1f557e','#d9d8ce');
   const faces=walls(art,spec.roof);
   // Canopy fascia sits above the open bays.
   for(const face of faces)face.ledge(.0,1,y+.573,y+.608,.044,'#e8bf45');
-  const front=faces.reduce((selected,face)=>face.point(.5,0)[2]>selected.point(.5,0)[2]?face:selected);
-  lettering(front,'BHARAT PETROLEUM',y+.533,'#f0db88',.025,.5,.078,true);
+  const front=edgeFacing(faces,-.36,.94);
+  lettering(front,'BHARAT PETROLEUM',y+.533,'#fff9d6',.021,.5,.018,true);
   for(const u of [-.29,.29]){
-    const [px,pz]=f.at(u*f.w,0),ground=art.floor(px,pz);
+    const [px,pz]=f.at(u*f.w,0),ground=art.floor(px,pz)+.073;
     art.box(px,pz,.17,.69,.039,ground,'#d1c2a1',f.angle);
-    art.box(px,pz,.074,.084,.51,ground+.026,'#dedcd0',f.angle);
+    art.box(px,pz,.074,.084,y+.468-ground,ground+.026,'#dedcd0',f.angle);
     for(const v of [-.24,.24]){
       const [a,b]=f.at(u*f.w,v);
       art.box(a,b,.106,.079,.167,ground+.035,'#327696',f.angle);
@@ -502,7 +526,7 @@ function* fuel(art:SiteArt,location:keyof typeof stations) {
     art.box(lx,lz,.18,.065,.024,y+.463,'#e8dba7',f.angle,'lamp');
     art.glow(lx,lz,y+.43,2.0,3.1);
   }
-  const [a,b]=spec.rear,base=art.floor(a,b);
+  const [a,b]=spec.rear,base=art.floor(a,b)+.069;
   art.box(a,b,.65,.43,.32,base,'#b8ac95',f.angle);
   art.box(a,b,.69,.47,.06,base+.31,'#9ea4a1',f.angle);
 }

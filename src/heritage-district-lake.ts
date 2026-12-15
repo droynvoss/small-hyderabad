@@ -1,6 +1,6 @@
 import { ambedkarMeasurements, districtHeritageSites, heritagePlans } from './heritage-district-places';
-import { flutedColumn, wideSteps, yard } from './heritage-district-kit';
-import { edgeFacing, poleLight, walls } from './hitec-facade';
+import { doorOn, flutedColumn, yard } from './heritage-district-kit';
+import { poleLight, walls } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 
 const marble='#eeeade',shade='#c4c5b9',light='#f1eee4',tau=Math.PI*2;
@@ -17,7 +17,7 @@ function vimana(art:SiteArt,x:number,z:number,y:number,w:number,h:number) {
     for(let i=0;i<48;i++){
       const a=i/48*tau,b=(i+1)/48*tau;
       art.surface([vertex(a,ra,ya),vertex(b,ra,ya),vertex(b,rb,yb),vertex(a,rb,yb)],
-        i%6===2?'#d9d8ce':i%5===3?'#e6e2d5':light);
+        i%6===2?'#d9d8ce':i%5===3?'#e6e2d5':light,'floodlit');
     }
   }
   art.cylinder(x,z,w*.129,h*.074,y+h*.91,shade,24,w*.145);
@@ -25,9 +25,9 @@ function vimana(art:SiteArt,x:number,z:number,y:number,w:number,h:number) {
   art.ellipsoid(x,z,y+h*.988,w*.052,h*.052,w*.051,'#e3dac4');
 }
 
-function marbleRail(art:SiteArt,outline:Ring,y:number,skip:number) {
+function marbleRail(art:SiteArt,outline:Ring,y:number,gaps:number[]) {
   for(const [edge,face] of walls(art,outline).entries()){
-    if(edge===skip)continue;
+    if(gaps.includes(edge))continue;
     const bays=Math.max(1,Math.round(face.length/.105));
     art.beam(face.point(0,y+.158),face.point(1,y+.158),.038,light);
     art.beam(face.point(0,y+.027),face.point(1,y+.027),.044,shade);
@@ -41,119 +41,155 @@ function marbleRail(art:SiteArt,outline:Ring,y:number,skip:number) {
   }
 }
 
-export function* buildBirla(art:SiteArt) {
-  const s=yard(art,44.0,-12.64,-.015);
-  const terrain=s.grade(0,0),base=terrain+.12;
-  const roofTerrace:Ring=[[39.43,-13.56],[39.95,-14.94],[41.33,-16.63],[43.14,-16.02],[44.9,-15.52],
-    [46.35,-15.15],[48.23,-14.28],[48.62,-12.08],[48.10,-10.43],[46.68,-10.43],[46.67,-9.50],
-    [44.98,-9.52],[44.95,-10.45],[42.00,-10.39],[41.96,-10.99],[40.07,-11.08]];
-  const bottom=Math.min(...roofTerrace.map(([x,z])=>art.floor(x,z)))-.16;
-  art.prism(roofTerrace,bottom,base-bottom+.058,'#b9b8ad','#e3e1d5');
-  marbleRail(art,roofTerrace,base+.061,8);
-  for(const [edge,face] of walls(art,roofTerrace).entries()){
-    face.ledge(0,1,base-.020,base+.041,.058,light);
-    if(face.length<.35)continue;
-    face.ledge(.02,.98,base-.228,base-.190,.043,'#b5b5a7');
-    if(edge%4===2)yield;
+// A level stair tread must meet the next landing even where the DEM slopes across the flight.
+function stairs(art:SiteArt,x:number,z:number,turn:number,width:number,run:number,from:number,to:number,count:number){
+  const f=yard(art,x,z,turn);
+  for(let i=0;i<count;i++){
+    const v=-run*(i+.5)/count,top=from+(to-from)*(i+1)/count;
+    const foot=Math.min(from-.06,f.grade(-width/2,v)-.05,f.grade(width/2,v)-.05);
+    f.box(0,v,width,run/count+.002,top-foot,foot,i%6===5?light:'#dedbcc');
+    f.box(0,v+run/count*.48,width,.01,.012,top-.012,shade);
   }
-  // Recessed masonry under the entry terrace follows the slope beneath the marble walk.
-  for(const edge of [5,6,7]){
-    const face=walls(art,roofTerrace)[edge];
-    const count=Math.max(1,Math.round(face.length/.63));
-    for(let i=0;i<count;i++){
-      const t=(i+.5)/count;
-      const [x,,z]=face.point(t,base,.018);
-      const [a,,b]=face.point(t,base,.031);
-      const span=Math.min(.37,face.length*.64/count);
-      const ground=art.floor(x,z),y=Math.max(ground+.045,base-.59);
-      const height=Math.min(.49,base-y-.09);
-      if(height<.13)continue;
-      const angle=Math.atan2(face.nx,face.nz);
-      art.arch(x,z,y,span,height,angle,'#d8d5c8');
-      art.arch(a,b,y+.037,span*.76,height*.80,angle,'#807e73');
+  for(const side of [-1,1]){
+    const u=side*(width/2-.026);
+    for(let i=0;i<=6;i++){
+      const [x,z]=f.at(u,-run*i/6);
+      art.cylinder(x,z,.016,.226,from+(to-from)*i/6,marble,7);
     }
+    art.beam(f.point(u,0,from+.216),f.point(u,-run,to+.216),.033,light);
   }
-  const upper=base+.11;
-  s.box(-1.33,-.76,1.68,1.50,.41,upper,marble);
-  s.box(-1.33,-.76,1.75,1.54,.045,upper+.391,shade);
-  {
-    const [x,z]=s.at(-1.32,-.79);
-    // The roof of the 42-foot sanctuary is measured up from its shrine floor.
-    vimana(art,x,z,upper+.431,1.26,1.28016-.431);
-  }
-  for(const [du,dv,w,h0] of [[-2.65,-1.13,.57,.49],[-.55,-1.51,.48,.42],[-.55,.10,.52,.46]]){
-    const [x,z]=s.at(du,dv);
-    s.box(du,dv,w,w*.97,.26,upper,marble);
-    vimana(art,x,z,upper+.248,w*.92,h0);
-  }
-  // Colonnaded mandapa and its stepped stone roof open toward the entry court.
-  s.box(.55,-.08,2.21,1.36,.07,upper,'#c4c6ba');
-  for(const u of [-.42,.17,.77,1.37])for(const v of [-.64,.52]){
-    const [x,z]=s.at(u,v);
-    flutedColumn(art,x,z,upper+.073,.469,.050,marble,'#e0dfd3');
-    for(const h of [.14,.25,.38])art.cylinder(x,z,.060,.024,upper+h,shade,10);
-  }
-  s.box(.52,-.064,2.23,1.36,.076,upper+.534,light);
-  for(let tier=0;tier<6;tier++){
-    const w=1.88-tier*.182,d=1.22-tier*.145,y=upper+.606+tier*.055;
-    s.box(.56,-.064,w,d,.054,y,tier%2===0?light:marble);
-    s.box(.56,-.064,w+.046,d+.039,.016,y+.032,shade);
-  }
-  const mast=s.at(1.73,.013);
-  art.cylinder(...mast,.017,1.23,upper,'#ab9364',10,.010);
-  for(const y of [.28,.57,.89,1.118])art.cylinder(...mast,.027,.017,upper+y,'#bba67b',10);
-  for(let u=-2.9;u<2.85;u+=.28){
-    s.box(u,1.19,.009,.79,.006,base+.059,'#c4c1b5');
-  }
+}
 
-  const entrance=yard(art,...s.at(3.03,.12),-Math.PI/2);
-  const entryBase=base+.058;
-  const wall=entrance.rectangle(0,0,.86,.54);
-  art.prism(wall,entryBase,.319,marble,shade);
-  const front=edgeFacing(walls(art,wall),1,0);
-  const [x,,z]=front.point(.5,entryBase,.025);
-  art.arch(x,z,entryBase+.021,.39,.29,Math.PI/2,'#787d73',true);
-  // Five sculpted tiers, three crown finials and the 28-foot overall gateway.
+function* platform(art:SiteArt,p:Ring,top:number,gaps:number[]){
+  const foot=Math.min(...p.map(q=>art.floor(...q)))-.14;
+  art.prism(p,foot,top-foot,'#c5c2b6','#efe9d9',[],'lime-plaster');
+  marbleRail(art,p,top+.004,gaps);
+  for(const [i,face] of walls(art,p).entries()){
+    face.ledge(0,1,top-.074,top-.01,.046,light);
+    if(gaps.includes(i)||face.length<.53)continue;
+    face.ledge(0,1,top-.24,top-.20,.039,shade);
+    const bays=Math.max(1,Math.floor(face.length/.54));
+    for(let j=0;j<bays;j++){
+      const t=(j+.5)/bays,[x,,z]=face.point(t,top,.027);
+      const tall=Math.min(.72,top-art.floor(x,z)-.38);
+      if(tall>.16)doorOn(art,face,t,top-.32-tall,.4,tall,marble,'#776f60','round',j%4===1);
+    }
+    if(i%3===0)yield;
+  }
+}
+
+function shrine(art:SiteArt,x:number,z:number,y:number,w:number,h:number){
+  const s=yard(art,x,z);
+  const podium=h*.34;
+  s.box(0,0,w,w*.97,podium,y,marble,'floodlit');
+  for(const t of [0,.15,.84,1])s.box(0,0,w*1.085,w*1.045,h*.035,y+t*podium,shade);
+  const entry=walls(art,s.rectangle(0,0,w,w*.97))[1];
+  doorOn(art,entry,.5,y+.019,w*.47,podium*.79,light,'#715630','pointed',true);
+  for(const side of [-1,1])for(const u of [-.38,0,.38]){
+    art.cylinder(x+w*u,z+side*w*.49,w*.039,podium,y,light,8);
+    art.ellipsoid(x+w*u,z+side*w*.46,y+podium+h*.042,w*.065,h*.073,w*.064,light);
+  }
+  vimana(art,x,z,y+podium,w*.94,h*.66);
+  art.cylinder(x,z,.031,.074,y+h+.019,'#d4ae59',8,.008,'gold');
+}
+
+export function* buildBirla(art:SiteArt){
+  const upper:Ring=[[39.43,-13.56],[39.95,-14.94],[41.33,-16.93],[43.14,-16.02],[44.98,-15.42],
+    [44.98,-14],[44.98,-12.88],[44.98,-10.45],[42,-10.39],[41.96,-10.99],[40.07,-11.08]];
+  const lower:Ring=[[45,-15.42],[46.35,-15.15],[48.23,-14.28],[48.62,-12.08],[48.10,-10.43],
+    [47.88,-10.43],[46.74,-10.43],[45,-10.45],[45,-12.88],[45,-14]];
+  // Integrate the foot of the stair with the arrival loop.
+  art.grade(oval(47.31,-6.52,.281,.286,22),.056,'#71805b');
+  art.cylinder(47.31,-6.52,.107,.135,art.floor(47.31,-6.52)+.056,marble,12);
+  art.lamp(47.31,-6.52,art.floor(47.31,-6.52)+.236);
+  const peak=Math.max(art.floor(41.25,-10.39),...upper.map(p=>art.floor(...p)))+.19;
+  const court=Math.max(art.floor(45,-10.45)+.14,peak-.83);
+  yield* platform(art,upper,peak,[5]);
+  yield* platform(art,lower,court,[5,7,8,9]);
+  stairs(art,47.31,-7.54,0,1.12,2.89,art.floor(47.31,-7.54)+.052,court,30);
+  stairs(art,46.19,-13.44,-Math.PI/2,1.09,1.21,court+.004,peak,18);
+  art.path([[47.31,-7.08],[47.31,-7.55]],1.11,.047,'#ded6c4');
+  for(const side of [-1,1]){
+    const x=47.31+side*.589,y=art.floor(x,-7.59);
+    art.box(x,-7.59,.195,.216,.358,y,marble);
+    art.box(x,-7.59,.233,.25,.042,y+.347,shade);
+    art.ellipsoid(x,-7.59,y+.417,.081,.069,.081,light);
+  }
+  for(const [x,z] of [[46.64,-7.99],[47.98,-7.99],[46.61,-10.22],[48.04,-10.22]])poleLight(art,x,z,.69);
+  // Pair the smaller towers on the sanctuary sides and leave a walk around the mandapa.
+  shrine(art,42.14,-13.44,peak,1.43,1.29);
+  for(const [x,z,w,h] of [[41.98,-14.77,.64,.74],[41.98,-12.12,.64,.74],[40.59,-13.47,.65,.78],
+    [43.67,-14.94,.46,.55],[43.59,-11.38,.56,.66],[45.76,-11.22,.62,.74]]){
+    shrine(art,x,z,x<45?peak:court,w,h);
+    yield;
+  }
+  const m=yard(art,43.77,-13.44);
+  m.box(0,0,1.79,1.43,.064,peak,shade);
+  for(const u of [-.76,-.26,.26,.76])for(const v of [-.587,.587]){
+    const [x,z]=m.at(u,v);
+    flutedColumn(art,x,z,peak+.062,.422,.05,marble);
+    for(const h of [.14,.29,.44])art.cylinder(x,z,.063,.03,peak+h,shade,10);
+  }
+  for(let i=0;i<6;i++){
+    const w=1.95-.215*i,d=1.53-.175*i,y=peak+.478+i*.065;
+    m.box(0,0,w,d,.069,y,light,'floodlit');
+    m.box(0,0,w+.039,d+.038,.014,y+.039,shade);
+    for(const side of [-1,1])for(let j=-2;j<=2;j++)
+      art.ellipsoid(...m.at(j*w*.192,side*d*.491),y+.068,.033,.036,.035,marble);
+  }
+  for(const u of [-.27,0,.27])art.ellipsoid(...m.at(u,0),peak+.895,.051,.083,.051,'#cfac61');
+  // The entrance tower straddles the approach. Keep the passage open from both sides.
+  const entry=yard(art,47.31,-11.25);
+  for(const u of [-.46,.46]){
+    entry.box(u,0,.32,.65,.35,court,marble);
+    for(const v of [-.24,.24])flutedColumn(art,...entry.at(u*.74,v),court,.364,.04,light);
+  }
   for(let i=0;i<5;i++){
-    const h=entryBase+.308+i*.092,w=.89-i*.112,d=.54-i*.069;
-    entrance.box(0,0,w,d,.091,h,marble);
-    entrance.box(0,0,w+.043,d+.035,.015,h+.069,shade);
-    for(const v of [-d*.505,d*.505])for(const u of [-w*.31,0,w*.31]){
-      const [x,z]=entrance.at(u,v);
-      art.ellipsoid(x,z,h+.04,.038,.030,.015,light,entrance.angle);
-    }
+    const w=1.31-i*.16,d=.76-i*.094,y=court+.35+i*.088;
+    entry.box(0,0,w,d,.09,y,light,'floodlit');
+    entry.box(0,0,w+.052,d+.046,.021,y+.059,shade);
+    for(const side of [-1,1])for(let j=-2;j<=2;j++)
+      art.ellipsoid(...entry.at(j*w*.19,side*d*.506),y+.056,.041,.046,.029,marble);
   }
-  for(const u of [-.146,0,.146])art.ellipsoid(...entrance.at(u,0),entryBase+.828,.031,.025,.031,'#e8e0ca');
-  wideSteps(art,entrance,0,.86,.80,.17,.51,entryBase-.167,'#d7d5c8',9);
+  for(const u of [-.218,0,.218])art.ellipsoid(...entry.at(u,0),court+.835,.038,.053,.037,'#d5aa5a');
+  for(const v of [-.45,.45])entry.box(0,v,1.18,.031,.009,court+.001,shade);
+  art.cylinder(46.51,-14.25,.027,1.28,court,'#cb9c42',10,.014,'gold');
+  for(const h of [.034,.13,.31,1.13,1.24])art.cylinder(46.51,-14.25,.066,.035,court+h,'#bb934c',10,.057,'gold');
+  for(const [x,z,w,d,y] of [[43.4,-12.45,2.85,.29,peak],[47.33,-12.52,.64,2.26,court],[46.89,-13.48,1.29,.56,court]]){
+    for(const off of [-1,1])art.box(x,z+off*d/2,w,.019,.009,y+.001,'#b89b79');
+  }
   yield;
-
-  const terraceAnnex=heritagePlans.birla.slice(1);
-  for(const [i,feature] of terraceAnnex.entries()){
-    const ring=feature.p;
-    const middle=ring.reduce(([u,v],[x,z])=>[u+x/ring.length,v+z/ring.length] as [number,number],[0,0] as [number,number]);
-    const y=art.floor(...middle);
-    art.prism(ring,y-.14, i%3===0?.53:.43,'#d4d2c4','#dddbcf');
-    for(const face of walls(art,ring)){
-      if(face.length>.29)face.ledge(.05,.95,y+.25,y+.28,.031,marble);
+  // Wrap the lower cloister around the east edge of the court.
+  for(let i=0;i<8;i++){
+    const z=-14.05+i*.37;
+    for(const x of [47.65,48.05])flutedColumn(art,x,z,court,.358,.027,light);
+    if(i<7)art.box(47.85,z+.185,.576,.37,.055,court+.357,marble);
+  }
+  for(const [i,{p}] of heritagePlans.birla.slice(1).entries()){
+    const floors=p.map(q=>art.floor(...q)),start=Math.min(...floors)-.1,top=Math.max(...floors)+.31;
+    art.prism(p,start,top-start,'#d5cbb9',light);
+    for(const face of walls(art,p)){
+      face.ledge(0,1,top-.036,top+.025,.035,marble);
+      const n=Math.floor(face.length/.28);
+      for(let b=0;b<n;b++)doorOn(art,face,(b+.5)/n,top-.276,.19,.218,marble,'#675948','round',b%4===0);
     }
+    if(i===2){
+      art.box(45.8,-7.42,.54,.53,.06,top,shade,-.49);
+      vimana(art,45.8,-7.42,top+.056,.48,.44);
+    }
+    yield;
   }
-  const rockColors=['#a8a398','#9f9b90','#b4ad9d','#948f81'];
-  for(let i=0;i<45;i++){
-    const a=i*.619,x=40.17+(i%6)*.21-Math.sin(a)*1.03,z=-16.17+i/45*6.52;
-    const y=art.floor(x,z);
-    art.rock(x,z,.15+(i%5)*.078,.11+(i%4)*.066,y-.03,rockColors[i%4],a);
-    if(i%8===0)yield;
+  // Granite is concentrated below the western edge, clear of the marble walk.
+  for(let i=0;i<92;i++){
+    const z=-18.3+(i*23%97)*.102,x=35.9+((i*41)%93)*.029;
+    const r=.23+(i%7)*.074;
+    art.rock(x,z,r,r*.83,art.floor(x,z)-.074,['#a4947d','#998d7c','#938272','#ae9e89'][i%4],i);
+    if(i%16===0)yield;
   }
-  const route:Ring=[[47.95,-11.71],[48.45,-9.62],[47.78,-8.11],[47.43,-6.75],[46.77,-5.04],
-    [47.15,-2.52],[46.47,.46],[46.76,2.20]];
-  art.path(route,.43,.055,'#c7c4b5');
-  for(const [x,z] of [[47.80,-8.35],[46.89,-5.31],[47.33,-3.09],[46.76,-.72]])poleLight(art,x,z,.53);
-  for(const [u,v] of [[-.86,1.17],[1.20,.88],[2.52,.61],[-1.33,-1.57]]){
-    const [x,z]=s.at(u,v);
-    art.glow(x,z,upper+.52,3.3,7.4);
+  for(const [x,z,y] of [[42.14,-13.52,peak],[43.71,-13.45,peak],[41.37,-12.07,peak],[46.91,-11.1,court],
+    [47.76,-13.21,court],[45.85,-11.24,court],[47.25,-9.13,(court+art.floor(47.31,-7.54))/2]]){
+    art.glow(x,z,y+.31,2.32,5.2);
   }
-  art.glow(...s.at(-.37,1.35),base+.41,4,6.0);
-  yield;
 }
 
 export function* buildAmbedkar(art:SiteArt,_survey?:unknown,_site?:unknown,sculpted=false) {

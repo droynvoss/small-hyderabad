@@ -15,7 +15,8 @@ export class RegionalSurfacePreparation<Item> {
 
   constructor(private pending:SurfaceBatch<Item>[],private parent:T.Group,
     private build:(features:Item[],group:T.Group)=>Generator<void>,private changed:()=>void,private budget=()=>3,
-    private showMesh:(mesh:T.Mesh,span:number)=>boolean=()=>true) {}
+    private showMesh:(mesh:T.Mesh,span:number)=>boolean=()=>true,
+    private prepare?:(group:T.Group)=>Promise<void>|undefined) {}
 
   update(view:T.Frustum,target:T.Vector3,span:number) {
     this.view.copy(view);
@@ -57,6 +58,14 @@ export class RegionalSurfacePreparation<Item> {
         }
         const work=this.work;
         if(!work.steps.next().done)continue;
+        const prepared=this.prepare?.(work.group);
+        if(prepared){
+          // Let other batches progress while the driver links the program.
+          const group=work.group;
+          group.visible=false;
+          const reveal=()=>{group.visible=true;this.changed();};
+          void prepared.then(reveal,reveal);
+        }
         this.parent.add(work.group);
         // Include the placement of nested artwork before caching its frustum bounds.
         work.group.updateWorldMatrix(true,true);

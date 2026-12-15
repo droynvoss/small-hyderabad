@@ -138,12 +138,15 @@ export function createStationModels(transit: TransitData, elevationAt: Elevation
       }
       model.position.set(x,y,z);
       model.rotation.y = platform.heading;
-      if(!metro){
+      model.updateMatrix();
+      model.matrixAutoUpdate=false;
+      {
         const lights:SiteLightAnchor[]=[];
         const heading=platform.heading,c=Math.cos(heading),s=Math.sin(heading);
-        for(const side of [-1,1])for(const along of [-4.65,-1.55,1.55,4.65]){
-          const across=side*.90,px=x+c*across+s*along,pz=z-s*across+c*along;
-          lights.push({position:[px,y+.57,pz],range:2.22,power:3.90});
+        for(const side of [-1,1])for(const at of [-5.64,-3.38,-1.13,1.13,3.38,5.64]){
+          const across=side*.86*model.scale.x,along=at*model.scale.z;
+          const px=x+c*across+s*along,pz=z-s*across+c*along;
+          lights.push({position:[px,y+.52,pz],range:2.56,power:2.72});
         }
         model.userData.nightLights=lights;
       }

@@ -30,7 +30,7 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
   const tall=Math.max(site.style==='tower'?13:0,...site.parts.map(([,height])=>height));
   const important=['esi','gandhi','ngri','dps','heritage','tower','arena','hockey'].includes(site.style);
   const span=Math.max(13,Math.min(105,Math.max(radius*1.9+10,tall*2.4+12)));
-  const name=site.name,styleName=category[site.style];
+  const name=site.id==='eflu-tarnaka'?'English and Foreign Languages University (EFLU)':site.name,styleName=category[site.style];
   const point=site.front;
   const angle=point?Math.atan2(point[0]-at[0],point[1]-at[1]):site.style==='ngri'?-.85:1.12;
   return {
@@ -38,8 +38,20 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
     lift:tall*.49+.24,radius:radius+4,
     importance:important?4:2,detailSpan:important?[66,146]:[36,104],labelSpan:important?190:107,
     clearTrees:site.id==='begumpet-hockey-stadium'?[136.65,-448.25,151.20,-430.30]:undefined,
-    fact:site.fact??(site.near?`${name} is near ${site.near} Metro Station.`:''),
-    aliases:site.style==='dps'?['DPS',name.replace('Delhi Public School','DPS')]:
+    ...(site.id==='eflu-tarnaka'&&{
+      center:[640.45,-212.36] as MapPoint,span:45,radius:32,angle:2.77,
+      detailSpan:[76,151] as [number,number],labelSpan:186,importance:4,
+    }),
+    ...(site.id==='gandhi-hospital'&&{
+      span:59,radius:37,angle:-2.46,detailSpan:[86,152] as [number,number],
+      clearTrees:[397,-221,411,-214] as [number,number,number,number],
+    }),
+    ...(site.id==='osmania-medical-college'&&{
+      center:[201.38,251.62] as MapPoint,span:44,radius:21,angle:-1.18,lift:.55,
+      detailSpan:[79,142] as [number,number],labelSpan:141,importance:4,
+    }),
+    fact:site.id==='eflu-tarnaka'?'The Hyderabad campus in Tarnaka brings the language laboratories, Ramesh Mohan Library and teaching blocks together with residences and a heritage well.':site.fact??(site.near?`${name} is near ${site.near} Metro Station.`:''),
+    aliases:site.id==='eflu-tarnaka'?['EFLU Hyderabad',site.name,'CIEFL','Ramesh Mohan Library']:site.style==='dps'?['DPS',name.replace('Delhi Public School','DPS')]:
       site.style==='mehfil'?['Mehfil']:site.style==='ngri'?['NGRI','CSIR-NGRI']:
       site.style==='esi'?['ESI Hospital','ESIC Sanathnagar']:undefined,
     footprintIds:site.parts.map(([id])=>id),footprintHeights:site.parts.map(([,height])=>height),

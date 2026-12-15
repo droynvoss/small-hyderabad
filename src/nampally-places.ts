@@ -1,3 +1,4 @@
+import { replacedStreetFootprints } from './city-life-places';
 import type { CitySite } from './city-site-places';
 import ids from './nampally-frontage-ids.json';
 
@@ -10,5 +11,5 @@ const bounds:[NampallyPart,CitySite['center'],number][]=[
 ];
 export const nampallyContext:CitySite[]=bounds.map(([part,center,radius])=>({
   key:`nampally:${part}`,id:`nampally-${part}-street`,name:'Nampally street detail',category:'Street context',
-  center,span:57,angle:0,lift:0,radius,importance:0,fact:'',detailSpan:[73,129],footprintIds:ids[part],
+  center,span:57,angle:0,lift:0,radius,importance:0,fact:'',detailSpan:[73,129],footprintIds:ids[part].filter(id=>!replacedStreetFootprints.has(id)),
 }));

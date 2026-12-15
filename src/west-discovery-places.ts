@@ -51,7 +51,7 @@ export const westDiscoverySites = [
   },
   {
     key:'west-discovery:observatory',id:'nizamia-observatory',name:'Nizamia Observatory',category:'Punjagutta · Heritage observatory',
-    center:[-132.64,-300.12],span:15,angle:.65,lift:1.7,radius:3.4,importance:3,labelSpan:235,
+    center:[-132.64,-300.12],span:19,angle:.65,lift:1.7,radius:20,importance:3,labelSpan:235,
     aliases:['Nizamiah Observatory','Nizamia astronomical observatory','Nizam Observatory','CESS Observatory'],
     fact:'The Nizamia Observatory took part in the international Carte du Ciel project. Its old dome stands on the Centre for Economic and Social Studies grounds.',
     footprintIds:[],

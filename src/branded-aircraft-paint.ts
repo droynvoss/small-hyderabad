@@ -43,24 +43,26 @@ export function applyReferenceLivery(material:MeshLambertMaterial,airline:Refere
         float z=vAirframe.z/flightBody.z;
         float span=abs(vAirframe.x)/flightBody.w;
         float value=dot(base,vec3(.22,.71,.07));
-        if(z<-.46&&y>.89&&x<.47) {
-          float height=clamp((y-.89)/flightFinHeight,0.,1.);
-          float diagonal=height+(z+.78)*.98;
-          if(flagFin){
-            vec3 stripes=mix(flightAccent,flightWhite,paintEdge(.39,diagonal));
-            stripes=mix(stripes,flightTail,paintEdge(.65,diagonal));
-            return mix(stripes,flightFlagRed,paintEdge(-.72,z+height*.23));
-          }
+        // Evaluate derivatives for the entire fragment quad before selecting paint regions.
+        float height=clamp((y-.89)/flightFinHeight,0.,1.);
+        float diagonal=height+(z+.78)*.98;
+        vec3 fin;
+        if(flagFin){
+          vec3 stripes=mix(flightAccent,flightWhite,paintEdge(.39,diagonal));
+          stripes=mix(stripes,flightTail,paintEdge(.65,diagonal));
+          fin=mix(stripes,flightFlagRed,paintEdge(-.72,z+height*.23));
+        }else{
           float trim=paintEdge(.71,diagonal)*(1.-paintEdge(.87,diagonal));
-          return mix(flightTail,flightAccent,trim);
+          fin=mix(flightTail,flightAccent,trim);
         }
         bool nacelle=span>.16&&span<flightEngineSpan&&z>-.44&&z<.46&&
           (flightHighWing?y>.04&&y<.77:y<-.49&&y>-2.75);
-        if(nacelle&&value>.033)return flightEngine;
-        if(x>1.17||y< -1.08||y>1.12)return base;
         bool glass=value<.20&&z>-.81&&(x>.34||z>.74&&y>.26)&&y>(flightEngineSpan>.6?-.31:.055);
-        if(glass||value<.085&&y<-.7)return base;
-        return mix(base,flightWhite,.92);
+        vec3 paint=base;
+        if(x<=1.17&&y>=-1.08&&y<=1.12&&!glass&&!(value<.085&&y<-.7))paint=mix(base,flightWhite,.92);
+        if(nacelle&&value>.033)paint=flightEngine;
+        if(z<-.46&&y>.89&&x<.47)paint=fin;
+        return paint;
       }`)
       .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = airlinePaint(diffuseColor.rgb);');
   };

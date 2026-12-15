@@ -183,9 +183,12 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
       }
       if(bay%4===3)yield;
     }
+    const count=Math.ceil(length/2.42);
+    for(let i=0;i<count;i++){
+      const [x,z]=s.at(across,center+length*((i+.5)/count-.5));
+      art.glow(x,z,level+.47,2.83,3.5);
+    }
     for(const v of [center-2.60,center+2.60]){
-      const [x,z]=s.at(across,v);
-      art.glow(x,z,level+.47,3.30,5.3);
       s.box(across,v,.22,.055,.17,level+.34,trim);
       s.box(across,v+.037,.17,.018,.045,level+.4,'#c4d2bb');
     }

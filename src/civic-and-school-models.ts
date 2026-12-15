@@ -256,8 +256,7 @@ function* campus(art:SiteArt,key:CampusKey) {
     g.box(1.43,.07,.81,.021,.17,base+.38,'#605a53');
     const plate=walls(art,g.rectangle(1.43,.05,.87,.12))[2];
     word(plate,'KV AFS BEGUMPET',.5,base+.46,.012,'#f0e5ce');
-    postFence(art,g,2.06,0,.59);
-    art.path([g.at(0,.6),g.at(0,0),[26.6,-617.25],[28.6,-620.1]],.44,.027,'#c6b994');
+    art.path([[25.3,-615.32],g.at(0,0),[26.87,-617.24],[28.93,-619.1]],.56,.086,'#c6b994');
     art.uplight(...g.at(.74,.36),3,8);
     const courtYard=yard(art,28.75,-622.30,.82),p=courtYard.grade(0,0);
     for(const u of [-1.18,1.18])for(const v of [-1.48,1.48])courtYard.box(u,v,.061,.064,.51,p,'#938b7a');
@@ -277,7 +276,7 @@ function* campus(art:SiteArt,key:CampusKey) {
     court(art,yard(art,328.05,-527.32,.07),0,0,3.4,1.92,'#ada181');
   }else if(key==='kvBowenpally'){
     court(art,yard(art,8.04,-682.38,.16),0,0,3.3,1.82,'#80988c');
-    art.path([[5,-682.57],[5.93,-685.47],[6.15,-686.75]],.56,.025,'#bcb097');
+    art.path([[4.97,-681.65],[4.98,-682.1],[5.93,-685.47],[6.15,-686.75]],.56,.085,'#bcb097');
   }else{
     const q=yard(art,x,z,Math.atan2(-front.nx,front.nz));
     const base=q.grade(0,0);

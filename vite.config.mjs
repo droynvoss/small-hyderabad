@@ -18,6 +18,7 @@ const transportEnvKeys = [
 
 const siteFootprintData=new Set([
   'sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
+  'heritage-ground-survey.json','heritage-addition-footprints.json','surveyed-precinct-ownership.json','surveyed-retired-footprints.json',
   'mahindra-boundary-footprints.json','mahindra-campus-footprints.json','bits-campus-footprints.json','osmania-expansion-footprints.json','musi-footprints.json','nizampet-footprints.json','thammidikunta-retired-footprints.json','tech-precinct-index.json','west-campus-index.json','workyard-index.json',
 ]);
 
@@ -85,9 +86,10 @@ export default defineConfig(({ command, mode }) => {
               ['jubilee-venue-places.ts','jubilee-venue-index.json','jubilee-venue-corrections.json'].includes(file)) return 'map-west-site-catalog';
             if (file==='uoh-campus-index.json'||file==='uoh-campus-places.ts'||file==='uoh-campus-footprint-corrections.json') return 'map-uoh-catalog';
             if (file==='osmania-campus-infill-index.json'||file==='osmania-campus-infill-places.ts') return 'map-osmania-catalog';
-            if (file==='campus-site-places.ts'||file==='falaknuma-map-corrections.json') return 'map-campus-base-catalog';
+            if (file==='city-life-places.ts'||file==='city-life-footprints.json'||file==='metro-nearby-places.ts'||file==='campus-site-places.ts'||file==='falaknuma-map-corrections.json') return 'map-campus-base-catalog';
             if (file==='manuu-campus-index.json'||file==='manuu-campus-places.ts'||file==='manuu-map-corrections.json'||file==='manuu-neighbourhood-places.ts'||file==='manuu-neighbourhood-index.json') return 'map-manuu-catalog';
             if (file==='iiit-campus-building-index.json'||file==='iiit-campus-places.ts'||file==='iiit-campus-corrections.json') return 'map-iiit-catalog';
+            if (file==='campus-infill-places.ts'||file==='campus-infill-index.json'||file==='boulder-ownership.json') return 'map-campus-infill';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';
             if (file==='sunnam-cheruvu-layout.ts') return 'map-west-site-catalog';

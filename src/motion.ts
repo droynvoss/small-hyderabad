@@ -962,7 +962,7 @@ export class CityMotion {
   private roadHeightAt:(x:number,z:number,road:Road)=>number=(x,z)=>this.elevationAt(x,z)+.12;
   private roadClearanceAt?:(x:number,z:number,y:number,range:number)=>number;
   private roadWidth=pavementWidth;
-  private focus: TransportFocus = 'city';
+  private focus: Exclude<TransportFocus, 'aircraft'> = 'city';
   private metroTimetable?: MetroTimetable;
   private mmtsTimetable?: MetroTimetable;
   private metroPausedAt?: number;
@@ -1026,6 +1026,7 @@ export class CityMotion {
     }
   }
 
+  get trainModels(){return this.groups.trains;}
   get roadTrafficPending(){return this.pendingRoads!==undefined;}
 
   prepareRoadTraffic(span:number,budget=4,prepare?:(group:THREE.Group)=>Promise<unknown>|undefined,ready?:()=>void) {
@@ -1222,10 +1223,9 @@ export class CityMotion {
     this.railHighlight.setMatrixAt(this.railHighlight.count++,instance.matrix);
   }
 
-  setFocus(focus: TransportFocus) {
+  setFocus(focus: Exclude<TransportFocus, 'aircraft'>) {
     this.focus = focus;
     this.railDispatchAt=NaN;
-    this.root.visible = focus !== 'aircraft';
   }
 
   setReducedMotion(reduced: boolean) {
@@ -1298,7 +1298,6 @@ export class CityMotion {
     // Keep both clocks advancing outside the viewport. A change of pace does not change position.
     this.cityProgress+=elapsed*this.roadRates.city;
     this.highwayProgress+=elapsed*this.roadRates.highway;
-    if (this.focus === 'aircraft') return;
     const city = this.focus === 'city';
     this.groups.traffic.visible = city && this.enabled.traffic && span < 1150;
     this.groups.boats.visible = city && this.enabled.boats && this.boatsReady && span < 1350;

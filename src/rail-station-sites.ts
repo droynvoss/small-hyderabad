@@ -78,9 +78,9 @@ export const railStationSites: RailStationSite[] = [
   },
   {
     id: 'rail-secunderabad-junction', name: 'Secunderabad Junction', pin: 'Secunderabad Junction',
-    origin: [403.087, -311.442], heading: 1.8281, focus: [-7.35, -5.05], angle: .77, polar: 1.10, span: 49,
-    note: 'Platform 10’s south entrance has a glazed façade, a steel canopy and separate ground-floor arrivals and departures. The north terminal and raised concourse are still being built.',
-    forecourt: [-20.30,-1.91,4.30,19.26],
+    origin: [403.087, -311.442], heading: 1.8281, focus: [-1.9, 4.20], angle: .78, polar: 1.10, span: 46,
+    note: 'Platform 10’s Bhoiguda entrance serves arrivals, departures and basement parking. The north-side terminal, multilevel car park and raised concourse are under redevelopment.',
+    forecourt: [-5.12,7.86,4.05,26.24],
     footprintIds: ['a58f2926-6b3b-4b5b-868f-384f5f29c48a','3728e575-a239-433f-bdae-a08108e359be',
       'cd8330f7-98ab-409d-afde-a030415e2b51','b50e9782-beca-4acd-b4b6-f5b66f923e51','3360f155-304a-4d6a-82a8-5dd0ae1a19f2',
       '6e64c0be-ed3e-4d6a-b8f6-f51968cd7bbb','780725fa-c31f-4324-a5da-de708267c77c','6e39b3c8-56e7-4c3b-acae-720c0bed48e6',
@@ -94,7 +94,7 @@ export const railStationSites: RailStationSite[] = [
   },
   {
     id: 'rail-kacheguda', name: 'Kacheguda Railway Station', pin: 'Kacheguda',
-    origin: [376.398, 164.057], heading: 5.5672, focus: [-8.7, 12.9], angle: 4.33, span: 43,
+    origin: [376.398, 164.057], heading: 5.5672, focus: [-6.2, 17.0], angle: -2.10, span: 39,
     note: 'A central clock tower, domed turrets and arched entrances distinguish the heritage station. The station also houses a rail museum.',
     footprintIds: ['dcdd7d9d-0ff1-412c-9645-fe6dd8ab056d','bf6a002e-b97a-4433-8712-1e7a9d38d770',
       '347e4276-07b7-4fd5-a07e-18ebe8325578','53d06b70-e21d-4eff-a411-56acb4902058','9c04ccb3-38a3-4068-af67-d8f134b08a85',
@@ -210,17 +210,49 @@ export function railStationPoint(site: RailStationSite, [x, z]: MapPoint): MapPo
   return [site.origin[0] + x * cos + z * sin, site.origin[1] - x * sin + z * cos];
 }
 
-export const kazipetBridge={min:-15.53,max:10.66,along:10.18,height:1.22};
+export const kazipetBridge={min:-2.42,max:11.41,along:8.62,height:1.22};
 const junction=railStationById.get('rail-secunderabad-junction')!;
 const [junctionX,junctionZ]=junction.origin;
 const junctionSin=Math.sin(junction.heading),junctionCos=Math.cos(junction.heading);
-const oldForecourtPaths=new Set(['service','footway','path','parking_aisle','steps']);
+// Coordinates in the station frame. Keep the curve, cutout and moving
+// vehicles on the same centreline, clear of Bhoiguda Entrance Road.
+export const parkingLoop={mouth:16.24,bend:17.77,center:-4.75,radius:.94,run:.84,half:.475,depth:.54};
+const {mouth,bend,center,radius,run,half}=parkingLoop;
+const limit=bend+radius+half;
+export const secunderabadParkingOpenings=[{
+  center:railStationPoint(junction,[center,(mouth+limit)*.5]),
+  angle:-junction.heading,length:(run+radius+half)*2-.012,width:limit-mouth-.014,
+}];
 
+function stationLocal(x:number,z:number){
+  const dx=x-junctionX,dz=z-junctionZ;
+  return [dx*junctionCos-dz*junctionSin,dx*junctionSin+dz*junctionCos];
+}
+
+export function junctionRoofAt(x:number,z:number) {
+  if(Math.abs(x-junctionX)>34||Math.abs(z-junctionZ)>24)return false;
+  const [across,along]=stationLocal(x,z);
+  return across>-1.71&&across<10.76&&along>-27.65&&along<13.9;
+}
+
+export function stationOwnsFootbridge(road:Road){
+  if(road.k!=='footway'||road.y!==1)return false;
+  const [x,z]=road.p[0];
+  return (x===380.04&&z===-315.66)||(x===415.52&&z===-323.94)||(x===410.25&&z===-324.35);
+}
+
+export function junctionTreeClearance(x:number,z:number){
+  if(x<365||x>424||z< -340||z> -298)return false;
+  const [u,v]=stationLocal(x,z);
+  return (u>13.48&&u<20.16&&v>-24.86&&v<-16.53)||(u>9.02&&u<11.38&&v>-29&&v<10);
+}
+
+const stationLaneKinds=new Set(['service','footway','path','parking_aisle','steps']);
 export function secunderabadStationPavementCut(road:Road) {
-  if(road.y||!oldForecourtPaths.has(road.k)||!road.p.some(([x,z])=>Math.abs(x-junctionX)<30&&Math.abs(z-junctionZ)<31))return;
+  if(road.y||!stationLaneKinds.has(road.k)||!road.p.some(([x,z])=>Math.abs(x-junctionX)<30&&Math.abs(z-junctionZ)<26))return;
   return (x:number,z:number)=>{
-    const dx=x-junctionX,dz=z-junctionZ;
-    const across=dx*junctionCos-dz*junctionSin,along=dx*junctionSin+dz*junctionCos;
-    return across> -22.85&&across< -16.22&&along> -11.8&&along<7.20;
+    const [across,along]=stationLocal(x,z);
+    return (across>-8.05&&across<-.45&&along>13.22&&along<21.35)||
+      (across>15.26&&across<23.21&&along>-15.10&&along<-4.48);
   };
 }

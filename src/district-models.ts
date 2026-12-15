@@ -1,3 +1,4 @@
+import { yard } from './heritage-district-kit';
 import { osmaniaHospital } from './afzal-gunj-details';
 import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { photoHospital } from './district-hospital-exteriors';
@@ -213,11 +214,31 @@ function roundedPearlFront(points:Ring):Ring {
 }
 
 function* pearl(art:SiteArt,profile:ModelProfile) {
-  const {p,at,h=2.86}=profile.data.parts[0];
-  const y=art.floor(...at)-.04,roofY=y+h,blue=['#38687d','#42758a','#3b7185','#416c80','#568393','#48788d'];
-  art.prism(p,y,.60,'#a7a193','#4d595c');
+  const {at,h=2.86}=profile.data.parts[0];
+  // The base outline runs down the centre of the driveway. Inset the occupied footprint.
+  const p:Ring=[[463.93,-393.53],[458.59,-396.32],[457.06,-393.16],[460.58,-391.41],[461.14,-392.52],[462.88,-391.47]];
+  const y=Math.max(...p.map(q=>art.floor(...q)),art.floor(...at))+.018,roofY=y+h;
+  const blue=['#38687d','#42758a','#3b7185','#416c80','#568393','#48788d'];
+  const base=Math.min(...p.map(q=>art.floor(...q)))-.085;
+  art.prism(p,base,y+.60-base,'#a7a193','#4d595c');
   const upper=roundedPearlFront(p);
   art.prism(upper,y+.60,h-.60,'#3b596a','#8a9490');
+  const roof=yard(art,458.59,-396.32,.478);
+  for(const v of [1.09,1.97,2.84]){
+    const n=v>2.6?10:12;
+    for(let i=0;i<n;i++){
+      const u=.43+i*.314;
+      roof.box(u,v,.307,.736,.043,roofY+.055,'#304855','glass');
+      roof.box(u,v,.31,.017,.012,roofY+.099,'#879299');
+    }
+    for(const s of [-1,1])roof.box(.27+.157*n,v+s*.29,n*.314,.037,.057,roofY,'#8b918b','metal');
+  }
+  for(let i=0;i<4;i++){
+    const u=.54+i*.97;
+    roof.box(u,.37,.81,.38,.156,roofY,'#ddd7bf');
+    for(const x of [-.188,.188])art.cylinder(...roof.at(u+x,.37),.121,.022,roofY+.155,'#596260',10);
+  }
+  yield;
   roofEdge(art,upper,roofY+.014,'#354958',.055);
   for(const [i,wall] of walls(art,upper).entries()){
     const bays=Math.max(1,Math.round(wall.length/.23));
@@ -232,27 +253,39 @@ function* pearl(art:SiteArt,profile:ModelProfile) {
     yield;
   }
   const front=edgeFacing(walls(art,p),-.33,.94);
-  front.ledge(.06,.79,y+.48,y+.54,.44,'#798e86');
+  front.ledge(.06,.79,y+.447,y+.54,.317,'#384c58');
+  front.ledge(.06,.79,y+.44,y+.452,.321,'#c69450');
+  for(let i=0;i<=10;i++)front.ledge(.067+i*.071,.073+i*.071,y+.02,y+.439,.076,'#b5b8ad');
+  for(const t of [.35,.49]){
+    front.panel(t,t+.125,y+.037,y+.42,'#1a343f','glass',.083);
+    front.panel(t+.055,t+.067,y+.091,y+.29,'#f1d8a0','lamp',.089);
+  }
+  for(const t of [.17,.69]){
+    const [x,,z]=front.point(t,0,.16);
+    const floor=art.floor(x,z);
+    art.cylinder(x,z,.095,.149,floor,'#a36f57',10,.122);
+    art.ellipsoid(x,z,floor+.18,.116,.123,.113,'#497041');
+  }
   front.panel(.065,.79,y+.11,y+.50,'#5c767a','glass',.067);
-  word(front,'NCL PEARL',.44,y+.55,.051,'#efded0',false,.448,'lamp');
+  word(front,'NCL PEARL',.44,y+.494,.047,'#efded0',false,.324,'lamp');
   for(let i=0;i<10;i++){
     const t=.092+i*.073;
-    const [u,,v]=front.point(t,y,.405);
-    art.box(u,v,.12,.087,.025,y+.464,'#e0ceab',0,'lamp');
+    const [u,,v]=front.point(t,y,.29);
+    art.box(u,v,.12,.061,.025,y+.425,'#e0ceab',0,'lamp');
   }
   for(const t of [.11,.35,.61,.78]){
-    const [x,,z]=front.point(t,y,.38);
-    art.box(x,z,.055,.054,.47,art.floor(x,z),'#8a9b94');
+    const [x,,z]=front.point(t,y,.257);
+    art.box(x,z,.055,.054,y+.449-art.floor(x,z),art.floor(x,z),'#8a9b94');
     if(t===.11||t===.78)art.uplight(x,z,3.2,7.2);
   }
-  const tower=[[462.12,-393.44],[463.38,-393.77],[464.00,-391.27],[462.70,-390.91]] as Ring;
+  const tower=[[462.53,-394.05],[463.83,-393.4],[462.81,-391.25],[461.51,-391.9]] as Ring;
   art.prism(tower,y,h+.20,'#c4c2ab','#a6a597');
-  const towerFace=edgeFacing(walls(art,tower),.16,.99);
+  const towerFace=edgeFacing(walls(art,tower),-.45,.89);
   towerFace.ledge(.064,.97,y+.05,roofY+.19,.072,'#2f546a');
   word(towerFace,'NCL',.52,roofY-.11,.073,'#f0ece2',false,.094,'lamp');
   word(towerFace,'PEARL',.52,roofY-.49,.052,'#f0ece2',false,.094,'lamp');
   const [sx,,sz]=towerFace.point(.50,roofY,.051);
-  art.box(sx,sz,1.22,.08,.35,roofY+.19,'#e2d8c3',Math.atan2(towerFace.nx,towerFace.nz));
+  art.box(sx,sz,1.42,.08,.35,roofY+.19,'#e2d8c3',Math.atan2(towerFace.nx,towerFace.nz));
   word(towerFace,'NAGARJUNA',.5,roofY+.409,.027,'#a25147',false,.112);
   word(towerFace,'CEMENT',.5,roofY+.279,.017,'#54564c',false,.112);
   for(const face of walls(art,tower).filter(face=>face.nx>.10)){

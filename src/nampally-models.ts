@@ -1,3 +1,4 @@
+import { replacedStreetFootprints } from './city-life-places';
 import { yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
@@ -102,7 +103,8 @@ function* corridor(art:SiteArt,part:CorridorPart){
   }
   yield;
   const rows=surveyed[part] as [string,Ring,number][];
-  for(const [i,[,polygon,height]] of rows.entries()){
+  for(const [i,[id,polygon,height]] of rows.entries()){
+    if(replacedStreetFootprints.has(id))continue;
     storefront(art,polygon,height,part,i);
     if(i%5===4)yield;
   }

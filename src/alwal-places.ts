@@ -50,7 +50,7 @@ export const alwalSites:CitySite[]=[
   {key:'alwal:mceme',id:'mceme-secunderabad',name:'MCEME',category:'Lal Bazaar · Engineering college',
     center:[488,-889],pin:[503.9,-871.6],span:136,angle:-2.72,polar:.92,lift:1.3,radius:83,
     importance:5,detailSpan:[144,244],labelSpan:216,clearTrees:[498.4,-881.35,510.7,-865.85],
-    footprintIds:footprints.mceme,footprintHeights:[1.05,.41,.63,.67,.53,.74,.37,.65,.94,.61,.42,.46],
+    footprintIds:footprints.mceme,footprintHeights:[1.05,.41,.63,.67,.53,.74,.37,.65,.94,.61,.42,.46,...footprints.mceme.slice(12).map(()=>0)],
     aliases:['Military College of Electronics and Mechanical Engineering','MCEME Alwal','MCEME Headquarters','ANUDESH'],
     fact:'The engineering college extends across Siddipet Road, with Docca Stadium to the north and Manoranjan on MCEME Road. Its ANUDESH headquarters opened in November 2024.'},
   {key:'alwal:mceme-docca',id:'docca-stadium',name:'Docca Stadium',category:'Lal Bazaar · Sports ground',

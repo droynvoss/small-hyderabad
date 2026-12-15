@@ -1,3 +1,4 @@
+import { replacedStreetFootprints } from './city-life-places';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import footprintIndex from './koti-abids-footprints.json';
@@ -46,7 +47,7 @@ const landmarks:LandmarkEntry[]=[
     'This was the head office of the State Bank of Hyderabad. Its rounded corner and high entrance still mark the Abids Road junction.',
     ['State Bank of Hyderabad','SBH Gunfoundry','SBI Gun Foundry','State Bank of India Gunfoundry']],
   ['nizam','nizam-college','Nizam College','Basheerbagh · College',
-    [117.17,67.79],32,.19,1.72,20,5,
+    [117.17,67.79],38,.19,1.72,29,5,
     'Founded in 1887, Nizam College grew out of Hyderabad School and the Madarsa-i-Aliya. Its historic main building faces the courtyard inside the Basheerbagh campus.',
     ['Nizam College Hyderabad','Nizam College Main Building','Nizam College Basheerbagh']],
   ['golden','golden-threshold','Golden Threshold','Nampally · Heritage house',
@@ -56,10 +57,15 @@ const landmarks:LandmarkEntry[]=[
 ];
 
 const owned=footprintIndex as unknown as Record<KotiPart,[string,number][]>;
+export function retainedShop(key:KotiStreet,index:number){
+  return !replacedStreetFootprints.has(owned[key][index][0]);
+}
+
 function footprints(key:KotiPart) {
+  const parts=key==='abids-streets'?owned[key].filter((_,i)=>retainedShop(key,i)):owned[key];
   return {
-    footprintIds:owned[key].map(([id])=>id),
-    footprintHeights:owned[key].map(([,height])=>height),
+    footprintIds:parts.map(([id])=>id),
+    footprintHeights:parts.map(([,height])=>height),
   };
 }
 

@@ -10,7 +10,7 @@ import { gardenIron, ironBoundary } from './landmark-boundary-kit';
 import { parkingSpaces } from './landmark-parking';
 import { buildBanjaraRoadside } from './banjara-roadside-models';
 import { banjaraRoadsideSites, type BanjaraRoadsideSite } from './banjara-roadside-places';
-import { exterior, middle, oval, type Ring, type SiteArt } from './site-model-kit';
+import { pointAlong, exterior, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, gate, lettering, nightEntry, porchStrip, roof, type StreetscapePart } from './streetscape-model-kit';
 import data from './hills-public-sites-survey.json';
 
@@ -31,9 +31,6 @@ const leaves=['#476649','#54764f','#5c7d53','#345940','#657e4f'];
 const glass=['#4c727d','#6d9296','#5b8085','#405f65'];
 const metal='#475954';
 
-function along(a:MapPoint,b:MapPoint,t:number):MapPoint{
-  return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-}
 function nearest(point:MapPoint,a:MapPoint,b:MapPoint){
   const dx=b[0]-a[0],dz=b[1]-a[1],sq=dx*dx+dz*dz;
   return sq?Math.max(0,Math.min(1,((point[0]-a[0])*dx+(point[1]-a[1])*dz)/sq)):0;
@@ -41,7 +38,7 @@ function nearest(point:MapPoint,a:MapPoint,b:MapPoint){
 function distance(p:MapPoint,q:MapPoint){return Math.hypot(p[0]-q[0],p[1]-q[1]);}
 function lineDistance(p:MapPoint,line:Ring){
   let best=Infinity;
-  for(let i=1;i<line.length;i++)best=Math.min(best,distance(p,along(line[i-1],line[i],nearest(p,line[i-1],line[i]))));
+  for(let i=1;i<line.length;i++)best=Math.min(best,distance(p,pointAlong(line[i-1],line[i],nearest(p,line[i-1],line[i]))));
   return best;
 }
 function polygonClear(p:MapPoint,ring:Ring,margin:number){
@@ -69,7 +66,7 @@ function* garden(art:SiteArt,lot:Ground,seed:number){
     for(let i=1;i<p.length;i+=2){
       const a=p[i-1],b=p[i],length=distance(a,b);
       if(length<.55)continue;
-      const m=along(a,b,.65),side=w/2+.09;
+      const m=pointAlong(a,b,.65),side=w/2+.09;
       const q:MapPoint=[m[0]+(b[1]-a[1])/length*side,m[1]-(b[0]-a[0])/length*side];
       if(pointInPolygon(...q,bounds)&&buildings.every(building=>polygonClear(q,building,.16)))poleLight(art,...q,.37);
     }
@@ -102,8 +99,8 @@ function* compound(art:SiteArt,lot:Ground,paint:string,fullWall=false){
     const pieces=Math.ceil(distance(a,b)/.076);
     let start:MapPoint|undefined;
     for(let i=0;i<pieces;i++){
-      const p=along(a,b,i/pieces),q=along(a,b,(i+1)/pieces);
-      if(clear(p)&&clear(q)&&clear(along(p,q,.5)))start??=p;
+      const p=pointAlong(a,b,i/pieces),q=pointAlong(a,b,(i+1)/pieces);
+      if(clear(p)&&clear(q)&&clear(pointAlong(p,q,.5)))start??=p;
       else if(start){runs.push([start,p]);start=undefined;}
     }
     if(start)runs.push([start,b]);
@@ -118,7 +115,7 @@ function* compound(art:SiteArt,lot:Ground,paint:string,fullWall=false){
     for(const {p,w} of paths){
       for(const edge of [p[0],p.at(-1)!]){
         const t=nearest(edge,a,b);
-        if(t<=.02||t>=.98||distance(edge,along(a,b,t))>.34)continue;
+        if(t<=.02||t>=.98||distance(edge,pointAlong(a,b,t))>.34)continue;
         const half=(w+.19)/(2*length);
         if(openings.every(g=>Math.abs(g.t-t)>g.half+half))openings.push({t,half,gate:false});
       }
@@ -126,14 +123,14 @@ function* compound(art:SiteArt,lot:Ground,paint:string,fullWall=false){
     let t=0;
     for(const opening of openings.sort((x,y)=>x.t-y.t)){
       const from=Math.max(0,opening.t-opening.half),to=Math.min(1,opening.t+opening.half);
-      if(t<from)retainClearRun(along(a,b,t),along(a,b,from));
+      if(t<from)retainClearRun(pointAlong(a,b,t),pointAlong(a,b,from));
       if(opening.gate&&to-from>.045){
-        const left=along(a,b,from),right=along(a,b,to);
+        const left=pointAlong(a,b,from),right=pointAlong(a,b,to);
         if(clear(left)&&clear(right))gate(art,left,right,paint);
       }
       t=Math.max(t,to);
     }
-    if(t<1)retainClearRun(along(a,b,t),b);
+    if(t<1)retainClearRun(pointAlong(a,b,t),b);
   }
   yield* ironBoundary(art,runs,{...gardenIron,
     wall:fullWall?'#a79982':'#a5a28f',cap:'#cbc1a9',metal:paint,post:fullWall?'#b7ab94':'#919183',
@@ -288,7 +285,7 @@ function* parks(art:SiteArt,lot:Ground,butterfly:boolean){
   }
   for(const {p} of lot.paths){
     for(let i=1;i<p.length;i+=3){
-      const a=p[i-1],b=p[i],m=along(a,b,.46),dx=b[0]-a[0],dz=b[1]-a[1];
+      const a=p[i-1],b=p[i],m=pointAlong(a,b,.46),dx=b[0]-a[0],dz=b[1]-a[1];
       const len=Math.hypot(dx,dz);
       if(len<.1)continue;
       const x=m[0]+dz/len*.26,z=m[1]-dx/len*.26;

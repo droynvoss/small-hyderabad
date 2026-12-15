@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { warningLights } from './crane-rig';
 import { bus } from './bus-models';
 import { uppalYardExit } from './east-bus-routes';
 import type { CitySite } from './city-site-places';
@@ -228,18 +229,18 @@ export function* highwayWorks(art:SiteArt,site:CitySite) {
     q.box(0,0,.611,.253,.117,y+.15,'#a88e61');
     q.box(.17,0,.214,.207,.158,y+.22,'#b59a64');
     q.box(.245,0,.070,.198,.080,y+.297,'#6b827c','glass');
+    art.box(x,z,.19,.11,.037,y+.39,'#ffeecc',bearing(x),'floodlight');
+    art.glow(x,z,y+.66,3.71,5.68);
+    art.addMachine((model,coverage)=>mobileCrane(model,x,z,y+.33,coverage));
   }
   yield* frontage(art,slice);
 }
 
-export function highwayActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage){
-  const [start,end]=corridorSlices[corridorSiteIds.indexOf(site.id)];
-  const anchor=craneAnchors.find(([x])=>x>=start&&x<end);
-  if(!anchor)return;
-  const group=new T.Group(),pivot=new T.Group(),length=1.6;
-  group.name='site-activity';
-  pivot.position.set(anchor[0]-site.center[0],art.floor(...anchor)+.33,anchor[1]-site.center[1]);
-  group.add(pivot);
+function mobileCrane(model:T.Group,x:number,z:number,y:number,coverage:SiteCoverage){
+  const pivot=new T.Group(),length=1.6;
+  pivot.name='mobile-crane';
+  pivot.position.set(x,y,z).sub(model.position);
+  model.add(pivot);
   const yellow=new T.MeshStandardMaterial({color:'#b7a16a',roughness:.83});
   const dark=new T.MeshStandardMaterial({color:'#636c61',roughness:.82});
   for(const material of [yellow,dark])applySiteCoverage(material,coverage,true);
@@ -255,13 +256,14 @@ export function highwayActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage)
   const hook=new T.Mesh(new T.BoxGeometry(.057,.066,.048),dark);
   pivot.add(cable,hook);
   const tip=new T.Vector3(0,length+.49,0).applyEuler(arm.rotation);
-  function update(time:number){
-    pivot.rotation.y=bearing(anchor![0])+.49*Math.sin(time*.094);
-    const h=.6+.26*Math.sin(time*.183);
+  const markers=warningLights(pivot,[[tip.x,tip.y+.029,0]],coverage);
+  const angle=bearing(x);
+  return (time:number,night:boolean)=>{
+    markers.visible=night;
+    pivot.rotation.y=angle+.49*Math.sin(time*.094+x);
+    const h=.6+.26*Math.sin(time*.183+z);
     cable.scale.y=h;
     cable.position.set(tip.x,tip.y-h*.5,0);
     hook.position.set(tip.x,tip.y-h-.028,0);
-  }
-  update(0);
-  return {group,update,maxSpan:111};
+  };
 }

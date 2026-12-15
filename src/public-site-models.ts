@@ -345,23 +345,14 @@ function *stadium(art:SiteArt,geo:SiteSurvey) {
 }
 
 function *parade(art:SiteArt,geo:SiteSurvey) {
-  const [field,gymkhana,pitch]=geo.grounds!;
+  const [field]=geo.grounds!;
   art.grade(field,.092,'#aaa687');
-  art.grade(gymkhana,.071,'#9aaa7f');
-  art.grade(pitch,.119,'#7f995f');
   // Tree belts stay at the edges so both grounds remain open from above.
   const fp=exterior(field);
   for(let i=0;i<fp.length;i++){
     const p=fp[i];
     if(i%2===0&&p[1]<-438)art.tree(p[0]-.35,p[1],1.1+(i%5)*.14,'#6e875d');
   }
-  const g=frame(pitch);
-  const t=art.floor(g.x,g.z);
-  art.box(g.x,g.z,.24,2.00,.013,t+.142,'#c1a674',g.angle*.12);
-  for(const side of [-1,1])art.box(g.x,g.z+side*.82,.33,.028,.013,t+.165,'#e1d3af');
-  const edge=exterior(pitch);
-  art.path([...edge,edge[0]],.065,.151,'#d5d5aa');
-  for(const [x,z] of [[265.1,-451.31],[260,-448.32],[269.4,-449.4]])pavilion(art,x,z,1.69,.85,.71,'#9caa99');
   yield;
   const side:Ring=[[287.6,-428.96],[302.76,-429.50],[322.67,-430.69]];
   art.path(side,.48,.198,'#b8af90');
@@ -370,12 +361,6 @@ function *parade(art:SiteArt,geo:SiteSurvey) {
   }
   railFence(art,[[272.9,-437.25],[279.3,-446.4],[283.84,-452]],'#878c77',1.8,.31);
   railFence(art,[[317.5,-456.3],[326.7,-455.4],[328.2,-446.5]],'#878c77',1.8,.31);
-  for(let length=-3;length<4;length++){
-    const x=241.8+length*.98;
-    if(x<237)continue;
-    const line:Ring=[[x,-438.9],[x+.70,-434.79]];
-    art.path(line,.18,.146,'#bba77b');
-  }
 }
 
 function tileRoof(art:SiteArt,f:ReturnType<typeof frame>,y:number,rx:number,rz:number,rise:number,

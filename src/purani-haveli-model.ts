@@ -75,8 +75,17 @@ function* quadrangles(art:SiteArt,part:PalacePart,holes:Ring[],court:MapPoint) {
 }
 
 function* entrance(art:SiteArt,s:Yard,width:number,primary:boolean) {
-  const y=s.grade(0,0), h=primary?1.18:.89;
-  openArch(art,s,width,width*.53,y-.025,h*.76,h,.60,lime,ivory);
+  const grade=Math.max(...s.rectangle(0,0,width,.66).map(point=>art.floor(...point)));
+  const y=Math.max(s.grade(0,0),grade)+.058, h=primary?1.18:.89;
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++){
+      const v=side*(.23+i*.16);
+      const bottom=Math.min(s.grade(0,v),s.grade(-width*.25,v),s.grade(width*.25,v))-.062;
+      const surface=Math.max(s.grade(0,v)+.039,y+.016-i*.024);
+      s.box(0,v,width*.60,.166,surface-bottom,bottom,'#bdaf97');
+    }
+  }
+  openArch(art,s,width,width*.53,y,h*.76,h,.60,lime,ivory);
   for(const side of [-1,1]){
     for(const u of [.32,.45]){
       flutedColumn(art,...s.at(side*width*u,.34),y+.074,h*.86,.044,lime,ivory);
@@ -135,30 +144,21 @@ export function* buildPuraniHaveli(art:SiteArt,parts:PalacePart[],grounds:Ring) 
   const py=platform.grade(0,0);
   platform.box(0,0,1.23,.67,.105,py+.04,'#a89f8a','architectural');
   platform.box(0,0,1.09,.55,.032,py+.145,'#c0b59e','architectural');
-  for(const [x,z] of [[185.78,434.94],[185.40,439.83],[184.51,443.62],[183.88,449.35],
+  for(const [x,z] of [[186.21,434.94],[185.78,439.83],[184.51,443.62],[183.88,449.35],
     [191.02,438.70],[190.43,443.65],[190.60,449.78],[189.22,452.2]] as MapPoint[])poleLight(art,x,z,.51);
   yield;
 
   for(const [x,z,h] of [[186.81,428.44,1.26],[191.32,429.60,1.36],[186.15,432.57,1.44],
     [190.40,434.58,1.54],[186.17,437.63,1.58],[190.53,438.90,1.29],[184.97,441.82,1.41],
-    [189.88,444.96,1.43],[184.82,446.63,1.47],[184.0,451.94,1.38],[190.71,451.85,1.37],
-    [185.61,455.53,1.31],[188.86,456.41,1.57],[186.44,459.1,1.38],[188.4,460.25,1.41]]){
+    [189.88,444.96,1.43],[184.82,446.63,1.47],[184.0,451.94,1.38],[190.71,451.85,1.37]]){
     art.grade(oval(x,z,.52,.46,12),.084,'#7c8860');
     art.tree(x,z,h,'#516d44');
   }
-  yield* entrance(art,yard(art,190.16,426.52,.085),2.28,true);
+  yield* entrance(art,yard(art,190.16,426.94,.085),2.28,true);
   yield* entrance(art,yard(art,188.12,453.36,.093),2.12,false);
-  const stone={masonry:'#b6ac94',cap:'#d7cbb0',iron,base:.33,rail:0,pitch:1.16};
-  yield* buildFrontage(art,[
-    [[189.06,426.42],[186.43,426.15]],
-    [[191.33,426.62],[193.23,426.82]],
-    [[182.95,451.86],[183.10,452.71],[187.05,453.26]],
-    [[189.16,453.45],[191.22,453.55],[191.27,452.9]],
-  ],stone);
-  // The southern gate opens on to a smaller planted approach.
-  art.path([[188.12,453.36],[187.96,454.89],[187.74,456.75],[186.92,459.45],[187.05,461.28]],.36,.097,sand);
-  const court=yard(art,187.55,457.48,.10);
-  art.grade(court.rectangle(0,0,1.82,2.26),.086,'#788156');
-  for(const u of [-.82,.82])art.path([court.at(u,-1.07),court.at(u,1.07)],.097,.107,'#566b43');
+  const stone={masonry:'#b6ac94',cap:'#d7cbb0',iron,base:.46,rail:0,pitch:1.16};
+  // The galleries flank the inner court. Follow the street setbacks around both outer wings.
+  const southGate=8; // Last pier on the west run, at the south arch.
+  yield* buildFrontage(art,[grounds.slice(0,southGate+1),grounds.slice(southGate+1)],stone);
+  art.path([[188.12,453.36],[187.96,454.89],[187.99,456.11]],.36,.097,sand);
 }
-

@@ -2,7 +2,7 @@ import { pointInPolygon } from './geo.mjs';
 import { yard } from './heritage-district-kit';
 import { edgeFacing, walls, word } from './hitec-facade';
 import { parkedCar } from './saidabad-art';
-import { exterior, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { pointAlong, exterior, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import { amphitheatreFootprint, deccanParking, tombsParking } from './qutb-access-survey';
 
@@ -25,9 +25,6 @@ const entries: Gate[] = [
   {point:deccanExit,opening:.95,label:'EXIT'},
 ];
 
-function frontAt(a: MapPoint, b: MapPoint, t: number): MapPoint {
-  return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-}
 
 function wallSpan(a: MapPoint, b: MapPoint, gates: Gate[]): [MapPoint,MapPoint][] {
   const dx=b[0]-a[0], dz=b[1]-a[1], length=Math.hypot(dx,dz);
@@ -42,10 +39,10 @@ function wallSpan(a: MapPoint, b: MapPoint, gates: Gate[]): [MapPoint,MapPoint][
   const strips: [MapPoint,MapPoint][]=[];
   let end=0;
   for(const {from,to} of gaps) {
-    if(from>end+.002) strips.push([frontAt(a,b,end),frontAt(a,b,from)]);
+    if(from>end+.002) strips.push([pointAlong(a,b,end),pointAlong(a,b,from)]);
     end=Math.max(end,to);
   }
-  if(end<.998) strips.push([frontAt(a,b,end),b]);
+  if(end<.998) strips.push([pointAlong(a,b,end),b]);
   return strips;
 }
 
@@ -54,7 +51,7 @@ function *masonry(art: SiteArt, a: MapPoint, b: MapPoint) {
   const angle=-Math.atan2(b[1]-a[1],b[0]-a[0]);
   const runs=Math.ceil(length/1.25);
   for(let i=0; i<runs; i++) {
-    const [x,z]=frontAt(a,b,(i+.5)/runs);
+    const [x,z]=pointAlong(a,b,(i+.5)/runs);
     const y=art.floor(x,z)+.050;
     const tint=i%3===1 ? '#a59a86' : stone;
     art.box(x,z,length/runs+.012,.155,.262,y,tint,angle,'granite');
@@ -68,7 +65,7 @@ function *grille(art: SiteArt, a: MapPoint, b: MapPoint, solidPanels: boolean) {
   const angle=-Math.atan2(b[1]-a[1],b[0]-a[0]);
   const count=Math.ceil(length/(solidPanels ? 1.15 : .62));
   const p=(t: number, y: number): Point3=>{
-    const [x,z]=frontAt(a,b,t);
+    const [x,z]=pointAlong(a,b,t);
     return [x,art.floor(x,z)+y,z];
   };
   for(let i=0; i<count; i++) {

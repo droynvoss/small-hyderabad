@@ -5,6 +5,7 @@ import { glazedCanopy, parkingLane, parkingPortal } from './landmark-parking';
 import { sarathParking } from './mall-parking-layout';
 import { exterior, frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import survey from './tech-precinct-survey.json';
+import { siteExcavator, workFloodlights } from './tower-crane';
 import type { TechPrecinctKey } from './tech-precinct-places';
 
 type Point=[number,number];
@@ -118,6 +119,11 @@ const yardColors={court:'#a87d68',field:'#688052',buspark:'#7c8077',planting:'#6
 function* grounds(art:SiteArt,plot:Plot) {
   for(const {ring,kind} of plot.grounds??[]){
     art.grade(ring,.026,yardColors[kind]);
+    if(kind==='worksite'){
+      const f=frame(ring),[x,z]=f.at(-1.48,-1.54);
+      siteExcavator(art,f.x,f.z,f.angle,.035);
+      workFloodlights(art,x,z,art.floor(x,z)+.03);
+    }
     if(kind==='court'){
       const [a,b,c,d]=ring;
       const at=(u:number,v:number):Point=>[

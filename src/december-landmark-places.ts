@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { hathiOpening } from './december-landmark-layout';
 
-type Landmark = 'thammidikunta'|'rang-mahal'|'hathi-bowli'|'mehdipatnam'|'nanakramguda-temple'|'krishna-kanth'|'sri-krupa'|'shyam-mandir';
+type Landmark = 'thammidikunta'|'rang-mahal'|'sahifa'|'hathi-bowli'|'mehdipatnam'|'nanakramguda-temple'|'krishna-kanth'|'sri-krupa'|'shyam-mandir';
 export type DecemberLandmarkKey = `december-landmark:${Landmark}`;
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,lift:number,
@@ -15,10 +15,14 @@ export const decemberLandmarkSites:CitySite[]=[
   place('thammidikunta','thammidikunta-lake','Thammidikunta Lake','Madhapur · Lake park',[-899.1,-582.2],65,-.58,.46,33,
     'The lake reopened in November 2026 with a 1.6 km walking loop, gazebos and recreation areas.',[],
     {pin:[-905.900,-559.229],detailSpan:[93,166]}),
-  place('rang-mahal','rang-mahal-gateway-koti','Rang Mahal Gateway and Gardens','Koti · Heritage garden',[225.2,249.1],17,3.06,.95,8.5,
+  place('rang-mahal','rang-mahal-gateway-koti','Rang Mahal Gateway and Gardens','Koti · Heritage garden',[225.55,250.29],16,.08,.72,9,
     'The restored pavilion, garden and miniature Residency stand in the university grounds beside the British Residency.',
     ['a6e5e2a7-4262-473a-988d-13a23769af78','ecface26-716e-4cc7-aa12-0d7ca37862c5','76585b87-7c58-4c74-8056-ac1c0d4d0222'],
-    {pin:[225.25,249.55],clearTrees:[223.98,244.6,227.3,253.98],footprintHeights:[.34,.4,.34]}),
+    {pin:[225.28,248.67],clearTrees:[224.13,247.6,227.9,254.51],footprintHeights:[.34,.4,.34]}),
+  {...place('sahifa','sahifa-mosque','Sahifa Mosque','Azampura · Mosque',[289.58,321.18],10,-1.15,.67,4.2,
+    'Sahifa Mosque occupies a small walled island where Sahifa Masjid Road splits in Azampura.',
+    ['6f4489d5-1af0-442f-937a-89300c3e6d92'],{pin:[288.33,320.42],footprintHeights:[.73],detailSpan:[28,74]}),
+    aliases:['Masjid-e-Sahifa','Sahifa Masjid','Azampura Jama Masjid','صحیفہ مسجد']},
   place('hathi-bowli','hathi-bowli-hayathnagar','Hathi Bowli','Hayathnagar · Historic well',hathiOpening.center,11,.38,.44,4.5,
     'The square well northeast of the Hayathnagar mosque once supplied its gardens. Its surviving masonry has three pointed arches.',[],
     {clearTrees:[1433.46,873.15,1434.84,874.43]}),

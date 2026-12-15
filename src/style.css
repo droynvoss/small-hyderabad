@@ -494,9 +494,12 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
     --edge-bottom: max(8px, env(safe-area-inset-bottom, 0px));
     --top-control-size: 44px;
     --control-size: 44px;
-    --dock-bottom: calc(var(--edge-bottom) + 21px);
+    --footer-line: 16px;
+    --footer-gap: 8px;
+    --status-space: 0px;
+    --dock-bottom: calc(var(--footer-bottom) + var(--footer-line) + var(--status-space) + var(--footer-gap));
     --dock-height: var(--top-control-size);
-    --above-dock: calc(var(--dock-bottom) + var(--dock-height) + 8px);
+    --above-dock: calc(var(--dock-bottom) + var(--dock-height) + var(--footer-gap));
     --settings-end: calc(var(--edge-end) + var(--control-size) + 8px);
     --surface-edge: inset 0 0 0 1px var(--rule);
   }
@@ -569,9 +572,20 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
   .mobile-settings .controls-help { position: static; }
   .mobile-settings .controls-panel { top: auto; right: 12px; margin-top: 4px; z-index: 1; }
   .layers-panel label { min-height: 44px; }
-  .credits { margin-inline: auto; padding: 2px 6px; gap: 6px; font-size: 9px; }
-  .city-status { position: absolute; bottom: calc(var(--above-dock) + 51px - var(--footer-bottom)); left: 0; width: auto; max-width: calc(100% - 54px); }
-  [data-focus=city] .city-status, #app:has(.map-detail[open]) .city-status { display: none; }
+  :root:is([data-focus=aircraft], [data-focus=metro], [data-focus=rail]) {
+    --status-space: calc(var(--footer-line) + var(--footer-gap));
+  }
+  .map-footer { flex-direction: column; align-items: center; gap: var(--footer-gap); }
+  .credits, .transport-status {
+    font-size: 9px;
+    line-height: var(--footer-line);
+    padding: 0 6px;
+    border-radius: 6px;
+  }
+  .credits { margin: 0; gap: 6px; }
+  .city-status { width: max-content; max-width: 100%; }
+  .map-footer .transport-status.surface { box-shadow: none; }
+  [data-focus=city] .city-status { display: none; }
   .map-pin { font-size: 11px; padding: 4px 6px; }
   .neighbourhood-label { font-size: 11px; }
   .map-detail { inset: auto var(--settings-end) var(--above-dock) var(--edge-start); width: auto; max-width: 370px; max-height: min(36dvh, 290px); overscroll-behavior: contain; overflow: auto; }

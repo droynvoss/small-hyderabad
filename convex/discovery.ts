@@ -15,7 +15,9 @@ export const featured=query({
   args:{},
   handler:async ({db})=>{
     const entries=await db.query('featuredPlaces').withIndex('by_order').take(64);
-    return entries.length?entries.filter(entry=>entry.enabled).map(entry=>entry.placeId):defaultFeatured;
+    const existing=new Set(entries.map(entry=>entry.placeId));
+    return [...entries.filter(entry=>entry.enabled).map(entry=>entry.placeId),
+      ...defaultFeatured.filter(id=>!existing.has(id))];
   },
 });
 

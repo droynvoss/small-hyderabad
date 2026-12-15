@@ -1,7 +1,7 @@
 import type { CitySite } from './city-site-places';
 import { deerActivity, forestPark, forestWalkers } from './east-forest-models';
 import { lakeBank, lakeWalkers } from './east-lake-models';
-import { busYard, highwayActivity, highwayWorks, kaman } from './east-street-models';
+import { busYard, highwayWorks, kaman } from './east-street-models';
 import type { SiteCoverage } from './site-detail-fade';
 import type { SiteArt } from './site-model-kit';
 
@@ -25,5 +25,4 @@ export function createEastActivity(site:CitySite,art:SiteArt,coverage:SiteCovera
   if(site.key==='uppal-east:shanthi'||site.key==='uppal-east:jatayu')
     return forestWalkers(site,art,coverage,site.key==='uppal-east:shanthi'?'shanthi':'jatayu');
   if(site.key==='uppal-east:nalla')return lakeWalkers(site,art,coverage);
-  if(site.key==='uppal-east:work')return highwayActivity(site,art,coverage);
 }

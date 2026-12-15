@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { westernAndStation } from './city-site-footprint-index.json';
 
-export type WesternKey='h10'|'orion'|'avance3'|'itph'|'mind11'|'mind14'|'mind20'|'aquilaA'|'aquilaB'|'knowledge';
+export type WesternKey='h10'|'orion'|'avance3'|'itph'|'mind11'|'mind20'|'aquilaA'|'aquilaB'|'knowledge';
 export type StationLandmarkKey='maitri'|'dsl'|'haj'|'alfa';
 export type WesternAndStationKey=WesternKey|StationLandmarkKey;
 const footprintIndex=westernAndStation as Record<WesternAndStationKey,{center:MapPoint;ids:string[]}>;
@@ -28,9 +28,6 @@ export const westernProfiles:Profile[]=[
   {key:'mind11',id:'mindspace-building-11',name:'Mindspace Building 11',aliases:['Raheja Mindspace 11','Building 11 Mindspace'],
     heights:[7.27],floors:[16],glass:'#527680',trim:'#b8b8a7',roof:'#a39f92',bands:2,angle:-.50,
     lobby:'canopy',trimStyle:'grid',fact:'The Mindspace Madhapur office sits near the southern part of the business park.'},
-  {key:'mind14',id:'mindspace-building-14',name:'Mindspace Building 14',aliases:['Raheja Mindspace 14','Building 14 Mindspace'],
-    heights:[5.30],floors:[12],glass:'#4c7d84',trim:'#b5baaa',roof:'#acaa9c',bands:1,angle:.36,
-    lobby:'canopy',trimStyle:'ribbon',fact:'Horizontal cladding and ribbon windows follow the broad footprint of this Madhapur office.'},
   {key:'mind20',id:'mindspace-building-20',name:'Mindspace Building 20',aliases:['Raheja Mindspace 20','Building 20 Mindspace'],
     heights:[5.68],floors:[12],glass:'#5a7c87',trim:'#b7b6a8',roof:'#9da599',bands:1,angle:.62,
     lobby:'podium',trimStyle:'ribbon',fact:'The long office block faces the internal Mindspace streets near International Tech Park Hyderabad.'},
@@ -55,7 +52,7 @@ const stationProfiles:{key:StationLandmarkKey;id:string;name:string;category:str
   {key:'haj',id:'haj-house-nampally',name:'Haj House',category:'Nampally · Civic architecture',heights:[3.28,3.70,2.33],angle:-2.42,
     aliases:['Hajj House','Haj House Nampally','Telangana State Haj Committee'],
     fact:'The mint-green complex near Assembly and Nampally has stacked balconies, arched windows, and a slender minaret.'},
-  {key:'alfa',id:'alfa-hotel-secunderabad',name:'Alpha Hotel & Stores',category:'Secunderabad · Restaurant and bakery',heights:[1.34],angle:.88,
+  {key:'alfa',id:'alfa-hotel-secunderabad',name:'Alpha Hotel & Stores',category:'Secunderabad · Restaurant and bakery',heights:[1.34],angle:1.62,
     aliases:['Alfa Hotel','Alpha Hotel Secunderabad','Hotel Alfa Railway Station'],
     fact:'The corner hotel stands opposite Secunderabad Junction, by the station approach and bus stops.'},
 ];
@@ -70,7 +67,7 @@ export const westernAndStationSites:CitySite[]=[
   }),
   ...stationProfiles.map(({key,id,name,category,heights,angle,fact,aliases}):CitySite=>{
     const {center,ids}=footprintIndex[key];
-    return {key,id,name,category,aliases,angle,fact,center,span:key==='dsl'?28:23,radius:10,
+    return {key,id,name,category,aliases,angle,fact,center,span:key==='dsl'?28:key==='alfa'?15:23,radius:10,
       detailSpan:key==='alfa'?[127,174]:undefined,
       lift:Math.max(...heights)+.22,footprintIds:ids,footprintHeights:heights};
   }),

@@ -7,7 +7,7 @@ import uppalDepotFootprints from './uppal-depot-footprints.json';
 
 type Location = keyof typeof survey.centers | 'cycle';
 type Lakefront = 'tank-bund-south'|'tank-bund-north'|'necklace-road-south'|'necklace-road-west'|'necklace-road-north';
-export type InfrastructureKey = `infra:${Location|'secretariat'|'sailing-annexe'|Lakefront}`;
+export type InfrastructureKey = `infra:${Location|'secretariat'|'brkr-bhavan'|'sailing-annexe'|Lakefront}`;
 
 export const ntrPavilionIsland:MapPoint[]=[[17.68,-77.45],[21.99,-77.01],[22.20,-76.71],
   [22.14,-76.23],[21.88,-76.03],[17.62,-76.43],[17.42,-76.68],[17.45,-77.16]];
@@ -145,6 +145,16 @@ infrastructureSites.push({
   center:[52.1,-54.1],span:48,angle:1.49,polar:.94,lift:.25,radius:26,importance:4,detailSpan:[105,197],
   clearTrees:[37.89,-68.15,66.21,-39.47],fact:'',
   footprintIds:[],
+});
+
+infrastructureSites.push({
+  key:'infra:brkr-bhavan',id:'brkr-bhavan',name:'Burgula Rama Krishna Rao Bhavan',
+  category:'Adarsh Nagar · Government offices',center:[95.0,-30.15],pin:[94.89,-31.55],
+  span:23,angle:2.83,polar:.90,lift:1.54,radius:10,importance:5,detailSpan:[107,174],labelSpan:171,
+  aliases:['BRKR Bhavan','BRK Bhavan','Burgula Ramakrishna Rao Bhavan','Burugula Ramakrishna Bhavan','Old Temporary Secretariat'],
+  fact:'This government office block housed the temporary Telangana Secretariat while the current complex was built.',
+  clearTrees:[88.33,-31.63,101.75,-28.40],
+  footprintIds:['b7a69960-56e7-41a9-9800-7002d50a0955','0de59b1c-4d7d-41c9-a29f-214c08617f56'],footprintHeights:[3.45,.33],
 });
 
 // Public promenade edges from the shoreline survey. Keep the launches and

@@ -258,7 +258,7 @@ const stationAccess:Record<StationAccessId,StationAccess>={
         geometry:railSide(11.55,-3.6)},
       {id:'secunderabad-south',name:'Platform 10 side',
         description:'South side of the station. A railway works update records a completed approach road and ground-floor arrival and departure areas on this side. Platform access is ticketed.',
-        geometry:railSide(-21.6,-1.9)},
+        geometry:railSide(-6.45,3.84)},
       gate('secunderabad-east-arm-c','Secunderabad East · Arm C',rathifileEntrance,
         'This is the Blue Line arm toward the railway station and Rathifile.'),
       {id:'secunderabad-rathifile-skywalk',name:'Rathifile skywalk',

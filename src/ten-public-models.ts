@@ -9,8 +9,6 @@ import { nimsAnnexCatalog, type TenPublicKey } from './ten-public-places';
 import { nimsAnnexOutlines, nimsCourts, nimsSurvey, ninSurvey } from './ten-public-survey';
 import { nimsExpansion } from './nims-construction';
 
-export { createTenPublicActivity } from './nims-construction';
-
 const pathGray='#a7a39a';
 const foliage='#748a56';
 

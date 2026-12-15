@@ -615,7 +615,8 @@ function setFocus(mode:TransportFocus,frame=false) {
   document.documentElement.dataset.focus=mode;
   $<HTMLInputElement>(`focus-${mode}`).checked=true;
   document.querySelectorAll<HTMLInputElement>('[data-layer]').forEach(input=>{
-    input.disabled=mode!=='city'&&['traffic','boats','trains','flights'].includes(input.dataset.layer!);
+    input.disabled=mode==='aircraft'?input.dataset.layer==='flights':
+      mode!=='city'&&['traffic','boats','trains','flights'].includes(input.dataset.layer!);
   });
   if(frame&&detailDialog.open){
     inspectedFlight=undefined;
@@ -760,7 +761,7 @@ async function start() {
     transit.stations.push(...additionalRailStations.filter(station=>!stationIds.has(station.id)));
     filesLoaded=true;
     if(opening.active)await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-    const readyCity=new City($('map'),data,transit,terrain,surveys,undefined,saveView,[...drivable??data.roads,...connectors]);
+    const readyCity=new City($('map'),data,transit,terrain,surveys,undefined,saveView,[...drivable??data.roads,...connectors],openingView??undefined);
     city=readyCity;
     if(import.meta.env.DEV&&new URLSearchParams(location.search).has('map-regression')) void import('./map-regression-probe')
       .then(({installMapRegressionProbe})=>installMapRegressionProbe(readyCity,id=>{
