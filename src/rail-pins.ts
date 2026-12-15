@@ -1,7 +1,7 @@
 import { Vector3, type Camera } from 'three';
 import type { CityMotion } from './motion';
 
-import { railPinPlacement } from './rail-pin-layout.mjs';
+import { railPinPlacement, pickRailSegment } from './rail-pin-layout.mjs';
 
 export type RailPinBounds={x:number;y:number;w:number;h:number};
 type TrainPin={index:number;number:string;name:string;x:number;y:number};
@@ -9,8 +9,10 @@ type TrainPin={index:number;number:string;name:string;x:number;y:number};
 export class RailPins {
   private readonly root=document.createElement('div');
   private readonly buttons=new Map<number,HTMLButtonElement>();
-  private readonly points:{index:number;x:number;y:number}[]=[];
-  private readonly projected=new Vector3();
+  private readonly segments:{index:number;x:number;y:number;dx:number;dy:number}[]=[];
+  private segmentCount=0;
+  private readonly a=new Vector3();
+  private readonly b=new Vector3();
   private readonly occupied:RailPinBounds[]=[];
   private readonly shown=new Set<number>();
   private readonly labels:TrainPin[]=[];
@@ -30,46 +32,46 @@ export class RailPins {
   }
 
   position(motion:CityMotion,camera:Camera,width:number,height:number,showPins:boolean,
-           stationBounds?:readonly RailPinBounds[],pinHeight=24){
-    this.points.length=0;
+           obstacles:readonly RailPinBounds[],pinHeight=24){
+    this.segmentCount=0;
     this.occupied.length=0;
     this.labels.length=0;
     const shown=this.shown;
     shown.clear();
     motion.visitRailTargets((index,number,name,world)=>{
-      const first=this.points.length;
-      for(const point of world){
-        const p=this.projected.copy(point);
-        p.y+=.27;
-        p.project(camera);
-        if(Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1)continue;
-        this.points.push({index,x:(p.x*.5+.5)*width,y:(.5-p.y*.5)*height});
+      const first=this.segmentCount;
+      for(let i=0;i<world.count;i++){
+        const {a,b}=world.segments[i];
+        const p=this.a.copy(a).project(camera),q=this.b.copy(b).project(camera);
+        if(Math.min(p.x,q.x)>1||Math.max(p.x,q.x)<-1||Math.min(p.y,q.y)>1||Math.max(p.y,q.y)<-1||
+           Math.min(p.z,q.z)>1||Math.max(p.z,q.z)<-1)continue;
+        const segment=this.segments[this.segmentCount++]??={index,x:0,y:0,dx:0,dy:0};
+        segment.index=index;
+        segment.x=(p.x*.5+.5)*width;
+        segment.y=(.5-p.y*.5)*height;
+        segment.dx=(q.x-p.x)*width*.5;
+        segment.dy=(p.y-q.y)*height*.5;
       }
-      if((!showPins&&index!==this.selected)||this.points.length===first)return;
-      const center=this.points[first+Math.floor((this.points.length-first)/2)];
-      if(!stationBounds&&(center.x<32||center.x>width-32||center.y<79||center.y>height-72))return;
-      this.labels.push({index,number,name,x:center.x,y:center.y});
+      if((!showPins&&index!==this.selected)||this.segmentCount===first)return;
+      const center=this.segments[first+Math.floor((this.segmentCount-first)/2)];
+      this.labels.push({index,number,name,x:center.x+center.dx*.5,y:center.y+center.dy*.5});
     });
-    if(!stationBounds)this.placements.clear();
     const selected=this.labels.findIndex(label=>label.index===this.selected);
     if(selected>0)this.labels.unshift(...this.labels.splice(selected,1));
     for(const label of this.labels){
       const {index,number,name}=label;
       const previous=this.placements.get(index);
-      const pin=stationBounds?railPinPlacement(label,width,height,pinHeight,this.occupied,stationBounds,
-        previous?.number===number?previous:undefined):
-        {x:label.x,y:label.y-12,w:52,h:pinHeight};
-      if(stationBounds){
-        this.occupied.push(pin);
-        if(!previous)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number});
-        else if(pin!==previous){
-          previous.x=pin.x;
-          previous.y=pin.y;
-          previous.h=pin.h;
-          previous.anchorX=label.x;
-          previous.anchorY=label.y;
-          previous.number=number;
-        }
+      const pin=railPinPlacement(label,width,height,pinHeight,this.occupied,obstacles,
+        previous?.number===number?previous:undefined);
+      this.occupied.push(pin);
+      if(!previous)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number});
+      else if(pin!==previous){
+        previous.x=pin.x;
+        previous.y=pin.y;
+        previous.h=pin.h;
+        previous.anchorX=label.x;
+        previous.anchorY=label.y;
+        previous.number=number;
       }
       shown.add(index);
       let button=this.buttons.get(index);
@@ -107,19 +109,12 @@ export class RailPins {
   }
 
   pick(x:number,y:number,radius:number) {
-    let match:number|undefined,best=radius*radius;
-    for(const point of this.points){
-      const distance=(x-point.x)**2+(y-point.y)**2;
-      if(distance>=best)continue;
-      best=distance;
-      match=point.index;
-    }
-    return match;
+    return pickRailSegment(this.segments,this.segmentCount,x,y,radius);
   }
 
   clear() {
     this.placements.clear();
-    this.points.length=0;
+    this.segmentCount=0;
     for(const button of this.buttons.values())button.hidden=true;
   }
 

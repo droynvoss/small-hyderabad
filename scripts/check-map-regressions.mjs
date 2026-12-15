@@ -232,6 +232,30 @@ async function overviewCheck(tab,fixture){
   }
 }
 
+async function checkCityTrain(tab,trainNumber) {
+  const number=JSON.stringify(trainNumber);
+  const {x,y}=await until(()=>tab.evaluate(`(()=>{
+    const pin=[...document.querySelectorAll('.rail-pin:not([hidden])')].find(p=>p.textContent===${number});
+    if(!pin)return;
+    const r=pin.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+    return document.elementFromPoint(x,y)===pin&&{x,y};
+  })()`),'clickable City train '+trainNumber);
+  if(args.mobile){
+    await tab.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await tab.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else{
+    for(const type of ['mousePressed','mouseReleased']){
+      await tab.send('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
+    }
+  }
+  await until(()=>tab.evaluate(`document.querySelector('#map-detail').open&&
+    !document.querySelector('#rail-route-panel').hidden&&
+    document.querySelector('#map-detail-title').textContent.startsWith(${number})&&
+    document.querySelector('.rail-pin[aria-pressed=true]:not([hidden])')?.textContent===${number}`),
+    'tracking and route for '+trainNumber,6000);
+  await tab.evaluate("document.querySelector('#map-detail').close()");
+}
+
 async function run() {
   try{
     const response=await fetch(app,{signal:AbortSignal.timeout(2500)});
@@ -265,6 +289,7 @@ async function run() {
           current=span;
           await tab.call('prepareView',caseView(fixture,span));
           if(!['overview','regional-landmark','rail-corridor'].includes(fixture.kind))await until(()=>tab.call('ready',fixture.at,fixture.model,fixture.expansion),fixture.name+' tiles and model');
+          if(fixture.trainNumber)await checkCityTrain(tab,fixture.trainNumber);
           if(fixture.kind==='rail-corridor'){
             for(const [layer,points,min] of [['mapped',fixture.mappedRail,.13],['route',fixture.routeRail,.07]]){
               if(!points)continue;

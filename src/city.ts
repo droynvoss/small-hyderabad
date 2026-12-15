@@ -143,7 +143,7 @@ import { batchRailways, buildRailwaySurfaces, createRailwayDetailTexture, railwa
 import { createRailOverhead } from './rail-overhead';
 import { project, unproject, seededRandom, pointInPolygon } from './geo.mjs';
 import { places, neighbourhoods, stationPlace, type Place } from './places';
-import { CityMotion, METRO_TRAIN_HEIGHT } from './motion';
+import { CityMotion, METRO_TRAIN_HEIGHT, RAIL_OVERVIEW_SPAN } from './motion';
 import { buffer, polygon, strip, flatMesh, drawRoads, roadSurfaceLift, drawWaterDetails, createWater, regionalRoadBatches, type RoadDetail } from './map-geometry';
 import { supersededRaidurgDetailFootprints } from './raidurg-development-places';
 import { retiredBanjaraHotelFootprints, westernStreetscapeFootprints } from './western-streetscape-places';
@@ -293,7 +293,7 @@ export class City {
   ]);
   private flightLabels:HTMLElement;
   private readonly railPins:RailPins;
-  private readonly railwayStationBounds:RailPinBounds[]=[];
+  private readonly trainLabelObstacles:RailPinBounds[]=[];
   private transportFocus:TransportFocus='city';
   // Aircraft changes the overlay, not the network or artwork beneath it.
   private get groundFocus() {
@@ -745,7 +745,7 @@ export class City {
     const locate=(event:PointerEvent,frame:DOMRect)=>this.liveFlights.pick(
       this.camera,event.clientX-frame.x,event.clientY-frame.y,frame.width,frame.height,event.pointerType==='touch'?23:16);
     const locateTrain=(event:PointerEvent,frame:DOMRect)=>this.railPins.pick(
-      event.clientX-frame.x,event.clientY-frame.y,event.pointerType==='touch'?19:10);
+      event.clientX-frame.x,event.clientY-frame.y,Math.max(event.pointerType==='touch'?19:10,.26*frame.height/this.getSpan()));
     const select=(event:PointerEvent,pressedFlight?:string,pressedTrain?:number)=>{
       const frame=canvas.getBoundingClientRect();
       const flight=pressedFlight??locate(event,frame);
@@ -2433,7 +2433,7 @@ export class City {
     const span=this.getSpan(),tier=zoomTier(span);
     const focusKind=this.transportFocus==='metro'||this.transportFocus==='rail'?this.transportFocus:undefined;
     const boxes:RailPinBounds[]=[];
-    this.railwayStationBounds.length=0;
+    this.trainLabelObstacles.length=0;
     if(this.labelSelection!==this.selected||this.labelZoomTier!==tier||this.sortedLabels.length!==this.labels.length){
       this.labelSelection=this.selected;
       this.labelZoomTier=tier;
@@ -2515,7 +2515,7 @@ export class City {
       }
       const box={x:u,y:v,w,h};
       boxes.push(box);
-      if(railPin)this.railwayStationBounds.push(box);
+      if(railPin||this.transportFocus==='city')this.trainLabelObstacles.push(box);
       if(!l.priority)districtCount++;
       if(l.id)element.classList.toggle('selected',selected);
     }
@@ -2929,8 +2929,9 @@ export class City {
     this.liveFlights.positionLabels(this.camera,width,height);
     if(this.labelsDirty){this.updateLabels();this.labelsDirty=false;}
     const railMode=this.transportFocus==='rail';
-    this.railPins.position(this.motion,this.camera,width,height,railMode||this.transportFocus==='city'&&span<180,
-      railMode?this.railwayStationBounds:undefined,this.mobileViewport?44:24);
+    const cityMode=this.transportFocus==='city';
+    this.railPins.position(this.motion,this.camera,width,height,railMode||cityMode&&span<RAIL_OVERVIEW_SPAN,
+      this.trainLabelObstacles,this.mobileViewport?44:24);
     if(time>=this.nextTransitStatusAt){
       this.nextTransitStatusAt=time+500;
       this.updateTransitStatus();

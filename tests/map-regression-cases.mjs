@@ -301,6 +301,10 @@ export const mapRegressionCases = [
     raised:[[-929.11,-406.53],[-919.02,-400.82],[-907.62,-396.99],[-895.79,-413.06]],
   },
   {
+    id:'city-mmts-selection',name:'City view selects MMTS 47164 and opens its route',
+    kind:'train',route:'rail-terrain',at:[156,-332],spans:[205],angle:0,polar:.57,time:'day',trainNumber:'47164',
+  },
+  {
     id:'rail-umdanagar-approach',name:'Both tracks and the MMTS route stay above the Shamshabad approach',
     kind:'rail-corridor',route:'rail-terrain',at:[-640,1451],spans:[480,167,42],angle:.77,polar:.94,time:'day',
     mappedRail:[
@@ -1131,7 +1135,7 @@ export const mapRegressionCases = [
 export function caseView(scene,span=scene.spans[0]) {
   const [lon,lat]=unproject(...scene.at);
   return {lon,lat,span,angle:scene.angle,polar:scene.polar,time:scene.time,
-    place:scene.place??'overview',layers:{...sceneLayers}};
+    place:scene.place??'overview',layers:{...sceneLayers,trains:Boolean(scene.trainNumber)}};
 }
 
 export function replayView(base,scene,span) {

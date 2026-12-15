@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { railPinPlacement } from '../src/rail-pin-layout.mjs';
+import { railPinPlacement, pickRailSegment } from '../src/rail-pin-layout.mjs';
 
 test('crowded railway views keep a separate pin for each visible train',()=>{
   const occupied=[];
@@ -66,4 +66,18 @@ test('small movements at a busy station keep desktop and mobile train numbers st
       }
     }
   }
+});
+
+test('train hit testing covers coach ends and follows bends without bridging gaps',()=>{
+  const segments=[
+    {index:0,x:-12,y:100,dx:92,dy:0},
+    {index:0,x:80,y:100,dx:40,dy:40},
+    {index:2,x:0,y:115,dx:80,dy:0},
+  ];
+  assert.equal(pickRailSegment(segments,3,2,100,10),0);
+  assert.equal(pickRailSegment(segments,3,116,136,10),0);
+  assert.equal(pickRailSegment(segments,3,40,110,19),2);
+  assert.equal(pickRailSegment(segments,3,120,100,10),undefined);
+  assert.equal(pickRailSegment(segments,2,40,115,10),undefined);
+  assert.equal(pickRailSegment(segments,0,40,100,10),undefined);
 });

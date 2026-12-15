@@ -70,7 +70,7 @@ Paste each key directly into the matching Vercel scope as a secret. The build su
 
 Import the GitHub repository as a Vite project. The included configuration builds to `dist` and deploys the aircraft position and route functions under `/api`. The map data is bundled with the repository.
 
-The build uses [smallhyd.com](https://smallhyd.com) for canonical links, the social preview image, and the sitemap. Set `SITE_URL` to override the origin. Enable Web Analytics in your Vercel project to count page views on the hosted site.
+The build uses [smallhyd.com](https://smallhyd.com) for canonical links, the social preview image, and the sitemap. Set `SITE_URL` to override the origin. Production and local builds generate a dedicated share image for every landmark. Vercel previews keep all landmark URLs and use the home image for places without model previews to save deployment storage. Enable Web Analytics in your Vercel project to count page views on the hosted site.
 
 ### Aircraft data
 

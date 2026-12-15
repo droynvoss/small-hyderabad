@@ -23,21 +23,46 @@ async function catalog(){
   }finally{await server.close();}
 }
 
-const html=readFileSync('dist/index.html','utf8');
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,12);
+
+// Keep the loader and crawler metadata inline, but store the identical map
+// controls and dialogs once. Module scripts run in document order after parsing.
+function landmarkTemplate(index){
+  const entry=index.indexOf('<script type="module"');
+  const controls=index.indexOf('<div class="search-dock">');
+  const loader=index.indexOf('<div id="loading"');
+  const dialogs=index.indexOf('<div id="toast"');
+  const end=index.indexOf('</main>');
+  if(!(entry>=0&&entry<controls&&controls<loader&&loader<dialogs&&dialogs<end))
+    throw Error('Landmark layout no longer matches the map page');
+  const shell=`const loader=document.getElementById('loading');
+loader.insertAdjacentHTML('beforebegin',${JSON.stringify(index.slice(controls,loader))});
+loader.insertAdjacentHTML('afterend',${JSON.stringify(index.slice(dialogs,end))});`;
+  const file='/assets/place-controls-'+hash(shell)+'.js';
+  writeFileSync('dist'+file,shell);
+  return index.slice(0,entry)+'<script type="module" src="'+file+'"></script>\n    '+
+    index.slice(entry,controls)+index.slice(loader,dialogs)+index.slice(end);
+}
+
+const html=landmarkTemplate(readFileSync('dist/index.html','utf8'));
+const previewBuild=process.env.VERCEL_ENV==='preview';
 const root=siteUrl(process.env);
-const imageHost=new URL(html.match(/property="og:image" content="([^"]+)"/)[1]).origin;
+const homeImage=new URL(html.match(/property="og:image" content="([^"]+)"/)[1]);
 const escapeText=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-function page(place,url,photo,alt){
+function page(place,url,card){
+  const photo=card?.url??homeImage.href;
   const title=place.name+' | Small Hyderabad';
   const description=place.fact||place.description||'Explore '+place.name+' on the interactive 3D map of Hyderabad.';
-  const tags={description,'og:title':title,'og:url':url,'og:image':photo,'og:image:width':'1200','og:image:height':'630',
-    'og:image:alt':alt,'og:description':description,'twitter:title':title,'twitter:description':description,'twitter:image':photo,'twitter:image:alt':alt};
+  const tags={description,'og:title':title,'og:url':url,'og:description':description,
+    'twitter:title':title,'twitter:description':description};
+  if(card)Object.assign(tags,{'og:image':photo,'og:image:width':card.width,'og:image:height':card.height,
+    'og:image:alt':card.alt,'twitter:image':photo,'twitter:image:alt':card.alt});
   const schema={'@context':'https://schema.org','@type':'WebPage',name:title,url,image:photo,description,
     mainEntity:{'@type':'Place',name:place.name,geo:{'@type':'GeoCoordinates',latitude:place.lat,longitude:place.lon}}};
   return html.replace(/<title>.*?<\/title>/,()=>'<title>'+escapeText(title)+'</title>')
     .replace(/<link rel="canonical" href="[^"]*"/,()=>'<link rel="canonical" href="'+url+'"')
     .replace(/(<meta (?:property|name)="([^"]+)" content=")[^"]*"/g,(match,before,key)=>
-      Object.hasOwn(tags,key)?before+escapeText(tags[key])+'"':match)
+      Object.hasOwn(tags,key)?before+escapeText(String(tags[key]))+'"':match)
     .replace(/<script type="application\/ld\+json">.*?<\/script>/,()=>
       '<script type="application/ld+json">'+JSON.stringify(schema).replaceAll('<','\\u003c')+'</script>');
 }
@@ -52,16 +77,21 @@ for(const [id,place] of byLocation){
   if(path==='/')throw Error('Invalid landmark ID '+id);
   const preview='public/place-previews/'+id+'.webp';
   const model=existsSync(preview);
-  const bytes=await render(place,model?preview:undefined);
-  const revision=createHash('sha256').update(bytes).digest('hex').slice(0,12);
-  const image='/social/'+id+'.jpg';
   const url=new URL(path,root).href;
+  // Preview deployments still exercise model cards and every deep link.
+  // Reuse the noindex preview's own home artwork for ordinary map locations.
+  let card;
+  if(model||!previewBuild){
+    const {bytes,width,height}=await render(place,model?preview:undefined);
+    const image='/social/'+id+'.jpg';
+    writeFileSync('dist'+image,bytes);
+    size+=bytes.length;
+    card={width,height,url:homeImage.origin+image+'?v='+hash(bytes),
+      alt:model?'3D view of '+place.name:'Location of '+place.name+' in Hyderabad'};
+  }
   mkdirSync('dist'+path,{recursive:true});
-  writeFileSync('dist'+image,bytes);
-  writeFileSync('dist'+path+'index.html',page(place,url,imageHost+image+'?v='+revision,
-    model?'3D view of '+place.name:'Location of '+place.name+' in Hyderabad'));
+  writeFileSync('dist'+path+'index.html',page(place,url,card));
   urls.push('  <url><loc>'+url+'</loc></url>');
-  size+=bytes.length;
 }
 const sitemap='dist/sitemap.xml';
 writeFileSync(sitemap,readFileSync(sitemap,'utf8').replace('</urlset>',urls.join('\n')+'\n</urlset>'));
