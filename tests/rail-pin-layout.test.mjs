@@ -81,3 +81,20 @@ test('train hit testing covers coach ends and follows bends without bridging gap
   assert.equal(pickRailSegment(segments,2,40,115,10),undefined);
   assert.equal(pickRailSegment(segments,0,40,100,10),undefined);
 });
+
+test('a briefly clear gap during zoom does not pull a train number back and forth',()=>{
+  for(const h of [24,44]){
+    const anchor={x:300,y:340},station={x:300,y:328,w:54,h};
+    const initial=railPinPlacement(anchor,720,660,h,[],[station]);
+    const old={...initial,anchorX:300,anchorY:340};
+    for(let t=0;t<2000;t+=50){
+      const pin=railPinPlacement(anchor,720,660,h,[],t%300?[station]:[],old,t);
+      assert.equal(pin.x,initial.x);
+      assert.equal(pin.y,initial.y);
+    }
+    railPinPlacement(anchor,720,660,h,[],[],old,2000);
+    const settled=railPinPlacement(anchor,720,660,h,[],[],old,2550);
+    assert.equal(settled.x,anchor.x);
+    assert.equal(settled.y,328);
+  }
+});

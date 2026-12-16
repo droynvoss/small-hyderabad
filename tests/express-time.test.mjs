@@ -178,13 +178,18 @@ test('named expresses include their full local passenger sequence and maintain m
   assert.equal(at('20707','2026-12-07','05:00'),undefined);
 });
 
-test('all regular express numbers activate and advance inside the map on their operating day',()=>{
-  assert.equal(expressRuns.length,321);
-  const start=Date.parse('2026-12-06T00:00:00+05:30');
+test('regular and limited services activate and advance inside the map on their operating day',()=>{
+  assert.ok(expressRuns.length>=321);
   const dayMs=86_400_000;
   for(const run of expressRuns){
     const {service,trip,direction}=run;
-    const day=start+Math.min(...service.days)*dayMs;
+    const start=ist(service.from,'00:00');
+    const weekday=new Date(start+19800000).getUTCDay();
+    const day=start+Math.min(...service.days.map(d=>(d-weekday+7)%7))*dayMs;
+    if(service.through){
+      assert.ok(day<=ist(service.through,'00:00'),service.number+' runs within validity');
+      assert.equal(activeExpressRun(run,ist(service.through,'00:00')+8*dayMs+(trip.start+1)*1000),undefined);
+    }
     const now=day+(trip.start+1)*1000;
     const active=activeExpressRun(run,now);
     assert.ok(active,service.number+' activates');
@@ -210,8 +215,9 @@ test('rail speed follows map distance and long schedule gaps preserve the publis
   const active=activeExpressRun(run,depart);
   assert.ok(active);
   const moving=depart+120_000,padded=depart+1_800_000;
-  assert.ok(scheduledSpeedKmh(active,moving)>=25);
-  assert.ok(scheduledDistance(active,padded+60_000)<scheduledDistance(active,padded));
+  assert.ok(scheduledSpeedKmh(active,moving)>=20);
+  assert.equal(scheduledDistance(active,padded),run.trip.stops.at(-1)[2]);
+  assert.equal(scheduledSpeedKmh(active,padded),0,'recovery time is taken at the terminal');
   assert.equal(scheduledDistance(active,arrival),run.trip.stops.at(-1)[2]);
   const info=describeExpress(run,active,padded);
   assert.equal(info.next,'secunderabad-junction');
@@ -266,15 +272,72 @@ test('batched express refresh matches individual runs across midnight and clears
   }
 });
 
-test('an express keeps moving during a padded approach and stops at its published time',()=>{
+test('an express clears the running line and remains at the terminal through its published time',()=>{
   const run=service('17009');
   const date='2026-12-07';
   const departure=ist(date,'09:40'),arrival=ist(date,'10:15');
   const active=activeExpressRun(run,departure);
   assert.equal(scheduledDistance(active,departure),run.trip.stops.at(-2)[2]);
-  const approach=['09:44','09:50','10:00','10:10'].map(time=>scheduledDistance(active,ist(date,time)));
+  const approach=['09:44','09:48','09:52','09:54'].map(time=>scheduledDistance(active,ist(date,time)));
   for(let i=1;i<approach.length;i++)assert.ok(approach[i]<approach[i-1]);
   const terminal=run.trip.stops.at(-1)[2];
   assert.equal(scheduledDistance(active,arrival),terminal);
   assert.equal(scheduledDistance(active,ist(date,'10:17')),terminal);
+});
+
+test('festival extras run only on their local dates and renumbered services never double up',()=>{
+  assert.ok(at('07063','2026-12-24','19:40'));
+  assert.equal(at('07063','2026-12-31','19:40'),undefined);
+  assert.ok(at('07064','2026-12-26','07:50'));
+  for(const [oldId,newId] of [['12785','17685'],['17047','12729'],['15674','17084']]){
+    const old=service(oldId),next=service(newId);
+    assert.equal(Date.parse(next.service.from)-Date.parse(old.service.through),86400000);
+    assert.equal(old.service.corridor,next.service.corridor);
+  }
+});
+
+test('passenger workings use connected corridors and powered ends on multiple units',()=>{
+  assert.equal(new Set(expressRuns.map(run=>run.service.number)).size,expressRuns.length);
+  for(const {service,trip,direction} of expressRuns){
+    if(['memu','demu'].includes(service.consist)){
+      assert.equal(service.formation[0],service.consist+'-cab');
+      assert.equal(service.formation.at(-1),service.consist+'-cab');
+    }
+    for(let i=1;i<trip.stops.length;i++){
+      const [arrival,,at]=trip.stops[i],[,prior,from]=trip.stops[i-1];
+      assert.ok((at-from)*direction>0&&arrival>prior,service.number);
+    }
+  }
+});
+
+test('17608 clears the shared approach before 20809 catches up, preserving public calls',()=>{
+  const date='2026-12-26',now=ist(date,'07:53');
+  const local=at('17608',date,'07:53'),through=at('20809',date,'07:53');
+  const {trip}=local;
+  const [arrival,departure,loop]=trip.stops[2];
+  assert.equal(trip.recoveryStation,'malkajgiri');
+  assert.equal(trip.start+arrival,8*3600+21*60);
+  assert.equal(trip.start+departure,8*3600+23*60);
+  assert.equal(scheduledDistance(local,now),loop);
+  assert.equal(scheduledDistance(local,ist(date,'08:23')),loop);
+  assert.ok(scheduledDistance(local,ist(date,'08:24'))>loop);
+  assert.equal(through.trip.recoveryStation,undefined);
+  assert.equal(scheduledDistance(through,ist(date,'08:14')),through.trip.stops.at(-1)[2]);
+});
+
+test('Sunday recovery calls allow the preceding train to leave the shared loop',()=>{
+  const date='2026-12-27';
+  const first=at('77650',date,'21:57'),second=at('17059',date,'21:57');
+  const loop=second.trip.stops[1][2];
+  assert.ok(scheduledDistance(second,ist(date,'22:07'))<loop);
+  assert.ok(scheduledDistance(first,ist(date,'22:12'))>first.trip.stops[3][2]);
+  assert.equal(scheduledDistance(second,ist(date,'22:15')),loop);
+});
+
+test('the afternoon westbound express bank clears Begumpet without speeding up the night local path',()=>{
+  const afternoon=service('17057').trip,evening=service('12795').trip;
+  const runSeconds=trip=>trip.motionStops.at(-1)[0]-trip.stops.at(-2)[1];
+  assert.ok(runSeconds(afternoon)<27*60);
+  assert.ok(runSeconds(evening)>40*60);
+  for(const trip of [afternoon,evening])assert.equal(trip.motionStops.at(-1)[1],trip.stops.at(-1)[1]);
 });

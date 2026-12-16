@@ -5,6 +5,7 @@ import { SiteArt, setModelNight } from './site-model-kit';
 import { smoothRoad } from './road-layout.mjs';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
+import { movingBuses, parkedBuses, terminalBuses } from './bus-clearance';
 import { mgbsOutdoorBays } from './mgbs-layout';
 import { musiRoadDeck } from './musi-bridges';
 import { hayatBusRoutes, hayatDepotRoutes } from './hayathnagar-bus-routes';
@@ -91,40 +92,64 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
     model.add(proxy);
     const duration=Math.max(13,path.getLength()/1.48);
     group.add(model);
-    return {model,proxy,route,path,duration,meshCoverage,detail:undefined as T.Mesh|undefined};
+    model.visible=false;
+    return {model,proxy,route,path,duration,meshCoverage,delay:0,slot:undefined as ReturnType<typeof terminalBuses.add>|undefined,detail:undefined as T.Mesh|undefined};
   });
-  const cityBus=key==='bus:jbs'?fleet.find(({route})=>route.livery===0):undefined;
   let requested=false;
   const setNight=(night:boolean)=>fleet.forEach(({proxy})=>setModelNight(proxy,night));
+  let previous=-Infinity;
+  function reserve(bus:typeof fleet[number]){
+    const {model}=bus;
+    const {x,y,z}=model.position;
+    bus.slot=model.visible?terminalBuses.add(x,y,z,Math.cos(model.rotation.y),-Math.sin(model.rotation.y),.61,.14):undefined;
+  }
   const update=(seconds:number,animate=true,span=Infinity)=>{
-    if(cityBus&&span<54&&!requested){
+    if(span<54&&!requested){
       requested=true;
-      void import('./painted-asset').then(({loadPaintedAsset})=>loadPaintedAsset('bus')).then(({geometry,material})=>{
-        if(signal?.aborted){geometry.dispose();material.map?.dispose();material.dispose();return;}
-        applySiteCoverage(material,cityBus.meshCoverage,true);
-        const detail=new T.Mesh(geometry,material);
-        detail.name='JBS close city bus';
+      void import('./painted-asset').then(({loadPaintedAsset,disposePaintedAsset})=>Promise.all(fleet.map(async bus=>{
+        const asset=await loadPaintedAsset(bus.route.livery%2?'bus-express':'bus');
+        if(signal?.aborted){disposePaintedAsset(asset);return;}
+        applySiteCoverage(asset.material,bus.meshCoverage,true);
+        const detail=new T.Mesh(asset.geometry,asset.material);
+        detail.name='TGSRTC terminal bus';
         detail.rotation.y=Math.PI/2;
         detail.visible=false;
-        cityBus.model.add(detail);
-        cityBus.detail=detail;
-      }).catch(()=>{});
+        bus.model.add(detail);
+        bus.detail=detail;
+      }))).catch(()=>{});
     }
-    for(const {model,proxy,detail,route,path,duration,meshCoverage} of fleet){
+    const dt=seconds-previous;
+    previous=seconds;
+    for(const bus of fleet)reserve(bus);
+    for(const bus of fleet){
+      const {model,proxy,detail,route,path,duration,meshCoverage}=bus;
+      if(bus.slot)bus.slot.active=false;
       const cycle=duration+31;
-      const t=animate?((seconds+route.offset)%cycle+cycle)%cycle:8;
+      const t=animate?((seconds-bus.delay+route.offset)%cycle+cycle)%cycle:8;
       const exit=t-11;
       const fraction=T.MathUtils.clamp(exit/duration,0,1);
       // Start slowly from the stand and accelerate as the bus enters its loop.
       const distance=fraction*fraction*(2-fraction);
       path.getPointAt(distance,p);
       path.getTangentAt(distance,tip);
-      model.rotation.y=-Math.atan2(tip.z,tip.x);
       const y=key==='bus:mgbs'?musiRoadDeck(p.x,p.z,'tertiary',1,floor):undefined;
-      model.position.set(p.x,y??floor(p.x,p.z)+.121,p.z);
+      const height=y??floor(p.x,p.z)+.121;
+      const blocked=movingBuses.blocked(p.x,height,p.z,tip.x,tip.z,.64,.15)||
+        terminalBuses.blocked(p.x,height,p.z,tip.x,tip.z,.61,.14)||
+        parkedBuses.blocked(p.x,height,p.z,tip.x,tip.z,.57,.14);
+      if(blocked&&dt>=0&&dt<1&&animate){
+        // Keep the departing model at its last safe position, including
+        // its opacity, until its exit lane is clear again.
+        bus.delay+=dt;
+        reserve(bus);
+        continue;
+      }
+      model.position.set(p.x,height,p.z);
+      model.rotation.y=-Math.atan2(tip.z,tip.x);
       const visibility=T.MathUtils.smoothstep(t,0,2)*(1-T.MathUtils.smoothstep(exit,duration-3,duration));
       meshCoverage.value=coverage.value*visibility;
-      model.visible=meshCoverage.value>.01;
+      model.visible=meshCoverage.value>.01&&!blocked;
+      reserve(bus);
       if(detail){
         detail.visible=span<48;
         proxy.visible=!detail.visible;

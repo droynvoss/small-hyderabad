@@ -1,3 +1,4 @@
+import { freightShunting } from './freight-shunting';
 import * as T from 'three';
 import type { TerrainField } from './terrain';
 import { workyardKinds, type Workyard } from './workyard-places';
@@ -111,9 +112,10 @@ function generateFlies(center:MapPoint,ground:(x:number,z:number)=>number,count:
 
 export type WorkyardActivity=ReturnType<typeof createWorkyardActivity>;
 export function createWorkyardActivity(key:Workyard,terrain:TerrainField) {
+  if(key==='fci'||key==='icd')return freightShunting(key,terrain);
   const group=new T.Group();group.name='workyard-activity';
   const {work}=workPlans[key],{kind}=workyardKinds[key];
-  if(!work||kind==='freight')return;
+  if(!work)return;
   const [, ,w,d,angle]=work;
   const at=(u:number,v:number)=>workPoint(work,u*w,v*d);
   const local:[number,number][]=[[-.37,.39],[.31,.39],[.37,.27],[.37,.12],[.19,.034],[-.119,.041],[-.37,.13]];
@@ -172,4 +174,3 @@ export function createWorkyardActivity(key:Workyard,terrain:TerrainField) {
   update(0,false,false,28);
   return {group,at:front,update};
 }
-

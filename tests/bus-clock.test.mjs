@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import { BusSpace, movingBuses, advanceBus, reserveDriver } from '../src/bus-clearance.ts';
+import {busRoutes,busLegs} from '../src/bus-routes.ts';
+import {busDaySeconds,busProgress,busLivery} from '../src/bus-clock.ts';
+import {rgiaDepartureLift} from '../src/rgia-airfield.ts';
+import {encodeView,decodeView} from '../src/view-state.mjs';
+
+test('airport services keep the Pushpak livery and regular departures mix in electric buses',()=>{
+  for(let route=0;route<5;route++){
+    const slots=[0,1,2,3,4];
+    const regular=slots.map(i=>busLivery(false,route,i));
+    assert.deepEqual(regular.sort(),[0,0,1,1,3]);
+    for(const slot of slots)assert.equal(busLivery(true,route,slot),2);
+  }
+});
+
+test('bus services reuse continuous directed legs and honour each stop',()=>{
+  assert.ok(new Set(busRoutes.map(r=>r.number)).size>=1000);
+  for(const {path,roads,lengths} of busLegs){
+    assert.equal(roads.length,path.length-1);
+    assert.ok(roads.every(road=>road.p.length>=2));
+    assert.equal(lengths.length,path.length);
+    assert.ok(lengths.every((s,i)=>!i||s>lengths[i-1]));
+  }
+  const ids=new Map(busLegs.map((leg,i)=>[leg,i]));
+  const patterns=new Set();
+  for(const {number,legs,stops,departures} of busRoutes){
+    const key=number+':'+legs.map(leg=>ids.get(leg)).join(',');
+    assert.ok(!patterns.has(key),'Duplicate '+number+' stop pattern');
+    patterns.add(key);
+    assert.equal(stops.length,legs.length+1);
+    assert.ok(departures.length&&departures.every((d,i)=>d>=0&&d<1440&&(!i||d>departures[i-1])));
+    assert.equal(stops[0].minutes,0);
+    for(let i=1;i<stops.length;i++){
+      const prev=stops[i-1],stop=stops[i];
+      if(i>1)assert.deepEqual(legs[i-2].path.at(-1),legs[i-1].path[0]);
+      const t=prev.minutes*60,dt=stop.minutes*60-t;
+      assert.ok(dt>0);
+      assert.deepEqual(busProgress(stops,t),{index:i-1,fraction:0,boarding:true});
+      if(i>1)assert.ok(busProgress(stops,t+Math.min(5,dt/5)).boarding);
+      const mid=busProgress(stops,t+dt/2);
+      assert.ok(!mid.boarding&&mid.fraction>0&&mid.fraction<1);
+    }
+    const end=stops.at(-1).minutes*60;
+    assert.equal(busProgress(stops,end+5).index,stops.length-1);
+    assert.equal(busProgress(stops,end+21),undefined);
+  }
+});
+
+test('16A links Secunderabad and ECIL via Sainikpuri in both directions',()=>{
+  for(const [from,to] of [['Secunderabad','ECIL X Road'],['ECIL X Road','Secunderabad']]){
+    const route=busRoutes.find(r=>r.number==='16A'&&r.stops[0].name===from&&r.stops.at(-1).name===to);
+    assert.ok(route?.stops.some(stop=>stop.name==='Sainikpuri'));
+    assert.ok(route.stops.some(stop=>stop.name==='Malkajgiri'));
+  }
+});
+
+test('bus day changes at IST midnight and Bus mode survives a shared link',()=>{
+  const midnight=Date.parse('2026-12-21T00:00:00+05:30');
+  assert.equal(busDaySeconds(midnight-1000),86399);
+  assert.equal(busDaySeconds(midnight),0);
+  const view={lon:78.5,lat:17.43,span:2500,angle:0,polar:.57,time:'day',place:'bus-network',focus:'bus'};
+  assert.deepEqual(decodeView(encodeView(view)),view);
+});
+
+test('Pushpak liners serve RGIA both ways and exclude ordinary airport and depot services',()=>{
+  for(const code of ['AA','AC','AJ','AK','AL','AM']){
+    const liners=busRoutes.filter(r=>r.number===code&&r.pushpak);
+    for(const end of [0,-1])assert.ok(liners.some(r=>r.stops.at(end).name==='RGIA Aero Plaza'),code);
+  }
+  assert.ok(busRoutes.some(r=>r.number==='AK'&&!r.name.includes('RGIA')&&!r.pushpak));
+  assert.ok(busRoutes.some(r=>r.number==='300/251'&&r.name.includes('RGIA Airport Road')&&!r.pushpak));
+  for(const route of busRoutes){
+    const loops=route.legs.some(leg=>leg.path.some(([x,z])=>x>-412&&x<-342&&z>1840&&z<1870));
+    assert.equal(loops,route.pushpak,route.number+' passenger pickup access');
+    if(['AA','AM'].includes(route.number))assert.ok(route.pushpak,route.name);
+  }
+});
+
+test('Pushpak serves the upper kerb in both directions with a separate Aero Plaza layover',()=>{
+  for(const route of busRoutes.filter(r=>r.pushpak)){
+    const {stops,legs,parkAfterArrival:inbound}=route;
+    const i=inbound?stops.length-2:1;
+    assert.equal(stops[i].name,inbound?'RGIA Departures (drop-off)':'RGIA Departures (pickup)');
+    assert.equal(route.name.endsWith('RGIA Departures (drop-off)'),inbound);
+    const t=stops[i].minutes*60;
+    assert.equal(busProgress(stops,t+5).boarding,true);
+    assert.equal(busProgress(stops,t+10).boarding,false);
+    if(!inbound)assert.equal(busProgress(stops,4).boarding,true);
+    const up=legs[i-1],down=legs[i];
+    const berth=up.path.at(-1);
+    assert.equal(rgiaDepartureLift(berth[0],up.roads.at(-1)),.9);
+    assert.equal(rgiaDepartureLift(berth[0],down.roads[0]),.9);
+    assert.ok(up.path.some(([x],j)=>x>-352&&up.roads[j]?.profile==='rgia-departures'));
+    assert.ok(down.path.some(([x],j)=>x<-410&&down.roads[j-1]?.profile==='rgia-departures'));
+    assert.deepEqual(inbound?down.path.at(-1):up.path[0],inbound?[-366.15,1858.33]:[-362.77,1858.33]);
+  }
+});
+
+test('both buses stay on the road while a faster follower catches a stopping leader',()=>{
+  const free=(_x,_z,_y,r)=>r;
+  const pose=x=>({x,y:0,z:0,dx:1,dz:0,pitch:0});
+  const leader={...pose(5),time:0,lane:0,rate:1,half:.56};
+  const follower={...pose(0),time:0,lane:0,rate:1,half:.6};
+  const queue=[leader,follower];
+  let braked=false;
+  for(let frame=1;frame<=600;frame++){
+    movingBuses.clear();
+    // Changing pin priority must not let the follower replace its leader.
+    queue.reverse();
+    for(const d of queue)reserveDriver(d);
+    for(const d of queue){
+      const before=d.x;
+      assert.ok(advanceBus(d,.05,frame*.05,t=>pose(d===leader?5+.65*(Math.min(t,6)+Math.max(0,t-16)):t*1.45),free));
+      assert.ok(d.x>=before&&d.x-before<.1);
+    }
+    assert.ok(leader.x-follower.x>=1.33);
+    if(follower.rate<.3)braked=true;
+  }
+  assert.ok(braked&&follower.x>12&&leader.x>17);
+  movingBuses.clear();
+});
+
+test('the Secunderabad drive aisle clears both parked ranks and every platform',()=>{
+  const c=Math.cos(1.8281),s=Math.sin(1.8281);
+  const local=([x,z])=>[c*(x-403.087)-s*(z+311.442),s*(x-403.087)+c*(z+311.442)];
+  const parked=new BusSpace();
+  for(const u of [17.02,18.01])for(let i=0;i<5;i++)parked.add(u,0,-12.19+i*1.24,0,1,.59,.16);
+  let samples=0;
+  for(const leg of busLegs){
+    if(leg.maxX<367||leg.minX>438||leg.maxZ< -354||leg.minZ> -297)continue;
+    for(let i=1;i<leg.path.length;i++){
+      const [x,z]=local(leg.path[i-1]),[a,b]=local(leg.path[i]);
+      const d=Math.hypot(a-x,b-z),dx=(a-x)/d,dz=(b-z)/d;
+      for(let t=0;t<=d;t+=.05){
+        const u=x+dx*t,v=z+dz*t;
+        assert.ok(!(u>-1.5&&u<10.48&&v>-27&&v<12));
+        assert.ok(!parked.blocked(u,0,v,dx,dz,.6,.15));
+        if(u>15&&u<20&&v<-5&&v>-14)samples++;
+      }
+    }
+  }
+  assert.ok(samples>100);
+  assert.ok(busRoutes.some(r=>r.number==='16A/250X'&&r.name==='Cherlapally Railway Station → Secunderabad'));
+  assert.ok(busRoutes.some(r=>r.number==='92A/49M'&&r.name==='Aramghar X Roads → Secunderabad'));
+});

@@ -1,3 +1,4 @@
+import { mapAsset } from './map-assets.ts';
 import type { FunctionReturnType } from 'convex/server';
 import type { api } from '../convex/_generated/api';
 
@@ -24,7 +25,7 @@ async function convexSource():Promise<ReadPage|undefined>{
 }
 
 async function snapshotSource():Promise<ReadPage>{
-  const response=await fetch(import.meta.env.BASE_URL+'data/changelog.json',{signal:AbortSignal.timeout(6000)});
+  const response=await fetch(mapAsset('data/changelog.json'),{signal:AbortSignal.timeout(6000)});
   if(!response.ok)throw new Error('Changelog snapshot unavailable');
   const releases:Release[]=await response.json();
   return async cursor=>{
@@ -61,7 +62,8 @@ export function mountChangelog(panel:HTMLElement){
     if(loading)return;
     loading=true;
     more.disabled=true;
-    status.textContent='Loading updates…';
+    status.textContent='';
+    status.setAttribute('aria-label','Loading updates');
     status.hidden=false;
     try{
       let result:Page|undefined;
@@ -88,6 +90,7 @@ export function mountChangelog(panel:HTMLElement){
       more.hidden=false;
       more.textContent='Try again';
     }finally{
+      status.removeAttribute('aria-label');
       loading=false;
       more.disabled=false;
     }

@@ -1,0 +1,129 @@
+// World units are 10 m. Index only the current viewport's moving vehicles.
+// A two-unit cell covers the combined half diagonals of any two bus bodies.
+type Slot={active:boolean;x:number;y:number;z:number;dx:number;dz:number;l:number;w:number;next?:Slot};
+
+export class BusSpace {
+  private cells=new Map<number,Slot>();
+  private pool:Slot[]=[];
+  private count=0;
+
+  clear(){
+    this.cells.clear();
+    this.count=0;
+  }
+
+  add(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number){
+    const key=Math.floor(x/2)*65536+Math.floor(z/2);
+    const slot=this.pool[this.count]??={active:true,x,y,z,dx,dz,l,w};
+    slot.active=true;
+    this.count++;
+    slot.x=x;slot.y=y;slot.z=z;slot.dx=dx;slot.dz=dz;slot.l=l;slot.w=w;
+    slot.next=this.cells.get(key);
+    this.cells.set(key,slot);
+    return slot;
+  }
+
+  blocked(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number){
+    return !!this.first(x,y,z,dx,dz,l,w);
+  }
+
+  first(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number,trim=0){
+    if(!this.count)return;
+    const k=Math.floor(x/2)*65536+Math.floor(z/2);
+    for(let i=k-65536;i<=k+65536;i+=65536)for(let j=i-1;j<=i+1;j++){
+      for(let b=this.cells.get(j);b;b=b.next){
+        if(!b.active)continue;
+        const u=x-b.x,v=z-b.z;
+        if(Math.abs(y-b.y)>.39||u*u+v*v>4)continue;
+        // Separating axes of both rectangles. Parallel lanes may pass
+        // side by side, while crossing turns must clear the entire body.
+        const length=b.l-trim,c=Math.abs(dx*b.dx+dz*b.dz),s=Math.abs(dx*b.dz-dz*b.dx);
+        if(Math.abs(u*dx+v*dz)<l+c*length+s*b.w&&Math.abs(u*dz-v*dx)<w+s*length+c*b.w&&
+           Math.abs(u*b.dx+v*b.dz)<length+c*l+s*w&&Math.abs(u*b.dz-v*b.dx)<b.w+s*l+c*w)return b;
+      }
+    }
+  }
+}
+
+export const parkedBuses=new BusSpace();
+const bays=new Set<string>();
+export function reserveBay(x:number,y:number,z:number,turn:number){
+  // Detail groups can be evicted and rebuilt. A bay is only registered once.
+  const key=x+','+z;
+  if(bays.has(key))return;
+  bays.add(key);
+  parkedBuses.add(x,y,z,Math.cos(turn),Math.sin(turn),.59,.16);
+}
+
+export const movingBuses=new BusSpace();
+export const terminalBuses=new BusSpace();
+
+export type BusPose={x:number;y:number;z:number;dx:number;dz:number;pitch:number};
+export type Driver=BusPose&{time:number;rate:number;lane:number;half:number;slot?:Slot};
+export type Clearance=(x:number,z:number,y:number,r:number)=>number;
+
+export function reserveDriver(driver:Driver){
+  const {x,y,z,dx,dz,half}=driver;
+  driver.slot=movingBuses.add(x,y,z,dx,dz,half+.09,.14);
+}
+
+export function busFits(p:BusPose,half:number,clearance:Clearance){
+  const {x,y,z,dx,dz}=p;
+  return !terminalBuses.blocked(x,y,z,dx,dz,half+.09,.14)&&!parkedBuses.blocked(x,y,z,dx,dz,half+.04,.145)&&
+    clearance(x,z,y,.15)>=.15&&clearance(x+dx*.45,z+dz*.45,y,.15)>=.15&&clearance(x-dx*.45,z-dz*.45,y,.15)>=.15;
+}
+
+// Every vehicle starts the frame occupying its old position. Replace that
+// reservation only after a safe step, independent of pin or selection order.
+// Time follows the timetable more slowly in a queue, so even a delayed trip
+// must finish its stop sequence before it leaves the scene.
+export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=>BusPose|undefined,clearance:Clearance){
+  if(d.slot)d.slot.active=false;
+  const {x,y,z,dx,dz,half}=d;
+  const ahead=movingBuses.first(x+.35*dx,y,z+.35*dz,dx,dz,half+.36,.14);
+  const alignment=ahead?dx*ahead.dx+dz*ahead.dz:0;
+  let rate=elapsed>d.time+dt+.1?1.12:1;
+  if(ahead&&alignment>.65){
+    const gap=(ahead.x-x)*dx+(ahead.z-z)*dz-half-ahead.l;
+    rate=Math.min(rate,Math.max(.08,(gap-.09)*1.6));
+  }
+  d.rate=Math.max(d.rate-dt*2,Math.min(rate,d.rate+dt*.85));
+  const next=Math.min(elapsed,d.time+dt*d.rate);
+  const p=read(next);
+  if(!p)return false;
+  // Give opposing vehicles room on the side away from the conflict.
+  const opposing=ahead&&alignment<.55;
+  const side=ahead?(ahead.x-x)*dz-(ahead.z-z)*dx:0;
+  const bias=opposing?(side>.08?-.38:.38):0;
+  const lane=d.lane+Math.min(.22*dt,Math.max(-.16*dt,bias-d.lane));
+  const u=p.x,v=p.z;
+  const fits=(shift:number)=>{
+    p.x=u+shift*p.dz;p.z=v-shift*p.dx;
+    // Let a leader use some of the extra headway behind it to
+    // clear a corner. Never relax the dimensions of either model.
+    const other=movingBuses.first(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14);
+    if(other&&((other.x-x)*dx+(other.z-z)*dz>=0||
+      movingBuses.first(p.x,p.y,p.z,p.dx,p.dz,half+.01,.14,.08)))return false;
+    return busFits(p,half,clearance);
+  };
+  if(fits(lane)||lane!==d.lane&&fits(d.lane)){
+    d.lane=(p.x-u)*p.dz-(p.z-v)*p.dx;
+    d.x=p.x;d.z=p.z;d.y=p.y;d.dx=p.dx;d.dz=p.dz;d.pitch=p.pitch;
+    d.time=next;
+  }else{
+    d.rate=0;
+    // Two vehicles already nose-to-nose must be able to edge left
+    // without moving forward into one another.
+    const other=movingBuses.first(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14);
+    if(other&&other.dx*dx+other.dz*dz<.55){
+      const sign=(other.x-x)*dz-(other.z-z)*dx>.05?-1:1;
+      const slide=sign*Math.min(.2*dt,.38-sign*d.lane);
+      const ax=x+slide*dz,az=z-slide*dx;
+      if(!movingBuses.blocked(ax,y,az,dx,dz,half+.09,.14)&&busFits({...d,x:ax,z:az},half,clearance)){
+        d.x=ax;d.z=az;d.lane+=slide;
+      }
+    }
+  }
+  reserveDriver(d);
+  return true;
+}

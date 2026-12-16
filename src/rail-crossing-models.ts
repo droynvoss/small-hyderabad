@@ -12,7 +12,8 @@ type Alignment={id:string;center:Point;direction:Point};
 type ApproachSection=[along:number,offset:number,halfWidth?:number];
 type Underpass=Alignment&{halfWidth:number;deckHalf:number;approach:number;depth:number;finish:'concrete'|'granite'|'steel'|'painted';
   sections?:ApproachSection[];mural?:string[];soffit?:string;roadClass?:string;roadProfile?:string;clearanceBar?:number;
-  surfaceDeck?:[start:number,end:number]};
+  surfaceDeck?:[start:number,end:number];sideExit?:[start:number,end:number];
+  portals?:boolean;dividers?:number[]};
 type Gate=Alignment&{halfWidth:number;padHalf:number;rails:[Point,Point][];style:'lane'|'yard'|'main'|'station'|'road'};
 type Road={p:readonly (readonly number[])[];y?:number;k?:string;profile?:string};
 
@@ -38,9 +39,35 @@ const underpasses:Underpass[]=[
   // Tilak Nagar Road, Road Under Rail Bridge near Fever Hospital in JICA's ITS survey.
   {id:'nallakunta-railway-underpass',center:[421.06,113.27],direction:[.805,.593],
     halfWidth:1.21,deckHalf:1.16,approach:4.5,depth:.49,finish:'concrete'},
-  // St Johns Road, Street View sjTCMXJVpGXOX1gUArS-TA
-  {id:'st-johns-railway-underpass',center:[433.76,-324.43],direction:[.307,.952],
-    halfWidth:1.02,deckHalf:2.65,approach:8.4,depth:.59,finish:'concrete'},
+  // Secunderabad. The profile coordinate runs across the railway and the
+  // lateral limits follow the outside edges of the diverging carriageways.
+  // Bhoiguda has side streets meeting both portals under the metro curve.
+  {id:'bhoiguda-railway-underpass',center:[351.33,-301.99],direction:[.269,.96314],
+    halfWidth:2.47,deckHalf:1.63,approach:5.2,depth:.66,finish:'concrete',portals:true,
+    sections:[[-5.2,-3.96,.93],[-2.9,1.02,2.94],[-1.63,1.38,2.58],[2.82,1.38,2.58],[5.86,.72,1.65]],
+    sideExit:[1.02,3.95],dividers:[1.12]},
+  // Twin Oliphanta openings on St Johns Road. Street View sjTCMXJVpGXOX1gUArS-TA
+  {id:'st-johns-railway-underpass',center:[433.76,-324.43],direction:[.307,.95171],
+    halfWidth:1.45,deckHalf:2.65,approach:5.78,depth:.69,finish:'concrete',portals:true,
+    sections:[[-5.78,-.38,1.52],[-2.65,-.07,1.45],[2.65,-.09,1.45],[6.86,.12,1.76]],dividers:[-.065]},
+  // SCR RUB 251 at Rail Nilayam. Three branches under ten parallel lines.
+  {id:'rail-nilayam-underpass',center:[499.16,-343.56],direction:[.33,.94398],
+    halfWidth:2.23,deckHalf:3.14,approach:8.34,depth:.73,finish:'concrete',portals:true,
+    sections:[[-8.34,1.94,1.84],[-5.85,1.19,1.98],[-3.57,.20,2.36],[-1.01,-.12,2.19],
+      [4.04,-.15,2.21],[8.18,-.46,2.46]]},
+  // The two chords either side of Alugadda Bavi cross the divided road
+  // obliquely. The eastern deck also covers the separate north slip road.
+  {id:'alugadda-bavi-west-underpass',center:[486,-321.35],direction:[.272,-.9623],
+    halfWidth:1.56,deckHalf:.63,approach:3.95,depth:.68,finish:'concrete',portals:true,
+    sections:[[-3.95,-3.63,1.66],[-3.36,-3.17,1.59],[2.86,2.43,1.56],[3.69,3.04,1.61]]},
+  {id:'alugadda-bavi-east-underpass',center:[507.72,-332.39],direction:[.999,-.04471],
+    halfWidth:2.92,deckHalf:.74,approach:2.53,depth:.69,finish:'concrete',portals:true,
+    sections:[[-2.53,-.08,3.57],[-.74,.04,2.99],[.74,-.03,2.77],[4.87,-.67,2.16]],
+    dividers:[-.77]},
+  // Local street beneath the converging lines south of the junction.
+  {id:'chilkalguda-colony-underpass',center:[528.96,-307.14],direction:[.5,-.866025],
+    halfWidth:.51,deckHalf:.90,approach:3.72,depth:.64,finish:'concrete',portals:true,
+    sections:[[-3.72,.78],[-1.51,.11],[-.76,0],[2.74,.04]]},
   // Lingampalli, Street View zYJT1UyFEgKoqyI9kWs3YA
   {id:'lingampalli-railway-underpass',center:[-1529.85,-887.96],direction:[.559,.829],
     halfWidth:1.13,deckHalf:1.57,approach:5.15,depth:.61,finish:'granite',
@@ -150,8 +177,7 @@ function trenchValue(sections:ApproachSection[]|undefined,along:number,component
   return T.MathUtils.lerp(a[component]??fallback,b[component]??fallback,(along-a[0])/(b[0]-a[0]));
 }
 const trenchOffset=(sections:ApproachSection[]|undefined,along:number)=>trenchValue(sections,along,1,0);
-const trenchWidth=(crossing:Underpass,along:number)=>crossing.roadProfile
-  ?trenchValue(crossing.sections,along,2,crossing.halfWidth):crossing.halfWidth;
+const trenchWidth=(crossing:Underpass,along:number)=>trenchValue(crossing.sections,along,2,crossing.halfWidth);
 
 export function railwayUnderpassOpenings() {
   return underpasses.map(crossing=>({center:crossing.center,
@@ -187,6 +213,10 @@ export function railwayUnderpassLift(x:number,z:number,road:Road) {
     const along=dx*ax+dz*az;
     if(along<=-crossing.approach||along>=positiveEnd(crossing)||
       Math.abs(dz*ax-dx*az-trenchOffset(crossing.sections,along))>trenchWidth(crossing,along)+.32)continue;
+    if(crossing.sideExit){
+      const [start,end]=crossing.sideExit;
+      return -outwardDepth(crossing,along)*(1-T.MathUtils.smoothstep(dz*ax-dx*az,start,end));
+    }
     // Limit the grade profile to the crossing's carriageways. An intersecting
     // street or a service lane beside the trench should stay at ground level.
     for(let i=1;i<road.p.length;i++){
@@ -233,7 +263,9 @@ function buildUnderpass(crossing:Underpass,terrain:TerrainField) {
         ?mural[Math.floor(Math.abs(a-deckHalf)*3)%mural.length]:wall;
       art.surface(face,tint);
       art.surface(face.reverse(),wall);
-      art.beam(floor(a,edge,.055),floor(b,nextEdge,.055),.07,cap);
+      if(!(side>0&&crossing.sideExit&&edge+trenchOffset(crossing.sections,a)>=crossing.sideExit[1])){
+        art.beam(floor(a,edge,.055),floor(b,nextEdge,.055),.07,cap);
+      }
       if(crossing.roadClass){
         const curb=side*(w-.081);
         art.beam(floor(a,curb,lowA+.032),floor(b,curb,lowB+.032),.069,'#b7afa0');
@@ -247,16 +279,38 @@ function buildUnderpass(crossing:Underpass,terrain:TerrainField) {
   }
   const deck=finish==='steel'?[-deckHalf,-.055,.055,deckHalf]:[-deckHalf,deckHalf];
   for(let i=0;i<deck.length;i+=2){
-    const a=deck[i],b=deck[i+1],edge=w+.18;
-    const top=[floor(a,-edge,.083),floor(a,edge,.083),floor(b,edge,.083),floor(b,-edge,.083)];
+    const a=deck[i],b=deck[i+1];
+    const start=trenchWidth(crossing,a)+.18,endWidth=trenchWidth(crossing,b)+.18;
+    const top=[floor(a,-start,.083),floor(a,start,.083),floor(b,endWidth,.083),floor(b,-endWidth,.083)];
     art.surface(top,cap);
     art.surface([...top].reverse().map(([x,y,z])=>[x,y-.16,z]),soffit??wall);
     for(const end of [a,b]){
       if(crossing.roadProfile)continue;
+      const edge=trenchWidth(crossing,end)+.18;
       art.beam(floor(end,-edge,.025),floor(end,edge,.025),.17,cap,.15);
       art.beam(floor(end,-edge,.121),floor(end,edge,.121),.065,cap);
       if(finish==='steel')for(let v=-w;v<=w;v+=.115)
         art.beam(floor(end,v,-.039),floor(end,v,.109),.021,'#939b98');
+    }
+  }
+  if(crossing.portals){
+    for(const side of [-1,1]){
+      const u=side*deckHalf,edge=trenchWidth(crossing,u);
+      const face=u+side*.092;
+      // Recessed fascia and alternating chevrons below the running surface.
+      art.beam(floor(face,-edge,.013),floor(face,edge,.013),.022,'#495255',.118);
+      for(const sign of [-1,1]){
+        const v=sign*(edge-.045);
+        for(let j=0;j<6;j++){
+          const low=.025-crossing.depth+j*.102;
+          art.beam(floor(face,v,low),floor(face,v,low+.102),.096,j%2?'#373f41':'#e5b448');
+        }
+      }
+    }
+    for(const offset of crossing.dividers??[]){
+      const at=(u:number,h:number)=>floor(u,offset-trenchOffset(crossing.sections,u),h);
+      art.surface([at(-deckHalf,-crossing.depth),at(deckHalf,-crossing.depth),at(deckHalf,.018),at(-deckHalf,.018)],'#727978');
+      for(const end of [-deckHalf,deckHalf])art.beam(at(end,-crossing.depth),at(end,.035),.108,cap);
     }
   }
   if(crossing.surfaceDeck){

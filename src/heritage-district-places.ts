@@ -39,6 +39,15 @@ export const supersededHeritageFootprints=new Set([
   'b65fae0b-2b0b-4098-a0af-22d8476d838f','23f45ec2-32f3-4c3e-9e47-bdced0a7af4a','940527e3-a7a7-4c6d-b932-a1c1fa4b5bcf',
   'b01eae2a-d4ca-4d70-8f48-7e244200ae40',
   '3d0cbbb6-f99c-4b96-a47a-fd54872bfe97','ae856b45-02b7-4e93-a850-d84938fd8db4','4465dcfb-c6a3-4fac-ae4f-55bd4e09bbe3',
+  'cfa896af-4787-4baa-9bd8-29a3c1800ca5','9008e46f-90fd-4448-b1a2-84df9cc2d79c', // Forecourt parking
+  // High Court service blocks replaced along the wall, forecourt and rear drive.
+  'aa894d92-2e99-4d6f-a8d1-f33cc06f92f8','60445878-5fec-43d1-9129-bdd468d0d5ec',
+  '53698028-dd87-4e27-b354-fff742fb6438','b6f0eb9c-b75b-496d-bc06-f2573a42d020',
+  'aad29527-734a-4977-b6e5-6ca1a089ec1a','788b0a41-7151-4b86-9552-24544136470a',
+  'c7a9203b-06de-4ee2-9c1d-687a187d8d19','00fed25d-3429-49f4-b728-70f8414e8da1',
+  'beb6a410-5fcd-4bdd-a4bb-c6a8a78f1e33','35302c14-d12e-4f87-8b1c-29c2744581e5',
+  '7da72787-5136-4b7f-aca1-0a36c0127fa3','360c89e6-4ae2-4066-9084-eb418ff2a9db',
+  'bd0a6d06-12ae-448e-8d8c-35e35905170b','17d2aea9-efaf-4ddb-9c6b-7ce335614f23',
   // The modeled Birla Mandir terrace includes this overlapping survey footprint.
   '6ae1a4dc-9a33-4a95-9442-fa24a235ce4f',
 ]);

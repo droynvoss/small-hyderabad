@@ -17,6 +17,20 @@ const railSamples=(a,b,start,end)=>Array.from({length:33},(_,i)=>{
 
 export const mapRegressionCases = [
   {
+    id:'rgia-ground',name:'RGIA terminal, forecourt and runway',kind:'airfield',route:'transport-ground',
+    at:[-377.01,1862.38],place:'airport',spans:[160],angle:.42,polar:.82,time:'day',
+  },
+  {
+    id:'begumpet-ground',name:'Begumpet terminal and runway',kind:'airfield',route:'transport-ground',
+    at:[39.29,-524.87],place:'begumpet-airport',spans:[260],angle:.18,polar:.82,time:'day',
+  },
+  {
+    id:'st-francis-college',name:'St. Francis College quadrangle and approach',kind:'site',route:'transport-ground',
+    at:[-39.86,-358.69],model:'st-francis-college-for-women',place:'st-francis-college-for-women',
+    spans:[32,21],angle:-.13,polar:.82,time:'night',finishes:['glass','window-light','ground'],nightLights:true,
+    modelExtent:[21,5,21],
+  },
+  {
     id:'itc-kakatiya',name:'ITC Kakatiya entrance loop and grounds',kind:'site',route:'hotel-grounds',
     at:[-82,-306.4],model:'itc-kakatiya',place:'itc-kakatiya',spans:[30,18],angle:-1.28,polar:.96,time:'night',
     finishes:['ground','glass','window-light'],nightLights:true,
@@ -341,6 +355,11 @@ export const mapRegressionCases = [
     kind:'rail-corridor',route:'rail-terrain',at:[676.82,-805.24],spans:[84,42,24],angle:1.04,polar:.94,time:'day',
     mappedRail:[[676.70,-805.17],[677.05,-805.36]],
     railwayOverpass:[676.70,-805.17],
+  },
+  {
+    id:'rail-secunderabad-underpasses',name:'Secunderabad approaches descend beneath the surface tracks',
+    kind:'rail-corridor',route:'rail-terrain',at:[430,-327],spans:[196],angle:0,polar:.6,time:'day',
+    roadUnderRail:[[350.708,-303.022],[351.938,-300.789],[433.863,-326.526],[433.845,-322.377],[485.587,-321.7],[486.526,-320.967],[496.717,-345.638],[499.436,-343.362],[501.536,-341.485],[507.724,-331.856],[507.731,-334.37],[507.786,-330.524]],
   },
   {
     id:'rail-neredmet-overbridge',name:'Neredmet tracks clear both carriageways at the RK Puram approach',

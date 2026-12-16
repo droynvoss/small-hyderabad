@@ -2,6 +2,10 @@
 
 The baked animal, scooter and rickshaw GLBs in `public/models/painted` use one material apiece and have no animation clips. The map already uses those lighter meshes alongside procedural geometry. The comparisons below use the triangle counts from the local GLBs and the source publishers’ model metadata and previews. The Bengal tiger entry also uses an inspection of the downloaded GLB.
 
+## Telangana bus fleet
+
+`public/models/painted/bus-close.glb` combines Tevy’s CC0 [Non-step City Bus](https://tevy.dev/models/non-step-city-bus) and [Low-Floor City Bus](https://tevy.dev/models/city-bus) v1 LOD2. The adapted models use left-side boarding, custom roof equipment and a shared four-row texture for City Ordinary, Express, Pushpak and Green Metro Express. The timetable identifies airport services. Vehicle assignments on other routes are illustrative.
+
 ## Models and materials worth adapting
 
 | Map asset | Open source | Visible improvement | Work to fit the map |

@@ -1,3 +1,5 @@
+import { regionalServices } from './regional-services.ts';
+import { applyRenumbering, datedServices } from './dated-services.ts';
 import { additionalHyderabadExpress } from './hyderabad-express-services.ts';
 import roster from './express-service-roster.json' with {type:'json'};
 import type { ExpressRollingStock } from './secunderabad-rolling-stock.ts';
@@ -34,6 +36,7 @@ export type ExpressService=ExpressEquipment&{
   corridor:Corridor;
   days:readonly OperatingDay[];
   from:string;
+  through?:string;
   stops:readonly Stop[];
   temporaryStops?:TemporaryStops;
 };
@@ -55,7 +58,7 @@ const [CHZ,SC,BMT,LPI,HYB,KCG]=['charlapalli','secunderabad-junction','begumpet'
 // Stop times are the local Hyderabad calendar day. Inbound Belagavi trains
 // cross midnight before reaching the mapped corridor. Edge times approximate
 // the crossing from adjacent published timings, and are never advertised stops.
-export const expressServices:readonly ExpressService[]=[
+export const expressServices:readonly ExpressService[]=applyRenumbering([
   // Railway Board CC-115 table 3, via the Warangal main line.
   {number:'17045',name:'Charlapalli–Anakapalle Express',consist:'icf',engine:'wap7',coaches:24,
     corridor:'through',days:[6],from:'2026-05-09',stops:[[CHZ,'20:02','20:05'],['east-edge','20:14']]},
@@ -113,7 +116,9 @@ export const expressServices:readonly ExpressService[]=[
     corridor:'through',days:[0],from:longDistanceReview,stops:[['west-edge','12:02'],[LPI,'12:08','12:10'],[SC,'13:05','13:10'],[CHZ,'14:15','14:18']]},
   ...additionalHyderabadExpress,
   ...roster as unknown as readonly ExpressService[],
-];
+  ...regionalServices,
+  ...datedServices,
+]);
 
 function seconds([hour,minute]:number[]) {
   return hour*3600+minute*60;
@@ -128,17 +133,35 @@ function scheduleTrip(stops:readonly Stop[],at:Record<string,number>):ActiveMetr
     if(d<a)dayShift+=DAY_SECONDS;
     const departureAt=d+dayShift;
     prior=d;
-    // Stop a full train inside the end wall at Nampally, centred just past
-    // the mapped terminus, so every car can sit on the platform.
-    const position=station===HYB?29:at[station];
+    // The platform variant supplies its own buffer extension at Nampally.
+    // Adding a second inset here stretches rear coaches across the switches.
+    const position=at[station];
     return [arrivalAt,departureAt,position];
   });
   const start=arrivals[0][0];
   const calls=arrivals.map(([a,d,x]):[number,number,number]=>[a-start,d-start,x]);
   const motionStops=[calls[0]];
+  let recoveryStation:string|undefined;
+  // Recovery time at a large station belongs on a booked platform. A train
+  // occupying the running line for the full allowance can block an entire bank.
+  const platforms=[SC,HYB,KCG,CHZ,LPI,'falaknuma'];
   for(let i=1;i<calls.length;i++){
     const [,depart,from]=calls[i-1], [arrive,,to]=calls[i];
     const travel=Math.ceil(Math.abs(to-from)*METRES_PER_MAP_UNIT*3.6/32);
+    // Move excessive running-time padding onto the relief rail at Malkajgiri.
+    // Preserve the public calls and the scheduled departure for both tracks.
+    const loop=stops[i][0]==='malkajgiri'&&arrive-depart>Math.max(900,travel*2);
+    if(loop)recoveryStation=stops[i][0];
+    if(loop||(platforms.includes(stops[i][0])&&arrive-depart>Math.max(600,travel*1.65))){
+      // Clear the westbound line for the 15:xx through expresses. Use
+      // ~43 km/h to Lingampalli and take the allowance at the terminus.
+      // The late-evening bank needs its slower path behind stopping trains.
+      const hour=Math.floor((start+depart)%DAY_SECONDS/3600);
+      const afternoonTerminus=hour===15&&i===calls.length-1&&stops[i-1][0]===BMT&&stops[i][0]===LPI;
+      const runningTime=Math.round(travel*(afternoonTerminus ? .75 : 1.45));
+      motionStops.push([depart+Math.max(300,runningTime),calls[i][1],to]);
+      continue;
+    }
     if(travel>0&&arrive-depart>=Math.max(600,travel*2)){
       // Spread timetable padding over the approach without stopping two
       // trains at the same invented signal point.
@@ -147,7 +170,7 @@ function scheduleTrip(stops:readonly Stop[],at:Record<string,number>):ActiveMetr
     }
     motionStops.push(calls[i]);
   }
-  return {start,stops:calls,motionStops};
+  return {start,stops:calls,motionStops,recoveryStation};
 }
 
 export const expressRuns=expressServices.map((service):ExpressRun=>{
@@ -156,6 +179,29 @@ export const expressRuns=expressServices.map((service):ExpressRun=>{
   return {service,path:corridor.p,direction,trip:scheduleTrip(service.stops,at),
     temporaryTrip:service.temporaryStops&&scheduleTrip(service.temporaryStops.stops,at)};
 });
+
+// Both approaches share one Malkajgiri loop. Plan early arrivals once,
+// in departure order, leaving five minutes to clear the turnout. Never
+// move the advertised arrival or departure. Live bookings still arbitrate
+// delayed trains and protect the switches.
+function spaceRecoveryCalls(runs:ExpressRun[]){
+  const calls=runs.flatMap(({service,trip,temporaryTrip})=>{
+    const plans=[{trip,stops:service.stops}];
+    if(temporaryTrip&&service.temporaryStops)plans.push({trip:temporaryTrip,stops:service.temporaryStops.stops});
+    return plans.flatMap(({trip,stops})=>{
+      if(!trip.recoveryStation)return [];
+      const [arrival,departure,at]=trip.stops[stops.findIndex(([id])=>id===trip.recoveryStation)];
+      const call=trip.motionStops?.find(([,d,x])=>x===at&&d===departure);
+      return call?[{call,start:trip.start,arrival,end:trip.start+departure}]:[];
+    });
+  }).sort((a,b)=>a.end-b.end);
+  for(let i=1;i<calls.length;i++){
+    const {call,start,arrival}=calls[i];
+    const clear=calls[i-1].end+300-start;
+    call[0]=Math.min(arrival,Math.max(call[0],clear));
+  }
+}
+spaceRecoveryCalls(expressRuns);
 
 function expressDay(midnight:number) {
   const day=new Date(midnight);
@@ -170,7 +216,7 @@ function tripOn(run:ExpressRun,date:string) {
 }
 
 function operates(service:ExpressService,{date,weekday}:ReturnType<typeof expressDay>) {
-  return service.days.includes(weekday)&&date>=service.from;
+  return service.days.includes(weekday)&&date>=service.from&&(!service.through||date<=service.through);
 }
 
 function activeOn(run:ExpressRun,day:ReturnType<typeof expressDay>,seconds:number):ActiveMetroTrip|undefined {
@@ -248,7 +294,7 @@ export function describeExpress(run:ExpressRun,active:ActiveMetroTrip,now:number
     coachCount:service.coaches,coachType:service.consist==='vande-bharat'?'Vande Bharat':service.consist.toUpperCase(),
     locomotive:'engine' in service?engineNames[service.engine]:undefined,
     runningDays:service.days.length===7?'Daily':service.days.map(day=>weekdays[day]).join(', '),
-    scheduleUrl:service.operator?'https://erail.in/train-enquiry/'+service.number
+    scheduleUrl:(service.operator||service.kind==='Festival special')?'https://erail.in/train-enquiry/'+service.number
       :notice?'https://scr.indianrailways.gov.in/documents/press-release/preview/'+notice:boardCircular,
   };
 }

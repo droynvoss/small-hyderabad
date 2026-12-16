@@ -20,25 +20,28 @@ function blocked(pin,blocks,gap=padding) {
  * Find a place for an interactive train number. Station labels are soft obstacles
  * so a tightly packed junction can still show every train.
  */
-export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations,previous) {
+export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations,previous,time) {
   const left=pinWidth/2+6,right=Math.max(left,width-left);
   const top=Math.min(64+pinHeight,height-pinHeight),bottom=Math.max(top,height-78);
   const x=Math.max(left,Math.min(right,anchor.x));
   const y=Math.max(top,Math.min(bottom,anchor.y-12));
   const stepX=pinWidth+padding,stepY=pinHeight+padding;
   const pin={x,y,w:pinWidth,h:pinHeight};
-  // Packed trains can alternate between equally good slots on every frame.
-  // Keep an occupied slot through small movements and move the leader instead.
-  // A train can return to its home slot when there is room to spare.
+  // Move the chosen slot with its train. Require sustained clearance before
+  // snapping a displaced label home, even when station pins change tiers.
   if(previous&&previous.h===pinHeight){
     const dx=anchor.x-previous.anchorX,dy=anchor.y-previous.anchorY;
-    if(!blocked(pin,occupied,10)&&!blocked(pin,stations,10))return pin;
+    const free=!blocked(pin,occupied,10)&&!blocked(pin,stations,10);
+    const displaced=Math.hypot(previous.x+dx-x,previous.y+dy-y)>8;
+    if(!free)previous.freeSince=undefined;
+    else if(!displaced||time===undefined||time-(previous.freeSince??=time)>=500)return pin;
     if(Math.abs(dx)<=6&&Math.abs(dy)<=6&&previous.x>=left&&previous.x<=right&&
        previous.y>=top&&previous.y<=bottom&&!blocked(previous,occupied,1))return previous;
     if(Math.abs(dx)<stepX&&Math.abs(dy)<stepY){
       pin.x=Math.max(left,Math.min(right,previous.x+dx));
       pin.y=Math.max(top,Math.min(bottom,previous.y+dy));
-      if(!blocked(pin,occupied,2)&&!blocked(pin,stations,1))return pin;
+      // Prefer retaining the existing offset over repacking a whole cluster.
+      if(!blocked(pin,occupied,1))return pin;
       pin.x=x;
       pin.y=y;
     }

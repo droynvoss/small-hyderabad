@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import { GET as getFlightRoute } from './api/flight-route.mjs';
 import { GET as getLiveFlights } from './api/live-flights.mjs';
+import { mapDistribution } from './scripts/map-distribution.mjs';
 import { siteMetadata } from './scripts/site-metadata.mjs';
 
 const transportEnvKeys = [
@@ -17,9 +18,20 @@ const transportEnvKeys = [
 ];
 
 const siteFootprintData=new Set([
-  'sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
+  'minister-road-footprints.json','sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
   'heritage-ground-survey.json','heritage-addition-footprints.json','surveyed-precinct-ownership.json','surveyed-retired-footprints.json',
   'mahindra-boundary-footprints.json','mahindra-campus-footprints.json','bits-campus-footprints.json','osmania-expansion-footprints.json','musi-footprints.json','nizampet-footprints.json','thammidikunta-retired-footprints.json','tech-precinct-index.json','west-campus-index.json','workyard-index.json',
+]);
+
+// These catalogs are all eagerly preloaded. Bundle their small indexes
+// together while leaving the detailed campus models on demand.
+const campusCatalog=new Set([
+  'uoh-campus-index.json','uoh-campus-places.ts','uoh-campus-footprint-corrections.json',
+  'osmania-campus-infill-index.json','osmania-campus-infill-places.ts',
+  'minister-road-places.ts','city-life-places.ts','city-life-footprints.json','metro-nearby-places.ts','campus-site-places.ts','falaknuma-map-corrections.json',
+  'manuu-campus-index.json','manuu-campus-places.ts','manuu-map-corrections.json','manuu-neighbourhood-places.ts','manuu-neighbourhood-index.json',
+  'iiit-campus-building-index.json','iiit-campus-places.ts','iiit-campus-corrections.json',
+  'campus-infill-places.ts','campus-infill-index.json','boulder-ownership.json',
 ]);
 
 const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);
@@ -57,6 +69,7 @@ function addTransportEndpoints(server) {
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const distribution=command==='build'?mapDistribution():undefined;
   if (command === 'serve') {
     for (const key of transportEnvKeys) {
       if (process.env[key] === undefined && env[key] !== undefined) process.env[key] = env[key];
@@ -65,10 +78,12 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     define: {
+      'import.meta.env.MAP_ASSETS': JSON.stringify(distribution?.urls??{}),
       'import.meta.env.WEST_MAP_REVISION': JSON.stringify(command === 'build' ? westernMapRevision() : ''),
       'import.meta.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG': JSON.stringify(env.VERCEL_OBSERVABILITY_CLIENT_CONFIG ?? ''),
     },
     build: {
+      copyPublicDir: !distribution,
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -81,16 +96,12 @@ export default defineConfig(({ command, mode }) => {
             if (vegetationData.has(file)) return 'map-vegetation-data';
             if (transportRenderers.has(file)) return 'map-transport';
             if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
-            if (file==='showroom-places.ts'||file==='showroom-survey.json') return 'map-showrooms';
+            if (file==='showroom-places.ts'||file==='showroom-survey.json') return 'map-west-site-catalog';
             if (file==='raidurg-venue-places.ts'||file==='hitec-campus-places.ts'||file==='raidurg-neighbor-layout.ts'||file==='hotel-district-places.ts'||file==='hills-public-sites-places.ts'||file==='banjara-roadside-places.ts'||
               ['jubilee-venue-places.ts','jubilee-venue-index.json','jubilee-venue-corrections.json'].includes(file)) return 'map-west-site-catalog';
-            if (file==='uoh-campus-index.json'||file==='uoh-campus-places.ts'||file==='uoh-campus-footprint-corrections.json') return 'map-uoh-catalog';
-            if (file==='osmania-campus-infill-index.json'||file==='osmania-campus-infill-places.ts') return 'map-osmania-catalog';
-            if (file==='city-life-places.ts'||file==='city-life-footprints.json'||file==='metro-nearby-places.ts'||file==='campus-site-places.ts'||file==='falaknuma-map-corrections.json') return 'map-campus-base-catalog';
-            if (file==='manuu-campus-index.json'||file==='manuu-campus-places.ts'||file==='manuu-map-corrections.json'||file==='manuu-neighbourhood-places.ts'||file==='manuu-neighbourhood-index.json') return 'map-manuu-catalog';
-            if (file==='iiit-campus-building-index.json'||file==='iiit-campus-places.ts'||file==='iiit-campus-corrections.json') return 'map-iiit-catalog';
-            if (file==='campus-infill-places.ts'||file==='campus-infill-index.json'||file==='boulder-ownership.json') return 'map-campus-infill';
-            if(file==='commercial-places.ts'||file==='commercial-footprints.json')return 'map-commercial-places';
+            if (campusCatalog.has(file)) return 'map-campus-catalog';
+            if (file==='map-assets.ts'||file==='map-data.mjs') return 'map-resources';
+            if(file==='commercial-places.ts'||file==='commercial-footprints.json')return 'map-west-site-catalog';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';
             if (file==='sunnam-cheruvu-layout.ts') return 'map-west-site-catalog';
@@ -100,6 +111,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     plugins: [
+      distribution?.plugin,
       siteMetadata(env),
       {
         name: 'hyderabad-local-transport-endpoints',

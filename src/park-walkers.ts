@@ -20,6 +20,11 @@ const routes:Record<string,PedestrianRoute[]>={
     {path:[[-419.83,-187.73],[-419.43,-186.47],[-418.96,-183.13],[-420.1,-180.37],
       [-420.87,-179.73],[-421.54,-178.56],[-421.96,-177.25],[-421.89,-176.74]],count:4,speed:.103,offset:.166},
   ],
+  'waterfront:peoplesPlaza':[
+    {path:[[6.79,-159.87],[6.79,-153.22],[7.12,-152.93],[9.19,-152.93],[9.34,-153.15],[9.34,-159.92],[9,-160.57],[7.07,-160.57]],
+      closed:true,count:19,speed:.098,offset:.073},
+    {path:[[8.04,-160.29],[8.09,-153.81],[8.09,-151.35],[8.78,-150.22]],count:7,speed:.132,offset:.077},
+  ],
   'durgam-waterfront':[
     {path:westShore,count:6,speed:.112,offset:.146},
     {path:southShore,count:5,speed:.109,offset:.146},

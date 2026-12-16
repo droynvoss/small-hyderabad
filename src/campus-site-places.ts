@@ -4,6 +4,21 @@ import bitsFootprints from './bits-campus-footprints.json';
 
 export const campusAndAvenueSites:CitySite[]=[
   {
+    key:'st-francis',id:'st-francis-college-for-women',name:'St. Francis College for Women',
+    category:'Begumpet · College',center:[-39.86,-358.69],pin:[-41.49,-357.17],
+    angle:-.13,span:25,lift:1.8,radius:14,detailSpan:[56,92],labelSpan:145,importance:3,
+    clearTrees:[-48.32,-367.33,-31.18,-351.12],
+    aliases:['St Francis womens college','St. Francis College Begumpet','SFC Begumpet'],
+    fact:'Two academic buildings, an auditorium and a multipurpose indoor stadium share this eight-acre campus in Begumpet.',
+    footprintIds:[
+      '22287bc0-f743-4319-a9aa-a36d9d6916b1','abf13cf8-754b-451f-9000-d443c5b7c388',
+      '126014fe-cb35-4087-a52e-68d722abffbd','8f564f1f-f274-4cef-91a4-29a51f7b2c10',
+      '8fecd1d8-acaf-436b-b7a9-90b83087f6d2','ef714a8c-26eb-4b1e-93f5-100a646d370a',
+      '7105d709-03a6-477a-a664-df3e99afeac2','cfde4dd6-b868-480a-a471-cd7939b31868',
+    ],
+    footprintHeights:[1.55,1.55,1.1,.32,.18,.17,.28,.32],
+  },
+  {
     key:"mahindra",id:"mahindra-university",name:"Mahindra University",category:"Bahadurpally · Campus",
     center:[-319.8,-1851],pin:[-308.94,-1819.37],span:104,angle:-2.44,lift:3.0,radius:67,
     detailSpan:[138,230],importance:4,labelSpan:420,

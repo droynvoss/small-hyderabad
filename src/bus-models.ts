@@ -1,3 +1,4 @@
+import { reserveBay } from './bus-clearance';
 import { createBusActivity, movingJbsBays, movingMgbsBays, type TerminalKey } from './bus-activity';
 import { mgbsApron, mgbsOutdoorBays, mgbsTerminalWalk } from './mgbs-layout';
 import { createPedestrians } from './site-pedestrians';
@@ -18,6 +19,7 @@ const depotOffice=[[635.99,397.37],[639.3,397.46],[639.27,398.85],[636,398.72]] 
 const terminalBusGeometry=new Map<number,ReturnType<typeof createBusGeometry>>();
 
 export function bus(art:SiteArt,x:number,z:number,turn:number,type:number,base=art.floor(x,z)+.112) {
+  if(x||z)reserveBay(x,base,z,turn);
   const variant=type%2;
   let model=terminalBusGeometry.get(variant);
   if(!model){model=createBusGeometry(variant,true);terminalBusGeometry.set(variant,model);}

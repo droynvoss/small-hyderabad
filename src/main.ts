@@ -1,3 +1,5 @@
+import { unpackPaths, unpackRegion } from './map-data.mjs';
+import { mapAsset } from './map-assets.ts';
 import { normalizePlaceName as normalize, rankPlaceResults } from './place-search.mjs';
 import { mountIcons } from './ui-icons';
 import { hyderabadClock, solarLighting } from './hyderabad-time.mjs';
@@ -141,6 +143,7 @@ detailResize.observe($('map'));
 mobileDetail.addEventListener('change',frameDetail);
 let inspectedFlight:string|undefined;
 let inspectedTrain:string|undefined;
+let inspectedBus:import('./bus-layer').BusDetails|undefined;
 const railwayStations=new Map<string,string>();
 let inspectedPlace:string|undefined;
 const featuredRailPlaces=railStationSites.filter(site=>explorePreviewIds.has(site.id)).map(detailedRailPlace);
@@ -158,6 +161,7 @@ detailDialog.addEventListener('close',()=>{
   resetStationAccess();
   clearFlightRoute();
   clearTrainRoute();
+  city?.releaseBus();
   if(inspectedPlace){
     inspectedPlace=undefined;
     city?.clearPlaceSelection();
@@ -283,7 +287,53 @@ function showAircraft(flight:AircraftSelection) {
 
 function clearTrainRoute() {
   inspectedTrain=undefined;
+  inspectedBus=undefined;
   $('rail-route-panel').hidden=true;
+}
+
+function showBus(details?:import('./bus-layer').BusDetails){
+  if(!details){
+    if(inspectedBus&&detailDialog.open)detailDialog.close();
+    return;
+  }
+  const {route,departure,index,boarding}=details;
+  const clock=(minutes:number)=>{
+    const t=Math.round(departure+minutes)%1440;
+    return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+  };
+  const here=route.stops[index],next=route.stops[index+1];
+  const parking=route.parkAfterArrival&&(next===route.stops.at(-1)&&!boarding||!next);
+  const note=parking?'Out of service · '+(next?'Returning to Aero Plaza':'At Aero Plaza'):[boarding?'At '+here.name:'Last stop '+here.name,
+    next&&!(route.parkAfterArrival&&index===route.stops.length-2)&&'Next '+next.name+' '+clock(next.minutes)+' IST'].filter(Boolean).join(' · ');
+  const changed=inspectedBus?.route!==route||inspectedBus.departure!==departure||!detailDialog.open;
+  if(changed){
+    inspectedFlight=undefined;
+    inspectedPlace=undefined;
+    showMapDetail((route.pushpak?'Pushpak Airport Liner ':'Bus ')+route.number,'TGSRTC · Estimated service',note);
+    $('rail-route-panel').hidden=false;
+    $('rail-route-panel').setAttribute('aria-label','Bus route');
+    $('rail-route-endpoints').textContent=route.name;
+    const calls=route.parkAfterArrival?route.stops.slice(0,-1):route.stops;
+    $('rail-route-summary').textContent=calls.length+' stops · '+clock(0)+' – '+clock(calls.at(-1)!.minutes)+' IST';
+    const source=$<HTMLAnchorElement>('rail-route-source');
+    source.href='https://www.tgsrtc.telangana.gov.in/open-data';
+    source.textContent='Contains data provided by TGSRTC';
+    $('rail-route-stops').replaceChildren(...calls.map(stop=>{
+      const row=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
+      name.textContent=stop.name;
+      time.textContent=clock(stop.minutes);
+      row.append(name,time);
+      return row;
+    }));
+    detailDialog.scrollTop=0;
+  }else $('map-detail-text').textContent=note;
+  inspectedBus=details;
+  const rows=$('rail-route-stops').children;
+  for(let i=0;i<rows.length;i++){
+    rows[i].classList.toggle('next-stop',!boarding&&i===index+1);
+    if(i===index&&boarding)rows[i].setAttribute('aria-current','step');
+    else rows[i].removeAttribute('aria-current');
+  }
 }
 
 function showRailTrain(train:RailwayDetails) {
@@ -293,6 +343,9 @@ function showRailTrain(train:RailwayDetails) {
   const note=[phase,train.previous&&`Last stop ${stationName(train.previous)}`,
     next&&`Next ${stationName(next.id)} ${next.arrival??next.departure} IST`,'Timetable estimate'].filter(Boolean).join(' · ');
   if(inspectedTrain!==train.number||!detailDialog.open){
+    city?.releaseBus();
+    $('rail-route-panel').setAttribute('aria-label','Train route');
+    $('rail-route-source').textContent='Published schedule';
     const heading=`${train.number} ${train.name}`;
     inspectedFlight=undefined;
     inspectedPlace=undefined;
@@ -326,11 +379,12 @@ function showRailTrain(train:RailwayDetails) {
 }
 
 function selectPlace(place:Place,instant=false) {
+  city?.releaseBus();
   inspectedFlight=undefined;
   inspectedPlace=undefined;
   const current=document.documentElement.dataset.focus;
   const stationMode=stationFocusById.get(place.id);
-  if(current==='aircraft')setFocus('city');
+  if(current==='aircraft'||current==='bus')setFocus('city');
   else if((current==='metro'||current==='rail')&&current!==stationMode)setFocus(stationMode??'city');
   city?.focus(place,instant);
   if(!instant&&(place.fact||nearbyStationLandmarks[place.id]?.length)){
@@ -405,7 +459,7 @@ function loadSearchExpansions(){
 }
 
 function loadLocalCatalog() {
-  indexRequest??=fetch(`${import.meta.env.BASE_URL}data/search.json`,{priority:'low'}).then(response=>{
+  indexRequest??=fetch(mapAsset('data/search.json'),{priority:'low'}).then(response=>{
     if(!response.ok)throw new Error(`Search index: ${response.status}`);
     return response.json() as Promise<[string,string,number,number][]>;
   }).then(rows=>{
@@ -630,6 +684,7 @@ function setFocus(mode:TransportFocus,frame=false) {
   if(mode==='city')city.overview();
   else if(mode==='aircraft')city.frameAircraft();
   else if(mode==='rail')city.frameRail();
+  else if(mode==='bus')city.frameBus();
   else city.frameMetro();
 }
 document.querySelectorAll<HTMLInputElement>('input[name="transport-focus"]').forEach(input=>{
@@ -660,9 +715,11 @@ function selectAboutTab(tab:HTMLButtonElement) {
     else panel.removeAttribute('tabindex');
     if(selected&&tab.id==='changelog-tab'&&!changelogRequested){
       changelogRequested=true;
+      const status=panel.querySelector<HTMLElement>('[role="status"]')!;
+      status.textContent='';
+      status.hidden=false;
       void import('./about-changelog').then(module=>module.mountChangelog(panel)).catch(()=>{
         changelogRequested=false;
-        const status=panel.querySelector<HTMLElement>('[role="status"]')!;
         status.textContent='The changelog couldn’t load. Reopen this tab to try again.';
         status.hidden=false;
       });
@@ -756,17 +813,17 @@ async function start() {
     if(openingView?.focus==='aircraft'||(!openingView?.focus&&openingView?.layers?.flights!==false))
       primeNearbyFlights();
     const load=async <T>(name:string):Promise<T>=>{
-      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}.json`,{signal:AbortSignal.timeout(45000)});
+      const response=await fetch(mapAsset('data/'+name+'.json'),{signal:AbortSignal.timeout(45000)});
       if(!response.ok)throw new Error(`${name}: ${response.status}`);
       return response.json();
     };
     const [data,transit,{City},terrain,surveys,drivable,connectors]=await Promise.all([
-      load<Region>('region'),load<TransitData>('transit'),
+      load<Region>('region').then<Region>(unpackRegion),load<TransitData>('transit'),
       import('./city'),
       import('./terrain').then(module=>module.loadTerrain()),
       load<BuildingManifest>('buildings/manifest').catch(()=>undefined),
-      load<Road[]>('road-centerlines').catch(()=>undefined),
-      load<Road[]>('road-connectors').catch(()=>[]),
+      load<Road[]>('road-centerlines').then<Road[]>(unpackPaths).catch(()=>undefined),
+      load<Road[]>('road-connectors').then<Road[]>(unpackPaths).catch(()=>[]),
     ]);
     const stationIds=new Set(transit.stations.map(station=>station.id));
     transit.stations.push(...additionalRailStations.filter(station=>!stationIds.has(station.id)));
@@ -788,6 +845,7 @@ async function start() {
       if(detailDialog.open)detailDialog.close();
     };
     for(const station of transit.stations)if(station.kind==='rail')railwayStations.set(station.id.replace(/^rail-/,''),station.name);
+    city.onBusDetails=showBus;
     city.onTrainSelect=showRailTrain;
     city.onTrainUpdate=train=>{
       if(!inspectedTrain||!detailDialog.open)return;
@@ -822,7 +880,7 @@ async function start() {
     $('building-height-credits').hidden=!surveys?.withEstimatedHeight;
     $('earth-credit').hidden=!terrain.hasData;
     $('earth-credits').hidden=!terrain.hasData;
-    $('transport-detail').textContent='Road traffic and boats are simulated. Metro uses timetable estimates. MMTS replays the published timetable on mapped track sections. Regular express trains follow their published timetables, with positions estimated between stops.';
+    $('transport-detail').textContent='Road traffic, boats and freight shunting are simulated. Selected TGSRTC routes use estimated stop times from the public timetable. Metro, MMTS, passenger and express trains replay published schedules on mapped track sections. Positions, platform allocations and rolling stock are estimates.';
     const introView=opening.active&&!id&&!view?.focus?readyCity.prepareIntroduction():undefined;
     requestAnimationFrame(()=>{
       void opening.reveal(introView);

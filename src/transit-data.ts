@@ -1,6 +1,7 @@
+import { mapAsset } from './map-assets.ts';
 export type MapPoint = [number, number];
 export type TransitKind = 'metro' | 'rail';
-export type TransportFocus = 'city' | 'aircraft' | TransitKind;
+export type TransportFocus = 'city' | 'aircraft' | 'bus' | TransitKind;
 
 export interface Station {
   id: string;
@@ -39,7 +40,7 @@ export interface TransitData {
 }
 
 export type MetroStopTime = [arrival: number, departure: number, distance: number];
-export type MetroTrip = { id?: string; start: number; stops: MetroStopTime[]; motionStops?: MetroStopTime[]; stations?: string[] };
+export type MetroTrip = { id?: string; start: number; stops: MetroStopTime[]; motionStops?: MetroStopTime[]; recoveryStation?: string; stations?: string[] };
 export type MetroDirection = { direction: 1 | -1; byService: Record<string, MetroTrip[]> };
 export type MetroService = { start: string; end: string; days: number[]; added?: string[]; removed?: string[] };
 export type MetroTimetable = {
@@ -51,7 +52,7 @@ export type MetroTimetable = {
 
 export async function loadMetroTimetable(kind:'metro'|'mmts'='metro'): Promise<MetroTimetable | undefined> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}data/${kind}-timetable.json`, { signal: AbortSignal.timeout(15_000), priority: 'low' });
+    const response = await fetch(mapAsset('data/'+kind+'-timetable.json'), { signal: AbortSignal.timeout(15_000), priority: 'low' });
     if (!response.ok) return;
     const data: MetroTimetable = await response.json();
     if (typeof data.meta?.validFrom === 'string' && data.services && data.routes) return data;

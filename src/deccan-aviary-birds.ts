@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { downloadMesh } from './painted-asset';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { MapPoint } from './transit-data';
@@ -65,7 +66,7 @@ export function updateAviaryBirds(site:T.Group,seconds:number,elevation:(x:numbe
   if(!state.flock&&visible&&performance.now()>=state.retryAt){
     state.retryAt=Infinity;
     const pending=state;
-    new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/painted/scarlet-macaw.glb`).then(asset=>{
+    downloadMesh('scarlet-macaw').then(asset=>{
       if(!site.parent?.parent){
         asset.scene.traverse(object=>{
           if(!(object instanceof T.Mesh))return;

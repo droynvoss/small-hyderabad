@@ -5,7 +5,7 @@ import { parseAirLabsRoute } from '../api/flight-route.mjs';
 import { flightRefreshSeconds, parseAirLabsSnapshot, parseFlightSnapshot, parseFlightTrace } from '../api/live-flights.mjs';
 import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight } from '../src/flight-motion.ts';
 import { pointInPolygon, unproject } from '../src/geo.mjs';
-import { assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
+import { metroTurnPlan, turnbackPosition, assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
 import { describeMmts } from '../src/railway-details.ts';
 import { planAirportTaxi, planApronShuttles, roundedGroundPath } from '../src/airport-taxi.ts';
 import { airportPavementClearance, airportRoadClearance, distanceToAirportSegment, keepRgiaRoad, obsoleteNorthApronFootprint, obsoleteRgiaRotaryFootprint,
@@ -668,4 +668,30 @@ test('AirLabs lookup is optional and shares concurrent requests by callsign',asy
   assert.equal(fetch.mock.callCount(),1);
   assert.equal(new URL(fetch.mock.calls[0].arguments[0]).searchParams.get('flight_icao'),'IGO112');
   assert.equal((await GET(request('Z'))).status,400);
+});
+
+test('metro turnbacks hand off once at the same terminal and never duplicate departures',()=>{
+  const plans=metroTurnPlan(metro),used=new Set();
+  let tail=0;
+  for(const [trip,plan] of plans){
+    const turn=plan.inbound;
+    if(!turn)continue;
+    const end=trip.stops.at(-1);
+    assert.equal(turn.arrival,trip.start+end[0]);
+    assert.ok(turn.departure>=turn.arrival);
+    assert.ok(!used.has(turn));
+    used.add(turn);
+    if(turn.cross==='tail'){
+      tail++;
+      assert.equal(turnbackPosition(turn,turn.arrival,end[2]),end[2]);
+      assert.equal(turnbackPosition(turn,turn.departure,end[2]),end[2]);
+      assert.ok(turnbackPosition(turn,(turn.arrival+turn.departure)/2,end[2])<end[2]-10);
+    }
+  }
+  assert.ok(tail&&used.size>1500);
+  for(const [trip,plan] of plans)if(plan.outbound){
+    assert.equal(trip.start,plan.outbound.departure);
+    assert.ok(used.delete(plan.outbound));
+  }
+  assert.equal(used.size,0);
 });

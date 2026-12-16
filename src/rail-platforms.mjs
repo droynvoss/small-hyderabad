@@ -7,6 +7,18 @@ const stations=Object.entries(survey).map(([id,{frame:[origin,heading,offset],ga
   id,origin,gates,center,platforms,offset,c:Math.cos(heading),s:Math.sin(heading),
 }));
 const byPath=new WeakMap();
+// Eastern relief track from the region rail geometry, in map coordinates.
+// Match the two directional approaches without changing the through pair.
+const north=[[686.34,-484],[688.82,-492.85],[690.75,-508.52],[696.97,-531.83]];
+const south=[[686.34,-484],[682.58,-470.61],[672.29,-444.79],[667.78,-435.88]];
+const leads=[
+  [[13.75,north],[13.07,[...north.slice(0,-1),[696.29,-531.83]]]],
+  [[-15.44,south],[-16.56,[...south.slice(0,-1),[666.66,-435.88]]]],
+];
+stations.push({
+  id:'malkajgiri',recoveryOnly:true,origin:[683.22,-484],gates:[-47.83,48.12],center:0,offset:0,c:1,s:0,
+  platforms:[[0,'malkajgiri-loop',0,56,leads,[north,south]]],
+});
 const join=8;
 const clearance=.28;
 
@@ -16,7 +28,8 @@ function local({origin:[x,z],c,s,offset},p){
 }
 
 export function inPlatformApproach(x,z){
-  return stations.some(({origin:[a,b],c,s,offset,gates,center})=>{
+  return stations.some(({recoveryOnly,origin:[a,b],c,s,offset,gates,center})=>{
+    if(recoveryOnly)return false;
     const dx=x-a,dz=z-b;
     if(Math.abs(dx)>125||Math.abs(dz)>125)return false;
     const along=dx*s+dz*c-offset;
@@ -179,6 +192,10 @@ function optionsFor(move,window,{mode}){
   if(window.options.has(key))return window.options.get(key);
   const {station,left,right,order}=window;
   const hits=[left,right],withTail=mode==='through'?-1:((mode==='start')===(order===1)?0:1);
+  const terminal=station.id==='hyderabad-deccan-nampally';
+  const eastern=station.id==='charlapalli'&&order*move.direction===1;
+  const relief=eastern&&withTail===1;
+  const alternate=eastern||station.id==='falaknuma'||station.id==='lingampalli';
   const options=[];
   const best=[Infinity,Infinity];
   for(const [number,track,bank,usable,leads,tails] of station.platforms){
@@ -190,22 +207,38 @@ function optionsFor(move,window,{mode}){
       shift=Math.max(0,move.halfLength+clearance-chainLength(tails[withTail]));
       // A terminal train can stop a little short of the survey's reference
       // point to fit the full formation on the platform.
-      if(shift>0)sides=fitBerth(sides,withTail,shift);
+      // At Nampally, draw forward towards the buffers. Leaving the spare
+      // length at the throat keeps the switches clear for the next arrival.
+      const spare=chainLength(tails[withTail])-move.halfLength-clearance;
+      if(terminal&&spare>0){
+        shift=-spare;
+        sides=fitBerth(sides,1-withTail,spare);
+      }else if(shift>0)sides=fitBerth(sides,withTail,shift);
       if(!sides)continue;
     }
     for(let i=0;i<2;i++)if(matches[i])best[i]=Math.min(best[i],matches[i].delta);
     options.push({number,track,bank,matches,sides,shift,stub:!leads[0].length||!leads[1].length});
   }
-  const reachable=options.filter(option=>option.matches.every((match,i)=>!match||match.delta<=best[i]+.22));
+  // A neutral relief rail may use the next parallel lead at the 80 m
+  // transition. The dispatcher still checks the swept crossovers at both ends.
+  const reachable=options.filter(option=>option.matches.every((match,i)=>
+    !match||match.delta<=best[i]+.22||alternate&&option.bank===0));
   const travel=order*move.direction;
   const rank=bank=>bank===travel?0:bank===0?1:2;
   // Keep full through routes free when a terminal train fits on a stub.
   // At Lingampalli, platform 3's east lead gives platform 1 arrivals more room.
   const outbound=station.id==='lingampalli'&&withTail===0&&travel===1;
   const preferStubs=station.id!=='lingampalli'||outbound;
-  const priority=option=>outbound&&option.number===3?0:1;
-  reachable.sort((a,b)=>(preferStubs?Number(b.stub)-Number(a.stub):0)||rank(a.bank)-rank(b.bank)||
-    priority(a)-priority(b)||a.number-b.number);
+  // Charlapalli's west arrivals can terminate on the relief pair at 6.
+  // Keep 4 available for the only continuous eastbound express lead.
+  const priority=option=>{
+    if(relief)return option.number===6?0:1;
+    if(eastern&&mode==='through'&&option.number===3)return 0;
+    return 1;
+  };
+  reachable.sort((a,b)=>Number(preferStubs)*(Number(b.stub)-Number(a.stub))||
+    priority(a)-priority(b)||rank(a.bank)-rank(b.bank)||
+    Number(outbound)*(Number(b.number===3)-Number(a.number===3))||a.number-b.number);
   window.options.set(key,reachable);
   return reachable;
 }
@@ -230,6 +263,7 @@ export class PlatformDispatch {
       const {start,end}=window;
       const notice=window.station.id==='secunderabad-junction'||window.station.id==='kacheguda'?32:8;
       if(reference<start-join-move.halfLength-notice-4||reference>end+join+move.halfLength+notice+4)continue;
+      if(window.station.recoveryOnly&&window.station.id!==move.recoveryStation)continue;
       const call=scheduledWindow(move,window);
       if(!call)continue;
       const ahead=move.direction===1?start-join:end+join;

@@ -217,8 +217,38 @@ async function overviewCheck(tab,fixture){
 
   await tab.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
   try{
-    for(const mode of ['city','metro','rail','aircraft']){
+    for(const mode of ['city','metro','rail','aircraft','bus']){
       if(mode!=='city')await tab.evaluate(`document.querySelector('#focus-${mode}').click()`);
+      if(mode==='bus'){
+        await until(()=>tab.evaluate("document.querySelector('.bus-pin.pushpak')!==null"),'Airport liner in Bus overview',15000);
+        await tab.evaluate("document.querySelector('.bus-pin.pushpak').click()");
+        await until(async()=>{
+          const state=await tab.call('cityOverview');
+          return state.tracking&&state.span<=41;
+        },'Bus selection follows an airport liner');
+        assert.ok(await tab.evaluate(`(()=>{
+          const card=document.querySelector('#map-detail');
+          return card.open&&card.scrollWidth<=card.clientWidth+1&&
+            document.querySelector('#map-detail-title').textContent.includes('Pushpak')&&
+            document.querySelectorAll('#rail-route-stops li').length>2;
+        })()`),'Pushpak route and stops fit the detail card');
+        await tab.evaluate("document.querySelector('.bus-pin[aria-pressed=true]')?.click()");
+        // The clock is frozen. Competing trips at Secunderabad must not
+        // exchange button ownership while their positions are unchanged.
+        await tab.call('prepareView',caseView({...fixture,at:[388,-325],angle:0,polar:.65},145));
+        await until(()=>tab.evaluate("document.querySelectorAll('.bus-pin').length>=3"),'Station bus numbers');
+        await delay(1000);
+        assert.ok(await tab.evaluate(`new Promise(resolve=>{
+          const pins=[...document.querySelectorAll('.bus-pin')];
+          let frames=0;
+          function sample(){
+            if(pins.length<3||pins.some(pin=>!pin.isConnected))return resolve(false);
+            if(++frames===18)return resolve(true);
+            requestAnimationFrame(sample);
+          }
+          sample();
+        })`),'Stable bus numbers in a crowded station view');
+      }
       await tab.call('prepareView',{...caseView(fixture,155),angle:1.38,place:mode==='metro'?'metro-ameerpet':'overview'});
       assert.equal((await tab.call('cityOverview')).mode,mode);
       await tab.evaluate("document.querySelector('#focus-city').click()");
@@ -226,6 +256,16 @@ async function overviewCheck(tab,fixture){
         const state=await tab.call('cityOverview');
         return state.settled&&state.mode==='city'&&state.selected==='overview'&&!state.tracking&&Math.abs(state.angle)<.01;
       },'City frames the whole map from '+mode,8500);
+      if(mode==='bus'||mode==='rail'){
+        assert.ok(await tab.evaluate("document.querySelector('#loading').hidden && !document.querySelector('#map').inert"));
+        const before=(await tab.call('cityOverview')).span;
+        await tab.evaluate("document.querySelector('#zoom-in').click()");
+        await until(async()=>(await tab.call('cityOverview')).span<before*.8,'Zoom after '+mode);
+        if(!args.mobile){
+          await tab.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:490,y:360,deltaX:0,deltaY:-250});
+          await until(async()=>(await tab.call('cityOverview')).span<before*.70,'Wheel after '+mode);
+        }
+      }
     }
   }finally{
     await tab.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
@@ -288,7 +328,7 @@ async function run() {
         for(const span of fixture.spans){
           current=span;
           await tab.call('prepareView',caseView(fixture,span));
-          if(!['overview','regional-landmark','rail-corridor'].includes(fixture.kind))await until(()=>tab.call('ready',fixture.at,fixture.model,fixture.expansion),fixture.name+' tiles and model');
+          if(!['overview','regional-landmark','rail-corridor','airfield'].includes(fixture.kind))await until(()=>tab.call('ready',fixture.at,fixture.model,fixture.expansion),fixture.name+' tiles and model');
           if(fixture.trainNumber)await checkCityTrain(tab,fixture.trainNumber);
           if(fixture.kind==='rail-corridor'){
             for(const [layer,points,min] of [['mapped',fixture.mappedRail,.13],['route',fixture.routeRail,.07]]){
@@ -299,7 +339,7 @@ async function run() {
                 return levels.every(level=>level!==null&&level>=expected[0]&&level<=expected[1]);
               },fixture.name+' '+layer+' track above the terrain');
             }
-            for(const point of fixture.railwayUnderpass??[]){
+            for(const point of fixture.railwayUnderpass??fixture.roadUnderRail??[]){
               await until(async()=>{
                 const gap=await tab.call('railwayOverpassGap',point);
                 return gap!==null&&gap<-.50&&gap>-.78;
@@ -509,14 +549,30 @@ async function run() {
               Math.abs(rotated.span-view.span)<1;
           },fixture.name+' close-up camera rotation');
         }
-        if(fixture.ameerpet||fixture.id==='nampally-rail-works'){
+        if(fixture.kind==='airfield'||fixture.ameerpet||fixture.id==='nampally-rail-works'){
           // A loaded child can still disappear if its parent is hidden on a mode switch.
-          await tab.call('setTransportFocus','aircraft');
           try{
-            await tab.call('prepareView',caseView(fixture,fixture.spans.at(-1)));
-            await tab.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
-            assert.deepEqual(await tab.call('groundTransit',fixture.place),{station:true,tracks:true},
-              fixture.name+' lost its ground geometry in Aircraft mode');
+            for(const mode of ['bus','metro','rail','aircraft','city']){
+              await tab.call('setTransportFocus',mode);
+              if(mode==='bus'&&fixture.place==='airport'){
+                await tab.call('prepareView',caseView({...fixture,at:[-88,22],angle:0,place:'bus-network'},4543));
+                await until(()=>tab.evaluate("document.querySelector('[data-place=airport]')?.style.visibility==='visible'"),
+                  'RGIA pin at bus network scale');
+              }
+              await tab.call('prepareView',caseView({...fixture,place:'overview'},fixture.spans.at(-1)));
+              await tab.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
+              if(fixture.kind==='airfield'){
+                await until(()=>tab.call('airfield',fixture.place),fixture.name+' and label in '+mode,20000);
+                if(mode==='bus'&&fixture.place==='airport'){
+                  const loop=await tab.call('pushpakLoop');
+                  assert.ok(loop.samples>400&&loop.stops.length===2&&loop.stops.every(y=>y>.98),'Both Pushpak calls must be elevated');
+                  assert.deepEqual(loop.problems,[],'Blocked Pushpak access');
+                }
+              }else{
+                assert.deepEqual(await tab.call('groundTransit',fixture.place),{station:true,tracks:true},
+                  fixture.name+' lost its ground geometry in '+mode);
+              }
+            }
           }finally{
             await tab.call('setTransportFocus','city');
           }

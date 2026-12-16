@@ -145,8 +145,8 @@ export function createCarGeometry(variant: number,detailed: boolean) {
 }
 
 const busColors=[
-  {base:'#e5dec3',skirt:'#963d39',band:'#b95342',roof:'#e4dac0'},
-  {base:'#dedfd3',skirt:'#416d88',band:'#658da5',roof:'#dbdbca'},
+  {base:'#e5dec3',skirt:'#c32723',band:'#fff2de',roof:'#e4dac0'},
+  {base:'#dedfd3',skirt:'#10549f',band:'#258ed5',roof:'#dbdbca'},
 ];
 
 export function createBusGeometry(variant: number,detailed: boolean) {
@@ -158,7 +158,12 @@ export function createBusGeometry(variant: number,detailed: boolean) {
   const windowStart=-.457,dz=.115;
   for(const s of [-1,1]){
     body.push(...skirt(s,-b+.030,b-.030,w*.994,.042,.112,axles,.055,l.skirt));
-    body.push(box(.003,.016,b*1.78,s*w,.156,0,l.band));
+    body.push(box(.003,.006,b*1.78,s*w,.167,0,'#d49024'));
+    body.push(box(.003,.012,b*1.78,s*w,.296,0,l.band));
+    if(!variant)for(const start of [-.34,-.28]){
+      body.push(panel([s*(w+.001),.109,start],[s*(w+.001),.109,start+.044],
+        [s*(w+.001),.164,start+.067],[s*(w+.001),.164,start+.023],l.skirt));
+    }
     for(let i=0;i<8;i++) {
       if(s>0&&(i===0||i===7))continue; // The left-side entrances sit beyond the axles.
       const z=windowStart+i*dz;
@@ -189,6 +194,41 @@ export function createBusGeometry(variant: number,detailed: boolean) {
     trim.push(box(.004,.110,.003,0,.222,b+.005,black),box(.163,.0028,.006,0,.176,b+.006,'#43504d'),
       box(.082,.012,.079,0,h+.007,-.186,'#b4b6a7'),box(.103,.012,.122,0,h+.007,.154,'#c1bdae'));
     for(let i=0;i<5;i++)trim.push(box(.099,.002,.007,0,.110+i*.005,-b-.005,'#767c6c'));
+  }
+  return {body:painted(body),trim:painted(trim)};
+}
+
+// Pushpak electric airport liner. A continuous tinted window band, raked
+// screen, inset double doors and rooftop equipment distinguish the low floor body.
+export function createAirportBusGeometry(metro=false){
+  const w=.129,b=.6,axles=[-.303,.305];
+  const green=metro?'#f0f7ea':'#33c427',dark=metro?'#009eec':'#1ca42b',lime=metro?'#7ae321':'#f2faf2',tint='#163743';
+  const body=[shell([[-b,.105,.298,.085,.017],[-.565,w,.328,.079,.017],
+    [.535,w,.328,.079,.016],[.578,.124,.303,.077,.014],[b,.111,.15,.081,.012]],green),
+    shell([[-.516,.092,.332,.316,.006],[-.46,.11,.359,.316,.009],
+      [.233,.11,.359,.316,.009],[.301,.09,.332,.316,.006]],metro?'#95e955':'#d8ead4')];
+  const trim=wheels(axles,w*.991,.05,.032,true);
+  for(const s of [-1,1]){
+    body.push(...skirt(s,-.565,.552,w,.042,.098,axles,.054,dark),
+      sidePanel(s,-.561,.534,.119,.095,.153,.112,w+.001,w+.001,lime));
+    trim.push(sidePanel(s,-.562,.533,.157,.157,.307,.307,w+.002,w+.002,tint));
+    for(let i=0;i<8;i++){
+      const z=-.553+.136*i;
+      trim.push(sidePanel(s,z,z+.129,.184,.184,.291,.291,w+.003,w+.003,i%3===0?'#406677':'#274e59'));
+    }
+    trim.push(box(.014,.009,.093,s*.133,.281,.532,black),box(.021,.046,.018,s*.141,.257,.571,black),
+      box(.047,.014,.008,s*.081,.12,b,lamp),box(.018,.082,.006,s*.093,.132,-b,tail));
+  }
+  for(const z of [-.084,.397]){
+    trim.push(sidePanel(1,z,z+.15,.049,.049,.299,.299,w+.005,w+.005,black));
+    for(const i of [z+.009,z+.079])trim.push(sidePanel(1,i,i+.062,.074,.074,.277,.277,w+.006,w+.006,'#345864'));
+  }
+  trim.push(panel([-.106,.137,.603],[.106,.137,.603],[.105,.301,.58],[-.105,.301,.58],tint),
+    panel([.099,.18,-.601],[-.099,.18,-.601],[-.099,.288,-.601],[.099,.288,-.601],glass),
+    box(.122,.012,.006,0,.277,.587,'#ffbe47'),box(.052,.014,.005,0,.094,.603,'#fbd84b'));
+  for(const z of [-.346,-.135,.079]){
+    trim.push({geometry:new T.CylinderGeometry(.067,.067,.004,14).translate(0,.36,z),color:'#57706a'});
+    for(let i=-2;i<=2;i++)trim.push(box(.1,.003,.006,0,.363,z+i*.019,'#adbfaf'));
   }
   return {body:painted(body),trim:painted(trim)};
 }

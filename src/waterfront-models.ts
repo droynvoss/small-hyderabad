@@ -5,6 +5,7 @@ import { block, curtain, lettering, roof } from './streetscape-model-kit';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import survey from './waterfront-survey.json';
+import { tankBundBuilders } from './tank-bund-models';
 
 const stone='#c2b8a7';
 
@@ -273,6 +274,8 @@ function boardwalk(art:SiteArt,walk:Ring) {
     const count=Math.ceil(length/.46);
     for(let k=0;k<count;k++){
       const p=at(k/count),q=at((k+1)/count);
+      // Open the inner promenade railing onto the two spectator approaches.
+      if(Math.abs(p[2]+158.5)<.52||Math.abs(p[2]+154.65)<.52)continue;
       art.beam(p,q,.018,'#6d7c71');
       art.cylinder(p[0],p[2],.014,.175,p[1]-.175,'#66776d',6);
     }
@@ -330,10 +333,38 @@ function* peoplesPlaza(art:SiteArt) {
     yield;
   }
   art.path([[4.52,-152.02],[5.6,-152.12],[6.52,-151.28],[8.51,-150.01],[10.76,-149.03]],.53,.092,stone);
+  // Keep the changing food stalls on the edges of the event lawn. The
+  // lake walk, Love Hyderabad sculpture and west entrance stay unobstructed.
+  const signs=['IRANI CHAI','BIRYANI','CHAAT','ICE CREAM','DOSA','KEBABS','CORN','JUICE','COFFEE','KULFI'];
+  for(const [i,title] of signs.entries()){
+    const east=i>=5,cx=east?10.044:6.067,cz=-159.99+i%5*1.57;
+    const s=siteFrame(art,[cx,cz],east?Math.PI/2:-Math.PI/2);
+    const fabric=['#aa543d','#28776c','#be8236','#627e9d','#97565b'][i%5];
+    s.box(0,0,1.19,.584,.383,.081,'#d7c0a2');
+    s.box(0,.283,1.04,.051,.238,.191,'#365357');
+    s.box(0,.346,1.1,.171,.102,.098,fabric);
+    for(const a of [-.559,.559])s.box(a,.316,.057,.052,.359,.118,stone);
+    s.box(0,0,1.233,.774,.046,.467,fabric);
+    for(let j=0;j<11;j++){
+      s.box((j-5)*.109,.437,.108,.22,.033,.368,j%2?'#eecb99':fabric);
+      s.box((j-5)*.094,.357,.069,.059,.057,.203,['#d5aa59','#de7146','#91a350'][j%3]);
+    }
+    const face=walls(art,s.ring([[-.601,-.289],[.601,-.289],[.601,.406],[-.601,.406]]))[2];
+    face.panel(0,1,s.y+.391,s.y+.524,fabric);
+    lettering(face,title,s.y+.456,'#ffe5b0',.018,.5,.01);
+    art.glow(...s.point(0,.466,.37),1.5,2.86);
+    const [tx,tz]=s.at(-.04,1.267),base=art.floor(tx,tz)+.073;
+    art.cylinder(tx,tz,.021,.297,base,'#816953',7);
+    art.cylinder(tx,tz,.164,.027,base+.115,'#af8360',12);
+    art.cylinder(tx,tz,.338,.131,base+.295,fabric,10,.03);
+    for(const a of [-.259,.259])art.cylinder(...s.at(a,1.267),.069,.108,base,'#c8a783',7);
+    yield;
+  }
   loveHyd(art);
 }
 
 export const waterfrontBuilders={
+  ...tankBundBuilders,
   'waterfront:prasads':prasads,
   'waterfront:ntrGhat':ntrGhat,
   'waterfront:ravindra':ravindra,

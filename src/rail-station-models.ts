@@ -7,7 +7,7 @@ import type { SiteLightAnchor } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import { buildSecunderabadRedevelopment } from './secunderabad-junction-model';
 import { excavatorCab } from './tower-crane';
-import { junctionTraffic } from './junction-traffic';
+import { junctionTraffic, forecourtPassengers } from './junction-traffic';
 import { createJunctionCraneMotion } from './junction-cranes';
 
 type ElevationAt = (x: number, z: number) => number;
@@ -119,6 +119,7 @@ export class StationBuilder {
   private railParts = new SurfaceBatch();
   private boards:{x:number;y:number;z:number;width:number;height:number;angle:number;yellow:boolean;caption?:string}[] = [];
   private elevation:number;
+  get groundElevation(){return this.elevation;}
 
   constructor(private site:RailStationSite, private sample:ElevationAt) {
     this.elevation=sample(...site.origin);
@@ -1367,6 +1368,11 @@ export function createRailStation(site:RailStationSite,elevationAt:ElevationAt,m
     const {cab,update}=excavatorCab(x,model.ground(x,z)+.075,z,Math.PI);
     root.add(cab);
     root.userData.updateMachines=update;
+  }
+  if(site.id==='rail-kacheguda'||site.id==='rail-hyderabad-deccan-nampally'){
+    const passengers=forecourtPassengers(model,site.id==='rail-kacheguda');
+    root.userData.passengers=passengers;
+    root.add(passengers.group);
   }
   if(cranes){
     root.userData.constructionCranes=cranes;

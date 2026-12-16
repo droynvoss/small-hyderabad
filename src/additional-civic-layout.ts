@@ -15,7 +15,9 @@ export const gardenWalks: [route:Ring,width:number][] = [
 ];
 
 export const promenades:Ring[] = [
-  [[3.1,-311.2],[1.07,-308.68],[-2.49,-304.07],[-6.16,-300.4],[-11.23,-294.1],
+  // Start on the public footway outside Jalavihar. The old line crossed
+  // the slide, changing rooms and southern wall of the water park.
+  [[-9.51,-299.53],[-11.98,-294.1],
     [-15.67,-288.49],[-19.31,-283.2],[-23.02,-277.6],[-26.25,-272.47],[-29.61,-266.57],
     [-32.1,-260.7],[-33.84,-254.0],[-33.97,-249.7],[-33.36,-245.85],[-31.38,-241.1],
     [-27.18,-237.22],[-25.92,-233.38],[-24.38,-228.28],[-22.19,-221.84],[-20.94,-218.15],

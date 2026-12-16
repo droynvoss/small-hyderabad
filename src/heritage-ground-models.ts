@@ -8,8 +8,8 @@ import type { MapPoint } from './transit-data';
 const cream='#e3dccb',stone='#afa18a',grass='#879460';
 const leaves=['#556d47','#60794a','#6e8050','#4b6949'];
 
-export function groundBoundary(art:SiteArt,ring:Ring,gate:MapPoint,width:number,height:number,material=stone) {
-  const ends:MapPoint[]=[];
+export function groundBoundary(art:SiteArt,ring:Ring,gate:MapPoint,width:number,height:number,material=stone,otherGates:Ring=[]) {
+  const gates=[gate,...otherGates],ends:MapPoint[]=[];
   const wall=(a:MapPoint,b:MapPoint)=>{
     const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
     if(length<.005)return;
@@ -27,15 +27,21 @@ export function groundBoundary(art:SiteArt,ring:Ring,gate:MapPoint,width:number,
   for(let i=0;i<ring.length;i++){
     const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
     if(length<.005)continue;
-    const u=((gate[0]-a[0])*dx+(gate[1]-a[1])*dz)/length;
-    const distance=((gate[0]-a[0])*dz-(gate[1]-a[1])*dx)/length;
-    const radius=width/2;
-    const gap=Math.sqrt(Math.max(0,radius*radius-distance*distance));
-    const left=Math.max(0,u-gap),right=Math.min(length,u+gap);
-    if(!gap||left>=right){wall(a,b);continue;}
+    const gaps=[];
+    for(const [x,z] of gates){
+      const u=((x-a[0])*dx+(z-a[1])*dz)/length;
+      const distance=((x-a[0])*dz-(z-a[1])*dx)/length;
+      const gap=Math.sqrt(Math.max(0,width*width/4-distance*distance));
+      if(gap&&u+gap>0&&u-gap<length)gaps.push([Math.max(0,u-gap),Math.min(length,u+gap)]);
+    }
     const at=(d:number):MapPoint=>[a[0]+dx*d/length,a[1]+dz*d/length];
-    if(left>.01){const p=at(left);wall(a,p);ends.push(p);}
-    if(right<length-.01){const p=at(right);wall(p,b);ends.push(p);}
+    let start=0;
+    for(const [left,right] of gaps.sort((p,q)=>p[0]-q[0])){
+      if(left>start+.01){wall(at(start),at(left));ends.push(at(left));}
+      start=Math.max(start,right);
+      if(start<length-.01)ends.push(at(start));
+    }
+    if(start<length-.01)wall(at(start),b);
   }
   for(const [x,z] of ends){
     const y=art.floor(x,z);

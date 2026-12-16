@@ -30,3 +30,32 @@ export function elevationSamples(raw, width, height, encoding) {
   }
   return samples;
 }
+
+// Production maps encode hundredth-unit paths as flat deltas.
+// Source rings, holes and higher precision survey points are already usable.
+export function unpackPaths(features){
+  for(const feature of features){
+    const values=feature.p;
+    if(typeof values[0]!=='number')continue;
+    const points=new Array(values.length/2);
+    let x=0,z=0;
+    for(let j=0;j<values.length;j+=2){
+      x+=values[j];z+=values[j+1];
+      points[j/2]=[x/100,z/100];
+    }
+    feature.p=points;
+  }
+  return features;
+}
+
+export function unpackDistrict(tile){
+  unpackPaths(tile.buildings);
+  unpackPaths(tile.roads);
+  unpackPaths(tile.parks);
+  return tile;
+}
+
+export function unpackRegion(region){
+  for(const layer of [region.roads,region.water,region.rail,region.parks])unpackPaths(layer);
+  return region;
+}

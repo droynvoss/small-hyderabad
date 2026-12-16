@@ -18,6 +18,8 @@ import sun from '@phosphor-icons/core/regular/sun.svg?raw';
 import sunHorizon from '@phosphor-icons/core/regular/sun-horizon.svg?raw';
 import train from '@phosphor-icons/core/regular/train.svg?raw';
 import trainRegional from '@phosphor-icons/core/regular/train-regional.svg?raw';
+import bus from '@phosphor-icons/core/regular/bus.svg?raw';
+import busFill from '@phosphor-icons/core/fill/bus-fill.svg?raw';
 import tram from '@phosphor-icons/core/regular/tram.svg?raw';
 import tree from '@phosphor-icons/core/regular/tree.svg?raw';
 import x from '@phosphor-icons/core/regular/x.svg?raw';
@@ -52,6 +54,7 @@ const regular={
   'sun-horizon':sunHorizon,
   train,
   'train-regional':trainRegional,
+  bus,
   tram,
   tree,
   x,
@@ -65,6 +68,7 @@ const filled:Partial<Record<keyof typeof regular,string>>={
   sun:sunFill,
   'sun-horizon':sunHorizonFill,
   train:trainFill,
+  bus:busFill,
   tram:tramFill,
 };
 

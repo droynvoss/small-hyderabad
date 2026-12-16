@@ -35,7 +35,7 @@ const airportLandmarkZoom={labelSpan:rgiaLandmarkLabelSpan,labelRequiresModel:tr
 const landmarks={
   jalavihar:{
     id:'jalavihar',name:'Jalavihar Water Park',category:'Necklace Road · Water park',center:[1.4,-304.9],pin:[5.1,-307.1],
-    span:32,angle:-.56,lift:1.8,radius:19,importance:4,aliases:['Jal Vihar','Jala Vihar','Jalavihar Sanjeevaiah Park'],
+    span:32,angle:-.56,lift:1.8,radius:19,importance:4,clearTrees:[-8.6,-317.18,12.35,-293.1],aliases:['Jal Vihar','Jala Vihar','Jalavihar Sanjeevaiah Park'],
     fact:'The water park occupies a peninsula on the west side of Hussain Sagar. Its attractions include a wave pool, a mat slide, and tube rides.',
   },
   stadium:{
@@ -140,7 +140,7 @@ const landmarks={
   },
   wonderla:{
     id:'wonderla-hyderabad',name:'Wonderla Hyderabad',category:'Raviryal · Amusement park',center:[681.58,2089.28],
-    span:55,angle:-.64,lift:3.5,radius:35,importance:4,clearTrees:[650.4,2076.5,693.0,2114.0],
+    span:43,angle:-2.89,lift:2.1,radius:35,importance:4,clearTrees:[649.75,2076.5,694.6,2114.0],
     aliases:['Wonder La','Wonderla Amusement Park','Wonderla Ravirala','Recoil roller coaster'],
     fact:'The park near ORR Exit 13 includes the Recoil boomerang coaster, Sky Wheel, water slides, and wave pools.',
   },

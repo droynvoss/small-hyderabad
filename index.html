@@ -146,6 +146,7 @@
           <label><span><span data-icon="airplane-tilt"></span>Aircraft</span><input type="checkbox" data-layer="flights" checked /></label>
           <label><span><span data-icon="tree"></span>Illustrated trees</span><input type="checkbox" data-layer="trees" checked /></label>
           <p id="transport-detail"></p>
+          <a href="https://www.tgsrtc.telangana.gov.in/open-data" target="_blank" rel="noopener noreferrer">TGSRTC Open Data</a>
         </div>
         <div class="minimap-frame surface" aria-hidden="true"><canvas id="minimap"></canvas></div>
         <div class="scale"><span></span><span id="scale-label">500 m</span></div>
@@ -169,6 +170,7 @@
           <input class="visually-hidden" type="radio" name="transport-focus" id="focus-aircraft" value="aircraft" /><label for="focus-aircraft"><span data-icon="airplane-tilt"></span>Aircraft</label>
           <input class="visually-hidden" type="radio" name="transport-focus" id="focus-metro" value="metro" /><label for="focus-metro"><span data-icon="tram"></span>Metro</label>
           <input class="visually-hidden" type="radio" name="transport-focus" id="focus-rail" value="rail" /><label for="focus-rail"><span data-icon="train"></span>Railway</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-bus" value="bus" /><label for="focus-bus"><span data-icon="bus"></span>Bus</label>
         </fieldset>
       </div>
 
@@ -278,8 +280,8 @@
           </section>
         </div>
         <div class="about-panel about-changelog" role="tabpanel" aria-labelledby="changelog-tab" hidden>
-          <p class="about-changelog-status" role="status" hidden></p>
           <div data-changelog-entries></div>
+          <p class="about-changelog-status" role="status" hidden></p>
           <button type="button" class="text-button about-changelog-more" hidden>Show older updates</button>
         </div>
       </dialog>
