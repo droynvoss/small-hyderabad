@@ -96,6 +96,14 @@ export function falseRgiaWater(area:MapPolygon) {
 
 export function keepRgiaRoad(road:Road) {
   const {k,p,y}=road;
+  // Replace the rough parking aisles with marked bays, bus kerb and
+  // pedestrian spine. Keep the perimeter drives and the through service road.
+  if(k==='service'&&!y&&p[0][0]>-412&&p[0][0]<-346&&p[0][1]>1839&&p[0][1]<1868){
+    if(p.every(([x,z])=>x>=-409&&x<=-346&&z>=1858.75&&z<=1867.55&&
+      (x<-382.25||x>-372)))return false;
+    if(p.every(([x,z])=>x>=-409&&x<=-346&&z>=1849.02&&z<=1856.94))return false;
+    if(p.some(([x,z])=>x===-361.12&&z===1858.19))return false;
+  }
   // These elevated footways are boarding bridges already modeled on the terminal.
   if(k==='footway'&&y===1&&p.every(([x,z])=>x>-455&&x<-303&&z>1874&&z<1905))return false;
   if(k==='taxiway'&&p.some(([x,z])=>x>-600&&x<-75&&z>1735&&z<1985))return false;

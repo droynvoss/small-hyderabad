@@ -46,7 +46,7 @@ export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,cove
   group.name='site-activity';
   const prepared=routes.map(route=>prepareRoute(route,center)).filter(route=>route.length>0&&route.count>0);
   const count=prepared.reduce((sum,route)=>sum+route.count,0);
-  if(!count)return {group,update:(_time:number)=>{}};
+  if(!count)return {group,update:(_time:number)=>{},updateDensity:(_time:number,_density:number)=>{}};
   const material=new T.MeshStandardMaterial({roughness:.89,flatShading:true});
   applySiteCoverage(material,coverage,true);
   const bodies=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,count*8);
@@ -78,14 +78,17 @@ export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,cove
     pose.updateMatrix();
     mesh.setMatrixAt(index,pose.matrix);
   };
-  const update=(time:number)=>{
+  const update=(time:number,density=1)=>{
     let index=0;
+    const visible=Math.ceil(count*density);
+    bodies.count=visible*8;
+    heads.count=visible*2;
     for(const route of prepared){
       const {length,closed,speed,count,offset}=route;
       const loop=closed?length:2*length;
       const turn=Math.min(.20,length*.12);
       const probe=Math.min(length*.018,.35);
-      for(let i=0;i<count;i++,index++){
+      for(let i=0;i<count&&index<visible;i++,index++){
         const pace=speed*(1+(i%3)*.07);
         const d=T.MathUtils.euclideanModulo(time*pace+loop*(i+.39)/count,loop);
         let distance=d<=length?d:2*length-d;
@@ -130,5 +133,5 @@ export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,cove
     bodies.instanceMatrix.needsUpdate=heads.instanceMatrix.needsUpdate=true;
   };
   update(0);
-  return {group,update};
+  return {group,update:(time:number)=>update(time),updateDensity:update};
 }

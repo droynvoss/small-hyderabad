@@ -1,6 +1,7 @@
 /** Build the offline transport overlay from public OSM geometry. Run from the repo root. */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { project, simplify } from '../src/geo.mjs';
+import { MinHeap } from './route-heap.mjs';
 import { refineTransit } from './refine-transit.mjs';
 
 const cache = new URL('../.cache/transit/', import.meta.url);
@@ -88,7 +89,7 @@ function addStation(id, name, p, kind, line) {
   const found = stations.get(id);
   if (found) {
     if (!found.lines.includes(line)) found.lines.push(line);
-  } else stations.set(id, { id, name, p, lines: [line], kind });
+  } else stations.set(id, { id, name:name.replace(/\bJamai Osmania\b/i,'Jamia Osmania'), p, lines: [line], kind });
 }
 
 function slug(value) {
@@ -187,39 +188,6 @@ function railGraph(elements) {
     }
   }
   return nodes;
-}
-
-class MinHeap {
-  values = [];
-  push(value) {
-    const items = this.values;
-    let index = items.length;
-    items.push(value);
-    while (index) {
-      const parent = (index - 1) >> 1;
-      if (items[parent][0] <= value[0]) break;
-      items[index] = items[parent];
-      index = parent;
-    }
-    items[index] = value;
-  }
-  pop() {
-    const items = this.values;
-    const first = items[0];
-    const last = items.pop();
-    if (items.length) {
-      let index = 0;
-      while (index * 2 + 1 < items.length) {
-        let child = index * 2 + 1;
-        if (child + 1 < items.length && items[child + 1][0] < items[child][0]) child++;
-        if (last[0] <= items[child][0]) break;
-        items[index] = items[child];
-        index = child;
-      }
-      items[index] = last;
-    }
-    return first;
-  }
 }
 
 function railCandidates(nodes, p) {

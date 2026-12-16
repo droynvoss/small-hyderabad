@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { unpackGzip } from './map-data.mjs';
+import { unpackGzip, unpackDistrict } from './map-data.mjs';
 
 export type MapPolygon = {p:number[][]; holes?:number[][][]; n?:string; k?:string; line?:boolean; y?:number};
 export type Road = MapPolygon & {k:string;pavement?:number;profile?:string;mergeAt?:[number,number];centerline?:Road};
 export type Building = MapPolygon & {h:number; estimatedHeight?:number; levels?:number; id?:string; s?:number; facadeColor?:string; roofColor?:string; facadeMaterial?:string; roofMaterial?:string; roofShape?:string};
 export type Tile = {roads:Road[]; parks:MapPolygon[]; buildings:Building[]};
 export type Region = Tile & {
-  meta: {source:string; license:string; fetched:string; tileSize:number; tiles:string[]; tileFormat?:'gzip'; bounds:[number,number,number,number]; buildingCount:number; detailBuildingCount?:number; streetSegments:number};
+  meta: {source:string; license:string; fetched:string; tileSize:number; tiles:string[]; tileFormat?:'gzip'; packedTiles?:Record<string,string>; bounds:[number,number,number,number]; buildingCount:number; detailBuildingCount?:number; streetSegments:number};
   water:MapPolygon[]; rail:MapPolygon[]; boundary:number[][]; orr:number[][][]; urban:[number,number,number][];
   places:{n:string;p:number[];k:string}[];
 };
@@ -37,10 +37,23 @@ export class RegionTiles {
   private active=0;
   private stamp=0;
   private shape='';
+  private passingThrough=false;
+  get deferredForFlight() {return this.passingThrough&&this.root.visible;}
   private closed=false;
   private abort=new AbortController();
   private mountTimer:number|undefined;
   private queue:TileEntry[]=[];
+  private focus?:TileEntry;
+  private destination?:TileEntry;
+
+  // Start the destination request during camera travel. Reuse the same
+  // entry/request when it enters the frustum, including rapid repeat clicks.
+  prefetch(x:number,z:number){
+    if(this.closed)return;
+    const entry=this.destination=this.at(x,z);
+    if(!entry||entry.object||entry.data||entry.requested||this.active>=6)return;
+    this.request(entry,true);
+  }
   private cameraFrustum=new T.Frustum();
   private matrix=new T.Matrix4();
   private bounds=new T.Box3();
@@ -68,14 +81,24 @@ export class RegionTiles {
     const size=this.region.meta.tileSize;
     return this.rows.get(Math.floor(z/size))?.get(Math.floor(x/size));
   }
-  update(camera:T.OrthographicCamera,target:T.Vector3,span:number) {
-    this.root.visible=span<(this.options.viewDistance??TILE_DISTANCE);
+  update(camera:T.OrthographicCamera,target:T.Vector3,span:number,flight?:{to:T.Vector3;toZoom:number}) {
+    const limit=this.options.viewDistance??TILE_DISTANCE;
+    this.root.visible=span<limit;
     this.detailed=span<(this.options.detailDistance??CLOSE_DISTANCE);
     if(!this.root.visible){this.suspend();return;}
     const size=this.region.meta.tileSize;
+    const focus=span<180?this.at(target.x,target.z):undefined;
     const scale=[target.x,target.z,span,T.MathUtils.radToDeg(camera.rotation.y),T.MathUtils.radToDeg(camera.rotation.x),camera.right/camera.top];
     const q=(this.detailed?'close:':'wide:')+scale.map((v,i)=>Math.round(v/(i<2?18:i===2?20:i<5?5:.05))).join(':');
-    if(q===this.shape)return;
+    // Keep cached blocks visible during a fly-to, but don't fill the network
+    // queue with districts we cross on the way to a station or the overview.
+    // The destination itself is prefetched separately by flyTo.
+    const endSpan=flight?(camera.top-camera.bottom)/flight.toZoom:span;
+    const passingThrough=!!flight&&(endSpan>=limit||span>Math.max(size,endSpan*1.5)
+      ||Math.hypot(target.x-flight.to.x,target.z-flight.to.z)>size/4);
+    if(q===this.shape&&focus===this.focus&&passingThrough===this.passingThrough)return;
+    this.passingThrough=passingThrough;
+    this.focus=focus;
     this.shape=q;this.stamp++;
     this.cameraFrustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const pad=24;
@@ -86,6 +109,7 @@ export class RegionTiles {
       return this.cameraFrustum.intersectsBox(this.bounds);
     }).sort((a,b)=>distance(a,target,size)-distance(b,target,size)).slice(0,44);
     this.wanted=new Set(nearby);
+    if(this.destination&&this.wanted.has(this.destination))this.destination=undefined;
     this.queue=nearby.filter(entry=>!entry.object&&!entry.data&&!entry.requested&&(!entry.retryAt||entry.retryAt<Date.now()));
     for(const entry of this.cache) {
       if(!entry.object)continue;
@@ -108,33 +132,44 @@ export class RegionTiles {
     this.scheduleMount();
   }
   private startFetches() {
-    if(this.closed||(this.root.children.length&&this.options.allowFetch?.()===false))return;
+    if(this.closed||this.passingThrough||(this.root.children.length&&this.options.allowFetch?.()===false))return;
     while(this.active<5&&this.queue.length) {
       const entry=this.queue.shift()!;
-      if(entry.requested||!this.wanted.has(entry))continue;
-      entry.requested=true;this.active++;
-      this.load(entry.key)
-        .then(data=>{
-          if(this.closed)return;
-          entry.requested=false;
-          if(this.wanted.has(entry)){entry.data=data;entry.used=this.stamp;this.scheduleMount();}
-        })
-        .catch(()=>{
-          entry.requested=false;
-          if(this.closed)return;
-          entry.attempts=(entry.attempts??0)+1;
-          entry.retryAt=Date.now()+2500;
-          if(entry.attempts<2)window.setTimeout(()=>{
-            if(!this.closed&&this.wanted.has(entry)&&!entry.requested&&!entry.object){this.queue.push(entry);this.startFetches();}
-          },2500);
-        })
-        .finally(()=>{this.active--;this.startFetches();});
+      if(entry.requested||entry.data||entry.object||!this.wanted.has(entry))continue;
+      this.request(entry,entry===this.focus);
     }
   }
-  private async load(key:string):Promise<Tile> {
+  private request(entry:TileEntry,priority:boolean){
+    entry.requested=true;this.active++;
+    this.load(entry.key,priority)
+      .then(data=>{
+        if(this.closed)return;
+        entry.requested=false;
+        if(this.wanted.has(entry)||this.destination===entry){
+          entry.data=data;entry.used=this.stamp;this.scheduleMount();
+        }
+      })
+      .catch(()=>{
+        entry.requested=false;
+        if(this.closed)return;
+        entry.attempts=(entry.attempts??0)+1;
+        entry.retryAt=Date.now()+2500;
+        if(entry.attempts<2)window.setTimeout(()=>{
+          if(!this.closed&&this.wanted.has(entry)&&!entry.requested&&!entry.object){this.queue.push(entry);this.startFetches();}
+        },2500);
+      })
+      .finally(()=>{this.active--;this.startFetches();});
+  }
+  private async load(key:string,priority:boolean):Promise<Tile> {
     const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(25_000)]);
+    const packed=this.region.meta.packedTiles?.[key];
+    if(packed){
+      const response=await fetch(import.meta.env.BASE_URL+packed,{signal,priority:priority?'high':'low'});
+      if(!response.ok)throw new Error(`Map tile ${key}: ${response.status}`);
+      return unpackDistrict(await (await unpackGzip(response)).json());
+    }
     const fetchTile=async <R>(name:string,gzip:boolean)=>{
-      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}${this.options.query??''}`,{signal,priority:'low'});
+      const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}${this.options.query??''}`,{signal,priority:priority?'high':'low'});
       if(!response.ok)throw new Error(`Map tile ${key}: ${response.status}`);
       return (gzip?await unpackGzip(response):response).json() as Promise<R>;
     };
@@ -146,6 +181,11 @@ export class RegionTiles {
     return base;
   }
   private nextWork() {
+    const entry=this.focus;
+    if(entry?.data&&!entry.detail&&this.wanted.has(entry)){
+      if(!entry.object)return {entry,detail:false};
+      if(this.detailed)return {entry,detail:true};
+    }
     for(const entry of this.wanted)if(entry.data&&!entry.object)return {entry,detail:false};
     if(this.detailed)
       for(const entry of this.wanted)if(entry.data&&!entry.detail)return {entry,detail:true};

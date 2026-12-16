@@ -47,7 +47,7 @@ export function assignMetroSlots(slots: (ActiveMetroTrip | undefined)[], active:
 }
 
 /** Find overlapping trips at the Hyderabad service day and on the preceding service day after midnight. */
-export function getActiveMetro(timetable: MetroTimetable, now: number, historical=false): ActiveMetro | undefined {
+export function getActiveMetro(timetable: MetroTimetable, now: number, historical=false,turns?:Map<MetroTrip,TurnPlan>): ActiveMetro | undefined {
   const midnight = localMidnight(now);
   const today = serviceDateKey(new Date(midnight));
   if (!historical&&(today < timetable.meta.validFrom || today > timetable.meta.validTo)) return;
@@ -69,7 +69,10 @@ export function getActiveMetro(timetable: MetroTimetable, now: number, historica
         for (const [service,calendar] of services) {
           for (const trip of byService[service] ?? []) {
             if (trip.start > seconds) break;
-            if (seconds <= trip.start + trip.stops[trip.stops.length - 1][0]) active.push({ trip, epochSeconds, days:calendar.days });
+            const end=trip.start+trip.stops[trip.stops.length-1][0];
+            if(seconds>end+(turns?900:0))continue;
+            const until=turns?.get(trip)?.inbound?.departure;
+            if(turns?seconds<(until??end+8):seconds<=end)active.push({trip,epochSeconds,days:calendar.days});
           }
         }
       }
@@ -131,4 +134,57 @@ export function scheduledSpeedKmh(trip: ActiveMetroTrip, now: number, visibleDis
   const before = visibleDistance(scheduledDistance(trip, now - 500));
   const after = visibleDistance(scheduledDistance(trip, now + 500));
   return Math.round(Math.abs(after - before) * METRES_PER_MAP_UNIT * 3.6);
+}
+
+// A single arrival can supply one reverse departure at the same terminal.
+// Pick a clear crossover window on the way in or on the way out. At the
+// Green Line's JBS end there is enough mapped track beyond the platform
+// to run forward and reverse clear of the station.
+export type MetroTurn={arrival:number;departure:number;cross:'in'|'out'|'tail'};
+type TurnPlan={inbound?:MetroTurn;outbound?:MetroTurn};
+
+export function metroTurnPlan(timetable:MetroTimetable){
+  const plans=new Map<MetroTrip,TurnPlan>();
+  for(const [line,directions] of Object.entries(timetable.routes))for(const inbound of directions){
+    const outbound=directions.find(d=>d.direction!==inbound.direction);
+    if(!outbound)continue;
+    for(const [service,runs] of Object.entries(inbound.byService)){
+      const end=(r:MetroTrip)=>r.start+r.stops.at(-1)![0];
+      // Short workings can turn back mid-line. Keep them out of the
+      // terminal pairing so they never consume an unrelated departure.
+      const terminal=(inbound.direction===1?Math.max:Math.min)(...runs.map(r=>r.stops.at(-1)![2]));
+      const arrivals=runs.filter(r=>Math.abs(r.stops.at(-1)![2]-terminal)<1).sort((a,b)=>end(a)-end(b));
+      const departures=(outbound.byService[service]??[]).filter(r=>Math.abs(r.stops[0][2]-terminal)<1);
+      let cursor=0;
+      for(const [i,trip] of arrivals.entries()){
+        const arrival=end(trip),at=trip.stops.at(-1)![2];
+        while(cursor<departures.length&&departures[cursor].start<arrival)cursor++;
+        const next=departures[cursor];
+        if(!next)break;
+        const departure=next.start;
+        const following=i+1<arrivals.length?end(arrivals[i+1]):Infinity;
+        if(departure-arrival>900||departure>=following)continue;
+        const prior=departures[cursor-1]?.start??-Infinity;
+        const tail=line==='metro-green'&&at<60&&departure-arrival>=60&&following-departure>60;
+        // A large gap in arrival times can include a train already
+        // dwelling on the approach. Check its position past the crossover.
+        const arrivalClear=!arrivals[i+1]||following-departure>60&&
+          Math.abs(scheduledDistance({trip:arrivals[i+1],epochSeconds:0},(departure+40)*1000)-at)>24;
+        const departureClear=!departures[cursor-1]||arrival-prior>60&&
+          Math.abs(scheduledDistance({trip:departures[cursor-1],epochSeconds:0},(arrival-40)*1000)-at)>24;
+        const cross=tail?'tail':arrivalClear?'out':departureClear?'in':undefined;
+        if(!cross)continue;
+        const turn:MetroTurn={arrival,departure,cross};
+        plans.set(trip,{...plans.get(trip),inbound:turn});
+        plans.set(next,{...plans.get(next),outbound:turn});
+        cursor++;
+      }
+    }
+  }
+  return plans;
+}
+
+export function turnbackPosition(turn:MetroTurn,seconds:number,at:number){
+  const t=Math.min(seconds-turn.arrival,turn.departure-seconds);
+  return at-13*easedRailProgress(Math.max(0,Math.min(1,(t-6)/22)));
 }

@@ -1,6 +1,6 @@
-/** @typedef {{lon:number,lat:number,span:number,angle:number,polar:number,time:string,place:string,focus?:'aircraft'|'metro'|'rail',layers?:Record<string,boolean>}} ViewState */
+/** @typedef {{lon:number,lat:number,span:number,angle:number,polar:number,time:string,place:string,focus?:'aircraft'|'metro'|'rail'|'bus',layers?:Record<string,boolean>}} ViewState */
 const layersInOrder=['labels','traffic','boats','trees','trains','flights','stations'];
-const transportFocuses=new Set(['aircraft','metro','rail']);
+const transportFocuses=new Set(['aircraft','metro','rail','bus']);
 export const maxMapSpan=22000;
 export const regionalExtent=[78.092,17.19,78.722,17.626];
 /** @param {ViewState} view */
@@ -33,7 +33,7 @@ export function decodeView(hash) {
     const layers=params.get('l');
     if(layers&&/^(?:[01]{4}|[01]{7})$/.test(layers))result.layers=Object.fromEntries(layersInOrder.slice(0,layers.length).map((k,i)=>[k,layers[i]==='1']));
     const focus=params.get('focus');
-    if(focus==='aircraft'||focus==='metro'||focus==='rail')result.focus=focus;
+    if(focus==='aircraft'||focus==='metro'||focus==='rail'||focus==='bus')result.focus=focus;
     return result;
   }catch{return null;}
 }

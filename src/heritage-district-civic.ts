@@ -1,4 +1,5 @@
-import { buildKotiGrounds } from './heritage-ground-models';
+import { parkedCar } from './saidabad-art';
+import { buildKotiGrounds, groundBoundary } from './heritage-ground-models';
 import { heritagePlans as plans } from './heritage-district-places';
 import { edgeFacing, poleLight, roofEdge, walls } from './hitec-facade';
 import { archedWing, clock, doorOn, flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
@@ -104,14 +105,52 @@ export function* buildHighCourt(art:SiteArt) {
     doorOn(art,front,t,y+.10,w,h,'#d0bba8','#68685d','pointed');
     doorOn(art,front,t,y+1.53,w*.61,.47,'#ceb9a5','#706e60');
   }
-  art.path([s.at(0,-2.22),s.at(0,-5.0)],1.08,.056,'#ad9c88');
+  // The mapped parcel extends into the pavement on both long sides.
+  // Inset the coping to the kerb and cut openings at the four service roads.
+  const perimeter:Ring=[[60.86,408.03],[70.4,406.77],[73.34,406.19],[81.96,405.28],[84.76,404.56],
+    [82.42,391.48],[74.72,393.1],[65.34,395.15],[63.68,395.5],[58.28,396.76],[59.65,403.63],[59.8,404.28]];
+  const [entry,...other]=[[64.39,395.35],[74.7,393.1],[82.94,394.36],[83.38,404.92]] as Ring;
+  groundBoundary(art,perimeter,entry,1.32,.23,'#ac8b79',other);
+  art.path([s.at(0,-2.19),[74.44,396.53],[74.8,396.04],other[0],[74.53,392.25]],.65,.058,'#b3a18c');
+  art.path([[64.33,394.51],[64.64,398.13],[64.84,398.53],[65.45,398.73],[81.13,394.82],[84.29,394.03]],.45,.043,'#91897e');
+  art.path([[81.13,394.82],[83.56,405.91]],.45,.043,'#91897e');
+  for(const gate of [entry,...other])art.uplight(...gate,1.5,3.4);
+  yield;
+  // Recess the smaller wings behind the boundary to keep the gates open.
+  for(const [x,z,angle,w,d] of [
+    [65.71,396.66,.03,.82,1.92],[72.23,394.74,-.214,2.14,1.18],
+    [75.98,393.94,-.214,1.26,1.17],[67.23,406.13,-.14,2.74,.70],
+    [76.36,405.21,-.11,3.45,.66],
+  ]){
+    const annex=yard(art,x,z,angle);
+    archedWing(art,annex.rectangle(0,0,w,d),annex.grade(0,0),.59,'#b19382','#d0baa1',1);
+    yield;
+  }
+  // Two shaded parking courts with a clear aisle to the internal drive.
+  for(const [x,z,angle,drive] of [[79.12,393.76,-.22,1.56],[68.5,396.67,-.22,1.31]]){
+    const lot=yard(art,x,z,angle);
+    art.grade(lot.rectangle(0,0,3.41,1.83),.061,'#918d82');
+    art.path([lot.at(0,.72),lot.at(0,drive)],.52,.052,'#918d82');
+    for(let j=0;j<12;j++){
+      const u=(j-5.5)*.267;
+      art.path([lot.at(u,-.81),lot.at(u,-.30)],.015,.073,'#e8dabd');
+      if(j<11&&j%4!==2)parkedCar(art,...lot.at(u+.133,-.54),angle+Math.PI/2,['#eee5d6','#787f81','#426579','#c3bcb1'][j%4]);
+    }
+    for(const u of [-1.53,1.53])poleLight(art,...lot.at(u,.67),.49);
+    yield;
+  }
+  for(const [x,z] of [[66.88,395.43],[68.24,395.11],[69.72,394.9],[70.54,395.66],[73.64,393.89],
+    [77.28,393.19],[78.61,392.76],[79.94,392.48],[81.36,392.30],[82.07,393.32],
+    [82.49,395.55],[82.71,396.62],[82.96,398.07],[83.25,399.65],[83.53,401.02],[83.8,402.48],
+    [73.66,403.4],[73.93,404.67],[69.78,405.63],[66.77,404.73],[67.24,403.86],[65.68,400.63],
+    [59.18,397.97],[59.42,399.41],[61.24,407.01],[65.21,406.92]]){
+    art.tree(x,z,.84+Math.abs(Math.sin(x))*.34,x%2>1?'#56734d':'#748750');
+  }
   for(const u of [-3.45,-1.08,1.14,3.56]){
     art.uplight(...s.at(u,-2.58),5.1,17);
   }
   art.glow(...s.at(.12,-2.24),y+2.36,3.05,11);
-  for(const u of [-2.8,2.92])for(const v of [-3.90,3.15]){
-    art.tree(...s.at(u,v),1.20,'#748661',true);
-  }
+  for(const [x,z] of [[73.69,395.04],[75.58,394.96],[78.91,402.3],[73.67,402.61]])art.tree(x,z,1.06,'#748661',true);
   yield;
 }
 

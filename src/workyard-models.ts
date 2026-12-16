@@ -1,3 +1,5 @@
+import { fciWagon } from './freight-shunting';
+import { railHeadLift } from './rail-electrification';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { gable, yard, type Yard } from './heritage-district-kit';
@@ -243,24 +245,7 @@ function freight(art:SiteArt) {
   const q=yard(art,x,z,a);
   const color='#a49f8d';
   markedPad(art,q,w,d,color,.034);
-  for(const [i,rail] of rails.entries()){
-    art.path(rail,.15,.041,'#8d8775');
-    for(let j=1;j<rail.length;j++){
-      const [a,b]=rail[j-1],[x,z]=rail[j],dx=x-a,dz=z-b,length=Math.hypot(dx,dz);
-      if(length<.3)continue;
-      const heading=Math.atan2(dz,dx);
-      const sleepers=Math.min(140,Math.ceil(length/.3));
-      for(let n=0;n<sleepers;n++){
-        const t=(n+.5)/sleepers,u=a+dx*t,v=b+dz*t;
-        const y=art.floor(u,v)+.045;
-        art.box(u,v,.039,.177,.014,y,i%2?'#776e62':'#857a68',-heading);
-      }
-      for(const side of [-1,1]){
-        const offsetX=side*(-dz/length)*.060,offsetZ=side*(dx/length)*.060;
-        art.path([[a+offsetX,b+offsetZ],[x+offsetX,z+offsetZ]],.019,.076,'#7b817c');
-      }
-    }
-  }
+  // The regional railway layer already draws the ICD siding, sleepers and rails.
   for(let u=-w*.44;u<w*.43;u+=.36){
     for(const v of [-d*.35,.0,d*.35]){
       const [x,z]=q.at(u,v);
@@ -285,21 +270,6 @@ function grainSacks(q:Yard,u:number,v:number,y:number,layers:number) {
       q.box(u+(i-1)*.079,v+(i%2)*.027,.073,.103,.046,y+layer*.043,
         (layer+i)%2?'#cbbb8c':'#b8a67d');
     }
-  }
-}
-
-function fciWagon(q:Yard,y:number,i:number) {
-  const color=i%4===1?'#718894':'#9b6555';
-  q.box(0,0,1.43,.26,.24,y+.095,color);
-  q.box(0,0,1.46,.279,.036,y+.324,'#a09987');
-  q.box(0,0,1.51,.245,.049,y+.053,'#4a4c46');
-  for(const u of [-.49,.50])q.box(u,0,.23,.245,.073,y+.015,'#454946');
-  for(const side of [-1,1]){
-    const v=side*.133;
-    q.box(0,v,.35,.026,.177,y+.111,i%3===1&&side===-1?'#433d33':color);
-    for(const u of [-.65,-.48,-.31,-.19,.19,.31,.48,.65])
-      q.box(u,v,.015,.018,.223,y+.096,'#a18b75');
-    q.box(.49,v,.091,.020,.018,y+.159,'#d5cbb5');
   }
 }
 
@@ -331,8 +301,8 @@ function* fciDepot(art:SiteArt){
   word(gateFace,'FCI',.50,base+.24,.011,'#e3d9bf');
   poleLight(art,gx+.47,gz-.29,.73);
   for(const [i,[x,z,heading]] of fciStock.entries()){
-    const q=yard(art,x,z,heading),y=art.floor(x,z)+.058;
-    fciWagon(q,y,i);
+    const q=yard(art,x,z,heading),y=art.floor(x,z)+railHeadLift;
+    fciWagon(q.box,y,i,i%3===1);
     if(i%3===1){
       const [sx,sz]=q.at(.12,-.38),grade=art.floor(sx,sz)+.03;
       q.box(.12,-.38,.28,.27,.059,grade,'#867963');
@@ -369,4 +339,3 @@ function* buildWorkyard(art:SiteArt,key:Workyard) {
 export const workyardBuilders=Object.fromEntries(
   (Object.keys(workPlans) as Workyard[]).map(key=>[`workyard:${key}`,(art:SiteArt)=>buildWorkyard(art,key)]),
 ) as Record<WorkyardKey,(art:SiteArt)=>Generator>;
-

@@ -505,6 +505,47 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     });
   }
 
+  async function pushpakLoop(){
+    const {busRoutes}=await import('./bus-routes');
+    const canopy=city['airportGround']!.getObjectByName('RGIA landside entrance canopy')!;
+    const art=[...drawables(city['airportLandside']!),...drawables(canopy)];
+    const problems:Point[]=[];
+    const checked=new Set();
+    const stops:number[]=[];
+    let samples=0;
+    for(const route of busRoutes){
+      if(!route.pushpak)continue;
+      const index=route.parkAfterArrival?route.legs.length-1:0;
+      const leg=route.legs[index];
+      if(checked.has(leg))continue;
+      checked.add(leg);
+      const {path,roads}=leg;
+      for(let i=0;i<roads.length;i++){
+        const [a,b]=path[i],[c,d]=path[i+1],n=Math.ceil(Math.hypot(c-a,d-b)/.32);
+        for(let j=0;j<n;j++){
+          const x=a+(c-a)*j/n,z=b+(d-b)*j/n;
+          const y=city['roadHeightAt'](x,z,roads[i]);
+          samples++;
+          if(city['roadClearanceAt'](x,z,y,.15)<.15)problems.push([x,z]);
+          if((z>1871&&z<1873||z>1858&&z<1859&&x>-369&&x<-360)&&
+            surfaceAt(art,[x,z]).some(h=>h>y+.035&&h<y+.4))problems.push([x,z]);
+        }
+      }
+      const [x,z]=path.at(route.parkAfterArrival?0:-1)!;
+      stops.push(city['roadHeightAt'](x,z,roads.at(route.parkAfterArrival?0:-1)!)-city['elevationAt'](x,z));
+    }
+    return {samples,stops,problems:problems.slice(0,10)};
+  }
+
+  function airfield(id:string){
+    const rgia=id==='airport';
+    const field=rgia?city['rgiaField']:city['begumpetField'];
+    const terminal=rgia?city['airportGround']:city['begumpetTerminal'];
+    return Boolean(field?.group.visible&&terminal?.visible&&
+      (!rgia||city['airportLandside']?.visible&&city['rgiaScenery']?.visible)&&
+      [...city['visibleLabels']].some(label=>label.id===id));
+  }
+
   function groundTransit(id:string){
     const metro=id.startsWith('metro-');
     const stations=metro?city['metroModels']:city['railStations'];
@@ -516,7 +557,7 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     const target=city.controls.target,frame=city['overviewFrame'](),span=city.getSpan();
     return {span,x:target.x,z:target.z,mode:city['transportFocus'],
       settled:!city['animation']&&Math.abs(span-frame.span)<1&&Math.hypot(target.x-frame.x,target.z-frame.z)<1,
-      tracking:city['trackedFlight']!==undefined||city['trackedTrain']!==undefined,
+      tracking:city['trackedFlight']!==undefined||city['trackedTrain']!==undefined||!!city['buses']?.tracking,
       selected:city.selected,angle:city.getOrientation().angle};
   }
 
@@ -555,6 +596,6 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
 
   Object.assign(window,{mapRegression:{prepareView,ready,groundTransit,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
     corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
-    setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
+    airfield,pushpakLoop,setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
     metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,siteSightlines,selectPlace,card,lightStability,nightLightingAt,expansionMetrics,reservoirFraming,siteMetrics,racehorseMetrics,cityOverview}});
 }

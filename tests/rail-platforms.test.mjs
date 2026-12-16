@@ -311,3 +311,18 @@ test('a locked turnout leaves the independent rail before it usable',()=>{
   for(let now=15000;now<=40000;now+=1000)dispatch.update(moves,now);
   assert.equal(positions.get(branch.key).distance,85);
 });
+
+test('Malkajgiri recovery leaves the running line clear for a through train',()=>{
+  const station='malkajgiri';
+  const waiting={...express('east-south-via-malkajgiri',station,1,'17608'),recoveryStation:station};
+  const through=express('north-south',station,1,'through');
+  const traffic=new RailTraffic();
+  const positions=traffic.update([waiting,through],1000);
+  assert.equal(traffic.platforms.bookings.get(waiting.key)?.track,'malkajgiri-loop');
+  assert.equal(positions.get(through.key)?.path,through.path);
+  for(const {key,desired} of [waiting,through]){
+    const position=positions.get(key);
+    assert.equal(position.distance,desired);
+    assert.ok(!traffic.blocked(key,position));
+  }
+});

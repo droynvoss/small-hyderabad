@@ -1,8 +1,10 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPedestrians, type PedestrianRoute } from './site-pedestrians';
-import { createBusGeometry, createCarGeometry } from './road-vehicle-art';
+import { roadVehicleGeometry } from './motion';
 import type { StationBuilder } from './rail-station-models';
+import { reserveBay } from './bus-clearance';
+import { railStationById, railStationPoint } from './rail-station-sites';
 import { parkingPath } from './secunderabad-junction-model';
 
 const passengerRoutes:PedestrianRoute[]=[
@@ -19,75 +21,58 @@ const passengerRoutes:PedestrianRoute[]=[
 
 type Point=[number,number];
 type Stop=[number,number,number];
-type Route={curve:T.CatmullRomCurve3;period:number;count:number;progress?:(t:number)=>number};
+type Route={curve:T.CatmullRomCurve3;period:number;count:number};
 const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.72});
-const pose=new T.Object3D(),tangent=new T.Vector3(),rear=new T.Vector3();
+const pose=new T.Object3D(),tangent=new T.Vector3();
 
-// The first waypoint is the boarding stop. Speeds are relative weights so a
-// longer straight runs faster than a turn while departures stay staggered.
-type BusPoint=[x:number,z:number,speed:number];
-function busRoute(b:StationBuilder,points:BusPoint[],count:number,dwell:number,offset:number):Route{
-  const curve=new T.CatmullRomCurve3(points.map(([x,z])=>{
-    const apron=z< -3&&z> -15.1&&x<Math.min(23.8,16.75-.51*z);
-    return new T.Vector3(x,b.ground(x,z)+(apron ? .106 : .12),z);
-  }),true);
-  // Integrate the speed profile once. Sample each spline segment equally so
-  // every speed change is tied to its waypoint even across short junctions.
-  const samples=16;
-  curve.arcLengthDivisions=points.length*samples;
-  const distances=curve.getLengths(),length=curve.getLength();
-  const times=[0];
-  for(let i=0;i<points.length;i++){
-    const speed=points[i][2]+points[(i+1)%points.length][2];
-    times.push(times[i]+2*(distances[(i+1)*samples]-distances[i*samples])/speed);
+// Scheduled routes now supply the moving fleet. Keep only the two
+// ranks that are actually parked beside the Platform 1 shelters.
+function parkedRank(group:T.Group,b:StationBuilder,variant:number,x:number){
+  const site=railStationById.get('rail-secunderabad-junction')!;
+  const {body,trim}=roadVehicleGeometry(2,variant,true);
+  const mesh=new T.InstancedMesh(mergeGeometries([body,trim])!,paint,5);
+  mesh.name=variant?'airport-buses':'city-buses';
+  body.dispose();trim.dispose();
+  for(let i=0;i<5;i++){
+    const z=-12.19+i*1.24;
+    const [u,v]=railStationPoint(site,[x,z]);
+    pose.position.set(x,b.ground(x,z)+.105,z);
+    pose.rotation.set(0,i%2?Math.PI:0,0);
+    pose.updateMatrix();
+    mesh.setMatrixAt(i,pose.matrix);
+    reserveBay(u,pose.position.y+b.groundElevation,v,Math.PI/2-site.heading);
   }
-  // One bus every 16 seconds per service. Offsets separate the junction crossings.
-  const period=count*16;
-  const progress=(t:number)=>{
-    const elapsed=(t*period+offset)%period-dwell;
-    if(elapsed<=0)return 0;
-    const time=elapsed*times[points.length]/(period-dwell);
-    let i=0;
-    while(times[i+1]<time)i++;
-    const dt=time-times[i],from=points[i][2],to=points[(i+1)%points.length][2];
-    const speed=from+(to-from)*dt/(times[i+1]-times[i]);
-    return (distances[i*samples]+dt*(from+speed)*.5)/length;
-  };
-  return {curve,period,count,progress};
+  group.add(mesh);
 }
 
-function fleet(group:T.Group,variant:number,route:Route,parked:Stop[]){
-  const bus=variant!==2;
-  const axle=bus ? .284/route.curve.getLength() : 0;
-  const {body,trim}=bus?createBusGeometry(variant,true):createCarGeometry(0,true);
-  const mesh=new T.InstancedMesh(mergeGeometries([body,trim])!,paint,route.count+parked.length);
+function fleet(group:T.Group,variant:number,route:Route){
+  const auto=variant===3;
+  const {body,trim}=roadVehicleGeometry(auto?1:0,0,true);
+  if(auto){
+    body.scale(.54,.54,.54);trim.scale(.54,.54,.54);
+    const color=body.getAttribute('color'),ochre=new T.Color('#eba52b');
+    for(let i=0;i<color.count;i++)color.setXYZ(i,ochre.r,ochre.g,ochre.b);
+  }
+  const mesh=new T.InstancedMesh(mergeGeometries([body,trim])!,paint,route.count);
   body.dispose();trim.dispose();
-  mesh.name=['city-buses','airport-buses','platform-ten-cabs'][variant];
+  mesh.name=['city-buses','airport-buses','platform-ten-cabs','platform-ten-autos'][variant];
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   mesh.boundingSphere=route.curve.getPoints(Math.max(45,route.curve.points.length*2)).reduce((s,p)=>s.expandByPoint(p),new T.Sphere());
-  for(const p of parked)mesh.boundingSphere.expandByPoint(tangent.fromArray(p));
   mesh.boundingSphere.radius+=1;
   group.add(mesh);
-  for(const [index,p] of parked.entries()){
-    pose.position.fromArray(p);
-    pose.rotation.set(0,index%2?Math.PI:0,0);
-    pose.updateMatrix();
-    mesh.setMatrixAt(index+route.count,pose.matrix);
-  }
-  if(!bus)for(let i=0;i<route.count;i++)mesh.setColorAt(i,new T.Color(['#f8f5eb','#c7cecd','#eed7a1'][i%3]));
+  if(!auto)for(let i=0;i<route.count;i++)mesh.setColorAt(i,new T.Color(['#f8f5eb','#c7cecd','#eed7a1'][i%3]));
+  const slots=Array.from({length:route.count},(_,i)=>i).filter(i=>auto===(i%3===1));
+  mesh.count=slots.length;
   return (time:number)=>{
-    for(let i=0;i<route.count;i++){
+    for(let slot=0;slot<slots.length;slot++){
+      const i=slots[slot];
       const t=(time/route.period+i/route.count)%1;
-      const progress=route.progress?route.progress(t):t-.73*Math.sin(2*Math.PI*route.count*t)/(2*Math.PI*route.count);
+      const progress=t-.73*Math.sin(2*Math.PI*route.count*t)/(2*Math.PI*route.count);
       route.curve.getPointAt(progress,pose.position);
-      if(bus){
-        // Use the wheelbase to steer through tight turns, including the route seam.
-        route.curve.getPointAt((1+progress-axle)%1,rear);
-        route.curve.getPointAt((progress+axle)%1,tangent).sub(rear).normalize();
-      }else route.curve.getTangentAt(progress,tangent);
+      route.curve.getTangentAt(progress,tangent);
       pose.rotation.set(-Math.asin(tangent.y),Math.atan2(tangent.x,tangent.z),0,'YXZ');
       pose.updateMatrix();
-      mesh.setMatrixAt(i,pose.matrix);
+      mesh.setMatrixAt(slot,pose.matrix);
     }
     mesh.instanceMatrix.needsUpdate=true;
   };
@@ -103,44 +88,40 @@ export function junctionTraffic(b:StationBuilder){
     curve:new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)),true),period,count,
   });
   const road=(points:Point[],lift=.115)=>points.map(([x,z])=>ground(x,z,lift));
-  // City buses pull out beside Alpha Hotel, turn at the break in the
-  // median under the metro and return on Regimental Bazaar Road.
-  const city=busRoute(b,[
-    [16.07,-10.50,0],[16.04,-12.69,.78],[16.33,-13.75,.69],[17.01,-14.96,.68],
-    [17.73,-15.48,.9],[20.29,-15.66,1.17],[23.50,-15.88,1.26],[25.43,-16.20,1.32],
-    [28.38,-16.63,1.04],[29.37,-16.78,.61],[29.87,-16.71,.39],[30.11,-16.49,.34],[30.14,-16.17,.34],
-    [29.91,-15.83,.46],[28.71,-15.38,.85],[26.18,-13.81,1.4],[25.48,-13.23,1.53],
-    [23.71,-11.09,1.6],[22.53,-9.05,1.66],[20.84,-5.50,1.62],[18.67,-2.03,.94],
-    [18.27,-1.54,.57],[17.87,-1.39,.36],[17.49,-1.51,.37],[17.15,-1.97,.52],[16.71,-2.68,.67],[16.04,-3.81,.73],
-    [16.04,-5.64,.84],[16.06,-8.93,.68],
-  ],3,6,0);
-  // The kerbside service heads past Rathifile and uses the junction by
-  // Secunderabad East to return on the opposite side of the median.
-  const airport=busRoute(b,[
-    [20.90,-10.55,0],[20.13,-8.91,.84],[18.91,-6.45,.92],[18.59,-5.39,.79],
-    [18.67,-3.65,.72],[18.51,-2.69,.86],[17.68,-.44,1.35],[16.99,1.28,1.62],
-    [16.42,3.18,1.88],[16.19,5.38,2.13],[15.92,11.21,2.20],[15.69,16.84,2.19],
-    [15.81,26.57,2.06],[15.43,30.95,1.17],[15.34,31.66,.56],[15.13,32.01,.42],[14.79,32.08,.4],
-    [14.47,31.90,.42],[14.33,31.54,.48],[14.36,31.03,.66],[14.73,29.24,1.37],[15.19,19.23,2.19],
-    [15.28,10.96,2.16],[15.55,5.37,1.97],[15.78,3.35,1.84],[16.48,.60,1.75],
-    [18.17,-2.75,1.68],[20.73,-7.79,1.63],[22.58,-11.41,1.25],[23.42,-12.69,.82],
-    [23.54,-13.41,.57],[23.35,-13.87,.43],[22.88,-13.96,.49],[22.34,-13.49,.66],
-    [21.58,-11.93,.72],
-  ],5,9,14);
   const rank=road([[-7.56,-.42],[-7.16,-2.23],[-5.56,-3.36],[-5.18,-5.4],[-4.31,-12.48],[-4.4,-13.44],
     [-4.75,-12.62],[-5.66,-5.39],[-6.19,-3.71],[-7.86,-2.12],[-8.33,6.48],[-8.41,12.75],
     [-8.36,14.78],[-8.06,15.4]],.115).reverse();
   const cabs=route([...rank,...road([[-7.69,5.1],[-7.83,11.29],[-7.81,13.78],[-7.48,14.39],[-6.65,14.57],
     [-3.73,14.57],[-3.14,14.89],[-2.97,15.51]]),...parkingPath(b),
     ...road([[-6.59,15.84],[-6.99,15.52],[-7.54,15.49]])],82,7);
-  const updateCity=fleet(group,0,city,road(Array.from({length:5},(_,i)=>[17.02,-12.19+i*1.24]),.105));
-  const updateAirport=fleet(group,1,airport,road(Array.from({length:5},(_,i)=>[18.01,-12.19+i*1.24]),.105));
-  const updateCabs=fleet(group,2,cabs,[]);
-  function update(time:number,traffic:boolean){
-    pedestrians.update(time);
+  parkedRank(group,b,0,17.02);
+  parkedRank(group,b,1,18.01);
+  const updateCabs=fleet(group,2,cabs);
+  const updateAutos=fleet(group,3,cabs);
+  let clock=0,previous=0,load=0;
+  function update(time:number,traffic:boolean,demand=0){
+    const dt=Math.max(0,time-previous);
+    previous=time;
+    load=T.MathUtils.damp(load,demand,.22,dt);
+    clock+=dt*(.68+.66*load);
+    pedestrians.updateDensity(time,.62+.38*load);
     for(const child of group.children)if(child!==pedestrians.group)child.visible=traffic;
-    if(traffic){updateCity(time);updateAirport(time);updateCabs(time);}
+    if(traffic){updateCabs(clock);updateAutos(clock);}
   }
   update(0,true);
   return {group,update};
+}
+
+// Walkable strips between the station entrances and the kerbs. The short
+// parallel paths keep arriving passengers clear of the portico pillars.
+export function forecourtPassengers(b:StationBuilder,kacheguda:boolean){
+  const routes:PedestrianRoute[]=kacheguda?[
+    {path:[[-3.88,14.28],[-4.08,15.12],[-4.21,16.45],[-4.46,17.88],[-4.83,19.04],[-4.91,20.30]],offset:.081,count:15,speed:.118},
+    {path:[[-3.92,16.66],[-4.29,16.73],[-4.43,17.80],[-4.72,18.68]],offset:.095,count:6,speed:.096},
+  ]:[
+    {path:[[3.12,16.82],[3.23,17.72],[3.36,19.68]],offset:.093,count:9,speed:.12},
+    {path:[[3.81,16.84],[3.69,18.45],[3.75,19.63]],offset:.093,count:7,speed:.11},
+    {path:[[2.89,18.22],[3.95,18.20],[4.20,18.06]],offset:.093,count:4,speed:.087},
+  ];
+  return createPedestrians({floor:b.ground},[0,0],{value:1},routes);
 }

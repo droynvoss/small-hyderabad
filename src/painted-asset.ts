@@ -1,4 +1,6 @@
+import { mapAsset } from './map-assets.ts';
 import * as T from 'three';
+import { unpackGzip } from './map-data.mjs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyIllustratedMaterial } from './illustrated-material';
 import type { Showroom } from './showroom-places';
@@ -12,7 +14,7 @@ export type SpecialLhbAsset='lhb-shatabdi'|'lhb-eog'|'lhb-vistadome'|'lhb-humsaf
 
 export type PaintedAsset = 'elephant'|'giraffe'|'tiger'|'hippo'|'rickshaw'|'scooter'
   |'lion'|'lioness'|'bear'|'deer'|'rhino'|'leopard'|'gaur'|'hyena'|'macaque'
-  |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'ambedkar'|'masab-seated-buddha'|'hussain-sagar-buddha'|'ktm-duke-390'|'ktm-450-exc'|'ktm-790-adventure'|'bus'|'cab'|'truck'|'wap4'|'wap7'|'wag9'|'lhb'|'icf-sleeper'|'icf-general'
+  |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'ambedkar'|'masab-seated-buddha'|'hussain-sagar-buddha'|'ktm-duke-390'|'ktm-450-exc'|'ktm-790-adventure'|'bus'|'bus-express'|'cab'|'truck'|'wap4'|'wap7'|'wag9'|'lhb'|'icf-sleeper'|'icf-general'
   |VandeAsset|SpecialLhbAsset|ShowroomAsset;
 
 type PaintedMesh={geometry:T.BufferGeometry;material:T.MeshStandardMaterial};
@@ -25,19 +27,39 @@ const waiters:(()=>void)[]=[];
 const maxConcurrentAssets=3;
 let activeAssets=0;
 
-async function downloadMesh(file:string) {
-  const response=await fetch(folder+file+'.glb',{signal:AbortSignal.timeout(20_000)});
+export async function downloadMesh(file:string) {
+  const url=mapAsset('models/painted/'+file+'.glb');
+  const response=await fetch(url,{signal:AbortSignal.timeout(20_000)});
   if(!response.ok)throw new Error(`Could not load ${file} (${response.status})`);
-  return loader.parseAsync(await response.arrayBuffer(),folder);
+  const body=url.endsWith('.gz')?await unpackGzip(response):response;
+  return loader.parseAsync(await body.arrayBuffer(),folder);
+}
+
+// Tevy's two CC0 chassis share a four-row Telangana livery atlas. Coalesce
+// concurrent requests from scheduled services, road traffic and terminals.
+let busSource:ReturnType<typeof downloadMesh>|undefined;
+export async function loadBusPaint(variant:number):Promise<PaintedMesh>{
+  busSource??=downloadMesh('bus-close').finally(()=>{busSource=undefined;});
+  const {scene}=await busSource;
+  const source=scene.getObjectByName(variant<2?'Conventional':'Electric');
+  if(!(source instanceof T.Mesh&&source.material instanceof T.MeshStandardMaterial))throw Error('Missing city bus mesh');
+  const geometry:T.BufferGeometry=source.geometry.clone();
+  const material=copyMaterial(source.material);
+  if(material.map){
+    material.map.offset.y=variant*.25;
+    material.map.anisotropy=4;
+  }
+  return {geometry,material};
 }
 
 async function decodePaintedAsset(name:PaintedAsset):Promise<PaintedMesh> {
+  if(name==='bus'||name==='bus-express')return loadBusPaint(name==='bus'?0:1);
   if(activeAssets>=maxConcurrentAssets)await new Promise<void>(resolve=>waiters.push(resolve));
   else activeAssets++;
   try{
-    const detailed=name==='bus'||name==='elephant'||name==='rickshaw'||name==='rhino';
+    const detailed=name==='elephant'||name==='rickshaw'||name==='rhino';
     const model=await downloadMesh(name+(detailed?'-close':'')).catch(error=>{
-      if(!detailed||name==='bus')throw error;
+      if(!detailed)throw error;
       return downloadMesh(name);
     });
     model.scene.updateMatrixWorld(true);

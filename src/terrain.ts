@@ -1,3 +1,4 @@
+import { mapAsset } from './map-assets.ts';
 import * as T from 'three';
 import { elevationSamples, unpackGzip } from './map-data.mjs';
 import { paintPlate } from './illustrated-material';
@@ -25,7 +26,7 @@ const ELEVATION_DATUM_METRES=540;
 const RELIEF=1.65;
 const GROUND_PATCHES=8;
 const PATCH_SEGMENTS=64;
-const dataUrl=(name:string)=>`${import.meta.env.BASE_URL}data/${name.replace(/^\/?(?:data\/)?/,'')}`;
+const dataUrl=(name:string)=>mapAsset('data/'+name.replace(/^\/?(?:data\/)?/,''));
 
 function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']>[0]) {
   shader.uniforms.terrainPigment={value:paintPlate()};

@@ -242,6 +242,7 @@ export function stationOwnsFootbridge(road:Road){
 }
 
 export function junctionTreeClearance(x:number,z:number){
+  if(x>344&&x<361&&Math.abs(z+302+.27*(x-351))<2.55)return true;
   if(x<365||x>424||z< -340||z> -298)return false;
   const [u,v]=stationLocal(x,z);
   return (u>13.48&&u<20.16&&v>-24.86&&v<-16.53)||(u>9.02&&u<11.38&&v>-29&&v<10);

@@ -11,10 +11,12 @@ import { kmitPlayground } from './kmit-grounds';
 import type { MapPoint } from './transit-data';
 import geometry from './requested-landmark-footprints.json';
 import { academyCampus, imaratEntrance, infinityCampus, maxQCampus } from './southern-campus-models';
-import { createWonderlaActivity, wonderlaRecoilCurve, wonderlaWalkCurves } from './wonderla-activity';
-import { recoilOrigin, skyWheel, wonderlaCenter, wonderlaPark, wonderlaParking, wonderlaParkingAisles } from './wonderla-layout';
+import { createWaterParkActivity, wonderlaRecoilCurve } from './wonderla-activity';
+import { wonderlaMidway } from './wonderla-midway';
+import { parkFence, pendulumSlide, playIsland, shade, waterZone, wonderlaSupports } from './water-park-art';
+import { jalaviharCenter, jalaviharPark, recoilOrigin, skyWheel, wonderlaCenter, wonderlaPark, wonderlaParking, wonderlaParkingAisles } from './wonderla-layout';
 
-export { createWonderlaActivity };
+export { createWaterParkActivity };
 
 type Part={p:Ring;h:number;holes?:Ring[]};
 type Landmark=keyof typeof geometry;
@@ -738,53 +740,47 @@ function *stadium(art:SiteArt) {
   for(const pos of [[73.2,55.6],[74.1,66.8],[86.3,73.0],[90.1,72.92]] as MapPoint[])poleLight(art,...pos,.58);
 }
 
-function slide(art:SiteArt,points:Point3[],color:string,width=.24) {
-  for(let i=1;i<points.length;i++)art.beam(points[i-1],points[i],width,color,width*.56);
-  for(const [i,[x,y,z]] of points.entries()){
-    const floor=art.floor(x,z);
-    if(i%2===0&&y-floor>.31)art.cylinder(x,z,.025,y-floor, floor,'#788b83',7);
-  }
-}
-
-function waterslides(art:SiteArt,x:number,z:number,angle:number,scale=1) {
-  const y=art.floor(x,z),c=Math.cos(angle),s=Math.sin(angle);
-  const p=(u:number,v:number,h:number):Point3=>[x+scale*(u*c+v*s),y+h*scale,z+scale*(-u*s+v*c)];
-  const roof=p(0,0,1.72),height=1.48*scale;
-  for(const u of [-.39,.39])for(const v of [-.34,.34]){
-    const [a,,b]=p(u,v,0);art.cylinder(a,b,.036,height,y,'#698480',8);
-  }
-  art.box(x,z,.98*scale,.79*scale,.081,y+height,'#8a9c92',angle);
-  art.box(roof[0],roof[2],1.10*scale,.87*scale,.09,roof[1],'#c18a57',angle);
-  for(const [i,color] of ['#caa24d','#83a5a3','#d0be83','#ba7963'].entries()){
-    const u=(i-1.5)*.21;
-    slide(art,[p(u,.37,1.46),p(u*1.08,1.17,1.18),p(u*1.65,1.88,.57),p(u*1.75,2.70,.25),p(u*1.75,3.15,.16)],color,.18*scale);
-  }
-  const helix=Array.from({length:17},(_,i)=>p(-.99+Math.sin(i*Math.PI/8)*.79,Math.cos(i*Math.PI/8)*.93+.68,1.29-i*.069));
-  slide(art,helix,'#7795aa',.26*scale);
-  poleLight(art,x+.65,z-.54);
-}
-
 function *jalavihar(art:SiteArt) {
-  const grounds:Ring=[[-1.98,-317.9],[8.8,-313.9],[12.35,-309.7],[10,-300.1],[4.2,-289.8],[1.2,-287.8],[-2.7,-296.3],[-7.5,-300.05]];
-  art.grade(grounds,.075,'#a6aa83');
-  pool(art,rectangularPad(7.38,-309.95,4.96,3.63,-.55),'#74a8bb');
-  pool(art,oval(2.35,-308.18,1.81,1.10,23,-.30));
-  pool(art,oval(1.65,-305.2,1.47,.92,24,.09),'#77b0b6');
-  waterslides(art,.82,-312.66,-.53);
-  art.path([[-3.8,-311],[-2.05,-305.99],[-3.7,-301.72],[-1.09,-299.42],[1.5,-294.1],[.35,-289.7]],.79,.144,'#cfc0a3');
-  art.grade(oval(1,-302.0,2.56,1.66,25,.62),.104,'#8e9f70');
-  for(const [x,z,w,d,roof] of [[-4.55,-301.5,2.8,2.2,'#8d9891'],[-1.75,-299.1,2.6,1.64,'#b5977d'],[.12,-291.5,2.35,1.8,'#7a9d9f']] as const){
-    shelter(art,{p:rectangularPad(x,z,w,d,-.56),h:.78},roof);
-    poleLight(art,x+.82,z-.69);
+  const [x,z]=jalaviharCenter;
+  art.grade(jalaviharPark,.075,'#94a773');
+  parkFence(art,jalaviharPark);
+  art.path([[-6.85,-308.35],[-5.6,-307.6],[-4.44,-307.04]],1.014,.119,'#d3c6ab');
+  parkSign(art,-5.60,-307.60,1.66,1.01,'JALAVIHAR','#326477');
+  yield;
+  waterZone(art,false);
+  pool(art,oval(x+.35,z-.56,1.52,1.26,32,.09),'#6db9c0');
+  playIsland(art,x+.35,z-.56);
+  pendulumSlide(art,x+2.02,z+2.43);
+  parkSign(art,x+2.55,z-3.6,1.03,-.59,'WAVE POOL','#478792');
+  for(const [u,v] of [[7.68,1.69],[7.06,3.16],[6.21,5.18],[5.44,6.47],[3.89,7.41],[2.78,7.02],[-6.23,4.99],
+    [-6.68,4.42],[-7.59,3.96],[-1.06,-10.98],[.07,-10.93],[3.12,-9.29],[8.98,-6.18],[9.56,-5.33]]){
+    art.tree(x+u,z+v,.81+.28*Math.sin(v),'#598256',false,'canopy');
   }
-  for(const [x,z] of [[-2.3,-312.2],[3.85,-313.16],[9.68,-306.7],[6.8,-303.8],[2.2,-299],[-1.2,-292.8]]){
-    art.tree(x,z,1.12,'#738764',true);art.uplight(x+.4,z,3.16,8);
+  // Shaded ticketing arcade, changing rooms and food court.
+  for(const [u,v,w,d,a,roof] of [[-5.18,-4.27,2.07,1.14,1.03,'#53939b'],[-6.73,.28,2.88,1.62,-.53,'#c68d64'],
+    [-4.77,2.39,2.32,1.14,-.51,'#69938f'],[-1.32,5.67,4.77,1.87,-.30,'#b89174'],
+    [2.95,5.17,2.21,1.46,.44,'#91a4a5']] as const){
+    const ring=rectangularPad(x+u,z+v,w,d,a);
+    shelter(art,{p:ring,h:.56},roof);
+    art.path([...ring,ring[0]],.036,.105,'#ebe1cd');
+    const g=art.floor(x+u,z+v);
+    for(const side of [-1,1]){
+      art.box(x+u+side*w*.25*Math.cos(a),z+v-side*w*.25*Math.sin(a),w*.31,d*.58,.039,g+.585,'#527080',a);
+    }
   }
+  for(let i=0;i<5;i++)shade(art,x-6.28+i*.64,z+3.59+i*.36,-.53,i);
+  yield;
+  for(const [u,v] of [[-4.03,-4.6],[-3.93,-6.34],[-1.50,-9.7],[2.78,-9.77],[8.33,-6.95],[9.47,-3.42],
+    [8.83,-1.23],[7.66,.06],[6.5,2.45],[4.51,5.83],[1.68,7.18],[-2.44,7.11],[-4.04,5.21],[-5.07,.46],
+    [-8.61,.21],[-8.29,2.96],[-2.73,-.23],[-2.84,1.22]]){
+    art.tree(x+u,z+v,.78+Math.abs(Math.sin(u))*.48,'#5b8861',true,'canopy');
+  }
+  for(const [u,v] of [[-4,-3.06],[-.83,-6.14],[8.79,-2.85],[1.11,4.5],[-2.84,2.21]])art.uplight(x+u,z+v,3.08,7.5);
   yield;
 }
 
 function wheel(art:SiteArt,x:number,z:number,r:number,angle:number) {
-  const ground=art.floor(x,z),height=ground+r+.34;
+  const ground=art.floor(x,z)+skyWheel.deck,height=ground+r+.34;
   const endpoint=(a:number):Point3=>[x+r*Math.cos(a)*Math.cos(angle),height+r*Math.sin(a),z-r*Math.cos(a)*Math.sin(angle)];
   for(let i=0;i<24;i++){
     const a=endpoint(i*Math.PI/12),b=endpoint((i+1)*Math.PI/12);
@@ -810,7 +806,12 @@ function parkSign(art:SiteArt,x:number,z:number,width:number,angle:number,name:s
 
 function wonderlaCarPark(art:SiteArt) {
   const [x,z]=wonderlaCenter;
-  art.grade(wonderlaParking.map(([a,b]):MapPoint=>[x+a,z+b]),.085,'#999a90');
+  const parking=wonderlaParking.map(([a,b]):MapPoint=>[x+a,z+b]);
+  art.grade(parking,.085,'#999a90');
+  // Keep the vehicle access open at the west end as well as the pedestrian crossing.
+  parkFence(art,parking.slice(0,3),false);
+  parkFence(art,[[x-18.64,z+16.66],...parking.slice(3,5)],false);
+  parkFence(art,[[x-26.32,z-1.2],...parking.slice(5)],false);
   const carColors=['#d0ccbd','#708393','#a66e61','#737a78','#c5a986'];
   for(const [row,[[a,b],[u,v]]] of wonderlaParkingAisles.entries()){
     const length=Math.hypot(u-a,v-b),tx=(u-a)/length,tz=(v-b)/length;
@@ -836,25 +837,54 @@ function wonderlaCarPark(art:SiteArt) {
     art.box(c,e,.19,.088,.053,base+.72,'#f1d4a0',-.15,'lamp');
     art.glow(c,e,base+.72,4.2,b<0||b>19?28:16);
   }
-  art.path([[x-17.65,z-3.35],[x-15.1,z-3.5],[x-13,z-2.65]],.88,.128,'#c7b99d');
+  art.path([[x-19.12,z-3.35],[x-16.15,z-3.5]],.88,.128,'#c7b99d');
   for(let i=0;i<7;i++){
-    const a=x-17.92+i*.165;
+    const a=x-18.46+i*.165;
     art.path([[a,z-3.69],[a+.02,z-3.10]],.052,.143,'#eee3c9');
   }
-  parkSign(art,x-18.6,z-3.25,1.23,.035,'PARKING','#697b75');
+  parkSign(art,x-18.67,z-3.33,1.23,1.57,'PARKING','#697b75');
 }
 
 function *wonderla(art:SiteArt) {
   const [x,z]=wonderlaCenter;
-  art.grade(wonderlaPark.map(([a,b]):MapPoint=>[x+a,z+b]),.08,'#a4aa82');
+  const ring=wonderlaPark.map(([a,b]):MapPoint=>[x+a,z+b]);
+  art.grade(ring,.08,'#94a875');
+  parkFence(art,ring);
+  yield;
   wonderlaCarPark(art);
   yield;
-  for(const part of landmarkFootprints('wonderla').parts){shelter(art,part,'#b6a78c');yield;}
-  pool(art,rectangularPad(x+4.5,z-8.55,4.58,4.0,-.18),'#78adc0');
+  for(const [i,part] of landmarkFootprints('wonderla').parts.entries()){
+    const roof=['#dab878','#b66041','#e1ca89','#efd5a2','#e9cd90','#388191'][i];
+    shelter(art,part,roof);
+    const f=frame(part.p),h=art.floor(f.x,f.z)+part.h+.02;
+    for(const side of walls(art,part.p)){
+      if(side.length<1)continue;
+      side.ledge(0,1,h-.08,h+.064,.064,'#fff1ce');
+      const bays=Math.ceil(side.length/.54);
+      for(let k=1;k<bays;k++)side.ledge((k-.053)/bays,(k+.053)/bays,h-part.h+.083,h-.08,.067,'#eac187');
+    }
+    if(i!==0)for(let k=-1;k<=1;k++){
+      art.box(...f.at(k*f.w*.23,0),f.w*.195,f.d*.42,.078,h,'#f3e5c7',f.angle);
+      art.box(...f.at(k*f.w*.23,0),f.w*.163,f.d*.37,.035,h+.077,'#6b969c',f.angle,'glass');
+    }
+    yield;
+  }
+  waterZone(art,true);
   pool(art,oval(x-7.5,z-5.25,1.88,1.55,28,.19));
-  pool(art,oval(x-10.6,z-3.9,1.52,1.19,24,.09),'#79b4bc');
-  waterslides(art,x-2.5,z-7.2,.54,1.23);
-  waterslides(art,x+1.2,z-2.3,-.42,.83);
+  playIsland(art,x-7.5,z-5.25);
+  pool(art,oval(x-10.82,z-6.05,1.52,1.19,24,.09),'#79b4bc');
+  const shipX=x-10.82,shipZ=z-6.05,deck=art.floor(shipX,shipZ);
+  art.box(shipX,shipZ,1.43,.56,.26,deck+.145,'#af4834');
+  art.box(shipX,shipZ,1.47,.59,.06,deck+.4,'#efb532');
+  for(const side of [-1,1]){
+    const mast=shipX+side*.38;
+    art.cylinder(mast,shipZ,.032,1.17,deck,'#583827',7);
+    art.surface([[mast,deck+1.17,shipZ],[mast,deck+.54,shipZ],[mast-.57,deck+.56,shipZ-.15]],side===1?'#efc445':'#e86a38');
+    art.beam([mast,deck+.46,shipZ+.3],[mast,deck+.194,shipZ+.85],.17,'#3079b3',.06);
+  }
+  for(let i=0;i<4;i++)shade(art,x-10.37+i*.85,z-7.73-i*.25,.23,i);
+  yield;
+  wonderlaSupports(art);
   wheel(art,x+skyWheel.offset[0],z+skyWheel.offset[1],skyWheel.radius,skyWheel.angle);
   const ax=x+recoilOrigin[0],az=z+recoilOrigin[1],g=art.floor(ax,az);
   const recoil=wonderlaRecoilCurve().getSpacedPoints(65);
@@ -870,21 +900,18 @@ function *wonderla(art:SiteArt) {
     art.box(a,b,.095,.22,.043,g+p.y-.054,'#9e9c8e');
     if(i%16===3)art.uplight(a,b,2.8,6.8);
   }
-  pool(art,oval(x+4.38,z+11.0,1.67,1.23,20,.11));
-  for(const [u,v] of [[-11,-4],[-8,-2],[-5,1],[-2,4],[.86,8],[4.2,12],[8.2,11],[9.4,5],[6.4,-4]]){
-    art.tree(x+u,z+v,1.08,'#6f8964',true);
-    poleLight(art,x+u+.55,z+v+.14);
+  pool(art,oval(x+4.58,z+11.29,1.46,1.08,20,.11));
+  yield;
+  yield* wonderlaMidway(art);
+  for(const [u,v] of [[-14.72,-3.04],[-13.30,-4.08],[7.85,-4.84],[9.31,2.43],[8.56,10.25],[-6.27,14.31]]){
+    art.uplight(x+u,z+v,3.22,6);
   }
-  for(const [i,walk] of wonderlaWalkCurves().entries()){
-    const path:Ring=walk.getSpacedPoints(i===0?68:24).map(p=>[x+p.x,z+p.z]);
-    art.path(path,i===0?.86:.63,.124,'#a99e89');
-    art.path(path,i===0?.75:.54,.145,'#d3c3a3');
-    for(let j=4;j<path.length;j+=8)poleLight(art,path[j][0]+.50,path[j][1]-.14);
-  }
-  parkSign(art,x-13.15,z-3.13,2.35,.12,'WONDERLA','#936855');
-  parkSign(art,x-5.15,z+5.40,1.06,-.32,'SKY WHEEL','#6e8788');
+  parkSign(art,x-1.04,z-9.97,1.32,0,'FOOD COURT','#a65133');
+  parkSign(art,x-3.36,z+11.96,1.08,.10,'EQUINOX','#886755');
+  parkSign(art,x-15.69,z-3.5,1.60,1.57,'WONDERLA','#936855');
+  parkSign(art,x-4.26,z+5.04,1.06,-.32,'SKY WHEEL','#6e8788');
   parkSign(art,x+6.82,z+5.02,.83,-.45,'RECOIL','#a5715c');
-  parkSign(art,x+2.1,z-6.44,1.04,.06,'WAVE POOL','#6f8e99');
+  parkSign(art,x+1.92,z-6.44,1.04,.06,'WAVE POOL','#6f8e99');
   yield;
 }
 

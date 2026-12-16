@@ -1,6 +1,8 @@
 import { inPlatformApproach, PlatformDispatch } from './rail-platforms.mjs';
 import { surveyedRunningPair } from './rail-pairs.mjs';
 
+// Look up to 1.2 km ahead on the same rail, including round bends.
+const followReach=120;
 const cellSize=12,searchRadius=1.8,trackSample=1.6;
 const yardApproach=9,maximumSlew=.105;
 const keyAt=(x,z)=>Math.floor(x/cellSize)+','+Math.floor(z/cellSize);
@@ -248,6 +250,11 @@ function sectionsTouch(a,b,c,d,gap,sideGap){
     const nearSide=ux*(c[1]-a[1])-uz*(c[0]-a[0]),farSide=nearSide+divider;
     const clearance=sideGap*Math.sqrt(lengthSquared);
     if(Math.min(nearSide,farSide)>=clearance||Math.max(nearSide,farSide)<=-clearance)return false;
+    // Either running rail can supply a separating axis on a gentle curve.
+    // Both reservation orders must agree when two trains pass.
+    const reverse=vx*(a[1]-c[1])-vz*(a[0]-c[0]);
+    const limit=sideGap*Math.hypot(vx,vz);
+    if(Math.min(reverse,reverse-divider)>=limit||Math.max(reverse,reverse-divider)<=-limit)return false;
   }
   if(Math.abs(divider)>1e-8){
     const x=c[0]-a[0],z=c[1]-a[1],u=(x*vz-z*vx)/divider,v=(x*uz-z*ux)/divider;
@@ -273,7 +280,7 @@ function conflicts(a,b){
   return false;
 }
 
-function reserve(move,from,to){
+export function reserve(move,from,to){
   const {path,halfLength,width}=move;
   const start=path.lengths[0];
   const low=clamp(Math.min(from,to)-halfLength,start,path.length),high=clamp(Math.max(from,to)+halfLength,start,path.length);
@@ -421,7 +428,10 @@ function planOpposingApproaches(moves,positions,bookings,locks,previous,now){
         plans.set(move.key,{signal:prior.signal,signalBlocker:prior.signalBlocker,signalClear:prior.signalClear});
     }
     const path=bookings.get(move.key)?.path??position.path;
-    const probe=approach(move,position,path);
+    // A long platform dwell must not claim the next junction. Keep the
+    // footprint occupied, but only plan against rails reachable this minute.
+    const horizon=projectedDistance(move,position.distance,90_000,now);
+    const probe=approach({...move,destination:horizon},position,path);
     if(probe)probes.push(probe);
   }
   for(let i=0;i<probes.length;i++)for(let j=i+1;j<probes.length;j++){
@@ -443,7 +453,9 @@ function planOpposingApproaches(moves,positions,bookings,locks,previous,now){
     const ownsB=insideB||ownsApproach(b,y,locks);
     const firstA=ownsA!==ownsB?ownsA:haveA!==haveB?haveA:startA<startB||(startA===startB&&endA<=endB);
     const [yielding,entry,priority,exit,clear]=firstA?[b,y[0],a,x[1],endA]:[a,x[0],b,y[1],endB];
-    paceBefore(plans,yielding.move,yielding.distance,entry,priority.move.key,clear,now);
+    // Brake for the stop line, allowing for its clearance from the switch.
+    const target=protectedJunction?Math.max(.01,entry-2):entry;
+    if(entry>0)paceBefore(plans,yielding.move,yielding.distance,target,priority.move.key,clear,now);
     if(protectedJunction&&entry>0){
       // Protect the shared rail until the priority train's rear clears.
       const {key,direction}=yielding.move;
@@ -453,6 +465,25 @@ function planOpposingApproaches(moves,positions,bookings,locks,previous,now){
       if(plan?.berth===undefined&&(plan?.signal===undefined||(signal-plan.signal)*direction<0))
         plans.set(key,{...plan,signalBlocker:priority.move.key,signal,signalClear});
     }
+  }
+  // As the two paths diverge the sampled conflict can disappear before the
+  // last coach clears. Continue pacing to the original stop line throughout.
+  for(const [key,plan] of plans){
+    if(plan.signal===undefined||plan.berth!==undefined)continue;
+    const owner=movesByKey.get(plan.signalBlocker),waiting=movesByKey.get(key);
+    const lead=positions.get(plan.signalBlocker),train=positions.get(key);
+    if(!lead||!train||!owner?.forecast||!waiting)continue;
+    const remaining=(plan.signalClear-lead.distance)*owner.direction;
+    const distance=(plan.signal-train.distance)*waiting.direction;
+    if(remaining<=0||distance<=0)continue;
+    let clear=arrivalTime({move:owner,distance:lead.distance},remaining,now);
+    // Behind a slower leader the nominal forecast assumes an immediate
+    // sprint to recover lost time. Use observed rolling speed until it clears.
+    if((owner.forecast(now)-lead.distance)*owner.direction>4&&lead.speed>minimumApproachSpeed){
+      clear=Math.max(clear,now+Math.min(forecastSeconds*1000,remaining/lead.speed));
+    }
+    const pace=Math.max(minimumTurnoutSpeed,distance/(clear-now+clearMarginMs));
+    plan.speed=Math.min(plan.speed??maximumRailSpeed,pace);
   }
   return plans;
 }
@@ -486,7 +517,7 @@ function necklaceWindow(path){
 function rollingHeadway(move,position,other,lead){
   const {path,distance}=position,{direction,halfLength}=move;
   const begin=clamp(distance+direction*halfLength,path.lengths[0],path.length);
-  const end=clamp(begin+direction*72,path.lengths[0],path.length);
+  const end=clamp(begin+direction*followReach,path.lengths[0],path.length);
   if(begin===end)return;
   const rear=clamp(lead.distance-other.direction*other.halfLength,lead.path.lengths[0],lead.path.length);
   const rearIndex=segmentAt(lead.path.lengths,rear);
@@ -504,7 +535,7 @@ function rollingHeadway(move,position,other,lead){
     if(lateral>=offset)continue;
     const along=path.lengths[i-1]+(path.lengths[i]-path.lengths[i-1])*t;
     const gap=(along-begin)*direction;
-    if(gap<0||gap>72)continue;
+    if(gap<0||gap>followReach)continue;
     offset=lateral;
     closest=gap;
   }
@@ -665,6 +696,8 @@ export class RailTraffic {
       const otherPath=booking.path;
       const footprint=reserve({...other,path:otherPath},edge(otherPath,booking.at,-12),edge(otherPath,booking.at,12));
       if(conflicts(area,footprint))return 1;
+      if(station==='hyderabad-deccan-nampally'&&Math.abs(position.distance-booking.at)<1&&
+        conflicts(reserve(move,start,berth),position))return 2;
     }
     // A through service can be established on its running rail before a
     // platform route is booked. Check actual traffic before picking a berth,
@@ -683,13 +716,19 @@ export class RailTraffic {
 
   advance(move,previous,desired){
     const from=previous.distance,distance=Math.abs(desired-from);
-    if(!this.blocked(move.key,reserve(move,from,desired)))return reserve(move,desired,desired);
+    const freeAt=target=>{
+      if(this.blocked(move.key,reserve(move,from,target)))return;
+      const end=reserve(move,target,target);
+      if(!this.blocked(move.key,end))return end;
+    };
+    const clear=freeAt(desired);
+    if(clear)return clear;
     if(distance<.12)return;
     // Stop at the signal clearance even when a replay step spans several metres.
     let low=0,high=1;
     for(let i=0;i<7;i++){
       const t=(low+high)/2;
-      if(this.blocked(move.key,reserve(move,from,from+(desired-from)*t)))high=t;
+      if(!freeAt(from+(desired-from)*t))high=t;
       else low=t;
     }
     if(distance*low>=progressEpsilon){
@@ -843,22 +882,27 @@ export class RailTraffic {
         const offset=(at-position.distance)*move.direction;
         if(offset>=-.25&&offset<nextStop)nextStop=Math.max(0,offset);
       }
-      const clearance=nextStop<70?arrivalTime({move,distance:position.distance},nextStop+6,now)-now:Infinity;
+      const clearance=nextStop<followReach?arrivalTime({move,distance:position.distance},nextStop+6,now)-now:Infinity;
       running.push({move,position,nextStop,clearance});
     }
     for(const {move,position} of running){
       if(this.approaches.has(move.key)||this.mergeStops.has(move.key))continue;
       let speed=maximumRailSpeed;
       for(const leader of running){
-        if(leader.move.key===move.key||!near(position,leader.position,72))continue;
+        if(leader.move.key===move.key||!near(position,leader.position,followReach))continue;
         const gap=rollingHeadway(move,position,leader.move,leader.position);
         if(gap===undefined)continue;
         const observed=leader.position.speed??0;
-        if(observed>=.00035)speed=Math.min(speed,observed+Math.max(0,gap-3)/16_000);
+        // Ease towards the leader's speed while retaining a 50 m buffer.
+        // For a stationary leader allow for a restart even between stops.
+        if(observed>=.00035)speed=Math.min(speed,observed+Math.max(0,gap-5)/22_000);
+        else if(gap>=9)speed=Math.min(speed,Math.max(.00035,(gap-4)/30_000));
         // Check the next scheduled dwell as well as a train already stopped.
-        if(leader.clearance>150_000||leader.clearance<=4000)continue;
-        const approachSpeed=(gap+leader.nextStop-1)/(leader.clearance+3000);
-        if(approachSpeed>=.00035)speed=Math.min(speed,approachSpeed);
+        if(leader.clearance>205_000||leader.clearance<=4000)continue;
+        // Keep rolling at a minimum of 8.64 km/h until the normal
+        // occupancy checks require braking to a stop.
+        const approachSpeed=(gap+leader.nextStop-4)/(leader.clearance+6000);
+        speed=Math.min(speed,Math.max(.00024,approachSpeed));
       }
       if(speed<maximumRailSpeed)this.approaches.set(move.key,{speed});
     }

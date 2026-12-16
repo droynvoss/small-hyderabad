@@ -16,8 +16,9 @@ export class RailPins {
   private readonly occupied:RailPinBounds[]=[];
   private readonly shown=new Set<number>();
   private readonly labels:TrainPin[]=[];
-  private readonly placements=new Map<number,RailPinBounds & {anchorX:number;anchorY:number;number:string}>();
+  private readonly placements=new Map<number,RailPinBounds & {anchorX:number;anchorY:number;number:string;freeSince?:number;order:number}>();
   private selected?:number;
+  private order=0;
 
   constructor(container:HTMLElement,private readonly select:(index:number)=>void){
     this.root.className='map-labels';
@@ -40,6 +41,7 @@ export class RailPins {
     shown.clear();
     motion.visitRailTargets((index,number,name,world)=>{
       const first=this.segmentCount;
+      let total=0,mx=0,my=0;
       for(let i=0;i<world.count;i++){
         const {a,b}=world.segments[i];
         const p=this.a.copy(a).project(camera),q=this.b.copy(b).project(camera);
@@ -51,20 +53,30 @@ export class RailPins {
         segment.y=(.5-p.y*.5)*height;
         segment.dx=(q.x-p.x)*width*.5;
         segment.dy=(p.y-q.y)*height*.5;
+        // Weight each coach by the visible portion of its centreline. Using
+        // the middle array index jumps by a full coach at the screen edge.
+        const {x,y,dx,dy}=segment;
+        let a0=0,a1=1;
+        if(dx){a0=Math.max(a0,((dx>0?0:width)-x)/dx);a1=Math.min(a1,((dx>0?width:0)-x)/dx);}
+        if(dy){a0=Math.max(a0,((dy>0?0:height)-y)/dy);a1=Math.min(a1,((dy>0?height:0)-y)/dy);}
+        const weight=Math.max(0,a1-a0),t=(a0+a1)*.5;
+        total+=weight;mx+=weight*(x+dx*t);my+=weight*(y+dy*t);
       }
       if((!showPins&&index!==this.selected)||this.segmentCount===first)return;
-      const center=this.segments[first+Math.floor((this.segmentCount-first)/2)];
-      this.labels.push({index,number,name,x:center.x+center.dx*.5,y:center.y+center.dy*.5});
+      if(total)this.labels.push({index,number,name,x:mx/total,y:my/total});
     });
-    const selected=this.labels.findIndex(label=>label.index===this.selected);
-    if(selected>0)this.labels.unshift(...this.labels.splice(selected,1));
+    // New trains entering the viewport cannot displace established numbers.
+    // Preserve admission order even after a lower-index service appears.
+    const time=performance.now();
+    const rank=(index:number)=>index===this.selected?-1:this.placements.get(index)?.order??Infinity;
+    this.labels.sort((a,b)=>rank(a.index)-rank(b.index));
     for(const label of this.labels){
       const {index,number,name}=label;
       const previous=this.placements.get(index);
       const pin=railPinPlacement(label,width,height,pinHeight,this.occupied,obstacles,
-        previous?.number===number?previous:undefined);
+        previous?.number===number?previous:undefined,time);
       this.occupied.push(pin);
-      if(!previous)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number});
+      if(previous?.number!==number)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number,order:this.order++});
       else if(pin!==previous){
         previous.x=pin.x;
         previous.y=pin.y;

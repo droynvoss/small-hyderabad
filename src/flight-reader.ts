@@ -18,7 +18,15 @@ export async function readNearbyFlights(signal:AbortSignal) {
   if(pending&&performance.now()-pending.start<9000){
     const response=await pending.response;
     signal.throwIfAborted();
-    if(response?.ok)return response;
+    // Pass rate limits through to the normal retry logic instead of immediately retrying.
+    if(response)return response;
   }
   return requestNearbyFlights(signal);
+}
+
+// A marker outside City view does not need a new position every few seconds.
+// Keep the normal cadence when following a plane or looking at the network.
+export function flightPollDelay(foreground:boolean,untilRefresh:number,failures:number,retryAfter=0){
+  if(failures)return Math.max(retryAfter,Math.min(120_000,12_000*2**Math.min(failures-1,4)));
+  return Math.max(foreground?1500:24_000,untilRefresh);
 }

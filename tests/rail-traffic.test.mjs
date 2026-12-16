@@ -473,3 +473,18 @@ test('eastbound trains clear the Necklace Road merge without blocking each other
     dispatch.update([{...local,desired:local.path.length}],now);
   assert.equal(dispatch.positions.get(local.key).distance,local.path.length);
 });
+
+test('a long dwell ahead is anticipated beyond the old 720 m horizon',()=>{
+  const traffic=new RailTraffic(),path=line([[670,-305],[970,-305]]);
+  const leader={key:'lead',path,direction:1,halfLength:5,width:.32,
+    stops:[[0,160,150]],forecast:t=>150+Math.max(0,t-160_000)*.001};
+  const follower={key:'follow',path,direction:1,halfLength:5,width:.32,forecast:t=>42+t*.004};
+  for(let now=0;now<170_000;now+=1000){
+    const moves=[leader,follower].map(move=>({...move,desired:move.forecast(now)}));
+    const positions=traffic.update(moves,now);
+    const behind=positions.get(follower.key);
+    assert.ok(positions.get(leader.key).distance-behind.distance>10);
+    if(now===2000)assert.ok(behind.speed<.001);
+    if(now>=2000)assert.ok(behind.speed>=.000239);
+  }
+});

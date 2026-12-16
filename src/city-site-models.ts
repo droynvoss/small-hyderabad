@@ -28,7 +28,7 @@ import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { createTerminalBuses } from './bus-models';
 import type { createZooActivity } from './zoo-activity';
 import type { createUppalCricket } from './uppal-cricket';
-import type { createWonderlaActivity } from './wonderla-activity';
+import type { createWaterParkActivity } from './wonderla-activity';
 import type { createDistrictGroundPatch } from './district-ground-patch';
 import type { ArtDistrict } from './district-art-palette';
 import type { DepotLine } from './metro-depot-routes';
@@ -63,7 +63,7 @@ type SiteModels = {builders:Builders;survey?:Partial<Record<CitySiteKey,SiteSurv
   createTerminalBuses?:typeof createTerminalBuses;
   createZooActivity?:typeof createZooActivity;
   createUppalCricket?:typeof createUppalCricket;
-  createWonderlaActivity?:typeof createWonderlaActivity;
+  createWaterParkActivity?:typeof createWaterParkActivity;
   createWorkyardActivity?:typeof createWorkyardActivity;
   createInfrastructureActivity?:typeof createInfrastructureActivity;
   createLowerTankBundActivity?:typeof createLowerTankBundActivity;
@@ -226,6 +226,9 @@ async function loadLifeModels():Promise<SiteModels>{
 }
 let infillModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('frontage:'))return import('./minister-road-models').then<SiteModels>(m=>({
+    builders:{[key]:m.frontage},createActivity:m.activity,batchSize:18,centerBatches:true,
+  }));
   if(key.startsWith('trading:'))return import('./commercial-models').then<SiteModels>(m=>({
     builders:{[key]:m.buildDistrict},createActivity:m.districtActivity,addDetails:m.addShopDetails,batchSize:14,
   }));
@@ -479,7 +482,7 @@ function modelsFor(key:CitySiteKey) {
       createActivity:(site,art,_coverage,signal)=>createRacecourseHorses(site,art,signal)}))
     .catch(error=>{heritageAdditionModels=undefined;throw error;});
   if(key.startsWith('requested-landmark:'))return requestedModels??=import('./requested-landmark-models')
-    .then<SiteModels>(({requestedLandmarkBuilders,createWonderlaActivity})=>({builders:requestedLandmarkBuilders,createWonderlaActivity}))
+    .then<SiteModels>(({requestedLandmarkBuilders,createWaterParkActivity})=>({builders:requestedLandmarkBuilders,createWaterParkActivity}))
     .catch(error=>{requestedModels=undefined;throw error;});
   if(key.startsWith('metro-nearby:'))return metroNearbyModels??=import('./metro-nearby-models')
     .then<SiteModels>(({metroNearbyBuilders})=>({builders:metroNearbyBuilders}))
@@ -522,6 +525,7 @@ function modelsFor(key:CitySiteKey) {
   if(key==='bits')return bitsCampusModels??=import('./bits-campus-model')
     .then<SiteModels>(({buildBitsCampus})=>({builders:{bits:buildBitsCampus},batchSize:46,centerBatches:true}))
     .catch(error=>{bitsCampusModels=undefined;throw error;});
+  if(key==='st-francis')return import('./st-francis-college').then<SiteModels>(({college})=>({builders:{'st-francis':college}}));
   if(key==='mahindra')return mahindraCampus??=import('./mahindra-campus-model')
     .then<SiteModels>(({buildMahindraCampus})=>({builders:{mahindra:buildMahindraCampus}}))
     .catch(error=>{mahindraCampus=undefined;throw error;});
@@ -674,7 +678,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     }
     const pedestrianModule=site.key.startsWith('alwal:')||site.key==='nilayam'||site.key==='sainikpuri-education:indus'
       ?await import('./alwal-walks'):undefined;
-    const parkWalk=site.key==='kbr'||site.key==='west-discovery:kbr-gate'||site.key==='sanjeevaiah-park'||site.key==='durgam-waterfront'
+    const parkWalk=site.key==='waterfront:peoplesPlaza'||site.key==='kbr'||site.key==='west-discovery:kbr-gate'||site.key==='sanjeevaiah-park'||site.key==='durgam-waterfront'
       ?await import('./park-walkers'):undefined;
     const lakeWalk=site.key==='neredmet:safilguda-walk'?await import('./safilguda-pilot-models'):undefined;
     const beforeFinish=waitForDetail?.();
@@ -736,9 +740,9 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       model.userData.zooActivity=activity;
       model.add(activity.group);
     }
-    if(site.key==='requested-landmark:wonderla'&&models.createWonderlaActivity){
-      const activity=models.createWonderlaActivity(art.floor,coverage);
-      model.userData.wonderlaActivity=activity;
+    if((site.key==='requested-landmark:wonderla'||site.key==='requested-landmark:jalavihar')&&models.createWaterParkActivity){
+      const activity=models.createWaterParkActivity(art.floor,coverage,site.key==='requested-landmark:wonderla');
+      model.userData.waterParkActivity=activity;
       model.add(activity.group);
     }
     if((site.key==='bus:jbs'||site.key==='bus:mgbs'||site.key==='ecil-area:depot'||site.key==='southeast:bus'||site.key==='southeast:depots'||
