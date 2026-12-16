@@ -158,7 +158,12 @@ function scheduleTrip(stops:readonly Stop[],at:Record<string,number>):ActiveMetr
       // The late-evening bank needs its slower path behind stopping trains.
       const hour=Math.floor((start+depart)%DAY_SECONDS/3600);
       const afternoonTerminus=hour===15&&i===calls.length-1&&stops[i-1][0]===BMT&&stops[i][0]===LPI;
-      const runningTime=Math.round(travel*(afternoonTerminus ? .75 : 1.45));
+      // Both directions between Secunderabad and Charlapalli have calls
+      // padded to nearly an hour or more. Run at about 54 km/h and take
+      // recovery on a platform, clear of faster traffic on the main line.
+      const easternBank=(stops[i-1][0]===CHZ&&stops[i][0]===SC||stops[i-1][0]===SC&&stops[i][0]===CHZ)
+        &&arrive-depart>=3300;
+      const runningTime=Math.round(travel*(easternBank ? .59 : afternoonTerminus ? .75 : 1.45));
       motionStops.push([depart+Math.max(300,runningTime),calls[i][1],to]);
       continue;
     }

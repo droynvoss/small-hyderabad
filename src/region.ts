@@ -4,7 +4,7 @@ import { unpackGzip, unpackDistrict } from './map-data.mjs';
 export type MapPolygon = {p:number[][]; holes?:number[][][]; n?:string; k?:string; line?:boolean; y?:number};
 export type Road = MapPolygon & {k:string;pavement?:number;profile?:string;mergeAt?:[number,number];centerline?:Road};
 export type Building = MapPolygon & {h:number; estimatedHeight?:number; levels?:number; id?:string; s?:number; facadeColor?:string; roofColor?:string; facadeMaterial?:string; roofMaterial?:string; roofShape?:string};
-export type Tile = {roads:Road[]; parks:MapPolygon[]; buildings:Building[]};
+export type Tile = {roads:Road[]; parks:MapPolygon[]; buildings:Building[]; metroEdges?:Record<string,number[][]|null>};
 export type Region = Tile & {
   meta: {source:string; license:string; fetched:string; tileSize:number; tiles:string[]; tileFormat?:'gzip'; packedTiles?:Record<string,string>; bounds:[number,number,number,number]; buildingCount:number; detailBuildingCount?:number; streetSegments:number};
   water:MapPolygon[]; rail:MapPolygon[]; boundary:number[][]; orr:number[][][]; urban:[number,number,number][];

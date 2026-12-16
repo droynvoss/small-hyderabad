@@ -232,6 +232,7 @@ function optionsFor(move,window,{mode}){
   // Charlapalli's west arrivals can terminate on the relief pair at 6.
   // Keep 4 available for the only continuous eastbound express lead.
   const priority=option=>{
+    if(station.id==='lingampalli'&&travel<0&&mode==='end'&&option.stub)return 0;
     if(relief)return option.number===6?0:1;
     if(eastern&&mode==='through'&&option.number===3)return 0;
     return 1;
@@ -261,7 +262,7 @@ export class PlatformDispatch {
     const reference=previous?.distance??move.desired;
     for(const window of windowsFor(move.path)){
       const {start,end}=window;
-      const notice=window.station.id==='secunderabad-junction'||window.station.id==='kacheguda'?32:8;
+      const notice=window.station.id==='charlapalli'?118:window.station.id==='secunderabad-junction'||window.station.id==='kacheguda'?32:8;
       if(reference<start-join-move.halfLength-notice-4||reference>end+join+move.halfLength+notice+4)continue;
       if(window.station.recoveryOnly&&window.station.id!==move.recoveryStation)continue;
       const call=scheduledWindow(move,window);
@@ -285,7 +286,7 @@ export class PlatformDispatch {
           const position=positions.get(key)?.distance;
           if(position===undefined)return true;
           if((position-booking.clear)*booking.direction>=0)return false;
-          if(!previous||booking.travel!==travel)return true;
+          if(!previous||booking.travel!==travel||station==='lingampalli')return true;
           const gap=(position-booking.at)*booking.direction-(reference-call.at)*move.direction;
           // Admit a same-direction follower with a free block ahead. The
           // swept train footprint still controls movement on the shared rail.
@@ -329,7 +330,7 @@ export class PlatformDispatch {
         return {...move,path};
       }
       if(!previous&&move.origin===call.at)return;
-      return {...move,desired:directionalLimit(move.desired,hold,move.direction)};
+      return {...move,desired:directionalLimit(move.desired,hold,move.direction),waitingForPlatform:true};
     }
     return move;
   }

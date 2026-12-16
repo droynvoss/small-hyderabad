@@ -169,7 +169,7 @@ export const hitecBuildingSites = {
     center:[-919.85,-338.05],angle:-.66,polar:.83,span:21,lift:2.08,radius:7,
     importance:3,labelSpan:275,detailSpan:[97,174],
     aliases:['T Works','T-Works Foundation','Telangana T-Works','T Works Hyderabad'],
-    color:'#465b63',roofColor:'#d8d5c5',fact:'Telangana’s prototyping centre sits beside T-Hub. The workshop has tall glass bays, a pale roof with red lettering and a stepped entrance plaza.',
+    color:'#465b63',roofColor:'#d8d5c5',fact:'At T-Works, makers can turn a sketch into a working prototype using machines that cut wood, plastic and metal.',
     parts:[{outline:tworks,height:1.83,floors:3}],
     superseded:['2a690c1f-d33c-4d06-a20a-ca71555c95bb'],
   },

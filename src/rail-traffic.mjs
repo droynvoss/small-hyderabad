@@ -370,7 +370,9 @@ function paceBefore(plans,move,distance,entry,blocker,clearAt,now){
   const prior=plans.get(move.key);
   const {direction,origin,destination}=move;
   let berth;
-  if(speed<minimumApproachSpeed&&move.stops){
+  // Do not pull out of the starting platform onto an occupied ladder.
+  const starting=Math.abs(distance-origin)<.05&&entry<35;
+  if((speed<minimumApproachSpeed||starting)&&move.stops){
     const low=Math.min(origin,destination),high=Math.max(origin,destination);
     // Extend the station stop only if its berth is still reachable.
     for(const [, ,at] of move.stops){
@@ -410,9 +412,38 @@ function ownsApproach(probe,[enter,exit],locks){
   return false;
 }
 
+// The eastern approach to Secunderabad and the Necklace Road triangle
+// have shallow merges. Reuse the opposing probes to time the first
+// shared block before the two trains are close enough for headway checks.
+function forecastMerge(a,b,now,limits){
+  if(!near(a.area,b.area,.5))return;
+  const west=near(a.area,sharedJunctions[1],0)&&near(b.area,sharedJunctions[1],0);
+  if(!west&&(a.area.maxX<405||b.area.maxX<405))return;
+  for(const x of approachSections(a))for(const y of approachSections(b)){
+    if(x.dx*y.dx+x.dz*y.dz<=.15||!conflicts(x,y))continue;
+    const entryA=x.enter-a.move.halfLength,entryB=y.enter-b.move.halfLength;
+    const [back,entry,lead,exit]=entryA>entryB?[a,entryA,b,y.exit]:[b,entryB,a,x.exit];
+    if(entry<=-approachSection)return;
+    const clearance=arrivalTime(lead,exit+lead.move.halfLength+3,now)-now;
+    if(clearance>200_000)return;
+    // Allow a full block of separation through the station ladder and
+    // on the outbound fork. Inbound trains on the open line must clear
+    // the chord promptly for the opposing traffic slot.
+    const onLadder=Math.min(a.area.maxX,b.area.maxX)<sharedJunctions[0].minX;
+    // Follow the route beyond the fork. The Malkajgiri branch also
+    // points east here, then turns north across the inbound line.
+    const towardCharlapalli=back.path.points[back.move.direction>0?back.path.points.length-1:0][0]>700;
+    const margin=west||onLadder||towardCharlapalli ? 45_000 : clearMarginMs;
+    const speed=Math.max(.00020,(entry+1)/(clearance+margin));
+    if(speed<maximumRailSpeed)limits.set(back.move.key,Math.min(speed,limits.get(back.move.key)??Infinity));
+    return;
+  }
+}
+
 // Give one train a clear passage while the other extends its platform stop
 // or rolls toward the shared rails at a controlled speed.
-function planOpposingApproaches(moves,positions,bookings,locks,previous,now){
+function planOpposingApproaches(moves,positions,bookings,locks,previous,now,limits){
+  limits.clear();
   const plans=new Map();
   const movesByKey=new Map(moves.map(move=>[move.key,move]));
   const probes=[];
@@ -437,6 +468,7 @@ function planOpposingApproaches(moves,positions,bookings,locks,previous,now){
   for(let i=0;i<probes.length;i++)for(let j=i+1;j<probes.length;j++){
     const a=probes[i],b=probes[j];
     if(a.path===b.path&&a.move.direction===b.move.direction)continue;
+    forecastMerge(a,b,now,limits);
     const meet=meetOnApproach(a,b);
     if(!meet)continue;
     const {a:x,b:y,protectedJunction}=meet;
@@ -512,6 +544,24 @@ function necklaceWindow(path){
   return window;
 }
 
+// At turnouts the front of a train may have left the running pair while
+// its rear is still crossing the follower's rail. Find that occupied section.
+function convergingGap(move,position,lead){
+  const {direction,halfLength}=move;
+  const {path,distance}=position;
+  const front=distance+direction*halfLength;
+  const end=clamp(front+direction*followReach,path.lengths[0],path.length);
+  const run={path,width:move.width,halfLength:0};
+  if(!conflicts(reserve(run,front,end),lead))return;
+  let lo=0,hi=(end-front)*direction;
+  while(hi-lo>1){
+    const mid=(lo+hi)*.5;
+    if(conflicts(reserve(run,front,front+mid*direction),lead))hi=mid;
+    else lo=mid;
+  }
+  return lo;
+}
+
 // Locate the leading train's rear on this approach. A parallel rail or
 // a route only crossing the approach does not provide same-track headway.
 function rollingHeadway(move,position,other,lead){
@@ -559,6 +609,7 @@ export class RailTraffic {
   platforms=new PlatformDispatch();
   throatLocks=new Map();
   departureWindows=new Map();
+  mergeLimits=new Map();
   passing=new Map();
   mergeClaims=new Set();
   mergeStops=new Map();
@@ -612,7 +663,7 @@ export class RailTraffic {
     }
     if(now>=this.approachCheckAt){
       const previousApproaches=this.approaches;
-      this.approaches=planOpposingApproaches(moves,this.positions,this.platforms.bookings,this.throatLocks,previousApproaches,now);
+      this.approaches=planOpposingApproaches(moves,this.positions,this.platforms.bookings,this.throatLocks,previousApproaches,now,this.mergeLimits);
       if(this.throatLocks.size)this.paceTurnouts(moves,now);
       this.holdPlatformDepartures(moves,previousApproaches,now);
       this.planPlatformPasses(moves,now);
@@ -620,7 +671,11 @@ export class RailTraffic {
       this.paceSameDirectionFollowers(moves,now);
       this.approachCheckAt=now+approachIntervalMs;
     }
-    const ordered=[...moves.filter(move=>this.positions.has(move.key)),...moves.filter(move=>!this.positions.has(move.key))];
+    const entering=moves.filter(move=>!this.positions.has(move.key));
+    // Simultaneous timetable entries at one portal must give the fast
+    // through service the first slot before either occupies the approach.
+    if(entering.length>1)entering.sort((a,b)=>(b.priority??0)-(a.priority??0));
+    const ordered=[...moves.filter(move=>this.positions.has(move.key)),...entering];
     for(const request of ordered){
       const {key}=request;
       const previous=this.positions.get(key),waiting=this.awaiting.get(key);
@@ -643,7 +698,9 @@ export class RailTraffic {
       if(berth!==undefined)target=directionalLimit(target,berth,direction);
       if(approach?.signal!==undefined)target=directionalLimit(target,approach.signal,direction);
       if(merge!==undefined)target=directionalLimit(target,merge,direction);
-      const speed=Math.min(maximumRailSpeed,approach?.speed??maximumRailSpeed);
+      // When every eligible platform is occupied, brake on the approach
+      // at 25 km/h instead of racing to the end of the free block.
+      const speed=Math.min(move.waitingForPlatform ? .0007 : maximumRailSpeed,approach?.speed??maximumRailSpeed);
       const desired=previous?previous.distance+direction*Math.min(
         Math.max(0,(target-previous.distance)*direction),elapsed*speed):target;
       const allowed=this.throatTarget(move,previous,desired);
@@ -887,22 +944,31 @@ export class RailTraffic {
     }
     for(const {move,position} of running){
       if(this.approaches.has(move.key)||this.mergeStops.has(move.key))continue;
-      let speed=maximumRailSpeed;
+      let speed=this.mergeLimits.get(move.key)??maximumRailSpeed;
       for(const leader of running){
         if(leader.move.key===move.key||!near(position,leader.position,followReach))continue;
-        const gap=rollingHeadway(move,position,leader.move,leader.position);
+        let gap=rollingHeadway(move,position,leader.move,leader.position);
+        if(gap===undefined){
+          const a=this.platforms.bookings.get(move.key),b=this.platforms.bookings.get(leader.move.key);
+          if(a&&b&&a.station===b.station&&a.travel===b.travel)
+            gap=convergingGap(move,position,leader.position);
+        }
         if(gap===undefined)continue;
+        const booking=this.platforms.bookings.get(move.key);
+        if(booking&&booking.station===this.platforms.bookings.get(leader.move.key)?.station)
+          speed=Math.min(speed,Math.max(.00026,gap/36_000));
         const observed=leader.position.speed??0;
         // Ease towards the leader's speed while retaining a 50 m buffer.
         // For a stationary leader allow for a restart even between stops.
+        if(gap<9&&observed<.00035)speed=Math.min(speed,.00024);
         if(observed>=.00035)speed=Math.min(speed,observed+Math.max(0,gap-5)/22_000);
         else if(gap>=9)speed=Math.min(speed,Math.max(.00035,(gap-4)/30_000));
         // Check the next scheduled dwell as well as a train already stopped.
-        if(leader.clearance>205_000||leader.clearance<=4000)continue;
-        // Keep rolling at a minimum of 8.64 km/h until the normal
+        if(leader.clearance>225_000||leader.clearance<=4000)continue;
+        // Keep rolling at a minimum of 7.2 km/h until the normal
         // occupancy checks require braking to a stop.
         const approachSpeed=(gap+leader.nextStop-4)/(leader.clearance+6000);
-        speed=Math.min(speed,Math.max(.00024,approachSpeed));
+        speed=Math.min(speed,Math.max(.0002,approachSpeed));
       }
       if(speed<maximumRailSpeed)this.approaches.set(move.key,{speed});
     }
@@ -913,14 +979,14 @@ export class RailTraffic {
     const groups=[];
     for(const move of moves){
       const position=this.positions.get(move.key);
-      if(!position||position.maxX<-112||position.minX>5||position.maxZ<-417||position.minZ>-332)continue;
+      if(!position||position.maxX<-160||position.minX>70||position.maxZ<-457||position.minZ>-302)continue;
       const route=necklaceWindow(position.path);
       const {direction,halfLength,key}=move;
       if(!route||(route.exit-route.entry)*direction<=0)continue;
       const front=(position.distance-route.entry)*direction+halfLength;
-      if(front< -38||((position.distance-route.exit)*direction-halfLength)>.35)continue;
+      if(front< -85||((position.distance-route.exit)*direction-halfLength)>.35)continue;
       const stop=route.entry-direction*(halfLength+.75);
-      const candidate={key,front,stop,route};
+      const candidate={key,front,stop,route,halfLength};
       let group=groups.find(group=>Math.abs(group[0].route.exitZ-route.exitZ)<.43);
       if(!group){group=[];groups.push(group);}
       group.push(candidate);
@@ -931,7 +997,13 @@ export class RailTraffic {
       const first=existing??group.reduce((lead,train)=>train.front>lead.front?train:lead);
       claims.add(first.key);
       for(const candidate of group){
-        if(candidate!==first&&candidate.front<=.12)this.mergeStops.set(candidate.key,candidate.stop);
+        if(candidate===first||candidate.front>.12)continue;
+        this.mergeStops.set(candidate.key,candidate.stop);
+        if(!this.approaches.has(candidate.key)){
+          const remaining=Math.abs(first.route.exit-first.route.entry)-first.front+2*first.halfLength+1;
+          const eta=Math.max(15,remaining/Math.max(.24,(this.positions.get(first.key)?.speed??0)*1000));
+          this.approaches.set(candidate.key,{speed:Math.max(.00024,(-candidate.front-.75)/(eta*1000))});
+        }
       }
     }
     this.mergeClaims=claims;
@@ -958,7 +1030,11 @@ export class RailTraffic {
           this.approaches.set(key,{berth:distance,blocker:current.train,speed:maximumRailSpeed});
         continue;
       }
-      let candidate,clearBy=now+passWindowMs;
+      // The full station ladder takes longer than the normal passing
+      // horizon. Keep a slower service at its platform while a faster
+      // train with a clear separate route finishes its scheduled call.
+      const window=booking.station==='secunderabad-junction'||booking.station==='charlapalli'?215_000:passWindowMs;
+      let candidate,clearBy=now+window;
       for(const faster of arrivals){
         const {move:express,booking:other,distance:at}=faster;
         if((express.priority??0)<=priority||other.travel!==booking.travel
@@ -974,7 +1050,7 @@ export class RailTraffic {
       }
       if(candidate){
         const train=candidate.move.key;
-        this.passing.set(key,{booking,train,clear:candidate.booking.leave,until:now+passWindowMs});
+        this.passing.set(key,{booking,train,clear:candidate.booking.leave,until:now+window});
         this.approaches.set(key,{berth:distance,blocker:train,speed:maximumRailSpeed});
       }
     }
@@ -1041,7 +1117,14 @@ export class RailTraffic {
     }
     for(let i=0;i<routes.length;i++)for(let j=i+1;j<routes.length;j++){
       const a=routes[i],b=routes[j];
-      if(a.booking.station!==b.booking.station||a.booking.travel===b.booking.travel)continue;
+      if(a.booking.station!==b.booking.station)continue;
+      // Parallel departures can share an exit crossover. Reserve it for
+      // one formation before either leaves its platform, and keep the
+      // follower at the berth until the rear of the leader clears.
+      if(a.booking.travel===b.booking.travel){
+        if(a.booking.station!=='secunderabad-junction')continue;
+        if((a.distance-a.booking.at)*a.move.direction< -10||(b.distance-b.booking.at)*b.move.direction< -10)continue;
+      }
       if(a.berth===undefined&&b.berth===undefined)continue;
       for(const x of a.sections)for(const y of b.sections){
         if(x.enter>=y.clear+clearMarginMs||y.enter>=x.clear+clearMarginMs||!conflicts(x.geometry,y.geometry))continue;

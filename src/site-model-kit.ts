@@ -359,6 +359,10 @@ export class SiteArt {
     this.glow(x,z,y+.025,2.8,5.6);
   }
 
+  glowAt([x,y,z]:Point3,range:number,power:number) {
+    this.glow(x,z,y,range,power);
+  }
+
   glow(x:number,z:number,y:number,range:number,power:number) {
     this.nightLights.push({position:[x,y,z],range,power});
   }

@@ -4,7 +4,7 @@ import type { CityMotion } from './motion';
 import { railPinPlacement, pickRailSegment } from './rail-pin-layout.mjs';
 
 export type RailPinBounds={x:number;y:number;w:number;h:number};
-type TrainPin={index:number;number:string;name:string;x:number;y:number};
+type TrainPin={index:number;number:string;name:string;line?:string;x:number;y:number};
 
 export class RailPins {
   private readonly root=document.createElement('div');
@@ -39,7 +39,7 @@ export class RailPins {
     this.labels.length=0;
     const shown=this.shown;
     shown.clear();
-    motion.visitRailTargets((index,number,name,world)=>{
+    motion.visitRailTargets((index,number,name,world,line)=>{
       const first=this.segmentCount;
       let total=0,mx=0,my=0;
       for(let i=0;i<world.count;i++){
@@ -63,7 +63,7 @@ export class RailPins {
         total+=weight;mx+=weight*(x+dx*t);my+=weight*(y+dy*t);
       }
       if((!showPins&&index!==this.selected)||this.segmentCount===first)return;
-      if(total)this.labels.push({index,number,name,x:mx/total,y:my/total});
+      if(total)this.labels.push({index,number,name,line,x:mx/total,y:my/total});
     });
     // New trains entering the viewport cannot displace established numbers.
     // Preserve admission order even after a lower-index service appears.
@@ -97,9 +97,11 @@ export class RailPins {
         this.buttons.set(index,button);
         this.root.append(button);
       }
-      if(button.textContent!==number){
-        button.textContent=number;
+      if(button.textContent!==number)button.textContent=number;
+      if(button.title!==name){
+        button.title=name;
         button.setAttribute('aria-label','Follow '+name);
+        if(label.line)button.dataset.line=label.line;
       }
       const x=Math.round(pin.x),y=Math.round(pin.y);
       const transform=`translate(${x}px, ${y}px)`;

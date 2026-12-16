@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { waterfront } from './city-site-footprint-index.json';
 
-type Landmark=keyof typeof waterfront|'pvStatue'|'bsnl'|'telephone'|'yellamma'|'gazebo'|'kesari'|'katta'|'statues'|'nimajjanam';
+type Landmark=keyof typeof waterfront|'eatStreet'|'lakeFrontPark'|'pvStatue'|'bsnl'|'telephone'|'yellamma'|'gazebo'|'kesari'|'katta'|'statues'|'nimajjanam';
 export type WaterfrontKey=`waterfront:${Landmark}`;
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,
@@ -13,6 +13,19 @@ function place(key:Landmark,id:string,name:string,category:string,center:MapPoin
 }
 
 export const waterfrontSites=[
+  place('eatStreet','eat-street','Eat Street','Necklace Road · Food court',[4.08,-191.37],20,1.43,1,12,
+    'At Eat Street you can go straight from a plate of chaat to a boat ride on Hussain Sagar.',{
+      aliases:['Eat Street Necklace Road','Eatstreet'],clearTrees:[1.74,-200.87,5.46,-182.04],
+      footprintIds:[
+        '86c4b90c-1b29-4d52-8732-75df7b10bf42','96d1abbb-ac8f-45a1-aadc-362ac76023ca','5090317b-3bde-4479-ab8a-dea944b0a07b',
+        '854206d1-3202-43ee-9434-893233d7993f','3fcf833c-3d98-4f85-b77a-43c29eb6b030','1cef2c49-e0a0-4a29-9fea-c6530ffbd3d0',
+        'fa1d8b71-9a14-4972-9554-bfeeb7bcf4cc','d269eec5-2d1a-4523-8ef1-e1581c686558','54d63a80-99b5-47f3-97fb-77f8266a9e35',
+        'dd7a2bed-c49a-4f96-bb72-6cdf7add793a','0579a775-cc63-469e-aede-aa6e6fe24fba','6d4170c5-d0d9-40c5-afce-65b3eae542c9',
+        '38ac906a-04cd-4f0f-a237-baa0884001ba','74c36c4c-8241-4315-8b66-b562575da163',
+      ]}),
+  place('lakeFrontPark','lake-front-park','Lake Front Park','Necklace Road · Garden',[-22.82,-273.33],18,1.08,.51,11,
+    'The boardwalk beside Jalavihar curves like a wave. Visit after dark to see its lights trace the bends.',{
+      aliases:['Lakefront Park','HMDA Lake Front Park'],clearTrees:[-27.51,-281.6,-18.76,-266.17]}),
   place('gazebo','hussain-sagar-lake-gazebo','Hussain Sagar Lake Gazebo','Tank Bund · Viewpoint',[187.78,-161.08],10,.66,1.08,2.2,
     'The long, covered pavilion projects from the lake walk. Its open arches frame the water and the Secretariat beyond.',{
       aliases:['Tank Bund Gazebo','Hussain Sagar Gazebo'],labelSpan:99,clearTrees:[186.35,-162.52,189.13,-159.66]}),

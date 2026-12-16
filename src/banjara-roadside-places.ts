@@ -9,7 +9,7 @@ const places = {
     center:[-363.58,-223.72],pin:[-362.9,-220.15],span:20,angle:.22,lift:2.77,radius:9,
     importance:4,labelSpan:230,detailSpan:[72,134],footprintIds:['bsr-one-banjara'],footprintHeights:[2.54],
     aliases:['BSR One','Broadway Department Store','Broadway Road 2','Foodstories Hyderabad'],
-    fact:'The Road No. 2 department store shares the glass-fronted BSR One building with Foodstories on the ground floor.',
+    fact:'You can do a grocery run here too. Foodstories shares the building with Broadway on Road No. 2.',
   },
   qmart:{
     id:'q-mart-uptown-banjara',name:'Q Mart at Uptown Banjara',category:'Banjara Hills · Supermarket',

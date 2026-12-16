@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import { BusSpace, movingBuses, advanceBus, reserveDriver } from '../src/bus-clearance.ts';
-import {busRoutes,busLegs} from '../src/bus-routes.ts';
+import {loadBusNetwork} from '../src/bus-routes.ts';
 import {busDaySeconds,busProgress,busLivery} from '../src/bus-clock.ts';
 import {rgiaDepartureLift} from '../src/rgia-airfield.ts';
 import {encodeView,decodeView} from '../src/view-state.mjs';
+
+const south=await loadBusNetwork(true);
+const {busRoutes,busLegs}=await loadBusNetwork();
+test('the southern download covers complete routes and reuses the same legs on expansion',()=>{
+  assert.deepEqual(busRoutes.filter(route=>route.legs.some(leg=>leg.maxZ>=1600)),south.busRoutes);
+  assert.ok(south.busLegs.length<busLegs.length/2);
+  assert.ok(south.busLegs.every((leg,i)=>leg===busLegs[i]));
+  assert.ok(busRoutes.every(route=>route.legs.every(Boolean)));
+});
 
 test('airport services keep the Pushpak livery and regular departures mix in electric buses',()=>{
   for(let route=0;route<5;route++){
@@ -25,9 +34,16 @@ test('bus services reuse continuous directed legs and honour each stop',()=>{
   }
   const ids=new Map(busLegs.map((leg,i)=>[leg,i]));
   const patterns=new Set();
-  for(const {number,legs,stops,departures} of busRoutes){
-    const key=number+':'+legs.map(leg=>ids.get(leg)).join(',');
-    assert.ok(!patterns.has(key),'Duplicate '+number+' stop pattern');
+  const trips=new Set();
+  for(const {number,direction,legs,stops,departures} of busRoutes){
+    const path=number+':'+legs.map(leg=>ids.get(leg)).join(',');
+    for(const departure of departures){
+      const trip=path+'@'+departure;
+      assert.ok(!trips.has(trip),'Duplicate departure '+trip);
+      trips.add(trip);
+    }
+    const key=JSON.stringify([path,direction,stops.map(stop=>stop.minutes)]);
+    assert.ok(!patterns.has(key),'Duplicate '+number+' timed stop pattern');
     patterns.add(key);
     assert.equal(stops.length,legs.length+1);
     assert.ok(departures.length&&departures.every((d,i)=>d>=0&&d<1440&&(!i||d>departures[i-1])));

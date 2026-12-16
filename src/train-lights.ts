@@ -1,5 +1,7 @@
 import * as T from 'three';
 
+import { metroDoorPitch, metroUnit } from './metro-car';
+
 const lampSize=.037;
 const windowGeometry=new T.BufferGeometry();
 const windows:number[]=[];
@@ -19,7 +21,17 @@ beamGeometry.setAttribute('color',new T.Float32BufferAttribute([
 
 type Bounds={width:number;height:number;length:number;front:number;floor:number};
 const commuter:Bounds={width:.582,height:.50,length:2.22,front:1.168,floor:0};
-export const metroLightBounds:Bounds={width:.455,height:.50,length:2.17,front:1.164,floor:0};
+export const metroLightBounds:Bounds={width:2.96*metroUnit,height:3.8*metroUnit,length:21*metroUnit,front:10.76*metroUnit,floor:0};
+
+// Place the illuminated panes exactly over the three wide saloon windows.
+const metroWindows=new T.BufferGeometry();
+const panes:number[]=[];
+for(const side of [-1,1])for(const z of [-metroDoorPitch,0,metroDoorPitch]){
+  const x=side*1.496;
+  panes.push(x,-.38,z-.92,x,.38,z-.92,x,.38,z+.92,x,-.38,z-.92,x,.38,z+.92,x,-.38,z+.92);
+}
+metroWindows.setAttribute('position',new T.Float32BufferAttribute(panes,3));
+metroWindows.scale(metroUnit,metroUnit,metroUnit);
 
 export function trainLightBounds(geometry:T.BufferGeometry):Bounds {
   geometry.computeBoundingBox();
@@ -32,6 +44,7 @@ export class TrainLights {
   private readonly cabin=new T.InstancedMesh(windowGeometry,new T.MeshBasicMaterial({
     color:'#ffdd9e',side:T.DoubleSide,toneMapped:false,
   }),440);
+  private readonly metroCabin=new T.InstancedMesh(metroWindows,this.cabin.material,240);
   private readonly lenses=new T.InstancedMesh(new T.SphereGeometry(lampSize,7,5),new T.MeshBasicMaterial({
     color:'#fff1c9',toneMapped:false,
   }),100);
@@ -49,8 +62,8 @@ export class TrainLights {
     this.cabin.name='Illuminated train windows';
     this.lenses.name='Train headlights';
     this.beams.name='Train headlight pools';
-    this.group.add(this.cabin,this.lenses,this.beams);
-    for(const mesh of [this.cabin,this.lenses,this.beams]){
+    this.group.add(this.cabin,this.metroCabin,this.lenses,this.beams);
+    for(const mesh of [this.cabin,this.metroCabin,this.lenses,this.beams]){
       mesh.count=0;
       mesh.frustumCulled=false;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -59,7 +72,7 @@ export class TrainLights {
 
   begin(active:boolean){
     this.group.visible=active;
-    this.cabin.count=this.lenses.count=this.beams.count=0;
+    this.cabin.count=this.metroCabin.count=this.lenses.count=this.beams.count=0;
   }
 
   add(body:T.Object3D,front:boolean,elevation:(x:number,z:number)=>number,bounds=commuter,express=false){
@@ -72,15 +85,18 @@ export class TrainLights {
       mesh.setMatrixAt(mesh.count++,this.matrix.multiplyMatrices(body.matrix,stamp.matrix));
     };
     stamp.rotation.set(0,0,0);
-    stamp.position.set(0,windowY,0);
-    stamp.scale.set(bounds.width,express?.82:1,bounds.length);
-    addStamp(this.cabin);
+    const metro=bounds===metroLightBounds;
+    stamp.position.set(0,metro?2.44*metroUnit:windowY,0);
+    if(metro)stamp.scale.setScalar(1);
+    else stamp.scale.set(bounds.width,express?.82:1,bounds.length);
+    addStamp(metro?this.metroCabin:this.cabin);
 
     if(!front)return;
-    const noseY=bounds.floor+bounds.height*(express?.55:.58);
-    stamp.scale.set(.76,.66,.28);
+    const noseY=metro?1.428*metroUnit:bounds.floor+bounds.height*(express?.55:.58);
+    if(metro)stamp.scale.set(.39,.36,.24);
+    else stamp.scale.set(.76,.66,.28);
     for(const side of [-1,1]){
-      stamp.position.set(side*bounds.width*.24,noseY,bounds.front+.01);
+      stamp.position.set(side*(metro?.918*metroUnit:bounds.width*.24),noseY,bounds.front+(metro?0:.01));
       addStamp(this.lenses);
     }
     this.point.set(0,0,bounds.front).applyMatrix4(body.matrix);
@@ -96,7 +112,7 @@ export class TrainLights {
   }
 
   end(){
-    for(const mesh of [this.cabin,this.lenses,this.beams]){
+    for(const mesh of [this.cabin,this.metroCabin,this.lenses,this.beams]){
       if(!mesh.count)continue;
       mesh.instanceMatrix.clearUpdateRanges();
       mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);

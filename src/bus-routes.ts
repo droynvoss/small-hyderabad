@@ -35,8 +35,8 @@ type Network={
   routes:[string,1|-1,number[],number[]][];
 };
 
-async function loadNetwork(){
-  const url=new URL('./bus-routes.gz',import.meta.url);
+async function loadNetwork(south:boolean){
+  const url=south?new URL('./bus-south.gz',import.meta.url):new URL('./bus-routes.gz',import.meta.url);
   // Tests run directly under Node. In the app Vite fingerprints the asset
   // and it is only fetched when the bus layer is requested.
   const fileReader='node:fs/promises';
@@ -87,10 +87,12 @@ function indexLeg(encoded:Network['legs'][number]):BusLeg{
     get path(){return read().path;},get roads(){return read().roads;},get lengths(){return read().lengths;}};
 }
 
-function decode(data:Network){
+export type BusNetwork={busLegs:BusLeg[];busRoutes:BusRoute[]};
+
+function decode(data:Network,previous?:BusNetwork):BusNetwork{
   // Every route using the same directed stop pair shares geometry, height
   // descriptors and cumulative distances. Drop the encoded arrays afterwards.
-  const busLegs=data.legs.map(indexLeg);
+  const busLegs=data.legs.map((leg,i)=>previous?.busLegs[i]??indexLeg(leg));
   const busRoutes:BusRoute[]=data.routes.map(([number,direction,departures,sequence])=>{
     const legs:BusLeg[]=[];
     const first=sequence[0];
@@ -110,7 +112,15 @@ function decode(data:Network){
     const destination=stops.at(parkAfterArrival?-2:-1)!;
     return {number,pushpak,parkAfterArrival,direction,departures,legs,stops,name:stops[0].name+' → '+destination.name};
   });
-  return {busLegs,busRoutes};
+  return {busLegs,busRoutes:previous?previous.busRoutes.concat(busRoutes):busRoutes};
 }
-export const {busLegs,busRoutes}=decode(await loadNetwork());
+
+let south:Promise<{legs:Network['legs'];network:BusNetwork}>|undefined;
+export async function loadBusNetwork(southOnly=false){
+  const base=south??=loadNetwork(true).then(data=>({legs:data.legs,network:decode(data)}))
+    .catch(error=>{south=undefined;throw error;});
+  if(southOnly)return (await base).network;
+  const [{legs,network},rest]=await Promise.all([base,loadNetwork(false)]);
+  return decode({legs:legs.concat(rest.legs),routes:rest.routes},network);
+}
 

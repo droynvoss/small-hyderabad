@@ -23,29 +23,29 @@ const [oldCityLon,oldCityLat]=unproject(...oldCityOverview.center);
 const [museumLon,museumLat]=unproject(...railStationPoint(railStationById.get('rail-kacheguda')!,kachegudaMuseumPoint));
 const mappedPlaces: Place[] = [
   {id:'hussain-sagar', name:'Hussain Sagar', local:'హుస్సేన్ సాగర్', category:'Lake',lon:78.4748,lat:17.4239,span:378,
-    description:'A little blue heart between Hyderabad and Secunderabad. Follow Necklace Road around the water, find the Buddha on his island, or just watch the city go by.',fact:'Built in 1562 · Hyderabad & Secunderabad'},
+    description:'A little blue heart between Hyderabad and Secunderabad. Follow Necklace Road around the water, find the Buddha on his island, or just watch the city go by.',fact:'Hussain Sagar is older than Charminar. The lake dates to 1562, nearly three decades before the monument.'},
   {id:'central-secunderabad',name:'Central Secunderabad',category:'Neighbourhood',
     lon:secunderabadLon,lat:secunderabadLat,span:secunderabadOverview.span,description:'',
     fact:'V.G. Chimalgi, one of Hyderabad’s oldest camera shops, has been in business since 1924. Its storefront is on Rashtrapathi Road.',
     aliases:['Secunderabad heritage district','Sangeet Circle','Regimental Bazaar']},
   {id:'charminar-precinct',name:'Charminar Area',category:'Old City · Neighbourhood',
     lon:oldCityLon,lat:oldCityLat,span:oldCityOverview.span,description:'',
-    fact:'Laad Bazaar links Charminar to Mahboob Chowk, where Khilwat Road leads south to Chowmahalla Palace.',
+    fact:'Walk west from Charminar through Laad Bazaar, the Old City’s famous street of bangles, to reach Mahboob Chowk.',
     aliases:['Old City','Charminar heritage walk','Khilwat','Shah Gunj']},
   {id:'buddha',name:'Buddha statue',category:'Hussain Sagar',lon:78.475009,lat:17.415573,span:19,angle:1.15,model:'buddha',lift:2.6,
     description:'Standing quietly on Gibraltar Rock, this white granite Buddha is the lake’s unmistakable centrepiece. Tiny boats make their way across the water around it.',fact:'This 18-metre granite monolith stands on Gibraltar Rock. It was installed in 1992 and shows the Buddha with his right hand raised in a gesture of reassurance.'},
   {id:'tank-bund',name:'Tank Bund',category:'Lakeside promenade',lon:78.4860,lat:17.4220,span:160,
-    description:'The long lakeside promenade that connects the twin cities. Take the slow way along the eastern shore, past statues and little pockets of green.',fact:'The eastern edge of Hussain Sagar'},
+    description:'The long lakeside promenade that connects the twin cities. Take the slow way along the eastern shore, past statues and little pockets of green.',fact:'Tank Bund doubles as an open-air gallery. The statues along the water celebrate people who shaped Telugu history.'},
   {id:'secretariat',name:'Telangana Secretariat',category:'Around the lake',lon:78.469219,lat:17.409777,span:74,model:'secretariat',lift:20,
-    description:'White domes, long colonnades, and a formal garden face the southern shore. A new landmark on an old city’s skyline.',fact:'Dr. B. R. Ambedkar Telangana State Secretariat'},
-  {id:'national-flag',name:'Indian National Flag',category:'Sanjeevaiah Park',lon:78.4731065,lat:17.4294913,span:70,description:'',fact:'The 291-foot mast overlooks Hussain Sagar from the park’s southern tip.'},
+    description:'White domes, long colonnades, and a formal garden face the southern shore. A new landmark on an old city’s skyline.',fact:'Named for Dr B. R. Ambedkar, Telangana’s new Secretariat opened its doors on 30 April 2023.'},
+  {id:'national-flag',name:'Indian National Flag',category:'Sanjeevaiah Park',lon:78.4731065,lat:17.4294913,span:70,description:'',fact:'This flag first went up for Telangana’s second birthday in June 2016. Its mast stands 291 feet tall.'},
   {id:'charminar',name:'Charminar',local:'చార్మినార్',category:'Old City',lon:78.474637,lat:17.361600,span:37,model:'charminar',lift:18,
-    description:'Four minarets, four grand arches, and a city growing around them. Wander the streets of the Old City from Hyderabad’s most familiar silhouette.',fact:'Built in 1591 · The heart of the Old City'},
+    description:'Four minarets, four grand arches, and a city growing around them. Wander the streets of the Old City from Hyderabad’s most familiar silhouette.',fact:'Look above the four arches. There’s a mosque on the upper floor of this 1591 landmark.'},
   {id:'cyber-towers',name:'Cyber Towers',category:'HITEC City',lon:78.38111685,lat:17.45048220,span:43,model:'cyber',lift:20,
-    description:'A different Hyderabad: glass, offices, and busy roads. The circular Cyber Towers anchor this corner of the technology district.',fact:'The western skyline · HITEC City'},
+    description:'A different Hyderabad: glass, offices, and busy roads. The circular Cyber Towers anchor this corner of the technology district.',fact:'Cyber Towers opened in 1998, the first phase of the development that gave HITEC City its name.'},
   {id:'durgam-cheruvu',name:'Durgam Cheruvu',category:'The secret lake',lon:78.3890,lat:17.4325,span:260,
-    description:'Water tucked between granite and the western city. Its sweeping cable bridge connects the lake’s two urban shores.',fact:'A lake in the granite landscape'},
-  {id:'airport',name:'Rajiv Gandhi International Airport',category:'Airport · HYD',lon:78.4295,lat:17.2377,span:160,lift:6,description:'',fact:'Aero Plaza sits between the arrivals forecourt and the car parks. The runway alignment runs east–west.'},
+    description:'Water tucked between granite and the western city. Its sweeping cable bridge connects the lake’s two urban shores.',fact:'The granite hills once hid so much of Durgam Cheruvu from view that it earned the nickname Secret Lake.'},
+  {id:'airport',name:'Rajiv Gandhi International Airport',category:'Airport · HYD',lon:78.4295,lat:17.2377,span:160,lift:6,description:'',fact:'There’s a go-kart track at Hyderabad airport. It’s just beyond the passenger car parks, near Aero Plaza.'},
   ...rgiaCargoLandmarks.map(({building,id,name,span,fact,aliases})=>{
     const [lon,lat]=unproject(building.x,building.z);
     return {id,name,span,fact,aliases:[...aliases],lon,lat,lift:building.height,category:'RGIA · Cargo',description:'',
@@ -54,11 +54,11 @@ const mappedPlaces: Place[] = [
   {id:'kartainment-rgia',name:'Kartainment',category:'RGIA · Go-kart track',lon:78.428172,lat:17.239413,span:21,lift:.42,
     description:'',fact:'The outdoor kart track is just north of the passenger car parks.',aliases:['Airport go kart','Airport karting']},
   {id:'begumpet-airport',name:'Begumpet Airport',category:'Airport · BPM',lon:78.46870,lat:17.45215,span:260,lift:4,
-    description:'',fact:'Runway 09/27 is 3,230 metres long. The original Hyderabad airport hosts Wings India.',aliases:['Hyderabad Old Airport','VOHY','Begumpet Aerodrome']},
+    description:'',fact:'Hyderabad’s old airport still draws crowds for Wings India, when aircraft from around the world come to Begumpet.',aliases:['Hyderabad Old Airport','VOHY','Begumpet Aerodrome']},
   {id:'hakimpet-airfield',name:'Hakimpet Air Force Station',category:'Bolarum area · Airfield',lon:78.52121,lat:17.55188,span:48,lift:1,
     description:'',fact:'Hakimpet has a long history as an Indian Air Force training station.',aliases:['VOHK','Hakimpet','Bolarum airfield']},
   {id:'mecca-masjid',name:'Mecca Masjid',category:'Old City',lon:78.47320537,lat:17.36038798,span:44,lift:17,model:'masjid',description:'',fact:''},
-  {id:'durgam-bridge',name:'Durgam Cheruvu Bridge',category:'Cable-stayed bridge',lon:78.3900939,lat:17.43176067,span:60,lift:12,model:'bridge',description:'',fact:'Two pylons and 52 stays support the concrete deck. Its main span is 233.85 metres.'},
+  {id:'durgam-bridge',name:'Durgam Cheruvu Bridge',category:'Cable-stayed bridge',lon:78.3900939,lat:17.43176067,span:60,lift:12,model:'bridge',description:'',fact:'Count the cables holding up the bridge across the Secret Lake. There are 52 of them.'},
   {id:'tellapur',name:'Tellapur',category:'West Hyderabad · Neighbourhood',lon:78.28470,lat:17.46824,span:560,
     description:'',fact:'Tellapur Road connects the older settlement with the newer tower clusters, schools and Radial Road 7.',aliases:['Telapur','Tellapur Hyderabad']},
   {id:'gopanpally-lake',name:'Gopanpally Lake',category:'Gopanpally · Lake',lon:78.30378,lat:17.45083,span:137,
@@ -207,6 +207,10 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'miraj-shalini-shivani':['victoria-memorial-home'],
   'ntr-trust-bhavan':['prasad-film-labs','rk-cineplex-banjara-hills'],
   'prasad-film-labs':['ntr-trust-bhavan','rk-cineplex-banjara-hills'],
+  'hyatt-hyderabad-gachibowli':['capgemini-financial-district','hitachi-vantara-hyderabad','honeywell-hyderabad'],
+  'capgemini-financial-district':['hyatt-hyderabad-gachibowli','jayabheri-orange-county','meenakshi-technova'],
+  'honeywell-hyderabad':['hitachi-vantara-hyderabad','virtusa-hyderabad','waverock-sez'],
+  'sattva-knowledge-capital':['sattva-knowledge-capital-block-3','waverock-sez','google-nanakramguda-campus'],
   'rk-cineplex-banjara-hills':['prasad-film-labs','ntr-trust-bhavan','park-hyatt-hyderabad'],
   'tv9-telugu-banjara-hills':['lumbini-jewel-mall','the-leela-hyderabad'],
   'lumbini-jewel-mall':['tv9-telugu-banjara-hills','the-leela-hyderabad','radisson-blu-plaza-banjara-hills'],
@@ -347,6 +351,10 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'telangana-legislative-assembly':['jubilee-hall-hyderabad','birla-planetarium-science-centre'],
   'jubilee-hall-hyderabad':['telangana-legislative-assembly','birla-planetarium-science-centre'],
   'birla-planetarium-science-centre':['birla-mandir','telangana-legislative-assembly'],
+  'golconda':['rani-mahal-golconda','bala-hissar-baradari','nagina-bagh','fateh-darwaza'],
+  'rani-mahal-golconda':['golconda','nagina-bagh','bala-hissar-baradari'],
+  'bala-hissar-baradari':['golconda','rani-mahal-golconda','nagina-bagh'],
+  'nagina-bagh':['golconda','rani-mahal-golconda','bala-hissar-baradari'],
   'taramati-baradari':['golconda','qutb-shahi-tombs'],
   'hyderabad-botanical-garden':['sarath-city-capital-mall','streets-of-korea-dlf'],
   'sarath-city-capital-mall':['hyderabad-botanical-garden','ikea-hyderabad'],
@@ -373,7 +381,9 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'ravindra-bharathi':['birla-mandir','secretariat','telangana-state-museum'],
   'pv-narasimha-rao-statue':['peoples-plaza','prasads-multiplex','ntr-gardens'],
   'peoples-plaza':['tank-bund-ganesh-nimajjanam','hussain-sagar','pv-narasimha-rao-statue','jalavihar'],
-  'hussain-sagar':['buddha','peoples-plaza','tank-bund-ganesh-nimajjanam','hussain-sagar-lake-gazebo'],
+  'eat-street':['lake-front-park','verandah-the-park','peoples-plaza','hussain-sagar'],
+  'lake-front-park':['jalavihar','eat-street','hussain-sagar'],
+  'hussain-sagar':['buddha','peoples-plaza','eat-street','lake-front-park','verandah-the-park','tank-bund-ganesh-nimajjanam','hussain-sagar-lake-gazebo'],
   'tank-bund':['tank-bund-statues','hussain-sagar-lake-gazebo','tank-bund-ganesh-nimajjanam','yellamma-temple-tank-bund'],
   'tank-bund-ganesh-nimajjanam':['peoples-plaza','hussain-sagar','jalavihar'],
   'sri-kesari-hanuman-devalayam':['katta-maissamma-mahalakshmi-temple','hyderabad-public-school-begumpet','vivanta-begumpet'],
@@ -404,7 +414,8 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'the-leela-hyderabad':['lumbini-jewel-mall','tv9-telugu-banjara-hills','taj-deccan-hyderabad'],
   'taj-krishna-hyderabad':['taj-deccan-hyderabad','city-centre-mall','gvk-one-mall'],
   'taj-deccan-hyderabad':['taj-krishna-hyderabad','gvk-one-mall','errum-manzil-palace'],
-  'the-park-hyderabad':['necklace-road','peoples-plaza','hussain-sagar'],
+  'verandah-the-park':['the-park-hyderabad','eat-street','hussain-sagar'],
+  'the-park-hyderabad':['verandah-the-park','necklace-road','peoples-plaza','hussain-sagar'],
   'hyderabad-marriott-convention-centre':['secunderabad-sailing-club','tank-bund','hussain-sagar','indira-park'],
   'secunderabad-sailing-club':['hyderabad-marriott-convention-centre','saidani-ma-tomb','yacht-club-of-hyderabad','tank-bund'],
   'city-centre-mall':['aig-banjara-hills','taj-krishna-hyderabad'],
@@ -557,8 +568,10 @@ export function stationPlace(station:Station,routes:Route[]):Place {
   const [lon,lat]=station.id==='metro-uppal'?unproject(1011.7,46.5):unproject(...station.p);
   const category=station.kind==='metro'?'Metro station':'MMTS station';
   const lines=station.lines.map(id=>routes.find(route=>route.id===id)?.name).filter(Boolean);
-  const transfer=station.id==='metro-jbs'?'Green Line terminus. The skywalk links it to the Blue Line at Parade Ground.'
-    : station.id==='metro-parade-grounds'?'Blue Line station. The skywalk links it to the Green Line at JBS Parade Ground.'
+  const transfer=station.id==='metro-jbs'?'Take the skywalk to the Blue Line at Parade Ground. Allow about 6 minutes.'
+    : station.id==='metro-parade-grounds'?'Take the skywalk to the Green Line at JBS Parade Ground. Allow about 6 minutes.'
+    : station.id==='metro-ameerpet'?'Follow the signs between the Red and Blue Line platforms on different levels. Allow about 5 minutes.'
+    : station.id===mgbsStationId?'Follow the signs inside the station to change between the Red and Green lines. Allow about 5 minutes.'
     : undefined;
   const metro=station.kind==='metro';
   const span=metro?(station.id==='metro-uppal'?34:station.id==='metro-begumpet'?34:station.lines.length>1?30:25):35;

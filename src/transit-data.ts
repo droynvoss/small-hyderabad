@@ -20,7 +20,7 @@ export interface Route {
   kind: TransitKind;
   trackOnly?: boolean;
   p: MapPoint[];
-  stops: { id: string; at: number }[];
+  stops: { id: string; at: number; surveyAt?: number }[];
 }
 
 export interface Airport {

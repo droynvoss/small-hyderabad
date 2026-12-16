@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {sitePart} from './site-props';
 import type { SiteCoverage } from './site-detail-fade';
 import type { SiteArt } from './site-model-kit';
 import { assembly, hoist, warningLights, type Member } from './crane-rig';
@@ -97,9 +98,25 @@ export function excavatorCab(x:number,y:number,z:number,angle:number,coverage?:S
   bucket.position.x=.421;
   bucket.add(assembly([[[0,0,0],[.136,0,0],.121,steel],[[.115,0,0],[.13,.11,0],.059,steel]],coverage));
   cab.add(boom);boom.add(stick);stick.add(bucket);
+  const house=new T.Group(),arm=new T.Group();
+  arm.position.set(.15,.158,0);
+  house.add(arm);
+  const coarse=cab.children.slice();
+  let requested=false;
   const update=(seconds:number)=>{
+    if(!requested&&cab.parent){
+      requested=true;
+      void Promise.all([
+        sitePart(house,'House',.65,[0,0,0],Math.PI/2,coverage),
+        sitePart(arm,'Boom',.65,[0,0,0],Math.PI/2,coverage),
+      ]).then(()=>{
+        for(const part of coarse)part.visible=false;
+        cab.add(house);
+      }).catch(()=>{ /* retain the lightweight working rig offline */ });
+    }
     const t=seconds*.59+x*.16+z;
     cab.rotation.y=angle+.65*Math.cos(t);
+    arm.rotation.z=.175-.145*Math.cos(2*t);
     boom.rotation.z=.766-.226*Math.cos(2*t);
     stick.rotation.z=-1.57+.23*Math.sin(t*2);
     bucket.rotation.z=-.10+.75*Math.sin(t+.5);

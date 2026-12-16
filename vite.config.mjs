@@ -26,6 +26,8 @@ const siteFootprintData=new Set([
 // These catalogs are all eagerly preloaded. Bundle their small indexes
 // together while leaving the detailed campus models on demand.
 const campusCatalog=new Set([
+  'west-campus-places.ts','health-city-survey.json',
+  'financial-precinct-places.ts','financial-precinct-index.json','outer-district-places.ts','outer-district-index.json',
   'uoh-campus-index.json','uoh-campus-places.ts','uoh-campus-footprint-corrections.json',
   'osmania-campus-infill-index.json','osmania-campus-infill-places.ts',
   'minister-road-places.ts','city-life-places.ts','city-life-footprints.json','metro-nearby-places.ts','campus-site-places.ts','falaknuma-map-corrections.json',

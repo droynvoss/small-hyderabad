@@ -1,4 +1,5 @@
 import type { CitySite } from './city-site-places';
+import precinctIndex from './financial-precinct-index.json';
 import index from './requested-landmark-footprint-index.json';
 import { rgiaLandmarkLabelSpan } from './rgia-layout';
 
@@ -36,12 +37,12 @@ const landmarks={
   jalavihar:{
     id:'jalavihar',name:'Jalavihar Water Park',category:'Necklace Road · Water park',center:[1.4,-304.9],pin:[5.1,-307.1],
     span:32,angle:-.56,lift:1.8,radius:19,importance:4,clearTrees:[-8.6,-317.18,12.35,-293.1],aliases:['Jal Vihar','Jala Vihar','Jalavihar Sanjeevaiah Park'],
-    fact:'The water park occupies a peninsula on the west side of Hussain Sagar. Its attractions include a wave pool, a mat slide, and tube rides.',
+    fact:'One set of waves on Hussain Sagar’s western shore comes from a machine. Jalavihar has its own wave pool.',
   },
   stadium:{
     id:'lal-bahadur-shastri-stadium',name:'Lal Bahadur Shastri Stadium',category:'Basheerbagh · Stadium',center:[84.0,60.6],
     span:43,angle:-.65,lift:2.5,radius:21,importance:4,clearTrees:[66.8,45.5,99.6,73.5],aliases:['LBS Stadium','LB Stadium','Fateh Maidan'],
-    fact:'Fateh Maidan became Hyderabad’s main cricket ground before the Uppal stadium opened. The complex includes a separate indoor arena and swimming facilities.',
+    fact:'Before international cricket moved to Uppal, Hyderabad crowds came to Fateh Maidan for the big matches.',
   },
   kmit:{
     id:'kmit-narayanaguda',name:'Keshav Memorial Institute of Technology',category:'Narayanaguda · Engineering college',
@@ -58,14 +59,14 @@ const landmarks={
     id:'skyroot-infinity-campus',name:'Skyroot Aerospace Infinity Campus',category:'Mamillapalli · Aerospace',
     center:[100.38,1647.2],pin:[104.26,1648.1],span:32,angle:1.45,lift:3.65,radius:15,importance:4,
     clearTrees:[90.78,1640.55,108.58,1655.20],aliases:['Skyroot Aerospace','Infinity Campus','Skyroot rocket'],
-    fact:'Skyroot opened Infinity Campus in November 2025. A tall blue-and-white display rocket stands in front.',
+    fact:'Skyroot unveiled its Vikram-1 rocket here when Infinity Campus opened in November 2025.',
   },
   'skyroot-max-q':{
     id:'skyroot-max-q',name:'Skyroot Aerospace Max-Q Campus',category:'GMR Aerospace Park · Aerospace',
     center:[-143.25,1863.85],pin:[-136.45,1863.62],span:28,angle:2.78,polar:.91,lift:1.2,radius:12,
     importance:3,...airportLandmarkZoom,clearTrees:[-153.10,1860.99,-133.84,1866.02],
     aliases:['Skyroot Max-Q','Skyroot Aerospace HQ','Skyroot at RGIA'],
-    fact:'Skyroot inaugurated its Max-Q headquarters in GMR Aerospace Park in 2023. Its long assembly hangar carries the Skyroot name on the roof.',
+    fact:'Skyroot named its headquarters Max-Q, the moment a rocket feels the greatest aerodynamic pressure during flight.',
   },
   'amity-aerocity':{
     id:'amity-university-hyderabad',name:'Amity University Hyderabad',category:'GMR Aerocity · University',
@@ -109,12 +110,12 @@ const landmarks={
     center:[-1307.4,-286.9],pin:[-1291.5,-307.2],span:79,angle:.68,lift:3.65,radius:45,importance:4,
     clearTrees:[-1324.84,-256.39,-1316.88,-248.90],
     aliases:['Microsoft Nanakramguda','Microsoft Gachibowli','Microsoft Hyderabad Campus','MSIDC'],
-    fact:'Microsoft set up its India Development Center in Hyderabad in 1998. The landscaped campus has several office buildings, sports courts, and an outdoor amphitheatre.',
+    fact:'The Hyderabad team started in 1998. Today Microsoft’s India Development Center is one of its largest outside Redmond.',
   },
   waverock:{
     id:'waverock-sez',name:'WaveRock SEZ',category:'Financial District · Office campus',center:[-1253.3,-150.3],
     span:45,angle:-.56,lift:7.2,radius:24,importance:4,aliases:['Wave Rock','Waverock IT Park','Waverock Towers'],
-    fact:'Pei Cobb Freed & Partners designed the wave-shaped office façades around a landscaped plaza. Tower 2.1 has housed part of Apple’s Hyderabad offices.',
+    fact:'Apple has had offices here in Tower 2.1. The architects behind WaveRock were New York’s Pei Cobb Freed & Partners.',
   },
   google:{
     id:'google-nanakramguda-campus',name:'Google Campus Construction',category:'Financial District · Construction',
@@ -131,7 +132,7 @@ const landmarks={
     id:'gvk-one-mall',name:'GVK One Mall',category:'Banjara Hills · Shopping centre',center:[-175.1,-159.8],
     span:27,angle:-.90,lift:3.1,radius:10,importance:4,clearTrees:[-181.4,-166.7,-169.6,-149.0],
     aliases:['GVK One','GVK 1','Hard Rock Cafe GVK One'],
-    fact:'Opened in 2009, the Banjara Hills mall is known for its freestanding saltwater aquarium. The Hard Rock Cafe frontage is part of the mall model.',
+    fact:'One of the first things shoppers meet at GVK One is a freestanding saltwater aquarium. The mall opened in 2009.',
   },
   hardrock:{
     id:'hard-rock-cafe-hitec-city',name:'Hard Rock Cafe, HITEC City',category:'Knowledge City · Restaurant',center:[-871.54,-319.34],pin:[-871.75,-319.54],
@@ -142,7 +143,7 @@ const landmarks={
     id:'wonderla-hyderabad',name:'Wonderla Hyderabad',category:'Raviryal · Amusement park',center:[681.58,2089.28],
     span:43,angle:-2.89,lift:2.1,radius:35,importance:4,clearTrees:[649.75,2076.5,694.6,2114.0],
     aliases:['Wonder La','Wonderla Amusement Park','Wonderla Ravirala','Recoil roller coaster'],
-    fact:'The park near ORR Exit 13 includes the Recoil boomerang coaster, Sky Wheel, water slides, and wave pools.',
+    fact:'On Recoil you get two trips through the loops. Once you reach the far end, you ride the same track backwards.',
   },
 } satisfies Record<Landmark,Omit<CitySite,'key'|'footprintIds'>>;
 
@@ -150,6 +151,7 @@ export const requestedLandmarks:CitySite[]=Object.entries(landmarks).map(([name,
   const key=name as Landmark;
   const parts=requestedFootprintIndex[key];
   const footprintIds=parts.map(([id])=>id);
+  if(key==='waverock')footprintIds.push(...precinctIndex.wave);
   if(key==='stadium')footprintIds.push(
     '402c266c-d22e-4dad-90ce-7bd63ba9089e',
     'fbbd92fb-093c-4795-89c7-476bd9448043',

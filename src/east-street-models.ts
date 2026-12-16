@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {sitePart} from './site-props';
 import { warningLights } from './crane-rig';
 import { bus } from './bus-models';
 import { uppalYardExit } from './east-bus-routes';
@@ -225,10 +226,7 @@ export function* highwayWorks(art:SiteArt,site:CitySite) {
   }
   for(const [x,z] of craneAnchors)if(x>=start&&x<end){
     const q=yard(art,x,z,bearing(x)),y=q.grade(0,0);
-    for(const d of [-.116,.116])q.box(0,d,.68,.12,.082,y+.083,'#5c625a');
-    q.box(0,0,.611,.253,.117,y+.15,'#a88e61');
-    q.box(.17,0,.214,.207,.158,y+.22,'#b59a64');
-    q.box(.245,0,.070,.198,.080,y+.297,'#6b827c','glass');
+    art.cylinder(x,z,.127,.157,y+.24,'#545957',10);
     art.box(x,z,.19,.11,.037,y+.39,'#ffeecc',bearing(x),'floodlight');
     art.glow(x,z,y+.66,3.71,5.68);
     art.addMachine((model,coverage)=>mobileCrane(model,x,z,y+.33,coverage));
@@ -238,6 +236,11 @@ export function* highwayWorks(art:SiteArt,site:CitySite) {
 
 function mobileCrane(model:T.Group,x:number,z:number,y:number,coverage:SiteCoverage){
   const pivot=new T.Group(),length=1.6;
+  const carrier=new T.Group();
+  carrier.position.set(x,y-.25,z).sub(model.position);
+  model.add(carrier);
+  void sitePart(carrier,'Carrier',.58,[0,0,0],Math.PI/2+bearing(x),coverage)
+    .catch(()=>{carrier.visible=false;});
   pivot.name='mobile-crane';
   pivot.position.set(x,y,z).sub(model.position);
   model.add(pivot);

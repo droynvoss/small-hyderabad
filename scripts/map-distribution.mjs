@@ -54,12 +54,15 @@ export function mapDistribution(){
   const region=json('data/region.json');
   const survey=json('data/buildings/manifest.json');
   if(survey.tileSize!==region.meta.tileSize||region.meta.tileFormat!=='gzip')throw Error('Incompatible map grids');
+  // Keep metro corrections in the same request as the buildings they trim.
+  const metroEdges=JSON.parse(readFileSync('src/metro-clearance.json','utf8'));
   const references=footprintReferences();
   const streets=new Set(region.meta.tiles),buildings=new Set(survey.tiles);
   const packed=region.meta.packedTiles={};
   for(const key of new Set([...streets,...buildings])){
     const base=streets.has(key)?tile('tiles',key):{roads:[],parks:[],buildings:[]};
     if(buildings.has(key))base.buildings=tile('buildings',key).buildings;
+    if(metroEdges[key])base.metroEdges=metroEdges[key];
     for(const building of base.buildings)packFootprint(building,references);
     base.roads.forEach(packPath);
     base.parks.forEach(packPath);

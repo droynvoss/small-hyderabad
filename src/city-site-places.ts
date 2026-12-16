@@ -62,6 +62,8 @@ import { requestedLandmarks, type RequestedLandmarkKey } from './requested-landm
 import { banjaraLandmarks, type BanjaraLandmarkKey } from './banjara-landmark-places';
 import { jubileeLandmarks, type JubileeLandmarkKey } from './jubilee-landmark-places';
 import { gvkSurroundsSites, type GvkSurroundsKey } from './gvk-surrounds-places';
+import { districtSites as outerDistrictSites, type DistrictKey as OuterDistrictKey } from './outer-district-places';
+import { financialPrecinctSites, type FinancialPrecinctKey } from './financial-precinct-places';
 import { nanakramgudaSurroundsSites, type NanakramgudaSurroundsKey } from './nanakramguda-surrounds-places';
 import { ecilAreaSites, type EcilAreaKey } from './ecil-area-places';
 import { sunnamCheruvuSite } from './sunnam-cheruvu-place';
@@ -106,7 +108,7 @@ export type CitySiteKey = FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|J
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
-  |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|EcilAreaKey|SainikpuriEducationKey
+  |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|FinancialPrecinctKey|OuterDistrictKey|EcilAreaKey|SainikpuriEducationKey
   |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
 
 export type CitySite = {
@@ -147,16 +149,16 @@ export const citySites: CitySite[] = [
     center:[887.2,-409.4],pin:[895.5,-409.4],span:65,angle:-.88,polar:.76,lift:.5,radius:37,
     importance:4,detailSpan:[83,147],labelSpan:172,footprintIds:moulaFootprints.diesel,
     aliases:['Moula Ali Loco Shed','MLYD','Moula Ali Diesel Yard','SCR Diesel Loco Shed'],
-    fact:'South Central Railway opened the diesel shed in 1984. Its workshops maintain diesel locomotives and diesel multiple units.'},
+    fact:'Moula Ali has been keeping diesel trains on the move since 1984, when South Central Railway opened this workshop.'},
   {key:'moula-emu-yard',id:'moula-ali-emu-car-shed',name:'Moula Ali EMU Car Shed',category:'Moula Ali · Railway maintenance',
     center:[991.1,-461.8],pin:[985.9,-465.9],span:66,angle:-.51,polar:.78,lift:.5,radius:41,
     importance:4,detailSpan:[84,151],labelSpan:172,footprintIds:moulaFootprints.emu,
     aliases:['MMTS EMU Car Shed','Moula Ali MMTS Car Shed','MLY EMU shed'],
-    fact:'The car shed was built for Hyderabad’s MMTS. Its inspection and maintenance bays serve suburban electric trainsets.'},
+    fact:'Where do the suburban trains go for a check-up? This shed was built for Hyderabad’s MMTS fleet.'},
   {key:'sanjeevaiah-park',id:'sanjeevaiah',name:'Sanjeevaiah Park',category:'Hussain Sagar · Lakefront park',
     center:[111.94,-303.38],pin:[109.70,-306.83],span:100,angle:.48,polar:.87,lift:.45,radius:59,
     detailSpan:[118,208],labelSpan:440,importance:4,
-    fact:'The park’s waterfront paths link the themed gardens, the memorial to Damodaram Sanjeevaiah and the national flag at the tip of the peninsula.',
+    fact:'The park takes its name from Damodaram Sanjeevaiah. You can find his memorial along the waterfront.',
     aliases:['Sanjivaiah Park','Sanjivayya Park','Butterfly Garden Sanjeevaiah Park','Maze Garden Sanjeevaiah Park'],
     footprintIds:['2a339996-75cf-4edd-9704-5a868b30fda0','1d85e91b-2469-4fd5-824f-0fb18897732a'],footprintHeights:[.62,.42],
   },
@@ -164,7 +166,7 @@ export const citySites: CitySite[] = [
     key:'durgam-waterfront',id:'durgam-cheruvu-waterfront',name:'Durgam Cheruvu Walkway',category:'Lakeside park · Sailing',
     center:[-796.5,-290.5],pin:[-777.25,-315.45],span:112,angle:.23,polar:.79,lift:0,radius:72,
     detailSpan:[135,235],importance:1,labelSpan:190,
-    fact:'The walking track follows the rocky shoreline of Durgam Cheruvu. The Water School on the Doctor’s Colony shore was set up for dinghy sailing and other water sports.',
+    fact:'On the Doctor’s Colony shore, the Water School teaches people to sail small boats called dinghies.',
     aliases:['Durgam Cheruvu Walking Track','Durgam Cheruvu Lakefront Park','Secret Lake Park','Water School','Yacht Club of Hyderabad'],
     footprintIds:[],
   },
@@ -181,7 +183,7 @@ export const citySites: CitySite[] = [
   {
     key:'tombs',id:'qutb-shahi-tombs',name:'Qutb Shahi Tombs',category:'Heritage park',
     center:[-735,109.5],pin:[-743.95,120],span:97,angle:-.63,lift:4.2,radius:56,
-    fact:'The royal necropolis includes Muhammad Quli’s large domed tomb, Jamsheed’s octagonal mausoleum, and the tombs of Hayat Bakshi Begum and Abdullah Qutb Shah.',
+    fact:'The stepwells do more than frame the tombs. Rainwater collected in them helped bring the historic gardens back.',
     aliases:['Qutub Shahi Tombs','Qutb Shahi Heritage Park','Seven Tombs','7 Tombs'],
     footprintIds:['a0c81ca0-5f19-4265-bc9d-3d0a8d1fe0ec','31962802-61e8-4682-8693-fe88f6f1ca93','2e3f2fae-bca7-4fe8-90ff-439e36e43550',
       '725cde95-8330-4fbf-898c-08c3f3a87883','482d61c6-ec81-4cf0-837f-2340c138448b','69665e39-5aac-4fb2-b262-89e2b31a9d1c',
@@ -201,7 +203,7 @@ export const citySites: CitySite[] = [
   {
     key:'fort',id:'golconda',name:'Golconda Fort',category:'Heritage site',
     center:[-680,242],pin:[-699.5,245.4],span:111,angle:1.05,lift:2.6,radius:122,detailSpan:[184,401],
-    fact:'Start at the visitor entrance on Bada Bazaar Road, pass through Bala Hissar Gate, and follow the stone paths to Nagina Bagh, Rani Mahal, and the hilltop pavilion.',
+    fact:'Clap under the entrance dome in just the right spot and someone at the top of the fort can hear it.',
     aliases:['Golkonda Fort','Bala Hissar','Bala Hisar','Golconda'],
     footprintIds:['e1f1fd4c-0011-48be-8358-df86f97bbeaf','10c71d04-4e07-47cd-8e44-74681a825cf6','3425c4d9-a156-4bd7-a471-e91c3cde671a',
       '0f624816-585a-483f-83bb-743c5fbcc564','9ea8060e-b64d-415b-a120-444f3745d3c3','2bfcee11-1afc-4546-aa7e-4d44a7755619',
@@ -210,9 +212,26 @@ export const citySites: CitySite[] = [
       '31db4c6a-bb33-46ec-b866-73299e29434a',...golcondaCourtFootprints],
   },
   {
+    key:'fort',id:'bala-hissar-baradari',artworkSiteId:'golconda',name:'Bala Hissar Baradari',category:'Golconda Fort · Pavilion',
+    center:[-700.02,245.32],span:15,radius:4,angle:1.18,lift:2.4,labelSpan:37,footprintIds:[],
+    aliases:['Bala Hisar Baradari','Balahisar Baradari'],
+    fact:'By the time you reach this breezy pavilion, you’ve climbed hundreds of steps from the entrance below.',
+  },
+  {
+    key:'fort',id:'nagina-bagh',artworkSiteId:'golconda',name:'Nagina Bagh',category:'Golconda Fort · Garden',
+    center:[-668.52,224.74],span:14,radius:5,angle:.38,lift:.14,labelSpan:39,footprintIds:[],
+    fact:'On the way up to the citadel, pause here and look back at the neat garden squares beside the entrance.',
+  },
+  {
+    key:'fort',id:'rani-mahal-golconda',artworkSiteId:'golconda',name:'Rani Mahal',category:'Golconda Fort · Courtyard',
+    center:[-673.13,252.95],span:7.9,radius:3.3,angle:-1.47,lift:.08,labelSpan:30,footprintIds:[],
+    aliases:['Golconda light and sound show','Golconda laser show'],
+    fact:'Come back in Night mode to take a seat at the fort’s light show. The real show tells the story of Golconda in three languages.',
+  },
+  {
     key:'palace',id:'chowmahalla-palace',name:'Chowmahalla Palace',category:'Old City · Palace',
     center:[70.3,526.3],pin:[73.35,513.14],span:44,angle:2.82,lift:.7,radius:33,clearTrees:[63.2,507.1,76.1,555.4],
-    fact:'Khilwat Mubarak faces the northern courtyard. The four palaces of the southern court are arranged around its garden and pool.',
+    fact:'The name gives away the count. Chowmahalla means four palaces, and all four share the southern courtyard.',
     aliases:['Chowmohalla Palace','Khilwat Mubarak','Chowmahallat'],
     footprintIds:['1bfdead7-55dd-427f-bdf9-fa919038a71e','9242a627-fb43-46e1-b83b-6ca99471beab','8dc53a79-7829-45fd-be2e-ea27b2f29e74',
       '97958984-28a2-4bd0-9e49-b503a0644929','f819f672-f945-489f-8454-28cc0ffb7265','b6b82194-be1f-4966-8a1b-77997ea340a3',
@@ -221,14 +240,14 @@ export const citySites: CitySite[] = [
   {
     key:'museum',id:'salar-jung-museum',name:'Salar Jung Museum',category:'Dar-ul-Shifa · Museum',
     center:[163.7,372.9],span:35,angle:-2.48,lift:3.2,radius:19,
-    fact:'The white domed entrance faces the Musi. A curved central gallery sits between the eastern and western blocks.',
+    fact:'On the hour, a tiny figure steps out of the museum’s musical clock to strike a gong. At noon it strikes twelve times.',
     aliases:['Salarjung Museum','Salar Jung'],
     footprintIds:['6d494ee9-1eb1-4899-9c6c-e3f209bedebf','e392f8c4-bea3-4514-b33b-b3f573b9f07c','381b9113-36c4-42b5-9594-ca97ada24222'],
   },
   {
     key:'zoo',id:'nehru-zoological-park',name:'Nehru Zoological Park',category:'Bahadurpura · Zoo',
     center:[-209,603],pin:[-165,599],span:158,angle:.67,lift:2.6,radius:105,
-    fact:'The miniature railway loops past the visitor gardens. Near Singos Tank, a caged safari bus heads into the western lion enclosure.',
+    fact:'The zoo has its own miniature railway. For a closer look at the lions, visitors ride in a bus with a cage around it.',
     aliases:['Nehru Zoo','Hyderabad Zoo','Zoo Park','Mir Alam Tank Zoo'],
     footprintIds:[
       'e00434d6-fa4a-47ab-b304-4720bbff0a1b',
@@ -262,14 +281,14 @@ export const citySites: CitySite[] = [
   {
     key:'stadium',id:'rajiv-gandhi-cricket-stadium',name:'Rajiv Gandhi International Cricket Stadium',category:'Uppal · Cricket',
     center:[907.7,-17.5],span:42,angle:.49,lift:4.5,radius:17,clearTrees:[894.8,-29.0,920.8,-4.7],
-    fact:'The oval has stepped red seating, white tensile canopies, two pavilion ends, and six floodlight towers.',
+    fact:'Ollie Pope scored 196 here in 2024, helping England beat India by just 28 runs in the Hyderabad Test.',
     aliases:['Uppal Stadium','Uppal Cricket Stadium','RGICS','Rajiv Gandhi Stadium'],
     footprintIds:['c87b9f81-1d67-445b-89b5-824f7d590a2e'],
   },
   {
     key:'parade',id:'parade-grounds',name:'Parade Grounds',category:'Secunderabad · Open grounds',
     center:[289,-454.1],pin:[301,-444.3],span:107,angle:.15,lift:2.1,radius:53,
-    fact:'The open General Krishna Rao Parade Ground sits east of General Choudhuri Road. Gymkhana’s cricket fields and practice pitches are across the road.',
+    fact:'Come Sankranti, kite flyers from around the world fill the sky above the parade ground.',
     aliases:['Parade Ground Secunderabad','Gen Krishna Rao Parade Ground'],
     footprintIds:[],
   },
@@ -283,7 +302,7 @@ export const citySites: CitySite[] = [
   {
     key:"moula",id:"moula-ali-dargah",name:"Moula Ali Dargah",category:"Malkajgiri · Hilltop shrine",
     center:[975,-701],pin:[974.2,-709.06],span:44,angle:0.78,lift:4.1,radius:30,
-    fact:"The Qutb Shahi shrine sits high on a granite outcrop, above an approach of stone stairs and successive gates.",
+    fact:"The climb to this Qutb Shahi shrine takes you up a single granite hill, with a succession of gateways along the way.",
     aliases:["Maula Ali Dargah","Moulali Dargah","Moula Ali Hill"],
     footprintHeights:[1.65,0.65,0.68,0.44,0.55],
     footprintIds:[
@@ -295,7 +314,7 @@ export const citySites: CitySite[] = [
     key:"falak",id:"taj-falaknuma-palace",name:"Taj Falaknuma Palace",category:"Falaknuma · Palace",
     center:[18.4,819.0],pin:[26.7,815.3],span:67,angle:2.66,lift:3.4,radius:69,detailSpan:[110,189],
     clearTrees:[14.45,812.5,31.1,835.3],
-    fact:"The hilltop palace has a colonnaded entrance, a long palm court and the ironwork verandah of Gol Bungalow at the south end.",
+    fact:"King George V and Queen Mary were among the guests entertained at the palace’s Gol Bungalow.",
     aliases:["Falaknuma Palace","Taj Falaknuma","Mirror of the Sky"],
     footprintHeights:[2.1,.62,.7,...falaknumaMapCorrections.heights],
     footprintIds:[
@@ -306,7 +325,7 @@ export const citySites: CitySite[] = [
   {
     key:"kohenur",id:"itc-kohenur",name:"ITC Kohenur",category:"Durgam Cheruvu · Hotel",
     center:[-848.6,-304.8],pin:[-848.5,-303.9],span:28,angle:0.75,lift:4.2,radius:13,
-    fact:"A faceted sandstone-toned hotel and its planted banquet terraces overlook Durgam Cheruvu. The hotel takes its name and design cues from the Koh-i-Noor diamond.",
+    fact:"The hotel borrows more than its name from the Koh-i-Noor. The angled walls echo the facets of a cut diamond.",
     aliases:["ITC Koh-i-Noor","ITC Kohinoor","Kohenur Hotel"],
     footprintHeights:[5.35,.89,.18,.29,.29],
     footprintIds:[
@@ -317,7 +336,7 @@ export const citySites: CitySite[] = [
   {
     key:"hyatt",id:"park-hyatt-hyderabad",name:"Park Hyatt Hyderabad",category:"Banjara Hills · Hotel",
     center:[-375.3,-219.7],span:19,angle:.30,polar:1.22,lift:2.65,radius:13,
-    fact:"Eight floors wrap an atrium with a patterned skylight. Granite, terracotta screens, and glass give the exterior its layered appearance.",
+    fact:"The sculpture in the atrium seems to float on water. A thin platform of reflective steel creates the illusion.",
     aliases:["Park Hyatt","Hyatt Banjara Hills"],
     footprintHeights:[3.2],
     footprintIds:[
@@ -327,7 +346,7 @@ export const citySites: CitySite[] = [
   {
     key:"kbr",id:"kbr-national-park",name:"KBR National Park",category:"Jubilee Hills · Urban forest",
     center:[-482,-168],pin:[-474.25,-171.20],span:175,angle:0.64,lift:0,radius:113,
-    fact:"Woodland, granite outcrops, seasonal ponds, and paths surround the former Chiraan Palace grounds.",
+    fact:"Peacocks roam what were once the grounds of Chiran Palace, now a national park in the middle of Jubilee Hills.",
     aliases:["KBR Park","Kasu Brahmananda Reddy National Park","Chiraan Palace","Chiran Palace"],
     footprintHeights:[1.1],
     footprintIds:[
@@ -338,7 +357,7 @@ export const citySites: CitySite[] = [
   {
     key:"avenue",id:"sainikpuri-5th-avenue",name:"Sainikpuri 5th Avenue",category:"Vayupuri · Streetscape",
     center:[835.4,-917.6],pin:[825.4,-919],span:47,angle:0.19,lift:1.85,radius:35,
-    fact:"The 5th Avenue and Bakery Line streetscape includes low-rise houses, bakery and café frontages, shaded terraces, and street trees.",
+    fact:"Follow 5th Avenue to Bakery Line for a café crawl through the old residential streets of Sainikpuri.",
     aliases:["5th Avenue","Fifth Avenue","Bakery Line","5th Avenue Sainikpuri"],
     footprintIds:[
       "b33a294e-df20-40f3-bbab-f1383ae3c452","b72f148c-f995-4c28-9b47-8f2b4367ca53","765bbd4f-84c5-403b-bc24-4043e978f2e9",
@@ -369,7 +388,7 @@ export const citySites: CitySite[] = [
   {key:'mah-laqa-bai',id:'mah-laqa-bai-tomb',name:'Mah Laqa Bai’s Tomb',category:'Moula Ali · Garden tomb',
     center:[1005.33,-678.18],pin:[1005.57,-678.35],span:15,angle:.50,polar:1.01,lift:.27,radius:8,
     detailSpan:[35,63],labelSpan:104,importance:4,
-    fact:'The Urdu poet Mah Laqa Bai Chanda is buried beside her mother in an open pavilion. The restored walled garden also contains Chandabagh Masjid.',
+    fact:'Urdu poet Mah Laqa Bai Chanda rests beside her mother in a garden that still bears her name, Chanda Bagh.',
     aliases:['Mah Laqa Bai Chanda','Mah Laqa Bai Tomb','Chanda Bibi Tomb','Chandabagh Masjid','Mah Laqa Bai Garden Tomb'],
     footprintIds:['edeadaa9-0a6d-4051-a290-e74d6d1bb806','b0810565-6879-4855-a6dc-204b68197315',
       'f42e875b-cb13-4613-ab5b-7b60216f72be','893a9bfa-4222-43f2-b05e-915b390c9ca1'],
@@ -469,6 +488,8 @@ export const citySites: CitySite[] = [
   ...jubileeLandmarks,
   ...gvkSurroundsSites,
   ...nanakramgudaSurroundsSites,
+  ...financialPrecinctSites,
+  ...outerDistrictSites,
   ...ecilAreaSites,
   sunnamCheruvuSite,
   ...sainikpuriEducationSites,

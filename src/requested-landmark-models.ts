@@ -271,17 +271,10 @@ function* microsoft(art:SiteArt) {
 }
 
 function *waverock(art:SiteArt) {
-  const {parts,grounds}=landmarkFootprints('waverock');
-  art.grade(grounds!,.086,'#b5af98');
+  const {parts}=landmarkFootprints('waverock');
   for(const [i,part] of parts.entries()){
     yield* office(art,part,{base:'#687f84',glass:'#648591',trim:'#a1afb0',
       floors:i===0?10:19,wave:true,name:i===0?'WAVEROCK':undefined});
-  }
-  const plaza:Ring=[[-1259.5,-153.5],[-1255.3,-148.3],[-1251.3,-144.1],[-1249,-140.7]];
-  art.path(plaza,.82,.135,'#d6c5a8');
-  for(const [x,z] of plaza){
-    art.tree(x-.98,z+.37,1.03,'#758960');
-    poleLight(art,x+.65,z);
   }
 }
 

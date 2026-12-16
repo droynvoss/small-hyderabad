@@ -17,7 +17,7 @@ const sites={
     pin:[1044.5,-802.1],span:27,angle:.59,lift:1.92,radius:11,importance:3,detailSpan:[55,123],
     clearTrees:[1038.9,-804.09,1045.35,-794.75],
     aliases:['Radhika Theatre','Radhika Movieplex','Radhika Junction','Asian Cinemas Radhika'],
-    fact:'The cinema anchors Radhika Junction on the Sainikpuri–ECIL road. Its dark wraparound façade has orange trim and a street-facing poster grid.',
+    fact:'Even if you’re skipping the film, the cinema is a handy landmark. Locals know this turn on the road to ECIL as Radhika Junction.',
   },
   junction:{
     id:'ecil-cross-roads',name:'ECIL Cross Roads',category:'Kamala Nagar · Junction and bus terminal',center:[1119.7,-754.75],
@@ -38,7 +38,7 @@ const sites={
     span:26,angle:-.79,lift:.97,radius:11,importance:2,detailSpan:[52,110],
     clearTrees:[1226.6,-746.9,1237.5,-733.0],
     aliases:['Dr A S Rao Auditorium','AS Rao Auditorium','Nalanda Complex ECIL','ECIL Auditorium'],
-    fact:'ECIL holds events and vendor programmes at the A. S. Rao Auditorium in its Nalanda Complex. The outside model follows the mapped complex footprint.',
+    fact:'The auditorium honours A. S. Rao, ECIL’s founding managing director. The nearby neighbourhood of A. S. Rao Nagar bears his name too.',
   },
   hospital:{
     id:'lifeline-tulasi-hospital-ecil',name:'Lifeline Tulasi Hospital',category:'Kushaiguda · Hospital',center:[1124.94,-777.03],

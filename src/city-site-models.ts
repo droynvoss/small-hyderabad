@@ -116,6 +116,8 @@ let jubileeModels:Promise<SiteModels>|undefined;
 let westDiscoveryModels:Promise<SiteModels>|undefined;
 let inorbitModels:Promise<SiteModels>|undefined;
 let gvkModels:Promise<SiteModels>|undefined;
+let outerDistrictModels:Promise<SiteModels>|undefined;
+let financialModels:Promise<SiteModels>|undefined;
 let nanakramgudaModels:Promise<SiteModels>|undefined;
 let ecilModels:Promise<SiteModels>|undefined;
 let sainikpuriAvenueModels:Promise<SiteModels>|undefined;
@@ -462,6 +464,12 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('gvk-surrounds:'))return gvkModels??=import('./gvk-surrounds-models')
     .then<SiteModels>(({gvkSurroundsBuilders})=>({builders:gvkSurroundsBuilders}))
     .catch(error=>{gvkModels=undefined;throw error;});
+  if(key.startsWith('outlying:'))return outerDistrictModels??=import('./outer-district-models')
+    .then<SiteModels>(({districtBuilders,districtActivity})=>({builders:districtBuilders,createActivity:districtActivity}))
+    .catch(error=>{outerDistrictModels=undefined;throw error;});
+  if(key.startsWith('financial-precinct:'))return financialModels??=import('./financial-precinct-models')
+    .then<SiteModels>(({financialBuilders,financialActivity})=>({builders:financialBuilders,createActivity:financialActivity}))
+    .catch(error=>{financialModels=undefined;throw error;});
   if(key.startsWith('nanakramguda:'))return nanakramgudaModels??=import('./nanakramguda-surrounds-models')
     .then<SiteModels>(({nanakramgudaSurroundsBuilders})=>({builders:nanakramgudaSurroundsBuilders}))
     .catch(error=>{nanakramgudaModels=undefined;throw error;});
@@ -656,6 +664,13 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     const streetActivity=supplemental&&!site.key.startsWith('lower-tank-bund:')?await import('./city-life-activity'):undefined;
     if(neighbourhood){
       for(const _ of neighbourhood.buildNeighbourhood(art,site)){
+        if(performance.now()>=deadline)await resumeDetail();
+        if(signal.aborted)return;
+      }
+    }
+    if(site.key==='requested-landmark:waverock'){
+      const {precinct}=await import('./financial-precinct-models');
+      for(const _ of precinct(art,'wave')){
         if(performance.now()>=deadline)await resumeDetail();
         if(signal.aborted)return;
       }

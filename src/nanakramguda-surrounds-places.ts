@@ -53,7 +53,7 @@ const sites = {
     id:'kapil-kavuri-hub',name:'Kapil Kavuri Hub',category:'Nanakramguda · Offices',
     center:[-1244.91,-180.23],span:30,angle:-.7,lift:4.1,radius:10,detailSpan:[36,108],importance:2,
     aliases:['Kavuri Hub','World Trade Center Nanakramguda','Kapil Office Financial District'],
-    fact:'The ground-plus-eleven office building uses a double-skin façade to shade the windows and cut heat transfer.',
+    fact:'Why two layers of windows? The outer skin shades the offices and helps keep out the Hyderabad heat.',
   },
   acropolis:{
     id:'sumadhura-acropolis',name:'Sumadhura Acropolis',category:'Nanakramguda · Residences',

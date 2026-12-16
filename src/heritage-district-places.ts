@@ -88,7 +88,7 @@ export const districtHeritageSites:CitySite[]=[
     id:'telangana-high-court',name:'High Court of Telangana',category:'Musi riverfront · Heritage',
     center:[75.10,399.28],angle:-2.62,span:28,lift:3.91,radius:12,clearTrees:[67.5,394.9,82.6,404.8],
     aliases:['Telangana High Court','High Court for the State of Telangana','Hyderabad High Court','Nayapul High Court'],
-    fact:'The historic High Court stands on the south bank of the Musi. Pink stone domes, arched galleries and corner turrets mark the long riverside façade.',
+    fact:'It took three years to build the courthouse beside the Musi. Work began in 1916, while the last Nizam ruled Hyderabad.',
   }),
   mapped('paigah',[...paigahCourtyardPlans.map(({plan})=>plan.p.length>=7?.68:.47),.41,.23,.40],{
     id:'paigah-tombs',name:'Paigah Tombs',category:'Phisal Banda · Heritage',

@@ -69,7 +69,7 @@ function canopy(art:SiteArt,q:ReturnType<typeof yard>,w:number,depth:number,mate
   }
   for(const u of [-w*.33,0,w*.33]){
     art.box(...q.at(u,depth*.44),.075,.10,.019,y-.012,'#ffe1a6',q.angle,'lamp');
-    art.glow(...atHeight(q.at(u,depth*.44),y-.04),2.5,6.5);
+    art.glowAt(atHeight(q.at(u,depth*.44),y-.04),2.5,6.5);
   }
 }
 
@@ -105,7 +105,7 @@ function poolDeck(art:SiteArt,q:ReturnType<typeof yard>,w:number,d:number,y:numb
   for(const u of [-w*.32,w*.32]){
     for(const v of [-d*.47,d*.47]){
       art.box(...q.at(u,v),.047,.048,.018,y-.004,'#b1e0e3',q.angle,'lamp');
-      art.glow(...atHeight(q.at(u,v),y+.024),1.8,3.2);
+      art.glowAt(atHeight(q.at(u,v),y+.024),1.8,3.2);
     }
   }
   if(roof){
@@ -390,10 +390,35 @@ function* thepark(art:SiteArt) {
     roofPlant(art,wing,y+3.14,'pairs');
   }
   const court=yard(art,-29.41,-207.66,.375);
-  poolDeck(art,court,3.37,.97,y+1.20,true);
-  const bar=court.rectangle(-.60,-.87,2.19,.38);
-  art.prism(bar,y+1.14,.21,'#847d6e','#b5a891');
-  for(let i=0;i<7;i++)court.box(-1.40+i*.25,-.63,.12,.12,.104,y+1.143,'#ccc3a7');
+  // Keep the dining terrace on the sheltered side and Aqua at the open end.
+  const level=y+1.14;
+  poolDeck(art,yard(art,...court.at(.37,.04),court.turn),2.58,.87,level+.062,true);
+  court.box(-2.14,-.01,1.72,2.16,.047,level,'#be9673');
+  for(let j=0;j<=14;j++)court.box(-2.94+j*.113,-.01,.009,2.12,.004,level+.047,'#916c58');
+  for(const u of [-2.87,-1.45]){
+    for(const v of [-.96,.92]){
+      court.box(u,v,.045,.046,.49,level+.047,'#785746');
+      art.lamp(...court.at(u,v),level+.54);
+    }
+    court.box(u,-.02,.046,1.95,.034,level+.51,'#68473c');
+  }
+  for(let i=0;i<6;i++)court.box(-2.16,-.97+i*.092,1.54,.047,.024,level+.55,'#c29668');
+  for(const u of [-2.57,-1.79])for(const v of [-.66,.02,.66]){
+    const [x,z]=court.at(u,v);
+    art.cylinder(x,z,.025,.128,level+.047,'#524b41',7);
+    art.cylinder(x,z,.126,.018,level+.175,'#f2dec0',12);
+    art.cylinder(x,z,.023,.036,level+.193,'#ffebb0',6,.017,'lamp');
+    for(const s of [-1,1]){
+      court.box(u+s*.189,v,.108,.124,.075,level+.047,'#664434');
+      court.box(u+s*.189,v,.109,.123,.024,level+.122,'#be7455');
+      court.box(u+s*.239,v,.019,.124,.101,level+.134,'#945b40');
+    }
+  }
+  for(let i=0;i<6;i++){
+    const u=-.72+i*.44;
+    court.box(u,-.971,.42,.19,.126,level,'#928470');
+    for(const v of [-.11,.09])art.cylinder(...court.at(u+v,-.971),.097,.089,level+.126,i%2?'#617548':'#436345',7,.079);
+  }
   const lake=edgeFacing(podium,.93,0);
   glassEntry(lake,.47,y+.026,.98,.57);
   const street=edgeFacing(podium,-.32,.80);

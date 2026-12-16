@@ -2,6 +2,7 @@ import { balaHissarThreshold, citadelConnections, fatehPortals, fortCisterns, na
   naginaRaisedBeds, naginaVisitorWalk, ticketOffice, ticketWalk, visitorCheckpoint, visitorEntrance } from './golconda-site-plan';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { golcondaGraniteZones } from './golconda-landcover';
+import { courtShow } from './golconda-show';
 import { golcondaCourts } from './golconda-ruin-survey';
 import { edgeFacing, walls, word, type Wall } from './hitec-facade';
 import type { SiteSurvey } from './heritage-site-models';
@@ -94,6 +95,10 @@ function* rampart(art:SiteArt,line:Ring,inner:boolean) {
     for(let n=0;n<count;n++,coursePhase++){
       const p=at(a,b,n/count),q=at(a,b,(n+1)/count);
       const py=art.floor(...p),qy=art.floor(...q);
+      if(coursePhase%(inner?3:6)===1){
+        const lamp=side(p,nx,nz,half+.21);
+        art.uplight(...lamp,inner?4.3:5,inner?8:6);
+      }
       const ph=.64+.11*Math.cos((coursePhase-1)*.53),qh=.64+.11*Math.cos(coursePhase*.53);
       const top=(r:MapPoint,y:number,s:number)=>lift(side(r,nx,nz,half*.86*s),y);
       for(const sign of [-1,1]){
@@ -169,6 +174,12 @@ function stairFlight(art:SiteArt,path:Ring,width:number,routeIndex:number):Fligh
         const [x,z]=side(m,nx,nz,sign*(half+.056));
         art.box(x,z,.120,pitch+.019,.29,y-.123,granite[(step+1)%granite.length],angle,'architectural');
         art.box(x,z,.153,pitch+.015,.039,y+.155,coping,angle,'architectural');
+      }
+      if(step%19===8){
+        const [x,z]=side(m,nx,nz,half-.049);
+        art.box(x,z,.067,.076,.032,y,'#b8ab92',angle,'granite');
+        art.box(x,z,.052,.054,.011,y+.032,'#ffe6a3',angle,'lamp');
+        art.glow(x,z,y+.156,2.4,2.3);
       }
       stairs.push({a,b,along,y,length:pitch});
       along+=pitch;
@@ -590,17 +601,31 @@ function* cisternDetails(art:SiteArt) {
   }
 }
 
-function palaceRuins(art:SiteArt,p:Ring,kind:number) {
+function palaceRuins(art:SiteArt,p:Ring,kind:number,summit:Ring) {
   const f=frame(p),faces=walls(art,p),y=Math.max(art.floor(f.x,f.z),...exterior(p).map(v=>art.floor(...v)))+.035;
   const outside='#a99b83',inside='#aa9e86';
   const courtyard=exterior(p).map(([x,z]):MapPoint=>[f.x+(x-f.x)*.89,f.z+(z-f.z)*.87]);
   art.prism(p,y-.28,.28,shadowStone,trailStone,[],'architectural');
   art.prism(courtyard,y,.026,trailStone,kind===7?'#a3967e':'#c0af94',[],'architectural');
   for(const [i,face] of faces.entries()){
-    if(face.length<.32)continue;
+    // The gallery and the main court share their end arcade.
+    if(face.length<.32||(kind===11&&i===0))continue;
     const height=(kind===2?1.21:kind===11?1.09:.91)*(i%3===1?1:.79);
     const bays=Math.max(1,Math.min(8,Math.round(face.length/(kind===7?.55:.68))));
     arcade(art,face,y+.012,height,bays,.19,i%3===1?outside:inside);
+    for(let j=1;j<bays;j++){
+      const t=j/bays,half=.077/face.length;
+      for(const h of [.04,.433]){
+        const a=face.point(t-half,y+h*height,-.206),b=face.point(t+half,y+h*height,-.206);
+        art.beam(a,b,.046,coping,.049);
+      }
+      if(kind!==2&&j%3===1){
+        const [x,,z]=face.point(t,0,-.29);
+        art.box(x,z,.097,.098,.052,y+.027,'#6a645b');
+        art.box(x,z,.076,.077,.013,y+.079,'#f9c689',0,'lamp');
+        art.glow(x,z,y+.286,2.5,3.25);
+      }
+    }
     if(face.length>1.2){
       quoin(face,.074,y+.016,height*.52);
       for(const t of [.21,.54,.77]){
@@ -610,10 +635,32 @@ function palaceRuins(art:SiteArt,p:Ring,kind:number) {
     }
   }
   if(kind===2){
+    const paving='#a3947d';
+    for(const sign of [-1,1]){
+      art.box(...f.at(-1.15,.159*sign),1.92,.032,.008,y+.026,paving,f.angle,'architectural');
+      art.box(...f.at(1.31,.883*sign),1.94,.063,.008,y+.026,paving,f.angle,'architectural');
+    }
+    courtShow(art,f,y+.027,frame(summit));
+    for(const side of [-1,1]){
+      const [u,v]=f.at(.87,1.13*side);
+      art.box(u,v,.19,.14,.108,y+.026,'#474542',f.angle,'metal');
+      art.box(u,v,.142,.093,.021,y+.134,'#f8e5c0',f.angle,'accent-lamp');
+      for(let j=0;j<8;j++){
+        const p=f.at(-1.91+j*.197,side*1.19);
+        art.box(...p,.18,.072,.018,y+.027,'#918066',f.angle,'architectural');
+        if(j%2===0)art.box(...p,.055,.024,.012,y+.045,'#ffc483',f.angle,'lamp');
+      }
+      art.glow(...f.at(-1.2,side*1.22),y+.29,2.1,3.6);
+    }
     // Rani Mahal's dry octagonal basin and its small stone fountain pedestal.
     const [x,z]=f.at(f.w*.09,-f.d*.04),basin=oval(x,z,.55,.55,8);
     art.prism(basin,y+.026,.067,'#a69a83','#999079',[],'architectural');
-    for(const face of walls(art,basin))face.ledge(0,1,y+.068,y+.128,.062,'#c0b19a');
+    for(const [i,face] of walls(art,basin).entries()){
+      face.ledge(0,1,y+.068,y+.128,.062,'#c0b19a');
+      const [u,,v]=face.point(.5,0,.034);
+      art.box(u,v,.034,.035,.034,y+.076,'#f5cc87',0,'lamp');
+      if(i%2===0)art.glow(u,v,y+.15,.82,.69);
+    }
     art.cylinder(x,z,.118,.151,y+.089,'#767469',8,.079);
     art.cylinder(x,z,.165,.036,y+.229,'#868176',8,.155);
   }
@@ -706,6 +753,22 @@ function* naginaGarden(art:SiteArt) {
   for(const [i,plot] of naginaLawns.entries()){
     art.grade(plot,gardenGround+.009,i%4===0?'#8d976f':'#858f68');
     art.path([...plot,plot[0]],.046,gardenPath+.008,'#aea08b');
+    const f=frame(plot);
+    if(f.d>.53&&f.w>.64){
+      for(const sign of [-1,1]){
+        const [x,z]=f.at(sign*(f.w*.5-.146),0),y=art.floor(x,z)+gardenGround+.008;
+        art.cylinder(x,z,.105,.057,y,'#687d4a',9,.097,'canopy');
+        for(let j=0;j<5;j++){
+          const a=j*Math.PI*2/5;
+          art.cylinder(x+.063*Math.cos(a),z+.063*Math.sin(a),.024,.037,y+.053,j%2?'#c48244':'#e4b563',5);
+        }
+      }
+    }
+    if(i%4===1){
+      const [x,z]=f.at(0,f.d*.5-.067),h=art.floor(x,z)+gardenPath;
+      art.cylinder(x,z,.026,.167,h,'#61523e',6);
+      art.lamp(x,z,h+.16);
+    }
   }
   yield;
   for(const path of naginaLinks){
@@ -760,6 +823,15 @@ export function* buildGolcondaFort(art:SiteArt,survey:SiteSurvey) {
     if(gardenPaths.has(i)||i===0)continue;
     art.path(path,.39,.105,wallStone);
     art.path(path,.29,approachOffset,trailStone);
+    for(let j=1;j<path.length;j++){
+      const a=path[j-1],b=path[j],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      for(let d=2;d<length;d+=4.6){
+        const p=side(at(a,b,d/length),(b[1]-a[1])/length,(a[0]-b[0])/length,.29);
+        const base=art.floor(...p);
+        art.cylinder(...p,.034,.47,base-.105,'#504b42',6);
+        art.lamp(...p,base+.365);
+      }
+    }
     yield;
   }
   for(const [i,path] of citadelConnections.entries()){
@@ -792,12 +864,13 @@ export function* buildGolcondaFort(art:SiteArt,survey:SiteSurvey) {
     yield;
   }
   visitorRoutes.set(art,{flights,courtyard:survey.paths?.[0]?.slice(0,4),garden:naginaVisitorWalk});
-  for(const [i,feature] of (survey.features??[]).entries()){
+  const features=survey.features??[];
+  for(const [i,feature] of features.entries()){
     if(i===0)ridgePavilion(art,feature.p);
     else if(i===1)gatehouse(art,feature.p);
     else if(i===4)camelStable(art,feature.p);
     else if(i===5)arsenal(art,feature.p);
-    else if(i===2||i===3||i===11)palaceRuins(art,feature.p,i);
+    else if(i===2||i===3||i===11)palaceRuins(art,feature.p,i,features[0].p);
     else smallStructure(art,feature.p,i);
     yield;
   }

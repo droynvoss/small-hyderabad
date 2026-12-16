@@ -1,3 +1,4 @@
+import { surpriseCategory } from './surprise.mjs';
 import { unpackPaths, unpackRegion } from './map-data.mjs';
 import { mapAsset } from './map-assets.ts';
 import { normalizePlaceName as normalize, rankPlaceResults } from './place-search.mjs';
@@ -8,6 +9,7 @@ import type { Region, BuildingManifest, Road } from './region';
 import { airportLabel, type FlightRoute } from './flight-route';
 import { primeNearbyFlights } from './flight-reader';
 import type { AircraftSelection } from './live-transport';
+import { DAY_SECONDS, IST_OFFSET_MS, localMidnight } from './metro-time';
 import type { RailwayDetails } from './railway-details';
 import { loadMetroTimetable, type TransitData } from './transit-data';
 import { additionalRailStations, railStationSites } from './rail-station-sites';
@@ -159,6 +161,7 @@ detailDialog.addEventListener('close',()=>{
   if(detailDialog.open)return;
   frameDetail();
   resetStationAccess();
+  showDepartures();
   clearFlightRoute();
   clearTrainRoute();
   city?.releaseBus();
@@ -171,8 +174,79 @@ detailDialog.addEventListener('close',()=>{
   inspectedFlight=undefined;
 });
 
+const departurePanel=$('metro-departures');
+const metroTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});
+const metroDay=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',weekday:'short'});
+let departureTimer:number|undefined;
+
+function showDepartures(id?:string) {
+  window.clearTimeout(departureTimer);
+  departurePanel.hidden=true;
+  departurePanel.replaceChildren();
+  if(!city||!id||stationFocusById.get(id)!=='metro')return;
+  const {departures,now}=city.metroBoard(id);
+  const heading=document.createElement('h3');
+  heading.textContent='Next departures · IST';
+  departurePanel.append(heading);
+  departurePanel.hidden=false;
+  if(!departures?.length){
+    const note=document.createElement('p');
+    note.textContent=departures?'No upcoming departures in this timetable.':'Metro timetable unavailable.';
+    departurePanel.append(note);
+    return;
+  }
+
+  const rows=new Map<string,HTMLElement>();
+  let refresh=Infinity;
+  for(const run of departures){
+    const {line,destination,at}=run;
+    const key=line.id+destination;
+    const name=railwayStations.get(destination)??destination;
+    let row=rows.get(key);
+    if(!row){
+      row=document.createElement('div');
+      row.dataset.line=line.id;
+      const to=document.createElement('span');
+      to.textContent=line.name.replace(' Line','')+' → '+name;
+      row.append(to);
+      rows.set(key,row);
+      departurePanel.append(row);
+    }
+    const start=(run.epochSeconds+run.trip.start)*1000;
+    const time=(localMidnight(at)===localMidnight(now)?'':metroDay.format(at)+' ')+metroTime.format(at);
+    if(start<=now){
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=time;
+      button.title='Follow '+line.name+' to '+name+' · '+time+' IST';
+      button.setAttribute('aria-label',button.title);
+      button.addEventListener('click',()=>{
+        if(document.documentElement.dataset.focus!=='metro')setFocus('metro');
+        if(!city?.followDeparture(run))showDepartures(id);
+      });
+      row.append(button);
+    }else{
+      const later=document.createElement('time');
+      later.dateTime=new Date(at).toISOString();
+      later.textContent=time;
+      row.append(later);
+      refresh=Math.min(refresh,start);
+    }
+    refresh=Math.min(refresh,at);
+  }
+  if(departurePanel.querySelector('button')){
+    const hint=document.createElement('p');
+    hint.textContent='Select a highlighted time to follow a scheduled train.';
+    departurePanel.append(hint);
+  }
+  // Only refresh the open board when a train starts, departs or the local date changes.
+  const midnight=localMidnight(now)+DAY_SECONDS*1000-IST_OFFSET_MS;
+  departureTimer=window.setTimeout(()=>showDepartures(id),Math.max(1000,Math.min(midnight,refresh)-now+200));
+}
+
 function showMapDetail(title:string,category:string,note:string,nearby:string[] = [],placeId?:string) {
   resetStationAccess(placeId);
+  showDepartures(placeId);
   clearFlightRoute();
   clearTrainRoute();
   const heading=$('map-detail-title');
@@ -289,6 +363,7 @@ function clearTrainRoute() {
   inspectedTrain=undefined;
   inspectedBus=undefined;
   $('rail-route-panel').hidden=true;
+  $('route-stops-heading').textContent='Hyderabad stops · IST';
 }
 
 function showBus(details?:import('./bus-layer').BusDetails){
@@ -309,15 +384,12 @@ function showBus(details?:import('./bus-layer').BusDetails){
   if(changed){
     inspectedFlight=undefined;
     inspectedPlace=undefined;
-    showMapDetail((route.pushpak?'Pushpak Airport Liner ':'Bus ')+route.number,'TGSRTC · Estimated service',note);
+    showMapDetail('Bus '+route.number,route.pushpak?'TGSRTC · Pushpak Airport service':'TGSRTC · City service',note);
     $('rail-route-panel').hidden=false;
     $('rail-route-panel').setAttribute('aria-label','Bus route');
     $('rail-route-endpoints').textContent=route.name;
     const calls=route.parkAfterArrival?route.stops.slice(0,-1):route.stops;
     $('rail-route-summary').textContent=calls.length+' stops · '+clock(0)+' – '+clock(calls.at(-1)!.minutes)+' IST';
-    const source=$<HTMLAnchorElement>('rail-route-source');
-    source.href='https://www.tgsrtc.telangana.gov.in/open-data';
-    source.textContent='Contains data provided by TGSRTC';
     $('rail-route-stops').replaceChildren(...calls.map(stop=>{
       const row=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
       name.textContent=stop.name;
@@ -337,6 +409,7 @@ function showBus(details?:import('./bus-layer').BusDetails){
 }
 
 function showRailTrain(train:RailwayDetails) {
+  const metro=train.kind==='Metro';
   const stationName=(id:string)=>railwayStations.get(id)??id;
   const phase=train.current?`At ${stationName(train.current)} · 0 km/h`:`${train.speedKmh} km/h`;
   const next=train.next&&train.calls.find(call=>call.id===train.next);
@@ -345,17 +418,15 @@ function showRailTrain(train:RailwayDetails) {
   if(inspectedTrain!==train.number||!detailDialog.open){
     city?.releaseBus();
     $('rail-route-panel').setAttribute('aria-label','Train route');
-    $('rail-route-source').textContent='Published schedule';
-    const heading=`${train.number} ${train.name}`;
+    const heading=metro?train.name+' → '+train.destination:`${train.number} ${train.name}`;
     inspectedFlight=undefined;
     inspectedPlace=undefined;
-    showMapDetail(heading,`${train.operator} · ${train.kind}`,note);
+    showMapDetail(heading,metro?train.operator+' · Train '+train.setNumber:`${train.operator} · ${train.kind}`,note);
     inspectedTrain=train.number;
     $('rail-route-panel').hidden=false;
     $('rail-route-endpoints').textContent=`${train.origin} → ${train.destination}`;
     const stock=train.locomotive?`${train.coachCount} ${train.coachType} coaches · ${train.locomotive} model`:`${train.coachCount}-car ${train.coachType}`;
     $('rail-route-summary').textContent=[stock,train.runningDays].filter(Boolean).join(' · ');
-    $<HTMLAnchorElement>('rail-route-source').href=train.scheduleUrl;
     const rows=train.calls.map(call=>{
       const row=document.createElement('li'),name=document.createElement('span'),time=document.createElement('span');
       name.textContent=stationName(call.id);
@@ -366,12 +437,18 @@ function showRailTrain(train:RailwayDetails) {
       return row;
     });
     $('rail-route-stops').replaceChildren(...rows);
+    if(metro)$('route-stops-heading').textContent='Remaining stops · IST';
+    detailDialog.scrollTop=0;
   }else{
     const status=$('map-detail-text');
     if(status.textContent!==note)status.textContent=note;
   }
+  let passed=metro;
   for(const row of $('rail-route-stops').children){
-    const id=(row as HTMLElement).dataset.station;
+    const stop=row as HTMLElement;
+    const id=stop.dataset.station;
+    if(id===(train.current??train.next))passed=false;
+    if(stop.hidden!==passed)stop.hidden=passed;
     row.classList.toggle('next-stop',!train.current&&id===train.next);
     if(id===train.current)row.setAttribute('aria-current','step');
     else row.removeAttribute('aria-current');
@@ -622,8 +699,10 @@ document.addEventListener('pointerdown',e=>{
   if(!controlsHelp.contains(target))controlsHelp.open=false;
 },true);
 
-let previousShuffle='';
-$('shuffle').addEventListener('click',()=>{
+let previousLandmark='';
+let pendingSurprise=0;
+$('shuffle').addEventListener('click',async()=>{
+  const request=++pendingSurprise;
   if(!city)return;
   toggleMapSettings(false);
   const die=$('shuffle').querySelector<HTMLElement>('.die');
@@ -636,27 +715,23 @@ $('shuffle').addEventListener('click',()=>{
     ],{duration:460,easing:'cubic-bezier(.2,.72,.23,1)'});
   }
   closeSearch();
-  const roll=Math.random();
-  if(roll<.17&&previousShuffle!=='aircraft'&&city.shuffleAircraft()){
-    previousShuffle='aircraft';
+  const category=previousLandmark?surpriseCategory(Math.random()):'landmark';
+  setFocus('city');
+  if(category==='aircraft'&&city.shuffleAircraft()){
     saveView();
     return;
   }
-  setFocus('city');
-  if(roll>=.29&&roll<.43&&previousShuffle!=='rail'&&$<HTMLInputElement>('layer-trains').checked){
-    const train=city.shuffleRailTrain();
-    if(train){
-      inspectedFlight=undefined;
-      previousShuffle='rail';
-      if(!train.inspected)showMapDetail(train.name,'South Central Railway',
-        'Following an MMTS train in the published timetable replay.');
-      saveView();
-      return;
-    }
+  if((category==='rail'||category==='metro')&&$<HTMLInputElement>('layer-trains').checked&&city.shuffleTrain(category)){
+    saveView();
+    return;
   }
-  loadFeaturedPlaces();
-  const place=city.nextShufflePlace(previousShuffle,roll<.65?featuredPlaces:undefined);
-  if(place){previousShuffle=place.id;selectPlace(place);}
+  if(category==='bus'&&$<HTMLInputElement>('layer-traffic').checked){
+    const outcome=await city.shuffleBus(()=>request===pendingSurprise);
+    if(request!==pendingSurprise||outcome==='cancelled')return;
+    if(outcome==='following'){saveView();return;}
+  }
+  const place=city.nextShufflePlace(previousLandmark);
+  if(place){previousLandmark=place.id;selectPlace(place);}
 });
 
 $('zoom-in').addEventListener('click',()=>city?.zoom(1.35));
@@ -844,7 +919,7 @@ async function start() {
       inspectedPlace=undefined;
       if(detailDialog.open)detailDialog.close();
     };
-    for(const station of transit.stations)if(station.kind==='rail')railwayStations.set(station.id.replace(/^rail-/,''),station.name);
+    for(const station of transit.stations)railwayStations.set(station.id.replace(/^rail-/,''),station.name);
     city.onBusDetails=showBus;
     city.onTrainSelect=showRailTrain;
     city.onTrainUpdate=train=>{
@@ -885,7 +960,10 @@ async function start() {
     requestAnimationFrame(()=>{
       void opening.reveal(introView);
       void loadMetroTimetable().then(timetable=>{
-        if(timetable&&city===readyCity)readyCity.setMetroTimetable(timetable);
+        if(timetable&&city===readyCity){
+          readyCity.setMetroTimetable(timetable);
+          if(detailDialog.open&&inspectedPlace)showDepartures(inspectedPlace);
+        }
       });
       void loadMetroTimetable('mmts').then(timetable=>{
         if(timetable&&city===readyCity)readyCity.setMmtsTimetable(timetable);
