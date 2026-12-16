@@ -802,7 +802,21 @@ function* ntr(art:SiteArt) {
 function* lakefrontPromenade(art:SiteArt,_survey:unknown,site:CitySite) {
   const key=site.id.replace(/-promenade$/,'') as keyof typeof lakefrontEdges;
   const tankBund=key.startsWith('tank-bund');
-  yield* buildFrontage(art,lakefrontEdges[key].runs,{
+  const runs=lakefrontEdges[key].runs;
+  for(const path of runs){
+    for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1],dx=path[i][0]-x,dz=path[i][1]-z,len=Math.hypot(dx,dz);
+      const bays=Math.round(len/5);
+      for(let j=0;j<bays;j++){
+        const t=(j+.5)/bays,u=x+t*dx,v=z+t*dz,h=art.floor(u,v);
+        art.cylinder(u,v,.024,.48,h+.07,'#45514b',7,.016);
+        art.cylinder(u,v,.061,.073,h+.55,'#ffdeb1',8,.05,'lamp');
+        art.cylinder(u,v,.074,.041,h+.623,'#394a44',8,.017);
+        art.glow(u,v,h+.55,3.1,4.8);
+      }
+    }
+  }
+  yield* buildFrontage(art,runs,{
     masonry:tankBund?'#a9a398':'#ada799',cap:'#d2c9b7',iron:tankBund?'#374847':'#53635e',
     base:tankBund?.105:.077,rail:tankBund?.128:.119,pitch:1.9,picketSpacing:.078,
     ornament:tankBund?'#52645d':undefined,

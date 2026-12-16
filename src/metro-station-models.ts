@@ -82,6 +82,14 @@ function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim
   s.box(x,landingZ+dir*.18,.74,.47,.051,base-.049,'#b1b4a6');
   s.box(x,landingZ,.59,.07,.12,base+.42,trim);
   art.glow(gx,gz,base+.49,2.45,4.6);
+  if(!label){
+    // Illuminated line-coloured entrance marker and tactile approach.
+    s.box(x,landingZ,.42,.056,.112,base+.445,'#334d62');
+    s.box(x,landingZ,.43,.062,.019,base+.437,trim);
+    const sign=walls(art,s.rectangle(x,landingZ,.42,.058))[dir>0?2:0];
+    word(sign,'METRO',.50,base+.498,.015,'#f6f2da',false,.01,'lamp');
+    for(const offset of [.07,.15,.23])s.box(x,landingZ+dir*offset,.52,.018,.008,base+.005,safety);
+  }
   if(label){
     const sign=walls(art,s.rectangle(x,landingZ,.60,.082))[dir>0?2:0];
     sign.panel(.005,.995,base+.394,base+.548,'#315e7b','metal',.025);
@@ -167,6 +175,18 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
         s.box(across,v,.12,.455,.034,level+.22,'#b4bdb6');
         s.box(u-side*.22,v,.12,.39,.030,roof-.075,'#e0c99e', 'lamp');
       }
+      // Platform waiting areas, tactile paving, downlights and information kiosks.
+      if(!secunderabadEast){
+        const x=side*(near+.076);
+        s.box(x,v,.058,length/18-.019,.011,level+.103,'#dfc391');
+        if(bay%4===2){
+          const post=side*(edge-.18);
+          s.box(post,v,.066,.093,.372,level+.104,steel);
+          s.box(post,v,.091,.235,.134,level+.37,dark);
+          s.box(post-side*.048,v,.012,.185,.041,level+.431,'#f9c374','lamp');
+          s.box(side*(edge-.26),v,.107,.46,.024,roof-.08,'#f0d8a7','lamp');
+        }
+      }
       if(secunderabadEast){
         s.box((u+side*near)*.5,v,.12,.021,.009,level+.11,'#b1a87d');
         s.box(side*(edge-.30),v,.09,.31,.025,roof-.082,'#e6d5b3','lamp');
@@ -203,6 +223,17 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
     if(station.id==='metro-nampally')continue;
     stairs(art,s,arm,edge*.9,floor,trim,armLabels?.[index]);
     yield;
+  }
+  if(station.id==='metro-irrum-manzil'){
+    // Glazed landing at the west mall link, with a sheltered turn into the concourse.
+    const landing=yard(art,-97.52,-173.64,-.32);
+    landing.box(0,0,1.06,1.06,.106,floor-.11,concrete);
+    landing.box(0,0,1.08,1.08,.061,floor+.406,fascia);
+    for(const side of [-1,1]){
+      landing.box(0,side*.49,.72,.032,.225,floor+.025,glass,'glass');
+      landing.box(0,side*.49,.78,.046,.042,floor+.334,trim);
+    }
+    art.glow(-97.52,-173.64,floor+.315,2.4,3.8);
   }
   const name=station.name.toUpperCase().replace(/\./g,'');
   const signWidth=Math.min(2.45,Math.max(.88,name.length*.104));

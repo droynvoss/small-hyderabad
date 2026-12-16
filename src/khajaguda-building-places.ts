@@ -63,7 +63,7 @@ const entries:Record<Landmark,Entry>={
     center:[-1082.43,-22.57],span:34,angle:.91,polar:.85,lift:6.7,radius:19,
     importance:5,detailSpan:[102,204],labelSpan:230,
     aliases:['Sukhi Ubuntu','Sukhii Ubuntu Khajaguda','Ubuntu Skydeck'],
-    fact:'Three 36-storey towers stand across the road from Khajaguda Hills. Bridges join their terraces into a rooftop sky deck.',
+    fact:'You can go from one tower to the next without coming down to street level. Bridges link all three rooftops.',
   },
   zenon:{
     id:'aparna-zenon',name:'Aparna Zenon',category:'Puppalaguda · Residential development',

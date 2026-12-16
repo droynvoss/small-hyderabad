@@ -139,7 +139,7 @@
           </div>
           <h2>Map layers</h2>
           <label><span><span data-icon="map-pin"></span>Place names</span><input type="checkbox" data-layer="labels" checked /></label>
-          <label><span><span data-icon="car"></span>Street traffic</span><input type="checkbox" data-layer="traffic" checked /></label>
+          <label><span><span data-icon="car"></span>Street traffic</span><input id="layer-traffic" type="checkbox" data-layer="traffic" checked /></label>
           <label><span><span data-icon="sailboat"></span>Lake boats</span><input type="checkbox" data-layer="boats" checked /></label>
           <label><span><span data-icon="train"></span>Trains</span><input id="layer-trains" type="checkbox" data-layer="trains" checked /></label>
           <label><span><span data-icon="train-regional"></span>Stations</span><input type="checkbox" data-layer="stations" checked /></label>
@@ -175,7 +175,7 @@
       </div>
 
       <footer class="map-footer">
-        <div class="city-status"><span id="flight-status" class="surface transport-status" hidden></span><span id="metro-status" class="surface transport-status" role="status" hidden></span></div>
+        <div class="city-status"><span id="transport-status" class="surface transport-status" role="status" aria-live="off" hidden></span></div>
         <nav class="credits" aria-label="Map data credits">
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM</a>
           <a id="overture-credit" href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener noreferrer" hidden>Overture</a>
@@ -216,12 +216,12 @@
             <p id="flight-route-summary" hidden></p>
           </div>
         </section>
+        <section id="metro-departures" aria-label="Metro departures" hidden></section>
         <section id="rail-route-panel" aria-label="Train route" hidden>
           <p id="rail-route-endpoints"></p>
           <p id="rail-route-summary"></p>
-          <h3>Hyderabad stops · IST</h3>
+          <h3 id="route-stops-heading">Hyderabad stops · IST</h3>
           <ol id="rail-route-stops"></ol>
-          <p><a id="rail-route-source" target="_blank" rel="noopener noreferrer">Published schedule</a></p>
         </section>
         <details id="station-access" hidden>
           <summary><span data-icon="caret-right"></span> Entrances and transfers</summary>
@@ -275,6 +275,7 @@
           </section>
           <section class="about-credit-group">
             <h3>Transit schedules and flight data</h3>
+            <p>Contains data provided by <a href="https://www.tgsrtc.telangana.gov.in/open-data" target="_blank" rel="noopener noreferrer">TGSRTC</a>.</p>
             <p>Contains data provided by <a href="https://hmrl.co.in/open-data/" target="_blank" rel="noopener noreferrer">Hyderabad Metro Rail Ltd.</a> MMTS and express trains follow published <a href="https://accesscloud.in/mmts.pdf" target="_blank" rel="noopener noreferrer">South Central Railway schedules</a>.</p>
             <p>Aircraft positions come from <a href="https://flyitalyadsb.com/data/api/" target="_blank" rel="noopener noreferrer">FlyItaly ADS-B</a>, <a href="https://www.adsb.lol/docs/open-data/api" target="_blank" rel="noopener noreferrer">adsb.lol</a>, and <a href="https://adsb.fi/" target="_blank" rel="noopener noreferrer">adsb.fi</a>. Flight routes may come from <a href="https://airlabs.co/" target="_blank" rel="noopener noreferrer">AirLabs</a>.</p>
           </section>

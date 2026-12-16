@@ -1,5 +1,6 @@
 import { freightShunting } from './freight-shunting';
 import * as T from 'three';
+import {sitePart} from './site-props';
 import type { TerrainField } from './terrain';
 import { workyardKinds, type Workyard } from './workyard-places';
 import { workPlans, workPoint } from './workyard-layout';
@@ -137,7 +138,34 @@ export function createWorkyardActivity(key:Workyard,terrain:TerrainField) {
   if(flies)group.add(flies.points);
   const position=new T.Vector3(),dir=new T.Vector3();
   const period=curve.getLength()/1.29+5.7;
+  let requested=false;
+  function detailFleet(){
+    requested=true;
+    if(!binTruck){
+      const chassis=new T.Group(),skip=new T.Group();
+      void Promise.all([sitePart(chassis,'Truck',.419,[0,-.009,0]),
+        sitePart(skip,'Skip',.419,[0,.046,-.014])]).then(()=>{
+        for(const part of vehicle.unit.children)
+          if(part!==vehicle.bed&&!(part instanceof T.Mesh&&(part.material===tones.white||part.material===tones.tail)))part.visible=false;
+        for(const part of vehicle.bed.children)part.visible=false;
+        vehicle.unit.add(chassis);
+        vehicle.bed.add(skip);
+      }).catch(()=>{ /* keep the basic truck */ });
+      if(bulldozer){
+        const frame=new T.Group(),scoop=new T.Group();
+        void Promise.all([sitePart(frame,'Loader',.405,[0,0,0]),
+          sitePart(scoop,'Scoop',.405,[0,0,0])]).then(()=>{
+          for(const part of bulldozer.root.children)if(part!==bulldozer.attachment)part.visible=false;
+          for(const part of bulldozer.attachment.children)part.visible=false;
+          bulldozer.attachment.position.set(0,.118,.223);
+          bulldozer.attachment.add(scoop);
+          bulldozer.root.add(frame);
+        }).catch(()=>{ /* keep the basic loader */ });
+      }
+    }
+  }
   const update=(time:number,moving:boolean,night:boolean,span:number)=>{
+    if(!requested&&group.visible&&span<80)detailFleet();
     tones.white.emissiveIntensity=night?1.35:.24;
     tones.tail.emissiveIntensity=night?.95:.25;
     const t=moving?time:0, seconds=((t+work[0]*.17)%period+period)%period;

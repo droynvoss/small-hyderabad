@@ -5,8 +5,8 @@ import { parseAirLabsRoute } from '../api/flight-route.mjs';
 import { flightRefreshSeconds, parseAirLabsSnapshot, parseFlightSnapshot, parseFlightTrace } from '../api/live-flights.mjs';
 import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight } from '../src/flight-motion.ts';
 import { pointInPolygon, unproject } from '../src/geo.mjs';
-import { metroTurnPlan, turnbackPosition, assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
-import { describeMmts } from '../src/railway-details.ts';
+import { MetroLine, stationDepartures, metroTurnPlan, turnbackPosition, assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
+import { describeMetro, describeMmts } from '../src/railway-details.ts';
 import { planAirportTaxi, planApronShuttles, roundedGroundPath } from '../src/airport-taxi.ts';
 import { airportPavementClearance, airportRoadClearance, distanceToAirportSegment, keepRgiaRoad, obsoleteNorthApronFootprint, obsoleteRgiaRotaryFootprint,
   rgiaDepartureLift, rgiaDepartureRoad, surveyedRgiaAirport } from '../src/rgia-airfield.ts';
@@ -694,4 +694,55 @@ test('metro turnbacks hand off once at the same terminal and never duplicate dep
     assert.ok(used.delete(plan.outbound));
   }
   assert.equal(used.size,0);
+});
+
+test('Metro departures and train cards agree at all mapped stations, including short turns',()=>{
+  const {routes,stations}=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url)));
+  const names=new Map(stations.filter(s=>s.kind==='metro').map(s=>[s.id,s.name]));
+  const lines=new Map(routes.filter(r=>r.kind==='metro').map(r=>[r.id,new MetroLine(r)]));
+  const now=Date.parse('2026-12-16T19:00:00+05:30');
+  const active=[...getActiveMetro(metro,now).values()].flat();
+  for(const [id,name] of names){
+    const board=stationDepartures(metro,lines,id,now);
+    assert.ok(board.length>=2,name);
+    for(const run of board){
+      assert.ok(run.at>=now&&run.destination!==id,name);
+      if((run.epochSeconds+run.trip.start)*1000>now)continue;
+      const match=active.find(a=>a.trip===run.trip&&a.epochSeconds===run.epochSeconds);
+      assert.ok(match,name);
+      const card=describeMetro(match,now,names,3,lines.get(run.line.id));
+      assert.equal(card.destination,names.get(run.destination));
+      assert.ok(card.calls.some(c=>c.id===id&&c.departure));
+    }
+    if(id==='metro-ameerpet')assert.equal(new Set(board.map(b=>b.destination)).size,4);
+  }
+  for(const [id,line] of lines){
+    for(const {direction,byService} of metro.routes[id]){
+      for(const trips of Object.values(byService))for(const trip of trips){
+        const origin=line.station(trip.stops[0][2]);
+        const i=line.route.stops.findIndex(s=>s.id===origin);
+        const card=describeMetro({trip,epochSeconds:0},trip.start*1000,names,3,line);
+        assert.equal(card.current,origin);
+        assert.equal(card.speedKmh,0);
+        assert.equal(card.next,line.route.stops[i+direction].id);
+        for(const [j,call] of card.calls.entries())assert.equal(call.id,line.route.stops[i+j*direction].id);
+      }
+    }
+  }
+});
+
+test('Metro boards skip terminating trains and use the next service day after closing',()=>{
+  const line=new MetroLine({id:'test',name:'Red Line',stops:[{id:'A',at:0},{id:'B',at:100}]});
+  const lines=new Map([['test',line]]);
+  const outbound={start:86460,stops:[[0,0,0],[100,100,100]]};
+  const weekday={start:21600,stops:[[0,0,0],[100,100,100]]};
+  const timetable={meta:metro.meta,services:{
+    sun:{start:metro.meta.validFrom,end:metro.meta.validTo,days:[1,0,0,0,0,0,0]},
+    mon:{start:metro.meta.validFrom,end:metro.meta.validTo,days:[0,1,0,0,0,0,0],removed:['20261214']},
+  },routes:{test:[{direction:1,byService:{sun:[outbound],mon:[weekday]}}]}};
+  const now=Date.parse('2026-12-14T00:00:00+05:30');
+  const board=stationDepartures(timetable,lines,'A',now);
+  assert.equal(board[0].at,now+60_000);
+  assert.ok(!board.some(run=>run.trip===weekday));
+  assert.deepEqual(stationDepartures(timetable,lines,'B',now),[]);
 });

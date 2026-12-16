@@ -18,7 +18,7 @@ export const nh65Places:Place[]=[
     fact:'The Society of the Divine Word runs this retreat centre on the Mumbai Highway.',aliases:['Divine Retreat Centre','St Mary’s Church Muthangi']},
   {id:'isnapur-cross-roads',name:'Isnapur Cross Roads',category:'Isnapur · Junction',
     lon:78.2131863,lat:17.5465024,span:88,description:'',
-    fact:'The junction serves campus buses toward Rudraram and Kandi. The model includes the roadside bypass around the flyover works.',aliases:['Isnapur X Roads','Isnapur Junction']},
+    fact:'Students travelling out to Rudraram and Kandi catch their campus buses at this junction.',aliases:['Isnapur X Roads','Isnapur Junction']},
   {id:'rudraram',name:'Rudraram',category:'Sangareddy · Village',
     lon:78.1667103,lat:17.5636265,span:115,description:'',
     fact:'At Rudraram, local streets lead off NH 65 to the village, while the GITAM approach heads south.'},

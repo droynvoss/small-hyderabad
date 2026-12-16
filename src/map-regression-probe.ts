@@ -506,7 +506,8 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   }
 
   async function pushpakLoop(){
-    const {busRoutes}=await import('./bus-routes');
+    const {loadBusNetwork}=await import('./bus-routes');
+    const {busRoutes}=await loadBusNetwork(true);
     const canopy=city['airportGround']!.getObjectByName('RGIA landside entrance canopy')!;
     const art=[...drawables(city['airportLandside']!),...drawables(canopy)];
     const problems:Point[]=[];
@@ -556,7 +557,7 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   function cityOverview(){
     const target=city.controls.target,frame=city['overviewFrame'](),span=city.getSpan();
     return {span,x:target.x,z:target.z,mode:city['transportFocus'],
-      settled:!city['animation']&&Math.abs(span-frame.span)<1&&Math.hypot(target.x-frame.x,target.z-frame.z)<1,
+      animating:!!city['animation'],settled:!city['animation']&&Math.abs(span-frame.span)<1&&Math.hypot(target.x-frame.x,target.z-frame.z)<1,
       tracking:city['trackedFlight']!==undefined||city['trackedTrain']!==undefined||!!city['buses']?.tracking,
       selected:city.selected,angle:city.getOrientation().angle};
   }

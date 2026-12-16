@@ -34,7 +34,7 @@ export const cantonmentSites:CitySite[]=[
     center:[540.62,-779.26],pin:[541.7,-779.37],span:23,angle:-2.32,lift:2.08,radius:14,importance:4,detailSpan:[82,178],labelSpan:218,
     clearTrees:[536.3,-781.78,545.5,-775.15],
     aliases:['All Saints Church Trimulgherry','CSI All Saints Church','All Saints Church Tirumalagiri'],
-    fact:'Consecrated in 1860, this Gothic church has a rose window, a belfry and a stained-glass window depicting Christ carrying the cross.',
+    fact:'Look for the scene of Christ carrying the cross in the stained glass. The church was consecrated in 1860.',
   }),
   place('jail',{
     id:'trimulgherry-jail',name:'Trimulgherry Jail',category:'Trimulgherry · Heritage site',

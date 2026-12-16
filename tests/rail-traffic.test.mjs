@@ -488,3 +488,47 @@ test('a long dwell ahead is anticipated beyond the old 720 m horizon',()=>{
     if(now>=2000)assert.ok(behind.speed>=.000239);
   }
 });
+
+test('simultaneous Secunderabad departures wait at the berth only for a shared exit',()=>{
+  const exit=line([[0,0],[20,0],[45,1],[150,1]]);
+  const converging=line([[0,2],[20,2],[45,1],[150,1]]);
+  const parallel=line([[0,2],[150,2]]);
+  for(const second of [converging,parallel]){
+    const dispatch=new RailTraffic();
+    const moves=[exit,second].map((path,i)=>{
+      const key=String(i);
+      dispatch.platforms.bookings.set(key,{station:'secunderabad-junction',travel:1,
+        direction:1,at:12,sections:[[24,70]],path});
+      dispatch.positions.set(key,{distance:12});
+      return {key,path,direction:1,halfLength:4,width:.30,stops:[[0,0,12]],forecast:t=>12+t*.001};
+    });
+    dispatch.holdPlatformDepartures(moves,new Map(),0);
+    assert.equal(dispatch.approaches.size,second===converging?1:0);
+    if(second===converging)assert.equal(dispatch.approaches.get('1').berth,12);
+    dispatch.positions.get('0').distance=80;
+    const previous=dispatch.approaches;
+    dispatch.approaches=new Map();
+    dispatch.holdPlatformDepartures(moves,previous,68_000);
+    assert.equal(dispatch.approaches.size,0);
+  }
+});
+
+test('a following service paces before converging tracks but leaves parallel tracks alone',()=>{
+  const main=line([[420,-340],[600,-340]]);
+  const branch=line([[420,-346],[490,-340],[600,-340]]);
+  const parallel=line([[420,-346],[600,-346]]);
+  for(const path of [branch,parallel]){
+    const traffic=new RailTraffic();
+    const services=[main,path].map((route,i)=>({
+      key:i,path:route,direction:1,halfLength:5,width:.3,
+      forecast:t=>40-i*20+t*.001,
+    }));
+    for(let now=0;now<=2000;now+=1000){
+      traffic.update(services.map(m=>({...m,desired:m.forecast(now)})),now);
+    }
+    assert.equal(traffic.mergeLimits.has(1),path===branch);
+    assert.equal(traffic.mergeLimits.has(0),false);
+    assert.ok(traffic.positions.get(1).speed>0);
+    assert.equal(traffic.holds.size,0);
+  }
+});

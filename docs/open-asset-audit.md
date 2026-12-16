@@ -167,3 +167,15 @@ Close-up consists use published coach-class order where available, illustrated w
 The miniature is an open cutaway of the temporary [HITEX exhibition, 29 March to 5 May 2024](https://hitex.co.in/events/the-real-van-gogh-immersive-experience/index.html). Contemporary [Hyderabad venue photos](https://www.deccanchronicle.com/lifestyle/booksart/real-van-gogh-immersive-art-experience-arrives-in-hyderabad-888734) and [coverage of the projection room and shop](https://telanganatoday.com/hyderabad-the-real-van-gogh-immersive-experience-extended-till-april-14) guided the gallery and visitor details. Placement is an illustrated arrangement within the mapped forecourt.
 
 One local WebP atlas packs public-domain reproductions of [The Starry Night](https://commons.wikimedia.org/wiki/File:TheStarryNightByVincentVanGogh.jpg), [Sunflowers](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_-_Sunflowers_(1888,_National_Gallery_London).jpg), [Wheatfield with Crows](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh_(1853-1890)_-_Wheat_Field_with_Crows_(1890).jpg), and the National Gallery of Art's [CC0 Self-Portrait](https://commons.wikimedia.org/wiki/File:Vincent_van_Gogh,_Self-Portrait,_1889,_NGA_106382.jpg).
+
+### Construction and immersion scenes
+
+Mint CC0 source models, converted to indexed GLBs with baked vertex colour and simplified geometry.
+
+- [Mobile crane](https://mint.gg/free-3d-models/mobile-crane) with the transport boom removed for the working jib
+- [Excavator](https://mint.gg/free-3d-models/yellow-excavator), [wheel loader](https://mint.gg/free-3d-models/wheel-loader) and [tipper](https://mint.gg/free-3d-models/dump-truck) with separate moving assemblies for the excavator and tipper
+- [Seated Ganesha](https://mint.gg/free-3d-models/ganesha-idol-statue) with three cloth colour treatments
+
+### Hyderabad Metro coaches
+
+[Tevy Metro Train Car v1](https://tevy.dev/models/metro-train-car) is released under CC0 1.0. The [LOD2 GLB](https://tevy.dev/models/metro-train-car/v1/lod2.glb) has SHA-256 `a3e805c15c7cbefd764e0511d43ac4f69acf7cf7457f51bbb1a43db77ccb79a4`. The local `src/metro-car.json` stores one bogie frame quantized to centimetres. The custom body follows [Hyderabad Metro’s rolling stock specifications](https://www.ltmetro.in/about-us/project-highlights/rolling-stock) and [cab](https://commons.wikimedia.org/wiki/File:Hyderabad_metro.jpg) and [side](https://commons.wikimedia.org/wiki/File:Hyderabad_metro_rail_.jpg) photographs. Each three-car set shares a 21.7 m coach pitch, a 2.9 m nominal body width and four pairs of saloon doors per side. No external model download is required at runtime.

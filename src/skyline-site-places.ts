@@ -94,7 +94,7 @@ export const skylineSites:CitySite[]=[
     center:[-471.47,704.42],angle:.4,span:21,lift:2.55,radius:6,
     clearTrees:[-475.1,701.2,-467.5,707.6],
     aliases:['Fish Building','NFDB','National Fisheries Development Board building','Fish-shaped building','Machli Building'],
-    fact:'The fisheries headquarters takes the shape of a silver fish, complete with blue eyes, gills and an entrance canopy shaped like a fin.',
+    fact:'Even the entrance to the fisheries office gets in on the joke. Look for the fin that doubles as a shelter over the door.',
     footprintIds:['db0dc908-4ccc-4d8b-bbdb-e293d1b369f7'],footprintHeights:[1.65],
   },
   {

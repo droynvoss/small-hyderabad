@@ -207,6 +207,7 @@ async function stationAccessCheck(tab,fixture) {
 }
 
 async function overviewCheck(tab,fixture){
+  const citySummary=/^[\d,]+ landmarks · [\d,]+ localities$/;
   const featured=await until(()=>tab.evaluate(`(() => {
     const pins=[...document.querySelectorAll('.overview-landmark')].filter(pin=>pin.style.visibility==='visible');
     return pins.length>=10&&pins.map(pin=>pin.dataset.place);
@@ -219,8 +220,45 @@ async function overviewCheck(tab,fixture){
   try{
     for(const mode of ['city','metro','rail','aircraft','bus']){
       if(mode!=='city')await tab.evaluate(`document.querySelector('#focus-${mode}').click()`);
+      if(mode==='metro'){
+        const {stations}=JSON.parse(await readFile('public/data/transit.json','utf8'));
+        const expected=stations.filter(s=>s.kind==='metro'&&!s.offMap).length;
+        await until(async()=>!(await tab.call('cityOverview')).animating,'Metro network fitted');
+        const targets=await tab.evaluate(`[...document.querySelectorAll('.station-symbol.metro')].map(symbol=>{
+          const pin=symbol.parentElement,rect=pin.getBoundingClientRect();
+          const target=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+          return pin.contains(target)?null:pin.title;
+        })`);
+        assert.equal(targets.length,expected);
+        assert.deepEqual(targets.filter(Boolean),[],'Every Metro marker must have an unobstructed hit target');
+        const metroSummary=()=>tab.evaluate("document.querySelector('#transport-status').textContent");
+        await until(async()=>/^3 lines · 57 stations · \d+ trains · 2026 timetable$/.test(await metroSummary()),'Metro schedule');
+        const summary=await metroSummary();
+        await tab.evaluate("document.querySelector('.station-pin[title=Ameerpet]').click()");
+        await until(()=>tab.evaluate("document.querySelectorAll('#metro-departures div').length===4"),'Ameerpet departures');
+        assert.match(await tab.evaluate("document.querySelector('#map-detail-text').textContent"),/5 minutes/);
+        await tab.evaluate("document.querySelector('#metro-departures button').click()");
+        await until(async()=>{
+          const state=await tab.call('cityOverview');
+          return state.tracking&&!state.animating&&state.selected==='metro-train';
+        },'Track a scheduled Metro departure');
+        assert.equal(await metroSummary(),summary);
+        assert.match(await tab.evaluate("document.querySelector('#map-detail-type').textContent"),/ · Train [0-9]+$/);
+        assert.ok(await tab.evaluate("document.querySelector('#rail-route-stops li.next-stop, #rail-route-stops li[aria-current]')!==null"));
+        await until(()=>tab.evaluate("!!document.querySelector('.rail-pin[data-line][aria-pressed=true]:not([hidden])')"),'Metro train pin');
+        assert.match(await tab.evaluate("document.querySelector('.rail-pin[data-line][aria-pressed=true]:not([hidden])').textContent.trim()"),/^\d{2}$/);
+        await tab.evaluate("document.querySelector('#map-detail').close()");
+        await until(async()=>!(await tab.call('cityOverview')).tracking,'Stop following Metro');
+        await tab.evaluate("document.querySelector('.rail-pin[data-line]:not([hidden])').click()");
+        assert.ok((await tab.call('cityOverview')).tracking);
+        assert.match(await tab.evaluate("document.querySelector('#map-detail-title').textContent"),/Line → /);
+        await tab.evaluate("document.querySelector('#map-detail').close()");
+      }
       if(mode==='bus'){
         await until(()=>tab.evaluate("document.querySelector('.bus-pin.pushpak')!==null"),'Airport liner in Bus overview',15000);
+        const busSummary=()=>tab.evaluate("document.querySelector('.city-status').innerText");
+        await until(async()=>/^\d+ routes · \d+ buses · 2026 timetable$/.test(await busSummary()),'Bus timetable summary');
+        const totals=await busSummary();
         await tab.evaluate("document.querySelector('.bus-pin.pushpak').click()");
         await until(async()=>{
           const state=await tab.call('cityOverview');
@@ -229,10 +267,13 @@ async function overviewCheck(tab,fixture){
         assert.ok(await tab.evaluate(`(()=>{
           const card=document.querySelector('#map-detail');
           return card.open&&card.scrollWidth<=card.clientWidth+1&&
-            document.querySelector('#map-detail-title').textContent.includes('Pushpak')&&
+            document.querySelector('#map-detail-title').textContent.startsWith('Bus ')&&
+            document.querySelector('#map-detail-type').textContent==='TGSRTC · Pushpak Airport service'&&
             document.querySelectorAll('#rail-route-stops li').length>2;
         })()`),'Pushpak route and stops fit the detail card');
+        assert.equal(await busSummary(),totals);
         await tab.evaluate("document.querySelector('.bus-pin[aria-pressed=true]')?.click()");
+        assert.equal(await busSummary(),totals);
         // The clock is frozen. Competing trips at Secunderabad must not
         // exchange button ownership while their positions are unchanged.
         await tab.call('prepareView',caseView({...fixture,at:[388,-325],angle:0,polar:.65},145));
@@ -256,6 +297,8 @@ async function overviewCheck(tab,fixture){
         const state=await tab.call('cityOverview');
         return state.settled&&state.mode==='city'&&state.selected==='overview'&&!state.tracking&&Math.abs(state.angle)<.01;
       },'City frames the whole map from '+mode,8500);
+      const summary=await tab.evaluate("document.querySelector('#transport-status').getBoundingClientRect().width>0 && document.querySelector('.city-status').innerText");
+      assert.match(summary,citySummary,'City summary visible after leaving '+mode);
       if(mode==='bus'||mode==='rail'){
         assert.ok(await tab.evaluate("document.querySelector('#loading').hidden && !document.querySelector('#map').inert"));
         const before=(await tab.call('cityOverview')).span;
@@ -265,6 +308,17 @@ async function overviewCheck(tab,fixture){
           await tab.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:490,y:360,deltaX:0,deltaY:-250});
           await until(async()=>(await tab.call('cityOverview')).span<before*.70,'Wheel after '+mode);
         }
+      }
+      if(mode==='bus'&&!args.mobile){
+        // City keeps the flight feed enabled while a street-level bus is followed.
+        const view=caseView({...fixture,at:[388,-325],polar:.65},56);
+        await tab.call('prepareView',{...view,layers:{...view.layers,flights:true,traffic:true}});
+        const status=()=>tab.evaluate("document.querySelector('.city-status').innerText");
+        await until(()=>tab.evaluate("!!document.querySelector('.bus-pin')"),'Street-level bus in City');
+        await tab.evaluate("document.querySelector('.bus-pin').click()");
+        assert.match(await status(),/stops · 2026 timetable$/);
+        await tab.evaluate("document.querySelector('#map-detail').close()");
+        await until(async()=>citySummary.test(await status()),'City status after releasing a bus');
       }
     }
   }finally{

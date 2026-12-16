@@ -22,14 +22,14 @@ export const hotelSites:CitySite[]=[
     key:'kakatiya',id:'itc-kakatiya',name:'ITC Kakatiya',category:'Greenlands · Hotel',
     center:[-82.0,-306.4],pin:[-81.3,-306.5],span:26,angle:-1.28,lift:3.64,radius:12,
     labelSpan:125,detailSpan:[81,132],importance:3,aliases:['ITC Kakatiya Hyderabad','Kakatiya Sheraton','ITC Hotel Begumpet'],
-    fact:'The Greenlands hotel takes its name from the Kakatiya dynasty. The grounds include a curved arrival drive, the Hyder Bagh event lawn and a sheltered pool.',
+    fact:'The hotel takes its name from the Kakatiyas, the dynasty that ruled from nearby Warangal.',
     footprintIds:['dc0c5602-280f-4d83-ae85-7cdfd71d12e4'],footprintHeights:[3.72],
   },
   {
     key:'vivanta',id:'vivanta-begumpet',name:'Vivanta Begumpet',category:'Begumpet · Hotel',
     center:[-46.5,-427],pin:[-46.5,-426.6],span:18,angle:-2.40,lift:3.45,radius:7,
     labelSpan:108,detailSpan:[73,115],importance:3,aliases:['Vivanta Hyderabad','Vivanta by Taj Begumpet','Taj Vivanta'],
-    fact:'ABM Architects designed the curved blue glazing and terracotta-orange frontage of this Mayuri Marg hotel.',
+    fact:'Ask for Thai Pavilion in Begumpet and you’ll find yourself inside the Vivanta on Mayuri Marg.',
     footprintIds:['abbd0e0b-4e1f-469c-8dbb-0d09d5413e2f'],footprintHeights:[3.45],
   },
   {
@@ -47,11 +47,17 @@ export const hotelSites:CitySite[]=[
     footprintIds:['30bcdfad-460b-4559-8f93-9b458cb10846'],footprintHeights:[3.32],
   },
   {
+    key:'thepark',id:'verandah-the-park',artworkSiteId:'the-park-hyderabad',name:'Verandah at THE Park',
+    category:'Somajiguda · Restaurant',center:[-30.61,-208.12],pin:[-31.88,-208.79],span:9,angle:1.26,lift:1.79,radius:3,
+    labelSpan:46,importance:2,aliases:['Verandah Restaurant','The Park Verandah','Aqua at The Park'],footprintIds:[],
+    fact:'Verandah takes its colours from Anglo-Indian gardens. For a view across the infinity pool to Hussain Sagar, head to Aqua.',
+  },
+  {
     key:'thepark',id:'the-park-hyderabad',name:'The Park, Hyderabad',category:'Somajiguda · Hotel',
     center:[-29.65,-207.8],pin:[-29.8,-210.22],span:24,angle:1.43,lift:3.22,radius:11,
     labelSpan:124,detailSpan:[84,133],importance:3,
     aliases:['The Park Hyderabad','Park Hotel Somajiguda','The Park Somajiguda'],
-    fact:'SOM designed three wings around an elevated lakeside courtyard. Embossed, perforated metal screens shade the glazing.',
+    fact:'The architects took a cue from the Nizams’ jewellery. Even the metal screens that shade the rooms are part of the design.',
     footprintIds:['fc4babb5-55ad-41d3-b8c1-df5142fd4105'],footprintHeights:[3.16],
   },
   {
@@ -59,7 +65,7 @@ export const hotelSites:CitySite[]=[
     center:[237.1,-214.0],pin:[236.1,-214.0],span:30,angle:1.15,lift:3.02,radius:15,
     labelSpan:145,labelText:'Hyderabad Marriott',detailSpan:[92,143],importance:4,
     aliases:['Hyderabad Marriott','Tank Bund Marriott','Marriott Convention Centre','Courtyard by Marriott Lower Tank Bund'],
-    fact:'The lakeside hotel has garden terraces and a convention wing. A covered skywalk connects it to Courtyard by Marriott across Lower Tank Bund Road.',
+    fact:'Guests can walk from the Marriott to the Courtyard across Lower Tank Bund Road without ever stepping into traffic.',
     footprintIds:['e701a753-8eca-442c-b5a2-5e75c82cdc2c','8332777a-d14e-4732-b228-ecc05de8dd09',
       '7c81a9d1-85a0-450b-91a8-b91ac1c60d25','99888292-b916-403d-b866-e47576096b87'],
     footprintHeights:[3.05,.64,3.1,1.2],
@@ -68,7 +74,7 @@ export const hotelSites:CitySite[]=[
     key:'taj-deccan',id:'taj-deccan-hyderabad',name:'Taj Deccan',category:'Banjara Hills · Hotel',
     center:[-152.8,-147.55],pin:[-151.9,-144.8],span:31,angle:.52,lift:2.69,radius:17,
     importance:3,labelSpan:135,detailSpan:[98,146],aliases:['Taj Deccan Hyderabad','Taj Deccan Banjara Hills'],
-    fact:'Taj Deccan stands in six acres of landscaped grounds. Its garden-facing wings look onto the pool and event lawn, and its atrium has a relief of galloping horses.',
+    fact:'Look up in the atrium for a herd of galloping horses, a sculpted scene inside this six-acre garden hotel.',
     footprintIds:[tajDeccanFootprintId],footprintHeights:[2.71],
   },
 ];

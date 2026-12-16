@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { yard,type Yard } from './heritage-district-kit';
+import { metroCar, metroPitch } from './metro-car';
+import { yard } from './heritage-district-kit';
 import { walls } from './hitec-facade';
 import { frame,type Point3,type Ring,type SiteArt } from './site-model-kit';
 import { lettering } from './streetscape-model-kit';
@@ -76,6 +77,15 @@ export function* depotShed(art:SiteArt,f:ReturnType<typeof frame>,bays:number,he
   for(let i=0;i<bays;i++){
     const v=((i+.5)/bays-.5)*f.d;
     q.box(front-.25,v,.41,.079,.029,y+height-.237,light,'lamp');
+    // Recessed inspection channel, painted keep-clear strips and bay signals.
+    q.box(0,v,f.w*.75,.115,.009,y+.062,'#585f61');
+    for(const side of [-1,1]){
+      const walk=v+side*f.d/bays*.40;
+      q.box(0,walk,f.w*.96,.027,.012,y+.062,'#e3bd5f');
+      for(let j=0;j<4;j++)q.box(front-.16-j*.104,walk,.038,.098,.012,y+.078,j%2?'#353f40':'#f3ce6a');
+    }
+    q.box(front+.084,v-.19,.048,.071,.12,y+.56,'#344146');
+    q.box(front+.112,v-.19,.012,.046,.039,y+.621,i%3===0?'#65c387':'#d55c45','accent-lamp');
     if(i%2===0){
       const [x,z]=q.at(front-.36,v);
       art.glow(x,z,y+height-.23,2.70,3.0);
@@ -103,39 +113,17 @@ export function* depotShed(art:SiteArt,f:ReturnType<typeof frame>,bays:number,he
   art.beam(fit(-f.w*.515,0,height+.22),fit(f.w*.518,0,height+.22),.047,'#a8afa8');
 }
 
-function trainCar(q:Yard,at:number,v:number,y:number,end:number){
-  const shell='#c4ced1',face='#587f9c',glass='#384e5b';
-  q.box(at,v,1.77,.264,.185,y+.060,shell,'metal');
-  q.box(at,v,1.75,.228,.044,y+.237,'#d8ded5','metal');
-  q.box(at,v,1.78,.274,.032,y+.065,'#6f7e7f');
-  for(const side of [-1,1]){
-    q.box(at,v+side*.137,1.77,.012,.042,y+.094,'#ac4b43');
-    for(let n=0;n<6;n++){
-      const u=at+(n-2.5)*.255;
-      q.box(u,v+side*.139,.177,.015,.065,y+.158,glass,'glass');
-      if(n===1||n===4){
-        q.box(u-.087,v+side*.142,.015,.011,.142,y+.092,'#839293');
-        q.box(u+.087,v+side*.142,.015,.011,.142,y+.092,'#839293');
-      }else if(n%3===0)q.box(u,v+side*.148,.13,.013,.037,y+.169,'#d8c39d','window-light');
-    }
-    for(const u of [-.59,.59])q.box(at+u,v+side*.095,.26,.065,.067,y+.005,'#535857');
-  }
-  for(const u of [-.34,.27]){
-    q.box(at+u,v,.266,.176,.030,y+.275,'#aab7b7');
-    for(let n=0;n<5;n++)q.box(at+u+(n-2)*.031,v,.009,.131,.010,y+.303,'#7a8685');
-  }
-  if(end){
-    q.box(at+end*.89,v,.13,.241,.183,y+.073,face);
-    q.box(at+end*.959,v,.017,.218,.071,y+.163,glass,'glass');
-    for(const a of [-.065,.065])q.box(at+end*.969,v+a,.019,.039,.024,y+.098,'#e9d19e','lamp');
-  }
-}
-
+// SiteArt consumes geometry while batching. Clone from the three parked poses.
+const parkedCars=new Map<number,T.BufferGeometry>();
 export function parkedTrain(art:SiteArt,f:ReturnType<typeof frame>,bay:number,bays:number,u:number,height=.152) {
   const q=yard(art,f.x,f.z,-f.angle),v=((bay+.5)/bays-.5)*f.d;
   for(let i=0;i<3;i++){
     const at=u-i*1.96;
-    trainCar(q,at,v,q.grade(at,v)+height,i===0?1:i===2?-1:0);
+    const face=([1,0,-1] as const)[i];
+    if(!parkedCars.has(face))parkedCars.set(face,metroCar(face,true));
+    const scale=1.96/metroPitch;
+    const car=parkedCars.get(face)!.clone().scale(scale,scale,scale).rotateY(Math.PI/2-q.turn);
+    art.coloredGeometry(car.translate(...q.point(at,v,q.grade(at,v)+height)),'metal');
   }
 }
 

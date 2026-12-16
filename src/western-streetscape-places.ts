@@ -78,7 +78,7 @@ const raidurg = {
     id:'lemon-tree-premier-hitec-city',name:'Lemon Tree Premier, HITEC City',category:'Raidurg · Hotel',
     span:23,angle:1.33,lift:3.42,radius:9,importance:3,labelSpan:164,
     aliases:['Lemon Tree Premier Hyderabad','Lemon Tree Hotel Raidurg','Red Fox Hotel HITEC City','Redfox Hyderabad'],
-    fact:'Lemon Tree Premier has a rooftop pool and shares the plot with the former Red Fox, renamed Lemon Tree Hotel in November 2026.',
+    fact:'If you remember a Red Fox next door, you’ve got the right place. It became Lemon Tree Hotel in November 2026.',
   },
   tata:{
     id:'tata-communications-raidurg',name:'Tata Communications',category:'Raidurg · Telecommunications',

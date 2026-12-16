@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {sitePart} from './site-props';
 import {assembly,warningLights,type Member} from './crane-rig';
 import {poleLight} from './hitec-facade';
 import {block,curtain,lettering,roof} from './streetscape-model-kit';
@@ -51,7 +52,7 @@ function* gazebo(art:SiteArt){
     for(const dx of [-.21,.21])box(.67*u+dx,-.283,.043,.11,.12,.17,iron);
     art.cylinder(...at(u*.65,0),.041,.124,y+.986,brass,8,.012);
     art.cylinder(...at(u*.61,0),.053,.112,y+.572,'#ffe4aa',8,.049,'lamp');
-    art.glow(...point(u*.61,0,.58),2,3.1);
+    art.glowAt(point(u*.61,0,.58),2,3.1);
   }
   box(0,0,1.33,.046,.048,.975,iron);
   yield;
@@ -85,7 +86,7 @@ function* yellamma(art:SiteArt){
   box(0,.499,.088,.017,.161,.251,'#ff9f39',true);
   art.dome(...at(0,0),.462,.254,y+.666,'#c99467',false);
   art.cylinder(...at(0,0),.064,.141,y+.91,brass,10,.013);
-  art.glow(...point(0,.51,.46),2.5,4);
+  art.glowAt(point(0,.51,.46),2.5,4);
   yield;
 }
 
@@ -141,7 +142,7 @@ function doorway(art:SiteArt,f:Frame,u:number,v:number,base:number,paint:string)
     art.beam(point(u+.162*Math.cos(a),v+.027,base+.292+.093*Math.sin(a)),
       point(u+.162*Math.cos(b),v+.027,base+.292+.093*Math.sin(b)),.023,gold);
   }
-  art.glow(...point(u,v+.13,base+.202),1.73,3.5);
+  art.glowAt(point(u,v+.13,base+.202),1.73,3.5);
 }
 function mandapa(art:SiteArt,f:Frame,paint:string,accent:string){
   const {at,y,box}=f;
@@ -183,7 +184,7 @@ function entrance(art:SiteArt,f:Frame,paint:string){
   box(0,.147,.483,.036,.023,.518,'#ffdf9b',true);
   crown(art,f,0,0,.618,.55,paint,3);
   art.cylinder(...at(0,0),.027,.076,y+.424,brass,10,.014);
-  art.glow(...point(0,0,.408),1.8,3.1);
+  art.glowAt(point(0,0,.408),1.8,3.1);
 }
 function grove(art:SiteArt,trees:Ring){
   for(const [i,[x,z]] of trees.entries()){
@@ -309,23 +310,8 @@ function* nimajjanam(art:SiteArt){
       for(let j=0;j<4;j++)box(side*.76,-.285+j*.19,.029,.029,.168,.081,iron);
       box(side*.76,-.009,.029,.631,.024,.241,iron);
     }
-    box(0,.015,1.25,.328,.117,.203,'#484c46');
-    for(const side of [-1,1]){
-      for(const a of [-.452,-.248,.253,.426]){
-        art.taperedRod(point(a,.12*side,.17),point(a,.2*side,.17),.094,.094,'#343638',12);
-        art.taperedRod(point(a,.195*side,.17),point(a,.213*side,.17),.049,.049,stone,10);
-      }
-      for(const a of [-.563,.57]){
-        box(a,0,.069,.685,.058,.211,amber);
-        art.cylinder(...at(a,.31*side),.036,.159,y+.08,iron,8);
-        box(a,.31*side,.128,.113,.023,.078,iron);
-      }
-    }
-    box(.47,0,.292,.321,.224,.286,amber);
-    box(.48,0,.275,.335,.111,.374,'#345060');
-    box(.47,0,.313,.351,.024,.509,cream);
-    box(-.26,0,.627,.39,.146,.305,amber);
-    for(let j=0;j<6;j++)box(-.524+j*.099,.201,.038,.014,.092,.319,iron);
+    // Slew ring above the extended stabilisers on the level bank.
+    art.cylinder(...at(-.147,0),.15,.22,y+.275,iron,12);
     for(const side of [-1,1]){
       box(side*1.31,.33,1.16,.037,.121,.08,'#eec385');
       for(let k=0;k<7;k++)box(side*(.823+k*.18),.35,.087,.01,.107,.088,terra);
@@ -338,11 +324,16 @@ function* nimajjanam(art:SiteArt){
       }
     }
     const [u,h,v]=point(-.147,0,.493);
-    art.glow(u,h+.27,v,3.7,5.6);
+    art.glow(u,v,h+.27,3.7,5.6);
     art.addMachine((group,coverage)=>{
       const pivot=new T.Group(),reach=i?1.61:1.89,rise=i?1.77:2.075;
       pivot.position.set(u,h,v).sub(group.position);
       pivot.name='immersion-crane';
+      const carrier=new T.Group();
+      carrier.position.set(x,y+.083,z).sub(group.position);
+      group.add(carrier);
+      void sitePart(carrier,'Carrier',.685,[0,0,0],Math.PI/2-turn,coverage)
+        .catch(()=>carrier.add(assembly([[[-.57,.13,0],[.56,.13,0],.27,iron]],coverage)));
       const jib:Member[]=[
         [[-.31,.105,0],[.21,.105,0],.22,amber],
         [[-.33,.14,0],[-.33,.24,0],.26,iron],
@@ -355,23 +346,13 @@ function* nimajjanam(art:SiteArt){
       const rope=assembly([[ [0,0,0],[0,-1,0],.014,iron ]],coverage);
       rope.position.set(reach,rise,0);
       const tray:Member[]=[
-        [[-.34,0,0],[.34,0,0],.127,'#ab6e45'],
-        [[-.27,0,0],[0,.95,0],.014,iron],[[.27,0,0],[0,.95,0],.014,iron],
-        [[-.17,.13,0],[.17,.13,0],.165,terra],
-        [[0,.168,0],[0,.343,0],.21,'#e99d70'],
-        [[-.16,.403,0],[.16,.403,0],.117,'#f4b287'],
-        [[0,.352,0],[0,.504,0],.159,'#f6c49b'],
-        [[0,.445,.096],[0,.29,.136],.062,cream],
-        [[0,.29,.136],[.078,.28,.147],.046,cream],
-        [[0,.517,0],[0,.575,0],.172,gold],
-        [[0,.56,0],[0,.673,0],.102,brass],
-        [[0,.666,0],[0,.719,0],.044,terra],
+        ...[-.183,-.061,.061,.183].map((z):Member=>[[-.392,0,z],[.392,0,z],.122,'#ab6e45']),
+        [[-.39,0,0],[-.24,.78,0],.012,iron],[[.39,0,0],[.24,.78,0],.012,iron],
+        [[-.24,.78,0],[0,.95,0],.012,iron],[[.24,.78,0],[0,.95,0],.012,iron],
       ];
-      for(const side of [-1,1]){
-        tray.push([[.065*side,.315,0],[.157*side,.256,.11],.058,'#f3ae7c'],
-          [[.084*side,.348,.106],[0,.179,.136],.033,gold]);
-      }
       const lift=assembly(tray,coverage);
+      void sitePart(lift,'Ganesh',.352+i*.014,[0,.06,0],0,coverage,
+        ['#109fa8',undefined,'#ae3e88'][i+1]).catch(()=>{lift.visible=false;rope.visible=false;});
       pivot.add(assembly(jib,coverage),rope,lift);
       group.add(pivot);
       return (t,night)=>{
@@ -440,7 +421,7 @@ function* exchange(art:SiteArt,bsnl:boolean){
       for(const t of [.305,.69]){
         const [x,,z]=front.point(t,0,.225);
         art.cylinder(x,z,.032,.44,grade-.058,cream,8);
-        art.glow(x,grade+.286,z,2.05,3.02);
+        art.glow(x,z,grade+.286,2.05,3.02);
       }
       const [x,z]=bsnl?[82,-25]:[1.35,-22.51];
       for(let k=0;k<3;k++){

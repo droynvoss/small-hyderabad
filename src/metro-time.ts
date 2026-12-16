@@ -1,5 +1,5 @@
 import { METRES_PER_MAP_UNIT } from './geo.mjs';
-import type { MetroService, MetroTimetable, MetroTrip } from './transit-data';
+import type { MetroService, MetroTimetable, MetroTrip, Route } from './transit-data';
 
 export const DAY_SECONDS = 86400;
 export const IST_OFFSET_MS = 330 * 60_000;
@@ -187,4 +187,96 @@ export function metroTurnPlan(timetable:MetroTimetable){
 export function turnbackPosition(turn:MetroTurn,seconds:number,at:number){
   const t=Math.min(seconds-turn.arrival,turn.departure-seconds);
   return at-13*easedRailProgress(Math.max(0,Math.min(1,(t-6)/22)));
+}
+
+
+// A short working can start or finish partway along a line. Match the
+// timetable's track distances to the nearest platform on that line only.
+export class MetroLine {
+  readonly route: Route;
+  private readonly platforms=new Map<number,Route['stops'][number]>();
+
+  constructor(route:Route) {
+    this.route=route;
+  }
+
+  platform(at:number){
+    let stop=this.platforms.get(at);
+    if(!stop){
+      stop=this.route.stops.reduce((a,b)=>Math.abs((b.surveyAt??b.at)-at)<Math.abs((a.surveyAt??a.at)-at)?b:a);
+      this.platforms.set(at,stop);
+    }
+    return stop;
+  }
+
+  station(at:number) {
+    return this.platform(at).id;
+  }
+}
+
+export function metroRunKey(line:string,active:ActiveMetroTrip) {
+  const {start,stops}=active.trip;
+  return line+':'+(active.epochSeconds+start)+':'+stops[0][2]+':'+stops.at(-1)![2];
+}
+
+export type MetroDeparture = ActiveMetroTrip & {at:number; destination:string; line:Route};
+
+/** Next two boardable departures per direction, including short turns and overnight service. */
+export function stationDepartures(timetable:MetroTimetable,lines:ReadonlyMap<string,MetroLine>,station:string,now:number) {
+  const midnight=localMidnight(now);
+  const result:MetroDeparture[]=[];
+  for(const [id,line] of lines){
+    if(!line.route.stops.some(stop=>stop.id===station))continue;
+    for(const direction of timetable.routes[id]??[]){
+      const next:MetroDeparture[]=[];
+      for(let day=-1;day<8;day++){
+        const date=new Date(midnight+day*DAY_SECONDS*1000);
+        const key=serviceDateKey(date),epochSeconds=(date.getTime()-IST_OFFSET_MS)/1000;
+        if(key>timetable.meta.validTo||next.length===2&&epochSeconds*1000>next[1].at)break;
+        if(key<timetable.meta.validFrom)continue;
+        for(const [service,trips] of Object.entries(direction.byService)){
+          if(!serviceRuns(timetable.services[service],key,date.getUTCDay()))continue;
+          for(const trip of trips){
+            const start=epochSeconds+trip.start,end=trip.stops.at(-1)!;
+            if(next.length===2&&start*1000>next[1].at)break;
+            if((start+end[0])*1000<now)continue;
+            const index=trip.stops.findIndex(stop=>line.station(stop[2])===station);
+            if(index<0||index===trip.stops.length-1)continue;
+            const at=(start+trip.stops[index][1])*1000;
+            if(at<now||next.length===2&&at>=next[1].at)continue;
+            next.push({trip,epochSeconds,at,destination:line.station(end[2]),line:line.route});
+            next.sort((a,b)=>a.at-b.at);
+            if(next.length>2)next.pop();
+          }
+        }
+      }
+      result.push(...next);
+    }
+  }
+  return result;
+}
+
+// The published timetable has no vehicle blocks. Allocate display numbers
+// per service day, keeping the same set across paired terminal reversals.
+export function metroSetNumbers(timetable:MetroTimetable,turns:ReturnType<typeof metroTurnPlan>){
+  const numbers=new Map<MetroTrip,string>();
+  for(const service of Object.keys(timetable.services)){
+    const trips=Object.values(timetable.routes).flatMap(directions=>directions.flatMap(d=>d.byService[service]??[]))
+      .sort((a,b)=>a.start-b.start);
+    const available:number[]=[],handoff=new Map<MetroTurn,number>();
+    for(const trip of trips){
+      const plan=turns.get(trip);
+      let index=plan?.outbound?handoff.get(plan.outbound):undefined;
+      if(index===undefined){
+        index=available.findIndex(end=>end<=trip.start);
+        if(index<0)index=available.length;
+      }
+      numbers.set(trip,String(index+1).padStart(2,'0'));
+      if(plan?.inbound){
+        handoff.set(plan.inbound,index);
+        available[index]=Infinity;
+      }else available[index]=trip.start+trip.stops.at(-1)![0]+8;
+    }
+  }
+  return numbers;
 }

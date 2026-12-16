@@ -71,7 +71,7 @@ export const raidurgVenueSites:CitySite[] = [
   {key:'raidurg-venue:nexity-art-walk',id:'nexity-art-walk',name:'RMZ Nexity Art Walk',category:'RMZ Nexity · Shared space',
     center:[-866.06,-293.36],span:22,angle:-2.25,polar:.76,lift:.58,radius:5,
     labelSpan:99,detailSpan:[66,117],importance:2,footprintIds:[],aliases:['RMZ Nexity Courtyard','Nexity Sculpture Garden','Red Stack Nexity'],
-    fact:'Nexity’s pedestrian courtyard links restaurants and sculpture gardens. The red stacked sculpture stands outside the Tower 30 frontage.'},
+    fact:'For a meeting spot between the restaurants, look for the stack of red shapes outside Tower 30. It’s part of Nexity’s sculpture garden.'},
   {key:'raidurg-venue:mindspace-garden',id:'mindspace-west-promenade',name:'',category:'',
     center:[-918.15,-438.79],span:22,angle:.78,lift:0,radius:7,
     detailSpan:[62,108],fact:'',footprintIds:[]},

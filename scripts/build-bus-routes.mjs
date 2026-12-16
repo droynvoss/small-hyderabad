@@ -3,7 +3,8 @@
 // https://www.tgsrtc.telangana.gov.in/open-data
 // https://mobilitydatabase.org/feeds/gtfs/mdb-3361 (feed_version 20260201)
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { gunzipSync } from 'node:zlib';
+import { writeBusPacks } from './pack-buses.mjs';
 import { join } from 'node:path';
 import { MinHeap } from './route-heap.mjs';
 import { addPushpakLoop } from './rgia-bus-loop.mjs';
@@ -332,9 +333,8 @@ for(const [,,,sequence] of routes){
   }
 }
 addPushpakLoop({legs:used,routes,names:labels,classes});
-const packed=gzipSync(JSON.stringify({legs:used,routes}),{level:9});
-console.log(numbers.size,'route numbers',routes.length,'patterns',routes.reduce((n,r)=>n+r[2].length,0),'trips',used.length,'legs');
-console.log('Missing codes',[...catalogue].filter(x=>!numbers.has(x)),packed.length,'gzip bytes');
+const {bytes,patterns:packedPatterns,trips:packedTrips,legs:packedLegs}=writeBusPacks({legs:used,routes});
+console.log(numbers.size,'route numbers',packedPatterns,'patterns',packedTrips,'trips',packedLegs,'legs');
+console.log('Missing codes',[...catalogue].filter(x=>!numbers.has(x)),bytes,'gzip bytes');
 writeFileSync('src/bus-routes.json',JSON.stringify({classes,names:labels})+'\n');
-writeFileSync('src/bus-routes.gz',packed);
 

@@ -47,6 +47,18 @@ export const mapRegressionCases = [
     clearEntrance:[[-43.72,-430.34],[-43.37,-429.54]],
   },
   {
+    id:'hyatt-hyderabad-gachibowli',name:'Hyatt courtyard, garden walks and east valet gate',kind:'site',route:'hotel-grounds',
+    at:[-1309,-150],model:'hyatt-hyderabad-gachibowli',place:'hyatt-hyderabad-gachibowli',spans:[42,22],angle:.15,polar:.94,time:'night',
+    finishes:['ground','glass','window-light','pedestrian-heads'],nightLights:true,
+    modelExtent:[38,9,34],clearEntrance:[[-1294.45,-145.6],[-1296.5,-145.5]],
+  },
+  {
+    id:'sheraton-hyderabad-hotel',name:'Sheraton drop-off and terrace pool',kind:'site',route:'hotel-grounds',
+    at:[-1359.4,-188.45],model:'sheraton-hyderabad-hotel',place:'sheraton-hyderabad-hotel',spans:[31,22],angle:1.77,polar:.94,time:'day',
+    finishes:['ground','glass','metal'],modelExtent:[18,10,15],
+    clearEntrance:[[-1351.15,-185.58],[-1352.68,-186.4]],
+  },
+  {
     id:'the-leela-hyderabad',name:'The Leela front gate and terrace hotel',kind:'site',route:'hotel-grounds',
     at:[-278.9,-249.5],model:'the-leela-hyderabad',place:'the-leela-hyderabad',spans:[28,19],angle:.60,polar:.96,time:'night',
     finishes:['ground','glass','window-light'],nightLights:true,
@@ -205,6 +217,26 @@ export const mapRegressionCases = [
     at:[332.9,-327.2],model:'monda-market',place:'monda-market',spans:[74,42,25],angle:-.89,polar:.94,time:'night',
     clearEntrance:[[329.68,-333.17],[332.01,-328.29],[334.44,-323.83],[335.60,-323.33],[336.80,-323.21]],
     finishes:['solid','metal','ground','lamp'],nightLights:true,
+  },
+  {
+    id:'golconda-light-show',name:'Rani Mahal evening audience and projectors',kind:'site',route:'fort-and-lake',
+    at:[-673.13,252.95],model:'golconda',place:'rani-mahal-golconda',spans:[30,19,14],angle:-1.47,polar:.86,time:'night',
+    finishes:['architectural','lamp','show-audience','courtyard-chairs','show-projector'],nightLights:true,
+  },
+  {
+    id:'eat-street-landing',name:'Eat Street waterfront terraces and boat landing',kind:'site',route:'fort-and-lake',
+    at:[4.08,-191.37],model:'eat-street',place:'eat-street',spans:[45,29,19],angle:1.43,polar:.86,time:'night',
+    finishes:['glass','lamp','canopy'],nightLights:true,
+  },
+  {
+    id:'lake-front-park',name:'Lake Front Park boardwalk',kind:'site',route:'fort-and-lake',
+    at:[-22.82,-273.33],model:'lake-front-park',place:'lake-front-park',spans:[52,30,18],angle:1.08,polar:.86,time:'night',
+    finishes:['lamp','canopy','ground'],nightLights:true,
+  },
+  {
+    id:'verandah-terrace',name:'THE Park raised dining terrace and pool',kind:'site',route:'fort-and-lake',
+    at:[-30.61,-208.12],model:'the-park-hyderabad',place:'verandah-the-park',spans:[42,24,14],angle:1.26,polar:.86,time:'day',
+    finishes:['glass','lamp'],
   },
   {
     id:'golconda-fort-detail',name:'Golconda granite, ramparts and visitors on the climb',kind:'site',route:'heritage',

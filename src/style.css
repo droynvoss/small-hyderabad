@@ -154,7 +154,6 @@ kbd { color: var(--ink); font: 11px Inter, system-ui, sans-serif; background: va
 .die-bottom b:nth-child(6) { left: 76%; top: 50%; }
 .flight-pin { position: absolute; white-space: nowrap; color: #fff; background: #214958; border: 1px solid #dcefff; font-size: 11px; line-height: 1; letter-spacing: .02em; padding: 5px 6px; border-radius: 5px; box-shadow: 0 2px 5px #091d4360; }
 .flight-pin::after { content: ''; position: absolute; top: 100%; left: 50%; height: 6px; border-left: 1px solid #214958; }
-[data-focus=metro] #flight-status, [data-focus=rail] #flight-status, [data-focus=bus] #flight-status { display: none; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .map-tools { position: absolute; z-index: 25; bottom: calc(var(--footer-bottom) + 36px); right: var(--edge-end); width: var(--tool-width); }
 .tool-row { display: flex; justify-content: space-between; align-items: center; padding: 3px; margin-bottom: 7px; }
@@ -188,10 +187,16 @@ kbd { color: var(--ink); font: 11px Inter, system-ui, sans-serif; background: va
 .station-pin { pointer-events: auto; padding-left: 4px; background: #f6fbfc; color: #253b45; }
 .station-symbol { display: grid; place-items: center; min-width: 16px; height: 16px; border-radius: 4px; background: #4a6a78; color: white; font-size: 10px; font-weight: 600; }
 .station-symbol.rail { background: #6d6254; }
-.station-compact { padding: 3px; }
-.railway-focus-pin { min-inline-size: 24px; min-block-size: 24px; justify-content: center; }
+.map-pin.station-compact { padding: 3px; }
+.offset-station-pin::after { pointer-events: none; }
+.network-focus-pin { min-inline-size: 24px; min-block-size: 24px; justify-content: center; }
 .station-compact:not(:hover):not(:focus-visible)>span:last-child { display: none; }
 .station-compact:is(:focus-visible,:hover) { z-index: 4; }
+/* Reveal a station name without moving the marker or blocking its neighbours. */
+.network-focus-pin.station-compact:has(.metro)>span:last-child {
+  position: absolute; bottom: calc(100% + 4px); padding: 4px 7px;
+  border-radius: 5px; background: inherit; color: inherit; pointer-events: none;
+}
 .neighbourhood-label { position: absolute; color: #31443c; font-size: 13px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 3px #f7fbef, 0 0 5px #f7fbef, 0 0 7px #f7fbef; }
 .loading-screen.loaded { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
@@ -336,7 +341,6 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 [data-time=night] .station-pin { background: #324751; color: #edf5ff; }
 .city-status { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; width: var(--info-width); }
 .transport-status { border-radius: 8px; padding: 7px 10px; color: var(--ink); font-size: 11px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.transport-status:not(:last-child) { grid-row: 1; grid-column: 1; }
 @media (prefers-reduced-motion: no-preference) {
   :is(.camera-controls, .tool-row, .bottom-dock) > .icon-button {
     transition: background-color .16s ease, scale .16s ease;
@@ -401,13 +405,29 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 #flight-route-panel #flight-route-summary, #flight-route-panel #flight-route-loading { font-size: 12px; }
 #flight-route-summary,#rail-route-summary { color: var(--muted); }
 #rail-route-panel h3 { font-size: 12px; margin: 8px 0 4px; }
-#rail-route-panel a { font-size: 12px; color: var(--ink); }
 #rail-route-stops { padding: 0 0 0 1.3em; margin: 0 0 7px; font-size: 12px; color: var(--muted); }
 #rail-route-stops li { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 5px; border-radius: 4px; }
 #rail-route-stops li span:first-child { overflow-wrap: anywhere; }
 #rail-route-stops li span:last-child { flex-shrink: 0; margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
 #rail-route-stops li:is(.next-stop,[aria-current]) { color: var(--ink); background: var(--selected); }
 .city-canvas.over-train { cursor: pointer; }
+.rail-pin[data-line="metro-red"], #metro-departures [data-line="metro-red"] { --line-color: #b93240; }
+.rail-pin[data-line="metro-green"], #metro-departures [data-line="metro-green"] { --line-color: #117654; }
+.rail-pin[data-line="metro-blue"], #metro-departures [data-line="metro-blue"] { --line-color: #126b98; }
+.flight-pin.rail-pin[data-line] { color: white; background: var(--line-color); }
+.flight-pin.rail-pin[data-line]::after { border-color: var(--line-color); }
+.flight-pin.rail-pin[data-line]:is(:hover,:focus-visible) { outline: 2px solid var(--ink); }
+#metro-departures { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--rule); }
+#metro-departures h3 { font-size: 13px; margin: 0 0 5px; }
+#metro-departures div { display: flex; align-items: center; gap: 5px; padding-block: 3px; font-size: 12px; }
+#metro-departures span { flex: 1; padding-left: 7px; border-left: 3px solid var(--line-color); }
+#metro-departures :is(button,time) { font-variant-numeric: tabular-nums; padding: 6px; text-align: center; }
+#metro-departures button { border-radius: 5px; background: var(--selected); color: var(--ink); font-weight: 600; }
+#metro-departures button:hover { text-decoration: underline; }
+#metro-departures p { color: var(--muted); font-size: 12px; }
+@media (pointer: coarse) {
+  #metro-departures button { min-height: 40px; }
+}
 .flight-pin.rail-pin { z-index: 5; translate: -50% -100%; }
 .flight-pin.rail-pin::after {
   top: var(--rail-pin-origin, 100%);
@@ -516,7 +536,7 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
     --control-size: 44px;
     --footer-line: 16px;
     --footer-gap: 8px;
-    --status-space: 0px;
+    --status-space: calc(var(--footer-line) + var(--footer-gap));
     --dock-bottom: calc(var(--footer-bottom) + var(--footer-line) + var(--status-space) + var(--footer-gap));
     --dock-height: var(--top-control-size);
     --above-dock: calc(var(--dock-bottom) + var(--dock-height) + var(--footer-gap));
@@ -592,9 +612,6 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
   .mobile-settings .controls-help { position: static; }
   .mobile-settings .controls-panel { top: auto; right: 12px; margin-top: 4px; z-index: 1; }
   .layers-panel label { min-height: 44px; }
-  :root:is([data-focus=aircraft], [data-focus=metro], [data-focus=rail], [data-focus=bus]) {
-    --status-space: calc(var(--footer-line) + var(--footer-gap));
-  }
   .map-footer { flex-direction: column; align-items: center; gap: var(--footer-gap); }
   .credits, .transport-status {
     font-size: 9px;
@@ -605,7 +622,6 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
   .credits { margin: 0; gap: 6px; }
   .city-status { width: max-content; max-width: 100%; }
   .map-footer .transport-status.surface { box-shadow: none; }
-  [data-focus=city] .city-status { display: none; }
   .map-pin { font-size: 11px; padding: 4px 6px; }
   .neighbourhood-label { font-size: 11px; }
   .map-detail { inset: auto var(--settings-end) var(--above-dock) var(--edge-start); width: auto; max-width: 370px; max-height: min(36dvh, 290px); overscroll-behavior: contain; overflow: auto; }

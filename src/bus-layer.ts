@@ -4,7 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createAirportBusGeometry, createBusGeometry } from './road-vehicle-art';
 import { BusSpace, movingBuses, advanceBus, reserveDriver, busFits, type Driver } from './bus-clearance';
 import { busDaySeconds, busLivery, busProgress } from './bus-clock';
-import { busRoutes, busLegs, type BusLeg, type BusRoute } from './bus-routes';
+export { loadBusNetwork } from './bus-routes';
+import type { BusLeg, BusRoute, BusNetwork } from './bus-routes';
 import type { RailPinBounds } from './rail-pins';
 
 type Height=(x:number,z:number,road:BusLeg['roads'][number])=>number;
@@ -54,7 +55,7 @@ function headlamps(capacity:number){
   return mesh;
 }
 
-export function createBusLayer(root:HTMLElement,height:Height,clearance:(x:number,z:number,y:number,r:number)=>number,focus:(x:number,z:number)=>void,inspect:(details?:BusDetails)=>void){
+export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,height:Height,clearance:(x:number,z:number,y:number,r:number)=>number,focus:(x:number,z:number)=>void,inspect:(details?:BusDetails)=>void){
   const group=new T.Group();
   group.name='TGSRTC scheduled buses';
   // Airport trips get first pick of empty label slots at interchange stops.
@@ -120,7 +121,11 @@ export function createBusLayer(root:HTMLElement,height:Height,clearance:(x:numbe
       });
     }).catch(()=>{requestAfter=performance.now()+30_000;});
   }
-  function dispose(){disposed=true;hide();}
+  function dispose(transferring=false){
+    disposed=true;
+    if(transferring)selected=undefined;
+    hide();
+  }
   let denied=new Set<Trip>(),deferred=new Set<Trip>();
   let previous=new Map<Trip,Driver>(),visible=new Map<Trip,Driver>(),lastFrame=0;
   // Sample a 23 s turning window twice per second without terrain queries.
@@ -136,7 +141,7 @@ export function createBusLayer(root:HTMLElement,height:Height,clearance:(x:numbe
   let layoutFrame=0;
   let running:Trip[]=[],minute=-1;
   const nearTrips:Trip[]=[];
-  let lastFilter=-Infinity,filterX=Infinity,filterZ=Infinity,filterSize=0,active=0;
+  let lastFilter=-Infinity,filterX=Infinity,filterZ=Infinity,filterSize=0;
   const occupied:RailPinBounds[]=[];
   // Index visible pins in 96 px cells. A full-city view can contain several
   // thousand buses, most of which never need a DOM node.
@@ -198,7 +203,7 @@ export function createBusLayer(root:HTMLElement,height:Height,clearance:(x:numbe
       const padding=Math.max(35,radius*.24);
       filterSize=radius+padding;
       nearTrips.length=0;
-      active=0;
+      let active=0;
       vicinity.expandByScalar(padding);
       for(const trip of running){
         const {route,start}=trip,elapsed=(seconds-start+86400)%86400;
@@ -211,6 +216,7 @@ export function createBusLayer(root:HTMLElement,height:Height,clearance:(x:numbe
         if(position(leg,d,screen,flat,vicinity))nearTrips.push(trip);
       }
       vicinity.expandByScalar(-padding);
+      status=count+' routes · '+active+' buses · 2026 timetable';
     }
     const layoutTime=performance.now();
     layoutFrame++;
@@ -391,12 +397,7 @@ export function createBusLayer(root:HTMLElement,height:Height,clearance:(x:numbe
         button.textContent=label;
         button.addEventListener('click',()=>{
           if(selected===trip){release();return;}
-          selected=trip;
-          target.set(trip.x!,0,trip.z!);
-          lastStop=trip.index!;
-          lastBoarding=trip.boarding!;
-          focus(trip.x!,trip.z!);
-          inspect({route,departure,index:lastStop,boarding:lastBoarding});
+          follow(trip,trip.x!,trip.z!,trip.index!,trip.boarding!);
         });
         root.append(button);
       }
@@ -423,7 +424,39 @@ export function createBusLayer(root:HTMLElement,height:Height,clearance:(x:numbe
       mesh.instanceMatrix.needsUpdate=true;
     }
     if(!found)release();
-    status='TGSRTC · '+count+' routes · '+active+' buses · 2026 data';
   }
-  return {group,bounds,update,hide,dispose,release,get tracking(){return selected?target:undefined;},get status(){return status;}};
+  function follow(trip:Trip,x:number,z:number,index:number,boarding:boolean){
+    selected=trip;
+    target.set(x,0,z);
+    lastStop=index;
+    lastBoarding=boarding;
+    focus(x,z);
+    inspect({route:trip.route,departure:trip.departure,index,boarding});
+  }
+  function shuffle(now:number,inside:(x:number,z:number)=>boolean){
+    const seconds=busDaySeconds(now);
+    const start=Math.floor(Math.random()*trips.length);
+    for(let i=0;i<trips.length;i++){
+      const trip=trips[(start+i)%trips.length],{route}=trip;
+      const elapsed=(seconds-trip.start+86400)%86400;
+      // Leave enough time to land the camera and follow at least one stop.
+      if(elapsed+120>=route.stops.at(route.parkAfterArrival?-2:-1)!.minutes*60)continue;
+      const move=busProgress(route.stops,elapsed);
+      if(!move||move.boarding)continue;
+      const leg=route.legs[move.index];
+      if(!leg)continue;
+      position(leg,leg.lengths.at(-1)!*move.fraction,screen,flat);
+      if(!inside(screen.x,screen.z))continue;
+      follow(trip,screen.x,screen.z,move.index,move.boarding);
+      return true;
+    }
+    return false;
+  }
+  function resume(previous?:Trip){
+    if(previous){
+      selected=trips.find(t=>t.route===previous.route&&t.start===previous.start);
+      if(!selected)inspect();
+    }
+  }
+  return {group,bounds,update,hide,dispose,release,resume,shuffle,get selection(){return selected;},get tracking(){return selected?target:undefined;},get status(){return status;}};
 }

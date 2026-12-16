@@ -2,18 +2,19 @@ import { laneOffset, roadContinuation, directionOf, roadKey } from './hyderabad-
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { METRES_PER_MAP_UNIT, pointInPolygon, project, seededRandom } from './geo.mjs';
+import { metroCar, metroPitch, metroPivot } from './metro-car';
 import { TrainLights, metroLightBounds, trainLightBounds } from './train-lights';
-import type { MetroTimetable } from './transit-data';
+import type { MetroTimetable, Route as TransitRoute } from './transit-data';
 import type { TransportFocus } from './transit-data';
 import { pavementWidth, smoothRoad } from './road-layout.mjs';
 import { createRoadTrafficGraph, roadDistance } from './road-traffic.mjs';
 import { lakefrontTrip } from './lakefront-roads.mjs';
-import { metroTrackLift } from './metro-track-height';
+import type { metroGrade } from './metro-track-height';
 import { neredmetRailBridgeLift } from './rk-puram';
 import { gibraltarFerryBerth, lumbiniFerryBerth } from './lumbini-layout';
 import { enableServiceFade, serviceMatrix } from './service-fade';
 import { applySiteCoverage } from './site-detail-fade';
-import { metroTurnPlan,turnbackPosition,type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
+import { MetroLine, metroSetNumbers, metroRunKey, stationDepartures, metroTurnPlan,turnbackPosition,type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
 import { applyIllustratedMaterial } from './illustrated-material';
 import { movingBuses,terminalBuses } from './bus-clearance';
 import { createBusGeometry, createCarGeometry } from './road-vehicle-art';
@@ -22,13 +23,13 @@ import type { VandeCar } from './painted-asset';
 import type { ExpressRollingStock } from './secunderabad-rolling-stock';
 import { describeExpress, expressRuns, refreshActiveExpress, type ExpressRun } from './express-time';
 import { railContactHeight, railHeadLift } from './rail-electrification';
-import { describeMmts, mmtsEndpoints } from './railway-details';
+import { describeMetro, describeMmts, mmtsEndpoints } from './railway-details';
 import { indexRailTracks, prepareTrainTrack, railResetGapMs, railServicePriority, RailTraffic, type RailMove } from './rail-traffic.mjs';
 import { createRoadPace, observedLightVehicle, onReportedCorridor, roadDensityWeight, roadPaceAt, trafficClockRate } from './road-demand.mjs';
 
 type Point = readonly number[];
 type Road = { p: readonly Point[]; k?: string; n?: string; y?: number; profile?:string; oneway?: boolean | number | string; bridge?: boolean | number | string };
-type Route = { id?: string; name?:string; p: readonly Point[]; color: string; kind: 'metro' | 'rail'; stops: readonly {at: number}[]; slots?: Partial<Record<1|-1,number>>; trackOnly?:boolean };
+type Route = TransitRoute & {slots?:Partial<Record<1|-1,number>>};
 type MotionLayer = 'traffic' | 'boats' | 'trains';
 type MetroStatus = { available: boolean; active: number; nextDepartureAt?: number };
 type MotionInput = { roads: readonly Road[]; routes?: readonly Route[]; railTracks?:readonly Road[]; lake?: number[][]; metroTimetable?: MetroTimetable; signal?:AbortSignal; commuterInScene?:(x:number,z:number)=>boolean; railNames?:ReadonlyMap<string,string>;
@@ -91,9 +92,9 @@ const METRO_SLOTS: Record<string, number> = { 'metro-blue': 20, 'metro-red': 15,
 const MMTS_COACHES=12;
 const MMTS_CAPACITY=4;
 const MMTS_CAR_SCALE={width:.52,height:.66,length:.69};
-const METRO_CAR_SCALE={width:.78,height:.82,length:.85};
+const METRO_CAR_SCALE={width:.85,height:.85,length:.85};
 const EXPRESS_CAR_SCALE=.81;
-const coachSpacing=2.36;
+const coachSpacing=metroPitch;
 
 function makePath(points: readonly Point[], height = 0): Path | undefined {
   const valid = points.filter((point, i) => Number.isFinite(point[0]) && Number.isFinite(point[1]) &&
@@ -720,37 +721,26 @@ function raisePaintedCollector(geometry:THREE.BufferGeometry,kind:ExpressRolling
   geometry.computeBoundingBox();
 }
 
-function metroParts(face:-1|0|1) {
-  const shell='#d8e0de',skirt='#738185',blue='#366d95',length=2.23,w=.44;
-  const stop=face?length-.21:length;
-  const parts=[
-    box(w,.354,stop,0,.269,-face*.105,shell),
-    box(w-.04,.051,stop-.028,0,.463,-face*.105,'#e5e6d8'),
-    box(w-.055,.085,stop*.85,0,.066,-face*.09,'#455357'),
-    box(w*.63,.046,.49,0,.511,-.08,'#a9aead'),
-  ];
-  for(const side of [-1,1]){
-    parts.push(box(.014,.070,stop-.042,side*(w/2+.004),.173,-face*.105,blue));
-    for(const z of [-.88,-.49,-.10,.30,.69])parts.push(box(.016,.11,.22,side*w/2,.336,z-face*.062,'#496979'));
-    for(const z of [-.73,-.25,.20,.62]){
-      const x=side*(w/2+.011),track=z-face*.068;
-      parts.push(box(.016,.255,.119,x,.275,track,'#a6b2b3'),
-        box(.019,.109,.076,x+side*.009,.341,track,'#527682'),
-        box(.019,.237,.009,x+side*.013,.276,track,'#788585'));
-    }
-  }
-  if(face){
-    const nose=face*(length*.5-.076);
-    parts.push(box(.407,.335,.170,0,.270,nose,'#d3dcdb'),
-      box(.376,.224,.036,0,.360,nose+face*.089,'#354c56'),
-      box(.351,.038,.026,0,.224,nose+face*.105,'#319087'),
-      box(.351,.025,.027,0,.190,nose+face*.107,'#b35c55'),
-      box(.318,.070,.074,0,.129,nose+face*.047,skirt),
-      box(.072,.031,.075,0,.082,nose+face*.174,'#495456'));
-    for(const side of [-1,1])parts.push(box(.054,.034,.011,side*.147,.168,nose+face*.117,face>0?'#f2e7bc':'#ca5c5e'));
-  }
-  return partsMesh(parts);
+// Each bogie follows its own point on the offset rail. The rigid body sits
+// on their chord and pitches with the grade, even at a turnout.
+function poseMetro(path:Path,distance:number,forward:number,lane:number,body:THREE.Object3D,ground:(x:number,z:number)=>number){
+  const half=metroPivot*METRO_CAR_SCALE.length*forward;
+  const axle=(at:number,out:THREE.Vector3)=>{
+    sample(path,at,out,0);
+    sample(path,at+.45,tangentEnd,0);
+    sample(path,at-.45,tangentStart,0);
+    tangentEnd.sub(tangentStart).normalize().multiplyScalar(forward*lane);
+    out.x+=tangentEnd.z;
+    out.z-=tangentEnd.x;
+    out.y=METRO_TRAIN_HEIGHT+ground(out.x,out.z);
+  };
+  axle(distance+half,axleFront);
+  axle(distance-half,axleRear);
+  body.position.addVectors(axleFront,axleRear).multiplyScalar(.5);
+  axleFront.sub(axleRear);
+  body.rotation.set(-Math.atan2(axleFront.y,Math.hypot(axleFront.x,axleFront.z)),Math.atan2(axleFront.x,axleFront.z),0,'YXZ');
 }
+
 function commuterParts(face:-1|0|1,motor=false,stock?:'memu'|'demu') {
   const palette=stock==='memu'?{livery:'#335790',body:'#dedfe2',cab:'#eeb939'}:
     stock==='demu'?{livery:'#255184',body:'#f0ecdc',cab:'#ba4138'}:
@@ -904,7 +894,7 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
   const result: Train[] = [];
   if (!routes.length) return result;
   const overviewMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  const metroGeometries=routes.some(route=>route.kind==='metro')?[metroParts(-1),metroParts(0),metroParts(1)]:[];
+  const metroGeometries=routes.some(route=>route.kind==='metro')?[metroCar(-1),metroCar(0),metroCar(1)]:[];
   const railGeometries=[commuterParts(-1),commuterParts(0),commuterParts(1),commuterParts(0,true)];
   const railWidth=Math.max(...railGeometries.map(geometry=>{
     geometry.computeBoundingBox();
@@ -951,7 +941,7 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
         }
         const phase = (i + (direction === 1 ? 0.2 : 0.58) + routeIndex * 0.14) * schedule.duration / serviceCount;
         result.push({kind:route.kind,name:route.name??(metro?'Hyderabad Metro':'MMTS'),path:track,direction,phase,schedule,parts,height,line:route.id,timetableKey,slot:i,simulated:!slots&&i<serviceCount,overview,railHalfLength:metro?undefined:carCount*spacing*.5+.2,
-          railWidth:metro?undefined:railWidth,railTargets:metro?undefined:new RailTargets()});
+          railWidth:metro?undefined:railWidth,railTargets:new RailTargets()});
       }
     }
   }
@@ -995,12 +985,17 @@ export class CityMotion {
   private readonly projection = new THREE.Matrix4();
   private readonly elevatedBounds = new THREE.Box3();
   private elevationAt: ElevationSampler = FLAT;
+  private metroElevation:ReturnType<typeof metroGrade>=()=>0;
   private waterAt: ElevationSampler = FLAT;
   private roadHeightAt:(x:number,z:number,road:Road)=>number=(x,z)=>this.elevationAt(x,z)+.12;
   private roadClearanceAt?:(x:number,z:number,y:number,range:number)=>number;
   private roadWidth=pavementWidth;
   private focus: Exclude<TransportFocus, 'aircraft'> = 'city';
   private metroTimetable?: MetroTimetable;
+  private readonly metroLines=new Map<string,MetroLine>();
+  private metroNumbers=new Map<ActiveMetroTrip['trip'],string>();
+  private readonly metroTitles=new WeakMap<ActiveMetroTrip['trip'],string>();
+  readonly metroSummary:string;
   private mmtsTimetable?: MetroTimetable;
   private metroPausedAt?: number;
   private turns:ReturnType<typeof metroTurnPlan>=new Map();
@@ -1024,6 +1019,13 @@ export class CityMotion {
     this.onArtworkReady=onArtworkReady;
     this.commuterInScene=commuterInScene;
     this.railNames=railNames;
+    const stations=new Set<string>();
+    for(const route of routes){
+      if(route.kind!=='metro'||route.trackOnly)continue;
+      this.metroLines.set(route.id,new MetroLine(route));
+      for(const stop of route.stops)stations.add(stop.id);
+    }
+    this.metroSummary=this.metroLines.size+' lines · '+stations.size+' stations';
     this.root.name = 'Surface transport';
     for (const [name,group] of Object.entries(this.groups)) {
       group.name = name;
@@ -1095,7 +1097,8 @@ export class CityMotion {
     return true;
   }
 
-  setElevationSampler(elevationAt: ElevationSampler, waterAt = elevationAt) {
+  setElevationSampler(elevationAt: ElevationSampler, waterAt:ElevationSampler=elevationAt,metroElevation:ReturnType<typeof metroGrade>=(_,x,z)=>elevationAt(x,z)) {
+    this.metroElevation=metroElevation;
     this.elevationAt = elevationAt;
     this.waterAt = waterAt;
   }
@@ -1107,8 +1110,14 @@ export class CityMotion {
   }
 
   setMetroTimetable(timetable?: MetroTimetable) {
+    if(timetable)for(const [id,line] of this.metroLines){
+      for(const direction of timetable.routes[id]??[])for(const trips of Object.values(direction.byService)){
+        for(const trip of trips)trip.motionStops=trip.stops.map(([a,d,at])=>[a,d,line.platform(at).at]);
+      }
+    }
     this.metroTimetable = timetable;
     this.turns=timetable?metroTurnPlan(timetable):new Map();
+    this.metroNumbers=timetable?metroSetNumbers(timetable,this.turns):new Map();
     for(const [key,slots] of this.metroSlots)if(key.startsWith('metro-'))slots.fill(undefined);
     this.currentMetroSecond = -1;
   }
@@ -1126,13 +1135,15 @@ export class CityMotion {
         for(let i=1;i<trip.stops.length;i++){
           const station=trip.stations?.[i],terminal=i===trip.stops.length-1;
           const [arrive,depart,x]=trip.stops[i],[,leave,y]=trip.stops[i-1];
-          // Spare early berths on the morning bank only. In the evening
-          // early occupation would block opposite-direction departures.
+          // Chandanagar to Lingampalli includes up to half an hour of recovery
+          // over just 1.9 km. Use the assigned platform for that time, even
+          // for a local continuing on to Tellapur. Keep the published calls.
           const morning=(trip.start+arrive)%86400<9*3600;
-          const spare=terminal
+          const westBank=station==='lingampalli'&&trip.stations?.[i-1]==='chandanagar';
+          const spare=westBank||terminal&&station==='telapur'||(terminal
             ?station&&(['secunderabad-junction','hyderabad-deccan-nampally','falaknuma','medchal'].includes(station)
               ||morning&&station==='lingampalli')
-            :morning&&station==='secunderabad-junction';
+            :morning&&station==='secunderabad-junction');
           if(!spare)continue;
           const reach=leave+Math.max(240,Math.ceil(Math.abs(x-y)*1.5));
           if(arrive-reach<(terminal?240:480))continue;
@@ -1236,8 +1247,32 @@ export class CityMotion {
     return {express,mmts,timetableLabel};
   }
 
+  metroDepartures(station:string) {
+    const now=this.transportTime;
+    if(!this.metroTimetable||!this.getMetroStatus(now).available)return;
+    return stationDepartures(this.metroTimetable,this.metroLines,station,now);
+  }
+
+  metroTrainIndex(run:ActiveMetroTrip) {
+    this.refreshMetro(this.transportTime);
+    return this.trains.findIndex(train=>{
+      if(train.kind!=='metro')return false;
+      const active=this.scheduledTrip(train);
+      return active?.trip===run.trip&&active.epochSeconds===run.epochSeconds;
+    });
+  }
+
   getRailDetails(index:number,now=this.metroPausedAt??Date.now()) {
     const train=this.trains[index];
+    if(train?.kind==='metro'&&train.line){
+      const active=this.scheduledTrip(train),line=this.metroLines.get(train.line);
+      if(active&&line){
+        const details=describeMetro(active,now,this.railNames,train.parts.length,line);
+        if(details)details.setNumber=this.metroNumbers.get(active.trip);
+        return details;
+      }
+      return;
+    }
     if(train?.kind!=='rail')return;
     const active=this.railRuns.get(train);
     if(!active)return;
@@ -1252,6 +1287,10 @@ export class CityMotion {
 
   getRailTrainNumber(index:number) {
     const train=this.trains[index];
+    if(train?.kind==='metro'&&train.line){
+      const active=this.scheduledTrip(train);
+      return active&&metroRunKey(train.line,active);
+    }
     if(train?.kind==='rail')return train.express?.service.number??this.railRuns.get(train)?.trip.trip.id;
   }
 
@@ -1283,12 +1322,23 @@ export class CityMotion {
     if(index===undefined)this.railHighlight.count=0;
   }
 
-  visitRailTargets(visit:(index:number,number:string,name:string,targets:RailTargets)=>void) {
-    if(!this.root.visible||!this.groups.trains.visible||this.focus==='metro')return;
+  visitRailTargets(visit:(index:number,number:string,name:string,targets:RailTargets,line?:string)=>void) {
+    if(!this.root.visible||!this.groups.trains.visible)return;
     for(const [index,train] of this.trains.entries()){
       const {express,railTargets}=train;
       if(!railTargets?.count)continue;
-      if(express)visit(index,express.service.number,train.name,railTargets);
+      if(train.kind==='metro'){
+        const active=this.scheduledTrip(train),line=train.line&&this.metroLines.get(train.line);
+        if(!active||!line)continue;
+        const number=this.metroNumbers.get(active.trip);
+        if(!number)continue;
+        let title=this.metroTitles.get(active.trip);
+        if(!title){
+          title=train.name+' '+number+' to '+this.railNames.get(line.station(active.trip.stops.at(-1)![2]));
+          this.metroTitles.set(active.trip,title);
+        }
+        visit(index,number,title,railTargets,train.line);
+      }else if(express)visit(index,express.service.number,train.name,railTargets);
       else{
         const active=this.railRuns.get(train)?.trip;
         if(!active?.trip.id)continue;
@@ -1659,7 +1709,7 @@ export class CityMotion {
     if(trip){
       const turn=this.turns.get(trip.trip)?.inbound;
       const seconds=now/1000-trip.epochSeconds;
-      if(turn?.cross==='tail'&&seconds>=turn.arrival)return turnbackPosition(turn,seconds,trip.trip.stops.at(-1)![2]);
+      if(turn?.cross==='tail'&&seconds>=turn.arrival)return turnbackPosition(turn,seconds,(trip.trip.motionStops??trip.trip.stops).at(-1)![2]);
       return scheduledDistance(trip,now);
     }
     if(train.kind==='rail'&&this.mmtsTimetable)return;
@@ -1756,20 +1806,26 @@ export class CityMotion {
     return true;
   }
 
-  shuffleRailTrain(time:number,inside:(x:number,z:number)=>boolean) {
-    const now=this.metroPausedAt ?? Date.now();
-    const choices:{index:number;position:THREE.Vector3;name:string}[]=[];
-    for(const [index,train] of this.trains.entries()){
-      if(train.kind!=='rail')continue;
-      const position=new THREE.Vector3();
-      if(this.getTrainPosition(index,time,position,now)&&inside(position.x,position.z))
-        choices.push({index,position,name:train.name});
+  shuffleTrain(kind:Train['kind'],time:number,inside:(x:number,z:number)=>boolean) {
+    const now=this.transportTime;
+    this.refreshMetro(now);
+    const position=new THREE.Vector3();
+    // Sample without replacement. Routes grouped together in the timetable
+    // must not give the first service after a long inactive stretch extra weight.
+    const candidates:number[]=[];
+    for(let i=0;i<this.trains.length;i++)if(this.trains[i].kind===kind)candidates.push(i);
+    while(candidates.length){
+      const slot=Math.floor(Math.random()*candidates.length);
+      const index=candidates[slot];
+      candidates[slot]=candidates[candidates.length-1];
+      candidates.pop();
+      if(this.getTrainPosition(index,time,position,now)&&inside(position.x,position.z)
+        &&this.getRailDetails(index,now))return index;
     }
-    return choices[Math.floor(Math.random()*choices.length)];
   }
 
   private trainElevationAt(train:Pick<Train,'kind'|'line'>,x:number,z:number) {
-    return this.elevationAt(x,z)+(train.kind==='rail'?neredmetRailBridgeLift(x,z):metroTrackLift(train.line,x,z));
+    return train.kind==='rail'?this.elevationAt(x,z)+neredmetRailBridgeLift(x,z):this.metroElevation(train.line,x,z);
   }
 
   getTrainPosition(index:number,time:number,position:THREE.Vector3,now=this.metroPausedAt ?? Date.now()) {
@@ -1808,7 +1864,7 @@ export class CityMotion {
       const fade=train.kind==='rail'&&this.focus!=='metro'?this.retiring.get(train):undefined;
       const highlighted=!fade&&index===this.highlightedTrain;
       if(train.railTargets)train.railTargets.count=0;
-      const target=fade?undefined:train.railTargets;
+      const target=fade||train.kind==='metro'&&this.focus!=='metro'?undefined:train.railTargets;
       const distance = train.kind==='rail'?this.railCenters.get(train)??fade?.position.distance:this.trainDistanceAt(train,time,now);
       if (distance===undefined) {
         for (const part of train.parts) part.body.visible = false;
@@ -1824,9 +1880,10 @@ export class CityMotion {
         if(active){
           const trip=active.trip,turn=this.turns.get(trip);
           const seconds=now/1000-active.epochSeconds;
-          const end=trip.stops.at(-1)!;
+          const stops=trip.motionStops??trip.stops;
+          const end=stops.at(-1)!;
           const toEnd=Math.abs(center-this.trainCenter(train,end[2]));
-          const fromStart=Math.abs(center-this.trainCenter(train,trip.stops[0][2]));
+          const fromStart=Math.abs(center-this.trainCenter(train,stops[0][2]));
           if(turn?.inbound?.cross==='in')lane*=2*THREE.MathUtils.smoothstep(toEnd,0,14)-1;
           if(turn?.outbound?.cross==='out')lane*=2*THREE.MathUtils.smoothstep(fromStart,0,14)-1;
           if(turn?.inbound?.cross==='tail'&&seconds>(turn.inbound.arrival+turn.inbound.departure)/2){
@@ -1905,21 +1962,22 @@ export class CityMotion {
           if(highlighted)this.highlightRail(body,.54*EXPRESS_CAR_SCALE,express.length+.032);
           continue;
         }
-        pose(path,distance,train.direction,train.height,body,lane,1.42*dimensions.length);
+        if(commuter)pose(path,distance,train.direction,train.height,body,lane,1.42*dimensions.length);
+        else poseMetro(path,distance,train.direction,lane,body,lightGround);
         const {x,z}=body.position;
         if(commuter&&!this.commuterInScene(x,z)){
           body.visible=false;
           continue;
         }
-        body.position.y += this.trainElevationAt(train,x,z);
+        if(commuter)body.position.y += this.trainElevationAt(train,x,z);
         body.visible = true;
-        body.scale.set((commuter?1:scale)*dimensions.width,scale*dimensions.height,dimensions.length);
+        body.scale.set(dimensions.width,(commuter?scale:1)*dimensions.height,dimensions.length);
         if(night&&coverage>.55&&this.trainLights.group.visible){
           body.updateMatrix();
           this.trainLights.add(body,offset===train.parts[0].offset,lightGround,commuter?undefined:metroLightBounds);
         }
         target?.add(body,coachSpacing*dimensions.length);
-        if(commuter&&highlighted)this.highlightRail(body,.71*body.scale.x,coachSpacing*dimensions.length);
+        if(highlighted)this.highlightRail(body,.71*body.scale.x,coachSpacing*dimensions.length);
       }
     }
     this.trainLights.end();

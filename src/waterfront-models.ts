@@ -5,6 +5,7 @@ import { block, curtain, lettering, roof } from './streetscape-model-kit';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import survey from './waterfront-survey.json';
+import { eatStreet, lakeFrontPark } from './lakefront-venues';
 import { tankBundBuilders } from './tank-bund-models';
 
 const stone='#c2b8a7';
@@ -126,7 +127,7 @@ function* prasads(art:SiteArt,_survey:unknown,site:CitySite) {
   }
   for(const v of [-3.43,-.99,1.52,3.55]){
     const [x,z]=f.at(-3.04,v);
-    art.glow(x,art.floor(x,z)+.62,z,3.1,8);
+    art.glow(x,z,art.floor(x,z)+.62,3.1,8);
   }
   // The small radial-roof restaurant and the cinema steps share the frontage.
   const restaurant=block(art,{p:survey.prasads[1].ring as Ring,h:.83},'#b6a28a','#aa8569',[.34,.91]);
@@ -139,7 +140,7 @@ function* prasads(art:SiteArt,_survey:unknown,site:CitySite) {
   }
   for(const t of [.10,.52,.88]){
     const [x,,z]=restaurant.front.point(t,0,.095);
-    art.glow(x,art.floor(x,z)+.40,z,1.85,3.4);
+    art.glow(x,z,art.floor(x,z)+.40,1.85,3.4);
   }
 }
 
@@ -295,7 +296,7 @@ function loveHyd(art:SiteArt) {
   const face=walls(art,f.ring([[-.24,-.12],[.59,-.12],[.59,-.04],[-.24,-.04]]))[0];
   word(face,'HYD',.49,f.y+.288,.049,'#e5dece',false,.015,'lamp');
   const [x,z]=f.at(0,-.32);
-  art.glow(x,art.floor(x,z)+.36,z,2.1,4.5);
+  art.glow(x,z,art.floor(x,z)+.36,2.1,4.5);
 }
 
 function* peoplesPlaza(art:SiteArt) {
@@ -324,7 +325,7 @@ function* peoplesPlaza(art:SiteArt) {
     front.ledge(.02,.98,top-.074,top+.046,.13,'#b2aaa0');
     for(const t of [.13,.86]){
       const [x,,z]=front.point(t,0,.08);
-      art.glow(x,grade+.32,z,2.7,5.2);
+      art.glow(x,z,grade+.32,2.7,5.2);
     }
     if(i===0){
       front.ledge(.06,.94,top-.12,top+.009,.156,'#6b7f75');
@@ -352,7 +353,7 @@ function* peoplesPlaza(art:SiteArt) {
     const face=walls(art,s.ring([[-.601,-.289],[.601,-.289],[.601,.406],[-.601,.406]]))[2];
     face.panel(0,1,s.y+.391,s.y+.524,fabric);
     lettering(face,title,s.y+.456,'#ffe5b0',.018,.5,.01);
-    art.glow(...s.point(0,.466,.37),1.5,2.86);
+    art.glowAt(s.point(0,.466,.37),1.5,2.86);
     const [tx,tz]=s.at(-.04,1.267),base=art.floor(tx,tz)+.073;
     art.cylinder(tx,tz,.021,.297,base,'#816953',7);
     art.cylinder(tx,tz,.164,.027,base+.115,'#af8360',12);
@@ -365,6 +366,8 @@ function* peoplesPlaza(art:SiteArt) {
 
 export const waterfrontBuilders={
   ...tankBundBuilders,
+  'waterfront:eatStreet':eatStreet,
+  'waterfront:lakeFrontPark':lakeFrontPark,
   'waterfront:prasads':prasads,
   'waterfront:ntrGhat':ntrGhat,
   'waterfront:ravindra':ravindra,
