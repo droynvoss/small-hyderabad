@@ -5,13 +5,13 @@ import { SiteArt, setModelNight } from './site-model-kit';
 import { smoothRoad } from './road-layout.mjs';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
-import { movingBuses, parkedBuses, terminalBuses } from './bus-clearance';
+import { type BusSpace, movingBuses, parkedBuses, terminalBuses } from './bus-clearance';
 import { mgbsOutdoorBays } from './mgbs-layout';
 import { musiRoadDeck } from './musi-bridges';
 import { hayatBusRoutes, hayatDepotRoutes } from './hayathnagar-bus-routes';
 import { chengicherlaDepotRoutes, uppalDepotRoutes } from './east-bus-routes';
 
-export type TerminalKey=Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>|'ecil-area:depot'|'southeast:bus'|'southeast:depots'|
+export type TerminalKey='trading:Depots'|Extract<BusSiteKey,'bus:jbs'|'bus:mgbs'>|'ecil-area:depot'|'southeast:bus'|'southeast:depots'|
   'uppal-east:uppal-bus'|'uppal-east:chengicherla-bus';
 export type BusRoute={bay:MapPoint;turn:number;exit:MapPoint[];offset:number;livery:number};
 export type BusActivity=ReturnType<typeof createBusActivity>;
@@ -45,7 +45,20 @@ const kushaigudaExit:MapPoint[]=[
   [1064.02,-707.24],[1062.87,-707.03],[1062.04,-706.05],[1059.34,-702.48],
   [1056.03,-697.37],[1053.54,-693.59],[1051.55,-691.69],
 ];
+// Leave through the southern throat, join the diagonal frontage street,
+// then continue on the divided carriageway past the yard.
+const ranigunjExit:MapPoint[]=[
+  [229.66,-296.58],[230.11,-294.25],[230.04,-292.8],[230.29,-290.57],
+  [231.6,-288.25],[232.06,-287.67],[232.53,-286.58],[232.59,-285.57],
+  [231.42,-285.12],[229.4,-285.15],[218.3,-296.72],[207.17,-307.32],
+];
+export const ranigunjDepartures=[1,4];
 const departureRoutes:Record<TerminalKey,BusRoute[]>={
+  'trading:Depots':ranigunjDepartures.map((i,index)=>({
+    bay:at([228.85,-305.60],.279,.10+i*.48,4.36),turn:.279+Math.PI/2,
+    exit:[at([228.85,-305.60],.279,.10+i*.48,5.96),...ranigunjExit],
+    offset:index*27,livery:index,
+  })),
   'uppal-east:uppal-bus':uppalDepotRoutes,
   'uppal-east:chengicherla-bus':chengicherlaDepotRoutes,
   'southeast:bus':hayatBusRoutes,
@@ -95,7 +108,8 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
     model.visible=false;
     return {model,proxy,route,path,duration,meshCoverage,delay:0,slot:undefined as ReturnType<typeof terminalBuses.add>|undefined,detail:undefined as T.Mesh|undefined};
   });
-  let requested=false;
+  // The intercity coach already has its final paint and body.
+  let requested=key==='bus:mgbs'||key==='bus:jbs';
   const setNight=(night:boolean)=>fleet.forEach(({proxy})=>setModelNight(proxy,night));
   let previous=-Infinity;
   function reserve(bus:typeof fleet[number]){
@@ -103,7 +117,7 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
     const {x,y,z}=model.position;
     bus.slot=model.visible?terminalBuses.add(x,y,z,Math.cos(model.rotation.y),-Math.sin(model.rotation.y),.61,.14):undefined;
   }
-  const update=(seconds:number,animate=true,span=Infinity)=>{
+  const update=(seconds:number,animate=true,span=Infinity,street?:BusSpace)=>{
     if(span<54&&!requested){
       requested=true;
       void import('./painted-asset').then(({loadPaintedAsset,disposePaintedAsset})=>Promise.all(fleet.map(async bus=>{
@@ -134,7 +148,8 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
       path.getTangentAt(distance,tip);
       const y=key==='bus:mgbs'?musiRoadDeck(p.x,p.z,'tertiary',1,floor):undefined;
       const height=y??floor(p.x,p.z)+.121;
-      const blocked=movingBuses.blocked(p.x,height,p.z,tip.x,tip.z,.64,.15)||
+      const blocked=street?.blocked(p.x,height,p.z,tip.x,tip.z,.61,.14)||
+        movingBuses.blocked(p.x,height,p.z,tip.x,tip.z,.64,.15)||
         terminalBuses.blocked(p.x,height,p.z,tip.x,tip.z,.61,.14)||
         parkedBuses.blocked(p.x,height,p.z,tip.x,tip.z,.57,.14);
       if(blocked&&dt>=0&&dt<1&&animate){

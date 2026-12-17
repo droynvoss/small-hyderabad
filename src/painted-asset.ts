@@ -36,10 +36,11 @@ export async function downloadMesh(file:string) {
 }
 
 // Tevy's two CC0 chassis share a four-row Telangana livery atlas. Coalesce
-// concurrent requests from scheduled services, road traffic and terminals.
+// requests from scheduled services and terminals, even when a depot loads
+// before the moving fleet. Clones own their geometry and texture settings.
 let busSource:ReturnType<typeof downloadMesh>|undefined;
 export async function loadBusPaint(variant:number):Promise<PaintedMesh>{
-  busSource??=downloadMesh('bus-close').finally(()=>{busSource=undefined;});
+  busSource??=downloadMesh('bus-close').catch(error=>{busSource=undefined;throw error;});
   const {scene}=await busSource;
   const source=scene.getObjectByName(variant<2?'Conventional':'Electric');
   if(!(source instanceof T.Mesh&&source.material instanceof T.MeshStandardMaterial))throw Error('Missing city bus mesh');

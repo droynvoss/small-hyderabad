@@ -6,7 +6,6 @@ import { trafficPath, METRO_TRAIN_HEIGHT } from './motion';
 import type {Road} from './region';
 import { expansionAt, iitCampusBounds, type ExpansionId } from './map-expansions';
 import { ameerpetArms, ameerpetPoint } from './ameerpet-layout';
-import { metroTrackLift } from './metro-track-height';
 import { mindspaceDeckWidth, mindspaceLayout } from './raidurg-skywalk-layout';
 import {intersectingPaths, roadBetween, roadIndex} from '../tests/map-regression-geometry.mjs';
 
@@ -203,7 +202,7 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       for(const v of [-6,-5,-3,0,2,4,5])for(const side of [-.37,0,.37]){
         const track=u+(line==='metro-blue'?(v-.9)*.037:0),point=ameerpetPoint(track+side,v);
         const [x,z]=ameerpetPoint(track,v);
-        const y=elevation(x,z)+METRO_TRAIN_HEIGHT+metroTrackLift(line,x,z);
+        const y=city['guidewayGrade'](line,x,z)+METRO_TRAIN_HEIGHT;
         const obstruction=surfaceAt(structures,point).find(h=>h>y+.024&&h<y+.54);
         if(obstruction!==undefined)conflicts.push({point,height:obstruction-y});
       }
@@ -265,7 +264,7 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       const [x,z]=platform.p,c=Math.cos(platform.heading),s=Math.sin(platform.heading);
       for(let v=-5;v<=5;v+=1.25)for(const u of [-.33,0,.33]){
         const a=x+s*v,b=z+c*v,point:Point=[a+c*u,b-s*u];
-        const level=ground(a,b)+METRO_TRAIN_HEIGHT+metroTrackLift(platform.line,a,b);
+        const level=city['guidewayGrade'](platform.line,a,b)+METRO_TRAIN_HEIGHT;
         for(const y of surfaceAt([...solids,...steel],point)){
           if(y-level>.024&&y-level<.54)trainConflicts.push({point,line:platform.line,offset:y-level});
         }

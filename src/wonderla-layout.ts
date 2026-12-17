@@ -4,12 +4,16 @@ import type { MapPoint } from './transit-data';
 export const wonderlaCenter:MapPoint=[681.58,2089.28];
 export const skyWheel={offset:[-4.6,6.25] as MapPoint,radius:1.87,angle:.40,deck:5};
 export const jalaviharCenter:MapPoint=[1.4,-304.9];
-// World coordinates. Start and end are the opposite piers of the public entrance.
-export const jalaviharPark:Ring=[
-  [-5.15,-308.3],[.59,-317.18],[8.8,-313.9],[12.35,-309.7],[10,-300.1],
-  [7.34,-296.25],[5.23,-293.12],[4.1,-295.82],[2.6,-296.27],[.12,-295.03],
-  [-2.7,-296.3],[-8.5,-300.05],[-8.6,-302.45],[-6.05,-306.87],
-];
+// Separate fence runs leave the water park and banquet entrances open.
+export const jalaviharFences:Ring[]=[[
+  [-5.15,-308.3],[1.92,-319.25],[10.06,-315.7],[12.35,-309.7],[10,-300.1],
+  [7.34,-296.25],[5.23,-293.12],[4.1,-295.82],[2.6,-296.27],[1.25,-295.05],[.98,-293.21],[2.4,-283.34],[1.23,-281.66],
+  [-1.86,-282.35],[-4.15,-284.23],[-5.12,-286.24],[-5.23,-288.81],[-7.53,-292.81],
+  [-9.38,-293.14],[-11.64,-297.88],
+],[
+  [-10.24,-300.02],[-8.6,-302.45],[-6.05,-306.87],
+]];
+export const jalaviharPark:Ring=jalaviharFences.flat();
 export const jalaviharWalks:Ring[]=[
   [[-6.94,-2.69],[-5.8,-2.1],[-4,-1.6],[-2.2,-1.2],[-1.6,-2.4],[-1.58,-3.6],[-2.45,-5.58],[-2.17,-7.45]],
   [[-2.2,-1.2],[-1.8,.54],[-2.1,2.8],[.3,3.6],[3.95,3.62],[5.3,2.1],[6.43,-.15],[6.9,-1.48]],

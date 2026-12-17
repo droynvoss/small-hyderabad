@@ -1,6 +1,7 @@
+import { yard } from './heritage-district-kit';
 import { oval, rectangularPad, type Ring, type SiteArt, type Point3 } from './site-model-kit';
 import type { MapPoint } from './transit-data';
-import { poleLight } from './hitec-facade';
+import { poleLight, walls, word } from './hitec-facade';
 import { secondBeach, equinox, jalaviharCenter, matSlides, racerPoint, skyWheel, wavePools, wonderlaCenter } from './wonderla-layout';
 import { waterParkWalkCurves } from './wonderla-activity';
 
@@ -241,4 +242,92 @@ export function pendulumSlide(art:SiteArt,x:number,z:number){
   }
   art.box(x-1.75,z,.36,1.06,.062,g+1.63,teal);
   art.uplight(x-.88,z+.66,2.7,8);
+}
+
+// The banquet grounds continue south past the slides, narrowing to the
+// glass pavilion between the two inlets. The service drive stays to its east.
+export function* banquetGrounds(art:SiteArt){
+  const drive:Ring=[[-12.25,-299.26],[-11.22,-298.61],[-8.01,-296.53],[-5.75,-295.4],
+    [-3.54,-294.6],[-.45,-293.84],[-.02,-290.46],[.19,-288.54],[1.2,-285.69],[.95,-283.14]];
+  art.path(drive,.875,.104,'#979385');
+  art.path(drive,.76,.117,'#bbae98');
+  art.path([[-.77,-312.35],[2.37,-317.57],[9.22,-314.58]],.71,.117,'#afa892');
+  art.path([[-1.13,-291.4],[-.1,-291.4]],.72,.122,'#e0ceae');
+  art.path([[.1,-285.6],[1.2,-285.69]],.72,.122,'#e0ceae');
+  art.path([[-5.63,-299.19],[-5.94,-297.87],[-6.83,-295.93]],.58,.121,'#e0ceae');
+  const lawn=yard(art,-3.05,-297.72,.53);
+  art.grade(lawn.rectangle(0,0,5.04,2.94),.103,'#71924f');
+  for(let i=-4;i<=4;i++){
+    art.grade(lawn.rectangle(i*.541,0,.52,2.86),.112,i%2?'#80a85a':'#88ae65');
+    for(const s of [-1,1]){
+      const [x,z]=lawn.at(i*.546,s*1.37);
+      art.ellipsoid(x,z,art.floor(x,z)+.188,.27,.112,.12,i%3===0?'#c88965':'#557441',-.53);
+    }
+  }
+  for(const [i,[x,z,w,d,angle,h]] of [
+    [-7.21,-300.12,3.61,2.24,.53,.94],[-2.12,-291.34,2.08,4.14,-.051,1.03],
+    [-.65,-285.5,1.69,3.46,-.12,.76]].entries()){
+    const q=yard(art,x,z,angle),p=q.rectangle(0,0,w,d),base=Math.max(...p.map(a=>art.floor(...a)))+.106;
+    art.prism(p,base-.25,h+.25,i===2?'#567779':'#dec39e','#c7bea8');
+    for(const [j,face] of walls(art,p).entries()){
+      const count=Math.ceil(face.length/.353);
+      for(let k=0;k<count;k++){
+        const a=(k+.056)/count,b=(k+.944)/count;
+        face.panel(a,b,base+.068,base+h*.79,i===2?'#49858d':'#405e66','glass',.021);
+        if((k+j)%3===0)face.panel(a,b,base+.097,base+h*.67,'#fdc780','window-light',.026);
+      }
+      face.ledge(0,1,base+h*.78,base+h*.86,.088,'#efe2cb');
+    }
+    if(i===2){
+      // Timber-framed Glass House and a small rock cascade facing the lake.
+      for(const side of [-1,1])for(let j=-4;j<=4;j++){
+        q.box(side*(w/2+.025),j*.381,.057,.041,h,base,'#87563e');
+      }
+      const [x,z]=q.at(-1.47,.36);
+      art.grade(oval(x,z,.29,.79,18,-.12),.128,'#488d99');
+      for(let j=-3;j<=3;j++){
+        const [u,v]=q.at(-1.71,.36+j*.234);
+        art.rock(u,v,.181,.137+.081*Math.cos(j*.74),art.floor(u,v)+.176,'#8d8172',j);
+      }
+      for(const v of [.18,.37,.56])art.beam(q.point(-1.66,v,base+.283),q.point(-1.47,v,base+.027),.055,'#a2d6d8');
+    }
+    const front=walls(art,p)[1];
+    word(front,['GRAND LAWNS','VEDIKA','GLASS HOUSE'][i],.5,base+h*.925,.022,'#69432e',false,.049);
+    q.box(w/2+.153,0,.41,1.23,.062,base+.49,'#b89d77');
+    for(const s of [-1,1]){
+      q.box(w/2+.299,s*.52,.053,.053,.62,base-.11,'#d5c3a5');
+      const ridge=base+h+.24;
+      art.surface([q.point(s*w*.527,-d*.519,base+h),q.point(s*w*.527,d*.519,base+h),
+        q.point(0,d*.519,ridge),q.point(0,-d*.519,ridge)],i===2?'#a95c47':i===1?'#a7bab6':'#e5d9bd');
+      for(let k=0;k<=9;k++){
+        const v=d*(k/9-.5);
+        art.beam(q.point(s*w*.524,v,base+h+.01),q.point(0,v,ridge+.01),.026,'#ede1c5');
+      }
+    }
+    art.glow(...q.at(w/2+.23,0),base+.43,2.72,4.8);
+    yield;
+  }
+  for(const [x,z,angle,n] of [[-2.41,-294.57,.32,7],[-9.12,-298.06,.54,6],[1.69,-286.13,-1.67,5],[5.94,-316.86,.41,20]]){
+    const q=yard(art,x,z,angle);
+    art.grade(q.rectangle(0,0,n*.32,.61),.089,'#999281');
+    for(let i=0;i<n;i++){
+      const u=(i-(n-1)/2)*.32,y=q.grade(u,0);
+      q.box(u,0,.285,.55,.031,y+.092,'#948b7e');
+      if(i%4===1)continue;
+      q.box(u,0,.201,.428,.094,y+.125,['#e6ddc5','#9e5447','#48565d'][i%3]);
+      q.box(u,0,.18,.244,.062,y+.212,'#49626d');
+    }
+  }
+  for(const [x,z,a,b,n] of [[-4.72,-292.03,-3.26,-284.41,10],[.67,-293.74,1.28,-288.17,8],
+    [-2.85,-287.53,-1.18,-282.48,7],[1.87,-284.5,.04,-282.06,5],[-8.5,-295.76,-4.61,-293.5,7],
+    [-5.64,-300.78,-2.88,-299.6,5],[6.04,-312.94,10.56,-310.17,7],
+    [-11.08,-297.78,-8.92,-293.54,8],[-8.61,-293.53,-6.93,-292.99,4],[11.85,-309.22,9.63,-300.46,13],
+    [8.95,-299.75,5.36,-294.32,8],[.74,-316.12,-3.19,-310.39,9],[2.85,-318.56,9.58,-315.48,9]]){
+    for(let i=0;i<n;i++){
+      const t=i/(n-1),u=x+(a-x)*t,v=z+(b-z)*t;
+      art.tree(u,v,.74+(i%3)*.176,i%2?'#467146':'#598352',i%4===3,'canopy');
+      if(i%3===0)poleLight(art,u+.19,v,.54);
+    }
+    yield;
+  }
 }

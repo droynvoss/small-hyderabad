@@ -11,18 +11,24 @@ import { pointInPolygon } from './geo.mjs';
 import { doorOn, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
-import { createBusGeometry } from './road-vehicle-art';
+import { createBusGeometry, createCoachGeometry } from './road-vehicle-art';
 
 const asphalt='#909691', platform='#c6bfb0', curb='#d4c9b4', iron='#626d6b';
 const paint='#e3cd99', cement='#c6c2b6', shadow='#777e75';
 const depotOffice=[[635.99,397.37],[639.3,397.46],[639.27,398.85],[636,398.72]] as Ring;
 const terminalBusGeometry=new Map<number,ReturnType<typeof createBusGeometry>>();
 
-export function bus(art:SiteArt,x:number,z:number,turn:number,type:number,base=art.floor(x,z)+.112) {
-  if(x||z)reserveBay(x,base,z,turn);
-  const variant=type%2;
+export function bus(art:SiteArt,x:number,z:number,turn:number,type:number,base=art.floor(x,z)+.112,coach=false) {
+  if(x||z){
+    reserveBay(x,base,z,turn);
+    if(!coach){
+      (art.parkedBuses??=[]).push({x,y:base,z,turn,variant:type%5===3?3:type%2});
+      return;
+    }
+  }
+  const variant=coach?2+type%6:type%2;
   let model=terminalBusGeometry.get(variant);
-  if(!model){model=createBusGeometry(variant,true);terminalBusGeometry.set(variant,model);}
+  if(!model){model=coach?createCoachGeometry(type):createBusGeometry(variant,true);terminalBusGeometry.set(variant,model);}
   for(const geometry of [model.body,model.trim]) {
     art.coloredGeometry(geometry.clone().rotateY(Math.PI/2-turn).translate(x,base,z));
   }
@@ -74,13 +80,13 @@ function canopy(art:SiteArt,q:Yard,u:number,v:number,w:number,d:number,base:numb
   }
 }
 
-function busBay(art:SiteArt,q:Yard,u:number,v:number,turn:number,index:number,parked=true) {
+function busBay(art:SiteArt,q:Yard,u:number,v:number,turn:number,index:number,parked=true,coach=false) {
   const spot=yard(art,...q.at(u,v),q.turn+turn);
   for(const side of [-1,1]){
     art.path([spot.at(-.70,side*.188),spot.at(.67,side*.188)],.023,.116,paint);
   }
   art.path([spot.at(-.70,-.188),spot.at(-.70,.188)],.022,.116,paint);
-  if(parked)bus(art,...q.at(u,v),q.turn+turn,index);
+  if(parked)bus(art,...q.at(u,v),q.turn+turn,index,undefined,coach);
 }
 
 function* mgbs(art:SiteArt) {
@@ -115,13 +121,13 @@ function* mgbs(art:SiteArt) {
     for(let i=0;i<12;i++){
       const u=-3.1+i*.625;
       if(side===-1&&u>2.9)continue;
-      busBay(art,q,u,1.4+side*1.34,side===1?Math.PI*.5:-Math.PI*.5,i%4,i%4!==2);
+      busBay(art,q,u,1.4+side*1.34,side===1?Math.PI*.5:-Math.PI*.5,i,i%4!==2,true);
     }
     for(const u of [1.2,4.2,6.8])poleLight(art,...q.at(u,1.4+side*.34),1.15);
   }
   // Outside departures on the island concourse, inside the terminal loop.
   for(const [i,{u,v}] of mgbsOutdoorBays.entries()){
-    busBay(art,q,u,v,Math.PI*.39,i,i%5!==3&&!movingMgbsBays.includes(i));
+    busBay(art,q,u,v,Math.PI*.39,i,i%5!==3&&!movingMgbsBays.includes(i),true);
     if(i%5===0)art.glow(...q.at(u,v-.87),base+.47,2.8,3.2);
   }
   const hall=yard(art,208.93,291.95,.686);
@@ -206,14 +212,14 @@ function* jbs(art:SiteArt) {
   word(tankSign,'JBS',.50,ground+2.17,.033,'#a4564f',false,.011);
   art.uplight(...tank.at(.24,.57),2.1,4.6);
   for(const side of [-1,1]){
-    for(let i=0;i<15;i++)busBay(art,q,-5+i*.725,side*2.98,side*1.27,i,i%5!==3&&(side<0||!movingJbsBays.includes(i)));
+    for(let i=0;i<15;i++)busBay(art,q,-5+i*.725,side*2.98,side*1.27,i,i%5!==3&&(side<0||!movingJbsBays.includes(i)),i%4!==1);
     for(const u of [-4.7,0,4.9])poleLight(art,...q.at(u,side*3.56),1.28);
   }
   for(let i=0;i<5;i++)busBay(art,q,7.82+i*.71,1.24,1.63,i+1,i!==2);
   yield;
   // Southern staging yard remains separate from the passenger platform.
   art.grade(q.rectangle(3.10,7.54,10.2,4.30),.073,'#91948b');
-  for(let i=0;i<11;i++)busBay(art,q,-1.43+i*.89,8.4,1.53,i,i%5!==2);
+  for(let i=0;i<11;i++)busBay(art,q,-1.43+i*.89,8.4,1.53,i,i%5!==2,true);
   for(const u of [-1,3.4,7.6])poleLight(art,...q.at(u,9.28),1.21);
 }
 
@@ -451,7 +457,7 @@ export function createMgbsPassengers(site:CitySite,art:SiteArt,coverage:SiteCove
 }
 
 export function createTerminalBuses(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage,signal?:AbortSignal) {
-  return createBusActivity(key,terrain,coverage,(art,type)=>bus(art,0,0,0,type,0),signal);
+  return createBusActivity(key,terrain,coverage,(art,type)=>bus(art,0,0,0,type,0,key==='bus:mgbs'||key==='bus:jbs'),signal);
 }
 
 export const busBuilders={

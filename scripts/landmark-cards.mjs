@@ -107,36 +107,65 @@ function neighbourhoods(g){
   };
 }
 
-// Pair the pearl with the home card’s warm paper fade, Inter wordmark and credits.
-export async function cardRenderer(){
+// Both social card sizes use the same mascot and wordmark in 1200×630 coordinates.
+async function branding(g){
   if(!GlobalFonts.registerFromPath('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','Inter'))
     throw new Error('Missing Inter font');
   const mascot=await loadImage('public/mascot.svg');
+  const paper=g.createLinearGradient(0,312,0,614);
+  for(const [stop,alpha] of [[0,0],[.24,.15],[.54,.77],[.78,.97],[1,1]])
+    paper.addColorStop(stop,'rgba(248,244,232,'+alpha+')');
+  return ()=>{
+    g.fillStyle=paper;g.fillRect(0,0,1200,630);
+    g.drawImage(mascot,46,513,72,72);
+    g.fillStyle='#26372f';g.font='bold 43px Inter';g.fillText('Small Hyderabad',129,565);
+    const divider=129+g.measureText('Small Hyderabad').width+27;
+    g.textAlign='right';g.font='11px Inter';
+    g.fillText('© OpenStreetMap contributors  ·  Overture Maps  ·  Copernicus WorldDEM-30',1170,610);
+    g.textAlign='left';
+    return divider;
+  };
+}
+
+function drawScene(g,picture){
+  const scale=Math.max(1200/picture.width,630/picture.height);
+  g.drawImage(picture,600-picture.width*scale/2,310-picture.height*scale/2,picture.width*scale,picture.height*scale);
+}
+
+export async function homeCard(){
+  const canvas=createCanvas(2400,1260),g=canvas.getContext('2d');
+  g.scale(2,2);
+  const drawBrand=await branding(g);
+  drawScene(g,await loadImage('public/place-previews/hussain-sagar.webp'));
+  // Soften the city at the edges of the wide lake view.
+  const haze=g.createRadialGradient(620,238,290,620,238,655);
+  haze.addColorStop(0,'rgba(248,244,232,0)');
+  haze.addColorStop(1,'rgba(248,244,232,.72)');
+  g.fillStyle=haze;g.fillRect(0,0,1200,630);
+  drawBrand();
+  return canvas.toBuffer('image/jpeg',82);
+}
+
+export async function cardRenderer(){
   const canvas=createCanvas(1200,630),g=canvas.getContext('2d');
   let map;
   const compact=createCanvas(800,420);
   const scaled=compact.getContext('2d');
   scaled.imageSmoothingQuality='high';
   const thumb=createCanvas(192,132);
-  const paper=g.createLinearGradient(0,312,0,614);
-  for(const [stop,alpha] of [[0,0],[.24,.15],[.54,.77],[.78,.97],[1,1]])
-    paper.addColorStop(stop,'rgba(248,244,232,'+alpha+')');
+  const drawBrand=await branding(g);
   return async (place,preview)=>{
     if(preview){
       const picture=await loadImage(preview);
       // Keep full resolution for crawlers, ship a small image for search.
       thumb.getContext('2d').drawImage(picture,0,0,192,132);
       writeFileSync('dist/place-previews/'+place.id+'.webp',thumb.toBuffer('image/webp',82));
-      const scale=Math.max(1200/picture.width,630/picture.height);
-      g.drawImage(picture,600-picture.width*scale/2,310-picture.height*scale/2,picture.width*scale,picture.height*scale);
+      drawScene(g,picture);
     }else{
       map??=neighbourhoods(g);
       map(...project(place.lon,place.lat));
     }
-    g.fillStyle=paper;g.fillRect(0,0,1200,630);
-    g.drawImage(mascot,46,513,72,72);
-    g.fillStyle='#26372f';g.font='bold 43px Inter';g.fillText('Small Hyderabad',129,565);
-    const divider=129+g.measureText('Small Hyderabad').width+27;
+    const divider=drawBrand();
     g.fillStyle='#acae9e';g.fillRect(divider,530,2,40);
     const left=divider+29,width=1145-left;
     g.fillStyle='#26372f';g.font='bold 38px Inter';
@@ -152,9 +181,6 @@ export async function cardRenderer(){
       g.fillText(words.slice(0,split).join(' '),left,545,width);
       g.fillText(words.slice(split).join(' '),left,580,width);
     }
-    g.textAlign='right';g.font='11px Inter';
-    g.fillText('© OpenStreetMap contributors  ·  Overture Maps  ·  Copernicus WorldDEM-30',1170,610);
-    g.textAlign='left';
     // Preserve fine model detail on featured cards. Simpler neighbourhood
     // art uses the same aspect ratio and a smaller JPEG for link previews.
     const output=preview?canvas:compact;

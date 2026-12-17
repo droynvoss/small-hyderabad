@@ -21,11 +21,11 @@ const parcels:Record<Parcel,Place>={
     fact:'The five-floor Jubilee Hills headquarters opened in 2014 on Road No. 1 across from KBR Park.',
   },
   mantri:{
-    id:'mantri-a-jubilee-hills',name:'Mantri A',category:'Jubilee Hills Check Post · Residential development',
-    center:[-522.31,-230.94],pin:[-522.31,-231.70],span:39,angle:2.79,polar:1.06,lift:2,radius:20,
+    id:'mantri-a-jubilee-hills',name:'Mantri A',category:'Jubilee Hills Check Post · Apartments under construction',
+    center:[-522.31,-230.94],pin:[-535.45,-222.9],span:39,angle:2.79,polar:.91,lift:.76,radius:20,
     importance:4,detailSpan:[95,203],labelSpan:225,
-    aliases:['Jubilee Hills Landmark','Mantri A Jubilee Hills','Mantri Landmark'],
-    fact:'This long concrete complex follows the park edge at Jubilee Hills Check Post. Its stone entrance portal opens onto Check Post Road.',
+    aliases:['Jubilee Hills Landmark','Mantri A Jubilee Hills','Mantri Landmark','Mantri-A Residential Project','Mantri A Apartments','Jubilee Hills Land Mark Projects'],
+    fact:'The plans for this narrow strip beside KBR Park fit 128 apartments above three underground parking levels.',
   },
   lithop:{
     id:'phoenix-lithop',name:'Phoenix Lithop',category:'Film Nagar · Office tower',

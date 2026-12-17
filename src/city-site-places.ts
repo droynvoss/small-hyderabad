@@ -159,7 +159,7 @@ export const citySites: CitySite[] = [
     center:[111.94,-303.38],pin:[109.70,-306.83],span:100,angle:.48,polar:.87,lift:.45,radius:59,
     detailSpan:[118,208],labelSpan:440,importance:4,
     fact:'The park takes its name from Damodaram Sanjeevaiah. You can find his memorial along the waterfront.',
-    aliases:['Sanjivaiah Park','Sanjivayya Park','Butterfly Garden Sanjeevaiah Park','Maze Garden Sanjeevaiah Park'],
+    aliases:['Sanjivaiah Park','Sanjivayya Park','Sanjeeviah Park','Bamboo Garden','Cactus Garden','Rock Garden Sanjeevaiah Park','Rose Garden Sanjeevaiah Park','Butterfly Garden Sanjeevaiah Park','Maze Garden Sanjeevaiah Park'],
     footprintIds:['2a339996-75cf-4edd-9704-5a868b30fda0','1d85e91b-2469-4fd5-824f-0fb18897732a'],footprintHeights:[.62,.42],
   },
   {

@@ -102,8 +102,8 @@ function* platform(art:SiteArt,line:MetroPlatform){
   const color=isRed?'#a95f56':'#537d9c',center=isRed?-1.17:0;
   const start=center-7.05,end=center+7.05;
   const railHeight=METRO_TRAIN_HEIGHT+metroTrackLift(line.line,...line.p);
-  const level=(v:number)=>s.grade(0,v)+railHeight;
-  const canopy=(v:number)=>level(v)+(isRed?.77:.65);
+  const platformY=s.grade(0,0)+railHeight;
+  const top=platformY+(isRed?.77:.65);
   const edge=isRed?1.37:1.24,transfer=isRed?transferFlights.red:transferFlights.blue;
   const wellStart=Math.min(transfer.start,transfer.end)+.045;
   const wellEnd=Math.max(transfer.start,transfer.end)-.072;
@@ -112,7 +112,7 @@ function* platform(art:SiteArt,line:MetroPlatform){
     const a=joins[i-1],b=joins[i],len=b-a,segments=Math.ceil(len/1.20);
     const treads=i===2||i===4;
     for(let j=0;j<segments;j++){
-      const depth=len/segments,v=a+depth*(j+.5),y=level(v);
+      const depth=len/segments,v=a+depth*(j+.5),y=platformY;
       s.box(0,v,1.54,depth,.109,y-.172,concrete);
       for(const side of [-1,1]){
         const [left,right]=treads&&side===1?[.465,transfer.u-.19]:[.465,edge];
@@ -132,39 +132,37 @@ function* platform(art:SiteArt,line:MetroPlatform){
     const covered=isRed||side===1;
     for(let i=0;i<14;i++){
       const a=start+i*(end-start)/14,b=start+(i+1)*(end-start)/14,v=(a+b)*.5;
-      const top=canopy(v),startTop=canopy(a),endTop=canopy(b);
-      s.box(outside,v,.056,b-a,.088,level(v)+.124,fascia);
+      s.box(outside,v,.056,b-a,.088,platformY+.124,fascia);
       if(covered){
-        art.surface([s.point(0,a,startTop+.075),s.point(lip,a,startTop),
-          s.point(lip,b,endTop),s.point(0,b,endTop+.075)],i%5===0?'#c7beaa':roof,'metal');
-        art.beam(s.point(lip,a,startTop-.025),s.point(lip,b,endTop-.025),.061,fascia);
+        art.surface([s.point(0,a,top+.075),s.point(lip,a,top),
+          s.point(lip,b,top),s.point(0,b,top+.075)],i%5===0?'#c7beaa':roof,'metal');
+        art.beam(s.point(lip,a,top-.025),s.point(lip,b,top-.025),.061,fascia);
         const from=side*.22,to=side*(edge-.18);
-        const panel=(u:number,z:number)=>s.point(u,z,canopy(z)+.094-.075*Math.abs(u/lip));
+        const panel=(u:number,z:number)=>s.point(u,z,top+.094-.075*Math.abs(u/lip));
         art.surface([panel(from,a+.07),panel(to,a+.07),panel(to,b-.07),panel(from,b-.07)],'#586f7b','metal');
         for(let k=-1;k<=1;k++)art.beam(panel(from,v+k*.22),panel(to,v+k*.22),.012,'#889ba0');
-        s.box(outside,v,.067,.045,Math.max(.21,top-level(v)-.18),level(v)+.145,steel);
+        s.box(outside,v,.067,.045,Math.max(.21,top-platformY-.18),platformY+.145,steel);
         art.beam(s.point(outside,a,top-.10),s.point(0,a,top+.054),.028,steel);
         if(i%3===1){
           art.beam(s.point(outside,v,top-.22),s.point(outside-side*.52,v,top-.018),.048,fascia);
           s.box(outside-side*.28,v,.084,.48,.027,top-.103,lamp,'lamp');
         }
       }
-      for(const y of [.213,.369])s.box(outside,v,.043,b-a,.025,level(v)+y,steel);
+      for(const y of [.213,.369])s.box(outside,v,.043,b-a,.025,platformY+y,steel);
       if(i%3===0){
-        s.box(outside-side*.15,v,.18,.42,.050,level(v)+.15,charcoal);
-        s.box(outside-side*.21,v,.049,.42,.105,level(v)+.19,steel);
+        s.box(outside-side*.15,v,.18,.42,.050,platformY+.15,charcoal);
+        s.box(outside-side*.21,v,.049,.42,.105,platformY+.19,steel);
       }
       if(i%4===1)yield;
     }
-    const top=canopy(center);
     const face=walls(art,s.rectangle(0,center,(edge+.08)*2,3.12))[side>0?1:3];
     face.panel(.035,.965,top-.31,top-.124,'#52636a','solid',.008);
     face.panel(.035,.965,top-.317,top-.282,color,'solid',.013);
     word(face,'AMEERPET',.5,top-.194,.030,'#f0ead7',false,.021,'lamp');
     for(const v of [center-3.85,center+3.85]){
-      sign(art,s,side*.98,v,.66,level(v)+.326,
+      sign(art,s,side*.98,v,.66,platformY+.326,
         isRed?(side===1?'1  LB NAGAR':'2  MIYAPUR'):(side===1?'3  RAIDURG':'4  NAGOLE'),color);
-      art.glow(...s.at(side*.99,v),level(v)+.41,2.65,4.9);
+      art.glow(...s.at(side*.99,v),platformY+.41,2.65,4.9);
     }
   }
 }
@@ -182,8 +180,8 @@ function concourseDeck(art:SiteArt,s:Yard,u:number,width:number,start:number,end
 
 function* concourses(art:SiteArt,s:Yard,blue:MetroPlatform){
   const ticket=(v:number)=>Math.max(s.grade(-2.15,v),s.grade(-1.13,v),s.grade(.88,v))+.94;
-  const redFloor=(v:number)=>s.grade(0,v)+METRO_TRAIN_HEIGHT+.85;
-  const upper=(v:number)=>redFloor(v)-.36;
+  const redFloor=s.grade(0,0)+METRO_TRAIN_HEIGHT+metroTrackLift('metro-red',...s.at(0,0));
+  const upper=()=>redFloor-.36;
   const unionStart=-8.05,unionEnd=5.36;
   const bays=28,length=(unionEnd-unionStart)/bays;
   for(let i=0;i<bays;i++){
@@ -220,18 +218,18 @@ function* concourses(art:SiteArt,s:Yard,blue:MetroPlatform){
   const blueFrame=yard(art,...blue.p,-blue.heading);
   for(const d of [-1,1]){
     const {u,start,end}=transferFlights.blue;
-    const v=d*end,from=d*start,level=blueFrame.grade(0,v)+METRO_TRAIN_HEIGHT+.104;
+    const v=d*end,from=d*start,level=blueFrame.grade(0,0)+METRO_TRAIN_HEIGHT+.104;
     const access=blueFrame.at(u,from),local=s.at(0,0);
     const foot=ticket((access[0]-local[0])*Math.sin(s.angle)+(access[1]-local[1])*Math.cos(s.angle));
     blueFrame.box(u-.065,from+d*.16,.56,.35,.081,foot-.081,concrete);
     flight(art,blueFrame,u,from,v,.37,foot,level);
     railing(art,blueFrame,1.26,v-.43,v+.43,level);
     const red=transferFlights.red,turn=d*red.start,top=d*red.end;
-    const landing=upper(turn);
-    flight(art,s,red.u,turn,top,.37,landing,redFloor(top)+.104);
+    const landing=upper();
+    flight(art,s,red.u,turn,top,.37,landing,redFloor+.104);
     flight(art,s,.61,turn-d*1.87,turn,.33,ticket(turn-d*1.87),landing);
     s.box(.72,turn,.68,.40,.079,landing-.079,concrete);
-    sign(art,s,.68,top,.63,redFloor(top)+.29,'TRANSFER','#586b73');
+    sign(art,s,.68,top,.63,redFloor+.29,'TRANSFER','#586b73');
   }
   return ticket;
 }

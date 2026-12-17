@@ -14,14 +14,15 @@ const paths=survey.walks as Ring[];
 const parkWidth=.47;
 
 function pathGap(x:number,z:number,walks:Ring[],clearance:number) {
-  return walks.every(path=>path.slice(1).every(([b,d],i)=>{
-    const [a,c]=path[i],dx=b-a,dz=d-c;
+  for(const path of walks)for(let i=1;i<path.length;i++){
+    const [a,c]=path[i-1],[b,d]=path[i];
     if(Math.max(a,b)+clearance<x||Math.min(a,b)-clearance>x||
-      Math.max(c,d)+clearance<z||Math.min(c,d)-clearance>z)return true;
-    const square=dx*dx+dz*dz;
+      Math.max(c,d)+clearance<z||Math.min(c,d)-clearance>z)continue;
+    const dx=b-a,dz=d-c,square=dx*dx+dz*dz;
     const t=square?Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/square)):0;
-    return Math.hypot(x-a-t*dx,z-c-t*dz)>clearance;
-  }));
+    if((x-a-t*dx)**2+(z-c-t*dz)**2<=clearance*clearance)return false;
+  }
+  return true;
 }
 
 function* pacedPlants(art:SiteArt,outline:Ring,count:number,seed:number,palms=false,bamboo=false) {
@@ -31,7 +32,7 @@ function* pacedPlants(art:SiteArt,outline:Ring,count:number,seed:number,palms=fa
   const trees:MapPoint[]=[];
   for(let i=0;i<count*8&&trees.length<count;i++){
     const x=l+(r-l)*random(),z=t+(b-t)*random();
-    if(!pointInPolygon(x,z,outline)||!pathGap(x,z,paths,1.05)||
+    if((x>123&&x<128&&z>-316.6&&z<-313.7)||!pointInPolygon(x,z,outline)||!pathGap(x,z,paths,1.05)||
       trees.some(([u,v])=>Math.hypot(x-u,z-v)<1.42))continue;
     trees.push([x,z]);
     const h=1.02+random()*.98;
@@ -271,6 +272,95 @@ function* shoreGardens(art:SiteArt) {
   yield;
 }
 
+// Keep the formal lawns open. The denser canopy follows the edge, the
+// bamboo walk, the southern loop and the paths behind the science garden.
+const woodland:Ring[]=[
+  [[82,-277],[81.2,-289],[82.7,-296.6],[87.4,-301.1],[92,-307],[94.3,-305.7],[88.7,-293],[88.5,-286],[81.9,-285]],
+  [[88,-286.6],[95,-304],[100.7,-310.2],[101,-300.6],[96.36,-294],[97,-287.8],[93,-283],[89.6,-283.7]],
+  [[91,-283.5],[101.6,-284.1],[109,-283.6],[114.4,-284.9],[111,-277.1],[100.8,-273.2],[95,-274.1]],
+  [[91.7,-272.36],[108.83,-273.9],[112.31,-271.46],[97.69,-264.9],[91.83,-266.1]],
+  [[110.87,-286.1],[118.14,-292.2],[123.45,-300.2],[127.04,-296.2],[120.4,-285.22],[114.69,-276.3],[112.92,-275]],
+  [[127.58,-286.7],[129,-295.33],[137.52,-295.09],[135.13,-291.54],[130,-288.62]],
+  [[86,-328.05],[90,-330.7],[89.1,-322.21],[90.73,-316.7],[95.9,-311.88],[92.28,-311.63],[85.25,-319.48],[84.34,-325.27]],
+  [[95.1,-328.13],[103.58,-333.1],[114.54,-330.5],[108,-327.26],[100.05,-324.64]],
+  [[101.32,-314.96],[105.2,-318.54],[111.6,-316.57],[109.1,-309.36],[104.86,-303.18],[101.71,-305.2]],
+  [[113.95,-314.17],[119.12,-319.6],[119.97,-311.3],[118.35,-307.46],[114.1,-306.18]],
+  [[112.7,-298.96],[121.72,-303.27],[119.03,-297.18],[113.88,-293.78]],
+  [[121.52,-322.12],[135.79,-321.94],[135.52,-314.71],[131.02,-311.24],[123.04,-310.27]],
+  [[128.42,-309.53],[137.13,-312.15],[140.78,-306.79],[135.59,-306.97],[132.14,-304.33]],
+  [[102.1,-301.2],[108.3,-305.17],[111.4,-300.1],[107.41,-294.2],[100.1,-293.5]],
+  [[109.86,-330.72],[120.55,-330.15],[123,-328.85],[116.6,-327.25],[110.67,-329]],
+  [[104.42,-288.14],[110.7,-293.44],[114.08,-293.74],[112.98,-287.5],[110.28,-284.79]],
+  [[123.11,-329.21],[138.87,-329.05],[136.71,-326.84],[125.7,-327.57]],
+];
+function* canopy(art:SiteArt){
+  const random=seededRandom(3087),tones=['#325e40','#467448','#406745','#507747','#335c49','#597f50'];
+  const occupied=new Set<number>();
+  for(const ring of woodland){
+    const xx=ring.map(p=>p[0]),zz=ring.map(p=>p[1]),right=Math.max(...xx),bottom=Math.max(...zz);
+    for(let u=Math.floor(Math.min(...xx));u<right;u+=1.24){
+      for(let v=Math.min(...zz);v<bottom;v+=1.24){
+        const x=u+random()*.85,z=v+random()*.85,key=Math.floor(x)*512+Math.floor(z);
+        if((x>123&&x<128&&z>-316.6&&z<-313.7)||(x>127&&x<130.5&&z>-309.4&&z<-307))continue;
+        if(!pointInPolygon(x,z,ring)||occupied.has(key)||!pathGap(x,z,paths,.78))continue;
+        occupied.add(key);
+        art.tree(x,z,1.05+random()*.92,tones[Math.floor(random()*tones.length)],false,'canopy');
+      }
+      yield;
+    }
+  }
+}
+
+function* visitorGardens(art:SiteArt){
+  // The secondary walks are also used for tree clearance.
+  for(const i of [1,5,6,7,8,9,11,12,13,14,15,16,19,21,22,25,26]){
+    lanes(art,paths[i],.24);
+    yield;
+  }
+  const avenue=yard(art,117.84,-322.85,.185);
+  for(let i=0;i<4;i++){
+    const [x,z]=avenue.at(0,(i-1.5)*1.79);
+    const pool=oval(x,z,.34,.61,16,.185);
+    art.grade(pool,.12,'#5099a5');
+    art.path([...pool,pool[0]],.076,.143,'#e3d6bd');
+    for(const side of [-1,1])poleLight(art,...avenue.at(side*.87,(i-1.5)*1.79),.51);
+  }
+  for(const side of [-1,1])lanes(art,[avenue.at(side*.67,-3.74),avenue.at(side*.67,3.66)],.25);
+  const rock=yard(art,109.41,-322.35,.42);
+  const pond=oval(...rock.at(0,0),.92,.82,18);
+  art.grade(pond,.084,'#438898');
+  for(let i=0;i<22;i++){
+    const a=i*Math.PI/11,[x,z]=rock.at(Math.cos(a),.92*Math.sin(a));
+    art.rock(x,z,.193+.083*Math.cos(i),.22+.13*Math.sin(i),art.floor(x,z)+.124,i%2?'#826c59':'#aa967c',a);
+  }
+  yield;
+  // Three adjoining play bays under a shared frame.
+  const swings=yard(art,125.4,-315.14,.45),h=swings.grade(0,0)+.097;
+  art.grade(swings.rectangle(0,0,3.35,2.06),.072,'#ceb58b');
+  art.beam(swings.point(-1.33,0,h+.51),swings.point(1.33,0,h+.51),.054,'#d89d41');
+  for(const sign of [-1,1])for(const a of [-1.22,0,1.22])
+    art.beam(swings.point(a,0,h+.51),swings.point(a,sign*.31,h),.042,'#ab5242');
+  for(const a of [-.9,-.31,.31,.9]){
+    for(const t of [-.085,.085])art.beam(swings.point(a+t,0,h+.49),swings.point(a+t,0,h+.12),.012,'#53595c');
+    swings.box(a,0,.193,.118,.036,h+.107,'#327786');
+  }
+  const science=yard(art,124.57,-306.22,.14);
+  art.grade(science.rectangle(0,0,2.86,1.99),.084,'#d4b88e');
+  for(const u of [-.97,0,.97]){
+    const [x,z]=science.at(u,0),y=art.floor(x,z)+.094;
+    art.cylinder(x,z,.28,.09,y,stone,10);
+    art.cylinder(x,z,.041,.53,y+.08,'#436672',8);
+    for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      const tip=science.point(u+.32*Math.sin(a),0,y+.61+.32*Math.cos(a));
+      art.beam([x,y+.61,z],tip,.024,'#475b6a');
+      art.ellipsoid(tip[0],tip[2],tip[1],.074,.074,.074,['#cb553a','#448398','#e7b33c'][i%3]);
+    }
+  }
+  pergola(art,yard(art,128.75,-308.14,.24));
+  yield;
+}
+
 export function* sanjeevaiahPark(art:SiteArt) {
   for(const walk of ['promenade','crossPark','spine','approach','memorial','butterfly','rose','flag'] as const){
     const line=survey[walk] as Ring;
@@ -304,6 +394,7 @@ export function* sanjeevaiahPark(art:SiteArt) {
       [137.91,-321.44],[140.12,-324.49],[142.08,-325.72],[143.62,-326.52],[144.29,-327.68]],
   ],{masonry:'#9d9980',cap:'#b4ac95',iron:'#4b5d4c',base:.083,rail:0,pitch:2.4});
   yield* northGardens(art);
+  yield* visitorGardens(art);
   yield* maze(art);
   yield* shoreGardens(art);
   const groves:{outline:Ring;count:number;palms?:boolean;bamboo?:boolean}[]=[
@@ -314,12 +405,13 @@ export function* sanjeevaiahPark(art:SiteArt) {
     {outline:[[120.9,-321.5],[132.8,-321.5],[134.4,-316.5],[131.7,-308.9],[128.7,-309.4],[124.9,-311.1],[121.7,-315.6]],count:29},
     {outline:[[104.5,-326.5],[112.7,-323.4],[113.8,-320.1],[112.6,-316.3],[105.5,-316.7],[102.4,-318.6]],count:15},
     {outline:[[135.8,-311.9],[139.2,-308.9],[143.4,-301.4],[143.4,-306.5],[139.2,-313.6],[136.1,-316.6]],count:13},
-    {outline:[[89.8,-329.2],[95.8,-335.4],[101.1,-334.8],[98.6,-331.2],[94.5,-328.5]],count:12},
+    {outline:[[88.3,-330.1],[90.9,-332.7],[93.8,-328.3],[90.9,-326.5]],count:7},
     {outline:[[102.2,-315.77],[107.63,-314.70],[107.39,-309.56],[103.03,-307.88],[101.72,-304.29],[101.62,-310.08]],count:15},
     {outline:[[112.5,-301.6],[120.2,-305.25],[124.32,-303.11],[122.4,-298.49],[119.31,-295.37],[113.37,-295.86]],count:22},
     {outline:[[97.07,-288.1],[103.72,-286.81],[108.1,-288.17],[106.48,-292.12],[103.37,-292.47],[99.88,-290.1]],count:12},
   ];
   for(const [i,g] of groves.entries())yield* pacedPlants(art,g.outline,g.count,388+i,g.palms,g.bamboo);
+  yield* canopy(art);
   const rockery=yard(art,111.42,-288.59,.56);
   for(const [i,[u,v]] of [[-.60,.22],[.19,.48],[.65,-.09],[.17,-.42],[-.72,-.36]].entries()){
     const [x,z]=rockery.at(u,v),height=.13+(i%3)*.09;

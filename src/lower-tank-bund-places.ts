@@ -24,7 +24,7 @@ export const lowerTankBundSites=[
       aliases:['Indira Park Lake','Panchatatva Garden','Indira Park Skating Rink']}),
   place('snow','snow-world','Snow World','Lower Tank Bund · Indoor snow park',[169,-104],22,-2.14,1.2,8,
     'The indoor snow park beside Indira Park opened in 2004. Its main snow chamber has ice slides and artificial snowfall.',{
-      clearTrees:[165.2,-108,172.5,-100.2],importance:4,footprintHeights:[1.45]}),
+      clearTrees:[160,-111.5,175,-98],importance:4,footprintHeights:[1.45]}),
   place('stadium','ntr-stadium','NTR Stadium','Lower Tank Bund · Grounds',[224,-78],45,-.71,.58,21,
     'These open grounds opposite Dharna Chowk host the Hyderabad National Book Fair.',{
       detailSpan:[79,146],labelSpan:160,importance:4,clearTrees:[216.5,-89.1,229.6,-66.1],

@@ -230,7 +230,32 @@ export const mapRegressionCases = [
     finishes:['glass','lamp','canopy'],nightLights:true,
   },
   {
-    id:'lake-front-park',name:'Lake Front Park boardwalk',kind:'site',route:'fort-and-lake',
+    id:'snow-world-forecourt',name:'Snow World forecourt and hotel approach',kind:'site',route:'fort-and-lake',
+    at:[164,-106],model:'snow-world',place:'snow-world',spans:[36,22,16],angle:-2.16,polar:.83,time:'day',
+    finishes:['glass','canopy'],
+  },
+  {
+    id:'pv-gyan-bhoomi',name:'PV Gyan Bhoomi memorial and lake garden',kind:'site',route:'fort-and-lake',
+    at:[88.31,-347.05],model:'pv-gyan-bhoomi',place:'pv-gyan-bhoomi',spans:[38,25,14],angle:-.64,polar:.82,time:'day',
+    finishes:['canopy','ground'],
+  },
+  {
+    id:'jalavihar-banquet',name:'Glass House and the Jalavihar banquet grounds',kind:'site',route:'fort-and-lake',
+    at:[-.56,-285.64],model:'jalavihar',place:'jalavihar-glass-house',spans:[39,21,14],angle:1.33,polar:.85,time:'night',
+    finishes:['glass','lamp','canopy'],nightLights:true,
+  },
+  {
+    id:'mantri-a-construction',name:'Mantri A works at Jubilee Hills Check Post',kind:'site',route:'construction',
+    at:[-522.31,-230.94],model:'mantri-a-jubilee-hills',place:'mantri-a-jubilee-hills',spans:[58,39,23],angle:2.79,polar:.91,time:'night',
+    finishes:['metal','floodlight'],nightLights:true,
+  },
+  {
+    id:'bsnl-bhavan',name:'BSNL Bhavan behind BRKR Bhavan',kind:'site',route:'fort-and-lake',
+    at:[96.27,-21.04],model:'bsnl-bhavan',place:'bsnl-bhavan',spans:[38,24,16],angle:-2.87,polar:.88,time:'day',
+    finishes:['glass','canopy'],
+  },
+  {
+    id:'lake-front-park',name:'Lakefront Park boardwalk',kind:'site',route:'fort-and-lake',
     at:[-22.82,-273.33],model:'lake-front-park',place:'lake-front-park',spans:[52,30,18],angle:1.08,polar:.86,time:'night',
     finishes:['lamp','canopy','ground'],nightLights:true,
   },

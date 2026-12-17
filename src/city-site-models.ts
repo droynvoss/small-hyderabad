@@ -231,7 +231,8 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('frontage:'))return import('./minister-road-models').then<SiteModels>(m=>({
     builders:{[key]:m.frontage},createActivity:m.activity,batchSize:18,centerBatches:true,
   }));
-  if(key.startsWith('trading:'))return import('./commercial-models').then<SiteModels>(m=>({
+  if(key.startsWith('trading:'))return import('./commercial-models').then<SiteModels>(async m=>({
+    createTerminalBuses:key==='trading:Depots'?(await import('./bus-models')).createTerminalBuses:undefined,
     builders:{[key]:m.buildDistrict},createActivity:m.districtActivity,addDetails:m.addShopDetails,batchSize:14,
   }));
   if(key.startsWith('campus-infill:')){
@@ -773,7 +774,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       model.userData.waterParkActivity=activity;
       model.add(activity.group);
     }
-    if((site.key==='bus:jbs'||site.key==='bus:mgbs'||site.key==='ecil-area:depot'||site.key==='southeast:bus'||site.key==='southeast:depots'||
+    if((site.key==='trading:Depots'||site.key==='bus:jbs'||site.key==='bus:mgbs'||site.key==='ecil-area:depot'||site.key==='southeast:bus'||site.key==='southeast:depots'||
       site.key==='uppal-east:uppal-bus'||site.key==='uppal-east:chengicherla-bus')&&models.createTerminalBuses){
       const activity=models.createTerminalBuses(site.key,terrain,coverage,signal);
       activity.group.position.set(-site.center[0],0,-site.center[1]);
@@ -818,6 +819,10 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       applySiteCoverage(figure.material,coverage,true);
       model.add(figure);
       sculpture=undefined;
+    }
+    if(art.parkedBuses){
+      const {installParkedFleet}=await import('./parked-fleet');
+      if(!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal);
     }
     if(models.addDetails)await models.addDetails(model,art,coverage,signal,site);
     return model;

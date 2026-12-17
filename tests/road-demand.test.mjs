@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import {StreetFlow} from '../src/street-flow.ts';
+import {advanceBus,movingBuses,terminalBuses,parkedBuses,reserveDriver} from '../src/bus-clearance.ts';
 import test from 'node:test';
-import {createRoadPace,observedLightVehicle,onReportedCorridor,roadDensityWeight,roadPaceAt,typicalRoadSpeeds} from '../src/road-demand.mjs';
-import {createBusGeometry,createCarGeometry} from '../src/road-vehicle-art.ts';
+import {additionalTraffic,createRoadPace,observedLightVehicle,onReportedCorridor,roadDensityWeight,roadPaceAt,typicalRoadSpeeds} from '../src/road-demand.mjs';
+import {createBusGeometry,createCarGeometry,createCoachGeometry} from '../src/road-vehicle-art.ts';
 
 test('historic road pace uses Hyderabad local time and the published commute anchors',()=>{
   const mondayMorning=Date.parse('2026-11-30T04:00:00Z');
@@ -66,4 +68,82 @@ test('close road vehicle meshes preserve wheel contact and their base silhouette
       for(const shape of [far,near])for(const mesh of [shape.body,shape.trim])mesh.dispose();
     }
   }
+});
+
+test('intercity coaches fit the marked bays and the low MGBS roof',()=>{
+  for(let i=0;i<6;i++){
+    const {body,trim}=createCoachGeometry(i);
+    for(const mesh of [body,trim]){
+      mesh.computeBoundingBox();
+      const {min,max}=mesh.boundingBox;
+      assert.ok(min.x>-.188&&max.x<.188&&min.z>-.61&&max.z<.61);
+      assert.ok(min.y>=-.00001&&max.y+.112<.49);
+      mesh.dispose();
+    }
+  }
+});
+
+const driver=()=>({speed:1,shift:0,delay:0});
+const clearRoad=(_x,_z,_y,r)=>r;
+
+test('street vehicles queue behind a bus, then ease away without skipping the wait',()=>{
+  for(const buses of [movingBuses,terminalBuses,parkedBuses]){
+    const flow=new StreetFlow(),d=driver();
+    let z=0;
+    buses.add(0,0,2,0,1,.65,.16);
+    try{
+      for(let frame=0;frame<240;frame++){
+        flow.begin();
+        if(frame===150)buses.clear();
+        const step=flow.advance(d,.04,.04);
+        z+=step;
+        assert.ok(flow.place(d,0,0,z,0,1,.23,.12,.2,.8,.04,clearRoad));
+        if(frame<150)assert.ok(z<1.12);
+        if(frame===149)assert.ok(z>1&&d.speed<.01);
+        if(frame===150)assert.ok(step>0&&step<.01);
+      }
+      assert.ok(z>3);
+    }finally{buses.clear();}
+  }
+});
+
+test('crossing traffic respects the previous pose, deck height and building overhang',()=>{
+  const flow=new StreetFlow(),car=driver(),bike=driver();
+  flow.begin();
+  assert.ok(flow.place(car,0,0,0,0,1,.23,.12,0,.3,.05));
+  flow.begin();
+  assert.equal(flow.place(bike,0,0,0,1,0,.2,.07,0,.2,.05),false);
+  assert.ok(flow.place(bike,0,1,0,1,0,.2,.07,0,.2,.05));
+  assert.ok(flow.advance(car,.5,.5)<=.13);
+  assert.equal(flow.place(car,0,0,0,0,1,.23,.12,0,.3,.05,
+    (x,z,y,r)=>z>.15?0:r),false);
+});
+
+test('demand adds traffic on major approaches without filling residential circuits',()=>{
+  const road={k:'primary',p:[[-145.39,-261],[-215.22,-339.53]]};
+  const path={roads:[road],lengths:[0,90],length:90};
+  const peak=Date.parse('2026-12-17T18:00:00+05:30');
+  const night=Date.parse('2026-12-17T02:00:00+05:30');
+  assert.ok(additionalTraffic(path,6,peak)>additionalTraffic(path,6,night));
+  assert.equal(additionalTraffic({...path,roads:[{...road,k:'residential'}]},6,peak),0);
+  assert.equal(additionalTraffic(path,15,peak),0);
+});
+
+test('a faster bus follows a slower car without displacing it',()=>{
+  const flow=new StreetFlow(),car=driver(),dt=.05;
+  const pose=z=>({x:0,y:0,z,dx:0,dz:1,pitch:0});
+  const bus={...pose(0),time:0,rate:1,lane:0,half:.56};
+  let z=1.6;
+  try{
+    for(let i=1;i<=360;i++){
+      movingBuses.clear();
+      reserveDriver(bus);
+      assert.ok(advanceBus(bus,dt,i*dt,t=>pose(t*1.4),clearRoad,flow.occupied));
+      flow.begin();
+      z+=flow.advance(car,dt*.45,dt);
+      assert.ok(flow.place(car,0,0,z,0,1,.23,.12,.2,.8,dt,clearRoad));
+      assert.ok(z-bus.z>=.56+.09+.23);
+    }
+    assert.ok(bus.z>7);
+  }finally{movingBuses.clear();}
 });

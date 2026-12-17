@@ -117,6 +117,7 @@ export class SiteArt {
   private readonly waterAreas:SiteWater[]=[];
   private readonly nightLights:SiteLightAnchor[]=[];
   private machines?:MachineBuilder[];
+  parkedBuses?:{x:number;y:number;z:number;turn:number;variant:number}[];
   private readonly origin:Point3;
   private readonly surfaceGrids:TerrainField['surfaceGrids'];
   private readonly batchOffset:number;

@@ -10,7 +10,8 @@ export const mgbsEntrances=[
 
 export const mgbsCanopyHeight=.37;
 // The eastern gallery follows the south side of the Red Line approach over the channel.
-const east:MapPoint[]=[[227.39,283.47],[229.09,286.31],[230.76,288.62],[232.81,290.49],
+// Join the outer edge of the concourse, keeping the roof out of both track beds.
+const east:MapPoint[]=[[225.96,284.65],[227.76,287.41],[229.46,289.69],[232.03,291.12],
   [236.22,293.43],[239.05,295.36],[242.52,297.49],[243.32,297.49],[244.47,298.47]];
 const west:MapPoint[]=[[218.96,279.63],[212.75,282.94],[212.06,283.45],[211.26,284.66],[208.31,285.10]];
 const busLink:MapPoint[]=[[211.01,284.63],[210.87,286.12],[210.58,287.80],[209.35,289.08],[208.13,290.06]];

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { metroGuideway } from '../src/metro-guideway.ts';
 import { metroSetNumbers, metroTurnPlan } from '../src/metro-time.ts';
-import { metroGrade, metroTrackLift } from '../src/metro-track-height.ts';
+import { lowerGuideway, metroGrade, metroTrackLift } from '../src/metro-track-height.ts';
 
 const load = async (name) => JSON.parse(await readFile(new URL(`../${name}`, import.meta.url), 'utf8'));
 const transit = await load('public/data/transit.json');
@@ -29,8 +29,9 @@ test('each metro stop has a close-up profile and nearby mapped street fronts', (
   assert.ok(Object.keys(survey.frontages).every(id => !roofs.has(id)));
 });
 
-test('Ameerpet and MGBS separate the upper and lower tracks through the station', () => {
+test('Ameerpet, MGBS and JBS separate the upper and lower tracks through the station', () => {
   for (const [id, high, low, lift] of [
+    ['metro-jbs', 'metro-green', 'metro-blue', .85],
     ['metro-ameerpet', 'metro-red', 'metro-blue', .85],
     ['metro-mahatma-gandhi-bus-station', 'metro-green', 'metro-red', .74],
   ]) {
@@ -42,6 +43,36 @@ test('Ameerpet and MGBS separate the upper and lower tracks through the station'
     assert.ok(ramp>0&&ramp<lift);
     assert.equal(outside,0);
   }
+});
+
+test('Metro crossings keep the upper deck and supports clear of the lower tracks', () => {
+  const lines = transit.routes.filter(route => route.kind === 'metro')
+    .map(route => metroGuideway(route, stations, (id, line) => survey.stations[id][line]));
+  for (const [upper, lower, x, z] of [
+    ['metro-red', 'metro-blue', -206.58, -325.56],
+    ['metro-green', 'metro-blue', 355.50, -424.405],
+    ['metro-green', 'metro-red', 191.2, 261.6],
+    ['metro-green', 'metro-red', 211.485, 268.615],
+  ]) {
+    assert.equal(lowerGuideway(lines, upper, x, z)?.line, lower);
+    assert.ok(metroTrackLift(upper, x, z) >= .8);
+    assert.equal(lowerGuideway(lines, lower, x, z), undefined);
+  }
+  // Sample the entire shared approach, including the bend away from Red.
+  const green = lines.find(route => route.id === 'metro-green');
+  let samples = 0;
+  for (let i = 1; i < green.p.length; i++) {
+    const [x,z] = green.p[i-1], [u,v] = green.p[i];
+    if (z < 255 || z > 275) continue;
+    const steps = Math.ceil(Math.hypot(u-x,v-z)*4);
+    for (let j = 0; j < steps; j++) {
+      const a = x+(u-x)*j/steps, b = z+(v-z)*j/steps;
+      if (!lowerGuideway(lines, green.id, a, b)) continue;
+      assert.ok(metroTrackLift(green.id, a, b) >= .74);
+      samples++;
+    }
+  }
+  assert.ok(samples > 110);
 });
 
 test('Begumpet retains its own 3,230-metre runway and displaced thresholds', () => {

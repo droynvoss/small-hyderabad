@@ -144,6 +144,44 @@ export function createCarGeometry(variant: number,detailed: boolean) {
   return { body:painted(body), trim:painted(trim) };
 }
 
+// Static and departing coaches share a bay-sized body. Keep the air unit
+// below the low platform soffits and the wheelbase inside the stop lines.
+const coachPaint=[
+  ['#f2e9cd','#d63838','#f29826'],['#275999','#163359','#64dadd'],
+  ['#853973','#4f2857','#ff9671'],['#158679','#174962','#d3e86a'],
+  ['#edad36','#b24136','#fff1cf'],['#e8ebe7','#473c94','#d33364'],
+];
+export function createCoachGeometry(index:number){
+  const [paint,lower,accent]=coachPaint[index%coachPaint.length],axles=[-.312,.326],w=.131;
+  const body=[shell([[-.578,.112,.318,.083,.012],[-.544,w,.339,.075,.013],
+    [.487,w,.339,.075,.016],[.549,.12,.312,.076,.015],[.578,.108,.156,.076,.01]],paint),
+    box(.183,.024,.342,0,.35,-.13,'#d7d6c9')];
+  const trim=wheels(axles,.129,.05,.029,true);
+  for(const s of [-1,1]){
+    body.push(...skirt(s,-.54,.54,w,.046,.103,axles,.054,lower),
+      sidePanel(s,-.54,-.19,.103,.103,.188,.104,w+.001,w+.001,lower),
+      sidePanel(s,-.536,.468,.178,.105,.2,.126,w+.002,w+.002,accent));
+    trim.push(sidePanel(s,-.532,.487,.19,.19,.319,.319,w+.003,w+.003,'#182b36'));
+    for(let i=0;i<8;i++){
+      const a=-.52+i*.126;
+      trim.push(sidePanel(s,a,a+.119,.199,.199,.308,.308,w+.004,w+.004,i%3?'#315369':'#42667c'));
+    }
+    for(let j=-1;j<=1;j++){
+      trim.push(box(.003,.064,.004,s*.133,.125,j*.16,'#66554b'),
+        box(.004,.006,.032,s*.134,.151,j*.16-.079,'#dfded3'));
+    }
+    trim.push(box(.016,.009,.094,s*.136,.293,.511,black),box(.02,.052,.016,s*.147,.271,.552,black),
+      box(.049,.013,.013,s*.077,.114,.576,lamp),box(.021,.084,.009,s*.091,.14,-.578,tail));
+  }
+  trim.push(panel([-.11,.145,.583],[.11,.145,.583],[.112,.31,.553],[-.112,.31,.553],'#193a4a'),
+    panel([-.105,.311,.553],[.105,.311,.553],[.105,.33,.517],[-.105,.33,.517],black),
+    panel([.099,.186,-.579],[-.099,.186,-.579],[-.099,.297,-.579],[.099,.297,-.579],glass),
+    sidePanel(1,.391,.49,.067,.067,.303,.303,.137,.137,'#162c36'),
+    box(.047,.015,.009,0,.096,.58,'#f3b83c'));
+  for(let i=-3;i<=3;i++)trim.push(box(.122,.003,.012,0,.363,-.13+i*.037,'#737c7a'));
+  return {body:painted(body),trim:painted(trim)};
+}
+
 const busColors=[
   {base:'#e5dec3',skirt:'#c32723',band:'#fff2de',roof:'#e4dac0'},
   {base:'#dedfd3',skirt:'#10549f',band:'#258ed5',roof:'#dbdbca'},
