@@ -190,7 +190,8 @@ export async function buildExpansion(area:Expansion,cityTerrain:TerrainField,hoo
   manifest.roads=applyRoadCorrections(manifest.roads,roadCorrections);
   const scene=new ExpansionScene(area,manifest,terrain,artwork,hooks,signal,paint,
     paint&&area.extendsTerrain?joinedGround(paint,terrain,cityTerrain,cityPaint,annual,iitLandcover):undefined,roadCorrections);
-  await scene.buildSurfaces();
+  await turn();
+  if(!signal.aborted)await scene.buildSurfaces();
   if(!signal.aborted)await hooks.prepare(scene.root);
   if(signal.aborted){scene.dispose();return;}
   for(const place of places)hooks.addPlace(place,terrain);
@@ -268,7 +269,6 @@ export class ExpansionScene {
       this.groundMap=ground??plainGround();
       this.groundMap.colorSpace=T.SRGBColorSpace;
       this.groundMap.needsUpdate=true;
-      this.root.add(terrain.makeGround(this.groundMap));
     }
   }
 
@@ -289,7 +289,7 @@ export class ExpansionScene {
   }
 
   async buildSurfaces() {
-    const budget=7;
+    const budget=matchMedia('(pointer: coarse)').matches?4:7;
     let deadline=performance.now()+budget;
     for(const _ of this.surfaceSteps()){
       if(this.signal.aborted)return;
@@ -301,6 +301,13 @@ export class ExpansionScene {
   }
 
   private *surfaceSteps():Generator<void> {
+    // A wide network view can reveal the western terrain mid-gesture.
+    // Charge its elevation and normal calculations to the surface budget.
+    if(this.groundMap){
+      const ground=new T.Group();
+      this.root.add(ground);
+      yield* this.terrain.groundPatches(ground,this.groundMap);
+    }
     if(this.manifest.overviewBuildings)
       yield* this.buildMassings(this.overviewBuildings,this.manifest.overviewBuildings);
     for(const {roads} of this.landBatchData){

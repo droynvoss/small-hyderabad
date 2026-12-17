@@ -87,6 +87,12 @@ export default defineConfig(({ command, mode }) => {
     build: {
       copyPublicDir: !distribution,
       rollupOptions: {
+        onwarn(warning, warn) {
+          // This is a client-only build. Base UI also ships React Server Component directives.
+          if (warning.code === 'MODULE_LEVEL_DIRECTIVE' && warning.message.includes('use client') &&
+              warning.id?.replaceAll('\\', '/').includes('/node_modules/@base-ui/')) return;
+          warn(warning);
+        },
         output: {
           manualChunks(id) {
             if (id.endsWith('/three/build/three.core.js')) return 'three-core';

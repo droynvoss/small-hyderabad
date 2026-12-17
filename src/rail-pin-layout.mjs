@@ -1,5 +1,4 @@
 const padding=4;
-const pinWidth=52;
 const offsets=[
   [0,0],[-1,0],[1,0],[0,-1],[0,1],
   [-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2],
@@ -20,7 +19,7 @@ function blocked(pin,blocks,gap=padding) {
  * Find a place for an interactive train number. Station labels are soft obstacles
  * so a tightly packed junction can still show every train.
  */
-export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations,previous,time) {
+export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations,previous,time,pinWidth=52) {
   const left=pinWidth/2+6,right=Math.max(left,width-left);
   const top=Math.min(64+pinHeight,height-pinHeight),bottom=Math.max(top,height-78);
   const x=Math.max(left,Math.min(right,anchor.x));
@@ -71,6 +70,13 @@ export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations
   // Search the usable viewport only when nearby slots already contain trains.
   for(let u=left;u<=right;u+=stepX){
     for(let v=top;v<=bottom;v+=stepY)consider(u,v);
+  }
+  // On short displays a free pocket can fall between grid points, especially
+  // along the edges of the station network. Refine only the crowded cases.
+  if(!nearest&&pinWidth<52){
+    for(let u=left;u<=right;u+=8){
+      for(let v=top;v<=bottom;v+=8)consider(u,v);
+    }
   }
   return nearest??{x,y,w:pinWidth,h:pinHeight};
 }

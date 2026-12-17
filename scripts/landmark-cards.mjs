@@ -107,11 +107,11 @@ function neighbourhoods(g){
   };
 }
 
-// Same warm paper fade, Inter wordmark, gecko and credits as the home card.
+// Pair the pearl with the home card’s warm paper fade, Inter wordmark and credits.
 export async function cardRenderer(){
   if(!GlobalFonts.registerFromPath('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','Inter'))
     throw new Error('Missing Inter font');
-  const mascot=await loadImage('public/mascot.png');
+  const mascot=await loadImage('public/mascot.svg');
   const canvas=createCanvas(1200,630),g=canvas.getContext('2d');
   let map;
   const compact=createCanvas(800,420);

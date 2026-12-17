@@ -1,3 +1,5 @@
+import { isWasteFacility } from './site-prominence.mjs';
+
 export const normalizePlaceName = text => text.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[,·–—-]/g,' ').replace(/\s+/g,' ').trim();
 
@@ -16,12 +18,12 @@ const neighbourhoodAliases = new Map([
   ['panjagutta','punjagutta'],['panjaguta','punjagutta'],
 ]);
 
-export function rankPlaceResults(index,query,limit=8,featured) {
+export function rankPlaceResults(index,query,limit=8,featured,loadFallback) {
   const typed=normalizePlaceName(query), area=neighbourhoodAliases.get(typed)??typed;
   if(!typed)return [];
   const guide=neighbourhoodGuides.get(area);
   const byId=guide?new Map(guide.map((id,i)=>[id,i])):undefined;
-  return index.flatMap(result=>{
+  const matches=index.flatMap(result=>{
     const name=normalizePlaceName(result.name);
     const category=normalizePlaceName(result.category);
     if(guide){
@@ -40,10 +42,17 @@ export function rankPlaceResults(index,query,limit=8,featured) {
       name.includes(typed)?5:aliases.some(alias=>alias.includes(typed))?6:
       (name+' '+category).includes(typed)?7:Infinity;
     return Number.isFinite(rank)?[{result,rank}]:[];
-  }).sort((a,b)=>{
+  });
+  // Let ordinary catalog results precede transfer yards even when local
+  // matches already fill the list. Keep remote token matches intact.
+  const deferred=({result,rank})=>rank>1&&isWasteFacility(result.name);
+  if(loadFallback&&(matches.length<limit||matches.some(deferred))){
+    for(const result of loadFallback())matches.push({result,rank:9});
+  }
+  return matches.sort((a,b)=>{
     const exact=Number(b.rank<=1)-Number(a.rank<=1);
     const promoted=featured?Number(featured.has(b.result.place?.id))-Number(featured.has(a.result.place?.id)):0;
-    return exact||promoted||a.rank-b.rank||Number(!a.result.place)-Number(!b.result.place);
+    return exact||Number(deferred(a))-Number(deferred(b))||promoted||a.rank-b.rank||Number(!a.result.place)-Number(!b.result.place);
   })
     .slice(0,limit).map(({result})=>result);
 }

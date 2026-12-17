@@ -1,8 +1,10 @@
+import { busStopTime } from './bus-clock';
 import { surpriseCategory } from './surprise.mjs';
 import { unpackPaths, unpackRegion } from './map-data.mjs';
 import { mapAsset } from './map-assets.ts';
 import { normalizePlaceName as normalize, rankPlaceResults } from './place-search.mjs';
 import { mountIcons } from './ui-icons';
+import { explainNorth, initMapHelp } from './map-help';
 import { hyderabadClock, solarLighting } from './hyderabad-time.mjs';
 import type { City, TimeMode, TransportFocus } from './city';
 import type { Region, BuildingManifest, Road } from './region';
@@ -26,6 +28,7 @@ import { stationAccessIdFor, type StationAccessId } from './station-access-point
 
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 mountIcons();
+initMapHelp();
 if(import.meta.env.PROD&&/^(www\.)?smallhyd\.com$|\.vercel\.app$/.test(location.hostname)){
   void import('@vercel/analytics').then(({inject})=>inject({mode:'production'},import.meta.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG));
 }
@@ -43,9 +46,8 @@ const modeButtons=document.querySelectorAll<HTMLButtonElement>('button[data-mode
 
 function updateLighting(immediate=false) {
   const now=new Date(),light=solarLighting(lighting,now);
-  const auto=modeButtons[0],{mode,sunrise,sunset}=light;
-  auto.title='Hyderabad time · '+hyderabadClock.format(now)+
-    (sunrise&&sunset?' · Sunrise '+hyderabadClock.format(sunrise)+' · Sunset '+hyderabadClock.format(sunset):'');
+  const {mode}=light;
+  modeButtons[0].dataset.tip='Sun position at '+hyderabadClock.format(now).toLowerCase();
   if(mode!==renderedLight){
     renderedLight=mode;
     document.documentElement.dataset.time=mode;
@@ -74,9 +76,8 @@ function currentView() {
 }
 function orientCompass() {
   if(!city)return;
-  const {angle,polar}=city.getOrientation();
+  const {angle}=city.getOrientation();
   compass.style.setProperty('--camera-heading',angle.toFixed(4)+'rad');
-  compass.style.setProperty('--camera-polar',polar.toFixed(4)+'rad');
 }
 function toast(text:string) {$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3300);}
 function saveView() {
@@ -90,6 +91,24 @@ function saveView() {
   },350);
 }
 const detailDialog=$<HTMLDialogElement>('map-detail');
+const detailBody=$('detail-body');
+// Only the heading owns the swipe. Route lists still scroll vertically.
+const heading=detailDialog.querySelector<HTMLElement>('.panel-heading')!;
+let swipe:{id:number;x:number;y:number}|undefined;
+heading.addEventListener('pointerdown',event=>{
+  swipe=undefined;
+  if(!event.isPrimary||event.pointerType==='mouse'||
+     (event.target as Element).closest('form'))return;
+  swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+});
+heading.addEventListener('pointercancel',()=>{swipe=undefined;});
+heading.addEventListener('pointerup',event=>{
+  if(!swipe||event.pointerId!==swipe.id)return;
+  const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+  swipe=undefined;
+  if(dy>=32&&dy>=Math.abs(dx)*1.3)detailDialog.close();
+});
+
 const stationAccessPanel=$<HTMLDetailsElement>('station-access');
 const stationAccessContent=$('station-access-content');
 let stationAccessId:StationAccessId|undefined;
@@ -131,13 +150,17 @@ stationAccessPanel.addEventListener('toggle',async()=>{
 const mobileDetail=matchMedia('(max-width: 680px), (max-height: 540px) and (pointer: coarse)');
 function frameDetail() {
   if(!city)return;
-  if(!mobileDetail.matches||!detailDialog.open){city.setDetailViewport(0);return;}
+  const card=detailDialog.open?detailDialog.getBoundingClientRect():undefined;
+  if(!mobileDetail.matches||!card){city.setDetailViewport(0,1,card);return;}
   const map=$('map').getBoundingClientRect();
   const top=$('search').getBoundingClientRect().bottom-map.top+8;
-  const bottom=detailDialog.getBoundingClientRect().top-map.top-8;
+  // On a short landscape display the card sits beside the focal point.
+  // Center in the space between it and the tools instead of above its lid.
+  const side=map.width>=540&&map.width>map.height;
+  const bottom=(side?document.querySelector('.bottom-dock')!.getBoundingClientRect().top:card.top)-map.top-8;
   const visible=Math.max(0,bottom-top);
   city.setDetailViewport(Math.max(0,Math.round((map.height-top-Math.max(top,bottom))*.5)),
-    Math.max(.25,visible/Math.max(1,map.height)));
+    Math.max(.25,visible/Math.max(1,map.height)),card,side?-Math.round((card.right-map.left-58)/2):0);
 }
 const detailResize=new ResizeObserver(frameDetail);
 detailResize.observe(detailDialog);
@@ -218,8 +241,8 @@ function showDepartures(id?:string) {
       const button=document.createElement('button');
       button.type='button';
       button.textContent=time;
-      button.title='Follow '+line.name+' to '+name+' · '+time+' IST';
-      button.setAttribute('aria-label',button.title);
+      button.dataset.tip='Follow '+line.name+' to '+name+' · '+time+' IST';
+      button.setAttribute('aria-label',button.dataset.tip);
       button.addEventListener('click',()=>{
         if(document.documentElement.dataset.focus!=='metro')setFocus('metro');
         if(!city?.followDeparture(run))showDepartures(id);
@@ -245,6 +268,8 @@ function showDepartures(id?:string) {
 }
 
 function showMapDetail(title:string,category:string,note:string,nearby:string[] = [],placeId?:string) {
+  detailBody.scrollTop=0;
+  detailDialog.scrollTop=0;
   resetStationAccess(placeId);
   showDepartures(placeId);
   clearFlightRoute();
@@ -257,6 +282,7 @@ function showMapDetail(title:string,category:string,note:string,nearby:string[] 
   $('map-detail-text').hidden=!note;
   const shortcuts=$('map-detail-nearby');
   const wasInShortcuts=shortcuts.contains(document.activeElement);
+  shortcuts.scrollLeft=0;
   shortcuts.replaceChildren();
   for(const id of nearby){
     const place=searchIndex.find(result=>result.place?.id===id)?.place;
@@ -372,10 +398,7 @@ function showBus(details?:import('./bus-layer').BusDetails){
     return;
   }
   const {route,departure,index,boarding}=details;
-  const clock=(minutes:number)=>{
-    const t=Math.round(departure+minutes)%1440;
-    return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
-  };
+  const clock=(minutes:number)=>busStopTime(departure+minutes);
   const here=route.stops[index],next=route.stops[index+1];
   const parking=route.parkAfterArrival&&(next===route.stops.at(-1)&&!boarding||!next);
   const note=parking?'Out of service · '+(next?'Returning to Aero Plaza':'At Aero Plaza'):[boarding?'At '+here.name:'Last stop '+here.name,
@@ -398,7 +421,8 @@ function showBus(details?:import('./bus-layer').BusDetails){
       return row;
     }));
     detailDialog.scrollTop=0;
-  }else $('map-detail-text').textContent=note;
+  }else if(inspectedBus?.index===index&&inspectedBus.boarding===boarding)return;
+  else $('map-detail-text').textContent=note;
   inspectedBus=details;
   const rows=$('rail-route-stops').children;
   for(let i=0;i<rows.length;i++){
@@ -412,7 +436,7 @@ function showRailTrain(train:RailwayDetails) {
   const metro=train.kind==='Metro';
   const stationName=(id:string)=>railwayStations.get(id)??id;
   const phase=train.current?`At ${stationName(train.current)} · 0 km/h`:`${train.speedKmh} km/h`;
-  const next=train.next&&train.calls.find(call=>call.id===train.next);
+  const next=train.calls.find(call=>call.id===train.next);
   const note=[phase,train.previous&&`Last stop ${stationName(train.previous)}`,
     next&&`Next ${stationName(next.id)} ${next.arrival??next.departure} IST`,'Timetable estimate'].filter(Boolean).join(' · ');
   if(inspectedTrain!==train.number||!detailDialog.open){
@@ -596,10 +620,8 @@ function renderSearch() {
   const coordinates=search.value.trim().match(coordinatePattern);
   let results:Result[];
   if(q){
-    results=rankPlaceResults(searchIndex,q,8,featuredPlaces);
-    if(!localCatalogLoaded&&remoteSearch?.term===q&&results.length<8){
-      results.push(...searchRows(remoteSearch.rows).slice(0,8-results.length));
-    }
+    const catalog=!localCatalogLoaded&&remoteSearch?.term===q?remoteSearch.rows:undefined;
+    results=rankPlaceResults(searchIndex,q,8,featuredPlaces,catalog?()=>searchRows(catalog):undefined);
   }
   else {
     exploreOrder??=new Map([...featuredPlaces].map(id=>[id,Math.random()]));
@@ -632,6 +654,16 @@ function renderSearch() {
       thumbnail.alt='';thumbnail.width=64;thumbnail.height=44;thumbnail.loading='lazy';thumbnail.decoding='async';
       button.append(thumbnail);
       button.dataset.preview=result.place.id;
+    }
+    if(result.place){
+      const id=result.place.id;
+      const prime=()=>{
+        button.removeEventListener('pointerdown',prime);
+        button.removeEventListener('focus',prime);
+        void import('./city').then(({City})=>City.primeArtwork(id)).catch(()=>{});
+      };
+      button.addEventListener('pointerdown',prime);
+      button.addEventListener('focus',prime);
     }
     button.addEventListener('click',()=>{
       if(result.place)selectPlace(result.place);
@@ -666,32 +698,44 @@ $('clear-search').addEventListener('click',()=>{search.value='';renderSearch();s
 const controlsHelp=$<HTMLDetailsElement>('controls-help');
 const layersButton=$<HTMLButtonElement>('layers-button');
 const layersPanel=$('layers-panel');
-const mobileLayout=matchMedia('(max-width: 680px), (max-height: 540px) and (pointer: coarse)');
-const mobileControls=[
-  ['map-lighting','mobile-lighting'],
-  ['camera-controls','mobile-camera'],
-  ['rotate','mobile-camera'],
-  ['controls-help','mobile-camera'],
-].map(([id,destination])=>{
-  const element=$(id),home=document.createComment('');
-  element.before(home);
-  return {element,home,destination:$(destination)};
-});
+const lightingControls=$('map-lighting');
 function toggleMapSettings(open:boolean) {
   layersPanel.hidden=!open;
   layersButton.setAttribute('aria-expanded',String(open));
 }
 function layoutMobileControls() {
-  toggleMapSettings(false);
+  // A soft keyboard or rotation can change the layout mid-tap. Keep the
+  // settings disclosure open when moving the lighting controls.
   controlsHelp.open=false;
-  for(const {element,home,destination} of mobileControls){
-    if(mobileLayout.matches)destination.append(element);else home.after(element);
-  }
-  layersButton.title=mobileLayout.matches?'Map settings':'Map layers';
-  layersButton.setAttribute('aria-label',layersButton.title);
+  if(mobileDetail.matches)$('mobile-lighting').append(lightingControls);
+  else document.querySelector('.top-actions')!.prepend(lightingControls);
+  city?.refreshMapControls();
+  layersButton.dataset.tip=mobileDetail.matches?'Map settings':'Map layers';
+  layersButton.setAttribute('aria-label',layersButton.dataset.tip);
 }
+const compactDock=matchMedia('(max-width: 1100px)');
+function updateShuffleTip(){
+  const shuffle=$('shuffle');
+  const iconOnly=mobileDetail.matches?detailDialog.open:compactDock.matches;
+  if(iconOnly)shuffle.dataset.tip='Surprise me';
+  else delete shuffle.dataset.tip;
+}
+detailDialog.addEventListener('toggle',updateShuffleTip);
+function positionShuffle(){
+  updateShuffleTip();
+  if(compactDock.matches&&!mobileDetail.matches)$('view-controls').prepend($('shuffle'));
+  else document.querySelector('.map-tools')!.after($('shuffle'));
+}
+positionShuffle();
+compactDock.addEventListener('change',positionShuffle);
+mobileDetail.addEventListener('change',positionShuffle);
 layoutMobileControls();
-mobileLayout.addEventListener('change',layoutMobileControls);
+mobileDetail.addEventListener('change',layoutMobileControls);
+// The Metro marker layout caches control bounds. Refresh at the destination
+// once, rather than measuring the moving Shuffle button on every frame.
+$('shuffle').addEventListener('transitionend',e=>{
+  if(e.target===e.currentTarget&&e.propertyName==='transform')city?.refreshMapControls();
+});
 document.addEventListener('pointerdown',e=>{
   const target=e.target as Element;
   if(!target.closest('.search-area'))closeSearch();
@@ -736,11 +780,60 @@ $('shuffle').addEventListener('click',async()=>{
 
 $('zoom-in').addEventListener('click',()=>city?.zoom(1.35));
 $('zoom-out').addEventListener('click',()=>city?.zoom(1/1.35));
-const rotateMap=()=>city?.rotate();
+// Keep the top face level while the sides turn around the vertical axis.
+const cube=document.querySelector<HTMLElement>('.rotate-cube')!;
+let cubeAngle=-27;
+function displayCube(angle:number){
+  cube.style.setProperty('--turn',angle+'deg');
+}
+$('rotate').addEventListener('pointerenter',event=>{
+  if(event.pointerType==='mouse'&&!reducedMotion.matches)displayCube(cubeAngle-24);
+});
+$('rotate').addEventListener('pointerleave',()=>displayCube(cubeAngle));
+const rotateMap=()=>{
+  cubeAngle-=45;
+  displayCube(cubeAngle);
+  city?.rotate();
+  toggleMapSettings(false);
+  explainNorth();
+};
+// Compare the camera only during manual drags and twists. Programmatic
+// flights to landmarks also turn the camera but don't need a hint.
+let dragHeading:number|undefined;
+$('map').addEventListener('pointerdown',()=>{dragHeading=city?.getOrientation().angle;});
+$('map').addEventListener('pointerup',()=>{
+  if(dragHeading===undefined||!city)return;
+  const turn=city.getOrientation().angle-dragHeading;
+  dragHeading=undefined;
+  if(Math.abs(Math.sin(turn/2))>.07)explainNorth();
+});
 const resetMapAngle=()=>city?.north();
 $('rotate').addEventListener('click',rotateMap);
 compass.addEventListener('click',resetMapAngle);
-layersButton.addEventListener('click',()=>toggleMapSettings(layersPanel.hidden));
+layersButton.addEventListener('click',()=>{
+  if(layersPanel.hidden){
+    controlsHelp.open=false;
+    if(document.activeElement===search)search.blur();
+  }
+  toggleMapSettings(layersPanel.hidden);
+});
+// The strip slides up as a card opens. A synthetic touch click can hit the
+// next button at the old coordinates even when the finger never moved.
+const tools=$('view-controls');
+let toolTap:Touch|undefined;
+tools.addEventListener('touchstart',e=>{
+  toolTap=e.touches.length===1?e.touches[0]:undefined;
+},{passive:true});
+tools.addEventListener('touchcancel',()=>{toolTap=undefined;});
+tools.addEventListener('touchend',e=>{
+  const start=toolTap,end=e.changedTouches[0];
+  toolTap=undefined;
+  if(!start||!end||start.identifier!==end.identifier||!e.cancelable)return;
+  const button=start.target instanceof Element?start.target.closest('button'):null;
+  if(!button||!tools.contains(button))return;
+  e.preventDefault();
+  if(Math.hypot(start.clientX-end.clientX,start.clientY-end.clientY)<10)button.click();
+},{passive:false});
 document.querySelectorAll<HTMLInputElement>('[data-layer]').forEach(input=>input.addEventListener('change',()=>city?.setLayer(input.dataset.layer!,input.checked)));
 function setFocus(mode:TransportFocus,frame=false) {
   document.documentElement.dataset.focus=mode;
@@ -773,6 +866,9 @@ document.querySelectorAll<HTMLInputElement>('input[name="transport-focus"]').for
   });
 });
 const about=$<HTMLDialogElement>('about-dialog'),shareDialog=$<HTMLDialogElement>('share-dialog');
+// Keep native top-layer dialogs outside the responsive map grid. This also
+// works on shared landmark pages, where the controls are inserted at runtime.
+document.body.append(about,shareDialog);
 const aboutTablist=about.querySelector<HTMLElement>('[role="tablist"]')!;
 const aboutTabs=[...aboutTablist.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
 const aboutPanels=[...about.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
@@ -819,10 +915,13 @@ aboutTablist.addEventListener('keydown',event=>{
   selectAboutTab(tab);
   tab.focus();
 });
-$('about-button').addEventListener('click',()=>{
+function openAbout(){
+  closeSearch();
+  toggleMapSettings(false);
   selectAboutTab(aboutTabs[0]);
   about.showModal();
-});
+}
+$('about-button').addEventListener('click',openAbout);
 for(const d of [about,shareDialog])d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
 function viewURL(view:NonNullable<ReturnType<typeof currentView>>){
   const url=new URL(location.href);
@@ -844,7 +943,7 @@ $('copy-link').addEventListener('click',async()=>{try{await navigator.clipboard.
 window.addEventListener('keydown',e=>{
   if(opening.active)return;
   const target=e.target as HTMLElement;
-  if(e.defaultPrevented||about.open||shareDialog.open||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.defaultPrevented||about.open||shareDialog.open||target.closest('.service-chooser')||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==='Escape'){
     if(controlsHelp.open){controlsHelp.open=false;return;}
     if(detailDialog.open)detailDialog.close();
@@ -852,6 +951,7 @@ window.addEventListener('keydown',e=>{
     toggleMapSettings(false);
     return;
   }
+  if(target.closest('#map-detail')&&e.key.startsWith('Arrow'))return;
   if(target.matches('input,textarea,select')||(e.key===' '&&target.closest('button')))return;
   if(!city)return;
   const key=e.key.toLowerCase();
@@ -894,7 +994,10 @@ async function start() {
     };
     const [data,transit,{City},terrain,surveys,drivable,connectors]=await Promise.all([
       load<Region>('region').then<Region>(unpackRegion),load<TransitData>('transit'),
-      import('./city'),
+      import('./city').then(module=>{
+        module.City.primeArtwork(openingView?.place??landmarkId(location.pathname));
+        return module;
+      }),
       import('./terrain').then(module=>module.loadTerrain()),
       load<BuildingManifest>('buildings/manifest').catch(()=>undefined),
       load<Road[]>('road-centerlines').then<Road[]>(unpackPaths).catch(()=>undefined),
@@ -914,6 +1017,17 @@ async function start() {
     updateLighting(true);
     orientCompass();
     city.onPlaceSelect=selectPlace;
+    const artworkStatus=$('artwork-status');
+    let statusTimer:number|undefined;
+    city.onArtworkStatus=status=>{
+      window.clearTimeout(statusTimer);
+      artworkStatus.hidden=true;
+      if(!status)return;
+      statusTimer=window.setTimeout(()=>{
+        artworkStatus.textContent=status==='loading'?'Loading 3D detail':'Retrying 3D detail';
+        artworkStatus.hidden=false;
+      },status==='loading'?700:0);
+    };
     city.onPlaceClear=()=>{
       if(!inspectedPlace)return;
       inspectedPlace=undefined;
@@ -950,12 +1064,9 @@ async function start() {
       }
       selectPlace(place??places[0],true);
     }else selectPlace(places[0],true);
-    $('overture-credit').hidden=!surveys;
     $('building-credits').hidden=!surveys;
     $('building-height-credits').hidden=!surveys?.withEstimatedHeight;
-    $('earth-credit').hidden=!terrain.hasData;
     $('earth-credits').hidden=!terrain.hasData;
-    $('transport-detail').textContent='Road traffic, boats and freight shunting are simulated. Selected TGSRTC routes use estimated stop times from the public timetable. Metro, MMTS, passenger and express trains replay published schedules on mapped track sections. Positions, platform allocations and rolling stock are estimates.';
     const introView=opening.active&&!id&&!view?.focus?readyCity.prepareIntroduction():undefined;
     requestAnimationFrame(()=>{
       void opening.reveal(introView);

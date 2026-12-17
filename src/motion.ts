@@ -1864,7 +1864,7 @@ export class CityMotion {
       const fade=train.kind==='rail'&&this.focus!=='metro'?this.retiring.get(train):undefined;
       const highlighted=!fade&&index===this.highlightedTrain;
       if(train.railTargets)train.railTargets.count=0;
-      const target=fade||train.kind==='metro'&&this.focus!=='metro'?undefined:train.railTargets;
+      const target=fade?undefined:train.railTargets;
       const distance = train.kind==='rail'?this.railCenters.get(train)??fade?.position.distance:this.trainDistanceAt(train,time,now);
       if (distance===undefined) {
         for (const part of train.parts) part.body.visible = false;

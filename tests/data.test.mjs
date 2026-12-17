@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { pointInPolygon, project } from '../src/geo.mjs';
-import { labelOrder, officeDetailSpans, placeLeftView, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from '../src/site-prominence.mjs';
+import { focusedDetailSpans, framedSiteSpan, labelOrder, officeDetailSpans, placeLeftView, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from '../src/site-prominence.mjs';
 
 const dataDirectory = new URL('../public/data/', import.meta.url);
 const load = async (file) => JSON.parse(await readFile(new URL(file, dataDirectory), 'utf8'));
@@ -134,6 +134,30 @@ test('visible landmarks load before street detail, with size breaking comparable
   assert.ok(score(storefront, 0, 86, 'store') > score(historicTower));
   assert.ok(siteDetailSpans(largeOffice)[1] > siteDetailSpans(storefront)[1]);
   assert.ok(siteLabelSpan({...storefront,labelSpan:900}) < siteLabelSpan(historicTower));
+});
+
+test('waste sites wait for street scale even when authored with wide visibility ranges',()=>{
+  for(const id of ['lower-tank-bund-waste-transfer','jawaharnagar-waste-complex','jeedimetla-debris-recycling',
+    'hitec-flyover-debris-point','amberpet-sewage-treatment-plant','nagole-320-mld-treatment-plant']){
+    const site={id,span:148,radius:65,lift:4,fact:'Plant',importance:4,labelSpan:195,detailSpan:[155,271]};
+    const [near,far]=siteDetailSpans(site);
+    assert.equal(siteImportance(site),0);
+    assert.ok(siteLabelSpan(site)<=36&&near>=siteLabelSpan(site)&&far<100);
+    assert.ok(focusedDetailSpans(near,far,site.span)[0]>=site.span);
+    assert.equal(siteImportance({...site,id:'bowenpally-market-biogas'}),4);
+  }
+});
+
+test('a selected landmark remains fully visible at its portrait framing without widening nearby ranges',()=>{
+  const site={id:'promenade',span:90,lift:3,radius:24,fact:'Walk',detailSpan:[85,140]};
+  const frame=framedSiteSpan(site.span,390/844);
+  const [near,far]=siteDetailSpans(site);
+  assert.ok(frame>far);
+  const [focused,fade]=focusedDetailSpans(near,far,frame);
+  assert.equal(focused,frame);
+  assert.ok(fade>focused);
+  assert.deepEqual(siteDetailSpans(site),[85,140]);
+  assert.deepEqual(focusedDetailSpans(near,far,60),[85,140]);
 });
 
 test('landmarks that require a model keep full detail through the label range', () => {

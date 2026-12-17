@@ -8,6 +8,7 @@ import {gachibowliFlyoverLift,isGachibowliDeck} from '../src/gachibowli-junction
 import {createRoadTrafficGraph,splitRoadJunctions} from '../src/road-traffic.mjs';
 import {fitParallelRoads,pavementWidth,smoothRoad} from '../src/road-layout.mjs';
 import {decodeView} from '../src/view-state.mjs';
+import {parkFrontages} from '../src/hotel-district-places.ts';
 import {retiredZooAviaryFootprints,zooHabitats} from '../src/zoo-layout.ts';
 import {caseView,mapRegressionCases,replayView} from './map-regression-cases.mjs';
 import {inBoxFootprint,intersectingPaths,roadBetween,roadIndex} from './map-regression-geometry.mjs';
@@ -148,12 +149,18 @@ for(const fixture of mapRegressionCases.filter(scene=>scene.kind==='road')){
   });
 }
 
-test('MCEME roadside walls leave openings at mapped streets and paths',()=>{
+test('roadside walls leave openings at mapped streets and paths',()=>{
   const {frontage}=JSON.parse(readFileSync(new URL('../src/mceme-survey.json',import.meta.url),'utf8'));
-  const tile=JSON.parse(gunzipSync(readFileSync(dataFile('tiles/2_-5.json.gz'))));
-  for(const {p} of frontage){
-    for(const wall of p){
-      assert.ok(!tile.roads.some(road=>intersectingPaths(wall,road.p)),wall[0].join(', ')+' crosses a mapped road');
+  const math=JSON.parse(readFileSync(new URL('../src/city-life-survey.json',import.meta.url),'utf8'))['ramakrishna-math'];
+  for(const [name,key,walls] of [
+    ['MCEME','2_-5',frontage.flatMap(({p})=>p)],
+    ['The Park','-1_-2',parkFrontages],
+    ['Ramakrishna Math','0_-1',math.walls],
+  ]){
+    const tile=JSON.parse(gunzipSync(readFileSync(dataFile('tiles/'+key+'.json.gz'))));
+    assert.ok(walls.length&&tile.roads.length,name+' has no geometry to check');
+    for(const wall of walls){
+      assert.ok(!tile.roads.some(road=>intersectingPaths(wall,road.p)),name+' wall at '+wall[0].join(', ')+' crosses a mapped road');
     }
   }
 });

@@ -1,4 +1,5 @@
 import { Vector3, type Camera } from 'three';
+import { chooseService, markGroup } from './service-chooser';
 import type { CityMotion } from './motion';
 
 import { railPinPlacement, pickRailSegment } from './rail-pin-layout.mjs';
@@ -17,6 +18,7 @@ export class RailPins {
   private readonly shown=new Set<number>();
   private readonly labels:TrainPin[]=[];
   private readonly placements=new Map<number,RailPinBounds & {anchorX:number;anchorY:number;number:string;freeSince?:number;order:number}>();
+  private readonly groups=new Map<number,TrainPin[]>();
   private selected?:number;
   private order=0;
 
@@ -33,10 +35,16 @@ export class RailPins {
   }
 
   position(motion:CityMotion,camera:Camera,width:number,height:number,showPins:boolean,
-           obstacles:readonly RailPinBounds[],pinHeight=24){
+           obstacles:readonly RailPinBounds[],pinHeight=24,wide=false,metro=false){
+    const compact=metro&&wide&&(width<380||height<540);
+    const touch=pinHeight===44;
+    if(compact)pinHeight=30;
     this.segmentCount=0;
     this.occupied.length=0;
     this.labels.length=0;
+    this.groups.clear();
+    // Preserve every station's hit area, including at network zoom.
+    if(metro)this.occupied.push(...obstacles);
     const shown=this.shown;
     shown.clear();
     motion.visitRailTargets((index,number,name,world,line)=>{
@@ -70,11 +78,25 @@ export class RailPins {
     const time=performance.now();
     const rank=(index:number)=>index===this.selected?-1:this.placements.get(index)?.order??Infinity;
     this.labels.sort((a,b)=>rank(a.index)-rank(b.index));
+    const leaders:TrainPin[]=[];
     for(const label of this.labels){
+      if(wide&&label.index!==this.selected){
+        const leader=leaders.find(p=>p.index!==this.selected&&p.line===label.line&&
+          Math.abs(label.x-p.x)<(touch?90:54)&&Math.abs(label.y-p.y)<(touch?76:41));
+        if(leader){
+          let group=this.groups.get(leader.index);
+          if(!group)this.groups.set(leader.index,group=[leader]);
+          group.push(label);
+          continue;
+        }
+      }
+      leaders.push(label);
+    }
+    for(const label of leaders){
       const {index,number,name}=label;
       const previous=this.placements.get(index);
       const pin=railPinPlacement(label,width,height,pinHeight,this.occupied,obstacles,
-        previous?.number===number?previous:undefined,time);
+        previous?.number===number?previous:undefined,time,compact?38:52);
       this.occupied.push(pin);
       if(previous?.number!==number)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number,order:this.order++});
       else if(pin!==previous){
@@ -93,16 +115,23 @@ export class RailPins {
         button.className='flight-pin rail-pin';
         button.setAttribute('aria-controls','map-detail');
         button.setAttribute('aria-pressed',String(index===this.selected));
-        button.addEventListener('click',()=>this.select(index));
+        button.addEventListener('click',()=>{
+          const group=this.groups.get(index);
+          if(!group)return this.select(index);
+          chooseService('Nearby trains',group.map(train=>({
+            text:train.name,select:()=>this.select(train.index),
+          })));
+        });
         this.buttons.set(index,button);
         this.root.append(button);
       }
       if(button.textContent!==number)button.textContent=number;
-      if(button.title!==name){
-        button.title=name;
-        button.setAttribute('aria-label','Follow '+name);
+      if(button.dataset.tip!==name){
+        button.dataset.tip=name;
         if(label.line)button.dataset.line=label.line;
       }
+      button.classList.toggle('compact-train',compact);
+      markGroup(button,this.groups.get(index)?.length??1,'trains');
       const x=Math.round(pin.x),y=Math.round(pin.y);
       const transform=`translate(${x}px, ${y}px)`;
       const above=Math.round(label.y)>=y;

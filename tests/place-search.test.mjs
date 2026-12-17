@@ -30,6 +30,18 @@ test('a specific waste query still finds the transfer yard or debris collection 
   assert.equal(rankPlaceResults(directory,'HITEC City flyover')[0].place.id,'hitec-flyover-debris-point');
 });
 
+test('ordinary local and catalog matches precede waste facilities, except exact lookups',()=>{
+  const yard=option('Lower Tank Bund Waste Transfer Station','Lower Tank Bund · Waste transfer',
+    'lower-tank-bund-waste-transfer',['GHMC Garbage Tank Bund']);
+  const park=option('Indira Park','Lower Tank Bund · Park','indira-park');
+  const catalog={name:'Lower Tank Bund Road',category:'Road'};
+  const results=[yard,park];
+  assert.deepEqual(rankPlaceResults(results,'Lower Tank Bund'),[park,yard]);
+  assert.deepEqual(rankPlaceResults(results,'Lower Tank Bund',2,new Set([yard.place.id]),()=>[catalog]),[park,catalog]);
+  assert.deepEqual(rankPlaceResults(results,'GHMC Garbage Tank Bund'),[yard]);
+  assert.equal(rankPlaceResults(results,yard.name,1,undefined,()=>[catalog])[0],yard);
+});
+
 test('Miyapur returns the area and passenger station before the depot',()=>{
   const results=[
     option('Miyapur Metro Depot','Miyapur · Red Line train yard','miyapur-metro-rail-depot',['Miyapur Train Yard']),
