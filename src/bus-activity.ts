@@ -1,9 +1,9 @@
 import * as T from 'three';
 import type { MapPoint } from './transit-data';
 import type { BusSiteKey } from './bus-places';
-import { SiteArt, setModelNight } from './site-model-kit';
+import { installParkedFleet } from './parked-fleet';
 import { smoothRoad } from './road-layout.mjs';
-import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+import type { SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import { type BusSpace, movingBuses, parkedBuses, terminalBuses } from './bus-clearance';
 import { mgbsOutdoorBays } from './mgbs-layout';
@@ -92,54 +92,35 @@ function busPath(route:BusRoute) {
   return path;
 }
 
-export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage,
-  build:(art:SiteArt,type:number)=>void,signal?:AbortSignal) {
+export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage,signal?:AbortSignal) {
   const group=new T.Group(),p=new T.Vector3(),tip=new T.Vector3();
   group.name='terminal-bus-activity';
   const floor=(x:number,z:number)=>terrain.sampleSurface(x,z);
   const fleet=departureRoutes[key].map(route=>{
-    const art=new SiteArt({id:'TGSRTC bus',center:[0,0]},terrain);
     const meshCoverage={value:0};
-    build(art,route.livery);
-    const model=new T.Group(),proxy=art.finish(meshCoverage),path=busPath(route);
-    model.add(proxy);
+    const model=new T.Group(),path=busPath(route);
+    const variant=key==='bus:mgbs'||key==='bus:jbs'?'coach':route.livery%2;
+    installParkedFleet(model,[{x:0,y:0,z:0,turn:0,variant,livery:route.livery}],meshCoverage,signal);
     const duration=Math.max(13,path.getLength()/1.48);
     group.add(model);
     model.visible=false;
-    return {model,proxy,route,path,duration,meshCoverage,delay:0,slot:undefined as ReturnType<typeof terminalBuses.add>|undefined,detail:undefined as T.Mesh|undefined};
+    return {model,route,path,duration,meshCoverage,delay:0,slot:undefined as ReturnType<typeof terminalBuses.add>|undefined};
   });
-  // The intercity coach already has its final paint and body.
-  let requested=key==='bus:mgbs'||key==='bus:jbs';
-  const setNight=(night:boolean)=>fleet.forEach(({proxy})=>setModelNight(proxy,night));
   let previous=-Infinity;
   function reserve(bus:typeof fleet[number]){
     const {model}=bus;
     const {x,y,z}=model.position;
     bus.slot=model.visible?terminalBuses.add(x,y,z,Math.cos(model.rotation.y),-Math.sin(model.rotation.y),.61,.14):undefined;
   }
-  const update=(seconds:number,animate=true,span=Infinity,street?:BusSpace)=>{
-    if(span<54&&!requested){
-      requested=true;
-      void import('./painted-asset').then(({loadPaintedAsset,disposePaintedAsset})=>Promise.all(fleet.map(async bus=>{
-        const asset=await loadPaintedAsset(bus.route.livery%2?'bus-express':'bus');
-        if(signal?.aborted){disposePaintedAsset(asset);return;}
-        applySiteCoverage(asset.material,bus.meshCoverage,true);
-        const detail=new T.Mesh(asset.geometry,asset.material);
-        detail.name='TGSRTC terminal bus';
-        detail.rotation.y=Math.PI/2;
-        detail.visible=false;
-        bus.model.add(detail);
-        bus.detail=detail;
-      }))).catch(()=>{});
-    }
+  const update=(seconds:number,animate=true,street?:BusSpace,passengers?:import('./passenger-activity').PassengerActivity)=>{
     const dt=seconds-previous;
     previous=seconds;
     for(const bus of fleet)reserve(bus);
     for(const bus of fleet){
-      const {model,proxy,detail,route,path,duration,meshCoverage}=bus;
+      const {model,path,duration,meshCoverage}=bus;
       if(bus.slot)bus.slot.active=false;
       const cycle=duration+31;
-      const t=animate?((seconds-bus.delay+route.offset)%cycle+cycle)%cycle:8;
+      const t=animate?((seconds-bus.delay+bus.route.offset)%cycle+cycle)%cycle:8;
       const exit=t-11;
       const fraction=T.MathUtils.clamp(exit/duration,0,1);
       // Start slowly from the stand and accelerate as the bus enters its loop.
@@ -164,12 +145,12 @@ export function createBusActivity(key:TerminalKey,terrain:TerrainField,coverage:
       const visibility=T.MathUtils.smoothstep(t,0,2)*(1-T.MathUtils.smoothstep(exit,duration-3,duration));
       meshCoverage.value=coverage.value*visibility;
       model.visible=meshCoverage.value>.01&&!blocked;
-      reserve(bus);
-      if(detail){
-        detail.visible=span<48;
-        proxy.visible=!detail.visible;
+      if(passengers&&animate&&meshCoverage.value>.9&&model.children.length&&exit<0&&
+        (key==='bus:mgbs'||key==='bus:jbs'||key==='southeast:bus')){
+        passengers.exchange(p.x,height,p.z,tip.x,tip.z,t-2,9,.43,-.34,'terminal',street,'departure');
       }
+      reserve(bus);
     }
   };
-  return {group,update,setNight};
+  return {group,update};
 }

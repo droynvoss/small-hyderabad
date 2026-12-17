@@ -276,7 +276,7 @@ function* ranigunj(art:SiteArt){
   for(const [i,[x,z]] of ranigunjBays(art).entries()){
     const y=art.floor(x,z)+.05;
     reserveBay(x,y,z,turn);
-    (art.parkedBuses??=[]).push({x,y,z,turn,variant:[0,1,3][i%3]});
+    art.parkBus(x,y,z,turn,[0,1,3][i%3]);
   }
   art.grade(yardEdge,.026,'#968f80');
   art.path([[228.86,-299.69],[229.66,-296.58],[230.11,-294.25],[230.04,-292.8],[230.29,-290.57],[231.6,-288.25]],.71,.039,'#87867b');

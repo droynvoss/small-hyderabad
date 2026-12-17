@@ -228,6 +228,28 @@ test('rail speed follows map distance and long schedule gaps preserve the publis
   assert.equal(scheduledSpeedKmh(oneKilometre,45_000,distance=>Math.max(70,distance)),0);
 });
 
+test('regional and express cards constrain catch-up speeds on every mapped leg',()=>{
+  const checked=new Set();
+  for(const run of expressRuns){
+    const {service}=run;
+    const local=['memu','demu'].includes(service.consist)||service.kind==='Passenger';
+    const fast=['lhb','vande-bharat'].includes(service.consist);
+    for(const trip of [run.trip,run.temporaryTrip].filter(Boolean)){
+      const active={trip,epochSeconds:0};
+      for(let i=1;i<trip.stops.length;i++){
+        const [a,,to]=trip.stops[i],[,d,from]=trip.stops[i-1];
+        const now=(trip.start+(a+d)/2)*1000;
+        const progress={distance:(from+to)/2,direction:run.direction,speedKmh:151};
+        for(const info of [describeExpress(run,active,now),describeExpress(run,active,now,progress)]){
+          assert.ok(info.speedKmh>=0&&info.speedKmh<=(local?55:fast?130:110),service.number);
+        }
+        checked.add(service.consist);
+      }
+    }
+  }
+  for(const kind of ['memu','demu','icf','lhb','vande-bharat'])assert.ok(checked.has(kind));
+});
+
 test('seasonal stops avoid combining incompatible running times',()=>{
   for(const run of expressRuns){
     const trip=run.temporaryTrip;

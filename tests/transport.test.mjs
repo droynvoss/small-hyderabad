@@ -5,7 +5,7 @@ import { parseAirLabsRoute } from '../api/flight-route.mjs';
 import { flightRefreshSeconds, parseAirLabsSnapshot, parseFlightSnapshot, parseFlightTrace } from '../api/live-flights.mjs';
 import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight } from '../src/flight-motion.ts';
 import { pointInPolygon, unproject } from '../src/geo.mjs';
-import { MetroLine, stationDepartures, metroTurnPlan, turnbackPosition, assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
+import { reportedRailSpeedKmh, MetroLine, stationDepartures, metroTurnPlan, turnbackPosition, assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
 import { describeMetro, describeMmts } from '../src/railway-details.ts';
 import { planAirportTaxi, planApronShuttles, roundedGroundPath } from '../src/airport-taxi.ts';
 import { airportPavementClearance, airportRoadClearance, distanceToAirportSegment, keepRgiaRoad, obsoleteNorthApronFootprint, obsoleteRgiaRotaryFootprint,
@@ -321,6 +321,27 @@ test('MMTS details identify the selected EMU and keep overnight stop times in IS
   assert.equal(info.runningDays,'Daily');
   assert.equal(info.calls.at(-1).arrival,'00:45');
   assert.equal(info.calls.at(-1).departure,undefined);
+});
+
+test('MMTS cards use the occupied leg during catch-up and still show slow or stopped trains', () => {
+  const trip={id:'local',start:0,stations:['a','b','c'],stops:[[0,0,600],[60,120,500],[300,300,0]]};
+  const active={trip,epochSeconds:0},names=new Map([['a','A'],['b','B'],['c','C']]);
+  const card=(distance,speedKmh)=>describeMmts(active,400000,names,12,{distance,speedKmh,direction:-1});
+  assert.equal(card(550,151).speedKmh,35);
+  assert.equal(card(550,9).speedKmh,9);
+  assert.equal(card(500,0).current,'b');
+  assert.equal(card(500,0).speedKmh,0);
+  assert.equal(card(300,151).speedKmh,55);
+  assert.equal(card(300,0).current,undefined);
+  assert.equal(card(300,0).speedKmh,0);
+  assert.ok(describeMmts(active,30000,names,12).speedKmh<=35);
+});
+
+test('Metro cards respect the operating limit even with a compressed timetable', () => {
+  const trip={start:0,stops:[[0,0,0],[30,50,150]]};
+  const active={trip,epochSeconds:0};
+  assert.equal(reportedRailSpeedKmh(active,15000,'metro'),80);
+  assert.equal(reportedRailSpeedKmh(active,40000,'metro'),0);
 });
 
 test('Metro interpolation observes platform dwell and supports post-midnight trips', () => {

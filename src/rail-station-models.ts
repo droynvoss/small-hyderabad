@@ -241,18 +241,43 @@ export class StationBuilder {
     }
   }
 
+  readonly platformEdges:import('./passenger-activity').PlatformEdge[]=[];
+  readonly passengerWalks:import('./passenger-activity').PassengerWalk[]=[];
   platform(profile:PlatformProfile) {
     const {offset,length,width,center=0,roof=length*.58,roofCenter=center,style='gable',tint=stationPalette.blue,painted=false} = profile;
     const middle=(z:number)=>offset+(profile.curve?.(z)??0);
     const base=-.11;
     const height=.26;
     const top=(x:number,z:number)=>this.ground(x,z)+height;
+    // Break at terrain changes. Keep the walking lane off the tactile strip,
+    // centre-line canopy posts and the lamps on the opposite face.
+    if(width>=.48){
+      const at=(z:number):Point3=>{
+        const x=middle(z)-width*.22;
+        const [u,v]=railStationPoint(this.site,[x,z]);
+        return [u,this.elevation+top(x,z)+.004,v];
+      };
+      const sections=Math.ceil(length/11);
+      for(let i=0;i<sections;i++){
+        const a=center-length*.5+length*i/sections,b=a+length/sections;
+        this.passengerWalks.push({from:at(a+.37),to:at(b-.37),count:3,kind:'rail'});
+      }
+    }
+    // Adjacent faces share their world-space endpoints for boarding checks.
+    const project=([x,y,v]:Point3):Point3=>{
+      const [u,w]=railStationPoint(this.site,[x,v]);
+      return [u,y+this.elevation,w];
+    };
+    let left:Point3|undefined,right:Point3|undefined;
     const segments=Math.ceil(length/(painted?.85:1.65));
     for(let n=0;n<segments;n++){
       const a=center-length/2+length*n/segments, b=center-length/2+length*(n+1)/segments;
       const ax=middle(a), bx=middle(b);
       const l:Point3=[ax-width/2,top(ax-width/2,a),a], r:Point3=[ax+width/2,top(ax+width/2,a),a];
       const ll:Point3=[bx-width/2,top(bx-width/2,b),b], rr:Point3=[bx+width/2,top(bx+width/2,b),b];
+      const nextLeft=project(ll),nextRight=project(rr);
+      this.platformEdges.push({a:left??project(l),b:nextLeft},{a:right??project(r),b:nextRight});
+      left=nextLeft;right=nextRight;
       this.polygon([l,ll,rr,r],n%4===0?'#b8b1a3':stationPalette.platform);
       for(const [p,q,side] of [[l,ll,-1],[r,rr,1]] as const){
         this.polygon([p,q,[q[0],this.ground(q[0],q[2])+base,q[2]],[p[0],this.ground(p[0],p[2])+base,p[2]]],
@@ -323,6 +348,15 @@ export class StationBuilder {
     const mid=(x1+x2)*.5, length=x2-x1;
     const base=Math.max(this.ground(x1,z),this.ground(x2,z));
     const floor=base+h;
+    const bridgePoint=(x:number,v:number,y:number):Point3=>{
+      const [a,b]=railStationPoint(this.site,[x,v]);
+      return [a,this.elevation+y,b];
+    };
+    const margin=width*.45+.1;
+    if(length>margin*2)this.passengerWalks.unshift({
+      from:bridgePoint(x1+margin,z,floor+.131),to:bridgePoint(x2-margin,z,floor+.131),
+      count:Math.min(11,Math.ceil(length)),kind:'rail',
+    });
     this.box(mid,z,length,width,.13,floor,stationPalette.concrete);
     for(const side of [-1,1]){
       const railZ=z+side*width*.45;
@@ -353,6 +387,10 @@ export class StationBuilder {
       if(stairs==='internal')continue;
       this.box(x,z,width*.87,width*.85,.095,floor+.72,stationPalette.steel);
       const steps=12, run=3.0;
+      this.passengerWalks.push({
+        from:bridgePoint(x,z+side*(width/2+.125),floor+.105-(floor-ground-.22)/steps),
+        to:bridgePoint(x,z+side*(width/2+run-.125),ground+.325),count:3,kind:'stairs',
+      });
       this.lightCourt(x,z+side*(width/2+run*.65),ground+.76,2.38,2.56);
       for(let n=0;n<steps;n++){
         const landing=z+side*(width/2+run*(n+.5)/steps);
@@ -1363,6 +1401,8 @@ export function createRailStation(site:RailStationSite,elevationAt:ElevationAt,m
   model.tracks(mappedRail,...plan.trackRange);
   const cranes=site.id==='rail-secunderabad-junction'?createJunctionCraneMotion(model):undefined;
   const root=model.finish(plan.sign);
+  root.userData.passengerWalks=model.passengerWalks;
+  root.userData.platformEdges=model.platformEdges;
   if(site.id==='rail-hyderabad-deccan-nampally'){
     const [x,z]=nampallyPad;
     const {cab,update}=excavatorCab(x,model.ground(x,z)+.075,z,Math.PI);

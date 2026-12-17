@@ -136,6 +136,38 @@ export function scheduledSpeedKmh(trip: ActiveMetroTrip, now: number, visibleDis
   return Math.round(Math.abs(after - before) * METRES_PER_MAP_UNIT * 3.6);
 }
 
+// The dispatcher can briefly accelerate a delayed train to regain its slot.
+// Keep the inspector tied to the occupied leg, even after the booked time.
+// These are display estimates, never inputs to signalling or train movement.
+export function reportedRailSpeedKmh(active:ActiveMetroTrip,now:number,kind:'metro'|'local'|'express'|'fast',progress?:RailProgress) {
+  const speed=progress?.speedKmh??scheduledSpeedKmh(active,now);
+  if(speed<=0)return 0;
+  if(kind==='metro')return Math.min(80,speed);
+
+  const {trip,epochSeconds}=active;
+  const seconds=now/1000-epochSeconds-trip.start;
+  const stops=trip.motionStops??trip.stops;
+  for(let i=1;i<stops.length;i++){
+    const [arrival,,to]=stops[i];
+    if(progress?railCallOffset(progress,to)<=0:seconds>=arrival)continue;
+    const [prior,departure,from]=stops[i-1];
+    const km=Math.abs(to-from)*METRES_PER_MAP_UNIT/1000;
+    const running=Math.max(1,arrival-departure);
+    // Match the cruise portion of easedRailProgress. Allow for a normal
+    // dwell on local services where minute-rounded calls compress runs.
+    const ramp=trip.motionStops?Math.min(16,running*.16):running*.16;
+    const dwell=kind==='local'?Math.min(60,departure-prior):0;
+    // The incoming speed is already rounded. Round the ceiling up so a
+    // plausible whole-km/h reading survives small timetable differences.
+    const cruise=Math.ceil(km*3600/(running-ramp+dwell));
+    // Short urban hops leave less room to build speed. These envelopes
+    // describe the city map, not the design speed of the rolling stock.
+    const limit=kind==='local'?Math.min(55,30+5*km):Math.min(kind==='fast'?130:110,55+4*km);
+    return Math.round(Math.min(speed,cruise,limit));
+  }
+  return 0;
+}
+
 // A single arrival can supply one reverse departure at the same terminal.
 // Pick a clear crossover window on the way in or on the way out. At the
 // Green Line's JBS end there is enough mapped track beyond the platform

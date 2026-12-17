@@ -3166,10 +3166,11 @@ export class City {
     // Place vehicle pins against the current camera's landmark bounds.
     // A paused map may stop drawing immediately after a jump to the terminal.
     if(this.labelsDirty){this.updateLabels();this.labelsDirty=false;}
+    const passengers=this.passengerFrame(span);
     const busMode=this.transportFocus==='bus';
     const streetView=this.transportFocus==='city'&&this.layerState.traffic&&span<(this.mobileViewport?82:105);
     if(busMode||streetView||this.buses?.tracking){
-      if(this.buses)this.positionBuses(span);
+      if(this.buses)this.positionBuses(span,passengers);
       if(!this.busUnavailable&&(!this.buses||this.southernBuses)&&(busMode||time>=this.roadTrafficAfter&&!this.cameraMotionActive)){
         // Include the whole projected street viewport with room to pan.
         const edge=this.controls.target.z-span*Math.max(1,this.viewportSize.x/this.viewportSize.y)*1.6;
@@ -3181,7 +3182,7 @@ export class City {
     for(const {model,activity} of this.busTerminals){
       activity.group.visible=model.visible&&span<135&&this.groundFocus==='city'&&
         Math.hypot(model.position.x-this.controls.target.x,model.position.z-this.controls.target.z)<span*1.1+31;
-      if(activity.group.visible)activity.update(this.simTime,this.layerState.traffic&&!this.paused,span,this.motion.streetOccupancy);
+      if(activity.group.visible)activity.update(this.simTime,this.layerState.traffic&&!this.paused,this.motion.streetOccupancy,passengers);
     }
     for(const {model,activity} of this.workyards){
       const [x,z]=activity.at,target=this.controls.target;
@@ -3223,6 +3224,18 @@ export class City {
     this.roadSignals.update(this.roadTime,this.mode==='night',span);
     const overviewTraffic=this.mobileViewport?span>=360:this.usesDayDistrictDetail(span);
     this.motion.update(this.simTime,span,this.camera,this.mode,this.roadTime,overviewTraffic);
+    if(passengers){
+      if(this.metroModels.visible)this.motion.metroPassengers(passengers,this.metroDetails,this.controls.target,
+        span*Math.max(1,this.viewportSize.x/this.viewportSize.y)+10);
+      if(this.railStations.visible){
+        for(const station of this.railStations.children){
+          if(!station.visible||!station.userData.passengerWalks)continue;
+          const demand=this.motion.arrivalDemand(station.name.slice(5),passengers,station.userData.platformEdges);
+          passengers.walks(station,demand);
+        }
+      }
+      passengers.finish();
+    }
     const {x:width,y:height}=this.viewportSize;
     this.liveFlights.positionLabels(this.camera,width,height);
     const railMode=this.transportFocus==='rail';
@@ -3951,11 +3964,36 @@ export class City {
   private busUnavailable=false;
   onBusDetails:(details?:import('./bus-layer').BusDetails)=>void=()=>{};
   releaseBus(){this.buses?.release();}
-  private positionBuses(span:number){
+  private passengers?:import('./passenger-activity').PassengerActivity;
+  private loadingPassengers=false;
+  private passengerFrame(span:number){
+    if(!this.passengers){
+      if(span<72&&!this.loadingPassengers){
+        this.loadingPassengers=true;
+        void import('./passenger-activity').then(({PassengerActivity})=>{
+          if(this.disposed)return;
+          this.passengers=new PassengerActivity();
+          this.root.add(this.passengers.group);
+          this.needsRender=true;
+        }).catch(error=>console.warn('Passenger activity unavailable',error));
+      }
+      return;
+    }
+    const people=this.passengers;
+    if(!people.begin(this.simTime,this.camera,this.mobileViewport,span,this.paused))return;
+    if(this.airportLandside?.visible)people.walks(this.airportLandside);
+    if(this.metroModels.visible){
+      for(const {coverage,model} of this.metroDetails.values())if(model&&coverage.value>.92)people.walks(model);
+    }
+    for(const {model,coverage} of this.loadedSites)if(model&&coverage.value>.92)people.walks(model);
+    return people;
+  }
+
+  private positionBuses(span:number,passengers?:import('./passenger-activity').PassengerActivity){
     const {x,y}=this.viewportSize;
     if(!this.buses||this.busUnavailable)return;
     try{
-      this.buses.update(this.motion.transportTime,this.camera,x,y,span,this.trainLabelObstacles,this.controls.target,this.mode==='night',this.paused,this.motion.streetOccupancy);
+      this.buses.update(this.motion.transportTime,this.camera,x,y,span,this.trainLabelObstacles,this.controls.target,this.mode==='night',this.paused,this.motion.streetOccupancy,passengers);
     }catch(error){
       // Three's animation loop will stop scheduling frames if an optional
       // layer throws. Keep camera input and the other transport modes alive.

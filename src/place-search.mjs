@@ -1,7 +1,21 @@
 import { isWasteFacility } from './site-prominence.mjs';
 
 export const normalizePlaceName = text => text.toLowerCase().normalize('NFD')
+  .replace(/\bst\.(?=\s|$)/g,'st')
   .replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,'').replace(/[,·–—-]/g,' ').replace(/\s+/g,' ').trim();
+
+// Prefer the mapped station kind at shared terminals such as MGBS.
+export function placeResultIcon({name,category,place},stationKind) {
+  if(stationKind==='metro')return 'tram';
+  if(stationKind==='rail')return 'train';
+  if(category==='Street')return 'map-pin';
+  const id=place?.id??'';
+  const label=name+' '+category;
+  if(id.startsWith('metro-')||/\bmetro (?:rail )?(?:station|depot|yard|workshop|train wash)\b/i.test(label))return 'tram';
+  if(/\bbus ?(?:stations?|stops?|stands?|terminals?|depots?|bays?)\b|\b(?:tgsrtc|tsrtc|apsrtc)\b.*\b(?:depot|workshop)\b|\b(?:city|intercity) buses\b/i.test(label))return 'bus';
+  if(id.startsWith('rail-')||/\brail freight\b/i.test(category)||/\b(?:railways?|rail|mmts|train|carriage|loco|emu|memu) (?:car )?(?:station|depot|yard|workshop|shed)\b/i.test(label))return 'train';
+  return 'map-pin';
+}
 
 const neighbourhoodGuides = new Map([
   ['miyapur', ['metro-miyapur','miyapur-metro-rail-depot','mrwa-park-miyapur','primark-inspira','gsm-mall']],

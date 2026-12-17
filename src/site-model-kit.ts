@@ -44,7 +44,6 @@ export function setSiteNight(models:T.Group,night:boolean) {
 }
 
 export function setModelNight(model:T.Object3D,night:boolean) {
-  model.userData.busActivity?.setNight(night);
   if(model.userData.officeNight)model.userData.officeNight.value=Number(night);
   for(const mesh of model.children){
     if(!(mesh instanceof T.Mesh))continue;
@@ -117,7 +116,24 @@ export class SiteArt {
   private readonly waterAreas:SiteWater[]=[];
   private readonly nightLights:SiteLightAnchor[]=[];
   private machines?:MachineBuilder[];
-  parkedBuses?:{x:number;y:number;z:number;turn:number;variant:number}[];
+  private passengerWalks?:import('./passenger-activity').PassengerWalk[];
+  passengerWalk(from:Point3,to:Point3,count:number,kind:import('./passenger-activity').PassengerWalk['kind']){
+    (this.passengerWalks??=[]).push({from,to,count,kind});
+  }
+  passengerLink(points:Point3[]){
+    if(points.length<2)return;
+    const distances=[0];
+    for(let i=1;i<points.length;i++){
+      const [x,,z]=points[i],prev=points[i-1];
+      distances.push(distances[i-1]+Math.hypot(x-prev[0],z-prev[2]));
+    }
+    const count=Math.min(14,Math.ceil(distances.at(-1)!*.95));
+    (this.passengerWalks??=[]).push({from:points[0],to:points.at(-1)!,path:{points,distances},count,kind:'metro'});
+  }
+  parkedBuses?:import('./parked-fleet').BusBay[];
+  parkBus(x:number,y:number,z:number,turn:number,variant:import('./parked-fleet').BusBay['variant'],scale=1,livery=0){
+    (this.parkedBuses??=[]).push({x,y,z,turn,variant,scale,livery});
+  }
   private readonly origin:Point3;
   private readonly surfaceGrids:TerrainField['surfaceGrids'];
   private readonly batchOffset:number;
@@ -383,6 +399,7 @@ export class SiteArt {
 
   *finishBatches(group:T.Group,coverage:SiteCoverage,paintWater?:(area:SiteWater)=>T.Mesh) {
     group.name=this.site.id;
+    if(this.passengerWalks)group.userData.passengerWalks=this.passengerWalks;
     group.position.set(...this.origin);
     group.userData.nightLights=this.nightLights;
     const materials=new Map<Finish,T.MeshStandardMaterial>();

@@ -11,6 +11,7 @@ type Walk=Parameters<typeof accessWalkPoints>[0];
 
 export function coveredWalk(art:SiteArt,walk:Walk,width:number,supports:number[],canopy=.455) {
   const points=accessWalkPoints(walk,art.floor);
+  art.passengerLink(points);
   const edge=(i:number,side:number,height:number,overhang=0):Point3=>{
     const [x,y,z]=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(i+1,points.length-1)];
     const dx=b[0]-a[0],dz=b[2]-a[2],d=(width*.5+overhang)*side/Math.hypot(dx,dz);

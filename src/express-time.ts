@@ -4,7 +4,7 @@ import { additionalHyderabadExpress } from './hyderabad-express-services.ts';
 import roster from './express-service-roster.json' with {type:'json'};
 import type { ExpressRollingStock } from './secunderabad-rolling-stock.ts';
 import corridors from './express-rail-corridors.json' with {type:'json'};
-import {DAY_SECONDS, IST_OFFSET_MS, localMidnight, railCallOffset, scheduledSpeedKmh, type ActiveMetroTrip, type RailProgress} from './metro-time.ts';
+import {DAY_SECONDS, IST_OFFSET_MS, localMidnight, railCallOffset, reportedRailSpeedKmh, type ActiveMetroTrip, type RailProgress} from './metro-time.ts';
 import {METRES_PER_MAP_UNIT} from './geo.mjs';
 
 // The reopened Lallaguda chord stitches these two mapped yard approaches.
@@ -288,7 +288,9 @@ export function describeExpress(run:ExpressRun,active:ActiveMetroTrip,now:number
   const current=calls.find(call=>call.current);
   const next=calls.find(call=>call.offset===undefined?seconds<call.a:call.offset>1);
   const previous=calls.filter(call=>call.offset===undefined?seconds>call.d:call.offset< -1).at(-1);
-  const kmh=progress?.speedKmh??(current?0:scheduledSpeedKmh(active,now));
+  const local=service.consist==='memu'||service.consist==='demu'||service.kind==='Passenger';
+  const fast=(service.consist==='lhb'||service.consist==='vande-bharat')&&stops.some(([id])=>id==='east-edge');
+  const kmh=current?0:reportedRailSpeedKmh(active,now,local?'local':fast?'fast':'express',progress);
   const notice=scheduleNotices[service.number];
   const [namedOrigin,namedDestination]=service.name.replace(/ (?:(?:Vande Bharat|East Coast|Superfast|Humsafar|Shatabdi|Falaknuma|Rajdhani|Telangana|Dakshin|Godavari|Charminar|Hussainsagar|Devagiri|Ajanta) )?(?:Express|Intercity)$/,'').split('–');
   return {

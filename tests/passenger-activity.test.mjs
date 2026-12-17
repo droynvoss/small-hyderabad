@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Group, OrthographicCamera, Vector3} from 'three';
+import {PassengerActivity} from '../src/passenger-activity.ts';
+import {BusSpace} from '../src/bus-clearance.ts';
+import {stopDwell} from '../src/bus-clock.ts';
+
+const camera=new OrthographicCamera(-10,10,10,-10,.1,60);
+camera.position.set(0,8,12);
+camera.lookAt(0,0,0);
+camera.updateMatrixWorld();
+const count=p=>p.group.getObjectByName('pedestrian-heads').count/2;
+const location=p=>new Vector3().fromArray(p.group.children[0].instanceMatrix.array,12);
+
+test('passengers use two bounded batches, stop at overview and recover after clock resets',()=>{
+  const p=new PassengerActivity(),station=new Group();
+  station.userData.passengerWalks=[{kind:'stand',from:[0,0,0],to:[0,0,4],count:200}];
+  for(const [time,mobile,limit] of [[37,true,72],[1,false,144]]){
+    assert.ok(p.begin(time,camera,mobile,18,false));
+    p.walks(station);
+    p.finish();
+    assert.equal(p.group.children.length,2);
+    assert.equal(count(p),limit);
+    for(const mesh of p.group.children){
+      const ranges=mesh.instanceMatrix.updateRanges;
+      assert.deepEqual(ranges,mobile?[{start:0,count:mesh.count*16}]:[]);
+    }
+    assert.equal(p.begin(time+.001,camera,mobile,18,false),false);
+  }
+  assert.equal(p.begin(40,camera,false,600,false),false);
+  assert.equal(p.group.visible,false);
+});
+
+test('boarding respects dwell time, door side, drop-offs and occupied kerbs',()=>{
+  const p=new PassengerActivity(),street=new BusSpace();
+  const seconds=stopDwell([{minutes:0},{minutes:2},{minutes:4}],1);
+  assert.equal(seconds,16);
+  function draw(age,flow='both',kind='bus'){
+    p.begin(age,camera,false,10,true);
+    p.exchange(0,0,0,0,1,age,seconds,.43,-.34,kind,street,flow);
+    p.finish();
+    return count(p);
+  }
+  assert.equal(draw(-1),0);
+  assert.equal(draw(1.6,'departure'),0);
+  assert.ok(draw(1.6,'arrival')>0);
+  assert.ok(location(p).x>.15&&location(p).z<0);
+  assert.equal(draw(14.6,'arrival'),0);
+  assert.ok(draw(14.6,'departure','airport')>0);
+  assert.ok(location(p).x<-.15&&location(p).z>0);
+  assert.equal(draw(16),0);
+  street.add(.32,0,-.3,0,1,.3,.1);
+  assert.equal(draw(1.6),0);
+});
+
+test('a rail coach needs a parallel platform face at the right height and side',()=>{
+  const p=new PassengerActivity();
+  function draw(a,b){
+    p.begin(1,camera,false,10,true);
+    p.railCar([{a,b}],new Vector3(0,.42,.84),new Vector3(0,.42,-.84),1.4,20,'both');
+    p.finish();
+    return count(p);
+  }
+  assert.ok(draw([-.21,.26,-2],[-.21,.26,2])>0);
+  assert.ok(location(p).x<-.21);
+  assert.equal(draw([.21,1.5,-2],[.21,1.5,2]),0);
+  assert.equal(draw([.9,.26,-2],[.9,.26,2]),0);
+  assert.equal(draw([-1,.26,.2],[1,.26,.2]),0);
+  assert.equal(draw([.21,.26,1],[.21,.26,2]),0);
+});
+
+test('a passenger keeps their appearance when an earlier walker leaves the batch',()=>{
+  const p=new PassengerActivity(),station=new Group();
+  const path={kind:'stand',from:[0,0,0],to:[0,0,4],count:1};
+  function draw(paths,index){
+    station.userData.passengerWalks=paths;
+    p.begin(1,camera,false,10,true);
+    p.walks(station);
+    p.finish();
+    const body=p.group.children[0];
+    return [body.instanceColor.array.slice(index*24,index*24+24),
+      body.instanceMatrix.array.slice(index*128,index*128+128)];
+  }
+  assert.deepEqual(draw([{...path,from:[3,0,0]},path],1),draw([path],0));
+});

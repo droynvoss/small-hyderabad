@@ -3,7 +3,7 @@ import { enableServiceFade,serviceMatrix } from './service-fade';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createAirportBusGeometry, createBusGeometry } from './road-vehicle-art';
 import { BusSpace, movingBuses, advanceBus, reserveDriver, busFits, type Driver } from './bus-clearance';
-import { busDaySeconds, busLivery, busProgress, busStopTime } from './bus-clock';
+import { busDaySeconds, busLivery, busProgress, stopDwell, busStopTime } from './bus-clock';
 import { chooseService, markGroup } from './service-chooser';
 import { yieldBusTask } from './bus-routes';
 export { loadBusNetwork } from './bus-routes';
@@ -217,7 +217,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     release();
   }
   const vicinity=new T.Box2();
-  function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace){
+  function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace,passengers?:import('./passenger-activity').PassengerActivity){
     const pinHeight=coarsePointer.matches?44:24;
     const topInset=coarsePointer.matches&&width<681?50:0;
     // Reject remote vehicles before sampling terrain or bridge heights.
@@ -407,6 +407,14 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
         if(span<125&&requestAfter!==Infinity&&performance.now()>=requestAfter)requestDetail();
         const mesh=fleet[trip.livery];
         serviceMatrix(mesh,mesh.count++,pose.matrix,coverage);
+        if(passengers&&move.boarding&&coverage>.9&&!(route.parkAfterArrival&&here===next)){
+          const {x,y,z}=pose.position;
+          const airport=route.pushpak&&Math.abs(z-1858.33)<.22&&Math.abs(x+364.46)<3.5;
+          passengers.exchange(x,y,z,Math.sin(pose.rotation.y),Math.cos(pose.rotation.y),
+            clock-here.minutes*60,stopDwell(route.stops,move.index),half-.115,trip.livery>=2?-.06:-.34,
+            airport?'airport':'bus',street,here===next||route.parkAfterArrival&&move.index===route.stops.length-2
+              ?'arrival':move.index===0||route.pushpak&&!route.parkAfterArrival&&move.index===1?'departure':'both');
+        }
         if(lights.visible){
           const {x,y,z}=pose.position;
           pose.translateZ(half);

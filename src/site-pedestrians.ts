@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { MapPoint } from './transit-data';
 import type { Ring, SiteArt } from './site-model-kit';
-import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade.ts';
 
 export type PedestrianRoute={path:Ring;count:number;speed:number;offset:number;closed?:boolean};
 const shirts=['#ae6a59','#4d8583','#d0ae68','#d5c7ac','#70845c','#8f7185','#ac7c58','#477888'];
@@ -41,19 +41,87 @@ function sampleRoute({points,distances}:ReturnType<typeof prepareRoute>,distance
   out.set(T.MathUtils.lerp(a[0],b[0],t),0,T.MathUtils.lerp(a[1],b[1],t));
 }
 
+// Both site walkers and transit passengers share the same articulated figure.
+export function createPedestrianFigures(count:number,coverage?:SiteCoverage){
+  const material=new T.MeshStandardMaterial({roughness:.89,flatShading:true});
+  if(coverage)applySiteCoverage(material,coverage,true);
+  const bodies=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,count*8);
+  const heads=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,count*2);
+  bodies.name='pedestrian-bodies';
+  heads.name='pedestrian-heads';
+  const pose=new T.Object3D(),tint=new T.Color();
+  function dress(index:number,i:number){
+    const shirt=shirts[(i*5+Math.floor(i/2))%shirts.length], trousers=i%3===0?'#6e6657':'#4b5355';
+    const colors=[shirt,trousers,trousers,shirt,shirt,'#554d47','#554d47',i%4===0?'#786c61':'#465750'];
+    for(const [part,color] of colors.entries())bodies.setColorAt(index*8+part,tint.set(color));
+    heads.setColorAt(index*2,tint.set(complexions[i%complexions.length]));
+    heads.setColorAt(index*2+1,tint.set(i%5===1?'#504840':'#34322f'));
+  }
+  for(let i=0;i<count;i++)dress(i,i);
+  // Transit batches compact visible walkers into different slots as the camera moves.
+  let identities:Int32Array|undefined;
+  let changed=false;
+  const write=(mesh:T.InstancedMesh,index:number,x:number,y:number,z:number,yaw:number,pitch:number,w:number,h:number,d:number)=>{
+    pose.position.set(x,y,z);
+    pose.rotation.set(pitch,yaw,0,'YXZ');
+    pose.scale.set(w,h,d);
+    pose.updateMatrix();
+    mesh.setMatrixAt(index,pose.matrix);
+  };
+  function put(index:number,x:number,y:number,z:number,yaw:number,step:number,size=1,luggage=false,identity=index){
+    if((identities?.[index]??index)!==identity){
+      identities??=Int32Array.from({length:count},(_,i)=>i);
+      identities[index]=identity;
+      dress(index,identity);
+      changed=true;
+    }
+    const bob=.003*Math.abs(step),c=Math.cos(yaw),s=Math.sin(yaw);
+    const scale=(.93+identity%4*.065)*size;
+    const limb=(part:number,side:number,forward:number,height:number,pitch:number,w:number,h:number,d:number)=>{
+      write(bodies,index*8+part,x+(side*c+forward*s)*scale,y+height*scale,z+(-side*s+forward*c)*scale,yaw,pitch,w*scale,h*scale,d*scale);
+    };
+    limb(0,0,0,.112+bob,0,.049,.066,.035);
+    const bag=identity%3===1;
+    if(luggage)limb(7,.049,-.038,.048,-.16,.034,.078,.046);
+    else limb(7,0,-.026,.115+bob,0,bag?.039:0,bag?.044:0,bag?.024:0);
+    write(heads,index*2,x,y+(.161+bob)*scale,z,yaw,0,.023*scale,.026*scale,.023*scale);
+    write(heads,index*2+1,x-.004*scale*s,y+(.174+bob)*scale,z-.004*scale*c,yaw,0,.024*scale,.015*scale,.024*scale);
+    for(const side of [-1,1]){
+      const part=side<0?1:2, stride=side*step;
+      limb(part,side*.013,stride*.016,.044,-stride*.61,.021,.080,.022);
+      limb(part+2,side*.030,-stride*.012,.103+bob,stride*.54,.014,.056,.016);
+      limb(part+4,side*.013,stride*.038+.006,.010+Math.max(0,-stride)*.012,0,.021,.013,.035);
+    }
+  }
+  function uploadPoses(mesh:T.InstancedMesh){
+    const matrices=mesh.instanceMatrix;
+    matrices.clearUpdateRanges();
+    if(!mesh.count)return;
+    // Only the compacted visible prefix was written this frame.
+    if(mesh.count*16<matrices.array.length)matrices.addUpdateRange(0,mesh.count*16);
+    matrices.needsUpdate=true;
+  }
+  function finish(visible:number){
+    if(changed){
+      bodies.instanceColor!.needsUpdate=heads.instanceColor!.needsUpdate=true;
+      changed=false;
+    }
+    bodies.count=visible*8;
+    heads.count=visible*2;
+    uploadPoses(bodies);
+    uploadPoses(heads);
+  }
+  return {bodies,heads,put,finish};
+}
+
 export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,coverage:SiteCoverage,routes:PedestrianRoute[]){
   const group=new T.Group();
   group.name='site-activity';
   const prepared=routes.map(route=>prepareRoute(route,center)).filter(route=>route.length>0&&route.count>0);
   const count=prepared.reduce((sum,route)=>sum+route.count,0);
   if(!count)return {group,update:(_time:number)=>{},updateDensity:(_time:number,_density:number)=>{}};
-  const material=new T.MeshStandardMaterial({roughness:.89,flatShading:true});
-  applySiteCoverage(material,coverage,true);
-  const bodies=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,count*8);
-  const heads=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,count*2);
-  bodies.name='pedestrian-bodies';
-  heads.name='pedestrian-heads';
-  const pose=new T.Object3D(),tint=new T.Color(),position=new T.Vector3(),ahead=new T.Vector3(),behind=new T.Vector3();
+  const {bodies,heads,put,finish}=createPedestrianFigures(count,coverage);
+  const position=new T.Vector3(),ahead=new T.Vector3(),behind=new T.Vector3();
   const bounds=new T.Box3();
   for(const {points,offset} of prepared){
     for(const [x,z] of points)bounds.expandByPoint(position.set(x,art.floor(x+center[0],z+center[1])+offset,z));
@@ -64,25 +132,9 @@ export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,cove
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     group.add(mesh);
   }
-  for(let i=0;i<count;i++){
-    const shirt=shirts[(i*5+Math.floor(i/2))%shirts.length], trousers=i%3===0?'#6e6657':'#4b5355';
-    const colors=[shirt,trousers,trousers,shirt,shirt,'#554d47','#554d47',i%4===0?'#786c61':'#465750'];
-    for(const [part,color] of colors.entries())bodies.setColorAt(i*8+part,tint.set(color));
-    heads.setColorAt(i*2,tint.set(complexions[i%complexions.length]));
-    heads.setColorAt(i*2+1,tint.set(i%5===1?'#504840':'#34322f'));
-  }
-  const write=(mesh:T.InstancedMesh,index:number,x:number,y:number,z:number,yaw:number,pitch:number,w:number,h:number,d:number)=>{
-    pose.position.set(x,y,z);
-    pose.rotation.set(pitch,yaw,0,'YXZ');
-    pose.scale.set(w,h,d);
-    pose.updateMatrix();
-    mesh.setMatrixAt(index,pose.matrix);
-  };
   const update=(time:number,density=1)=>{
     let index=0;
     const visible=Math.ceil(count*density);
-    bodies.count=visible*8;
-    heads.count=visible*2;
     for(const route of prepared){
       const {length,closed,speed,count,offset}=route;
       const loop=closed?length:2*length;
@@ -112,25 +164,10 @@ export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,cove
         const yaw=Math.atan2(ahead.x-behind.x,ahead.z-behind.z)+heading;
         const x=position.x,z=position.z,y=art.floor(x+center[0],z+center[1])+offset;
         const cycle=(time*T.MathUtils.clamp(pace/.076,.84,2.45)+index*.21)*Math.PI*2;
-        const step=Math.sin(cycle)*stepWeight,bob=.003*Math.abs(step),c=Math.cos(yaw),s=Math.sin(yaw);
-        const scale=.93+index%4*.065;
-        const limb=(part:number,side:number,forward:number,height:number,pitch:number,w:number,h:number,d:number)=>{
-          write(bodies,index*8+part,x+(side*c+forward*s)*scale,y+height*scale,z+(-side*s+forward*c)*scale,yaw,pitch,w*scale,h*scale,d*scale);
-        };
-        limb(0,0,0,.112+bob,0,.049,.066,.035);
-        const bag=index%3===1;
-        limb(7,0,-.026,.115+bob,0,bag?.039:0,bag?.044:0,bag?.024:0);
-        write(heads,index*2,x,y+(.161+bob)*scale,z,yaw,0,.023*scale,.026*scale,.023*scale);
-        write(heads,index*2+1,x-.004*scale*s,y+(.174+bob)*scale,z-.004*scale*c,yaw,0,.024*scale,.015*scale,.024*scale);
-        for(const side of [-1,1]){
-          const part=side<0?1:2, stride=side*step;
-          limb(part,side*.013,stride*.016,.044,-stride*.61,.021,.080,.022);
-          limb(part+2,side*.030,-stride*.012,.103+bob,stride*.54,.014,.056,.016);
-          limb(part+4,side*.013,stride*.038+.006,.010+Math.max(0,-stride)*.012,0,.021,.013,.035);
-        }
+        put(index,x,y,z,yaw,Math.sin(cycle)*stepWeight);
       }
     }
-    bodies.instanceMatrix.needsUpdate=heads.instanceMatrix.needsUpdate=true;
+    finish(index);
   };
   update(0);
   return {group,update:(time:number)=>update(time),updateDensity:update};

@@ -17,7 +17,7 @@ export function mountIcons(root:ParentNode=document) {
     const name=element.dataset.icon!;
     const symbol=document.getElementById('ui-'+name);
     if(!symbol&&!Object.hasOwn(lineIcons,name))continue;
-    element.setAttribute('aria-hidden','true');
+    if(!element.hasAttribute('aria-label'))element.setAttribute('aria-hidden','true');
     element.innerHTML=symbol
       ? '<svg viewBox="0 0 32 32" focusable="false"><use width="32" height="32" href="#'+symbol.id+'"/></svg>'
       : lineIcons[name];

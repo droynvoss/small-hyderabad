@@ -636,7 +636,7 @@ async function run() {
           if(fixture.mgbs&&span===fixture.spans[0]){
             const audit=await until(async()=>{
               const state=await tab.call('mgbsTransferClearance');
-              return state?.terminal?state:null;
+              return state?.terminal?.matchingBays?state:null;
             },fixture.name+' rendered station and terminal',14000);
             assert.deepEqual(audit.trainConflicts,[],'MGBS structures enter the metro loading gauge');
             assert.ok(audit.lamps>0&&audit.terminal.lamps>0,'Missing station or terminal night lights');
@@ -647,6 +647,7 @@ async function run() {
               assert.deepEqual(route.collisions,[],route.name+' skywalk clips a base building');
               if(route.roadClear!==null)assert.ok(route.roadClear>.34,route.name+' skywalk encroaches on a roadway at '+JSON.stringify(route.roadPoint)+' with '+route.roadClear);
             }
+            assert.equal(audit.terminal.matchingBays,30,'MGBS bays must use the departing fleet body and paint atlas');
             assert.equal(audit.terminal.buses.length,3);
             assert.ok(audit.terminal.buses.some(bus=>bus.distance>1)&&audit.terminal.buses.every(bus=>bus.roadHeight>.07),
               'Buses fail to pull out of the bays onto the road');

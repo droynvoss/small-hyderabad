@@ -361,20 +361,6 @@ function track(art:SiteArt,s:Yard) {
   }
 }
 
-function schoolBus(art:SiteArt,x:number,z:number,turn:number) {
-  const s=yard(art,x,z,turn), y=art.floor(x,z)+.031;
-  s.box(0,0,.205,.82,.237,y+.035,'#cfab4d');
-  s.box(0,-.035,.188,.677,.040,y+.261,'#d7bb66');
-  for(const face of walls(art,s.rectangle(0,0,.206,.821))){
-    const n=face.length>.52?6:2;
-    for(let i=0;i<n;i++){
-      const t=(i+.5)/n;
-      face.panel(t-.31/n,t+.31/n,y+.166,y+.239,'#5e7071','glass',.012);
-    }
-  }
-  for(const u of [-.105,.105])for(const v of [-.267,.253])s.box(u,v,.033,.128,.091,y,'#514f45');
-}
-
 function* gangesValley(art:SiteArt) {
   const [north,south,hall,...sheds]=plans.school;
   yield* schoolWing(art,south,true);
@@ -423,7 +409,7 @@ function* gangesValley(art:SiteArt) {
     poleLight(art,x,z,.60);
   for(const [i,[x,z]] of ([[-1075.90,-1288.56],[-1075.53,-1288.36],[-1075.16,-1288.15],
     [-1074.79,-1287.93],[-1073.01,-1287.78],[-1072.70,-1287.67]] as MapPoint[]).entries())
-    schoolBus(art,x,z,1.08-(i%3)*.025);
+    art.parkBus(x,art.floor(x,z)+.031,z,Math.PI/2+1.08-(i%3)*.025,'school',.73);
 }
 
 export const nizampetBuilders:Record<NizampetKey,(art:SiteArt)=>Generator>={

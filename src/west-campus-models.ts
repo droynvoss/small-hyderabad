@@ -507,15 +507,12 @@ function* healthCity(art:SiteArt) {
         const bay=yard(art,x,z,turn),ground=bay.grade(0,0);
         art.path([bay.at((bus?.49:.266)*.5,-depth*.48),bay.at((bus?.49:.266)*.5,depth*.48)],.015,.059,'#d2cbbb');
         if((i+row*3)%7===2)return;
-        const body=bus?'#d1ad55':['#a6a9a4','#657a89','#dad9ca','#9b7b6e','#68817a'][(i+row*2)%5];
-        bay.box(0,0,bus?.25:.164,bus?.75:.342,bus?.215:.082,ground+.057,body);
-        bay.box(0,-.012,bus?.21:.13,bus?.62:.186,bus?.023:.040,ground+(bus?.261:.133),
-          bus?'#d6bc73':'#687d84');
-        bay.box(0,depth*.432,bus?.205:.126,.018,bus?.091:.035,ground+(bus?.161:.102),'#526775');
-        for(const side of [-1,1]){
-          bay.box(side*(bus?.116:.061),-depth*.431,.027,.016,.015,ground+.102,'#a76851');
-          if(bus)bay.box(side*.127,0,.012,.55,.064,ground+.178,'#5e747c');
-        }
+        if(bus){art.parkBus(x,ground+.057,z,turn+Math.PI/2,'school',.67);return;}
+        const body=['#a6a9a4','#657a89','#dad9ca','#9b7b6e','#68817a'][(i+row*2)%5];
+        bay.box(0,0,.164,.342,.082,ground+.057,body);
+        bay.box(0,-.012,.13,.186,.040,ground+.133,'#687d84');
+        bay.box(0,depth*.432,.126,.018,.035,ground+.102,'#526775');
+        for(const side of [-1,1])bay.box(side*.061,-depth*.431,.027,.016,.015,ground+.102,'#a76851');
       });
       yield;
     }

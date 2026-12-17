@@ -20,6 +20,11 @@ export function busDaySeconds(now:number){
 
 // Use the GTFS offset at each stop. Brake and accelerate within the allotted
 // leg, taking boarding time from the start of the next leg.
+export function stopDwell(stops:BusRoute['stops'],i:number){
+  const here=stops[i],next=stops[i+1];
+  return next?(here.dwell??(i===0?0:Math.min(16,(next.minutes-here.minutes)*15))):20;
+}
+
 export function busProgress(stops:BusRoute['stops'],elapsed:number){
   if(elapsed<0||elapsed>stops.at(-1)!.minutes*60+20)return;
   let i=0;
@@ -27,7 +32,7 @@ export function busProgress(stops:BusRoute['stops'],elapsed:number){
   const here=stops[i],next=stops[i+1];
   if(!next)return {index:i,fraction:0,boarding:true};
   const duration=(next.minutes-here.minutes)*60;
-  const dwell=here.dwell??(i===0?0:Math.min(16,duration*.25));
+  const dwell=stopDwell(stops,i);
   const u=Math.max(0,(elapsed-here.minutes*60-dwell)/(duration-dwell));
   const ramp=Math.min(.2,6/(duration-dwell));
   const fraction=u<ramp?u*u/(2*ramp*(1-ramp)):u>1-ramp?1-(1-u)**2/(2*ramp*(1-ramp)):(u-ramp/2)/(1-ramp);

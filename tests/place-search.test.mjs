@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rankPlaceResults } from '../src/place-search.mjs';
+import { placeResultIcon, rankPlaceResults } from '../src/place-search.mjs';
 
 const option=(name,category,id,aliases=[])=>({name,category,place:{id,aliases}});
 const directory=[
@@ -91,4 +91,26 @@ test('Secunderabad Junction leads featured matches for partial city searches',()
   }
   assert.equal(rankPlaceResults(results,'Secunderabad',8,featured)[1].place.id,'rail-secunderabad-junction');
   assert.equal(rankPlaceResults(results,'Secunderabad Sailing',8,featured)[0].place.id,'secunderabad-sailing-club');
+});
+
+test("school searches accept St with or without a period and apostrophe",()=>{
+  const school=option("St. John's High School",'Uma Nagar · School','st-john-s-high-school');
+  for(const query of ["St John's High School","st johns","St. John’s"]){
+    assert.equal(rankPlaceResults([school],query)[0],school);
+  }
+});
+
+test('search uses the dock icons for transit facilities, including shared terminals',()=>{
+  const mgbs=option('Mahatma Gandhi Bus Station','Imlibun · Intercity buses','mahatma-gandhi-bus-station');
+  assert.equal(placeResultIcon(mgbs),'bus');
+  assert.equal(placeResultIcon(mgbs,'metro'),'tram');
+  assert.equal(placeResultIcon(option('Uppal Metro Depot','Nagole · Blue Line workshop','uppal-metro-depot-train-wash')),'tram');
+  assert.equal(placeResultIcon(option('Secunderabad Junction','Railway station','rail-secunderabad-junction')),'train');
+  for(const [name,category,icon] of [
+    ['Ranigunj Bus Depots','Transport','bus'],['Chintal Bus stop','Neighbourhood','bus'],
+    ['Moula Ali EMU Car Shed','Railway','train'],['Lallaguda Carriage Workshop','Industry','train'],
+    ['Sanathnagar Inland Container Depot','Sanathnagar · Rail freight','train'],
+    ['VST Bus Depot Road','Street','map-pin'],['Police Station','Police station','map-pin'],
+    ['Lower Tank Bund Waste Transfer Station','Waste transfer','map-pin'],
+  ])assert.equal(placeResultIcon({name,category}),icon,name);
 });
