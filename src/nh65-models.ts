@@ -108,10 +108,7 @@ function *busBay(art:SiteArt) {
     if(!pointInPolygon(...p,ring))continue;
     art.path([f.at(u-.22,v-.66),f.at(u-.22,v+.66)],.026,.056,'#e4ddbc');
     if(i%4===3)continue;
-    art.box(...p,.27,1.08,.30,y+.06,i%2?'#e5dfce':'#b89a5f',f.angle);
-    art.box(...p,.279,.97,.13,y+.202,'#4e666b',f.angle,'glass');
-    art.box(...p,.284,.99,.052,y+.325,'#e7e2d1',f.angle);
-    for(const d of [-.33,.33])art.box(...f.at(u,v+d),.30,.14,.084,y+.015,'#57544e',f.angle);
+    art.parkBus(p[0],y+.034,p[1],Math.PI/2-f.angle,'school',.96);
   }
   for(const u of [-.33,0,.33])poleLight(art,...f.at(f.w*u,-f.d*.21),.73);
 }

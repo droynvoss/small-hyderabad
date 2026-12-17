@@ -107,11 +107,18 @@ function neighbourhoods(g){
   };
 }
 
-// Both social card sizes use the same mascot and wordmark in 1200×630 coordinates.
-async function branding(g){
+export const mapCredits='© OpenStreetMap contributors  ·  Overture Maps  ·  Copernicus WorldDEM-30';
+export const loadLakeView=()=>loadImage('public/place-previews/hussain-sagar.webp');
+
+export function loadBrand(){
   if(!GlobalFonts.registerFromPath('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2','Inter'))
     throw new Error('Missing Inter font');
-  const mascot=await loadImage('public/mascot.svg');
+  return loadImage('public/mascot.svg');
+}
+
+// Both social card sizes use the same mascot and wordmark in 1200×630 coordinates.
+async function branding(g){
+  const mascot=await loadBrand();
   const paper=g.createLinearGradient(0,312,0,614);
   for(const [stop,alpha] of [[0,0],[.24,.15],[.54,.77],[.78,.97],[1,1]])
     paper.addColorStop(stop,'rgba(248,244,232,'+alpha+')');
@@ -121,7 +128,7 @@ async function branding(g){
     g.fillStyle='#26372f';g.font='bold 43px Inter';g.fillText('Small Hyderabad',129,565);
     const divider=129+g.measureText('Small Hyderabad').width+27;
     g.textAlign='right';g.font='11px Inter';
-    g.fillText('© OpenStreetMap contributors  ·  Overture Maps  ·  Copernicus WorldDEM-30',1170,610);
+    g.fillText(mapCredits,1170,610);
     g.textAlign='left';
     return divider;
   };
@@ -136,7 +143,7 @@ export async function homeCard(){
   const canvas=createCanvas(2400,1260),g=canvas.getContext('2d');
   g.scale(2,2);
   const drawBrand=await branding(g);
-  drawScene(g,await loadImage('public/place-previews/hussain-sagar.webp'));
+  drawScene(g,await loadLakeView());
   // Soften the city at the edges of the wide lake view.
   const haze=g.createRadialGradient(620,238,290,620,238,655);
   haze.addColorStop(0,'rgba(248,244,232,0)');

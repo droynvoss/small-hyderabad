@@ -283,7 +283,13 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
         distance:vehicle.position.distanceTo(initial[i]),
         roadHeight:vehicle.position.y-ground(vehicle.position.x,vehicle.position.z),
       }));
-      return {buses,lamps:drawables(bus!).filter(mesh=>mesh.name==='lamp').length};
+      // Compare with the departing fleet even if it is between trips.
+      const parked=bus!.children.find(item=>item.name==='parked-city-buses');
+      const departure=fleet.group.children[0]?.children[0];
+      const matched=parked instanceof T.InstancedMesh&&departure instanceof T.Mesh&&
+        parked.material.map?.source&&parked.material.map.source===departure.material.map?.source&&
+        parked.geometry.attributes.position.count===departure.geometry.attributes.position.count;
+      return {buses,matchingBays:matched?parked.count:0,lamps:drawables(bus!).filter(mesh=>mesh.name==='lamp').length};
     })();
     return {arms,segments,terminal,trainConflicts,
       lamps:meshes.filter(mesh=>mesh.name==='lamp'&&!Array.isArray(mesh.material)&&

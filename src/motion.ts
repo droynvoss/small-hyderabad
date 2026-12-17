@@ -2,7 +2,7 @@ import { laneOffset, roadContinuation, directionOf, roadKey } from './hyderabad-
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { METRES_PER_MAP_UNIT, pointInPolygon, project, seededRandom } from './geo.mjs';
-import { metroCar, metroPitch, metroPivot } from './metro-car';
+import { metroCar, metroPitch, metroPivot, metroDoorPitch, metroUnit } from './metro-car';
 import { TrainLights, metroLightBounds, trainLightBounds } from './train-lights';
 import type { MetroTimetable, Route as TransitRoute } from './transit-data';
 import type { TransportFocus } from './transit-data';
@@ -1387,7 +1387,8 @@ export class CityMotion {
 
   // Read the actual dispatched centre, including a train running late. Ignore
   // through traffic and origin dwells. Only close, visible stations ask for this.
-  arrivalDemand(station:string){
+  arrivalDemand(station:string,passengers?:import('./passenger-activity').PassengerActivity,
+    edges?:import('./passenger-activity').PlatformEdge[]){
     if(!this.groups.trains.visible)return 0;
     let demand=0;
     for(const [train,run] of this.railRuns){
@@ -1404,10 +1405,59 @@ export class CityMotion {
         // trigger one pickup wave, even during a long layover.
         if(offset>=-.5&&run.arrival?.stop!==i)run.arrival={stop:i,time:this.railDispatchAt};
         const age=run.arrival?.stop===i?(this.railDispatchAt-run.arrival.time)/1000:0;
+        const targets=train.railTargets;
+        if(passengers&&targets?.count&&edges?.length&&Math.abs(offset)<.002){
+          const stop=trip.stops[i],duration=stop[1]-stop[0];
+          // Use dispatch time, not nominal time, for a delayed arrival.
+          const remaining=run.trip.epochSeconds+trip.start+stop[1]-this.railDispatchAt/1000;
+          if(remaining>0&&duration>=3){
+            const flow=i===trip.stops.length-1?'arrival':'both';
+            const dwell=Math.min(duration,remaining+age);
+            for(let j=express?1:0;j<targets.count;j++){
+              const {a,b}=targets.segments[j];
+              passengers.railCar(edges,a,b,age,dwell,flow);
+            }
+          }
+        }
         demand+=loading*(express ? .88 : .64)*(1-THREE.MathUtils.smoothstep(age,65,210));
       }
     }
     return Math.min(1,demand);
+  }
+
+  // Use the current coach transform (including curves and lane crossovers)
+  // and the same dwell clock as the vehicles. Never board a train just
+  // because it is slow near a station or reversing beyond the platform.
+  metroPassengers(people:import('./passenger-activity').PassengerActivity,
+    stations:ReadonlyMap<string,{model?:THREE.Group;coverage:{value:number}}>,target:THREE.Vector3,range:number){
+    if(!this.groups.trains.visible)return;
+    const now=this.transportTime/1000;
+    const door=metroDoorPitch*metroUnit*METRO_CAR_SCALE.length;
+    for(const train of this.trains){
+      if(train.kind!=='metro'||!train.line)continue;
+      const cab=train.parts[0].body;
+      if(!cab.visible||Math.abs(cab.position.x-target.x)>range||Math.abs(cab.position.z-target.z)>range)continue;
+      const active=this.scheduledTrip(train),line=this.metroLines.get(train.line);
+      if(!active||!line)continue;
+      const trip=active.trip,seconds=now-active.epochSeconds-trip.start;
+      const stops=trip.motionStops??trip.stops;
+      for(let i=0;i<stops.length;i++){
+        const [arrival,departure]=stops[i];
+        if(seconds>departure)continue;
+        if(seconds<arrival)break;
+        const station=stations.get(line.station(trip.stops[i][2]));
+        if(!station?.model?.visible||station.coverage.value<.9)break;
+        for(const {body} of train.parts){
+          const {x,y,z}=body.position;
+          const dx=Math.sin(body.rotation.y),dz=Math.cos(body.rotation.y);
+          for(const sign of [-1,1]){
+            // The outer doors discharge first, then the inner doors board.
+            people.exchange(x,y+.11,z,dx,dz,seconds-arrival,departure-arrival,sign*door*.5,sign*door*1.5,'metro');
+          }
+        }
+        break;
+      }
+    }
   }
 
   get transportTime(){return this.metroPausedAt??Date.now();}

@@ -41,6 +41,8 @@ function flight(art:SiteArt,s:Yard,u:number,v:number,end:number,width:number,low
   const step=length/steps,edge=width*.5;
   const level=(t:number)=>low+t*(high-low);
   const point=(x:number,t:number,h:number)=>s.point(u+x,v+(end-v)*t,level(t)+h);
+  const lane=covered?-width*.23:0;
+  art.passengerWalk(point(lane,.02,.014),point(lane,.98,.014),3,'stairs');
   if(covered)slopedSurface(art,s,u+width*.265,v,width*.42,end,low+.012,high+.012,charcoal);
   for(let i=0;i<steps;i++){
     const floor=level((i+1)/steps),at=v+dir*step*(i+.5),stepsWide=covered?width*.54:width;

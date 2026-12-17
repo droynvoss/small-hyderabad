@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPedestrians, type PedestrianRoute } from './site-pedestrians';
 import { roadVehicleGeometry } from './motion';
 import type { StationBuilder } from './rail-station-models';
+import { installParkedFleet, type BusBay } from './parked-fleet';
 import { reserveBay } from './bus-clearance';
 import { railStationById, railStationPoint } from './rail-station-sites';
 import { parkingPath } from './secunderabad-junction-model';
@@ -29,20 +30,15 @@ const pose=new T.Object3D(),tangent=new T.Vector3();
 // ranks that are actually parked beside the Platform 1 shelters.
 function parkedRank(group:T.Group,b:StationBuilder,variant:number,x:number){
   const site=railStationById.get('rail-secunderabad-junction')!;
-  const {body,trim}=roadVehicleGeometry(2,variant,true);
-  const mesh=new T.InstancedMesh(mergeGeometries([body,trim])!,paint,5);
-  mesh.name=variant?'airport-buses':'city-buses';
-  body.dispose();trim.dispose();
+  const bays:BusBay[]=[];
   for(let i=0;i<5;i++){
     const z=-12.19+i*1.24;
     const [u,v]=railStationPoint(site,[x,z]);
-    pose.position.set(x,b.ground(x,z)+.105,z);
-    pose.rotation.set(0,i%2?Math.PI:0,0);
-    pose.updateMatrix();
-    mesh.setMatrixAt(i,pose.matrix);
-    reserveBay(u,pose.position.y+b.groundElevation,v,Math.PI/2-site.heading);
+    const y=b.ground(x,z)+.105;
+    bays.push({x,y,z,turn:i%2?-Math.PI/2:Math.PI/2,variant});
+    reserveBay(u,y+b.groundElevation,v,Math.PI/2-site.heading);
   }
-  group.add(mesh);
+  installParkedFleet(group,bays);
 }
 
 function fleet(group:T.Group,variant:number,route:Route){
@@ -55,7 +51,7 @@ function fleet(group:T.Group,variant:number,route:Route){
   }
   const mesh=new T.InstancedMesh(mergeGeometries([body,trim])!,paint,route.count);
   body.dispose();trim.dispose();
-  mesh.name=['city-buses','airport-buses','platform-ten-cabs','platform-ten-autos'][variant];
+  mesh.name=auto?'platform-ten-autos':'platform-ten-cabs';
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   mesh.boundingSphere=route.curve.getPoints(Math.max(45,route.curve.points.length*2)).reduce((s,p)=>s.expandByPoint(p),new T.Sphere());
   mesh.boundingSphere.radius+=1;
@@ -95,7 +91,7 @@ export function junctionTraffic(b:StationBuilder){
     [-3.73,14.57],[-3.14,14.89],[-2.97,15.51]]),...parkingPath(b),
     ...road([[-6.59,15.84],[-6.99,15.52],[-7.54,15.49]])],82,7);
   parkedRank(group,b,0,17.02);
-  parkedRank(group,b,1,18.01);
+  parkedRank(group,b,2,18.01);
   const updateCabs=fleet(group,2,cabs);
   const updateAutos=fleet(group,3,cabs);
   let clock=0,previous=0,load=0;

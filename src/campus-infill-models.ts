@@ -210,16 +210,7 @@ function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,captio
 
 function athletic(art:SiteArt,[type,x,z,w,d,degrees]:Court) {
   const q=yard(art,x,z,degrees*Math.PI/180),base=q.grade(0,0)+.08;
-  if(type==='bus'){
-    q.box(0,0,.948,.251,.259,base,'#ebb44d');
-    q.box(0,0,.925,.253,.029,base+.259,'#e9dec0');
-    for(const s of [-1,1]){
-      for(let i=-3;i<=3;i++)q.box(i*.128,s*.127,.109,.012,.106,base+.122,glass,'glass');
-      for(const u of [-.32,.32])q.box(u,s*.116,.119,.041,.106,base-.052,'#34393a');
-    }
-    q.box(.476,0,.018,.221,.121,base+.109,glass,'glass');
-    return;
-  }
+  if(type==='bus'){art.parkBus(x,base-.052,z,degrees*Math.PI/180,'school',.84);return;}
   if(type==='pool'){
     art.grade(q.rectangle(0,0,w,d),.075,pale);
     art.grade(q.rectangle(0,0,w-.16,d-.16),.084,'#4198ac');

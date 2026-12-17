@@ -253,6 +253,16 @@ class Export(osmium.SimpleHandler):
         self.overview['orr'] = [coords(ring.simplify(.22).coords) for ring in rings]
         self.overview['urban'] = [[x, z, min(6, math.ceil(area / 75))] for (x, z), area in self.urban.items() if area > 12]
         write(output / 'region.json', self.overview)
+        # Keep source capitalization from overriding the curated map labels.
+        campuses = json.loads((Path(__file__).resolve().parents[1] / 'src/campus-infill-index.json').read_text(encoding='utf8'))
+        for campus in campuses.values():
+            title = campus.get('title', '')
+            if 'School' not in title or 'center' not in campus:
+                continue
+            for name in (title, title.replace('St. ', 'St ')):
+                row = self.names.get((name.casefold(), 'Building'))
+                if row and math.dist(row[2:], campus['center']) < 3:
+                    row[0] = title
         write(output / 'search.json', [row for row in self.names.values() if row[0] != 'Manju Cinema'])
         print(f'{len(self.tiles_seen)} tiles; {self.counts}; {len(self.names)} named features', flush=True)
 

@@ -220,6 +220,8 @@ function pushpakStand(art:SiteArt){
     word(face,u<0?'PUSHPAK PICKUP':'PUSHPAK DROP OFF',.5,base+1.865,.031,'#fff1cd',false,.012,'lamp');
   }
 
+  // Passenger level by the terminal glass, clear of the two column rows.
+  art.passengerWalk(deck.point(-14.7,-.82,base+.072),deck.point(14.7,-.82,base+.072),30,'airport');
   const q=yard(art,-364.46,1858.33),{at,box,grade,rectangle}=q;
   // The inbound bus empties on the upper deck and lays over at the west
   // end. The east end is the starting point for city-bound departures.
@@ -264,12 +266,9 @@ function pushpakStand(art:SiteArt){
     for(const v of [.56,.95,1.28])box(u,v,.022,.022,.118,y+.14,'#566466');
     box(u,.92,.02,.74,.018,y+.24,'#94a7a4');
   }
-  for(const [i,u] of [-2.17,-1.83,-.98,.97,1.18,1.53,1.91,2.38,2.65,3.13].entries()){
-    const v=.56+(i%3)*.127,h=grade(u,v)+.14;
-    for(const dx of [-.016,.016])box(u+dx,v,.022,.033,.076,h,'#37434a');
-    box(u,v,.061,.048,.073,h+.071,['#bb7744','#446578','#e4d8c0','#37745f','#924c58'][i%5]);
-    art.ellipsoid(...at(u,v),h+.169,.026,.032,.026,'#98684a');
-    if(i%2)box(u-.084,v,.062,.043,.081,h,'#465660');
+  for(const side of [-1,1]){
+    const point=(u:number)=>q.point(side*u,.742,grade(side*u,.742)+.14);
+    art.passengerWalk(point(.74),point(3.37),6,'airport');
   }
   crossing(art,[-372.26,1857.19],[-372.26,1858.18],.59);
   art.path([[-373.12,1859.21],[-370.69,1859.21],[-368,1859.31]],.41,.129,walk);
@@ -342,6 +341,10 @@ export function createAirportLandside(terrain:TerrainField) {
   for(const x of [-407.2,-397.5,-388.2,-379.67,-357.2]){
     crossing(art,[x,1857.27],[x,1858.30],.52);
   }
+  const spine=(z:number):[number,number,number]=>[-379.67,art.floor(-379.67,z)+.116,z];
+  art.passengerWalk(spine(1849.73),spine(1856.74),10,'airport');
+  art.passengerWalk([-373.04,art.floor(-373.04,1859.21)+.13,1859.21],
+    [-368.13,art.floor(-368.13,1859.31)+.13,1859.31],7,'airport');
   const group=art.finish({value:1});
   karts.group.position.copy(group.position).negate();
   group.add(karts.group);

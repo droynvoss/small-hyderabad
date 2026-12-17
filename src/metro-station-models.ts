@@ -61,6 +61,7 @@ function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim
   s.box((inner+x)/2,z-.29,Math.abs(x-inner)+.28,.061,.29,floor,steel, 'glass');
   s.box((inner+x)/2,z+.29,Math.abs(x-inner)+.28,.061,.29,floor,steel, 'glass');
   s.box((inner+x)/2,z,Math.abs(x-inner)+.4,.73,.068,floor+.55,shell,'metal');
+  art.passengerWalk(s.point(x,z,floor+.01),s.point(x,landingZ,base+.013),3,'stairs');
   const stepCount=17;
   for(let i=0;i<stepCount;i++){
     const v=z+dir*riseLength*(i+.5)/stepCount;
@@ -300,6 +301,15 @@ function mettugudaBystanders(art:SiteArt) {
 }
 
 function* drawStation(art:SiteArt,station:Station,platforms:MetroPlatform[],colors:Map<string,string>) {
+  for(const platform of platforms){
+    const s=yard(art,...platform.p,-platform.heading);
+    const [length,,center]=metroProfile(station.id,platform.line);
+    const y=s.grade(0,0)+METRO_TRAIN_HEIGHT+metroTrackLift(platform.line,...platform.p)+.112;
+    const half=Math.min(5.5,length*.42);
+    for(const side of [-1,1]){
+      art.passengerWalk(s.point(side*.655,center-half,y),s.point(side*.655,center+half,y),9,'metro');
+    }
+  }
   if(station.id==='metro-ameerpet'){
     const red=platforms.find(platform=>platform.line==='metro-red');
     const blue=platforms.find(platform=>platform.line==='metro-blue');

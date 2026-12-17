@@ -1,46 +1,66 @@
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createAirportBusGeometry,createBusGeometry} from './road-vehicle-art';
 import {applySiteCoverage,type SiteCoverage} from './site-detail-fade';
-import type {SiteArt} from './site-model-kit';
 
-// Keep the bays in one static batch per livery. Use the same atlas as the
-// moving fleet when the site actually draws, without delaying the whole site.
-export function installParkedFleet(model:T.Group,bays:NonNullable<SiteArt['parkedBuses']>,coverage:SiteCoverage,signal:AbortSignal){
-  const pose=new T.Object3D();
+export type BusBay={
+  x:number;y:number;z:number;turn:number;
+  variant:number|'coach'|'school'|'tour';
+  livery?:number;scale?:number;
+};
+
+const coachPaint=['#d63838','#275999','#853973','#158679','#edad36','#673ca1'];
+
+// Repaint the Express atlas in one batch, keeping its windows, tyres, panels
+// and lights. Campus shuttles and tour buses should not carry RTC markings.
+function fleetPaint(material:T.MeshStandardMaterial,coach:boolean){
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+      vec3 paint=diffuseColor.rgb;
+      float blue=smoothstep(.065,.18,paint.b-max(paint.r,paint.g));
+      ${coach?`
+      diffuseColor.rgb=mix(paint,vColor.rgb*(.80+.50*paint.b),blue);`:`
+      float body=max(blue,smoothstep(.35,.78,paint.r));
+      vec2 uv=vMapUv*vec2(1.,4.)-vec2(0.,1.);
+      if(uv.x<.795 && uv.y>.49 && uv.y<.70 && paint.r>paint.g)body=1.;
+      if(uv.y<.135 && paint.r>paint.g)body=1.;
+      diffuseColor.rgb=mix(paint,vColor.rgb*(.72+.28*paint.r),body);`}
+    `);
+  };
+  material.customProgramCacheKey=()=>coach?'bus-coach':'bus-shuttle';
+}
+
+// All bays use the scheduled fleet's GLB and shared texture. Capture each
+// transform before asynchronous loading, since departures move immediately.
+export function installParkedFleet(model:T.Group,bays:BusBay[],coverage?:SiteCoverage,signal?:AbortSignal){
+  const origin=model.position.clone();
   for(const variant of new Set(bays.map(b=>b.variant))){
     const row=bays.filter(b=>b.variant===variant);
-    const {body,trim}=variant===3?createAirportBusGeometry(true):createBusGeometry(variant,true);
-    const proxy=mergeGeometries([body,trim])!;
-    body.dispose();
-    trim.dispose();
-    const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.73});
-    applySiteCoverage(paint,coverage,true);
-    const mesh=new T.InstancedMesh(proxy,paint,row.length);
-    mesh.name='parked-city-buses';
-    for(const [i,{x,y,z,turn}] of row.entries()){
-      pose.position.set(x,y,z).sub(model.position);
-      pose.rotation.y=Math.PI/2-turn;
-      pose.updateMatrix();
-      mesh.setMatrixAt(i,pose.matrix);
-    }
-    mesh.computeBoundingSphere();
-    model.add(mesh);
-    let disposed=false;
-    const release=()=>{disposed=true;};
-    proxy.addEventListener('dispose',release);
-    mesh.onBeforeRender=()=>{
-      mesh.onBeforeRender=()=>{};
-      void import('./painted-asset').then(async({loadBusPaint,disposePaintedAsset})=>{
-        const asset=await loadBusPaint(variant);
-        if(disposed||signal.aborted){disposePaintedAsset(asset);return;}
-        applySiteCoverage(asset.material,coverage,true);
-        mesh.geometry=asset.geometry;
-        mesh.material=asset.material;
-        mesh.computeBoundingSphere();
-        proxy.dispose();
-        paint.dispose();
-      }).catch(()=>{}); // Keep the fitted proxy if the atlas is unavailable.
+    const request=async()=>{
+      const {loadBusPaint,disposePaintedAsset}=await import('./painted-asset');
+      if(signal?.aborted)return;
+      const asset=await loadBusPaint(typeof variant==='number'?variant:1);
+      if(signal?.aborted){disposePaintedAsset(asset);return;}
+      const mesh=new T.InstancedMesh(asset.geometry,asset.material,row.length);
+      mesh.name='parked-city-buses';
+      const pose=new T.Object3D();
+      for(const [i,{x,y,z,turn,livery=0,scale=1}] of row.entries()){
+        pose.position.set(x,y,z).sub(origin);
+        pose.rotation.y=Math.PI/2-turn;
+        pose.scale.setScalar(scale);
+        pose.updateMatrix();
+        mesh.setMatrixAt(i,pose.matrix);
+        if(typeof variant!=='number'){
+          const color=variant==='coach'?coachPaint[livery%coachPaint.length]:variant==='school'?'#ffbd32':'#c84732';
+          mesh.setColorAt(i,new T.Color(color));
+        }
+      }
+      if(typeof variant!=='number')fleetPaint(asset.material,variant==='coach');
+      if(coverage)applySiteCoverage(asset.material,coverage,true);
+      // Site eviction disposes materials but their local samplers are ours.
+      asset.material.addEventListener('dispose',()=>asset.material.map?.dispose());
+      model.add(mesh);
     };
+    void request().catch(()=>{
+      if(!signal?.aborted)setTimeout(()=>void request().catch(()=>{}),3000);
+    });
   }
 }

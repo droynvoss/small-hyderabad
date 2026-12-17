@@ -1,5 +1,5 @@
 import type { ExpressDetails } from './express-time';
-import { DAY_SECONDS, metroRunKey, type MetroLine, railCallOffset, scheduledSpeedKmh, type ActiveMetroTrip, type RailProgress } from './metro-time.ts';
+import { DAY_SECONDS, metroRunKey, type MetroLine, railCallOffset, reportedRailSpeedKmh, type ActiveMetroTrip, type RailProgress } from './metro-time.ts';
 
 export type RailwayDetails = Omit<ExpressDetails,'locomotive'> & { locomotive?: string; setNumber?: string };
 
@@ -38,7 +38,7 @@ function describeLocal(active:ActiveMetroTrip,now:number,names:ReadonlyMap<strin
       arrival:index===0?undefined:clock(start+a),departure:index===stops.length-1?undefined:clock(start+d)};
   });
   const current=calls.find(call=>call.current)?.id;
-  const speedKmh=progress?.speedKmh??(current?0:scheduledSpeedKmh(active,now));
+  const speedKmh=current?0:reportedRailSpeedKmh(active,now,line?'metro':'local',progress);
   return {...endpoints,number,name:line??`${endpoints.origin}–${endpoints.destination}`,kind:line?'Metro':'MMTS',
     operator:line?'Hyderabad Metro':'South Central Railway',calls,current,speedKmh,
     previous:calls.filter(call=>call.offset===undefined?!call.current&&call.d<elapsed:call.offset< -1).at(-1)?.id,

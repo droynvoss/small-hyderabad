@@ -1,3 +1,4 @@
+import {installParkedFleet} from './parked-fleet';
 import { campusInfill, campusSupplements } from './campus-infill-places';
 import { cityLifeFootprints, cityLifeSites } from './city-life-places';
 import type {createVanGoghProjection} from './van-gogh-model';
@@ -820,10 +821,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       model.add(figure);
       sculpture=undefined;
     }
-    if(art.parkedBuses){
-      const {installParkedFleet}=await import('./parked-fleet');
-      if(!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal);
-    }
+    if(art.parkedBuses&&!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal);
     if(models.addDetails)await models.addDetails(model,art,coverage,signal,site);
     return model;
   } finally {

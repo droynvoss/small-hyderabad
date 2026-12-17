@@ -1,9 +1,10 @@
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {StreetFlow} from '../src/street-flow.ts';
 import {advanceBus,movingBuses,terminalBuses,parkedBuses,reserveDriver} from '../src/bus-clearance.ts';
 import test from 'node:test';
 import {additionalTraffic,createRoadPace,observedLightVehicle,onReportedCorridor,roadDensityWeight,roadPaceAt,typicalRoadSpeeds} from '../src/road-demand.mjs';
-import {createBusGeometry,createCarGeometry,createCoachGeometry} from '../src/road-vehicle-art.ts';
+import {createBusGeometry,createCarGeometry} from '../src/road-vehicle-art.ts';
 
 test('historic road pace uses Hyderabad local time and the published commute anchors',()=>{
   const mondayMorning=Date.parse('2026-11-30T04:00:00Z');
@@ -70,16 +71,17 @@ test('close road vehicle meshes preserve wheel contact and their base silhouette
   }
 });
 
-test('intercity coaches fit the marked bays and the low MGBS roof',()=>{
-  for(let i=0;i<6;i++){
-    const {body,trim}=createCoachGeometry(i);
-    for(const mesh of [body,trim]){
-      mesh.computeBoundingBox();
-      const {min,max}=mesh.boundingBox;
-      assert.ok(min.x>-.188&&max.x<.188&&min.z>-.61&&max.z<.61);
-      assert.ok(min.y>=-.00001&&max.y+.112<.49);
-      mesh.dispose();
-    }
+test('both shared fleet bodies fit the marked bays and low MGBS roof',()=>{
+  const data=readFileSync(new URL('../public/models/painted/bus-close.glb',import.meta.url));
+  const glb=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
+  assert.deepEqual(glb.nodes.map(n=>n.name),['Conventional','Electric']);
+  for(const mesh of glb.meshes){
+    const pos=glb.accessors[mesh.primitives[0].attributes.POSITION];
+    assert.equal(pos.componentType,5122);
+    assert.equal(pos.normalized,true);
+    const min=pos.min.map(n=>n/32767),max=pos.max.map(n=>n/32767);
+    assert.ok(min[0]>-.188&&max[0]<.188&&min[2]>-.61&&max[2]<.61);
+    assert.ok(min[1]>=0&&max[1]+.112<.49);
   }
 });
 

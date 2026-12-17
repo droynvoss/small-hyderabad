@@ -1,37 +1,23 @@
 import { reserveBay } from './bus-clearance';
-import { createBusActivity, movingJbsBays, movingMgbsBays, type TerminalKey } from './bus-activity';
+import { movingJbsBays, movingMgbsBays } from './bus-activity';
 import { mgbsApron, mgbsOutdoorBays, mgbsTerminalWalk } from './mgbs-layout';
 import { createPedestrians } from './site-pedestrians';
 import type { CitySite } from './city-site-places';
 import type { SiteCoverage } from './site-detail-fade';
-import type { TerrainField } from './terrain';
 import type { BusSiteKey } from './bus-places';
 import { busOutlines } from './bus-places';
 import { pointInPolygon } from './geo.mjs';
 import { doorOn, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
-import { createBusGeometry, createCoachGeometry } from './road-vehicle-art';
 
 const asphalt='#909691', platform='#c6bfb0', curb='#d4c9b4', iron='#626d6b';
 const paint='#e3cd99', cement='#c6c2b6', shadow='#777e75';
 const depotOffice=[[635.99,397.37],[639.3,397.46],[639.27,398.85],[636,398.72]] as Ring;
-const terminalBusGeometry=new Map<number,ReturnType<typeof createBusGeometry>>();
 
 export function bus(art:SiteArt,x:number,z:number,turn:number,type:number,base=art.floor(x,z)+.112,coach=false) {
-  if(x||z){
-    reserveBay(x,base,z,turn);
-    if(!coach){
-      (art.parkedBuses??=[]).push({x,y:base,z,turn,variant:type%5===3?3:type%2});
-      return;
-    }
-  }
-  const variant=coach?2+type%6:type%2;
-  let model=terminalBusGeometry.get(variant);
-  if(!model){model=coach?createCoachGeometry(type):createBusGeometry(variant,true);terminalBusGeometry.set(variant,model);}
-  for(const geometry of [model.body,model.trim]) {
-    art.coloredGeometry(geometry.clone().rotateY(Math.PI/2-turn).translate(x,base,z));
-  }
+  reserveBay(x,base,z,turn);
+  art.parkBus(x,base,z,turn,coach?'coach':type%5===3?3:type%2,1,type);
 }
 
 function sawtooth(art:SiteArt,q:Yard,u:number,v:number,w:number,d:number,y:number,solar=false) {
@@ -117,6 +103,7 @@ function* mgbs(art:SiteArt) {
   }
   const deck=q.rectangle(3.8,1.4,7,1.10);
   art.prism(deck,base+.095,.086,curb,platform);
+  art.passengerWalk(q.point(.52,1.4,base+.182),q.point(4.1,1.4,base+.182),9,'stand');
   for(const side of [-1,1]){
     for(let i=0;i<12;i++){
       const u=-3.1+i*.625;
@@ -125,6 +112,9 @@ function* mgbs(art:SiteArt) {
     }
     for(const u of [1.2,4.2,6.8])poleLight(art,...q.at(u,1.4+side*.34),1.15);
   }
+  // The waiting strip follows the angled edge of the outdoor bays.
+  art.passengerWalk(q.point(-8.85,8.60,q.grade(-8.85,8.60)+.104),
+    q.point(4.23,6.74,q.grade(4.23,6.74)+.104),18,'stand');
   // Outside departures on the island concourse, inside the terminal loop.
   for(const [i,{u,v}] of mgbsOutdoorBays.entries()){
     busBay(art,q,u,v,Math.PI*.39,i,i%5!==3&&!movingMgbsBays.includes(i),true);
@@ -215,6 +205,7 @@ function* jbs(art:SiteArt) {
     for(let i=0;i<15;i++)busBay(art,q,-5+i*.725,side*2.98,side*1.27,i,i%5!==3&&(side<0||!movingJbsBays.includes(i)),i%4!==1);
     for(const u of [-4.7,0,4.9])poleLight(art,...q.at(u,side*3.56),1.28);
   }
+  art.passengerWalk(q.point(7.61,.37,base+.079),q.point(10.88,.37,base+.079),7,'stand');
   for(let i=0;i<5;i++)busBay(art,q,7.82+i*.71,1.24,1.63,i+1,i!==2);
   yield;
   // Southern staging yard remains separate from the passenger platform.
@@ -225,6 +216,7 @@ function* jbs(art:SiteArt) {
 
 function* dilsukhnagar(art:SiteArt) {
   const q=yard(art,638.0,401.72,.035),base=q.grade(0,0);
+  art.passengerWalk(q.point(-1.87,0,base+.138),q.point(1.87,0,base+.138),8,'stand');
   canopy(art,q,0,0,4.1,1.84,base,.50,'DILSUKHNAGAR');
   const depot=yard(art,637.65,398.18,.025),floor=depot.grade(0,0);
   art.prism(depotOffice,floor+.072,.29,cement,'#a4aaa0');
@@ -240,6 +232,7 @@ function* dilsukhnagar(art:SiteArt) {
 
 function* rathifile(art:SiteArt) {
   const q=yard(art,422.99,-330.83,-.257),base=q.grade(0,0);
+  art.passengerWalk(q.point(-3.96,0,base+.138),q.point(3.96,0,base+.138),12,'stand');
   canopy(art,q,0,0,8.38,.91,base,.44,'RATHIFILE  BUS  STATION');
   art.path([q.at(-4.16,.66),q.at(4.2,.66)],.042,.111,paint);
   for(const [i,u] of [-3.43,-1.97,-.52,1.23,2.97].entries())bus(art,...q.at(u,.93),q.turn,i%2===0?1:3);
@@ -456,9 +449,7 @@ export function createMgbsPassengers(site:CitySite,art:SiteArt,coverage:SiteCove
   return {...activity,maxSpan:67};
 }
 
-export function createTerminalBuses(key:TerminalKey,terrain:TerrainField,coverage:SiteCoverage,signal?:AbortSignal) {
-  return createBusActivity(key,terrain,coverage,(art,type)=>bus(art,0,0,0,type,0,key==='bus:mgbs'||key==='bus:jbs'),signal);
-}
+export { createBusActivity as createTerminalBuses } from './bus-activity';
 
 export const busBuilders={
   'bus:mgbs':mgbs,'bus:jbs':jbs,'bus:dilsukhnagar':dilsukhnagar,'bus:rathifile':rathifile,

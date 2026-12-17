@@ -152,19 +152,6 @@ function sportCourt(art:SiteArt,ring:Ring,paint:string,football=false) {
   }
 }
 
-function schoolBus(art:SiteArt,x:number,z:number,angle:number) {
-  const y=art.floor(x,z),body='#cfaa5e',c=Math.cos(angle),s=Math.sin(angle);
-  const at=(u:number,v:number):MapPoint=>[x+c*u+s*v,z-s*u+c*v];
-  art.box(x,z,.81,.22,.26,y+.048,body,angle);
-  art.box(x,z,.79,.23,.034,y+.300,'#d6b66a',angle);
-  for(const side of [-1,1]){
-    art.box(...at(-.018,side*.111),.76,.010,.034,y+.113,'#a17747',angle);
-    for(let i=0;i<5;i++)art.box(...at(-.281+i*.138,side*.112),.103,.012,.084,y+.198,'#5d6867',angle,'glass');
-    for(const axle of [-1,1])art.box(...at(axle*.247,side*.102),.111,.054,.10,y,'#51534d',angle);
-  }
-  art.box(...at(.407,0),.012,.177,.083,y+.199,'#667c79',angle,'glass');
-}
-
 function* ramakrishna(art:SiteArt) {
   const blocks=campusBlocks('school');
   const grounds:Ring=[[727.38,-958.6],[732.2,-960.47],[737.65,-966.78],[741.2,-965.31],[743.22,-957.28],[740.12,-953.13],[736.50,-950.15],[727.26,-948.81],[725.98,-952.28]];
@@ -263,7 +250,10 @@ function* indus(art:SiteArt) {
   }
   gate(art,961.19,-1129.97,-.24,'INDUS UNIVERSAL','#e7dfc8','#677b7b',1.0);
   art.grade([[955.12,-1127.29],[961.81,-1128.02],[961.56,-1123.29],[957.23,-1123.35],[955.85,-1124.89]],.039,'#b5a58a');
-  for(let i=0;i<6;i++)schoolBus(art,956.89+i*.56,-1124.02+i*.017,1.49);
+  for(let i=0;i<6;i++){
+    const x=956.89+i*.56,z=-1124.02+i*.017;
+    art.parkBus(x,art.floor(x,z)+.04,z,-1.49,'school',.73);
+  }
   poleLight(art,960.8,-1123.83,.76);
   fenceLine(art,[[962.45,-1130.55],[962.68,-1139.0],[963.13,-1148.28]],true);
   fenceLine(art,[[951.18,-1147.76],[950.17,-1139.0],[949.52,-1134.56]],true);

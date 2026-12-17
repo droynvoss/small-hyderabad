@@ -2,7 +2,7 @@ import { busStopTime } from './bus-clock';
 import { surpriseCategory } from './surprise.mjs';
 import { unpackPaths, unpackRegion } from './map-data.mjs';
 import { mapAsset } from './map-assets.ts';
-import { normalizePlaceName as normalize, rankPlaceResults } from './place-search.mjs';
+import { normalizePlaceName as normalize, placeResultIcon, rankPlaceResults } from './place-search.mjs';
 import { mountIcons } from './ui-icons';
 import { explainNorth, initMapHelp } from './map-help';
 import { hyderabadClock, solarLighting } from './hyderabad-time.mjs';
@@ -636,7 +636,8 @@ function renderSearch() {
   if(!results.length){const empty=document.createElement('p');empty.className='empty-search';empty.textContent='No places found.';container.append(empty);}
   for(const result of results) {
     const button=document.createElement('button');button.type='button';button.className='search-result';
-    const icon=document.createElement('span');icon.dataset.icon=/station/i.test(result.category)?'train':'map-pin';
+    const icon=document.createElement('span');
+    icon.dataset.icon=placeResultIcon(result,result.place&&stationFocusById.get(result.place.id));
     const text=document.createElement('span'),name=document.createElement('strong'),category=document.createElement('small');
     name.textContent=result.name;category.textContent=result.category;text.append(name,category);button.append(icon,text);
     if(result.place&&featuredPlaces.has(result.place.id)){
@@ -644,7 +645,7 @@ function renderSearch() {
       star.className='search-feature-star';
       star.setAttribute('role','img');
       star.setAttribute('aria-label','Featured place');
-      star.textContent='★';
+      star.dataset.icon='star';
       name.prepend(star);
     }
     if(result.place&&explorePreviewIds.has(result.place.id)){

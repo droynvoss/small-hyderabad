@@ -145,9 +145,7 @@ function* grounds(art:SiteArt,plot:Plot) {
           const [x,z]=f.at(u,v);
           if(!pointInPolygon(x,z,ring)||!pointInPolygon(...f.at(u,v+.43),ring))continue;
           const y=art.floor(x,z);
-          art.box(x,z,.21,.56,.17,y+.019,'#dbad4b',f.angle);
-          art.box(x,z,.219,.49,.065,y+.103,'#485f66',f.angle,'glass');
-          art.box(x,z,.213,.53,.029,y+.166,'#e0b657',f.angle);
+          art.parkBus(x,y+.028,z,Math.PI/2-f.angle,'school',.5);
         }
       }
     }

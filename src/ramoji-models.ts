@@ -85,32 +85,13 @@ function stonePost(art:SiteArt,center:MapPoint,angle:number,width:number,height:
   art.box(...center,width*1.35,width*1.27,height*.113,y+height*.89,color,angle);
 }
 
-function vintageBus(art:SiteArt,center:MapPoint,angle:number,index:number) {
-  const at=frameAt(center,angle), y=art.floor(...center), body=['#bd493a','#aa362e','#c04c39'][index%3];
-  art.box(...center,.274,.87,.13,y+.075,body,angle);
-  art.box(...center,.305,.91,.052,y+.361,'#edc39a',angle);
-  art.box(...at(0,-.345),.18,.232,.115,y+.166,body,angle);
-  art.box(...at(0,-.465),.159,.012,.083,y+.161,'#d9b47a',angle,'metal');
-  art.box(...at(0,-.255),.22,.026,.14,y+.212,glass,angle,'glass');
-  art.box(...at(0,.445),.248,.03,.104,y+.191,body,angle);
-  for(const side of [-1,1]){
-    art.box(...at(side*.128,.01),.021,.85,.025,y+.196,gold,angle);
-    for(let i=0;i<6;i++)art.box(...at(side*.12,-.29+i*.145),.021,.024,.158,y+.208,ivory,angle);
-    art.box(...at(side*.074,-.47),.056,.014,.054,y+.222,highlight,angle,'lamp');
-    for(const offset of [-.273,.268]){
-      const p=at(side*.144,offset), wheel=at(side*.175,offset);
-      art.taperedRod([p[0],y+.074,p[1]],[wheel[0],y+.074,wheel[1]],.071,.071,black,10);
-    }
-  }
-}
-
 function* tickets(art:SiteArt) {
   const lot=shapes.busLot, axis=frame(lot), [x,z]=middle(lot);
   art.grade(lot,.034,'#9e9788');
   for(const row of [-1,1]){
     for(let bay=0;bay<5;bay++){
       const at=axis.at((bay-2)*1.32,row*axis.d*.23);
-      if(bay!==1||row<0)vintageBus(art,at,axis.angle+Math.PI/2,bay);
+      if(bay!==1||row<0)art.parkBus(at[0],art.floor(...at)+.04,at[1],Math.PI-axis.angle,'tour',.82);
       const [a,b]=axis.at((bay-2)*1.32+.31,row*axis.d*.23), h=art.floor(a,b);
       art.box(a,b,.027,1.22,.014,h+.038,'#d6cdb3',axis.angle);
       yield;
