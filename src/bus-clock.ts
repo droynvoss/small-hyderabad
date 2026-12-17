@@ -9,6 +9,11 @@ export function busLivery(pushpak:boolean,routeIndex:number,slot:number){
   return phase===4?3:phase%2;
 }
 
+export function busStopTime(minutes:number){
+  const t=Math.round(minutes)%1440;
+  return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+
 export function busDaySeconds(now:number){
   return (now/1000+19800)%86400;
 }

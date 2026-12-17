@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 100 100">
+  <defs>
+    <radialGradient id="nacre" cx=".34" cy=".26" r=".75">
+      <stop stop-color="#fff"/>
+      <stop offset=".35" stop-color="#fff9f0"/>
+      <stop offset=".62" stop-color="#ffe5e8"/>
+      <stop offset=".83" stop-color="#c5b7dc"/>
+      <stop offset=".94" stop-color="#a79fc9"/>
+      <stop offset="1" stop-color="#ecd7eb"/>
+    </radialGradient>
+    <radialGradient id="glow" cx=".86" cy=".47" r=".58">
+      <stop stop-color="#c7fffc" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#cbeeff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rose" cx=".22" cy=".78" r=".43">
+      <stop stop-color="#ffbdab"/>
+      <stop offset="1" stop-color="#ffdfcd" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shell" x2=".12" y2="1">
+      <stop stop-color="#e7dbff"/><stop offset=".37" stop-color="#a590ef"/>
+      <stop offset=".8" stop-color="#6953b6"/><stop offset="1" stop-color="#47377f"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="50" cy="95" rx="31" ry="3.6" fill="#392748" opacity=".16"/>
+  <!-- A shallow shell keeps the pearl's silhouette legible at favicon size. -->
+  <path fill="#544088" d="M2 61Q14 46 48 48Q84 45 98 59L91 75H13Z"/>
+  <g transform="rotate(-5 50 44)">
+    <path d="M11 47C11 26 21 8 43 5C63 2 72 12 81 24C96 44 91 71 69 79C41 90 12 74 11 47Z" fill="url(#nacre)" stroke="#b3a6c6" stroke-width="1.8"/>
+    <path d="M11 47C11 26 21 8 43 5C63 2 72 12 81 24C96 44 91 71 69 79C41 90 12 74 11 47Z" fill="url(#glow)"/>
+    <path d="M11 47C11 26 21 8 43 5C63 2 72 12 81 24C96 44 91 71 69 79C41 90 12 74 11 47Z" fill="url(#rose)"/>
+    <path d="M17 34Q26 6 55 10Q30 13 17 34" fill="white"/>
+    <ellipse cx="33" cy="22" rx="9" ry="5" transform="rotate(-31 33 22)" fill="white"/>
+    <circle cx="47" cy="17" r="2.8" fill="white"/>
+    <g fill="#382943">
+      <ellipse cx="35" cy="45" rx="4.3" ry="5.5"/>
+      <ellipse cx="65" cy="45" rx="4.3" ry="5.5"/>
+    </g>
+    <path d="M44 53Q50 59 56 53" fill="none" stroke="#493349" stroke-width="3.2" stroke-linecap="round"/>
+    <g fill="#fa889b" opacity=".5"><ellipse cx="28" cy="53" rx="5" ry="2.7"/><ellipse cx="72" cy="53" rx="5" ry="2.7"/></g>
+  </g>
+  <path fill="url(#shell)" stroke="#56438b" stroke-width="1.8" d="M3 60Q8 56 21 66Q29 64 40 71Q49 67 59 71Q67 64 78 65Q92 55 97 60C92 78 71 94 50 95C29 95 7 78 3 60Z"/>
+  <path fill="#d4caff" d="M5 61Q24 74 37 89Q18 82 5 61M25 67Q36 70 44 92M43 72Q55 67 56 74L50 93ZM63 71L73 67L57 91ZM80 67L94 60Q84 77 64 89Z"/>
+</svg>

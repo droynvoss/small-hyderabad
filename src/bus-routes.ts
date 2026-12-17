@@ -4,6 +4,7 @@ import metadata from './bus-routes.json' with {type:'json'};
 
 export type BusLeg = {
   minX:number;minZ:number;maxX:number;maxZ:number;
+  points:number[]; // interleaved absolute x,z in hundredths, used directly by overview pins
   path: [number,number][];
   roads: Road[]; // segment i connects path[i] to path[i+1]
   lengths: Float64Array;
@@ -47,53 +48,61 @@ async function loadNetwork(south:boolean){
   return (await unpackGzip(response)).json() as Promise<Network>;
 }
 
-function decodeLeg([,,points,runs]:Network['legs'][number]){
-  const path:BusLeg['path']=[];
-  const lengths=new Float64Array(points.length/2);
-  for(let i=0,x=0,z=0;i<points.length;i+=2){
-    const dx=points[i],dz=points[i+1];
-    x+=dx;z+=dz;
-    path.push([x/100,z/100]);
-    if(i)lengths[i/2]=lengths[i/2-1]+Math.hypot(dx,dz)/100;
-  }
-  const roads=new Array<Road>(path.length-1);
-  for(let i=0;i<runs.length;i+=2){
-    const start=runs[i],end=runs[i+2]??roads.length;
-    const [k,y,profile]=classes[runs[i+1]] as [string,number,string];
-    roads.fill({p:path.slice(start,end+1),k,y,profile:profile||undefined},start,end);
-  }
-  return {path,roads,lengths};
+// Yield between CPU-bound chunks so map gestures and frames can run while
+// the timetable and vehicle batches are being prepared.
+export function yieldBusTask(){
+  const scheduler=(globalThis as typeof globalThis & {scheduler?:{yield?:()=>Promise<void>}}).scheduler;
+  return scheduler?.yield?.()??new Promise<void>(resolve=>setTimeout(resolve,0));
 }
 
-// At street zoom most services are kilometres away. Scan their bounds
-// once and expand the encoded coordinates only when a trip gets close.
-function indexLeg(encoded:Network['legs'][number]):BusLeg{
-  const points=encoded[2];
+// Decode coordinates in place. Only the handful of vehicles close enough
+// to render need road descriptors and nested point arrays for road heights.
+function indexLeg([,,points,runs]:Network['legs'][number]):BusLeg{
+  const lengths=new Float64Array(points.length/2);
   let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
   for(let i=0,x=0,z=0;i<points.length;i+=2){
-    x+=points[i];z+=points[i+1];
+    const dx=points[i],dz=points[i+1];
+    points[i]=x+=dx;points[i+1]=z+=dz;
+    if(i)lengths[i/2]=lengths[i/2-1]+Math.hypot(dx,dz)/100;
     minX=Math.min(x,minX);maxX=Math.max(x,maxX);
     minZ=Math.min(z,minZ);maxZ=Math.max(z,maxZ);
   }
-  let geometry:ReturnType<typeof decodeLeg>|undefined;
-  function read(){
-    if(!geometry){
-      geometry=decodeLeg(encoded);
-      encoded[2]=[];encoded[3]=[];
-    }
-    return geometry;
-  }
-  return {minX:minX/100,minZ:minZ/100,maxX:maxX/100,maxZ:maxZ/100,
-    get path(){return read().path;},get roads(){return read().roads;},get lengths(){return read().lengths;}};
+  let path:BusLeg['path']|undefined,roads:Road[]|undefined;
+  return {minX:minX/100,minZ:minZ/100,maxX:maxX/100,maxZ:maxZ/100,points,lengths,
+    get path(){
+      if(!path){
+        path=[];
+        for(let i=0;i<points.length;i+=2)path.push([points[i]/100,points[i+1]/100]);
+      }
+      return path;
+    },
+    get roads(){
+      if(!roads){
+        roads=new Array<Road>(lengths.length-1);
+        for(let i=0;i<runs.length;i+=2){
+          const start=runs[i],end=runs[i+2]??roads.length;
+          const [k,y,profile]=classes[runs[i+1]] as [string,number,string];
+          roads.fill({p:this.path.slice(start,end+1),k,y,profile:profile||undefined},start,end);
+        }
+      }
+      return roads;
+    }};
 }
 
 export type BusNetwork={busLegs:BusLeg[];busRoutes:BusRoute[]};
 
-function decode(data:Network,previous?:BusNetwork):BusNetwork{
-  // Every route using the same directed stop pair shares geometry, height
-  // descriptors and cumulative distances. Drop the encoded arrays afterwards.
-  const busLegs=data.legs.map((leg,i)=>previous?.busLegs[i]??indexLeg(leg));
-  const busRoutes:BusRoute[]=data.routes.map(([number,direction,departures,sequence])=>{
+async function decode(data:Network,previous?:BusNetwork):Promise<BusNetwork>{
+  // Keep the southern legs already in use, including their decoded coordinates.
+  const busLegs=previous?.busLegs.slice()??[];
+  const busRoutes=previous?.busRoutes.slice()??[];
+  await yieldBusTask();
+  let deadline=performance.now()+5;
+  for(let i=busLegs.length;i<data.legs.length;i++){
+    busLegs.push(indexLeg(data.legs[i]));
+    if(i%64===0&&performance.now()>=deadline){await yieldBusTask();deadline=performance.now()+5;}
+  }
+  for(const [number,direction,departures,sequence] of data.routes){
+    if(busRoutes.length%64===0&&performance.now()>=deadline){await yieldBusTask();deadline=performance.now()+5;}
     const legs:BusLeg[]=[];
     const first=sequence[0];
     const stops:BusRoute['stops']=[{name:names[data.legs[first][0]],minutes:0}];
@@ -110,14 +119,14 @@ function decode(data:Network,previous?:BusNetwork):BusNetwork{
       if(!parkAfterArrival)stops[0].dwell=6;
     }
     const destination=stops.at(parkAfterArrival?-2:-1)!;
-    return {number,pushpak,parkAfterArrival,direction,departures,legs,stops,name:stops[0].name+' → '+destination.name};
-  });
-  return {busLegs,busRoutes:previous?previous.busRoutes.concat(busRoutes):busRoutes};
+    busRoutes.push({number,pushpak,parkAfterArrival,direction,departures,legs,stops,name:stops[0].name+' → '+destination.name});
+  }
+  return {busLegs,busRoutes};
 }
 
 let south:Promise<{legs:Network['legs'];network:BusNetwork}>|undefined;
 export async function loadBusNetwork(southOnly=false){
-  const base=south??=loadNetwork(true).then(data=>({legs:data.legs,network:decode(data)}))
+  const base=south??=loadNetwork(true).then(async data=>({legs:data.legs,network:await decode(data)}))
     .catch(error=>{south=undefined;throw error;});
   if(southOnly)return (await base).network;
   const [{legs,network},rest]=await Promise.all([base,loadNetwork(false)]);

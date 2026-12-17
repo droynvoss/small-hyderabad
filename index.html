@@ -4,66 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f7f2e9" />
-    <link rel="icon" href="/mascot.png" type="image/png" />
+    <link rel="icon" href="/mascot.svg" type="image/svg+xml" />
     <link rel="license" href="/license.txt" />
     <title>Small Hyderabad | Interactive Isometric Map</title>
-    <style>
-      body { margin: 0; }
-      .loading-screen { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; --opening-sky: #f8f5ed; }
-      [data-time=sunset] .loading-screen { --opening-sky: #ffdfbc; }
-      [data-time=night] .loading-screen { --opening-sky: #657991; }
-      .loading-screen::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        background: url('/src/opening-sky.webp') center / cover no-repeat, var(--opening-sky);
-        background-blend-mode: multiply;
-      }
-      .loading-content { text-align: center; color: #2c2a35; width: min(360px, 87vw); line-height: 1.5; }
-      .loading-brand { display: grid; justify-items: center; gap: 8px; }
-      .loading-gecko { width: clamp(48px, 9vw, 64px); height: auto; }
-      .opening-wordmark {
-        font: 640 clamp(20px, 4vw, 28px)/1.2 Inter, system-ui, sans-serif;
-        letter-spacing: -.03em;
-        text-shadow: 0 1px 8px #fffaf3, 0 0 2px #fffaf3;
-      }
-      .loading-status {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        width: fit-content;
-        margin: 12px auto 0;
-        padding: 4px 9px;
-        border-radius: 20px;
-        background: #fffdf5e8;
-        color: #3d4c4b;
-        font-size: 12px;
-      }
-      .loading-content:has(#retry:not([hidden])) .loading-status { display: none; }
-      .loading-spinner {
-        appearance: none;
-        flex: none;
-        width: 13px;
-        height: 13px;
-        border: 2px solid #4c625359;
-        border-top-color: currentColor;
-        border-radius: 50%;
-        background: none;
-        color: inherit;
-      }
-      .loading-spinner::-webkit-progress-bar { background: none; }
-      .loading-spinner::-webkit-progress-value { background: none; }
-      .loading-spinner::-moz-progress-bar { background: none; }
-      @media (prefers-reduced-motion: no-preference) {
-        .loading-spinner { animation: map-loading-spin .85s linear infinite; }
-      }
-      @media (forced-colors: active) {
-        .loading-spinner { border-color: ButtonFace; border-top-color: CanvasText; }
-      }
-      @keyframes map-loading-spin { to { transform: rotate(1turn); } }
-      .opening-skip { display: none; }
-    </style>
     <script>
       if(matchMedia('(prefers-reduced-motion: no-preference)').matches){
         const key='small-hyderabad/opening-v3';
@@ -84,8 +27,8 @@
       <div id="map"></div>
 
       <div class="search-dock">
-        <button id="about-button" class="icon-button mascot-button surface" type="button" aria-label="About Small Hyderabad" title="About Small Hyderabad">
-          <img src="/mascot.png" width="32" height="32" alt="" />
+        <button id="about-button" class="icon-button mascot-button surface" type="button" aria-label="About Small Hyderabad" data-tip="About Small Hyderabad">
+          <img src="/mascot.svg" width="32" height="32" alt="" />
         </button>
         <search class="search-area" aria-label="Find a place">
           <div class="search-box surface">
@@ -99,43 +42,67 @@
 
       <nav class="top-actions" aria-label="City settings">
         <div id="map-lighting" class="time-switch surface" role="group" aria-label="Map lighting">
-          <button type="button" data-mode="auto" aria-label="Follow Hyderabad time" aria-pressed="true" title="Follow Hyderabad time"><span data-icon="clock"></span><span class="auto-label">Auto</span></button>
-          <button type="button" data-mode="day" aria-label="Daylight" aria-pressed="false" title="Daylight"><span data-icon="sun"></span></button>
-          <button type="button" data-mode="sunset" aria-label="Sunset" aria-pressed="false" title="Sunset"><span data-icon="sun-horizon"></span></button>
-          <button type="button" data-mode="night" aria-label="Night" aria-pressed="false" title="Night"><span data-icon="moon-stars"></span></button>
+          <button type="button" data-mode="auto" aria-label="Auto, follow Hyderabad time" aria-pressed="true" data-tip="Follow Hyderabad time"><span data-icon="clock"></span><span class="time-label">Auto</span></button>
+          <button type="button" data-mode="day" aria-label="Day" aria-pressed="false"><span data-icon="sun"></span><span class="time-label">Day</span></button>
+          <button type="button" data-mode="sunset" aria-label="Sunset" aria-pressed="false"><span data-icon="sun-horizon"></span><span class="time-label">Sunset</span></button>
+          <button type="button" data-mode="night" aria-label="Night" aria-pressed="false"><span data-icon="moon-stars"></span><span class="time-label">Night</span></button>
         </div>
-        <button id="share" class="share-button surface" type="button" aria-label="Share this view" title="Copy a link to this view (S)"><span data-icon="share-network"></span><span class="share-label">Share</span></button>
+        <button id="share" class="share-button surface" type="button" aria-label="Share this view" data-tip="Copy link" data-key="S"><span data-icon="share-network"></span><span class="share-label">Share</span></button>
         <details id="controls-help" class="disclosure controls-help">
-          <summary class="disclosure-summary surface" aria-label="Map controls" title="Map controls"><span data-icon="keyboard"></span></summary>
+          <summary class="disclosure-summary surface" aria-label="Map controls" data-tip="Map controls"><span data-icon="keyboard"></span><span class="touch-help" data-icon="help"></span></summary>
           <div class="controls-panel surface">
             <dl>
-              <dt>Pan</dt><dd>Drag or use the arrow keys</dd>
-              <dt>Zoom</dt><dd>Scroll, pinch, or press <kbd>+</kbd> / <kbd>−</kbd></dd>
-              <dt>Rotate</dt><dd>Right-drag, twist, or press <kbd>R</kbd></dd>
-              <dt>Share</dt><dd>Select Share or press <kbd>S</kbd></dd>
+              <dt>Move</dt><dd>Drag or use the arrow keys</dd>
+              <dt>Zoom</dt><dd>Pinch, scroll or press <kbd>+</kbd> <kbd>−</kbd></dd>
+              <dt>Rotate</dt><dd>Twist with two fingers, right-drag or press <kbd>R</kbd></dd>
+              <dt>Face north</dt><dd>Tap the compass or press <kbd>N</kbd></dd>
+              <dt>Share</dt><dd>Copy the link with <kbd>S</kbd></dd>
             </dl>
+            <div class="touch-instructions">
+              <strong>Explore the map</strong>
+              <ul>
+                <li class="gesture-pan">Drag to pan</li>
+                <li class="gesture-zoom">Pinch to zoom</li>
+                <li class="gesture-turn">Twist to rotate</li>
+              </ul>
+            </div>
           </div>
         </details>
       </nav>
 
       <nav id="camera-controls" class="camera-controls surface" aria-label="Map zoom">
-        <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in" title="Zoom in (+)"><span data-icon="plus"></span></button>
-        <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out" title="Zoom out (−)"><span data-icon="minus"></span></button>
+        <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in" data-tip="Zoom in" data-key="+"><span data-icon="plus"></span></button>
+        <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out" data-tip="Zoom out" data-key="−"><span data-icon="minus"></span></button>
       </nav>
 
       <div class="map-tools">
-        <div id="view-controls" class="tool-row surface" role="group" aria-label="View controls">
-          <button id="layers-button" class="icon-button" type="button" aria-label="Map layers" aria-controls="layers-panel" aria-expanded="false" title="Map layers"><span data-icon="stack"></span></button>
-          <button id="rotate" class="icon-button" type="button" aria-label="Rotate the city" title="Rotate 45° (R)"><span data-icon="arrow-clockwise"></span></button>
-          <button id="compass" class="icon-button compass" type="button" aria-label="Reset to the north-facing isometric view" title="Reset isometric view (N)">
-            <span class="compass-n" aria-hidden="true">N</span>
-            <span class="compass-dial" aria-hidden="true"><span class="compass-needle"></span></span>
+        <div id="view-controls" class="tool-row" role="group" aria-label="View controls">
+          <button id="layers-button" class="icon-button" type="button" aria-label="Map layers" aria-controls="layers-panel" aria-expanded="false" data-tip="Map layers"><span data-icon="gear"></span></button>
+          <button id="rotate" class="icon-button" type="button" aria-label="Rotate 45°" data-tip="Rotate 45°" data-key="R">
+            <span class="rotate-scene" aria-hidden="true">
+              <span class="rotate-cube"><i></i><i></i><i></i><i></i><i></i></span>
+              <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.5 18C-3 22.5 5 26 14 26S28 23 25 20"/>
+                <path d="M22.5 16.5 28 19l-5 3.5Z" fill="currentColor" stroke="none"/>
+              </svg>
+            </span>
+          </button>
+          <button id="compass" class="icon-button compass" type="button" aria-label="Reset to North" data-tip="Reset to North" data-key="N">
+            <svg aria-hidden="true" width="24" height="32" viewBox="0 0 24 32">
+              <path d="M9 7V0h1.6l3 4.6V0H15v7h-1.5l-3-4.6V7Z" fill="currentColor"/>
+              <circle cx="12" cy="21" r="11" fill="currentColor"/>
+              <circle cx="12" cy="20.5" r="10" fill="var(--hover)"/>
+              <g class="compass-needle">
+                <path d="M7 20.5 12 12l5 8.5Z" fill="var(--accent)"/>
+                <path d="M7 20.5 12 29l5-8.5Z" fill="#858eac"/>
+                <path d="M12 12v17l5-8.5Z" fill="#172037" fill-opacity=".24"/>
+              </g>
+            </svg>
           </button>
         </div>
         <div id="layers-panel" class="layers-panel surface" hidden>
           <div class="mobile-settings">
             <div id="mobile-lighting"></div>
-            <div id="mobile-camera"></div>
           </div>
           <h2>Map layers</h2>
           <label><span><span data-icon="map-pin"></span>Place names</span><input type="checkbox" data-layer="labels" checked /></label>
@@ -145,14 +112,14 @@
           <label><span><span data-icon="train-regional"></span>Stations</span><input type="checkbox" data-layer="stations" checked /></label>
           <label><span><span data-icon="airplane-tilt"></span>Aircraft</span><input type="checkbox" data-layer="flights" checked /></label>
           <label><span><span data-icon="tree"></span>Illustrated trees</span><input type="checkbox" data-layer="trees" checked /></label>
-          <p id="transport-detail"></p>
-          <a href="https://www.tgsrtc.telangana.gov.in/open-data" target="_blank" rel="noopener noreferrer">TGSRTC Open Data</a>
         </div>
-        <div class="minimap-frame surface" aria-hidden="true"><canvas id="minimap"></canvas></div>
+        <div id="overview-map">
+          <div class="minimap-frame surface" id="minimap-frame" aria-hidden="true"><canvas id="minimap"></canvas></div>
+        </div>
         <div class="scale"><span></span><span id="scale-label">500 m</span></div>
       </div>
 
-      <button id="shuffle" class="surface shuffle-button" type="button" aria-label="Surprise me" title="Surprise me" disabled>
+      <button id="shuffle" class="surface shuffle-button" type="button" aria-label="Surprise me" disabled>
         <span class="die-scene" aria-hidden="true"><span class="die">
           <span class="die-face die-front"><b></b><b></b></span>
           <span class="die-face die-back"><b></b><b></b><b></b><b></b><b></b></span>
@@ -166,48 +133,51 @@
       <div id="bottom-dock" class="bottom-dock surface">
         <fieldset class="transport-picker">
           <legend class="visually-hidden">Transport focus</legend>
-          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-city" value="city" checked /><label for="focus-city"><span data-icon="buildings"></span>City</label>
-          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-aircraft" value="aircraft" /><label for="focus-aircraft"><span data-icon="airplane-tilt"></span>Aircraft</label>
-          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-metro" value="metro" /><label for="focus-metro"><span data-icon="tram"></span>Metro</label>
-          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-rail" value="rail" /><label for="focus-rail"><span data-icon="train"></span>Railway</label>
-          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-bus" value="bus" /><label for="focus-bus"><span data-icon="bus"></span>Bus</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-city" value="city" checked /><label for="focus-city" data-tip="Explore landmarks and neighborhoods"><span data-icon="buildings"></span>City</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-aircraft" value="aircraft" /><label for="focus-aircraft" data-tip="Follow flights over Hyderabad"><span data-icon="airplane-tilt"></span>Aircraft</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-metro" value="metro" /><label for="focus-metro" data-tip="Find metro stations and follow trains"><span data-icon="tram"></span>Metro</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-rail" value="rail" /><label for="focus-rail" data-tip="Follow MMTS and mainline trains"><span data-icon="train"></span>Railway</label>
+          <input class="visually-hidden" type="radio" name="transport-focus" id="focus-bus" value="bus" /><label for="focus-bus" data-tip="Follow city and airport buses"><span data-icon="bus"></span>Bus</label>
         </fieldset>
       </div>
 
       <footer class="map-footer">
         <div class="city-status"><span id="transport-status" class="surface transport-status" role="status" aria-live="off" hidden></span></div>
-        <nav class="credits" aria-label="Map data credits">
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OSM</a>
-          <a id="overture-credit" href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener noreferrer" hidden>Overture</a>
-          <a id="earth-credit" href="https://dataspace.copernicus.eu/" target="_blank" rel="noopener noreferrer" hidden>Copernicus</a>
-          <a href="https://esa-worldcover.org/en/data-access" target="_blank" rel="noopener noreferrer">WorldCover</a>
-        </nav>
       </footer>
 
       <div id="loading" class="loading-screen">
+        <a class="loading-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
         <div class="loading-content">
           <div class="loading-brand">
-            <img class="loading-gecko" src="/mascot.png" width="64" height="64" alt="" />
+            <img class="loading-mascot" src="/mascot.svg" width="64" height="64" alt="" />
             <span class="opening-wordmark">Small Hyderabad</span>
           </div>
           <div class="loading-status">
             <progress class="loading-spinner" aria-labelledby="loading-label"></progress>
             <span id="loading-label">Loading the map…</span>
           </div>
+          <div class="gesture-hint">
+            <span class="gesture-pan">Drag to pan</span>
+            <span class="gesture-zoom">Pinch to zoom</span>
+            <span class="gesture-turn">Twist to rotate</span>
+          </div>
           <p id="loading-error" role="alert"></p>
           <button id="retry" class="primary-button" type="button" hidden>Try again</button>
         </div>
-        <button class="opening-skip" type="button">Skip intro</button>
       </div>
       <div id="toast" class="toast" role="status" hidden></div>
+      <div class="surface artwork-status" id="artwork-status" role="status" hidden></div>
       <div id="context-warning" class="context-warning surface" role="alert" hidden>The city’s graphics paused. If it doesn’t recover, reload this page.</div>
 
       <dialog id="map-detail" class="map-detail surface" aria-labelledby="map-detail-title" closedby="closerequest">
         <div class="panel-heading">
-          <h2 id="map-detail-title" tabindex="-1"></h2>
+          <div class="detail-summary">
+            <h2 id="map-detail-title" tabindex="-1"></h2>
+            <p id="map-detail-type" hidden></p>
+          </div>
           <form method="dialog"><button class="icon-button" aria-label="Close details" autofocus><span data-icon="x"></span></button></form>
         </div>
-        <p id="map-detail-type" hidden></p>
+        <div id="detail-body">
         <p id="map-detail-text" hidden></p>
         <section id="flight-route-panel" aria-label="Flight route" hidden>
           <p id="flight-route-loading">Looking up the flight route…</p>
@@ -228,11 +198,12 @@
           <div id="station-access-content"></div>
         </details>
         <nav id="map-detail-nearby" aria-label="Nearby landmarks" hidden></nav>
+        </div>
       </dialog>
 
       <dialog id="about-dialog" class="about-dialog surface" aria-labelledby="about-title">
         <div class="panel-heading">
-          <div class="about-brand"><img src="/mascot.png" width="52" height="52" alt="" /><h2 id="about-title">Small Hyderabad</h2></div>
+          <div class="about-brand"><img src="/mascot.svg" width="52" height="52" alt="" /><h2 id="about-title">Small Hyderabad</h2></div>
           <form method="dialog"><button class="icon-button" aria-label="Close About"><span data-icon="x"></span></button></form>
         </div>
         <div class="about-tabs" role="tablist" aria-label="Small Hyderabad information">

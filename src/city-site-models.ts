@@ -626,10 +626,36 @@ function modelsFor(key:CitySiteKey) {
   return newerModels??=loadNewerModels().catch(error=>{newerModels=undefined;throw error;});
 }
 
+// Most landmarks need more than one module. Start those requests together
+// so the main building no longer waits for a chain of later round trips.
+function siteModules(site:CitySite){
+  const {id,key}=site;
+  const supplemental=!key.startsWith('city-life:')&&(key==='banjara-landmark:hotel'||Object.hasOwn(cityLifeFootprints,id));
+  return Promise.all([
+    modelsFor(key),
+    supplemental?import('./city-life-models'):undefined,
+    supplemental&&!key.startsWith('lower-tank-bund:')?import('./city-life-activity'):undefined,
+    key==='requested-landmark:waverock'?import('./financial-precinct-models'):undefined,
+    campusSupplements.has(id)?import('./campus-infill-models'):undefined,
+    surveyedPrecinctIds.has(id)?import('./surveyed-precincts'):undefined,
+    key.startsWith('alwal:')||key==='nilayam'||key==='sainikpuri-education:indus'?import('./alwal-walks'):undefined,
+    key==='waterfront:peoplesPlaza'||key==='kbr'||key==='west-discovery:kbr-gate'||key==='sanjeevaiah-park'||key==='durgam-waterfront'
+      ?import('./park-walkers'):undefined,
+    key==='neredmet:safilguda-walk'?import('./safilguda-pilot-models'):undefined,
+  ]);
+}
+
+// Dynamic imports share the browser module cache. Only assemble geometry
+// after selection, even if the pointer leaves the search result.
+export async function prefetchCitySite(site:CitySite){
+  try{await siteModules(site);}catch{/* The selected site's normal load handles errors. */}
+}
+
 export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1},waterTime={value:0},
   waitForDetail?:()=>Promise<void>|undefined) {
   if(signal.aborted)return;
-  const models=await modelsFor(site.key);
+  const [models,neighbourhood,streetActivity,financial,campus,precincts,pedestrianModule,parkWalk,lakeWalk]=await siteModules(site);
+  if(signal.aborted)return;
   const afterImport=waitForDetail?.();
   if(afterImport)await afterImport;
   if(signal.aborted)return;
@@ -659,43 +685,30 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       if(performance.now()>=deadline)await resumeDetail();
       if(signal.aborted)return;
     }
-    const supplemental=!site.key.startsWith('city-life:')&&(site.key==='banjara-landmark:hotel'||Object.hasOwn(cityLifeFootprints,site.id));
-    const neighbourhood=supplemental?await import('./city-life-models'):undefined;
-    const streetActivity=supplemental&&!site.key.startsWith('lower-tank-bund:')?await import('./city-life-activity'):undefined;
     if(neighbourhood){
       for(const _ of neighbourhood.buildNeighbourhood(art,site)){
         if(performance.now()>=deadline)await resumeDetail();
         if(signal.aborted)return;
       }
     }
-    if(site.key==='requested-landmark:waverock'){
-      const {precinct}=await import('./financial-precinct-models');
-      for(const _ of precinct(art,'wave')){
+    if(financial){
+      for(const _ of financial.precinct(art,'wave')){
         if(performance.now()>=deadline)await resumeDetail();
         if(signal.aborted)return;
       }
     }
-    if(campusSupplements.has(site.id)){
-      const {campusDetails}=await import('./campus-infill-models');
-      if(signal.aborted)return;
-      for(const _ of campusDetails(art,site)){
+    if(campus){
+      for(const _ of campus.campusDetails(art,site)){
         if(performance.now()>=deadline)await resumeDetail();
         if(signal.aborted)return;
       }
     }
-    if(surveyedPrecinctIds.has(site.id)){
-      const {surveyedPrecinct}=await import('./surveyed-precincts');
-      if(signal.aborted)return;
-      for(const _ of surveyedPrecinct(art,site.id)){
+    if(precincts){
+      for(const _ of precincts.surveyedPrecinct(art,site.id)){
         if(performance.now()>=deadline)await resumeDetail();
         if(signal.aborted)return;
       }
     }
-    const pedestrianModule=site.key.startsWith('alwal:')||site.key==='nilayam'||site.key==='sainikpuri-education:indus'
-      ?await import('./alwal-walks'):undefined;
-    const parkWalk=site.key==='waterfront:peoplesPlaza'||site.key==='kbr'||site.key==='west-discovery:kbr-gate'||site.key==='sanjeevaiah-park'||site.key==='durgam-waterfront'
-      ?await import('./park-walkers'):undefined;
-    const lakeWalk=site.key==='neredmet:safilguda-walk'?await import('./safilguda-pilot-models'):undefined;
     const beforeFinish=waitForDetail?.();
     if(beforeFinish)await beforeFinish;
     if(signal.aborted)return;

@@ -1,5 +1,5 @@
 import { addDistrictTree } from './district-tree-art';
-import { hotelParcels, type HotelSiteKey } from './hotel-district-places';
+import { hotelParcels, parkFrontages, type HotelSiteKey } from './hotel-district-places';
 import { buildFrontage } from './landmark-boundaries';
 import { yard } from './heritage-district-kit';
 import { poleLight } from './hitec-facade';
@@ -97,18 +97,22 @@ export const hotelGrounds:Record<HotelSiteKey,Ground>={
     masonry:'#b8a486',cap:'#e2d0ae',iron:'#404d3b',base:.22,rail:.09,
   },
   thepark:{
-    drives:[{p:[[-23.69,-201.81],[-24.14,-202.26],[-25.48,-202.92],[-27.33,-203.63],[-30.15,-204.8],[-32.43,-205.76],
-      [-33.94,-206.46],[-34.66,-206.95],[-34.72,-208.31]],width:.57},
-      {p:[[-33.5,-213.02],[-28.87,-211.06],[-26.43,-209.96],[-26.12,-208.38],[-25.64,-205.24],[-25.03,-202.36]],width:.38}],
+    // Match the service centerlines even when local streets are culled.
+    drives:[
+      {p:[[-33.26,-214.26],[-34.75,-206.53],[-23.72,-201.8]],width:.41},
+      {p:[[-33.5,-213.02],[-26.59,-210.05],[-26.4,-209.82],[-26.12,-208.38],
+        [-26.05,-208.02],[-25.03,-202.36]],width:.41},
+      {p:[[-26.12,-208.38],[-25.87,-208.44],[-24.95,-208.57]],width:.41},
+    ],
     walks:[{p:[[-32.71,-205.92],[-32.83,-206.43],[-32.17,-206.63]],width:.25},
-      {p:[[-25.25,-203.04],[-24.8,-204.37],[-24.94,-206.37],[-25.2,-207.48]],width:.25}],
-    parking:[{at:[-28.24,-204],heading:.44,count:7,occupied:[0,2,5]}],
-    lawns:[{p:[[-33.93,-212.47],[-32.54,-212.72],[-29.53,-211.59],[-29.57,-211.17],[-32.83,-212.16]]},
-      {p:[[-25.67,-210.04],[-25.28,-209.47],[-25.23,-207.72],[-25.54,-206.88],[-25.96,-208.81]]}],
-    trees:[[-33.5,-212.48,.9],[-32.6,-212.52,1.24],[-31.73,-212.23,1.03],[-30.78,-211.84,1.1],
-      [-25.42,-209.53,1.18],[-25.24,-208.49,1.06],[-25.29,-207.72,.99],[-34.7,-208.37,.84,true],
-      [-30.73,-205.23,.63,true],[-26.54,-203.59,.67,true]],
-    lights:[[-25.18,-203.73],[-27.42,-203.95],[-30.72,-205.18],[-33.26,-206.12],[-34.65,-207.58],[-25.35,-208.24]],
+      {p:[[-24.86,-203.5],[-25.01,-204.37],[-25.39,-206.37],[-25.56,-207.48]],width:.19}],
+    parking:[{at:[-28.5,-203.09],heading:.405,count:7,occupied:[0,2,5]}],
+    lawns:[{p:[[-32.59,-213.23],[-29.52,-211.92],[-29.58,-211.74],[-32.66,-213.04]]},
+      {p:[[-25.89,-209.98],[-25.76,-209.32],[-25.93,-209.25],[-26.08,-209.86]]}],
+    trees:[[-32.51,-213.09,.96],[-31.65,-212.72,1.03],[-30.78,-212.33,1.1],
+      [-25.94,-209.64,1.18],[-25.84,-209.12,1.06],[-25.61,-207.88,.71],[-34.72,-208.37,.84,true],
+      [-30.73,-205.23,.63,true],[-27.28,-203.04,.67,true]],
+    lights:[[-24.77,-203.73],[-27.12,-202.91],[-30.72,-205.18],[-33.2,-206.22],[-34.94,-207.58],[-25.23,-209.14]],
     masonry:'#a1a29a',cap:'#c6c4b5',iron:'#56625d',base:.13,rail:.095,
   },
   marriott:{
@@ -210,7 +214,10 @@ export function* drawHotelGrounds(art:SiteArt,key:HotelSiteKey) {
     art.path(p,width+.092,.065,'#c5baa4');
     art.path(p,width,.079,paving);
   }
-  const {interior,gates}=gateCuts(hotelParcels[key],plan.drives);
+  const {interior,gates}=key==='thepark'?{
+    interior:parkFrontages,
+    gates:parkFrontages.map((run,i)=>[run.at(-1)!,parkFrontages[(i+1)%parkFrontages.length][0]]),
+  }:gateCuts(hotelParcels[key],plan.drives);
   const solidFront=(run:Ring)=>{
     const [a,b]=run;
     return key==='vivanta'&&b[0]>a[0]&&a[1]-b[1]>.32||key==='leela'&&(a[1]+b[1])/2>-246.04;

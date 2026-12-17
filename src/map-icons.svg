@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <linearGradient id="paint-pewter" x2=".25" y2="1">
+      <stop stop-color="#fff"/><stop offset=".54" stop-color="#d6e5f0"/><stop offset="1" stop-color="#8298b7"/>
+    </linearGradient>
+    <linearGradient id="paint-glass" x2=".3" y2="1">
+      <stop stop-color="#75bbcb"/><stop offset=".45" stop-color="#315471"/><stop offset="1" stop-color="#15283e"/>
+    </linearGradient>
+    <linearGradient id="paint-blue" x2="0" y2="1">
+      <stop stop-color="#8ae6fc"/><stop offset=".56" stop-color="#24a5e8"/><stop offset="1" stop-color="#1662b8"/>
+    </linearGradient>
+    <linearGradient id="paint-sand" x2=".2" y2="1">
+      <stop stop-color="#fff6cb"/><stop offset=".52" stop-color="#f8bf6d"/><stop offset="1" stop-color="#b95d31"/>
+    </linearGradient>
+    <linearGradient id="paint-brick" x2=".25" y2="1">
+      <stop stop-color="#ffae70"/><stop offset=".44" stop-color="#f45a41"/><stop offset="1" stop-color="#a32e31"/>
+    </linearGradient>
+    <radialGradient id="paint-solar" cx=".32" cy=".22" r=".83">
+      <stop stop-color="#fffaaf"/><stop offset=".52" stop-color="#ffcb40"/><stop offset="1" stop-color="#ef6a23"/>
+    </radialGradient>
+    <radialGradient id="paint-iris" cx=".28" cy=".22" r=".84">
+      <stop stop-color="#b9fbff"/><stop offset=".55" stop-color="#669eee"/><stop offset="1" stop-color="#45449e"/>
+    </radialGradient>
+    <g id="paint-minar">
+      <path fill="url(#paint-sand)" stroke="#95522d" stroke-width="1.5" d="M1 35V9Q-2 6 4 0Q10 6 7 9V35Z"/>
+      <path fill="#a85c32" d="M-1 10H9V13H-1ZM-1 18H9V21H-1Z"/>
+      <path fill="#fff3ca" d="M0 8H8V10H0ZM0 16H8V18H0Z"/>
+    </g>
+    <symbol id="ui-buildings" viewBox="0 0 48 48">
+      <use href="#paint-minar" x="19" y="2"/>
+      <path fill="#a35332" d="M3 42V20L18 12L44 16V38L32 46Z"/>
+      <path fill="url(#paint-sand)" d="M3 19L34 23V46L28 45V37Q27 30 19 27Q10 29 10 37V43L3 42Z"/>
+      <path fill="#462d31" d="M10 43V37Q10 29 19 27Q27 30 28 37V45L21 44V38Q20 33 17 33Q14 34 14 39V44Z"/>
+      <path fill="#fff1b5" d="M2 18L16 12L45 16L33 23Z"/>
+      <path fill="#ffdb9c" d="M3 22L32 26L45 19V22L32 29L3 25Z"/>
+      <path stroke="#8a452c" stroke-width="3.6" d="M13 17V22M19 18V23M25 19V24"/>
+      <use href="#paint-minar" x="37" y="5"/><use href="#paint-minar" x="2" y="6"/><use href="#paint-minar" x="28" y="10"/>
+    </symbol>
+    <symbol id="ui-airplane-tilt" viewBox="0 0 48 48">
+      <path fill="#28577d" d="M4 17L9 13L27 15L34 9Q46 -1 46 9L34 22L35 40L30 45L24 31L15 38V45L11 46L7 39L1 35L10 32L18 24Z"/>
+      <path fill="url(#paint-pewter)" stroke="#5f809e" stroke-width="1.2" stroke-linejoin="round" d="M3 15L8 11L26 13L34 6Q45 -2 45 6Q44 11 39 15L33 20L35 38L30 43L24 28L13 36L14 43L10 44L7 37L1 33L9 30L18 21Z"/>
+      <path fill="url(#paint-blue)" d="M3 15L8 11L12 11L6 16ZM30 43L35 38L35 34L29 40ZM1 33L10 30L14 43L10 44L7 37Z"/>
+      <path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M14 30L37 8"/>
+      <path stroke="#224863" stroke-width="3.4" d="M34 7Q40 8 40 13"/>
+    </symbol>
+    <symbol id="ui-tram" viewBox="0 0 48 48">
+      <path fill="#304258" d="M2 43L10 36H40L46 41L20 47Z"/>
+      <path fill="url(#paint-pewter)" stroke="#536584" stroke-width="1.3" d="M4 34L7 16Q9 6 17 5L34 3Q44 2 45 9V33L23 43Q1 45 4 34Z"/>
+      <path fill="#7395b5" d="M25 13L44 7V33L23 43Z"/>
+      <path fill="url(#paint-glass)" d="M8 23L10 15Q11 10 17 10H21Q26 10 25 15L23 26Q13 27 8 23ZM28 13L44 8V21L26 27Z"/>
+      <path fill="url(#paint-blue)" d="M4 29Q14 34 24 32L45 24V33L23 43Q-1 45 4 29Z"/>
+      <path stroke="#df4743" stroke-width="3" d="M6 26Q13 30 24 29L45 21"/>
+      <path stroke="#ebf7ff" stroke-width="2" d="M33 10V23M39 8V21M31 30V37M39 27V33"/>
+      <path stroke="#ffffcf" stroke-width="4" d="M7 34L11 35M17 36L22 35"/>
+      <path stroke="white" stroke-width="2" opacity=".7" d="M11 20L17 13"/>
+    </symbol>
+    <symbol id="ui-train" viewBox="0 0 48 48">
+      <path stroke="#635b70" stroke-width="3" fill="none" d="M12 3H31L22 9L13 4"/>
+      <path fill="#30354c" d="M3 44V30L45 24V36L28 47Z"/>
+      <path fill="url(#paint-brick)" stroke="#873b36" stroke-width="1.2" d="M3 38V14L21 7L45 10V32L28 42Z"/>
+      <path fill="#953d36" d="M28 15L45 10V32L28 42Z"/>
+      <path fill="url(#paint-pewter)" stroke="#705460" d="M1 14L16 7L43 7L47 11L29 18L1 16Z"/>
+      <path fill="url(#paint-glass)" d="M5 18L26 20V29L5 27ZM31 19L43 14V22L31 27Z"/>
+      <path stroke="#ffe48c" stroke-width="4" d="M3 31L28 34L45 26"/>
+      <path stroke="#fff3ce" stroke-width="2.3" d="M15 18V28M35 16V25"/>
+      <circle cx="8" cy="36" r="2.3" fill="white"/><circle cx="23" cy="38" r="2.3" fill="white"/>
+      <path stroke="#121c32" stroke-width="4" d="M11 41L20 42"/>
+    </symbol>
+    <symbol id="ui-bus" viewBox="0 0 48 48">
+      <path fill="#913643" d="M2 37V16L23 6L45 9V34L22 44Z"/>
+      <path fill="url(#paint-brick)" d="M2 37V16L22 17V44L3 41Z"/>
+      <path fill="#ebba85" d="M21 17L45 10V29L21 39Z"/>
+      <path fill="#fff3db" d="M2 14L21 16V39L2 36Z"/>
+      <path fill="#fff1d5" stroke="#a76544" stroke-width="1.1" d="M2 15Q2 12 7 10L26 4L42 5Q46 5 46 10L22 19Z"/>
+      <path fill="url(#paint-glass)" d="M3 17L21 20L45 11V24L21 33L3 30Z"/>
+      <path stroke="#f8d9ac" stroke-width="1.5" d="M22 18V34M29 16V30M35 14V28M41 12V25"/>
+      <path stroke="#fff5bc" stroke-width="2.5" d="M8 20L15 21"/>
+      <path stroke="#524b59" stroke-width="3" d="M7 34L16 35"/>
+      <g fill="#1c263e" stroke="#626475"><ellipse cx="27" cy="39" rx="3.8" ry="5.8"/><ellipse cx="41" cy="33" rx="3.4" ry="5.4"/></g>
+    </symbol>
+    <symbol id="ui-clock" viewBox="0 0 32 32">
+      <circle cx="16" cy="17" r="14" fill="#1a547e"/><circle cx="16" cy="15" r="14" fill="url(#paint-blue)"/>
+      <circle cx="16" cy="15" r="10.8" fill="#fffbec"/>
+      <path d="M16 8V15L22 18" stroke="#303452" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+      <circle cx="16" cy="15" r="2" fill="#e46e30"/>
+    </symbol>
+    <symbol id="ui-sun" viewBox="0 0 32 32">
+      <path stroke="#f49a21" stroke-width="3" stroke-linecap="round" d="M16 2V5M16 27V30M2 16H5M27 16H30M6 6L8 8M24 24L26 26M6 26L8 24M24 8L26 6"/>
+      <circle cx="16" cy="16" r="9.4" fill="url(#paint-solar)"/>
+    </symbol>
+    <symbol id="ui-sun-horizon" viewBox="0 0 32 32">
+      <circle cx="16" cy="18" r="10.5" fill="url(#paint-solar)"/>
+      <path d="M3 19H29" stroke="#fc6956" stroke-linecap="round" stroke-width="4"/>
+      <path d="M6 24H26M10 29H22" stroke="#738cd0" stroke-width="3.6" stroke-linecap="round"/>
+      <path stroke="#f18747" stroke-width="3" stroke-linecap="round" d="M16 2V4M4 8L6 10M28 8L26 10"/>
+    </symbol>
+    <symbol id="ui-moon-stars" viewBox="0 0 32 32">
+      <path d="M15 2A14 14 0 1 0 30 20Q11 24 15 2Z" fill="url(#paint-iris)" stroke="#898fd5"/>
+      <path fill="#ffbc39" d="M24 1L26 7L31 9L26 11L24 17L22 11L17 9L22 7Z"/>
+    </symbol>
+    <symbol id="ui-share-network" viewBox="0 0 32 32">
+      <path d="M24 6L7 16L24 26" stroke="currentColor" opacity=".78" stroke-width="3.5" fill="none"/>
+      <circle cx="24" cy="6.5" r="6" fill="url(#paint-iris)"/><circle cx="7" cy="16" r="6" fill="url(#paint-iris)"/>
+      <circle cx="24" cy="25.5" r="6" fill="url(#paint-iris)"/>
+    </symbol>
+    <path id="paint-cog" d="M13 2H19L20 6L24 4L28 8L26 12L30 13V19L26 20L28 24L24 28L20 26L19 30H13L12 26L8 28L4 24L6 20L2 19V13L6 12L4 8L8 4L12 6Z"/>
+    <symbol id="ui-gear" viewBox="0 0 32 32">
+      <use href="#paint-cog" y="1.6" fill="#536383"/>
+      <use href="#paint-cog" y="-.8" fill="url(#paint-pewter)" stroke="#647597" stroke-width="1.1" stroke-linejoin="round"/>
+      <circle cx="16" cy="15" r="6.4" fill="url(#paint-glass)" stroke="#fff" stroke-width="1.6"/>
+    </symbol>
+    <symbol id="ui-magnifying-glass" viewBox="0 0 32 32">
+      <path d="M20 20L28 28" stroke="#557099" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="13" cy="13" r="10" fill="url(#paint-iris)" stroke="#557099" stroke-width="3"/>
+      <path d="M7 13Q8 8 13 7" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ui-help" viewBox="0 0 32 32">
+      <circle cx="12.5" cy="8" r="6.5" fill="none" stroke="url(#paint-blue)" stroke-width="2.4"/>
+      <defs>
+        <path id="tap-hand" d="M12 28 3 18.5C1 16 3.6 13.4 6 15l4 3V8a2.5 2.5 0 0 1 5 0v5.4c1.3-2.6 4.6-1.9 4.9.7 1.9-1.9 4.4-.7 4.6 1.6 2.2-1.1 4.3.2 4.3 2.6V21c0 3.2-1.6 5.6-3.3 7Z"/>
+      </defs>
+      <use href="#tap-hand" y="2" fill="#964421"/>
+      <use href="#tap-hand" fill="url(#paint-sand)" stroke="#a6532c" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M15 13v5m5-4v4.5m4.5-3v4" stroke="#b86831" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M12 8v8M5 17l4 4" fill="none" stroke="#fff4cf" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ui-keyboard" viewBox="0 0 32 32">
+      <rect x="1" y="6" width="30" height="22" rx="4" fill="#4e658d"/>
+      <rect x="1" y="4" width="30" height="21" rx="4" fill="url(#paint-pewter)" stroke="#6784ab"/>
+      <path stroke="#324365" stroke-width="3" stroke-dasharray="3 2" d="M5 10H28M5 15H28"/>
+      <path stroke="#324365" stroke-width="3" d="M9 20H23"/>
+    </symbol>
+    <symbol id="ui-map-pin" viewBox="0 0 32 32">
+      <path fill="url(#paint-brick)" d="M16 31Q4 20 4 13A12 12 0 1 1 28 13Q28 20 16 31Z"/>
+      <circle cx="16" cy="13" r="5" fill="#fff6df"/>
+    </symbol>
+    <symbol id="ui-car" viewBox="0 0 32 32">
+      <path d="M4 28V20H28V28H23V25H9V28Z" fill="#1b2947"/>
+      <path d="M1 24V16L6 7H26L31 16V24Z" fill="url(#paint-blue)"/>
+      <path d="M6 15L9 9H23L26 15Z" fill="url(#paint-glass)"/>
+      <path d="M4 19H10M22 19H28" stroke="#ffffdc" stroke-width="3"/>
+    </symbol>
+    <symbol id="ui-sailboat" viewBox="0 0 32 32">
+      <path fill="url(#paint-sand)" d="M14 2L2 20H14Z"/><path fill="url(#paint-brick)" d="M17 5L29 20H17Z"/>
+      <path fill="url(#paint-blue)" d="M1 22H31L25 29H7Z"/>
+    </symbol>
+    <symbol id="ui-train-regional" viewBox="0 0 32 32">
+      <path fill="#97593e" d="M4 12H28V29H4Z"/>
+      <path fill="url(#paint-brick)" d="M1 13L16 2L31 13Z"/>
+      <path fill="url(#paint-sand)" d="M7 15H25V28H7Z"/>
+      <circle cx="16" cy="10" r="3.8" fill="#fff"/>
+      <path fill="url(#paint-glass)" d="M11 29V22A5 5 0 1 1 21 22V29Z"/>
+    </symbol>
+    <symbol id="ui-tree" viewBox="0 0 32 32">
+      <path stroke="#995e40" stroke-width="5" d="M16 19V31"/>
+      <path fill="#328d68" d="M7 25Q-2 21 5 11Q7 1 17 2Q28 3 27 13Q35 26 18 25Z"/>
+      <circle cx="13" cy="12" r="10" fill="#77c978"/><circle cx="11" cy="9" r="6" fill="#b0df75"/>
+    </symbol>
+    <symbol id="ui-plus" viewBox="0 0 32 32">
+      <path d="M5 17H27M16 6V28" stroke="#486387" stroke-width="6" stroke-linecap="round"/>
+      <path d="M5 15H27M16 4V26" stroke="#89aad2" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ui-minus" viewBox="0 0 32 32">
+      <path d="M5 17H27" stroke="#486387" stroke-width="6" stroke-linecap="round"/>
+      <path d="M5 15H27" stroke="#89aad2" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>

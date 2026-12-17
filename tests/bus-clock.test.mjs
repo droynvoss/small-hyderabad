@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import { BusSpace, movingBuses, advanceBus, reserveDriver } from '../src/bus-clearance.ts';
 import {loadBusNetwork} from '../src/bus-routes.ts';
-import {busDaySeconds,busProgress,busLivery} from '../src/bus-clock.ts';
+import {busDaySeconds,busProgress,busLivery,busStopTime} from '../src/bus-clock.ts';
 import {rgiaDepartureLift} from '../src/rgia-airfield.ts';
 import {encodeView,decodeView} from '../src/view-state.mjs';
 
@@ -26,7 +26,11 @@ test('airport services keep the Pushpak livery and regular departures mix in ele
 
 test('bus services reuse continuous directed legs and honour each stop',()=>{
   assert.ok(new Set(busRoutes.map(r=>r.number)).size>=1000);
-  for(const {path,roads,lengths} of busLegs){
+  for(const {points,path,roads,lengths} of busLegs){
+    // The overview samples packed coordinates without constructing road
+    // geometry. Focusing a bus must keep it on exactly the same path.
+    assert.equal(points.length,path.length*2);
+    assert.ok(path.every(([x,z],i)=>x===points[i*2]/100&&z===points[i*2+1]/100));
     assert.equal(roads.length,path.length-1);
     assert.ok(roads.every(road=>road.p.length>=2));
     assert.equal(lengths.length,path.length);
@@ -160,4 +164,9 @@ test('the Secunderabad drive aisle clears both parked ranks and every platform',
   assert.ok(samples>100);
   assert.ok(busRoutes.some(r=>r.number==='16A/250X'&&r.name==='Cherlapally Railway Station → Secunderabad'));
   assert.ok(busRoutes.some(r=>r.number==='92A/49M'&&r.name==='Aramghar X Roads → Secunderabad'));
+});
+
+test('bus stop times round and wrap at midnight',()=>{
+  assert.equal(busStopTime(1439.6),'00:00');
+  assert.equal(busStopTime(1447),'00:07');
 });

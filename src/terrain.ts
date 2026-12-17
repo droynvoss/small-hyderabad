@@ -259,8 +259,14 @@ export class TerrainField {
   }
 
   makeGround(painting:T.Texture,openings:GroundOpening[]=[]) {
-    const [west,north,east,south]=this.bounds;
     const result=new T.Group();
+    // The initial mainland is required for the first draw.
+    for(const _ of this.groundPatches(result,painting,openings)){/* build synchronously */}
+    return result;
+  }
+
+  *groundPatches(result:T.Group,painting:T.Texture,openings:GroundOpening[]=[]):Generator<void> {
+    const [west,north,east,south]=this.bounds;
     result.name='Measured terrain';
     const grid=this.hasData?this.patchSegments:1;
     const divisions=this.hasData?this.patches:1;
@@ -342,6 +348,7 @@ export class TerrainField {
       const mesh=new T.Mesh(geometry,surface);
       if(surface!==material)mesh.name='Terrain cutaway';
       result.add(mesh);
+      yield;
     }
     for(const patch of this.refinements){
       const [left,top,right,bottom]=patch.bounds;
@@ -368,8 +375,8 @@ export class TerrainField {
       const mesh=new T.Mesh(geometry,material);
       mesh.name=patch.name;
       result.add(mesh);
+      yield;
     }
-    return result;
   }
 
   // Map surface vertices use projected world X/Z, so the same sampler serves every layer.

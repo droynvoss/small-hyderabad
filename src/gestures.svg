@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 32">
+  <defs>
+    <linearGradient id="gesture-amber" x2=".25" y2="1">
+      <stop stop-color="#fff0ca"/><stop offset=".55" stop-color="#ffb665"/><stop offset="1" stop-color="#db6129"/>
+    </linearGradient>
+    <linearGradient id="gesture-ice" x2=".2" y2="1">
+      <stop stop-color="#a9f3ff"/><stop offset=".5" stop-color="#43bedd"/><stop offset="1" stop-color="#3984d2"/>
+    </linearGradient>
+    <path id="pan-hand" d="M13 27 5 17Q3 13 7 13L12 17V6a2.4 2.4 0 0 1 4.8 0v6q2.2-3 4.3 0 2.7-1 4 2 4 0 3 6l-3 7Z"/>
+    <path id="zoom-arrows" d="M3 3h12l-4 4 5 5-4 4-5-5-4 4ZM29 27H17l4-4-5-5 4-4 5 5 4-4Z"/>
+    <path id="turn-arrow" d="M25 7 29 3v12H17l4-4a7.5 7.5 0 1 0 .4 10l4 3A12.5 12.5 0 1 1 25 7Z"/>
+  </defs>
+  <g>
+    <path fill="#529dca" d="M1 7l5-5v3h4v4H6v3Zm31 0-5-5v3h-6v4h6v3Z"/>
+    <use href="#pan-hand" y="2.5" fill="#993d24"/>
+    <use href="#pan-hand" fill="url(#gesture-amber)" stroke="#a34925" stroke-linejoin="round"/>
+    <path d="M14 6v9m4-2v3m4-2v2" stroke="#fff3ca" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(32)">
+    <use href="#zoom-arrows" y="2.6" fill="#1d497f"/>
+    <use href="#zoom-arrows" fill="url(#gesture-ice)" stroke="#23629b" stroke-linejoin="round"/>
+    <path d="M5 5h6m9 12 5 5" stroke="#defcff" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(64)">
+    <use href="#turn-arrow" y="2.3" fill="#993d24"/>
+    <use href="#turn-arrow" fill="url(#gesture-amber)" stroke="#a34925" stroke-linejoin="round"/>
+    <path d="M6 12Q10 1 22 7" fill="none" stroke="#fff3ca" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+</svg>

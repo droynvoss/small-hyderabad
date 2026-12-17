@@ -3,7 +3,7 @@ import { getPosition, getTimes } from 'suncalc';
 const HYDERABAD = {lat:17.385,lon:78.487,timeZone:'Asia/Kolkata',utcOffset:330};
 
 export const hyderabadClock = new Intl.DateTimeFormat('en-IN',{
-  timeZone:HYDERABAD.timeZone,hour:'2-digit',minute:'2-digit',timeZoneName:'short',
+  timeZone:HYDERABAD.timeZone,hour:'2-digit',minute:'2-digit',hour12:true,
 });
 
 /** @returns {'day'|'sunset'|'night'} */

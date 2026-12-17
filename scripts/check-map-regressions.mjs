@@ -170,11 +170,52 @@ async function waterCheck(tab,fixture) {
   for(const sample of dry)assert.equal(sample.water,false,sample.point.join(', ')+' covers the island with water');
 }
 
+async function checkDetailOverlay(tab) {
+  const state=await tab.evaluate(`(()=>{
+    const card=document.getElementById('map-detail'),body=document.getElementById('detail-body');
+    const about=document.getElementById('about-dialog');
+    const links=[...document.querySelectorAll('#map-detail-nearby button')];
+    const compact=body.clientHeight>0&&links.every(link=>link.offsetTop===links[0].offsetTop)
+      &&card.clientHeight<=innerHeight*.4;
+    document.getElementById('about-button').click();
+    document.getElementById('changelog-tab').click();
+    const rect=about.getBoundingClientRect();
+    const onTop=about.matches(':modal')&&about.contains(document.elementFromPoint(rect.x+12,rect.bottom-12))
+      &&getComputedStyle(card).opacity==='0'&&getComputedStyle(document.querySelector('.bottom-dock')).opacity==='0';
+    about.close();
+    document.getElementById('about-button').click();
+    document.getElementById('credits-tab').click();
+    const credits=about.matches(':modal')&&document.getElementById('credits-tab').getAttribute('aria-selected')==='true';
+    about.close();
+    return {onTop,retained:card.open&&body.clientHeight>0,compact,credits};
+  })()`);
+  assert.ok(state.onTop&&state.retained,'Modal must cover map controls and preserve the selection');
+  assert.ok(state.compact,'Selection should open directly with a single row of nearby places');
+  assert.ok(state.credits,'Credits must remain accessible from About');
+}
+
 async function cardCheck(tab,fixture) {
+  // Hold the gear while the card moves the control strip. A click synthesized
+  // at the old coordinates would now land on Rotate.
+  const gear=await tab.evaluate(`(()=>{
+    const r=document.getElementById('layers-button').getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2};
+  })()`);
+  await tab.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[gear]});
   await tab.call('selectPlace',fixture.place);
+  await tab.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await until(()=>tab.evaluate("!document.getElementById('layers-panel').hidden"),'Settings stays on the original touch target',2000);
+  await tab.evaluate("document.getElementById('layers-button').click()");
+  // Compare the same world samples before and after moving the pointer.
+  // Nearby sites can still be fading their lights in after the camera stops.
+  // Establish a steady baseline before injecting any pointer input.
+  let baseline;
   const card=await until(async()=>{
+    if((await tab.call('cityOverview')).animating)return false;
     const state=await tab.call('card');
-    return state.open&&state.shifted&&state.lightLevels.some(level=>level>.005)&&state;
+    const stable=baseline&&state.lightLevels.every((level,i)=>level===baseline[i]);
+    baseline=state.lightLevels;
+    return stable&&state.open&&state.shifted&&baseline.some(level=>level>.005)&&state;
   },'mobile landmark card and night lighting');
   assert.ok(card.landmarkY<card.panelY-60,'The selected landmark sits too close to the card');
   await tab.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:78,y:171});
@@ -183,15 +224,65 @@ async function cardCheck(tab,fixture) {
   const {before,shifted}=await tab.call('lightStability');
   assert.ok(before.some(level=>level>.005),'The selected landmark has no illuminated surfaces');
   assert.deepEqual(shifted,before,'Fixed world positions changed lighting when the camera crossed the texture grid');
-  await tab.evaluate("document.querySelector('#map-detail').close()");
+  await checkDetailOverlay(tab);
+  const touchLayout=await tab.evaluate(`(()=>{
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    const tools=['#layers-button','#rotate','#compass','#shuffle'].map(rect);
+    const dock=rect('.bottom-dock'),status=rect('#transport-status');
+    document.getElementById('layers-button').click();
+    const settings=document.querySelectorAll('#layers-panel [data-mode]').length===4&&
+      document.querySelectorAll('#layers-panel [data-layer]').length===7&&
+      !document.querySelector('#layers-panel :is(p,a,button:not([data-mode]))')&&
+      ![...document.querySelectorAll('#camera-controls,#minimap')].some(el=>el.offsetWidth);
+    document.getElementById('layers-button').click();
+    return settings&&Math.abs(status.left+status.width/2-innerWidth/2)<1&&
+      tools.every((r,i)=>r.width>0&&r.left===tools[0].left&&r.bottom<(tools[i+1]??dock).top);
+  })()`);
+  assert.ok(touchLayout,'Mobile tools must clear the dock and settings must only show layers and lighting');
+  const {x,y}=await tab.evaluate(`(()=>{
+    const r=document.querySelector('#map-detail .panel-heading').getBoundingClientRect();
+    return {x:r.left+60,y:r.top+20};
+  })()`);
+  for(const [type,offset] of [['touchStart',0],['touchMove',28],['touchMove',56],['touchEnd',0]]){
+    await tab.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:y+offset}]});
+  }
+  await until(()=>tab.evaluate("!document.getElementById('map-detail').open"),'Swipe to dismiss detail card',2500);
   await until(async()=>!(await tab.call('card')).shifted,'the full view after closing the card');
+
+  // A moving pin can be recycled before its touch ends. The next pan must
+  // still be treated as one finger, even when no pointerup reached the map.
+  await tab.evaluate(`(()=>{
+    const pin=document.createElement('button');
+    document.getElementById('map').append(pin);
+    pin.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch',isPrimary:true,pointerId:81,clientX:70,clientY:270}));
+    pin.remove();
+  })()`);
+  const view=await tab.call('cityOverview');
+  for(const [type,x] of [['touchStart',160],['touchMove',200],['touchMove',238],['touchEnd',0]]){
+    await tab.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:280}]:[]});
+  }
+  const moved=await until(async()=>{
+    const next=await tab.call('cityOverview');
+    return Math.hypot(next.x-view.x,next.z-view.z)>.5&&next;
+  },'single-finger drag after losing a pin');
+  assert.ok(Math.abs(moved.span/view.span-1)<.01,'Stale touch turned a pan into a pinch');
+  const point=await tab.evaluate(`(()=>{
+    const r=document.getElementById('about-button').getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.y+r.height/2};
+  })()`);
+  await tab.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await tab.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await until(()=>tab.evaluate("document.getElementById('about-dialog').open"),'first native tap after a swipe',3000);
+  await tab.evaluate("document.getElementById('about-dialog').close()");
 }
 
 async function stationAccessCheck(tab,fixture) {
   await tab.call('selectPlace',fixture.place);
   await until(()=>tab.evaluate("document.querySelector('#map-detail')?.open&&!document.querySelector('#station-access')?.hidden"),
     fixture.name+' station access panel');
-  await tab.evaluate("document.querySelector('#station-access summary').click()");
+  await tab.evaluate(`(()=>{
+    document.querySelector('#station-access summary').click();
+  })()`);
   const button='[data-access-id="'+fixture.access+'"]';
   const lookup='document.querySelector('+JSON.stringify(button)+')';
   await until(()=>tab.evaluate('Boolean('+lookup+')'),fixture.name+' mapped access button');
@@ -224,17 +315,25 @@ async function overviewCheck(tab,fixture){
         const {stations}=JSON.parse(await readFile('public/data/transit.json','utf8'));
         const expected=stations.filter(s=>s.kind==='metro'&&!s.offMap).length;
         await until(async()=>!(await tab.call('cityOverview')).animating,'Metro network fitted');
+        assert.ok(await tab.evaluate("!document.querySelector('.gesture-hint').getClientRects().length"),'Loading hints must clear the Metro map');
         const targets=await tab.evaluate(`[...document.querySelectorAll('.station-symbol.metro')].map(symbol=>{
           const pin=symbol.parentElement,rect=pin.getBoundingClientRect();
           const target=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
-          return pin.contains(target)?null:pin.title;
+          return pin.contains(target)?null:pin.dataset.tip;
         })`);
         assert.equal(targets.length,expected);
         assert.deepEqual(targets.filter(Boolean),[],'Every Metro marker must have an unobstructed hit target');
         const metroSummary=()=>tab.evaluate("document.querySelector('#transport-status').textContent");
         await until(async()=>/^3 lines · 57 stations · \d+ trains · 2026 timetable$/.test(await metroSummary()),'Metro schedule');
         const summary=await metroSummary();
-        await tab.evaluate("document.querySelector('.station-pin[title=Ameerpet]').click()");
+        const active=Number(summary.match(/(\d+) trains/)[1]);
+        assert.ok(active>0,'The fixed test clock should be in service hours');
+        await until(()=>tab.evaluate(`[...document.querySelectorAll('.rail-pin[data-line]:not([hidden])')]
+          .reduce((sum,p)=>sum+1+Number(p.dataset.extra||0),0)===${active}`),'All Metro trains represented on the fitted map');
+        await tab.evaluate("document.querySelector('.rail-pin[data-line][data-extra]:not([hidden])').click()");
+        assert.ok(await tab.evaluate("document.querySelectorAll('.service-chooser:modal button').length>=3"));
+        await tab.evaluate("document.querySelector('.service-chooser button:last-child').click()");
+        await tab.evaluate("document.querySelector('.station-pin[data-tip=Ameerpet]').click()");
         await until(()=>tab.evaluate("document.querySelectorAll('#metro-departures div').length===4"),'Ameerpet departures');
         assert.match(await tab.evaluate("document.querySelector('#map-detail-text').textContent"),/5 minutes/);
         await tab.evaluate("document.querySelector('#metro-departures button').click()");
@@ -249,10 +348,26 @@ async function overviewCheck(tab,fixture){
         assert.match(await tab.evaluate("document.querySelector('.rail-pin[data-line][aria-pressed=true]:not([hidden])').textContent.trim()"),/^\d{2}$/);
         await tab.evaluate("document.querySelector('#map-detail').close()");
         await until(async()=>!(await tab.call('cityOverview')).tracking,'Stop following Metro');
-        await tab.evaluate("document.querySelector('.rail-pin[data-line]:not([hidden])').click()");
-        assert.ok((await tab.call('cityOverview')).tracking);
-        assert.match(await tab.evaluate("document.querySelector('#map-detail-title').textContent"),/Line → /);
-        await tab.evaluate("document.querySelector('#map-detail').close()");
+        // The standard still-image fixture disables City trains.
+        await tab.evaluate(`(()=>{
+          const layer=document.getElementById('layer-trains');
+          layer.checked=true;
+          layer.dispatchEvent(new Event('change'));
+        })()`);
+        for(const focus of ['city','metro']){
+          await tab.call('setTransportFocus',focus);
+          await until(()=>tab.evaluate(`[...document.querySelectorAll('.rail-pin[data-line]:not([hidden])')].some(pin=>{
+            const r=pin.getBoundingClientRect();
+            if(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)!==pin)return false;
+            pin.click();
+            return true;
+          })`),'Clickable Metro train in '+focus);
+          const state=await tab.call('cityOverview');
+          assert.ok(state.tracking&&state.mode===focus&&state.selected==='metro-train');
+          assert.match(await tab.evaluate("document.querySelector('#map-detail-title').textContent"),/Line → /);
+          await tab.evaluate("document.querySelector('#map-detail').close()");
+          await until(async()=>!(await tab.call('cityOverview')).tracking,'Release Metro train in '+focus);
+        }
       }
       if(mode==='bus'){
         await until(()=>tab.evaluate("document.querySelector('.bus-pin.pushpak')!==null"),'Airport liner in Bus overview',15000);

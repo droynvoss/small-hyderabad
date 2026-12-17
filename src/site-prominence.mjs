@@ -1,7 +1,14 @@
 /** @typedef {{id:string, span:number, radius:number, lift:number, fact:string, importance?:number, labelSpan?:number, labelRequiresModel?:boolean, detailSpan?:[number,number]}} Site */
 
+// Match physical sites by ID and catalog entries by name. Ignore facts and
+// aliases so markets with a biogas plant keep their normal prominence.
+export function isWasteFacility(value) {
+  return /\b(?:waste|wastewater|garbage|landfill|debris|recycling|sewage|dump(?:ing)?[ -]yard|treatment[ -]plant)\b/i.test(value);
+}
+
 /** @param {Site} site */
 export function siteImportance(site) {
+  if(isWasteFacility(site.id))return 0;
   if(site.importance!==undefined)return site.importance;
   if(!site.fact)return 0;
   const size=Math.max(site.radius,site.lift*1.5);
@@ -17,6 +24,7 @@ export function siteBuildPriority(site,distance,span,far,selected) {
 
 /** @param {Site} site */
 export function siteLabelSpan(site) {
+  if(isWasteFacility(site.id))return Math.min(site.labelSpan??36,36);
   const tier=Math.max(0,Math.min(5,Math.round(siteImportance(site))));
   const globalLimit=[120,210,360,670,1100,1700][tier];
   return Math.min(globalLimit,site.labelSpan??Math.max(82,site.span*2.7+site.radius*5+site.lift*4));
@@ -24,6 +32,9 @@ export function siteLabelSpan(site) {
 
 /** @param {Site} site */
 export function siteDetailSpans(site) {
+  // Keep the model fully visible before the pin fades in. Explicit focus
+  // extends this range even for large sites like Jawaharnagar.
+  if(isWasteFacility(site.id))return [38,74];
   if(site.detailSpan&&!site.labelRequiresModel)return site.detailSpan;
   const size=Math.max(site.radius,site.lift*1.5);
   const rank=siteImportance(site);
@@ -31,6 +42,18 @@ export function siteDetailSpans(site) {
   const full=site.labelRequiresModel?Math.max(near,siteLabelSpan(site)):near;
   const far=site.detailSpan?.[1]??site.span*1.9+size*1.5+rank*18;
   return [full,Math.max(full+36,far)];
+}
+
+/** @param {number} span @param {number} aspect */
+export function framedSiteSpan(span,aspect) {
+  return Math.max(span,span*.77/aspect);
+}
+
+// Portrait framing can put even the selected model beyond its usual
+// fade-out distance. Extend this one range without affecting neighbours.
+/** @param {number} near @param {number} far @param {number} frame @returns {[number,number]} */
+export function focusedDetailSpans(near,far,frame) {
+  return [Math.max(near,frame),Math.max(far,frame*1.25)];
 }
 
 /** @param {{width:number,depth:number,height:number,profile:string}} office */

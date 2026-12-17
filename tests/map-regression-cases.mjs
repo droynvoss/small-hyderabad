@@ -79,8 +79,9 @@ export const mapRegressionCases = [
     at:[-29.65,-207.8],model:'the-park-hyderabad',place:'the-park-hyderabad',spans:[30,17],angle:1.43,polar:.96,time:'night',
     finishes:['ground','glass','window-light'],nightLights:true,
     modelExtent:[14, 9, 16],
-    ground:[[-24.15,-202.26],[-26.93,-203.48],[-30.13,-204.79]],
-    clearEntrance:[[-24.15,-202.26],[-26.93,-203.48]],
+    // Sample the mapped south service lane, then the east gate and its cross lane.
+    ground:[[-24.15,-201.98],[-26.93,-203.18],[-30.13,-204.55],[-25.03,-202.36],[-25.56,-208.47]],
+    clearEntrance:[[-24.15,-201.98],[-26.93,-203.18],[-25.03,-202.36],[-25.56,-208.47]],
   },
   {
     id:'hyderabad-marriott-convention-centre',name:'Hyderabad Marriott grounds and road clearance below the skywalk',kind:'site',route:'hotel-grounds',

@@ -3,13 +3,16 @@ import { enableServiceFade,serviceMatrix } from './service-fade';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createAirportBusGeometry, createBusGeometry } from './road-vehicle-art';
 import { BusSpace, movingBuses, advanceBus, reserveDriver, busFits, type Driver } from './bus-clearance';
-import { busDaySeconds, busLivery, busProgress } from './bus-clock';
+import { busDaySeconds, busLivery, busProgress, busStopTime } from './bus-clock';
+import { chooseService, markGroup } from './service-chooser';
+import { yieldBusTask } from './bus-routes';
 export { loadBusNetwork } from './bus-routes';
 import type { BusLeg, BusRoute, BusNetwork } from './bus-routes';
 import type { RailPinBounds } from './rail-pins';
 
 type Height=(x:number,z:number,road:BusLeg['roads'][number])=>number;
-type Trip={route:BusRoute;departure:number;start:number;livery:number;x?:number;z?:number;index?:number;boarding?:boolean};
+type StopState={index:number;boarding:boolean};
+type Trip={route:BusRoute;departure:number;start:number;livery:number;pin?:StopState&{sampled:number;x:number;z:number}};
 export type BusDetails={route:BusRoute;departure:number;index:number;boarding:boolean};
 const flat=()=>0;
 function tripLabel(route:BusRoute,boarding:boolean,stop:string){
@@ -24,11 +27,27 @@ function position(leg:BusLeg,distance:number,at:T.Vector3,height:Height,view?:T.
     if(lengths[mid]<distance)low=mid+1;
     else high=mid;
   }
-  const i=low-1,[x,z]=leg.path[i],[u,v]=leg.path[low];
+  const i=low-1,j=i*2,{points}=leg;
+  const x=points[j]/100,z=points[j+1]/100,u=points[j+2]/100,v=points[j+3]/100;
   const t=T.MathUtils.clamp((distance-lengths[i])/(lengths[low]-lengths[i]||1),0,1);
   const a=x+(u-x)*t,b=z+(v-z)*t;
   if(view&&(a<view.min.x||a>view.max.x||b<view.min.y||b>view.max.y))return;
-  return at.set(a,height(a,b,leg.roads[i])+.016,b);
+  return at.set(a,height===flat ? .016 : height(a,b,leg.roads[i])+.016,b);
+}
+
+function sampleFlat(route:BusRoute,elapsed:number,at:T.Vector3,view?:T.Box2){
+  const move=busProgress(route.stops,elapsed);
+  if(!move)return;
+  const leg=route.legs[move.index]??route.legs.at(-1)!;
+  const distance=leg.lengths.at(-1)!*(move.index===route.legs.length?1:move.fraction);
+  if(position(leg,distance,at,flat,view))return move;
+}
+
+function recordPin(trip:Trip,pose:T.Vector3,move:StopState,time:number){
+  const pin=trip.pin??={sampled:time,x:pose.x,z:pose.z,index:move.index,boarding:move.boarding};
+  pin.sampled=time;
+  pin.x=pose.x;pin.z=pose.z;
+  pin.index=move.index;pin.boarding=move.boarding;
 }
 
 // One instanced draw for both lamps and their fading pools on the road.
@@ -55,7 +74,8 @@ function headlamps(capacity:number){
   return mesh;
 }
 
-export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,height:Height,clearance:(x:number,z:number,y:number,r:number)=>number,focus:(x:number,z:number)=>void,inspect:(details?:BusDetails)=>void){
+export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,height:Height,clearance:(x:number,z:number,y:number,r:number)=>number,focus:(x:number,z:number)=>void,inspect:(details?:BusDetails)=>void,
+  prepare?:(group:T.Group)=>Promise<void>|undefined){
   const group=new T.Group();
   group.name='TGSRTC scheduled buses';
   // Airport trips get first pick of empty label slots at interchange stops.
@@ -63,14 +83,30 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
   // Several liners share the same published minute. Dispatch them within
   // that minute so all can occupy the boarding kerb without spawning on top.
   const slots=new Uint8Array(2880);
-  const trips:Trip[]=routes.flatMap((route,i)=>route.departures.map((departure,j)=>{
-    let start=departure*60;
-    if(route.pushpak){
-      const slot=route.parkAfterArrival?1440+Math.floor(departure+route.stops.at(-2)!.minutes)%1440:departure;
-      start+=slots[slot]++*(route.parkAfterArrival?12:15);
+  const trips:Trip[]=[];
+  // Difference arrays count starts and finishes (including midnight wrap)
+  // without walking every minute of every trip on the input thread.
+  const concurrent=Array.from({length:4},()=>new Int32Array(1440));
+  await yieldBusTask();
+  let deadline=performance.now()+5;
+  for(let i=0;i<routes.length;i++){
+    if(i%64===0&&performance.now()>=deadline){await yieldBusTask();deadline=performance.now()+5;}
+    const route=routes[i];
+    const duration=Math.ceil(route.stops.at(-1)!.minutes)+2;
+    for(let j=0;j<route.departures.length;j++){
+      const departure=route.departures[j],livery=busLivery(route.pushpak,i,j);
+      let start=departure*60;
+      if(route.pushpak){
+        const slot=route.parkAfterArrival?1440+Math.floor(departure+route.stops.at(-2)!.minutes)%1440:departure;
+        start+=slots[slot]++*(route.parkAfterArrival?12:15);
+      }
+      trips.push({route,departure,start,livery});
+      const minutes=concurrent[livery],end=departure+duration;
+      minutes[departure]++;
+      if(end>=1440)minutes[0]++;
+      minutes[end%1440]--;
     }
-    return {route,departure,start,livery:busLivery(route.pushpak,i,j)};
-  }));
+  }
   const count=new Set(busRoutes.map(r=>r.number)).size;
   const bounds=new T.Box2();
   const point=new T.Vector2();
@@ -78,16 +114,15 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
     bounds.expandByPoint(point.set(leg.minX,leg.minZ));
     bounds.expandByPoint(point.set(leg.maxX,leg.maxZ));
   }
-  // Reserve matrices for the busiest minute, including trips that cross midnight.
-  const concurrent=Array.from({length:4},()=>new Uint16Array(1440));
-  for(const {departure,route,livery} of trips){
-    const duration=Math.ceil(route.stops.at(-1)!.minutes)+1;
-    const minutes=concurrent[livery];
-    for(let i=0;i<=duration;i++)minutes[(departure+i)%1440]++;
-  }
   const coarsePointer=matchMedia('(pointer: coarse)');
-  const meshes=concurrent.map((minutes,index)=>{
-    const capacity=Math.max(...minutes);
+  const meshes:T.InstancedMesh<T.BufferGeometry,T.MeshStandardMaterial>[]=[];
+  for(let index=0;index<concurrent.length;index++){
+    await yieldBusTask();
+    let active=0,capacity=0;
+    for(const delta of concurrent[index]){
+      active+=delta;
+      capacity=Math.max(capacity,active);
+    }
     const {body,trim}=index>=2?createAirportBusGeometry(index===3):createBusGeometry(index,true);
     const mesh=new T.InstancedMesh(mergeGeometries([body,trim])!,new T.MeshStandardMaterial({vertexColors:true}),capacity);
     enableServiceFade(mesh);
@@ -96,29 +131,38 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.frustumCulled=false;
     group.add(mesh);
-    return mesh;
-  });
+    meshes.push(mesh);
+  }
   const lights=headlamps(meshes.reduce((n,m)=>n+m.instanceMatrix.count,0));
   enableServiceFade(lights);
   group.add(lights);
   const batches=[...meshes,lights];
+  await prepare?.(group);
   let detailed:typeof meshes|undefined,requestAfter=0,disposed=false;
   function requestDetail(){
     requestAfter=Infinity;
     void import('./painted-asset').then(async({loadBusPaint,disposePaintedAsset})=>{
       const assets=await Promise.all(meshes.map((_,i)=>loadBusPaint(i)));
       if(disposed){assets.forEach(disposePaintedAsset);return;}
-      detailed=assets.map(({geometry,material},i)=>{
+      const pendingFleet=new T.Group();
+      const ready=assets.map(({geometry,material},i)=>{
         const mesh=new T.InstancedMesh(geometry,material,meshes[i].instanceMatrix.count);
         mesh.name=['City Ordinary','Express','Pushpak','Green Metro Express'][i];
         mesh.count=0;
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         mesh.frustumCulled=false;
         enableServiceFade(mesh);
-        group.add(mesh);
-        batches.push(mesh);
+        pendingFleet.add(mesh);
         return mesh;
       });
+      // A zero instance count still lets Three query shader uniforms during
+      // rendering. Keep the fleet off-scene until the program has linked.
+      try{await prepare?.(pendingFleet);}
+      catch(error){assets.forEach(disposePaintedAsset);throw error;}
+      if(disposed){assets.forEach(disposePaintedAsset);return;}
+      group.add(...ready);
+      batches.push(...ready);
+      detailed=ready;
     }).catch(()=>{requestAfter=performance.now()+30_000;});
   }
   function dispose(transferring=false){
@@ -143,6 +187,12 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
   const nearTrips:Trip[]=[];
   let lastFilter=-Infinity,filterX=Infinity,filterZ=Infinity,filterSize=0;
   const occupied:RailPinBounds[]=[];
+  const owners:Trip[]=[];
+  const nearby=new Map<Trip,Trip[]>();
+  function selectTrip(trip:Trip){
+    const pin=trip.pin;
+    if(pin)follow(trip,pin.x,pin.z,pin.index,pin.boarding);
+  }
   // Index visible pins in 96 px cells. A full-city view can contain several
   // thousand buses, most of which never need a DOM node.
   const cells=new Map<number,number>();
@@ -169,6 +219,7 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
   const vicinity=new T.Box2();
   function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean){
     const pinHeight=coarsePointer.matches?44:24;
+    const topInset=coarsePointer.matches&&width<681?50:0;
     // Reject remote vehicles before sampling terrain or bridge heights.
     const radius=span*Math.max(1,width/h)*1.6+60;
     vicinity.min.set(center.x-radius,center.z-radius);
@@ -212,8 +263,7 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
         active++;
         const leg=route.legs[state.index]??route.legs.at(-1)!;
         if(leg.maxX<vicinity.min.x||leg.minX>vicinity.max.x||leg.maxZ<vicinity.min.y||leg.minZ>vicinity.max.y)continue;
-        const d=leg.lengths[leg.lengths.length-1]*(state.index===route.legs.length?1:state.fraction);
-        if(position(leg,d,screen,flat,vicinity))nearTrips.push(trip);
+        nearTrips.push(trip);
       }
       vicinity.expandByScalar(-padding);
       status=count+' routes · '+active+' buses · 2026 timetable';
@@ -221,7 +271,8 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
     const layoutTime=performance.now();
     layoutFrame++;
     shown.clear();
-    occupied.length=0;
+    occupied.length=owners.length=0;
+    nearby.clear();
     cells.clear();
     // Reserve the selected pin's space first. Keep the remaining order
     // stable so that two nearby labels do not trade places every frame.
@@ -239,7 +290,7 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
       const {route,departure}=trip;
       const elapsed=(seconds-trip.start+86400)%86400;
       const half=trip.livery>=2 ? .60 : .56;
-      let clock=elapsed;
+      let clock=elapsed,move:StopState|undefined;
       if(span<400){
         const read=(time:number,ground=height)=>{
           const move=busProgress(route.stops,time);
@@ -256,8 +307,7 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
           // The Platform 1 stand has parallel kerbs either side of the
           // drive aisle. Pull in along the last straight and unload there.
           if(move.index>=route.legs.length-1){
-            const [u,v]=leg.path.at(-1)!;
-            if(u===387.19&&v===-323.85){
+            if(leg.points.at(-2)===38719&&leg.points.at(-1)===-32385){
               const pull=.18*(1-T.MathUtils.smoothstep(leg.lengths.at(-1)!-distance,0,1.45));
               sample.x+=pull*sample.dz;sample.z-=pull*sample.dx;
             }
@@ -274,14 +324,18 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
           }
           if(finished)continue;
         }else{
-          const at=read(elapsed,flat);
-          if(!at)continue;
-          screen.copy(pose.position).project(camera);
-          if(trip!==selected&&(Math.abs(screen.x)>1.12||Math.abs(screen.y)>1.12||Math.abs(screen.z)>1))continue;
-          if(denied.has(trip)&&trip!==selected){deferred.add(trip);continue;}
+          // Reject offscreen trips before sampling both axles, road
+          // height and clearance. A close view may include a busy depot.
+          if(trip!==selected){
+            if(!sampleFlat(route,elapsed,screen))continue;
+            screen.project(camera);
+            if(Math.abs(screen.x)>1.12||Math.abs(screen.y)>1.12||Math.abs(screen.z)>1)continue;
+            if(denied.has(trip)){deferred.add(trip);continue;}
+          }
           // Check crossing/turning movements at admission. Buses already
           // on the road retain their slots and continue through the queue.
-          read(elapsed);
+          const at=read(elapsed);
+          if(!at)continue;
           const {x,y,z,dx,dz}=at;
           if(movingBuses.blocked(x,y,z,dx,dz,half+.18,.14)||!busFits(at,half,clearance)){
             if(trip===selected){
@@ -312,15 +366,23 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
         if(selected===trip)target.copy(pose.position);
         screen.copy(pose.position).project(camera);
         if(Math.abs(screen.x)<=1.14&&Math.abs(screen.y)<=1.14||selected===trip)visible.set(trip,driver);
-      }else{
-        const move=busProgress(route.stops,elapsed);
+        move=busProgress(route.stops,clock);
         if(!move)continue;
-        const leg=route.legs[move.index]??route.legs.at(-1)!;
-        const d=leg.lengths.at(-1)!*(move.index===route.legs.length?1:move.fraction);
-        if(!position(leg,d,pose.position,flat,trip===selected?undefined:vicinity))continue;
+      }else{
+        // At this scale a bus moves less than a pixel in 100 ms. Reproject
+        // every frame during a pan, but interpolate only the tracked bus
+        // every frame. Other pins can reuse their latest timetable sample.
+        const pin=trip.pin;
+        if(selected!==trip&&pin&&now>=pin.sampled&&now-pin.sampled<100){
+          pose.position.set(pin.x,.016,pin.z);
+          move=pin;
+        }else{
+          move=sampleFlat(route,elapsed,pose.position,trip===selected?undefined:vicinity);
+          if(!move)continue;
+          recordPin(trip,pose.position,move,now);
+        }
         if(selected===trip)target.copy(pose.position);
       }
-      const move=busProgress(route.stops,clock)!;
       const here=route.stops[move.index],next=route.stops[move.index+1]??here;
       const stop=move.boarding?here:next;
       if(selected===trip){
@@ -357,14 +419,24 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
       const w=Math.max(pinHeight,18+label.length*7);
       const retainedPin=buttons.has(trip),gap=retainedPin?3:11;
       const margin=retainedPin||selected===trip?0:7;
-      if(y<pinHeight+gap||x<w/2+margin||x>width-w/2-margin||y>h-65-margin)continue;
+      if(y<topInset+pinHeight+gap||x<w/2+margin||x>width-w/2-margin||y>h-65-margin)continue;
       const collides=(b:RailPinBounds)=>Math.abs(x-b.x)<(w+b.w)*.5+gap&&y>b.y-b.h-gap&&y-pinHeight-gap<b.y;
       const cx=Math.floor(x/96),cy=Math.floor(y/96);
       let collision=false;
       if(selected!==trip){
         for(let u=cx-2;u<=cx+2&&!collision;u++)for(let v=cy-1;v<=cy+1&&!collision;v++){
           for(let j=cells.get(u*65536+v)??-1;j>=0;j=links[j]){
-            if(collides(occupied[j])){collision=true;break;}
+            if(!collides(occupied[j]))continue;
+            collision=true;
+            // At district scale offer nearby departures behind a retained
+            // label. At citywide scale one cell can contain hundreds of trips.
+            const owner=owners[j];
+            if(span>=400&&span<=2300&&owner!==selected&&shown.has(owner)){
+              let group=nearby.get(owner);
+              if(!group)nearby.set(owner,group=[owner]);
+              group.push(trip);
+            }
+            break;
           }
         }
         if(collision||blocks.some(collides))continue;
@@ -382,6 +454,7 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
       links[occupied.length]=cells.get(cell)??-1;
       cells.set(cell,occupied.length);
       occupied.push({x,y,w,h:pinHeight});
+      owners.push(trip);
       const slot=pending.get(trip);
       if(slot){
         if(!paused&&selected!==trip&&layoutTime-slot.since<300)continue;
@@ -397,19 +470,26 @@ export function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,h
         button.textContent=label;
         button.addEventListener('click',()=>{
           if(selected===trip){release();return;}
-          follow(trip,trip.x!,trip.z!,trip.index!,trip.boarding!);
+          const group=nearby.get(trip);
+          if(!group)return selectTrip(trip);
+          chooseService('Nearby buses',group.map(bus=>{
+            const pin=bus.pin!;
+            const stop=bus.route.stops[Math.min(pin.index+(pin.boarding?0:1),bus.route.stops.length-1)];
+            const clock=busStopTime(bus.departure+stop.minutes);
+            return {text:tripLabel(bus.route,pin.boarding,stop.name)+' · '+clock,select:()=>selectTrip(bus)};
+          }));
         });
         root.append(button);
       }
-      trip.index=move.index;trip.boarding=move.boarding;
-      trip.x=pose.position.x;trip.z=pose.position.z;
+      if(span<400)recordPin(trip,pose.position,move,-Infinity);
       const description=route.parkAfterArrival&&stop===route.stops.at(-1)
         ?'Pushpak '+route.number+' · Out of service · Aero Plaza'
         :tripLabel(route,move.boarding,stop.name);
-      if(button.title!==description){button.title=description;button.setAttribute('aria-label',description);}
+      if(button.dataset.tip!==description)button.dataset.tip=description;
       button.style.transform='translate('+x+'px,'+y+'px)';
       if(button.getAttribute('aria-pressed')!==String(selected===trip))button.setAttribute('aria-pressed',String(selected===trip));
     }
+    for(const trip of shown)markGroup(buttons.get(trip)!,nearby.get(trip)?.length??1,'buses');
     for(const [trip,slot] of pending)if(slot.frame!==layoutFrame)pending.delete(trip);
     for(const [trip,button] of buttons)if(!shown.has(trip)){
       button.remove();

@@ -1,5 +1,16 @@
 [
   {
+    "slug": "2026-12-17-map-controls",
+    "date": "2026-12-17",
+    "order": 1,
+    "title": "A little more room for Hyderabad",
+    "paragraphs": [
+      "Meet the pearl in the corner of the map. Tap it for the story behind Small Hyderabad, or open Help for a quick guide to getting around.",
+      "Lighter labels leave more room for the map. On phones, swipe through nearby places in a single row. Tap a Metro train in City view to follow it, or pick a service when several share a marker.",
+      "Jumping across town now gives your next stop priority as the map loads. We also cleared the paths around The Park and Ramakrishna Math."
+    ]
+  },
+  {
     "slug": "2026-12-16-golconda-and-metro",
     "date": "2026-12-16",
     "order": 2,

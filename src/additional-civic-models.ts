@@ -38,7 +38,7 @@ function offsetWalk(route:Ring,side:number):Ring {
 }
 
 function* necklaceRoad(art:SiteArt) {
-  for(const [index,route] of promenades.entries()){
+  for(const route of promenades){
     art.path(route,.52,.057,'#96968b');
     art.path(route,.43,.073,'#b0a79a');
     art.path(offsetWalk(route,.18),.043,.078,'#d2bd9b');
@@ -66,7 +66,7 @@ function* necklaceRoad(art:SiteArt) {
         const lx=x+normalX*.09,lz=z+normalZ*.09;
         art.beam([x,y+.55,z],[lx,y+.57,lz],.024,iron);
         art.lamp(lx,lz,y+.543);
-        if(index===0&&Math.round(lampAt/6)%2===0){
+        if(route[0][0]<0&&Math.round(lampAt/6)%2===0){
           const [sx,sz]=at(lampAt+Math.min(.30,distance+length-lampAt),-.49);
           seat(art,sx,sz,-Math.atan2(b[1]-a[1],b[0]-a[0]));
         }

@@ -17,7 +17,7 @@ const GEOMETRY_TIME_MS=6;
 const CACHE_SIZE=24;
 export type BuildingManifest={release:string; tileSize:number; tiles:string[]; footprints:number; withHeight:number; withLevels?:number; withEstimatedHeight?:number; sources:string[]; sourceCounts:Record<string,number>};
 type TileEntry={key:string; x:number; z:number; object?:T.Group; detail?:T.Group; data?:Tile;
-  requested?:boolean; attempts?:number; retryAt?:number; used:number};
+  attempts?:number; retryAt?:number; used:number};
 type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void>; detail:boolean};
 type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistance?:number;cacheSize?:number;
   geometryBudget?:()=>number;
@@ -34,13 +34,12 @@ export class RegionTiles {
   private wanted=new Set<TileEntry>();
   private work?:TileWork;
   private preparing=false;
-  private active=0;
+  private readonly active=new Map<TileEntry,AbortController>();
   private stamp=0;
   private shape='';
   private passingThrough=false;
   get deferredForFlight() {return this.passingThrough&&this.root.visible;}
   private closed=false;
-  private abort=new AbortController();
   private mountTimer:number|undefined;
   private queue:TileEntry[]=[];
   private focus?:TileEntry;
@@ -51,7 +50,17 @@ export class RegionTiles {
   prefetch(x:number,z:number){
     if(this.closed)return;
     const entry=this.destination=this.at(x,z);
-    if(!entry||entry.object||entry.data||entry.requested||this.active>=6)return;
+    if(!entry)return;
+    // A distant selection invalidates the current camera's download queue.
+    // Keep the destination's neighbours, especially at a district seam.
+    const size=this.region.meta.tileSize;
+    for(const [tile,request] of this.active){
+      if(Math.max(Math.abs(tile.x-entry.x),Math.abs(tile.z-entry.z))<=size)continue;
+      request.abort();
+      this.active.delete(tile);
+      this.passingThrough=true;
+    }
+    if(entry.object||entry.data||this.active.has(entry)||this.active.size>=6)return;
     this.request(entry,true);
   }
   private cameraFrustum=new T.Frustum();
@@ -110,7 +119,7 @@ export class RegionTiles {
     }).sort((a,b)=>distance(a,target,size)-distance(b,target,size)).slice(0,44);
     this.wanted=new Set(nearby);
     if(this.destination&&this.wanted.has(this.destination))this.destination=undefined;
-    this.queue=nearby.filter(entry=>!entry.object&&!entry.data&&!entry.requested&&(!entry.retryAt||entry.retryAt<Date.now()));
+    this.queue=nearby.filter(entry=>!entry.object&&!entry.data&&!this.active.has(entry)&&(!entry.retryAt||entry.retryAt<Date.now()));
     for(const entry of this.cache) {
       if(!entry.object)continue;
       if(this.wanted.has(entry)){
@@ -133,35 +142,40 @@ export class RegionTiles {
   }
   private startFetches() {
     if(this.closed||this.passingThrough||(this.root.children.length&&this.options.allowFetch?.()===false))return;
-    while(this.active<5&&this.queue.length) {
+    while(this.active.size<5&&this.queue.length) {
       const entry=this.queue.shift()!;
-      if(entry.requested||entry.data||entry.object||!this.wanted.has(entry))continue;
+      if(this.active.has(entry)||entry.data||entry.object||!this.wanted.has(entry))continue;
       this.request(entry,entry===this.focus);
     }
   }
   private request(entry:TileEntry,priority:boolean){
-    entry.requested=true;this.active++;
-    this.load(entry.key,priority)
+    const request=new AbortController();
+    this.active.set(entry,request);
+    this.load(entry.key,priority,request.signal)
       .then(data=>{
-        if(this.closed)return;
-        entry.requested=false;
+        if(request.signal.aborted)return;
+        entry.attempts=entry.retryAt=undefined;
         if(this.wanted.has(entry)||this.destination===entry){
           entry.data=data;entry.used=this.stamp;this.scheduleMount();
         }
       })
       .catch(()=>{
-        entry.requested=false;
-        if(this.closed)return;
+        if(request.signal.aborted)return;
         entry.attempts=(entry.attempts??0)+1;
         entry.retryAt=Date.now()+2500;
         if(entry.attempts<2)window.setTimeout(()=>{
-          if(!this.closed&&this.wanted.has(entry)&&!entry.requested&&!entry.object){this.queue.push(entry);this.startFetches();}
+          if(!this.closed&&this.wanted.has(entry)&&!this.active.has(entry)&&!entry.object){this.queue.unshift(entry);this.startFetches();}
         },2500);
       })
-      .finally(()=>{this.active--;this.startFetches();});
+      .finally(()=>{
+        // A return trip can start a new request before the old one rejects.
+        if(this.active.get(entry)!==request)return;
+        this.active.delete(entry);
+        this.startFetches();
+      });
   }
-  private async load(key:string,priority:boolean):Promise<Tile> {
-    const signal=AbortSignal.any([this.abort.signal,AbortSignal.timeout(25_000)]);
+  private async load(key:string,priority:boolean,request:AbortSignal):Promise<Tile> {
+    const signal=AbortSignal.any([request,AbortSignal.timeout(25_000)]);
     const packed=this.region.meta.packedTiles?.[key];
     if(packed){
       const response=await fetch(import.meta.env.BASE_URL+packed,{signal,priority:priority?'high':'low'});
@@ -273,7 +287,9 @@ export class RegionTiles {
     }
   }
   dispose(){
-    this.closed=true;this.abort.abort();window.clearTimeout(this.mountTimer);this.queue=[];
+    this.closed=true;window.clearTimeout(this.mountTimer);this.queue=[];
+    for(const request of this.active.values())request.abort();
+    this.active.clear();
     this.stopWork();
     for(const entry of this.cache)if(entry.object)disposeTile(entry.object);
     this.root.clear();
