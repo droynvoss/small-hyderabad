@@ -1,3 +1,4 @@
+import { siteExcavator, towerCrane, workFloodlights } from './tower-crane';
 import { yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls } from './hitec-facade';
 import { ironBoundary } from './landmark-boundary-kit';
@@ -104,60 +105,95 @@ function* lithop(art:SiteArt,survey:Survey){
   raisedPlanter(art,-564.06,-168.62,-.73,.45);
 }
 
-function mantriPortal(art:SiteArt,arrival:Ring) {
-  const [a,b]=arrival,[x,z]=b;
-  const angle=Math.atan2(b[0]-a[0],b[1]-a[1]);
-  const q=yard(art,x,z,angle);
-  const y=art.floor(x,z);
-  for(const [width,height,depth] of [[1.13,.65,.21],[.92,.57,.36],[.74,.49,.49]]){
-    for(const u of [-width/2,width/2])q.box(u,depth,.103,.123,height,y,'#b4a481');
-    q.box(0,depth,width+.104,.123,.093,y+height,'#c0aa83');
+// Set both posts directly on the break in the Check Post Road hoarding.
+function mantriPortal(art:SiteArt,[west,east]:Ring[]) {
+  const [a,b]=west[west.length-1],[c,d]=east[0],half=Math.hypot(c-a,d-b)/2;
+  const q=yard(art,(a+c)/2,(b+d)/2,Math.atan2(d-b,c-a)),y=q.grade(0,0);
+  for(const s of [-1,1]){
+    const floor=q.grade(half*s,0);
+    q.box(half*s,0,.124,.17,y+.59-floor,floor,'#3a627a');
+    q.box(half*s,0,.14,.19,.09,y+.59,'#c8893f');
+    q.box(half*s,.39,.063,.75,.29,floor+.02,'#527383','metal');
   }
-  const sign=walls(art,q.rectangle(0,.135,1.1,.12))[0];
-  lettering(sign,'MANTRI',y+.752,'#464e58',.041,.53,.02);
-  q.box(.64,-.084,.38,.48,.29,y+.02,'#a59880');
-  q.box(.64,-.084,.41,.51,.041,y+.31,'#a4a599');
-  q.box(.64,-.333,.31,.024,.127,y+.145,'#688689','glass');
+  const sign=q.rectangle(0,0,half*2+.15,.166);
+  art.prism(sign,y+.68,.226,'#eae0c9');
+  lettering(walls(art,sign)[0],'MANTRI A',y+.795,'#364e62',.044,.5,.085);
+  q.box(.98,.96,.46,.62,.33,q.grade(.98,.96),'#83999e');
+  q.box(.98,.96,.51,.66,.047,q.grade(.98,.96)+.33,'#dbd9c7');
+  poleLight(art,...q.at(-.96,.95),.58);
 }
 
-function* mantri(art:SiteArt,survey:Survey){
-  for(const [i,part] of survey.parts.entries()){
-    const base=block(art,part,'#a8a497','#b7b4a5',[.42,-1]);
-    if(part.h<1){
-      yield* curtain(base,1,{band:'ribbon',pitch:.47,colors:smoke,frame:'#918b77'},.12,.12);
-      roof(art,base,'#aa9e8e',false);
+function* mantri(art:SiteArt,{parts,boundary,arrival}:Survey){
+  const lot=boundary.flat();
+  art.grade(lot,.042,'#b39d80');
+  art.path(arrival,1.19,.073,'#c5b399');
+  art.path([arrival[2],[-526.21,-233.69],[-529.83,-230.81],[-533.71,-226.6]],.78,.077,'#cab49a');
+  for(const run of boundary){
+    for(let i=1;i<run.length;i++){
+      const [x,z]=run[i-1],[u,v]=run[i],n=Math.ceil(Math.hypot(u-x,v-z)/.54);
+      const at=(j:number,h:number):Point3=>{
+        const a=x+(u-x)*j/n,b=z+(v-z)*j/n;
+        return [a,art.floor(a,b)+h,b];
+      };
+      for(let j=0;j<n;j++){
+        art.surface([at(j,0),at(j,.32),at(j+1,.32),at(j+1,0)],j%4?'#69879a':'#e1ddd0','metal');
+        art.beam(at(j,0),at(j,.34),.024,'#56646b');
+      }
+    }
+    yield;
+  }
+  mantriPortal(art,boundary);
+  // The permit allows a ground floor plus seven upper floors. Leave the
+  // decks open around the lift cores and step down the unfinished ends.
+  for(const [i,{p,h}] of parts.entries()){
+    const [x,z]=middle(p),y=Math.max(...p.map(a=>art.floor(...a)))+.06;
+    if(h<1){
+      art.prism(p,y-.22,h+.22,'#918477','#817d74');
       continue;
     }
-    const stories=Math.round(part.h/.30);
-    for(const face of base.faces){
-      if(face.length<.47)continue;
-      const bays=Math.max(2,Math.round(face.length/.51));
-      for(let row=0;row<stories;row++){
-        const h=base.grade+.10+(part.h-.19)*row/stories;
-        const step=(part.h-.19)/stories;
-        face.panel(.025,.975,h+.035,h+step*.90,'#565957','solid',.019);
-        face.ledge(.010,.990,h-.012,h+.045,.061,'#bdb7a7');
-        for(let j=0;j<=bays;j++){
-          const t=.027+.946*j/bays;
-          face.ledge(t-.006,t+.010,h+.029,h+step,.081,(i+j)%4===0?'#9f9c91':'#b5b0a3');
-          if(row>1&&row<stories-2&&(i*3+row+j*5)%9<4)
-            face.panel(t+.018,t+.854/bays,h+.052,h+step*.80,'#839a98','glass',.035);
-        }
+    const core=yard(art,x,z,-.39);
+    core.box(0,0,.52,.89,h+.31,y-.16,'#8e8273');
+    const levels=Math.round(h/.345);
+    const deck:Ring=p.map(([u,v])=>[x+(u-x)*.988,z+(v-z)*.988]);
+    for(let j=0;j<=levels;j++){
+      const base=y+j*h/levels;
+      art.prism(deck,base-.064,.064,'#c5bcac',j===levels?'#b4a38c':'#857e72');
+    }
+    for(const [k,face] of walls(art,deck).entries()){
+      if(face.length<.24)continue;
+      const n=Math.ceil(face.length/.59);
+      for(let j=0;j<n;j++){
+        const [a,,b]=face.point((j+.15)/n,0,-.062);
+        art.box(a,b,.091,.107,h+.09,y-.11,'#a99c8a',.39);
+        if((i+j+k)%3!==0)art.box(a,b,.022,.023,.17,y+h,'#825738',.39);
       }
-      yield;
+      if(face.length>.95){
+        face.panel(.036,.964,y+h-.31,y+h-.287,'#d49a49','metal');
+        if((k+i)%3===0)face.panel(.06,.94,y+h-.98,y+h-.38,'#58887c');
+        else if((k+i)%3===1)face.panel(.12,.62,y+.36,y+1.02,'#b58565','solid',-.08);
+      }
     }
-    roofEdge(art,part.p,base.top+.034,'#aea797',.081);
-    const [x,z]=middle(part.p);
-    art.box(x,z,.43,.39,.18,base.top,'#98978b',base.axis.angle);
-    if(i%2===0)for(const [u,v] of [[-.24,-.19],[.27,.24]]){
-      const [x,z]=base.axis.at(u,v);
-      art.cylinder(x,z,.021,.181,base.top,'#77776d',6);
+    for(const side of [-1,1]){
+      core.box(.42*side,.06,.19,.77,.069,y+h,'#a67c54');
+      for(let k=-1;k<=1;k++)core.box(.42*side+k*.054,.06,.018,.81,.024,y+h+.07,'#755339');
     }
+    yield;
   }
-  yield* grounds(art,survey,yardWall,.72);
-  mantriPortal(art,survey.arrival);
-  for(const [x,z,h] of [[-529.61,-232.85,.64],[-522.51,-236.76,.8],[-511.73,-236.94,.91]])
-    art.tree(x,z,h,'#6a8055',true);
+  // Slew outwards over separate halves of the site, keeping both hook paths clear.
+  towerCrane(art,-523.68,-233.46,4.93,-2.47,'#e5a34a',5.74);
+  towerCrane(art,-518.18,-235.56,4.38,-.43,'#dfaf62',5.35);
+  siteExcavator(art,-522.37,-236.52,-.04);
+  for(const [x,z] of [[-526.7,-232.17],[-520.86,-236.77],[-510.51,-236.14]]){
+    const stock=yard(art,x,z,-.39);
+    for(let j=0;j<4;j++)stock.box(0,j*.118,.83,.098,.14,stock.grade(0,0)+.047,j%2?'#9a8674':'#a3947a');
+    workFloodlights(art,...stock.at(-.59,0),stock.grade(-.59,0)+.042);
+  }
+  for(let i=0;i<15;i++){
+    const x=-523.3+i*1.1,z=-238.04+.027*i+.14*Math.cos(i*2.2);
+    art.tree(x,z,.88+.19*(i%3),i%2?'#517448':'#386344',false,'canopy');
+  }
+  for(const [x,z] of [[-532.62,-229.1],[-530.51,-232.84],[-529.25,-234.33],[-507.43,-237.22]])
+    art.tree(x,z,1.04,'#517448',false,'canopy');
 }
 
 function streetShell(art:SiteArt,part:StreetscapePart,heading:MapPoint,wall=stone){

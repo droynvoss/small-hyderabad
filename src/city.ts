@@ -100,9 +100,11 @@ import { offsetMetroLine } from './metro-depot-routes';
 import { metroGuideway } from './metro-guideway';
 import { metroProfile, metroFootprintIds, metroFrontages, uppalIslandCenter } from './metro-station-data';
 import { addMetroFrontage } from './metro-streetscape';
-import { metroGrade, metroTrackLift } from './metro-track-height';
+import { lowerGuideway, metroGrade, metroTrackLift } from './metro-track-height';
 import type { SiteActivity } from './city-site-models';
 import { railStationById, railStationPoint, railStationSites, junctionTreeClearance, stationOwnsFootbridge, secunderabadParkingOpenings, secunderabadStationPavementCut } from './rail-station-sites';
+import { retiredTerminalFootprints } from './bus-places';
+import { retiredWaterfrontFootprints } from './waterfront-places';
 import { citySiteById, citySites, type CitySite } from './city-site-places';
 import { nimsConstructionTreeBounds } from './ten-public-places';
 import { skylineFootprints, supersededSkylineFootprints } from './skyline-site-places';
@@ -250,7 +252,7 @@ const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=
 // Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
 const replacedFootprints=new Set([...Object.values(surveyedRetiredFootprints).flat(),...banjaraPerimeterArtefacts,...jubileeVenueArtefacts,...replacedHotelArtefacts,...retiredHpsFootprints,...retiredHaveliFootprints,...falaknumaMapCorrections.retired,...manuuMapCorrections.retired,...osmaniaFootprints.retired,...sunnamOldFootprints,...thammidikuntaRetiredFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
   ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,...supersededHitecCampusFootprints,
-  ...retiredIsbFootprints,...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
+  ...retiredIsbFootprints,...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...retiredWaterfrontFootprints,...retiredTerminalFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
   // The RGIA canopy spans a working bus lane. Retire its solid collision box too.
   rgiaForecourtFootprintId,
   // The surveyed Punjagutta Metro model puts the station above the road.
@@ -1829,10 +1831,13 @@ export class City {
     const roads:RoadDetail={streets:{value:0},paths:{value:0},markings:{value:0}};
     group.add(streets);
     // The imported elevated loop at Laxmi Pinnacle crosses the building and rejoins its own access lane.
-    const tileRoads=key==='1_-2'||key==='2_-2'?tile.roads.filter(road=>!stationOwnsFootbridge(road))
+    const tileRoads=key==='1_-2'||key==='2_-2'?tile.roads.filter(road=>!stationOwnsFootbridge(road)&&
+        !(road.k==='service'&&road.p[0]?.[0]===225.69&&road.p[0][1]===-299.8))
       :key==='-2_-2'?tile.roads.map(road=>road.y===1&&road.p.length===9
       &&road.p[0][0]===-351.93&&road.p[0][1]===-205.98
       ?{...road,y:undefined,p:road.p.slice(0,2)}:alignLvpeiDriveway(road))
+      // The Snow World model includes the entire drive between its two gates.
+      :key==='0_-1'?tile.roads.filter(road=>road.k!=='service'||road.p[0]?.[0]!==161.11||road.p[0][1]!==-115.6)
       // The water parks render continuous paths and entrances in the same
       // coordinates as their rides. Drop the older paths under pools and halls.
       :key==='3_10'?tile.roads.filter(road=>{
@@ -1840,7 +1845,7 @@ export class City {
         return road.k!=='footway'||!road.p.every(([x,z])=>x>665&&x<695&&z>2076&&z<2110);
       })
       :key==='0_-2'||key==='-1_-2'?tile.roads.filter(road=>
-        (road.k!=='service'&&road.k!=='footway')||!road.p.some(([x,z])=>x>-9&&x<13&&z>-318&&z<-293&&pointInPolygon(x,z,jalaviharPark)))
+        (road.k!=='service'&&road.k!=='footway')||!road.p.some(([x,z])=>x>-12&&x<13&&z>-320&&z<-281&&pointInPolygon(x,z,jalaviharPark)))
       // The new hospital forecourt replaces the service roads and walks
       // across the lobby. Retain surrounding streets and through traffic.
       :key==='-5_-4'?tile.roads.filter(road=>{
@@ -1967,7 +1972,7 @@ export class City {
         if(east>649&&west<695&&south>2076&&north<2114&&(
           pointInPolygon(u,v,wonderlaPark)||pointInPolygon(u,v,wonderlaParking)||
           building.p.some(([x,z])=>pointInPolygon(x-wonderlaCenter[0],z-wonderlaCenter[1],wonderlaPark))))continue;
-        if(east>-9&&west<13&&south>-318&&north<-293&&(pointInPolygon((west+east)/2,(north+south)/2,jalaviharPark)||
+        if(east>-12&&west<13&&south>-320&&north<-281&&(pointInPolygon((west+east)/2,(north+south)/2,jalaviharPark)||
           building.p.some(([x,z])=>pointInPolygon(x,z,jalaviharPark))))continue;
         const width=east-west,depth=south-north,height=building.h||building.estimatedHeight||0;
         if(height>=1.4||width*depth>=5.8||(building.id&&metroFrontages[building.id])){
@@ -2396,7 +2401,7 @@ export class City {
     if(reveal>0&&reveal<1&&span<102)this.needsRender=true;
   }
   private buildTransit(transit:TransitData) {
-    const base:number[]=[],rail:number[]=[],piers:number[]=[],steel:number[]=[];
+    const base:number[]=[],rail:number[]=[],piers:number[]=[],steel:number[]=[],frames:number[]=[];
     const lineColors=new Map<string,number[]>();
     const point=new T.Vector2();
     for(const route of transit.routes) {
@@ -2430,7 +2435,24 @@ export class City {
           const x=a[0]+(b[0]-a[0])*step/distance,z=a[1]+(b[1]-a[1])*step/distance;
           const ground=this.elevationAt(x,z);
           if(route.stops.some(stop=>Math.abs(stop.at-travelled-step)<6.5))continue;
-          piers.push(x,ground,z,1.37+this.guidewayGrade(route.id,x,z)-ground,Math.atan2(b[0]-a[0],b[1]-a[1]));
+          const angle=Math.atan2(b[0]-a[0],b[1]-a[1]);
+          const below=lowerGuideway(transit.routes,route.id,x,z);
+          const top=this.guidewayGrade(route.id,x,z)+METRO_TRAIN_HEIGHT-.18;
+          if(below){
+            // A single shaft would pierce the lower tracks. Carry the
+            // parallel platforms on twin uprights outside the train envelope.
+            if(below.distance<.56&&Math.abs(Math.cos(angle-below.angle))>.92){
+              const foot=this.guidewayGrade(below.line,below.x,below.z)+METRO_TRAIN_HEIGHT-.16;
+              const beam=top-.06;
+              for(const side of [-.68,.68]){
+                frames.push(below.x+side*Math.cos(below.angle),(foot+beam)*.5,
+                  below.z-side*Math.sin(below.angle),below.angle,.12,beam-foot,.30);
+              }
+              frames.push(below.x,beam,below.z,below.angle,1.53,.13,.33);
+            }
+            continue;
+          }
+          piers.push(x,ground,z,top-ground,angle);
         }
         travelled+=distance;
       }
@@ -2443,7 +2465,7 @@ export class City {
 
     const concrete=new T.MeshStandardMaterial({color:'#92999b'});
     const columns=new T.InstancedMesh(new T.BoxGeometry(.38,1,.39),concrete,piers.length/5);
-    const heads=new T.InstancedMesh(new T.BoxGeometry(1.36,.157,.47),concrete,piers.length/5);
+    const heads=new T.InstancedMesh(new T.BoxGeometry(1.36,.157,.47),concrete,piers.length/5+frames.length/7);
     for(let i=0;i<piers.length;i+=5){
       const h=piers[i+3];
       dummy.position.fromArray(piers,i);
@@ -2456,6 +2478,13 @@ export class City {
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
       heads.setMatrixAt(i/5,dummy.matrix);
+    }
+    for(let i=0;i<frames.length;i+=7){
+      dummy.position.fromArray(frames,i);
+      dummy.rotation.set(0,frames[i+3],0);
+      dummy.scale.set(frames[i+4]/1.36,frames[i+5]/.157,frames[i+6]/.47);
+      dummy.updateMatrix();
+      heads.setMatrixAt(piers.length/5+i/7,dummy.matrix);
     }
     heads.name=columns.name='transit-detail';
     this.tracks.add(columns,heads);
@@ -3152,7 +3181,7 @@ export class City {
     for(const {model,activity} of this.busTerminals){
       activity.group.visible=model.visible&&span<135&&this.groundFocus==='city'&&
         Math.hypot(model.position.x-this.controls.target.x,model.position.z-this.controls.target.z)<span*1.1+31;
-      if(activity.group.visible)activity.update(this.simTime,this.layerState.traffic&&!this.paused,span);
+      if(activity.group.visible)activity.update(this.simTime,this.layerState.traffic&&!this.paused,span,this.motion.streetOccupancy);
     }
     for(const {model,activity} of this.workyards){
       const [x,z]=activity.at,target=this.controls.target;
@@ -3926,7 +3955,7 @@ export class City {
     const {x,y}=this.viewportSize;
     if(!this.buses||this.busUnavailable)return;
     try{
-      this.buses.update(this.motion.transportTime,this.camera,x,y,span,this.trainLabelObstacles,this.controls.target,this.mode==='night',this.paused);
+      this.buses.update(this.motion.transportTime,this.camera,x,y,span,this.trainLabelObstacles,this.controls.target,this.mode==='night',this.paused,this.motion.streetOccupancy);
     }catch(error){
       // Three's animation loop will stop scheduling frames if an optional
       // layer throws. Keep camera input and the other transport modes alive.

@@ -13,8 +13,8 @@ import geometry from './requested-landmark-footprints.json';
 import { academyCampus, imaratEntrance, infinityCampus, maxQCampus } from './southern-campus-models';
 import { createWaterParkActivity, wonderlaRecoilCurve } from './wonderla-activity';
 import { wonderlaMidway } from './wonderla-midway';
-import { parkFence, pendulumSlide, playIsland, shade, waterZone, wonderlaSupports } from './water-park-art';
-import { jalaviharCenter, jalaviharPark, recoilOrigin, skyWheel, wonderlaCenter, wonderlaPark, wonderlaParking, wonderlaParkingAisles } from './wonderla-layout';
+import { banquetGrounds, parkFence, pendulumSlide, playIsland, shade, waterZone, wonderlaSupports } from './water-park-art';
+import { jalaviharCenter, jalaviharFences, jalaviharPark, recoilOrigin, skyWheel, wonderlaCenter, wonderlaPark, wonderlaParking, wonderlaParkingAisles } from './wonderla-layout';
 
 export { createWaterParkActivity };
 
@@ -736,10 +736,11 @@ function *stadium(art:SiteArt) {
 function *jalavihar(art:SiteArt) {
   const [x,z]=jalaviharCenter;
   art.grade(jalaviharPark,.075,'#94a773');
-  parkFence(art,jalaviharPark);
+  for(const line of jalaviharFences)parkFence(art,line,false);
   art.path([[-6.85,-308.35],[-5.6,-307.6],[-4.44,-307.04]],1.014,.119,'#d3c6ab');
   parkSign(art,-5.60,-307.60,1.66,1.01,'JALAVIHAR','#326477');
   yield;
+  yield* banquetGrounds(art);
   waterZone(art,false);
   pool(art,oval(x+.35,z-.56,1.52,1.26,32,.09),'#6db9c0');
   playIsland(art,x+.35,z-.56);
@@ -751,7 +752,7 @@ function *jalavihar(art:SiteArt) {
   }
   // Shaded ticketing arcade, changing rooms and food court.
   for(const [u,v,w,d,a,roof] of [[-5.18,-4.27,2.07,1.14,1.03,'#53939b'],[-6.73,.28,2.88,1.62,-.53,'#c68d64'],
-    [-4.77,2.39,2.32,1.14,-.51,'#69938f'],[-1.32,5.67,4.77,1.87,-.30,'#b89174'],
+    [-4.33,2.18,1.93,1.08,-.51,'#69938f'],
     [2.95,5.17,2.21,1.46,.44,'#91a4a5']] as const){
     const ring=rectangularPad(x+u,z+v,w,d,a);
     shelter(art,{p:ring,h:.56},roof);

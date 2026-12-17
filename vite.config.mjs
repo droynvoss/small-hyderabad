@@ -69,7 +69,7 @@ function addTransportEndpoints(server) {
   }
 }
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(async ({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const distribution=command==='build'?mapDistribution():undefined;
   if (command === 'serve') {
@@ -120,7 +120,7 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: [
       distribution?.plugin,
-      siteMetadata(env),
+      await siteMetadata(env),
       {
         name: 'hyderabad-local-transport-endpoints',
         configureServer: addTransportEndpoints,

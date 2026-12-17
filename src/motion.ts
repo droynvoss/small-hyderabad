@@ -16,7 +16,7 @@ import { enableServiceFade, serviceMatrix } from './service-fade';
 import { applySiteCoverage } from './site-detail-fade';
 import { MetroLine, metroSetNumbers, metroRunKey, stationDepartures, metroTurnPlan,turnbackPosition,type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
 import { applyIllustratedMaterial } from './illustrated-material';
-import { movingBuses,terminalBuses } from './bus-clearance';
+import { StreetFlow, type StreetDriver } from './street-flow';
 import { createBusGeometry, createCarGeometry } from './road-vehicle-art';
 import type { PaintedAsset } from './painted-asset';
 import type { VandeCar } from './painted-asset';
@@ -25,7 +25,7 @@ import { describeExpress, expressRuns, refreshActiveExpress, type ExpressRun } f
 import { railContactHeight, railHeadLift } from './rail-electrification';
 import { describeMetro, describeMmts, mmtsEndpoints } from './railway-details';
 import { indexRailTracks, prepareTrainTrack, railResetGapMs, railServicePriority, RailTraffic, type RailMove } from './rail-traffic.mjs';
-import { createRoadPace, observedLightVehicle, onReportedCorridor, roadDensityWeight, roadPaceAt, trafficClockRate } from './road-demand.mjs';
+import { additionalTraffic, createRoadPace, observedLightVehicle, onReportedCorridor, roadDensityWeight, roadPaceAt, trafficClockRate } from './road-demand.mjs';
 
 type Point = readonly number[];
 type Road = { p: readonly Point[]; k?: string; n?: string; y?: number; profile?:string; oneway?: boolean | number | string; bridge?: boolean | number | string };
@@ -39,7 +39,7 @@ type Path = { points: readonly Point[]; lengths: Float32Array; length: number; b
 type RoadPath=Path&{roads:Road[];closed?:boolean};
 type TimedRoadPath=RoadPath&ReturnType<typeof createRoadPace>;
 type Travel = { path: TimedRoadPath; phase: number; rate: number; color: THREE.Color; variant:number;
-  laneCheckAt?:number; laneTarget?:number; laneShift?:number };
+  driver?:StreetDriver };
 type DirectedRoad = { road:Road; reverse:boolean };
 type RoadCell = { bounds: THREE.Box3; vehicles: Travel[] };
 type RoadMeshes = { bodies: THREE.InstancedMesh; details: THREE.InstancedMesh };
@@ -78,8 +78,8 @@ export const RAIL_OVERVIEW_SPAN = 220;
 
 const BIKE_PALETTE=['#922d35','#224a62','#42676f','#d1cabc','#273035','#995b36'];
 // Half the rendered vehicle widths with a small buffer at a building edge.
-const FLEET_CLEARANCE=[.115,.11,.155,.065,.065,.15];
-const FLEET_HALF_LENGTH=[.22,.27,.57,.20,.20,.40];
+const FLEET_CLEARANCE=[.118,.126,.155,.07,.07,.15];
+const FLEET_HALF_LENGTH=[.23,.255,.57,.21,.21,.41];
 const FLEET_HALF_WHEELBASE=[.1225,.165,.284,.145,.124,.26];
 const BODY_PALETTE = ['#eff0eb', '#f6f5f1', '#cbd0d2', '#535d67', '#343b43', '#576d82', '#bac4ca', '#d5d8da', '#75413c'];
 const ROAD_CLASSES = /^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)(?:_link)?$/;
@@ -344,7 +344,18 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
       }
     }
   }
-  for(const traffic of pathTraffic.values()){
+  let filled=0;
+  for(const [path,traffic] of pathTraffic){
+    if(++filled%128===0)yield;
+    const extra=additionalTraffic(path,traffic.length,sampledAt);
+    for(let i=0;i<extra;i++){
+      const type=[0,3,0,1,4][(i+filled)%5];
+      const palette=type===0?BODY_PALETTE:BIKE_PALETTE;
+      const vehicle={path,phase:0,rate:1,variant:type===0?filled%3:0,
+        color:new THREE.Color(type===1?'#e7b034':palette[(i+filled)%palette.length])};
+      fleets[type].push(vehicle);
+      traffic.push(vehicle);
+    }
     if(traffic.length<2)continue;
     const {phase}=traffic[0];
     const rate=traffic.reduce((pace,vehicle)=>Math.min(pace,vehicle.rate),1);
@@ -358,7 +369,7 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
   const lakeTrip=lakefrontTrip(graph.entries);
   const lakePath=lakeTrip&&directedPath(lakeTrip,shapes);
   if(lakePath){
-    const trafficMix=[[0,30],[1,5],[3,9],[4,6]] as const;
+    const trafficMix=[[0,42],[1,8],[3,13],[4,9]] as const;
     const slots=trafficMix.reduce((sum,[type,count])=>sum+Math.min(fleets[type].length,count),0);
     const phases=Array.from({length:slots},(_,i)=>(i+.25+random()*.5)/slots);
     for(let i=phases.length-1;i>0;i--){
@@ -462,6 +473,8 @@ export function roadVehicleGeometry(type:number,variant:number,detail:boolean) {
     return {body:partsMesh(colored),trim:partsMesh(trim)};
   }
   const model=type>=3?bikeParts(type===4):rickshawParts();
+  // Match the painted rickshaw footprint while its close mesh loads.
+  if(type===1)for(const part of [...model.colored,...model.pieces])part.geometry.scale(.66,.71,.90);
   return {body:partsMesh(model.colored),trim:partsMesh(model.pieces)};
 }
 
@@ -952,6 +965,7 @@ export class CityMotion {
   readonly root = new THREE.Group();
   private readonly groups: Record<MotionLayer, THREE.Group> = {traffic:new THREE.Group(),boats:new THREE.Group(),trains:new THREE.Group()};
   private readonly enabled: Record<MotionLayer, boolean> = {traffic:true,boats:true,trains:true};
+  private readonly streetFlow=new StreetFlow();
   private fleet:RoadFleet[]=[];
   private pendingRoads?:Generator<void,RoadFleet[]>;
   private readonly boats: Boat[];
@@ -1068,6 +1082,10 @@ export class CityMotion {
   }
 
   get trainModels(){return this.groups.trains;}
+  get streetOccupancy(){
+    return this.groups.traffic.visible?this.streetFlow.occupied:undefined;
+  }
+
   get roadTrafficPending(){return this.pendingRoads!==undefined;}
 
   prepareRoadTraffic(span:number,budget=4,prepare?:(group:THREE.Group)=>Promise<unknown>|undefined,ready?:()=>void) {
@@ -1566,45 +1584,15 @@ export class CityMotion {
     }
   }
 
-  private adjustRoadLane(vehicle:Travel,distance:number,lane:number,clearance:number,now:number,elapsed:number,influence:number) {
-    const {x,y,z}=MODEL.position;
-    const nx=tangentEnd.z,nz=-tangentEnd.x;
-    const inward=lane>0?Math.max(0,lane-.016):.11;
-    if(now>=(vehicle.laneCheckAt??0)){
-      vehicle.laneCheckAt=now+125;
-      vehicle.laneTarget=0;
-      const check=this.roadClearanceAt!;
-      if(check(x,z,y,clearance)<clearance){
-        // Stay on the same side of two-way pavement. A tight footprint can
-        // move a lane slightly, but it must not stop or despawn a vehicle.
-        const road=vehicle.path.roads[segmentAt(vehicle.path,distance)-1];
-        const width=this.roadWidth(road);
-        const left=lane>0?inward:Math.min(width*.14,.11);
-        const right=Math.min(.11,Math.max(0,width*.5-lane-clearance));
-        if(left&&check(x-nx*left,z-nz*left,y,clearance)>=clearance)vehicle.laneTarget=-left;
-        else if(right&&check(x+nx*right,z+nz*right,y,clearance)>=clearance)vehicle.laneTarget=right;
-      }
-    }
-    const target=THREE.MathUtils.clamp(vehicle.laneTarget??0,-inward,.11)*influence;
-    const shift=THREE.MathUtils.lerp(vehicle.laneShift??0,target,Math.min(1,elapsed*13));
-    vehicle.laneShift=Math.abs(shift)>.002?shift:0;
-    if(vehicle.laneShift){
-      MODEL.position.x+=nx*shift;
-      MODEL.position.z+=nz*shift;
-      const road=vehicle.path.roads[segmentAt(vehicle.path,distance)-1];
-      MODEL.position.y=this.roadHeightAt(MODEL.position.x,MODEL.position.z,road);
-    }
-    return lane+(vehicle.laneShift??0);
-  }
-
   private updateRoads(span: number, mode: string, overviewTraffic:boolean,elapsed=0) {
     const now=performance.now();
     const scale = THREE.MathUtils.clamp(span / 135,.84,1.65);
     const coverage=1-THREE.MathUtils.smoothstep(span,920,1150);
-    const laneInfluence=1-THREE.MathUtils.smoothstep(span,160,240);
+    const close=span<180;
+    this.streetFlow.begin();
     // At district zoom the axles are subpixel. Keep road elevation and corner
     // easing, but skip the extra height samples for each vehicle's pitch and roll.
-    const simplifiedPose=overviewTraffic||span>=520;
+    const simplifiedPose=!close&&(overviewTraffic||span>=520);
     for (const fleet of this.fleet) {
       const fleetIndex=fleet.type;
       const clearance=FLEET_CLEARANCE[fleetIndex]*scale;
@@ -1622,19 +1610,41 @@ export class CityMotion {
           const {path}=vehicle;
           const end=path.pacing.at(-1)!;
           const clock=THREE.MathUtils.lerp(this.cityProgress,this.highwayProgress,path.highwayShare);
-          const paced=roadDistance(clock*vehicle.rate+end*vehicle.phase,end,true);
-          const distance=roadPaceAt(paced,path.pacing,path.lengths);
+          const driver=vehicle.driver;
+          const moved=close&&driver?this.streetFlow.advance(driver,elapsed*vehicle.rate*
+            THREE.MathUtils.lerp(this.roadRates.city,this.roadRates.highway,path.highwayShare),elapsed):0;
+          let paced=roadDistance(clock*vehicle.rate+end*vehicle.phase-(driver?.delay??0),end,true);
+          let distance=roadPaceAt(paced,path.pacing,path.lengths);
           let lane=this.positionVisibleRoadVehicle(path,distance,simplifiedPose);
           if(lane===undefined||!this.frustum.intersectsSphere(VEHICLE_BOUNDS))continue;
-          if(!simplifiedPose){
-            if(this.roadClearanceAt&&laneInfluence>0)lane=this.adjustRoadLane(vehicle,distance,lane,clearance,now,elapsed,laneInfluence);
-            this.tiltRoadVehicle(path,distance,lane,fleetIndex,scale);
+          if(close){
+            const d=vehicle.driver??={speed:1,shift:0,delay:0};
+            let road=path.roads[segmentAt(path,distance)-1];
+            const length=halfLength*scale;
+            if(!this.streetFlow.place(d,MODEL.position.x,MODEL.position.y,MODEL.position.z,tangentEnd.x,tangentEnd.z,
+              length,clearance,lane,this.roadWidth(road),elapsed,this.roadClearanceAt)){
+              // A crossing or tight bend can block a turn after braking.
+              // Keep the last safe pose until a full step fits again.
+              if(!d.slot)continue;
+              d.delay+=moved;
+              d.speed=0;
+              paced=roadDistance(paced-moved,end,true);
+              distance=roadPaceAt(paced,path.pacing,path.lengths);
+              lane=this.positionRoadVehicle(path,distance,1,MODEL);
+              road=path.roads[segmentAt(path,distance)-1];
+              if(!this.streetFlow.place(d,MODEL.position.x,MODEL.position.y,MODEL.position.z,tangentEnd.x,tangentEnd.z,
+                length,clearance,lane,this.roadWidth(road),elapsed,this.roadClearanceAt))continue;
+            }
+            if(d.shift){
+              MODEL.position.x+=tangentEnd.z*d.shift;
+              MODEL.position.z-=tangentEnd.x*d.shift;
+              MODEL.position.y=this.roadHeightAt(MODEL.position.x,MODEL.position.z,road);
+              lane+=d.shift;
+            }
           }
+          if(!simplifiedPose)this.tiltRoadVehicle(path,distance,lane,fleetIndex,scale);
           MODEL.scale.setScalar(scale);
           MODEL.updateMatrix();
-          const m=MODEL.matrix.elements;
-          if(movingBuses.blocked(m[12],m[13],m[14],m[8]/scale,m[10]/scale,halfLength*scale,clearance)||
-             terminalBuses.blocked(m[12],m[13],m[14],m[8]/scale,m[10]/scale,halfLength*scale,clearance))continue;
           if(painted)painted.setMatrixAt(count,MODEL.matrix);
           else{
             meshes.bodies.setMatrixAt(count,MODEL.matrix);

@@ -246,22 +246,29 @@ function* katta(art:SiteArt){
 }
 
 function* statues(art:SiteArt){
-  // Keep the pedestals on the green strip between Upper and Lower Tank Bund.
-  const green:Ring=[[161.54,-122.18],[162.43,-121.47],[200.46,-170.37],[199.61,-171.06]];
-  art.grade(green,.051,'#829965');
-  for(let i=0;i<33;i++){
-    const d=16+i*1.86,x=152.53+.615*d,z=-109.91-.789*d;
-    const {box,at,point,y}=local(art,x,z,-.909);
+  // Offset from the eastern carriageway. The bronze figures face across the
+  // road towards the water. Leave breaks at the slip roads near the two ends.
+  const trace:Ring=[[138.5,-88.46],[143.7,-97.02],[151.41,-110.83],[174.37,-140.23],
+    [194.91,-166.93],[200,-173.09],[202.17,-175.72],[207.11,-182.23]];
+  const lengths=trace.slice(1).map(([x,z],i)=>Math.hypot(x-trace[i][0],z-trace[i][1]));
+  const length=lengths.reduce((sum,d)=>sum+d);
+  for(let i=0;i<34;i++){
+    let d=1.65+(length-4.4)*i/33,segment=0;
+    while(d>lengths[segment])d-=lengths[segment++];
+    const [a,b]=trace[segment],[u,v]=trace[segment+1],angle=Math.atan2(v-b,u-a);
+    const offset=1.52+.18*Math.sin(i*.48);
+    const x=a+d*Math.cos(angle)-offset*Math.sin(angle),z=b+d*Math.sin(angle)+offset*Math.cos(angle);
+    const {box,at,point,y}=local(art,x,z,angle);
+    art.grade([at(-1.13,-.54),at(1.13,-.54),at(1.13,.62),at(-1.13,.62)],.045,'#819960');
     box(0,0,.536,.493,.186,-.105,stone);
     box(0,0,.562,.514,.019,.073,'#9e9582');
-    if(i<32){
-      for(const a of [.51,.73,1.12,1.35]){
-        art.ellipsoid(...at(a,.12),y+.123,.144,.104,.142,i%3===1?'#718f52':'#496a47');
-      }
-      if(i%3===0)art.tree(...at(.93,.173),.955,leaf,true);
-      else if(i%3===1)poleLight(art,...at(.93,.149),.74);
-      else box(.926,-.118,.57,.17,.132,.064,'#947758');
+    for(const side of [-1,1]){
+      box(side*.65,.29,.65,.23,.095,.045,'#546839');
+      for(const t of [.45,.66,.87])art.ellipsoid(...at(side*t,.29),y+.148,.113,.06,.104,i%3?'#778946':'#c58a66');
     }
+    if(i%3===0)art.tree(...at(.95,.37),.92,leaf,true);
+    else if(i%3===1)poleLight(art,...at(.94,.2),.74);
+    else box(.82,-.23,.57,.17,.132,.064,'#947758');
     box(0,0,.45,.422,.059,.078,cream);
     box(0,0,.33,.296,.211,.101,'#9b8470');
     box(0,-.155,.196,.019,.115,.149,brass);
@@ -366,13 +373,13 @@ function* nimajjanam(art:SiteArt){
     yield;
   }
 }
-function* exchange(art:SiteArt,bsnl:boolean){
-  const campus:Ring=bsnl?[[80.09,-26.11],[85.76,-26.29],[87.16,-25.63],[86.99,-19.11],[80.03,-17.69]]
+function* officeBlock(art:SiteArt,shapoorji:boolean){
+  const campus:Ring=shapoorji?[[80.62,-28.71],[84.8,-28.83],[86.68,-26.41],[86.55,-18.98],[80.04,-17.77]]
     :[[-2.26,-23.48],[-.55,-24.81],[-1.6,-26.97],[.2,-27.58],[2.86,-29.88],[9.32,-21.54],[3.13,-17.03]];
-  const buildings:Ring[]=bsnl?[
-    [[83.43,-25.93],[81.31,-25.82],[81.4,-24.19],[85.62,-24.42],[85.55,-25.64],[83.45,-25.53]],
+  const buildings:Ring[]=shapoorji?[
+    [[81.01,-28.41],[83.62,-28.46],[85.6,-26.21],[85.69,-24.72],[81.24,-24.41]],
     [[84.65,-20.74],[81.8,-20.87],[81.74,-19.44],[84.59,-19.32]],
-    [[80.49,-18.09],[80.45,-19.81],[80.12,-19.81],[80.16,-18.08]]
+    [[80.75,-18.4],[80.71,-19.81],[80.35,-19.81],[80.39,-18.4]]
   ]:[
     [[1.78,-24.38],[-.26,-22.7],[2.9,-18.86],[4.94,-20.54]],
     [[8.55,-21.72],[9.17,-22.23],[6.59,-25.48],[5.97,-24.98]],
@@ -386,17 +393,17 @@ function* exchange(art:SiteArt,bsnl:boolean){
       return [x,art.floor(x,z)+h,z];
     };
     for(let j=0;j<n;j++){
-      const gate=bsnl?2:5;
-      if(i===gate&&Math.abs((j+.5)/n-(bsnl?.51:.557))<.101)continue;
+      const gate=shapoorji?2:5;
+      if(i===gate&&Math.abs((j+.5)/n-(shapoorji?.51:.557))<.101)continue;
       art.beam(pos(j,.105),pos(j+1,.105),.065,stone,.188);
       art.beam(pos(j,.218),pos(j+1,.218),.059,cream);
       art.beam(pos(j,.041),pos(j,.266),.058,'#9c846b');
     }
   }
-  const lane:Ring=bsnl?[[87.79,-22.31],[86.32,-22.44],[81.14,-22.31]]:[[6.41,-18.48],[5.07,-20.13],[3.11,-22.54]];
+  const lane:Ring=shapoorji?[[87.79,-22.71],[86.32,-22.74],[81.14,-22.69]]:[[6.41,-18.48],[5.07,-20.13],[3.11,-22.54]];
   art.path(lane,.658,.075,'#888880');
   for(let j=0;j<6;j++){
-    const frame=bsnl?local(art,81.546+.515*j,-23.416,0):local(art,1.756+j*.432,-25.767+j*.526,-.657);
+    const frame=shapoorji?local(art,81.546+.515*j,-23.416,0):local(art,1.756+j*.432,-25.767+j*.526,-.657);
     frame.box(0,0,.397,.677,.016,.058,'#918b7a');
     if(j===1||j===4)continue;
     const car=['#faf3dd','#967d62','#4a6a78','#b74535'][j%4];
@@ -405,25 +412,32 @@ function* exchange(art:SiteArt,bsnl:boolean){
     frame.box(0,0,.189,.19,.019,.252,car);
   }
   for(const [i,p] of buildings.entries()){
-    const levels=bsnl?[6,5,1][i]:[7,3,3][i];
-    const shell=block(art,{p,h:.59+levels*.348},i?'#c4b59d':'#d6c9ae','#b2a890',bsnl?[.2,i?-1:1]:[.84,-.32]);
+    const levels=shapoorji?[6,5,1][i]:[7,3,3][i];
+    const shell=block(art,{p,h:.59+levels*.348},i?'#c4b59d':'#d6c9ae','#b2a890',shapoorji?[.2,i?-1:1]:[.84,-.32]);
     const {front,grade,top}=shell;
-    yield* curtain(shell,levels,{band:bsnl?'ribbon':'punched',pitch:.343,colors:['#53696e','#43595e','#739093'],frame:bsnl?'#c0c6bb':'#cbbfa7'});
+    yield* curtain(shell,levels,{band:shapoorji?'ribbon':'punched',pitch:.343,colors:['#53696e','#43595e','#739093'],frame:shapoorji?'#c0c6bb':'#cbbfa7'});
     for(const f of shell.faces)if(f.length>.45){
       f.panel(.046,.955,grade+.093,grade+.376,'#455e60','glass',.016);
       for(let k=0;k<levels;k++)f.ledge(0,1,top-.154-k*.348,top-.117-k*.348,.069,cream);
     }
     roof(art,shell,cream,i===0);
     if(i===0){
+      if(shapoorji){
+        const show=shell.faces.find(f=>f.nx>.55&&f.nz<-.3)!;
+        show.panel(.02,.98,grade+.02,grade+.61,'#293943','glass',.064);
+        show.ledge(.01,.99,grade+.58,grade+.83,.115,'#28343b');
+        lettering(show,'NEXA',grade+.71,cream,.041,.5,.14);
+      }
       front.ledge(.28,.72,grade+.352,grade+.414,.262,'#b08966');
       front.ledge(.11,.89,top-.066,top+.17,.075,'#26536e');
-      lettering(front,bsnl?'BSNL BHAVAN':'TELEPHONE BHAVAN',top+.05,cream,.028,.5,.094);
+      lettering(front,shapoorji?'SHAPOORJI TOWERS':'TELEPHONE BHAVAN',top+.05,cream,.028,.5,.094);
       for(const t of [.305,.69]){
         const [x,,z]=front.point(t,0,.225);
         art.cylinder(x,z,.032,.44,grade-.058,cream,8);
         art.glow(x,z,grade+.286,2.05,3.02);
       }
-      const [x,z]=bsnl?[82,-25]:[1.35,-22.51];
+      if(shapoorji)continue;
+      const [x,z]=[1.35,-22.51];
       for(let k=0;k<3;k++){
         const a=k*2.094,px=x+.107*Math.sin(a),pz=z+.107*Math.cos(a);
         art.beam([px,top,pz],[x,top+1.245,z],.023,iron);
@@ -433,15 +447,23 @@ function* exchange(art:SiteArt,bsnl:boolean){
     }
     yield;
   }
-  for(const p of bsnl?[[80.9,-21.62],[85.71,-23.53],[86.36,-20.17],[84.14,-18.97]]:[[2.57,-25.8],[-.784,-23.77],[3.38,-18.27],[7.83,-21.04]]){
+  for(const p of shapoorji?[[80.9,-21.62],[85.71,-23.53],[86.36,-20.17],[84.14,-18.97]]:[[2.57,-25.8],[-.784,-23.77],[3.38,-18.27],[7.83,-21.04]]){
     art.tree(p[0],p[1],.66,leaf);
     poleLight(art,p[0]+.21,p[1],.49);
   }
 }
-export function* bsnl(art:SiteArt){yield* exchange(art,true);}
-export function* telephone(art:SiteArt){yield* exchange(art,false);}
+function* shapoorji(art:SiteArt){
+  yield* officeBlock(art,true);
+  const west=block(art,{p:[[75.45,-29.17],[80.1,-28.82],[79.72,-22.62],[75.02,-22.94]],
+    holes:[[[77.04,-27.46],[76.81,-24.37],[78.46,-24.25],[78.7,-27.35]]],h:2.41},
+    '#d8c7aa','#ad9d8c',[0,-1]);
+  yield* curtain(west,5,{band:'punched',frame:cream,colors:['#54666b','#56656a']});
+  roof(art,west,cream,false);
+  art.tree(77.66,-25.89,1.42,leaf);
+}
+export function* telephone(art:SiteArt){yield* officeBlock(art,false);}
 export const tankBundBuilders={
   'waterfront:kesari':kesari,'waterfront:katta':katta,
   'waterfront:gazebo':gazebo,'waterfront:yellamma':yellamma,'waterfront:nimajjanam':nimajjanam,
-  'waterfront:statues':statues,'waterfront:telephone':telephone,'waterfront:bsnl':bsnl,
+  'waterfront:statues':statues,'waterfront:telephone':telephone,'waterfront:shapoorji':shapoorji,
 };

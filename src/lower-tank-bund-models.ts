@@ -1,3 +1,5 @@
+import {fence,parking} from './waterfront-grounds';
+import {yard} from './heritage-district-kit';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { poleLight, walls } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
@@ -117,6 +119,34 @@ function* indiraPark(art:SiteArt) {
 }
 
 function* snowWorld(art:SiteArt) {
+  // Both gates reach the near carriageway. The hotel occupies the notch
+  // between the two arms of the drive and has its own wall and entrance.
+  const q=yard(art,161.63,-109.62,.57);
+  const site:Ring=[[-2.95,-5.57],[10.78,-5.08],[12.82,-4.23],[13.28,-2.3],[13.17,2.7],
+    [11.71,5.01],[9.68,5.98],[4.68,5.96],[-2.95,5.45],[-2.95,3.03],[3.42,3.03],[3.42,-3.03],[-2.95,-3.03]];
+  art.grade(site.map(p=>q.at(...p)),.039,'#a6a18d');
+  const drive:Ring=[[-3.41,-4.48],[3.46,-4.18],[4.29,-3.77],[4.66,-2.86],[4.66,2.39],[4.29,3.46],
+    [3.3,4.01],[1.4,4.2],[-3.34,4.23]];
+  const lane=drive.map(p=>q.at(...p));
+  art.path(lane,1.09,.061,'#d6c9af');
+  art.path(lane,.82,.082,'#817f75');
+  const first=q.at(-2.95,-5.34),last=q.at(-2.95,5.19);
+  fence(art,[first,...site.slice(0,9).map(p=>q.at(...p)),last]);
+  const innerA=q.at(-2.95,-3.57),innerB=q.at(-2.95,3.31);
+  fence(art,[innerB,...site.slice(9).map(p=>q.at(...p)),innerA]);
+  gate(art,first,innerA,railing);
+  gate(art,innerB,last,railing);
+  art.path([q.at(4.66,1.14),q.at(6.61,1.14)],1.78,.094,'#d5c4a8');
+  art.path([q.at(5.7,-3.33),q.at(5.7,4.89)],.48,.103,'#c6b89d');
+  art.path([q.at(5.7,-3.33),q.at(11.84,-3.33),q.at(11.84,-2.22)],.52,.098,'#bdb39e');
+  parking(art,...q.at(8.62,-3.99),.57,17);
+  parking(art,...q.at(1.67,5.11),.57,12);
+  for(const [u,v] of [[-2.38,4.96],[-1.08,4.98],[4.09,5.26],[5.11,-4.66],[6.68,5.45],[8.36,5.41],
+    [11.36,4.7],[12.37,3.03],[12.45,1.45],[12.4,-.4],[12.4,-2.5],[-2.13,-5.23],[-.11,-5.05],[1.97,-4.98]]){
+    art.tree(...q.at(u,v),1.16,'#54804d',u<5,'canopy');
+    if(v<0||u<6)poleLight(art,...q.at(u+.21,v+.07),.56);
+  }
+  yield;
   const p=survey.snow[0].ring as Ring;
   const building=block(art,{p,h:1.46},'#ceccc0','#a8aba4',[-1,-.56]);
   const {front,grade:y,top}=building;
@@ -141,6 +171,10 @@ function* snowWorld(art:SiteArt) {
     art.uplight(x+face.nx*.27,z+face.nz*.27,3,8);
   }
   face.ledge(.02,.98,top-.015,top+.083,.32,'#dfaa76');
+  for(const s of [.048,.952]){
+    face.panel(s-.035,s+.035,y+.16,top+.092,'#cb7548','solid',.079);
+    face.ledge(s-.04,s+.04,top+.092,top+.147,.105,'#efd8ac');
+  }
   face.ledge(.18,.82,top+.08,top+.27,.18,'#444f52');
   lettering(face,'SNOW WORLD',top+.177,'#e6f3ef',.039,.5,.192);
   nightEntry(art,face,'#d4c7b4',.53,.56,'#587c8a');

@@ -3,6 +3,23 @@ import type { Building } from './region';
 import type { Ring } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
+// Obsolete sheds in the platform loops and marked departure lanes.
+export const retiredTerminalFootprints=[
+  // MGBS
+  '9d34940f-a0c3-4c12-8628-b721743975c7','e1574868-2083-47a1-821d-2960d3c5b146','89a4ee03-15e5-4172-b850-2a434c32d0a4',
+  'ad7b1c34-6e20-4fa9-8f2c-6f5f5a281579','4916d7af-c8cf-433c-bf7d-20b0f4df1eb7','e639cedb-2253-4633-b01d-7c47d7512c8a',
+  '051c2b8e-c037-4568-a581-29a0bcb7e248','7258f41c-9974-4a65-9f1d-a5e18b4ff030','20202f92-5367-425a-b4cb-95733e7c208d',
+  '7f2d5d92-76f2-4a4e-974c-78df4ef61e1f','a15513f6-5a46-462e-972b-93014231b4a2','4f061401-0387-4d95-8965-de225560c4d9',
+  '23bd0cc8-b4aa-468b-a10f-72b22e4ac4c8','8edf8708-048d-4789-9e79-fd53acf0d2c0','e0d9b1a9-0456-4c05-9f1c-9022c745e0cf',
+  '9deb9660-8abc-4cf5-a566-190b4f169dd0','1ecd9ad7-62a9-4a34-8442-fe35e8830baf','289c6ebc-d425-4657-85a2-4e9ccdf1f8a7',
+  'fcbf3753-ac1b-455c-97bd-21efa9303210',
+  // Jubilee Bus Station
+  '6f97ff7d-4111-443f-b6a6-f0c03c331f0d','3b0d41eb-dca7-44b9-b5c4-237e54d00182','450bfd3c-844e-4b03-b759-963c8ae2e51e',
+  '61c47986-a689-431c-acf3-041aaca2b84a','d3a530f4-4b45-4f86-ab5f-faff166b1c1c','2a3397ce-ca9b-40f2-8647-d1debcb8503c',
+  '7d97c3e5-2164-4fc6-8b8e-d4043c23fb50','5fb1e24e-cd5a-4139-a1c5-0b99a96f8aca','534c46d8-e032-46d9-99c1-0258605669c1',
+  'c5f9fa3e-fa50-445b-a393-27045cb4049f','12b638ed-7049-4e45-9427-4c64c1a68a4c',
+];
+
 export type BusSiteKey='bus:mgbs'|'bus:jbs'|'bus:dilsukhnagar'|'bus:rathifile'|
   'bus:gurdwara'|'bus:ganesh'|'bus:konark'|'bus:aditya'|'bus:reservation-complex'|'bus:aditya-enclave';
 

@@ -3,7 +3,9 @@
 const averageCity = 600/(32+37/60);
 const meanHighway = 34.1;
 const hoursIST = 5.5;
-const realityTimeLapse = 6;
+// Keep a little time compression for the miniature, while letting street
+// vehicles approach junctions at a similar pace to scheduled buses.
+const realityTimeLapse = 2;
 const weekdaySpeed = [[0,25],[2,600/21],[6,24],[9.5,17.2],[13,averageCity],
   [18,15.2],[22,20.7],[24,25]];
 
@@ -38,12 +40,29 @@ const corridors=[
   [[54.81,142.24],[89.4,196.7],[116.3,250.2],[124.4,303.1],[122.6,371.9],[107.0,424.5],[105.7,466.6]],
 ];
 
+// Broad approaches from the supplied Google traffic snapshot, snapped to
+// mapped arterials. This biases the simulation, not a live speed reading.
+const pressureRoutes=[
+  // HITEC City, Madhapur and the Jubilee Hills approach
+  [[-865,-555],[-868,-469],[-811,-364],[-698,-376],[-585,-275],[-485,-229],[-422,-205],[-382,-173]],
+  // Gachibowli and the western IT corridor
+  [[-1191,-445],[-1173,-429],[-1031,-430],[-990,-414],[-868,-469]],
+  // Kukatpally, Moosapet and Balanagar
+  [[-620,-910],[-487,-820],[-380,-681],[-281,-468]],
+  [[-487,-820],[-319,-734],[-207,-690],[-175,-815]],
+  // Panjagutta, Lakdikapul and Nampally
+  [[-145,-261],[-176,-150],[-158,-110],[-148,-34],[-85,20],[0,66],[55,142]],
+  // Secunderabad station and the Sangeet / RTC Cross Roads approaches
+  [[225,-428],[333,-393],[429,-399],[417,-307],[365,-160],[337,-20]],
+];
+
 const arterial = /^(trunk|primary|secondary)$/;
 const corridorWidth=7;
-const corridorLegs=corridors.flatMap((line,corridor)=>line.slice(1).map(([bx,bz],i)=>{
+const corridorLegs=corridors.concat(pressureRoutes).flatMap((line,corridor)=>line.slice(1).map(([bx,bz],i)=>{
+  const width=corridor<corridors.length?corridorWidth:32;
   const [ax,az]=line[i],dx=bx-ax,dz=bz-az;
-  return {corridor,ax,az,dx,dz,distanceSquared:dx*dx+dz*dz,x0:Math.min(ax,bx)-corridorWidth,
-    x1:Math.max(ax,bx)+corridorWidth,z0:Math.min(az,bz)-corridorWidth,z1:Math.max(az,bz)+corridorWidth};
+  return {width,corridor,ax,az,dx,dz,distanceSquared:dx*dx+dz*dz,x0:Math.min(ax,bx)-width,
+    x1:Math.max(ax,bx)+width,z0:Math.min(az,bz)-width,z1:Math.max(az,bz)+width};
 }));
 const byClass={motorway:1.10,trunk:1.23,primary:1.06,secondary:.91,tertiary:.83,residential:.69,unclassified:.73};
 const speeds = new WeakMap();
@@ -93,11 +112,29 @@ function corridorAt(road) {
     const {ax,az,dx:ux,dz:uz,distanceSquared:d}=leg;
     if(Math.abs(dx*ux+dz*uz)<length*Math.sqrt(d)*.73)return false;
     const t=clamp(((x-ax)*ux+(z-az)*uz)/d,0,1);
-    return Math.hypot(x-ax-ux*t,z-az-uz*t)<=corridorWidth;
+    return Math.hypot(x-ax-ux*t,z-az-uz*t)<=leg.width;
   });
   const corridor=leg?.corridor;
   matches.set(road,corridor);
   return corridor;
+}
+
+// Reuse proven circuits instead of doing extra graph searches. Long routes
+// get the extra traffic only if most of their length is on major roads.
+export function additionalTraffic(path,count,now) {
+  if(path.length<42||!count)return 0;
+  let major=0,busy=0;
+  for(let i=0;i<path.roads.length;i++){
+    const road=path.roads[i];
+    if(!arterial.test(road.k))continue;
+    const length=path.lengths[i+1]-path.lengths[i];
+    major+=length;
+    if(onReportedCorridor(road))busy+=length;
+  }
+  if(major<path.length*.58)return 0;
+  const peak=clamp((25-typicalRoadSpeeds(now).city)/10,0,1);
+  const increase=(busy/major>.16 ? 1.45 : .45)*(.45+.55*peak);
+  return Math.max(0,Math.min(Math.round(count*increase),Math.floor(path.length/6)-count,10));
 }
 
 export function onReportedCorridor(road) {

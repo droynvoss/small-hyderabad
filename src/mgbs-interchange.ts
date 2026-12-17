@@ -23,13 +23,13 @@ function* platforms(art:SiteArt,platform:MetroPlatform){
   const center=green?0:-.36,half=7.04,edge=green?1.58:1.62;
   const start=center-half,end=center+half,room=green?.99:.71;
   const lift=metroTrackLift(platform.line,...platform.p);
-  const y=(v:number)=>s.grade(0,v)+METRO_TRAIN_HEIGHT+lift;
+  const platformY=s.grade(0,0)+METRO_TRAIN_HEIGHT+lift;
   const slate=green?'#557b65':'#9d5b53';
-  const canopy=(u:number,v:number)=>y(v)+room+.090*(1-Math.abs(u)/(edge+.16));
+  const canopy=(u:number)=>platformY+room+.090*(1-Math.abs(u)/(edge+.16));
 
   for(let i=0;i<12;i++){
     const pitch=(end-start)/12,a=start+i*pitch,b=a+pitch,v=(a+b)/2;
-    const level=y(v);
+    const level=platformY;
     s.box(0,v,1.47,pitch,.108,level-.157,fascia);
     const service=level-.37;
     s.box(0,v,edge*1.99,pitch,.085,service,cream);
@@ -40,7 +40,7 @@ function* platforms(art:SiteArt,platform:MetroPlatform){
       s.box(side*(edge-.024),v,.057,pitch,.246,service+.063,i%3?'#c0bdb0':glaze,i%3?'solid':'glass');
       if(i%3!==2)s.box(side*(edge-.035),v,.056,pitch*.72,.039,service+.267,cream);
       const outer=side*(edge+.16);
-      const panel=(x:number,pos:number,offset=0)=>s.point(x,pos,canopy(x,pos)+offset);
+      const panel=(x:number,pos:number,offset=0)=>s.point(x,pos,canopy(x)+offset);
       art.surface([panel(0,a),panel(outer,a),panel(outer,b),panel(0,b)],i%4===1?'#c6c2b5':roof,'metal');
       art.beam(panel(outer,a,-.039),panel(outer,b,-.039),.079,fascia);
       const x=.17*side,far=(edge-.205)*side;
@@ -76,18 +76,18 @@ function* platforms(art:SiteArt,platform:MetroPlatform){
 
   for(const side of [-1,1]){
     const f=walls(art,s.rectangle(0,center,2*edge+.095,3.58))[side===1?1:3];
-    const at=y(center)+(green?.60:.44);
+    const at=platformY+(green?.60:.44);
     f.panel(.009,.991,at-.112,at+.104,'#60717a','metal',.008);
     f.panel(.009,.991,at-.117,at-.088,slate,'solid',.015);
     word(f,'MG BUS STATION',.5,at+.018,.032,'#ece8d8',false,.024,'lamp');
   }
 
   if(green){
-    const rail=s.grade(0,0)+METRO_TRAIN_HEIGHT+lift;
-    const tail:MapPoint[]=[s.at(0,0),s.at(0,7.14),[225.39,290.68],[225.86,292.55],[226.05,294.37],[225.92,296.09]];
+    // Continue from the end of the shared guideway beyond the platform.
+    const tail:MapPoint[]=[s.at(0,7.4),[225.39,290.68],[225.86,292.55],[226.05,294.37],[225.92,296.09]];
     for(let i=1;i<tail.length;i++){
       const [x,z]=tail[i-1],[a,b]=tail[i],len=Math.hypot(a-x,b-z),end=art.floor(a,b)+METRO_TRAIN_HEIGHT+metroTrackLift(platform.line,a,b);
-      const segment=yard(art,x,z,-Math.atan2(a-x,b-z)),begin=i===1?rail:art.floor(x,z)+METRO_TRAIN_HEIGHT+metroTrackLift(platform.line,x,z);
+      const segment=yard(art,x,z,-Math.atan2(a-x,b-z)),begin=i===1?platformY:art.floor(x,z)+METRO_TRAIN_HEIGHT+metroTrackLift(platform.line,x,z);
       const deck=(width:number,offset:number,tint:string)=>art.surface([
         segment.point(-width,0,begin+offset),segment.point(width,0,begin+offset),
         segment.point(width,len,end+offset),segment.point(-width,len,end+offset),
@@ -95,10 +95,6 @@ function* platforms(art:SiteArt,platform:MetroPlatform){
       deck(.72,-.075,fascia);
       deck(.525,-.045,'#677375');
       for(const u of [-.56,-.38,.38,.56])art.beam(segment.point(u,0,begin-.020),segment.point(u,len,end-.020),.023,metal);
-      if(i===1)for(const v of [1.2,5.2]){
-        const base=segment.grade(0,v);
-        segment.box(0,v,.40,.38,begin-.08-base,base,fascia);
-      }
       if(i>1){
         const base=segment.grade(0,len*.80);
         segment.box(0,len*.80,.36,.35,end-.09-base,base,fascia);
@@ -128,7 +124,7 @@ function* concourses(art:SiteArt,red:MetroPlatform,green:MetroPlatform){
   }
 
   const redFrame=yard(art,...red.p,-red.heading);
-  const arms=[{s:main,y:high,platform:main.grade(0,0)+METRO_TRAIN_HEIGHT+.84,label:'GREEN LINE'},
+  const arms=[{s:main,y:high,platform:high+.47,label:'GREEN LINE'},
     {s:redFrame,y:low,platform:redY+.106,label:'RED LINE'}];
   for(const {s,y,platform,label} of arms){
     for(const u of [-1.29,1.29]){

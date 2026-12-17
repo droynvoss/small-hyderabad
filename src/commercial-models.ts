@@ -7,7 +7,8 @@ import { frame, type Ring, type SiteArt } from './site-model-kit';
 import { walls, edgeFacing, word, type Wall } from './hitec-facade';
 import { createPedestrians, type PedestrianRoute } from './site-pedestrians';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
-import { createBusGeometry } from './road-vehicle-art';
+import { ranigunjDepartures } from './bus-activity';
+import { reserveBay } from './bus-clearance';
 import { pointInPolygon } from './geo.mjs';
 import layout from './commercial-layout.json';
 
@@ -255,8 +256,34 @@ export async function addShopDetails(model:T.Group,art:SiteArt,coverage:SiteCove
 
 const yardEdge:Ring=[[217.9,-310.9],[235.35,-305.68],[233.65,-299.5],[231.1,-293.3],[230.4,-291.55],[229.68,-291.63],[217.27,-307.66]];
 const parkingRows=[[-8.51,-.90,.52,9],[-3.85,.51,.49,2],[.10,4.36,.48,5]];
+function ranigunjBays(art:SiteArt){
+  const garage=yard(art,228.85,-305.60,.279),bays:Ring=[];
+  for(let i=0;i<8;i++)for(const v of [-.73,.68]){
+    if((i===2||i===5)&&v>0)continue;
+    bays.push(garage.at((i-3.5)*.75,v));
+  }
+  for(const [start,v,step,count] of parkingRows){
+    for(let i=0;i<count;i++){
+      if(v===4.36&&ranigunjDepartures.includes(i))continue;
+      bays.push(garage.at(start+i*step,v));
+    }
+  }
+  return bays;
+}
+
 function* ranigunj(art:SiteArt){
+  const turn=.279+Math.PI/2;
+  for(const [i,[x,z]] of ranigunjBays(art).entries()){
+    const y=art.floor(x,z)+.05;
+    reserveBay(x,y,z,turn);
+    (art.parkedBuses??=[]).push({x,y,z,turn,variant:[0,1,3][i%3]});
+  }
   art.grade(yardEdge,.026,'#968f80');
+  art.path([[228.86,-299.69],[229.66,-296.58],[230.11,-294.25],[230.04,-292.8],[230.29,-290.57],[231.6,-288.25]],.71,.039,'#87867b');
+  for(const [x,z] of [[229.27,-293.0],[230.74,-293.22]]){
+    art.box(x,z,.124,.135,.47,art.floor(x,z),'#c8b79c');
+    art.lamp(x,z,art.floor(x,z)+.52);
+  }
   rail(art,[[219.77,-310.28],[235.35,-305.68],[233.65,-299.5],[231.1,-293.3]],true);
   rail(art,[[228.8,-292.81],[217.27,-307.66],[217.9,-310.9]],true);
   const q=yard(art,228.85,-305.60,.279);
@@ -289,7 +316,7 @@ function* ranigunj(art:SiteArt){
   const base=q.grade(0,1.66)+.57;
   art.prism(q.rectangle(0,1.663,3.17,.06),base,.156,'#8a3b32');
   word(sign,'TGSRTC RANIGUNJ',.5,base+.08,.022,ivory,false,.01,'lamp');
-  for(const [x,z] of [[218.22,-310.51],[223.9,-308.65],[225.86,-301.18],[229.86,-293.99],[232.6,-299.21]])light(art,x,z);
+  for(const [x,z] of [[218.22,-310.51],[223.9,-308.65],[225.86,-301.18],[229.09,-293.97],[232.6,-299.21]])light(art,x,z);
   for(let i=0;i<7;i++)art.tree(224+i*.42,-308.81+i*.13,.42+i%2*.15,'#436b48',false,'canopy');
   // Bus stop and covered boarding island, west of the workshop.
   const stop=yard(art,222,-306.68,.938),h=stop.grade(0,0);
@@ -354,48 +381,5 @@ export function districtActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage
   if(key==='Depots')routes.push({path:[[221.28,-307.55],[222.62,-305.74]],speed:.018,count:6,offset:.037});
   if(!routes.length)return;
   const people=createPedestrians(art,site.center,coverage,routes);
-  if(key!=='Depots')return {...people,maxSpan:56};
-
-  // All parked buses and both live runs share one pair of draw calls.
-  const garage=yard(art,228.85,-305.60,.279);
-  const bays:Ring=[];
-  for(let i=0;i<8;i++)for(const v of [-.73,.68]){
-    if((i===2||i===5)&&v>0)continue;
-    bays.push(garage.at((i-3.5)*.75,v));
-  }
-  for(const [start,v,step,count] of parkingRows){
-    for(let i=0;i<count;i++)bays.push(garage.at(start+i*step,v));
-  }
-  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.73});
-  applySiteCoverage(material,coverage,true);
-  const fleet=Object.values(createBusGeometry(0,true)).map(geometry=>{
-    const mesh=new T.InstancedMesh(geometry,material,bays.length+2);
-    mesh.frustumCulled=false;
-    people.group.add(mesh);
-    return mesh;
-  });
-  const pose=new T.Object3D();
-  function place(i:number,x:number,z:number,yaw:number){
-    pose.position.set(x-site.center[0],art.floor(x,z)+.05,z-site.center[1]);
-    pose.rotation.y=yaw;
-    pose.updateMatrix();
-    for(const mesh of fleet)mesh.setMatrixAt(i,pose.matrix);
-  }
-  bays.forEach(([x,z],i)=>place(i,x,z,-.279));
-  const path=new T.CatmullRomCurve3([[223.55,-305.15],[225.69,-301.94],[229.48,-296.6],
-    [230.38,-297.37],[231.7,-301.35],[231.31,-302.39],[226,-303.96],[223.62,-305.8]]
-    .map(([x,z])=>new T.Vector3(x,0,z)),true);
-  const position=new T.Vector3(),direction=new T.Vector3();
-  const update=(time:number)=>{
-    people.update(time);
-    for(let i=0;i<2;i++){
-      const t=Math.max(0,((time+i*26)%52-9)/43);
-      path.getPointAt(t,position);
-      path.getTangentAt(t,direction);
-      place(i+bays.length,position.x,position.z,Math.atan2(direction.x,direction.z));
-    }
-    for(const mesh of fleet)mesh.instanceMatrix.needsUpdate=true;
-  };
-  update(0);
-  return {group:people.group,update,maxSpan:74};
+  return {...people,maxSpan:key==='Depots'?74:56};
 }

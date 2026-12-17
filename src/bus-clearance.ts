@@ -77,10 +77,11 @@ export function busFits(p:BusPose,half:number,clearance:Clearance){
 // reservation only after a safe step, independent of pin or selection order.
 // Time follows the timetable more slowly in a queue, so even a delayed trip
 // must finish its stop sequence before it leaves the scene.
-export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=>BusPose|undefined,clearance:Clearance){
+export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=>BusPose|undefined,clearance:Clearance,street?:BusSpace){
   if(d.slot)d.slot.active=false;
   const {x,y,z,dx,dz,half}=d;
-  const ahead=movingBuses.first(x+.35*dx,y,z+.35*dz,dx,dz,half+.36,.14);
+  const ahead=movingBuses.first(x+.35*dx,y,z+.35*dz,dx,dz,half+.36,.14)
+    ??street?.first(x+.35*dx,y,z+.35*dz,dx,dz,half+.36,.14);
   const alignment=ahead?dx*ahead.dx+dz*ahead.dz:0;
   let rate=elapsed>d.time+dt+.1?1.12:1;
   if(ahead&&alignment>.65){
@@ -104,6 +105,9 @@ export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=
     const other=movingBuses.first(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14);
     if(other&&((other.x-x)*dx+(other.z-z)*dz>=0||
       movingBuses.first(p.x,p.y,p.z,p.dx,p.dz,half+.01,.14,.08)))return false;
+    // Street traffic submits after the bus layer. Protect its last pose
+    // until the driver ahead has actually cleared this lane.
+    if(street?.blocked(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14))return false;
     return busFits(p,half,clearance);
   };
   if(fits(lane)||lane!==d.lane&&fits(d.lane)){
@@ -114,12 +118,13 @@ export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=
     d.rate=0;
     // Two vehicles already nose-to-nose must be able to edge left
     // without moving forward into one another.
-    const other=movingBuses.first(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14);
+    const other=movingBuses.first(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14)
+      ??street?.first(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14);
     if(other&&other.dx*dx+other.dz*dz<.55){
       const sign=(other.x-x)*dz-(other.z-z)*dx>.05?-1:1;
       const slide=sign*Math.min(.2*dt,.38-sign*d.lane);
       const ax=x+slide*dz,az=z-slide*dx;
-      if(!movingBuses.blocked(ax,y,az,dx,dz,half+.09,.14)&&busFits({...d,x:ax,z:az},half,clearance)){
+      if(!movingBuses.blocked(ax,y,az,dx,dz,half+.09,.14)&&!street?.blocked(ax,y,az,dx,dz,half+.09,.14)&&busFits({...d,x:ax,z:az},half,clearance)){
         d.x=ax;d.z=az;d.lane+=slide;
       }
     }

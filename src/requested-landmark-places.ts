@@ -36,7 +36,7 @@ const airportLandmarkZoom={labelSpan:rgiaLandmarkLabelSpan,labelRequiresModel:tr
 const landmarks={
   jalavihar:{
     id:'jalavihar',name:'Jalavihar Water Park',category:'Necklace Road · Water park',center:[1.4,-304.9],pin:[5.1,-307.1],
-    span:32,angle:-.56,lift:1.8,radius:19,importance:4,clearTrees:[-8.6,-317.18,12.35,-293.1],aliases:['Jal Vihar','Jala Vihar','Jalavihar Sanjeevaiah Park'],
+    span:39,angle:-.56,lift:1.8,radius:25,importance:4,clearTrees:[-11.7,-320,12.35,-281.3],aliases:['Jal Vihar','Jala Vihar','Jalavihar Sanjeevaiah Park'],
     fact:'One set of waves on Hussain Sagar’s western shore comes from a machine. Jalavihar has its own wave pool.',
   },
   stadium:{

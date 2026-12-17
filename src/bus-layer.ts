@@ -217,7 +217,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     release();
   }
   const vicinity=new T.Box2();
-  function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean){
+  function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace){
     const pinHeight=coarsePointer.matches?44:24;
     const topInset=coarsePointer.matches&&width<681?50:0;
     // Reject remote vehicles before sampling terrain or bridge heights.
@@ -320,7 +320,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           const goal=elapsed<driver.time?elapsed+86400:elapsed;
           let finished=false;
           for(let left=dt;left>0;left-=.1){
-            if(!advanceBus(driver,Math.min(.1,left),goal,read,clearance)){finished=true;break;}
+            if(!advanceBus(driver,Math.min(.1,left),goal,read,clearance,street)){finished=true;break;}
           }
           if(finished)continue;
         }else{
@@ -337,6 +337,8 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           const at=read(elapsed);
           if(!at)continue;
           const {x,y,z,dx,dz}=at;
+          // Retry on the next frame when passing street traffic clears.
+          if(street?.blocked(x,y,z,dx,dz,half+.09,.14))continue;
           if(movingBuses.blocked(x,y,z,dx,dz,half+.18,.14)||!busFits(at,half,clearance)){
             if(trip===selected){
               found=true;

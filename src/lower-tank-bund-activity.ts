@@ -117,7 +117,7 @@ export function createLowerTankBundActivity(site:CitySite,art:SiteArt,coverage:S
   }else if(key==='math'){
     routes.push({path:[[176.1,-64.2],[176.7,-64.9],[177.4,-66.6],[178.6,-68.2]],count:3,speed:.12,offset:.10});
   }else if(key==='snow'){
-    routes.push({path:[[165.6,-107.0],[165.5,-106.5],[164.9,-105.1],[164.5,-103.9]],count:3,speed:.14,offset:.11});
+    routes.push({path:[[167.77,-107.25],[166.75,-105.66],[165.84,-104.45],[164.18,-101.96]],count:3,speed:.14,offset:.11});
   }else if(key==='sandhya'||key==='devi'||key==='sudarshan'||key==='odeon'||key==='saptagiri'){
     const face=cinemaFront(art,key);
     const outer=key==='sandhya'?1.14:key==='odeon'?.69:.56;

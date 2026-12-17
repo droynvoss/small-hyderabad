@@ -56,16 +56,31 @@ export function* eatStreet(art:SiteArt){
     const [x,z]=deck.at(i*.69-.354,(j-3.5)*.532);
     cafeTable(art,x,z,h,(j+i)%2?shades[j%3]:undefined);
   }
-  for(let j=0;j<5;j++){
-    const z=-189+j*.652,x=4.51+j*.071;
-    cafeTable(art,x,z,art.floor(x,z)+.078,j%2?undefined:shades[j%3]);
-  }
   const sign=deck.rectangle(0,-2.252,1.56,.08);
   art.prism(sign,h+.36,.27,'#3e504b');
   for(const s of [-1,1])deck.box(s*.7,-2.25,.046,.049,.446,h-.08,'#564c40');
   word(walls(art,sign)[2],'EAT STREET',.5,h+.495,.081,'#fadd9f',false,.016,'lamp');
   for(const [x,z] of [[4.05,-197.68],[4.72,-198.08],[4.7,-195.33],[4.63,-194.52],[4.37,-186.03],[3.21,-181.83]]){
     art.tree(x,z,.87,'#55855a',true,'canopy');
+  }
+  // Separate dining terraces, with open fronts towards the lake.
+  for(const [i,[x,z,w,d,angle]] of [[2.65,-191.81,1.01,4.19,-.096],[3.23,-187.88,1.42,2.52,-.086],
+    [3.96,-183.96,1.77,2.79,-.064]].entries()){
+    const bistro=yard(art,x,z,angle),base=Math.max(...bistro.rectangle(0,0,w,d).map(p=>art.floor(...p)))+.09;
+    const board=bistro.rectangle(w/2+.042,0,.06,d*.79);
+    art.prism(board,base+.461,.243,['#336459','#254965','#874733'][i]);
+    word(walls(art,board)[1],['LAKE DISTRICT','BY THE BAY','THE WATERFRONT'][i],.5,base+.581,.029,'#fff0ba',false,.016,'lamp');
+    for(const s of [-1,1])bistro.box(w/2+.02,s*d*.33,.04,.046,.48,base,'#735542');
+    if(i===0)continue;
+    const terrace=yard(art,i===1?4.68:5.43,z,angle);
+    terrace.box(0,0,1.06,d*.92,.157,base-.169,'#a28869');
+    for(const v of [-.91,-.32,.32,.91]){
+      cafeTable(art,...terrace.at(0,v),base,i===1?(v<0?shades[1]:shades[2]):v<0?'#b35943':'#eaca9b');
+      terrace.box(.51,v,.04,.053,.44,base-.28,'#66553c');
+    }
+    terrace.box(.51,0,.031,d*.91,.028,base+.14,'#e4d6ad');
+    art.glow(...terrace.at(0,0),base+.37,2.2,2.4);
+    yield;
   }
   // Piled landing with an open boarding edge at the pontoon.
   const jetty=yard(art,6.62,-196.77,.045),level=art.floor(5.46,-196.82)+.23;
@@ -110,6 +125,7 @@ export function* lakeFrontPark(art:SiteArt){
       art.box(x,z,.073,.403,.014,y-.043,'#fcdfa4',angle,'lamp');
     }
     for(const sign of [-1,1]){
+      if(sign===-1&&Math.hypot(x+20.28,z+278.14)<.79)continue; // Opening onto the lookout
       const offset=(index:number,h:number):Point3=>{
         const [u,v,w]=points[index],p=points[Math.max(0,index-1)],q=points[Math.min(points.length-1,index+1)];
         const f=.183*sign/Math.hypot(q[0]-p[0],q[2]-p[2]);
@@ -136,5 +152,41 @@ export function* lakeFrontPark(art:SiteArt){
       }
     }
     yield;
+  }
+  // Raised lookout, with a gap in the inland rail for the boardwalk.
+  const lookout=yard(art,-19.93,-278.14,.424),level=lookout.grade(0,0)+.495;
+  for(let i=0;i<13;i++){
+    const v=(i-6)*.159,w=1.11-.036*Math.abs(i-6);
+    lookout.box(.016,v,w,.152,.082,level-.082,i%2?'#b59670':'#bc9871');
+  }
+  for(const sign of [-1,1]){
+    for(const u of [-.32,.4]){
+      const [x,z]=lookout.at(u,sign*.827),base=art.floor(x,z);
+      art.cylinder(x,z,.061,level-base+.17,base-.018,'#666d68',8);
+    }
+    art.beam(lookout.point(-.33,.84*sign,level+.139),lookout.point(.4,.84*sign,level+.139),.025,'#f2d68c');
+    lookout.box(.114,sign*.637,.38,.109,.079,level,'#6c4e36');
+    art.lamp(...lookout.at(.41,sign*.833),level+.173);
+  }
+  art.beam(lookout.point(.4,-.84,level+.139),lookout.point(.4,.84,level+.139),.027,'#f2d68c');
+  yield;
+  const garden:MapPoint[]=[[-27.1,-265.6],[-25.95,-269.51],[-24.21,-273.57],[-21.76,-278.51],
+    [-19.61,-282.98],[-17.02,-286.68],[-15.78,-287],[-16.67,-285.16],[-19.21,-283.12],
+    [-20.89,-279.12],[-23.41,-273.14],[-25.26,-269.1],[-27.1,-265.6]];
+  art.grade(garden,.042,'#79954f');
+  art.path(garden,.21,.092,'#d1be98');
+  for(const [i,[x,z]] of garden.slice(1,8).entries()){
+    const pad=yard(art,x,z,.414);
+    const y=pad.grade(0,0)+.09;
+    for(const s of [-1,1])pad.box(s*.407,0,.063,.074,.46,y,'#594438');
+    for(let k=-2;k<=2;k++)pad.box(k*.212,0,.136,.75,.043,y+.443,'#b77850');
+    pad.box(0,.299,.68,.131,.107,y,'#917151');
+    art.glow(x,z,y+.37,1.8,2.3);
+    if(i%2)yield;
+  }
+  for(let i=0;i<30;i++){
+    const z=-281.27+i*.497,x=-22.02-(z+281.27)*.455;
+    art.tree(x,z,.72+.31*Math.cos(i),i%2?'#619152':'#548053',i%4===0,'canopy');
+    if(i%3===0)art.lamp(x+.25,z,art.floor(x,z)+.391);
   }
 }

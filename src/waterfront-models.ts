@@ -1,3 +1,4 @@
+import { lakeCityBuildings } from './lake-city-buildings';
 import { poleLight, roofEdge, walls, word } from './hitec-facade';
 import { ravindraBharathi } from './ravindra-bharathi-model';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -366,6 +367,7 @@ function* peoplesPlaza(art:SiteArt) {
 
 export const waterfrontBuilders={
   ...tankBundBuilders,
+  ...lakeCityBuildings,
   'waterfront:eatStreet':eatStreet,
   'waterfront:lakeFrontPark':lakeFrontPark,
   'waterfront:prasads':prasads,

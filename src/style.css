@@ -342,7 +342,7 @@ kbd {
   [data-opening] .map-labels { opacity: 0; }
   .loading-screen::before { transition: opacity .55s ease-out; }
   .loading-screen.revealing::before { opacity: 0; }
-  .revealing .loading-content { animation: opening-brand var(--arrival-duration) linear both; }
+  .revealing :is(.loading-content, .loading-credit) { animation: opening-brand var(--arrival-duration) linear both; }
   .loading-status { transition: opacity .23s ease-out; }
   .revealing .loading-status { opacity: 0; }
   .gesture-hint { transition: transform .48s .1s cubic-bezier(.22,.68,.22,1); }

@@ -118,7 +118,8 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
   const [length,width,center,arms]=metroProfile(station.id,platform.line);
   const s=yard(art,...platform.p,-platform.heading);
   const ground=art.floor(...platform.p);
-  const level=ground+METRO_TRAIN_HEIGHT+metroTrackLift(platform.line,...platform.p);
+  const lift=metroTrackLift(platform.line,...platform.p);
+  const level=ground+METRO_TRAIN_HEIGHT+lift;
   const wide=station.lines.length>1;
   const edge=Math.min(width*.50,upper?2.3:wide?1.35:1.56);
   const floor=ground+.94;
@@ -133,6 +134,10 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
     for(const v of [min+.90,center-length*.22,center,center+length*.22,max-.90]){
       const base=s.grade(0,v),h=floor-base;
       if(h<.12)continue;
+      if(lift>0){
+        for(const u of [-.66,.66])s.box(u,v,.16,.31,lift+.16,floor+.42,concrete);
+        s.box(0,v,1.65,.36,.13,level-.36,shade);
+      }
       s.box(0,v,.42,.50,h,base-.03,shade);
       s.box(0,v,.57,.67,.135,floor-.142,lakdikapul?'#647f9f':concrete);
       if(lakdikapul){

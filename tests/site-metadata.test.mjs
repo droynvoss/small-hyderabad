@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { loadImage } from '@napi-rs/canvas';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,18 +7,19 @@ import { siteMetadata } from '../scripts/site-metadata.mjs';
 
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-function metadata(env) {
-  const { html, tags } = siteMetadata(env).transformIndexHtml(index);
+async function metadata(env) {
+  const plugin = await siteMetadata(env);
+  const { html, tags } = plugin.transformIndexHtml(index);
   return {
-    html,
+    plugin, html,
     canonical: tags.find(tag => tag.attrs.rel === 'canonical')?.attrs.href,
     meta: Object.fromEntries(tags.filter(tag => tag.tag === 'meta')
       .map(({ attrs }) => [attrs.property ?? attrs.name, attrs.content])),
   };
 }
 
-test('production metadata points crawlers to the JPEG on the canonical domain', () => {
-  const { html, canonical, meta } = metadata({
+test('production metadata points crawlers to the JPEG on the canonical domain', async () => {
+  const { plugin, html, canonical, meta } = await metadata({
     VERCEL_ENV: 'production', VERCEL_URL: 'example-production.vercel.app',
     VERCEL_PROJECT_PRODUCTION_URL: 'small-hyderabad.vercel.app',
   });
@@ -31,12 +34,20 @@ test('production metadata points crawlers to the JPEG on the canonical domain', 
   assert.equal(meta['og:description'], about);
   assert.equal(meta['twitter:description'], about);
   assert.doesNotMatch(about, /—|hand-built/i);
-  const jpeg = readFileSync(new URL('../public' + new URL(meta['og:image']).pathname, import.meta.url));
+  assert.match(meta['og:image:alt'], /pearl mascot/);
+  assert.equal(meta['twitter:image:alt'], meta['og:image:alt']);
+  const assets = new Map();
+  plugin.generateBundle.call({ emitFile: ({fileName, source}) => assets.set(fileName, source) });
+  const url = new URL(meta['og:image']);
+  const jpeg = assets.get(url.pathname.slice(1));
   assert.equal(jpeg.readUInt16BE(), 0xffd8);
+  assert.equal(url.searchParams.get('v'), createHash('sha256').update(jpeg).digest('hex').slice(0, 12));
+  const image = await loadImage(jpeg);
+  assert.deepEqual([image.width, image.height], [2400, 1260]);
 });
 
-test('Vercel previews inspect their own artwork while keeping the production canonical', () => {
-  const { canonical, meta } = metadata({
+test('Vercel previews inspect their own artwork while keeping the production canonical', async () => {
+  const { canonical, meta } = await metadata({
     VERCEL_ENV: 'preview', VERCEL_URL: 'small-hyd-example.vercel.app',
   });
   assert.equal(meta.robots, 'noindex');
