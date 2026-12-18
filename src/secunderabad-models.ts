@@ -1,3 +1,4 @@
+import { estateGate, estateWall } from './estate-boundary';
 import { pointInPolygon } from './geo.mjs';
 import { clock, cross, doorOn, flutedColumn, gable, wideSteps, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
@@ -188,7 +189,7 @@ function* john(art:SiteArt) {
   const p=sites.john[0].p;
   const s=yard(art,439.89,-419.77,.166), y=s.grade(0,0);
   const building='#d8d0bd', cornice='#e4dcca', roof='#8c6557';
-  art.grade(s.rectangle(.07,.03,5.06,5.7),.106,'#aaa084');
+  art.grade(s.rectangle(.07,.03,3.69,4.61),.106,'#c1b49e');
   art.prism(p,y-.067,1.116,building,'#a2846d');
   gable(art,s,0,-.01,1.53,3.68,y+1.052,.31,roof,'#7d5e53');
   gable(art,s,0,.045,3.25,1.48,y+1.052,.30,roof,'#816055');
@@ -223,11 +224,35 @@ function* john(art:SiteArt) {
   }
   s.box(.10,1.86,2.05,.58,.14,y+.754,cornice);
   wideSteps(art,s,.05,2.55,1.23,.104,.25,y-.027,'#a69a87',4);
-  gradePath(art,[s.at(.03,-2.87),s.at(.94,-2.60),s.at(1.95,.90),s.at(1.24,2.56)],.44,'#b9ac8e');
-  for(const [u,v] of [[-2.1,.52],[2.04,1.33],[1.82,-1.17],[-1.92,-1.65]]){
-    art.tree(...s.at(u,v),.93,leaf,v<0);
-    poleLight(art,...s.at(u-.12,v+.28),.42);
+  const front=[s.at(-.62,2.72),s.at(.8,2.72)];
+  const side=[s.at(-3.63,.65),s.at(-3.34,-.45)];
+  const north=[side[1],s.at(-2.8,-1.93),s.at(-2.2,-2.46),s.at(4,-2.46),s.at(4,2.72),front[1]];
+  const south=[front[0],s.at(-4.12,2.72),side[0]];
+  art.grade([...north,...south],.068,'#839268');
+  estateWall(art,north,true);
+  estateWall(art,south,true);
+  estateGate(art,front,'ST JOHN THE BAPTIST');
+  estateGate(art,side);
+  yield;
+  gradePath(art,[s.at(.08,2.967),s.at(.08,2.3)],.87);
+  gradePath(art,[s.at(-3.76,.01),s.at(-2.41,.05),s.at(-1.53,.05)],.46);
+  gradePath(art,[s.at(-2.41,.05),s.at(-2.41,1.39),s.at(-1.47,2.25),s.at(2.84,2.25),s.at(2.84,1.27)],.29);
+  const hall=s.rectangle(2.84,-.19,1.42,2.98),base=s.grade(2.84,-.19)+.074;
+  art.prism(hall,base-.12,.605,building,cornice);
+  gable(art,yard(art,...s.at(2.84,-.19),s.turn+Math.PI/2),0,0,3.11,1.54,base+.49,.22,roof,'#81594a');
+  for(const face of walls(art,hall)){
+    const count=face.length>2?6:3;
+    face.ledge(0,1,base+.431,base+.495,.057,cornice);
+    for(let i=0;i<count;i++)doorOn(art,face,(i+.5)/count,base+.066,.213,.307,cornice,'#546464','round',i%3===1);
   }
+  for(const u of [2.28,2.61,3.06,3.4])flutedColumn(art,...s.at(u,1.55),base,.386,.034,cornice);
+  s.box(2.84,1.46,1.54,.39,.056,base+.385,cornice);
+  for(const [u,v] of [[-2.02,-1.52],[-1.27,-1.94],[-3.25,1.51],[-3.54,2.18],[-2.53,2.08],
+    [-1.9,1.19],[1.45,-1.88],[1.57,1.41],[3.58,2.02]]){
+    art.tree(...s.at(u,v),1.09+Math.abs(u)*.084,leaf,v<0&&u>-2);
+  }
+  for(const [u,v] of [[-2.99,-.38],[-2.07,1.67],[-1.13,2.03],[1.2,2.02],[3.41,1.79]])
+    poleLight(art,...s.at(u,v),.48);
   art.uplight(...s.at(.80,-2.29),4.55,14);
   art.uplight(...s.at(-1.85,.51),3.4,8.5);
   yield;

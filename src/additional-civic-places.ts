@@ -27,10 +27,11 @@ export const additionalCivicSites = [
   },
   {
     key:'additional-civic:sudhaCars',id:'sudha-cars-museum',name:'Sudha Cars Museum',category:'Bahadurpura · Museum',
-    center:[-115.7,535.1],pin:[-112.6,535.3],span:19,angle:.48,lift:.42,radius:8,
-    importance:2,detailSpan:[47,94],labelSpan:105,clearTrees:[-118.5,533.0,-111.65,537.25],
-    fact:'Kanyaboyina Sudhakar’s museum displays drivable sculptures inspired by everyday objects, including a camera, a cricket ball and a hamburger. Guinness World Records recognised its collection of uniquely shaped cars.',
+    center:[-116.56,534.08],pin:[-114.28,534.1],span:12.8,angle:2.51,lift:2.58,radius:9,
+    importance:2,detailSpan:[47,94],labelSpan:105,clearTrees:[-120.93,530.98,-111.81,537.23],
+    fact:'Kanyaboyina Sudhakar’s museum displays drivable sculptures inspired by everyday objects, including a camera, a cricket ball and a hamburger. He also built a record-breaking tricycle.',
     aliases:['Sudha Car Museum','Sudha Car Museum Bahadurpura','Sudha’s Car Museum'],
-    footprintIds:['b7337ddd-cbce-45f8-bb0c-ef6de8927c0f','fb969ff8-a53d-44a4-a673-bf43624faf21'],
+    footprintIds:['149f9025-2108-4425-895c-e8974ded9815','0663bca4-7bd2-4837-97ce-b0f3fb9a7b83',
+      'bc32620e-5924-479a-b467-4ababa802cf0','b7337ddd-cbce-45f8-bb0c-ef6de8927c0f','fb969ff8-a53d-44a4-a673-bf43624faf21'],
   },
 ] satisfies CivicSite[];

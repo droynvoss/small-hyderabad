@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 
 // The regional low-zoom file is simplified. Recover the original major-road
@@ -125,6 +125,13 @@ function countSegments(lines) {
 // No gap fill or reprojection should add, remove, or reverse a source edge.
 assert.deepEqual(countSegments(roads), countSegments(fragments));
 const output = new URL('road-centerlines.json', dataDirectory);
+// Preserve verified one-way tags only when the entire oriented geometry matches.
+const directions=new Map((existsSync(output)?JSON.parse(readFileSync(output,'utf8')):[]).filter(r=>r.oneway)
+  .map(({oneway,...road})=>[JSON.stringify(road),oneway]));
+for(const road of roads){
+  const direction=directions.get(JSON.stringify(road));
+  if(direction)road.oneway=direction;
+}
 const json = `${JSON.stringify(roads)}\n`;
 writeFileSync(output, json);
 const segmentCount = roads.reduce((count, road) => count + road.p.length - 1, 0);

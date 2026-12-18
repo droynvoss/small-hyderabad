@@ -130,6 +130,10 @@ export class SiteArt {
     const count=Math.min(14,Math.ceil(distances.at(-1)!*.95));
     (this.passengerWalks??=[]).push({from:points[0],to:points.at(-1)!,path:{points,distances},count,kind:'metro'});
   }
+  parkedVehicles?:import('./street-parking').ParkedVehicle[];
+  parkVehicle(kind:import('./street-parking').ParkedVehicle['kind'],x:number,z:number,turn:number,length:number,lift=.074,paint?:string){
+    (this.parkedVehicles??=[]).push({kind,x,z,turn,length,y:this.floor(x,z)+lift,paint});
+  }
   parkedBuses?:import('./parked-fleet').BusBay[];
   parkBus(x:number,y:number,z:number,turn:number,variant:import('./parked-fleet').BusBay['variant'],scale=1,livery=0){
     (this.parkedBuses??=[]).push({x,y,z,turn,variant,scale,livery});
@@ -421,6 +425,19 @@ export class SiteArt {
             else if(finish==='granite'||finish==='lime-plaster')applyHeritageSurface(material,finish);
             if(finish==='old-city-paint')material.map=oldCityPaintAtlas();
             if(finish==='flag-cloth')applyFlagWind(material);
+            if(finish==='metal'&&this.site.id==='nfdb-fish-building'){
+              // Cool grazing reflections across the curved aluminium scales.
+              material.roughness=.41;
+              material.metalness=.16;
+              const compile=material.onBeforeCompile;
+              const key=material.customProgramCacheKey();
+              material.onBeforeCompile=function(shader,renderer){
+                compile.call(this,shader,renderer);
+                shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+                  'outgoingLight *= 1.0 + vec3(.23,.32,.39)*pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),2.0);\n#include <opaque_fragment>');
+              };
+              material.customProgramCacheKey=()=>key+'|nfdb-aluminium';
+            }
             if(finish==='glass'){
               const compile=material.onBeforeCompile;
               const key=material.customProgramCacheKey();

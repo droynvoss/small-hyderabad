@@ -13,12 +13,94 @@ type ApproachSection=[along:number,offset:number,halfWidth?:number];
 type Underpass=Alignment&{halfWidth:number;deckHalf:number;approach:number;depth:number;finish:'concrete'|'granite'|'steel'|'painted';
   sections?:ApproachSection[];mural?:string[];soffit?:string;roadClass?:string;roadProfile?:string;clearanceBar?:number;
   surfaceDeck?:[start:number,end:number];sideExit?:[start:number,end:number];
-  portals?:boolean;dividers?:number[]};
+  streetAbove?:boolean;portals?:boolean;dividers?:number[]};
 type Gate=Alignment&{halfWidth:number;padHalf:number;rails:[Point,Point][];style:'lane'|'yard'|'main'|'station'|'road'};
 type Road={p:readonly (readonly number[])[];y?:number;k?:string;profile?:string};
 
 // Dimensions are map units. Centerlines come from the mapped roads and rails.
 const underpasses:Underpass[]=[
+  // Malkajagiri Road is drawn in its completed state. The track crosses
+  // at an acute angle just north of the curve, between two tiled roads.
+  {id:'neredmet-malkajagiri',center:[771.76,-800.57],direction:[0,1],roadClass:'secondary',
+    halfWidth:.69,deckHalf:2.42,approach:8.25,depth:.76,finish:'concrete',portals:true,
+    sections:[[-8.25,1.94],[-4.82,.71],[-3.25,.32],[-1.22,-.12],[0,0],[2.58,.31],[5.89,.64],[8.25,.67]]},
+  {id:'kothaguda',center:[-1049.85,-600.94],direction:[0,1],roadClass:'primary',
+    halfWidth:.69,deckHalf:1.94,approach:12.2,depth:.76,finish:'painted',streetAbove:true,
+    mural:['#e8aa80','#e0cfab','#e09877','#77a699'],
+    sections:[[-12.2,-3.58],[-8.64,-1.94],[-5.52,-.95],[-4.1,-.65],[.94,.14],[5.07,.79],
+      [7.05,1.26],[9.56,2.13],[11.39,3.33]]},
+  {id:'ayyappa-society',center:[-877.85,-532.27],direction:[.995,.101],roadClass:'secondary',
+    halfWidth:.59,deckHalf:2.38,approach:7,depth:.71,finish:'concrete',streetAbove:true},
+  {id:'chintalkunta',center:[976,698.59],direction:[1,0],roadClass:'trunk_link',
+    halfWidth:.64,deckHalf:3.25,approach:9,depth:.73,finish:'concrete',streetAbove:true,
+    sections:[[-9,1.19],[-3.75,.52],[.3,-.04],[1.67,-.06],[3.42,.27],[4.37,.68],[5.5,1.48],[9,3.83]]},
+  {id:'inner-ring-road',center:[-351.1,927.06],direction:[.803,.596],roadClass:'trunk',
+    halfWidth:1.23,deckHalf:2.45,approach:8,depth:.72,finish:'concrete',streetAbove:true},
+  {id:'uppuguda',center:[195.39,697.51],direction:[.99,.14],roadClass:'tertiary',
+    halfWidth:.71,deckHalf:1.32,approach:5.4,depth:.67,finish:'granite'},
+  {id:'alwal-road',center:[537.76,-1182.82],direction:[.934,.357],roadClass:'secondary',
+    halfWidth:.62,deckHalf:.91,approach:6.1,depth:.67,finish:'concrete'},
+  {id:'hitec-kukatpally',center:[-856.86,-742.39],direction:[.95,-.312],roadClass:'tertiary',
+    halfWidth:.74,deckHalf:1.32,approach:4.75,depth:.66,finish:'concrete'},
+  {id:'nanne-estate',center:[-1224.25,-864.53],direction:[-.034,.999],roadClass:'tertiary',
+    halfWidth:.56,deckHalf:1.04,approach:4.3,depth:.66,finish:'concrete'},
+  {id:'narayanaguda',center:[348.84,-63.71],direction:[0,1],roadClass:'primary',
+    halfWidth:.77,deckHalf:.92,approach:4.31,depth:.65,finish:'concrete'},
+  {id:'dabeerpura',center:[214.19,411.9],direction:[.96,.28],roadClass:'secondary',
+    halfWidth:.61,deckHalf:.83,approach:5.15,depth:.65,finish:'granite'},
+  {id:'begumpet-west',center:[-143.54,-487.79],direction:[.986,.168],roadClass:'tertiary',
+    halfWidth:1.21,deckHalf:1.5,approach:5.6,depth:.68,finish:'concrete'},
+  {id:'chadarghat',center:[307.12,309.54],direction:[.996,.089],roadClass:'trunk',
+    halfWidth:1.42,deckHalf:2.41,approach:6.8,depth:.69,finish:'concrete'},
+  // Short box crossings beneath the divided outer corridors (OSM way endpoints).
+  {id:'passage-211411315',center:[-852.105,2133.955],direction:[-0.83487,0.55045],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.99,approach:7.94,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-319038484',center:[625.425,-2077.840],direction:[0.12498,-0.99216],roadClass:'tertiary',
+    halfWidth:0.54,deckHalf:2.60,approach:7.55,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-349616404',center:[80.385,-2214.140],direction:[-0.15906,0.98727],roadClass:'tertiary',
+    halfWidth:0.54,deckHalf:2.73,approach:7.68,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-354551880',center:[-465.675,2244.615],direction:[0.01902,0.99982],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.37,approach:7.32,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-362011675',center:[776.845,2121.325],direction:[0.21076,0.97754],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.49,approach:7.44,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-362131220',center:[-767.475,2236.060],direction:[-0.31847,0.94793],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:3.34,approach:8.29,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-362992415',center:[244.865,2236.220],direction:[-0.07750,-0.99699],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.39,approach:7.34,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-363114936',center:[1604.500,1679.930],direction:[-0.67881,-0.73431],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.34,approach:7.29,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-363894143',center:[-1022.730,780.025],direction:[-0.90842,0.41805],roadClass:'tertiary',
+    halfWidth:0.54,deckHalf:2.21,approach:7.16,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-528548441',center:[-370.860,2242.725],direction:[0.01684,0.99986],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.38,approach:7.33,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-529461485',center:[-2068.525,-174.290],direction:[0.46703,-0.88424],roadClass:'secondary',
+    halfWidth:0.59,deckHalf:2.41,approach:7.36,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-656863028',center:[-950.875,1648.420],direction:[0.99339,-0.11482],roadClass:'tertiary',
+    halfWidth:0.54,deckHalf:2.87,approach:7.82,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-770049421',center:[-2343.625,-1538.320],direction:[-0.27923,-0.96022],roadClass:'secondary',
+    halfWidth:0.59,deckHalf:2.49,approach:7.44,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-823774942',center:[-866.860,2105.440],direction:[-0.85249,0.52275],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.49,approach:7.44,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-1123806217',center:[1102.550,1983.520],direction:[0.44558,0.89524],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.45,approach:7.40,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-1206471617',center:[2325.550,211.200],direction:[0.98773,0.15618],roadClass:'secondary',
+    halfWidth:0.59,deckHalf:2.37,approach:7.32,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-1206914170',center:[-2412.895,-1276.735],direction:[-0.97470,0.22351],roadClass:'secondary',
+    halfWidth:0.59,deckHalf:2.17,approach:7.12,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-1330833308',center:[2023.485,-1103.550],direction:[0.87186,-0.48976],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.37,approach:7.32,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-1331319105',center:[2173.475,-775.860],direction:[0.97741,-0.21133],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:2.46,approach:7.41,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-1419961319',center:[282.965,-1543.715],direction:[0.97674,0.21441],roadClass:'secondary_link',
+    halfWidth:0.59,deckHalf:1.89,approach:6.84,depth:.69,finish:'concrete',streetAbove:true},
+  {id:'passage-312376983',center:[-1793.365,-802.380],direction:[-0.38176,-0.92426],roadClass:'tertiary',
+    halfWidth:0.54,deckHalf:1.24,approach:6.19,depth:.69,finish:'concrete',streetAbove:false},
+  {id:'passage-628810214',center:[148.475,754.555],direction:[0.67983,0.73337],roadClass:'tertiary',
+    halfWidth:0.54,deckHalf:0.93,approach:5.88,depth:.69,finish:'concrete',streetAbove:false},
+  {id:'passage-1231875386',center:[-882.755,1733.680],direction:[0.53606,0.84418],roadClass:'secondary',
+    halfWidth:0.59,deckHalf:1.18,approach:6.13,depth:.69,finish:'concrete',streetAbove:false},
+  {id:'passage-491672720',center:[-2035.295,-1319.285],direction:[-0.75370,-0.65722],roadClass:'trunk',
+    halfWidth:0.54,deckHalf:0.83,approach:5.78,depth:.69,finish:'concrete',streetAbove:false},
   // The two sunken carriageways pass beneath the surface roundabout and flyover.
   {id:'mindspace-ikea-underpass',center:[-932.34,-385.55],direction:[0,1],
     halfWidth:1.69,deckHalf:2.76,approach:15.9,depth:.75,finish:'concrete',roadProfile:mindspaceUnderpassProfile,
@@ -188,7 +270,16 @@ export function railwayUnderpassOpenings() {
 }
 
 export function roadNearRailUnderpass(path:readonly (readonly number[])[]) {
-  return underpasses.some(crossing=>{
+  if(path.length<2)return false;
+  let min=Infinity,max=-Infinity;
+  for(const [x] of path){min=Math.min(min,x);max=Math.max(max,x);}
+  for(let i=Math.floor(min/underpassColumnWidth);i<=Math.floor(max/underpassColumnWidth);i++){
+    for(const {crossing} of underpassesByColumn.get(i)??[]){
+      if(intersects(crossing))return true;
+    }
+  }
+  return false;
+  function intersects(crossing:Underpass){
     const {center:[x,z]}=crossing,approach=Math.max(crossing.approach,positiveEnd(crossing));
     for(let i=1;i<path.length;i++){
       const [a,b]=path[i-1],[c,d]=path[i];
@@ -197,7 +288,27 @@ export function roadNearRailUnderpass(path:readonly (readonly number[])[]) {
       return true;
     }
     return false;
-  });
+  }
+}
+
+// Surface side streets in the base tiles can end on the old centreline.
+// Clip those stubs at the retaining wall while keeping graded bridges intact.
+export function trenchSideStreetCut(road:Road) {
+  if(road.y||!['residential','service','unclassified','footway','path'].includes(road.k??'')||
+     !roadNearRailUnderpass(road.p))return;
+  return (x:number,z:number)=>{
+    const nearby=underpassesByColumn.get(Math.floor(x/underpassColumnWidth));
+    if(!nearby)return false;
+    for(const {crossing:c,limit} of nearby){
+      if(!c.roadClass||c.roadClass===road.k)continue;
+      const dx=x-c.center[0],dz=z-c.center[1];
+      if(Math.abs(dx)>limit||Math.abs(dz)>limit)continue;
+      const [ax,az]=c.direction,u=dx*ax+dz*az;
+      if(u<=-c.approach||u>=positiveEnd(c)||Math.abs(u)<c.deckHalf)continue;
+      if(Math.abs(dz*ax-dx*az-trenchOffset(c.sections,u))<trenchWidth(c,u)+.16)return true;
+    }
+    return false;
+  };
 }
 
 export function railwayUnderpassLift(x:number,z:number,road:Road) {
@@ -285,7 +396,7 @@ function buildUnderpass(crossing:Underpass,terrain:TerrainField) {
     art.surface(top,cap);
     art.surface([...top].reverse().map(([x,y,z])=>[x,y-.16,z]),soffit??wall);
     for(const end of [a,b]){
-      if(crossing.roadProfile)continue;
+      if(crossing.roadProfile||crossing.streetAbove)continue;
       const edge=trenchWidth(crossing,end)+.18;
       art.beam(floor(end,-edge,.025),floor(end,edge,.025),.17,cap,.15);
       art.beam(floor(end,-edge,.121),floor(end,edge,.121),.065,cap);

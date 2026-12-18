@@ -214,6 +214,14 @@ export function createRoadGrades(roads) {
     }
     let value=level;
     for(const ref of linked)value=Math.min(value,level-1+smooth(Math.hypot(x-ref.x,z-ref.z),8.4));
+    // Blend into the higher central spans, including when a bus leg only
+    // carries a short slice of the road. Decks, parapets and wheels share it.
+    if(level===1&&road.k==='primary'&&x>60&&x<116&&z>-48&&z<-27){
+      return value*(.54+.24*smooth(Math.min(x-60,116-x),13));
+    }
+    if(level===1&&road.k==='motorway'&&x>-498&&x<-452&&z>686&&z<704){
+      return value*(.54+.32*smooth(Math.min(x+498,-452-x),12));
+    }
     return value*.54;
   };
 }

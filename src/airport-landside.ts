@@ -1,3 +1,5 @@
+import { Group } from 'three';
+import { installParking } from './street-parking';
 import { yard, type Yard } from './heritage-district-kit';
 import { pushpakApproach, pushpakExit } from './rgia-pushpak.mjs';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
@@ -7,7 +9,7 @@ import type { TerrainField } from './terrain';
 import type { MapPoint } from './transit-data';
 
 const apron='#929696',curb='#d1c8b3',walk='#bfc0ac',plant='#87936e';
-const line='#ded9c9',glass='#648085',roof='#b8bdb1';
+const line='#ded9c9',roof='#b8bdb1';
 const carPaint=['#dfded6','#c7cac5','#606d71','#a9aeb2','#ddd1b9','#744d50','#818c8a','#5f737a'];
 
 export const aeroPlazaOutline:Ring=[
@@ -16,22 +18,13 @@ export const aeroPlazaOutline:Ring=[
 ];
 
 function parkedCar(art:SiteArt,x:number,z:number,angle:number,seed:number,taxi=false) {
-  const q=yard(art,x,z,angle),y=q.grade(0,0)+.128;
-  const color=taxi?carPaint[seed%2]:carPaint[seed%carPaint.length],long=seed%5===2;
-  const length=long?.495:.425;
-  q.box(0,0,length,.187,.087,y+.030,color);
-  q.box(-.023,0,long?.287:.235,.157,.047,y+.118,glass,'glass');
-  q.box(-.042,0,.154,.151,.013,y+.165,color);
-  for(const v of [-.083,.083]){
-    q.box(length*.505,v*.79,.016,.042,.017,y+.077,'#e8dfc8');
-    q.box(-length*.505,v*.80,.016,.039,.021,y+.076,'#a65b54');
-    for(const u of [-.135,.132])q.box(u,v*1.09,.076,.023,.061,y,'#454b4b');
-  }
-  if(taxi)q.box(-.038,0,.043,.066,.029,y+.175,'#d4b373');
+  const length=seed%5===2?.47:.425;
+  art.parkVehicle('car',x,z,angle,length,.128,carPaint[seed%(taxi?2:carPaint.length)]);
+  if(taxi)art.box(x,z,.043,.066,.029,art.floor(x,z)+.128+length*.45,'#d4b373',-angle);
 }
 
 type ParkingBlock={west:number;east:number;north:number;south:number;zone:string;edge?:number};
-function parkingBlock(art:SiteArt,{west,east,north,south,zone,edge}:ParkingBlock,index:number) {
+function* parkingBlock(art:SiteArt,{west,east,north,south,zone,edge}:ParkingBlock,index:number) {
   // The southern two lots taper with the approach ramps. Leave room at
   // each end for a circulating lane, even on the shortest rows.
   const limit=(x:number)=>Math.min(south,edge===undefined?south:
@@ -65,6 +58,7 @@ function parkingBlock(art:SiteArt,{west,east,north,south,zone,edge}:ParkingBlock
       const seed=col*7+j*13+index;
       art.tree(...q.at(u,.92+j*.92),.83+(seed%6)*.061,['#52724c','#406650','#608052','#466d47'][seed%4]);
     }
+    yield;
     if(col%4===1)poleLight(art,...q.at(u,.49+length),.97);
     if(col%3===0&&d>3.3){
       const lane=u+step/2;
@@ -309,7 +303,22 @@ function chargingBays(art:SiteArt) {
   sign(art,q,0,-.49,.65,q.grade(0,-.49)+.39,'EV');
 }
 
-export function createAirportLandside(terrain:TerrainField) {
+// Work in short slices and yield to input between lots and spatial batches.
+// Publish only complete models so navigation cannot expose unfinished geometry.
+export async function buildAirportDetail<T>(steps:Generator<void,T>,signal:AbortSignal){
+  const scheduler=(globalThis as typeof globalThis & {scheduler?:{yield?:()=>Promise<void>}}).scheduler;
+  let deadline=performance.now()+8;
+  for(;;){
+    signal.throwIfAborted();
+    const next=steps.next();
+    if(next.done)return next.value;
+    if(performance.now()<deadline)continue;
+    await (scheduler?.yield?.()??new Promise<void>(resolve=>setTimeout(resolve,0)));
+    deadline=performance.now()+8;
+  }
+}
+
+export function* createAirportLandside(terrain:TerrainField,signal:AbortSignal) {
   const art=new SiteArt({id:'airport-landside',center:[-380,1852]},terrain,26);
   const zones:ParkingBlock[]=[
     {west:-408.37,east:-381.48,north:1850.41,south:1856.52,zone:'D1'},
@@ -324,11 +333,14 @@ export function createAirportLandside(terrain:TerrainField) {
     {west:-351.12,east:-346.91,north:1850.01,south:1855.19,zone:'EAST'},
     {west:-386.1,east:-380.0,north:1840.1,south:1846.0,zone:'P4'},
   ];
-  zones.forEach((zone,index)=>parkingBlock(art,zone,index));
+  for(const [index,zone] of zones.entries())yield* parkingBlock(art,zone,index);
   foodCourt(art);
+  yield;
   taxiStand(art);
   addAirportApproach(art);
+  yield;
   addForecourtGarden(art);
+  yield;
   const karts=addKartainment(art);
   chargingBays(art);
   // A central, planted pedestrian spine connects both parking banks to the plaza.
@@ -345,7 +357,9 @@ export function createAirportLandside(terrain:TerrainField) {
   art.passengerWalk(spine(1849.73),spine(1856.74),10,'airport');
   art.passengerWalk([-373.04,art.floor(-373.04,1859.21)+.13,1859.21],
     [-368.13,art.floor(-368.13,1859.31)+.13,1859.31],7,'airport');
-  const group=art.finish({value:1});
+  const group=new Group();
+  yield* art.finishBatches(group,{value:1});
+  if(art.parkedVehicles)installParking(group,art.parkedVehicles,{value:1},signal);
   karts.group.position.copy(group.position).negate();
   group.add(karts.group);
   return {group,karts};

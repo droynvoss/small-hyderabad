@@ -36,6 +36,9 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
   return {
     key:`metro-nearby:${site.id}`,id:site.id,name,category:styleName,center:at,pin,span,angle,polar:.88,
     lift:tall*.49+.24,radius:radius+4,
+    ...(site.id==='ranjit-residency'&&{angle:-1.05,polar:.74}),
+    ...(site.id==='srikara-secunderabad'&&{angle:-.13,polar:.86}),
+    ...(site.id==='amsri-central-court'&&{angle:-2.48}),
     importance:important?4:2,detailSpan:important?[66,146]:[36,104],labelSpan:important?190:107,
     clearTrees:site.id==='begumpet-hockey-stadium'?[136.65,-448.25,151.20,-430.30]:undefined,
     ...(site.id==='eflu-tarnaka'&&{
@@ -51,7 +54,9 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
       detailSpan:[79,142] as [number,number],labelSpan:141,importance:4,
     }),
     fact:site.id==='eflu-tarnaka'?'The Hyderabad campus in Tarnaka brings the language laboratories, Ramesh Mohan Library and teaching blocks together with residences and a heritage well.':site.fact??(site.near?`${name} is near ${site.near} Metro Station.`:''),
-    aliases:site.id==='eflu-tarnaka'?['EFLU Hyderabad',site.name,'CIEFL','Ramesh Mohan Library']:site.style==='dps'?['DPS',name.replace('Delhi Public School','DPS')]:
+    aliases:site.id==='sita-city-one'?['Sita CityOne','The Headquarters Begumpet','Awfis Begumpet']:
+      site.id==='railway-officers-rest-house'?["Officer's Rest House",'Railway Officers Rest House','SCR ORH']:
+      site.id==='eflu-tarnaka'?['EFLU Hyderabad',site.name,'CIEFL','Ramesh Mohan Library']:site.style==='dps'?['DPS',name.replace('Delhi Public School','DPS')]:
       site.style==='mehfil'?['Mehfil']:site.style==='ngri'?['NGRI','CSIR-NGRI']:
       site.style==='esi'?['ESI Hospital','ESIC Sanathnagar']:undefined,
     footprintIds:site.parts.map(([id])=>id),footprintHeights:site.parts.map(([,height])=>height),
@@ -110,7 +115,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'habsiguda':['ccmb-habsiguda','iict-tarnaka'],
   'tarnaka':['eflu-tarnaka','vijaya-dairy-lalapet'],
   'mettuguda':['railway-recruitment-board','lallaguda-carriage-workshop'],
-  'secunderabad-east':['srikara-secunderabad','rail-secunderabad-junction','rathifile-bus-station'],
+  'secunderabad-east':['archana-arcade','ranjit-residency','amsri-central-court','railway-officers-rest-house','rail-secunderabad-junction','rathifile-bus-station'],
   'parade-grounds':['hari-hara-kala-bhavan','parade-grounds'],
   'paradise':['paradise-secunderabad'],
   'rasoolpura':['begumpet-hockey-stadium'],
@@ -129,7 +134,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'secunderabad-west':['rail-secunderabad-junction','alfa-hotel-secunderabad','monda-market'],
   'gandhi-hospital':['gandhi-hospital'],
   'musheerabad':['musheerabad-police-station','gandhi-hospital'],
-  'rtc-cross-roads':['sandhya-cinemas','sudarshan-35mm','devi-70mm','saptagiri-70mm','odeon-mall','bawarchi-rtc-cross-roads'],
+  'rtc-cross-roads':['srikara-secunderabad','sandhya-cinemas','sudarshan-35mm','devi-70mm','saptagiri-70mm','odeon-mall','bawarchi-rtc-cross-roads'],
   'chikkadpally':['mehfil-narayanguda','sandhya-cinemas'],
   'narayanaguda':['kmit-narayanaguda','mehfil-narayanguda'],
   'sultan-bazar':['koti-bus-terminal','osmania-medical-college','british-residency-koti'],

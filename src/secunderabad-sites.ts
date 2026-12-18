@@ -18,7 +18,7 @@ const landmarks: [LandmarkKey,string,string,MapPoint,number,number,number,string
   ['bhavan','hyderabad-bhavan','Hyderabad Bhavan',[456.77,-376.41],18,-1.0,1.63,
     'South Central Railway’s Hyderabad Division offices display YP 2508, a 4-6-2 metre-gauge steam locomotive that finished its working life at Ratlam.',
     ['Hyderabad Division railway headquarters','DRM Hyderabad office']],
-  ['john','st-john-baptist-secunderabad','St. John’s Church',[439.88,-419.80],18,-2.25,2.19,
+  ['john','st-john-baptist-secunderabad','St. John’s Church',[439.88,-419.80],15,-.51,2.19,
     'The Church of St. John the Baptist was established in 1813 for the cantonment. Its white cruciform nave has arched windows and a Rangoon teak roof.',
     ["St John's Church Secunderabad","St John the Baptist Church","CSI St Johns Church"]],
   ['clock','secunderabad-clock-tower','Secunderabad Clock Tower',[356.35,-399.65],15,-.41,4.0,
@@ -37,7 +37,7 @@ export const secunderabadSites=landmarks.map(([key,id,name,center,span,angle,lif
     detailSpan:key==='nilayam'?[182,285]:key==='clock'?[167,268]:[132,201],
     importance:key==='nilayam'||key==='clock'||key==='monda'?4:undefined,
     labelSpan:key==='nilayam'?425:key==='clock'?395:key==='monda'?435:undefined,
-    clearTrees:key==='john'?[437.5,-422.4,442.5,-417.1]
+    clearTrees:key==='john'?[435.34,-422.57,444.26,-416.4]
       :key==='clock'?[349.2,-406.6,358.8,-395.3]:undefined,
     footprintIds:parts.map(part=>part.id),footprintHeights:parts.map(part=>part.h)};
 });

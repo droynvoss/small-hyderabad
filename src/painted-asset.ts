@@ -12,7 +12,7 @@ type ShowroomAsset=`showroom-${Exclude<Showroom,'volkswagen'>|'scorpio'|'bmw-x5'
 export type SpecialLhbAsset='lhb-shatabdi'|'lhb-eog'|'lhb-vistadome'|'lhb-humsafar'
   |'lhb-amrit-brake'|'lhb-amrit-general'|'lhb-amrit-pantry'|'lhb-amrit-sleeper'|'lhb-amrit-wap5'|'lhb-amrit-wap7'|'lhb-brake'|'lhb-duronto'|'lhb-economy'|'lhb-general'|'lhb-pantry'|'lhb-power'|'lhb-sleeper'|'lhb-wap5'|'lhb-wdp4d';
 
-export type PaintedAsset = 'elephant'|'giraffe'|'tiger'|'hippo'|'rickshaw'|'scooter'
+export type PaintedAsset = 'elephant-statue'|'elephant'|'giraffe'|'tiger'|'hippo'|'rickshaw'|'scooter'
   |'lion'|'lioness'|'bear'|'deer'|'rhino'|'leopard'|'gaur'|'hyena'|'macaque'
   |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'ambedkar'|'masab-seated-buddha'|'hussain-sagar-buddha'|'ktm-duke-390'|'ktm-450-exc'|'ktm-790-adventure'|'bus'|'bus-express'|'cab'|'truck'|'wap4'|'wap7'|'wag9'|'lhb'|'icf-sleeper'|'icf-general'
   |VandeAsset|SpecialLhbAsset|ShowroomAsset;
@@ -59,7 +59,9 @@ async function decodePaintedAsset(name:PaintedAsset):Promise<PaintedMesh> {
   else activeAssets++;
   try{
     const detailed=name==='elephant'||name==='rickshaw'||name==='rhino';
-    const model=await downloadMesh(name+(detailed?'-close':'')).catch(error=>{
+    // AOC's small bronze uses the standard mesh. Keep the close mesh for the zoo.
+    const file=name==='elephant-statue'?'elephant':name;
+    const model=await downloadMesh(file+(detailed?'-close':'')).catch(error=>{
       if(!detailed)throw error;
       return downloadMesh(name);
     });

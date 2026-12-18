@@ -8,7 +8,7 @@ const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
 
 function sculptureSite(art:SiteArt,key:Extract<SkylineKey,'fish'|'deepam'>,turn:number) {
   const [x,z]=skylineSites.find(site=>site.key===key)!.center;
-  const c=Math.cos(turn),s=Math.sin(turn),y=art.floor(x,z);
+  const c=Math.cos(turn),s=Math.sin(turn),y=art.floor(x,z)+(key==='fish'?.16:0);
   const at=(u:number,v:number):MapPoint=>[x+c*u-s*v,z+s*u+c*v];
   const model=(u:number,v:number,h:number):Point3=>[x+c*u-s*v,y+h,z+s*u+c*v];
   const ring=(points:Ring)=>points.map(([u,v])=>at(u,v));
@@ -46,7 +46,7 @@ export function* buildFishBuilding(art:SiteArt) {
     const ground=art.floor(x,z);
     art.cylinder(x,z,.10,Math.max(.26,f.y+.69-ground),ground,'#989f9b',8,.084);
   }
-  f.box(.22,-.05,3.8,.85,.45,.20,'#7f8889');
+  f.box(.22,-.05,3.8,.85,.82,-.17,'#7f8889');
 
   const silver=['#bbc9cb','#c5cfd0','#ccd4d3','#c0c9cb','#a6b3b8','#aebbc0'];
   const segments=48;
@@ -113,31 +113,58 @@ export function* buildFishBuilding(art:SiteArt) {
     art.beam(f.model(-2.38,-.073,.80+t),f.model(-3.015,-.071,.61+t*1.80),.017,'#9eacb1');
   }
 
-  art.prism(f.oval(-.21,1.03,.73,.53),f.y+.59,.14,'#9ba9aa','#d6d9d4');
-  f.box(-.20,1.025,.8,.30,.54,.05,'#526c76');
-  for(let i=0;i<5;i++){
-    f.box(-.20,1.66-i*.085,1.00,.15,.027+i*.042,.035,'#b3b8b1');
+  // Street-facing fin canopy and stair down to the round drop-off.
+  art.prism(f.oval(.38,-1.02,.72,.48),f.y+.59,.105,'#7894a1','#d6e1e3');
+  f.box(.38,-.91,.76,.27,.57,.02,'#345870');
+  for(let i=0;i<6;i++)f.box(.38,-1.19+i*.051,.82,.062,.21+i*.037,-.18,'#d0cabe');
+  for(const u of [-.15,.91]){
+    const [x,z]=f.at(u,-1.09);
+    const ground=art.floor(x,z);
+    art.cylinder(x,z,.038,f.y+.60-ground,ground,'#99a8ae',10);
   }
-  for(const u of [-.69,.28]){
-    const [x,z]=f.at(u,1.37);
-    art.cylinder(x,z,.054,.59,art.floor(x,z),'#9eacab',10);
-    art.lamp(x,z,f.y+.56);
-  }
-  const walk=Array.from({length:25},(_,i)=>{
-    const angle=Math.PI+i/24*Math.PI;
-    return f.at(1.96*Math.cos(angle),-.56+2.05*Math.sin(angle));
-  });
-  art.grade(f.ring([[-2.12,-1.6],[-1.96,-2.45],[-1.35,-3.04],[1.32,-3.03],
-    [1.91,-2.48],[2.10,-1.6]]),.042,'#8b9b76');
-  for(const u of [-.57,.57]){
-    art.grade(f.oval(u,-1.82,.36,.51,16),.063,'#647e60');
-  }
-  art.path(walk,.36,.052,'#b9b8a8');
-  art.path([f.at(0,-2.48),f.at(0,-3.29)],.30,.053,'#b9b8a8');
-  for(const u of [-2.65,2.53])for(const v of [-1.66,1.79]){
+  yield;
+  // Keep the surveyed drive, gate spurs and service loop open.
+  const level=(u:number,v:number,h:number):Point3=>{
     const [x,z]=f.at(u,v);
-    art.tree(x,z,.67,'#718862',true);
+    return [x,art.floor(x,z)+h,z];
+  };
+  function fence(a:number[],b:number[]){
+    const count=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.56);
+    const point=(i:number,h:number)=>level(mix(a[0],b[0],i/count),mix(a[1],b[1],i/count),h);
+    for(let i=0;i<=count;i++){
+      const [x,y,z]=point(i,-.03);
+      art.box(x,z,.072,.072,.303,y,'#e0d8bf',-.245);
+      if(i){
+        art.beam(point(i-1,.065),point(i,.065),.14,'#aca995',.044);
+        art.beam(point(i-1,.235),point(i,.235),.023,'#51616a');
+        for(let j=1;j<=6;j++)art.beam(point(i-1+j/7,.11),point(i-1+j/7,.23),.012,'#4c6065');
+      }
+    }
   }
+  fence([-4.14,-5.04],[3.43,-5.04]);
+  fence([-4.14,-5.04],[-3.98,-3.00]);
+  fence([3.43,-5.04],[3.42,-2.73]);
+  fence([-3.95,-2.02],[-3.95,1.12]);
+  fence([3.44,-1.69],[3.50,1.12]);
+  fence([-3.95,1.12],[3.50,1.12]);
+  for(const [u,v,r] of [[.36,-2.25,.53],[-2.03,-3.83,.73],[2.30,-3.77,.70]]){
+    art.grade(f.oval(u,v,r,r,24),.068,'#66864e');
+    art.path(f.oval(u,v,r,r,24).concat([f.at(u+r,v)]),.076,.075,'#ded2b0');
+    art.tree(...f.at(u,v),r*1.37,'#628959',true);
+    for(let i=0;i<10;i++){
+      const [x,y,z]=level(u+Math.cos(tau*i/10)*r*.66,v+Math.sin(tau*i/10)*r*.66,.078);
+      art.rock(x,z,.095,.13,y,i%3?'#58804d':'#9da649');
+    }
+  }
+  for(const u of [-3.53,3.08])for(const v of [-4.54,-3.22,-1.10,.73]){
+    art.tree(...f.at(u,v),.78,'#507448',true);
+  }
+  for(const u of [-3.85,3.35,-.53,1.35]){
+    const [x,y,z]=level(u,-3.36,0);
+    art.lamp(x,z,y);
+  }
+  art.path(f.ring([[-.2,-4.84],[-.2,-3.21]]),.25,.068,'#d7c9b0');
+  for(const u of [-1.34,1.19])art.path(f.ring([[u,-4.55],[u,-3.33]]),.135,.075,'#719256');
   yield;
 }
 

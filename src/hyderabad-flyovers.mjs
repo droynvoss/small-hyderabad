@@ -70,7 +70,18 @@ export function rkPuramFlyoverLift(x) {
   return .88*smooth(Math.min(west,east));
 }
 
+// Completed alignment of the Malkajagiri Road works at Neredmet.
+// The source excludes highway=construction from the drivable network.
+export const neredmetLink={k:'secondary',p:[
+  [777.58,-774.53],[775.77,-778.11],[774.67,-780.13],[773.24,-782.94],[772.24,-785.35],
+  [772.06,-785.73],[771.44,-787.76],[771.21,-790.08],[771.09,-792.3],[771.07,-792.81],
+  [771.12,-794.68],[771.25,-796.01],[771.45,-797.99],[771.76,-800.52],[771.84,-801.5],
+  [771.88,-801.79],[771.44,-803.82],[771.05,-805.39],
+]};
+
 export function alignHyderabadFlyovers(roads) {
+  if(roads.some(r=>r.k==='secondary'&&pointKey(r.p.at(-1))==='777.58,-774.53')&&
+    !roads.some(r=>r.k==='secondary'&&keyOf(r)===keyOf(neredmetLink)))roads=[...roads,neredmetLink];
   return addSaidabadRoads(alignGachibowliJunction(roads).flatMap(road=>{
     if(road.p.length<2)return [road];
     const underpass=alignMindspaceUnderpass(road);

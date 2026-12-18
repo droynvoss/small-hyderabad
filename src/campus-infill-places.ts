@@ -36,6 +36,7 @@ for(const [id,row] of Object.entries(directory)){
   const [kind,description]=district[id]??['School',schoolFacts[id]];
   const aliases=alias?[alias,title]:[];
   if(row.style==='kv')aliases.push(name.replace(/No\. (\d) /,'$1 '),title.replace(/No\. (\d) /,'$1 '));
+  if(id==='keyes-high-school')aliases.push('Keys High School');
   if(id==='nvidia-hyderabad')aliases.push('Nvidia Corporation');
   if(id==='prestige-high-fields')aliases.push('Prestige Highfields','Prestige High Fields Nanakramguda');
   if(id==='prestige-skytech')aliases.push('Sky One','Sky Two');

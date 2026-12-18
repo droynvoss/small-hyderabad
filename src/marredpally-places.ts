@@ -1,10 +1,18 @@
 import type {CitySite} from './city-site-places';
+export const aocCircle:[number,number]=[531.54,-601.44];
+const statue:[number,number]=[535.56,-603.28];
+export const aocElephant={
+  center:statue,plinth:.158,
+  // The painted elephant faces local +Z.
+  bearing:Math.atan2(aocCircle[0]-statue[0],aocCircle[1]-statue[1]),
+};
+
 export type MarredpallyKey = `marredpally:${'cricket'|'circle'|'trinity'|'srila'|'thapar'|'football'|'elephant'|'sangeet-fuel'|'pearl-fuel'}`;
 
 type LocalSite=CitySite&{key:MarredpallyKey};
 export const marredpallySites:LocalSite[]=[
   {key:'marredpally:cricket',id:'st-johns-cricket-academy',name:'St. John Cricket Academy',category:'East Marredpally · Cricket',
-    center:[464.15,-401.75],pin:[463.03,-406.06],span:25,angle:.50,polar:.84,lift:.45,radius:15,
+    center:[464.15,-401.75],pin:[465.41,-404.57],span:25,angle:.50,polar:.84,lift:.45,radius:15,
     detailSpan:[56,138],labelSpan:148,clearTrees:[460.55,-405.55,468.45,-397.19],
     fact:'The academy trains players on the St Johns School ground. Green net lanes line the south side of the grass field.',
     aliases:['St Johns Cricket Academy','St Johns School Playground','St John’s Cricket Academy'],
@@ -25,16 +33,16 @@ export const marredpallySites:LocalSite[]=[
     aliases:['Srila Heights Block A','Srila Heights Block B','Srila Heights East Marredpally','Saboo Towers'],
     footprintIds:['6c4f057d-420c-4a76-97b4-05774ba2ba9a','0ccd2e51-9c94-45ca-ac01-602389ccbb7f','9b299723-b45a-4d67-9630-b0f51b85d241']},
   {key:'marredpally:thapar',id:'thapar-stadium-aoc',name:'Thapar Stadium AOC',category:'Secunderabad · Sports ground',
-    center:[504.94,-572.99],pin:[510.22,-576.70],span:28,angle:.66,polar:.81,lift:.57,radius:14,
-    detailSpan:[64,165],labelSpan:170,clearTrees:[498.35,-579.3,510.61,-566.02],
+    center:[504.62,-573.29],pin:[504.6,-583.1],span:30,angle:.66,polar:.81,lift:.57,radius:24,
+    detailSpan:[64,165],labelSpan:170,clearTrees:[497.5,-582.9,512,-565.4],
     fact:'Thapar Stadium is one of the two stadiums at the AOC Centre. Its low perimeter and tree-lined oval surround an open playing ground.',
     aliases:['Thapar Stadium','AOC Centre Cricket Ground'],
     footprintIds:['784a9eae-8ac5-4116-a860-6b7653379e9b','7170d409-e967-49d1-9b4d-283ac4dad152']},
   {key:'marredpally:football',id:'aoc-football-ground',name:'',category:'Secunderabad · Football',
-    center:[514.89,-586.57],span:27,angle:.54,lift:0,radius:11,detailSpan:[58,140],
-    clearTrees:[509.46,-590,519.79,-583.53],fact:'',footprintIds:[]},
+    center:[534.8,-591.6],span:27,angle:.54,lift:0,radius:28,detailSpan:[58,140],
+    clearTrees:[529,-598.26,540.65,-584.88],fact:'',footprintIds:[]},
   {key:'marredpally:elephant',id:'aoc-elephant-statue',name:'',category:'Secunderabad · Roadside sculpture',
-    center:[535.56,-603.28],span:13,angle:.95,lift:.36,radius:6,detailSpan:[41,105],fact:'',footprintIds:[]},
+    center:aocElephant.center,span:13,angle:.95,lift:.36,radius:6,detailSpan:[41,105],fact:'',footprintIds:[]},
   {key:'marredpally:sangeet-fuel',id:'bharat-petroleum-sangeet',name:'',category:'Secunderabad · Fuel station',
     center:[426.5,-401.38],span:15,angle:.65,lift:.35,radius:8,detailSpan:[51,123],fact:'',
     clearTrees:[424.18,-403.96,429.09,-399.18],

@@ -53,6 +53,26 @@ class SurfaceBatch {
     return tint;
   }
 
+  // Flat-shaded triangle fans, matching the original non-indexed face order.
+  // Thousands of short platform-edge panels share the station buffers.
+  polygon(points:Point3[],color:string) {
+    const {r,g,b}=this.tint(color);
+    for(let i=2;i<points.length;i++){
+      const a=points[0],p=points[i-1],q=points[i];
+      const x=p[0]-a[0],y=p[1]-a[1],z=p[2]-a[2];
+      const u=q[0]-a[0],v=q[1]-a[1],w=q[2]-a[2];
+      const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+      const scale=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+      const start=this.positions.length/3;
+      this.indices.push(start,start+1,start+2);
+      this.positions.push(a[0],a[1],a[2],p[0],p[1],p[2],q[0],q[1],q[2]);
+      for(let j=0;j<3;j++){
+        this.normals.push(nx*scale,ny*scale,nz*scale);
+        this.colors.push(r,g,b);
+      }
+    }
+  }
+
   add(geometry:T.BufferGeometry,color:string) {
     const positions=geometry.getAttribute('position');
     const normals=geometry.getAttribute('normal');
@@ -151,12 +171,7 @@ export class StationBuilder {
   }
 
   polygon(points:Point3[],color:string) {
-    const triangles:number[]=[];
-    for(let i=2;i<points.length;i++)triangles.push(...points[0],...points[i-1],...points[i]);
-    const mesh=new T.BufferGeometry();
-    mesh.setAttribute('position',new T.Float32BufferAttribute(triangles,3));
-    mesh.computeVertexNormals();
-    this.parts.add(mesh,color);
+    this.parts.polygon(points,color);
   }
 
   lamp(x:number,z:number,y:number,w=.27,d=.052,tone:LightTone='platform') {

@@ -239,29 +239,68 @@ function shopGrade(art:SiteArt,ring:Ring,face:Wall) {
   return base;
 }
 
-function markings(art:SiteArt,p:Ring,type:'court'|'football'|'hockey'|'basketball') {
-  const f=frame(p), s=yard(art,f.x,f.z,-f.angle);
-  const w=f.w*(type==='court'?.79:.90),d=f.d*(type==='court'?.72:.84);
+function markings(art:SiteArt,p:Ring,type:'court'|'football'|'hockey'|'basketball'|'kabaddi') {
+  // The surveyed quadrilaterals taper. Fit the playing rectangle to the
+  // inside edges so even the widest end markings stay on the surface.
+  const f=frame(p),s=yard(art,f.x,f.z,-f.angle);
+  let scale=1;
+  for(let i=1;i<p.length;i++){
+    const [x,z]=p[i-1],dx=p[i][0]-x,dz=p[i][1]-z;
+    const d=Math.abs(dx*(f.z-z)-dz*(f.x-x));
+    const c=Math.cos(s.turn),t=Math.sin(s.turn);
+    const extent=(Math.abs(dx*t-dz*c)*f.w+Math.abs(dx*c+dz*t)*f.d)/2;
+    if(extent>0)scale=Math.min(scale,d/extent);
+  }
+  const w=f.w*scale*(type==='court'?.83:.91),d=f.d*scale*(type==='court'?.78:.91);
+  const chalkWhite='#ece5cd';
+  const stroke=(line:Ring)=>art.path(line,type==='hockey'||type==='football'?.027:.018,.174,'#f3ecd6');
   const outline=s.rectangle(0,0,w,d);
-  const stroke=(line:Ring)=>art.path(line,.034,.174,'#e1ded0');
   stroke([...outline,outline[0]]);
-  stroke([f.at(0,-d*.5),f.at(0,d*.5)]);
-  if(type==='court'){
-    for(const u of [-w*.24,w*.24])stroke([f.at(u,-d*.35),f.at(u,d*.35)]);
+  const across=(u:number)=>stroke([s.at(u,-d/2),s.at(u,d/2)]);
+  across(0);
+  if(type==='kabaddi'){
+    for(const i of [-1,1]){
+      across(i*w*.28);across(i*w*.36);
+      stroke([s.at(-w/2,i*d*.41),s.at(w/2,i*d*.41)]);
+    }
     return;
   }
-  const ring=oval(f.x,f.z,d*.135,d*.135,22);
-  stroke([...ring,ring[0]]);
-  for(const sign of [-1,1]){
-    const box=s.rectangle(sign*w*.405,0,w*.19,d*.45);
-    stroke([...box,box[0]]);
-    if(type==='basketball')continue;
-    const [x,z]=f.at(sign*w*.49,0),y=art.floor(x,z)+.167,reach=d*.105;
+  if(type==='court'){
     for(const side of [-1,1]){
-      const [gx,gz]=f.at(sign*w*.49,side*reach);
-      art.beam([gx,y,gz],[gx,y+.22,gz],.019,'#e9e0ce');
+      across(side*w*.265);
+      stroke([s.at(-w/2,side*d*.376),s.at(w/2,side*d*.376)]);
     }
-    art.beam(s.point(sign*w*.49,-reach,y+.22),s.point(sign*w*.49,reach,y+.22),.019,'#e9e0ce');
+    stroke([s.at(-w*.265,0),s.at(w*.265,0)]);
+    return;
+  }
+  if(type!=='hockey'){
+    const ring=oval(f.x,f.z,d*.135,d*.135,28);
+    stroke([...ring,ring[0]]);
+  }
+  for(const sign of [-1,1]){
+    const end=sign*w/2;
+    if(type==='hockey'){
+      across(sign*w*.25);
+      // Two quarter circles joined by the flat section in front of goal.
+      const arc:Ring=[];
+      for(const side of [-1,1])for(let i=0;i<=10;i++){
+        const a=(side<0?10-i:i)*Math.PI/20;
+        arc.push(s.at(end-sign*d*.265*Math.cos(a),side*d*(.034+.265*Math.sin(a))));
+      }
+      stroke(arc);
+    }else{
+      const box=s.rectangle(sign*w*.405,0,w*.19,d*.45);
+      stroke([...box,box[0]]);
+    }
+    if(type==='basketball')continue;
+    const reach=d*(type==='hockey'?.034:.064),h=type==='hockey'?.21:.25;
+    const y=s.grade(end,0)+.174;
+    for(const side of [-1,1]){
+      const v=side*reach;
+      art.beam(s.point(end,v,y),s.point(end,v,y+h),.021,chalkWhite);
+      art.beam(s.point(end,v,y+h),s.point(end+sign*.126,v,y),.015,chalkWhite);
+    }
+    art.beam(s.point(end,-reach,y+h),s.point(end,reach,y+h),.021,chalkWhite);
   }
 }
 
@@ -275,16 +314,31 @@ function* sports(art:SiteArt) {
   art.grade(f.track,.143,turf.track);
   art.grade(f.cricket,.158,turf.cricket);
   for(const [name,p] of Object.entries(f)){
-    if(name==='cricket'||name==='track'||name==='pool')continue;
+    if(name==='cricket'||name==='track'||name==='pool'||name==='badminton')continue;
     art.grade(p,.153,turf[name]);
-    if(name==='hockey'||name==='basketball'||name==='football')markings(art,p,name);
-    if(name==='tennis'||name==='tennisNorth'||name==='tennisAnnex'||name==='badminton')markings(art,p,'court');
+    if(name==='hockey'||name==='basketball'||name==='football'||name==='kabaddi')markings(art,p,name);
+    if(name==='basketballWest')markings(art,p,'basketball');
+    if(name==='tennis'||name==='tennisNorth'||name==='tennisAnnex')markings(art,p,'court');
     yield;
   }
   for(const [p,offset] of [[f.cricket,.185],[f.track,.17]] as [Ring,number][]){
     const center=middle(p),ring=p.map(([x,z]):MapPoint=>[x+(center[0]-x)*.023,z+(center[1]-z)*.023]);
     art.path(ring,.034,offset,'#e1d7c3');
   }
+  for(const [x,z,a] of [[517.96,-394.1,.15],[542.02,-392.55,-.21]]){
+    const pitch=yard(art,x,z,a);
+    art.grade(pitch.rectangle(0,0,.62,2.39),.176,'#bc9b70');
+    for(const i of [-1,1])art.path([pitch.at(-.245,i*.92),pitch.at(.245,i*.92)],.022,.195,'#faf1de');
+  }
+  // Keep the indoor hall separate from the open-air courts.
+  const hall=frame(f.badminton),floor=art.floor(hall.x,hall.z);
+  art.prism(f.badminton,floor-.12,1.01,'#c0b299','#8f9c9b');
+  roofEdge(art,f.badminton,floor+.89,'#d7d2bc',.055);
+  for(const wall of walls(art,f.badminton)){
+    if(wall.length<1.8)continue;
+    for(let i=0;i<6;i++)wall.panel((i+.12)/6,(i+.88)/6,floor+.44,floor+.73,'#58737a','glass',.018);
+  }
+  yield;
   art.grade(f.pool,.165,'#5c9ead');
   art.path(f.pool,.12,.182,'#d1d9cc');
   const pool=frame(f.pool);

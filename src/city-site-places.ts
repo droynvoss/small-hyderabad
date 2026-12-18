@@ -57,6 +57,9 @@ import { civicAndSchoolSites, savedPlaceSites, type SurveyedLandmarkKey } from '
 import { venueSites, type VenueKey } from './venue-places';
 
 import { busSites, type BusSiteKey } from './bus-places';
+import { neighbourhoodSites, type NeighbourhoodKey } from './neighbourhood-places';
+import { fringeSites, type FringeKey } from './fringe-places';
+import { outerSites, type OuterKey } from './outer-landmark-places';
 import { metroNearbySites, type MetroNearbyKey } from './metro-nearby-places';
 import { requestedLandmarks, type RequestedLandmarkKey } from './requested-landmark-places';
 import { banjaraLandmarks, type BanjaraLandmarkKey } from './banjara-landmark-places';
@@ -106,10 +109,10 @@ import { tradingSites, type StreetKey } from './commercial-places';
 import { frontageSites, type FrontageKey } from './minister-road-places';
 export type CitySiteKey = FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
-  |'moula'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
+  |'moula'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|FinancialPrecinctKey|OuterDistrictKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -145,6 +148,9 @@ export const citySites: CitySite[] = [
   ...showroomSites,
   ...hillsPublicSites,
   ...jubileeVenues,
+  {key:'cantonment-siding',id:'cantonment-siding',name:'',category:'Secunderabad · Railway siding',
+    center:[600,-662],span:62,angle:.73,lift:.36,radius:26,detailSpan:[82,146],
+    fact:'',footprintIds:[],clearTrees:[591,-682,609,-644]},
   {key:'moula-diesel-yard',id:'moula-ali-diesel-loco-shed',name:'Moula Ali Diesel Loco Shed',category:'Moula Ali · Railway maintenance',
     center:[887.2,-409.4],pin:[895.5,-409.4],span:65,angle:-.88,polar:.76,lift:.5,radius:37,
     importance:4,detailSpan:[83,147],labelSpan:172,footprintIds:moulaFootprints.diesel,
@@ -273,9 +279,9 @@ export const citySites: CitySite[] = [
   },
   {
     key:'iskcon',id:'iskcon-secunderabad',name:'ISKCON Secunderabad',category:'St John’s Road · Temple',
-    center:[429.75,-412.56],span:18,angle:1.16,lift:1.43,radius:5,
+    center:[429.75,-412.56],span:18,angle:1.16,lift:1.53,radius:11,clearTrees:[425.5,-416.4,432,-408.55],
     fact:'Sri Sri Radha Gopinath Mandir sits on St John’s Road near Sangeet Crossroads.',
-    aliases:['Sri Sri Radha Gopinath Mandir','Hare Krishna Land Secunderabad','ISKCON Temple Secunderabad'],
+    aliases:['Sri Sri Radha Gopinath Mandir','Hare Krishna Land Secunderabad','ISKCON Temple Secunderabad','Sangeeth ISKCON','Sangeeth bus stop'],
     footprintIds:['88a4ae06-be9f-4646-8b85-ae024f416abe'],
   },
   {
@@ -450,6 +456,9 @@ export const citySites: CitySite[] = [
   ...additionalHeritageSites,
   ...additionalCivicSites,
   ...lowerTankBundSites,
+  ...outerSites,
+  ...fringeSites,
+  ...neighbourhoodSites,
   ...metroNearbySites,
   ...requestedLandmarks,
   ...heritageAdditionSites,

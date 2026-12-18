@@ -86,9 +86,155 @@ function entrance(art:SiteArt,front:Wall,floor:number,height:number,profile:Prof
   q.box(0,.28,w*.81,.66,.054,y-.058,'#b8b1a1');
 }
 
+// Street elevation treatments stay in the same batched site geometry as
+// the other metro neighbours. Face indices follow the surveyed rings.
+const fronts:Record<string,[number,string]>={
+  'srikara-secunderabad':[1,'SRIKARA HOSPITALS'],
+  'archana-arcade':[1,'ARCHANA ARCADE'],
+  'ranjit-residency':[3,'HOTEL RANJIT'],
+  'railway-officers-rest-house':[0,'OFFICERS REST HOUSE'],
+  'amsri-central-court':[29,'AMSRI CENTRAL COURT'],
+};
+
+function streetFront(art:SiteArt,id:string,front:Wall,y:number,h:number,profile:Profile){
+  const hospital=id==='srikara-secunderabad',hotel=id==='ranjit-residency';
+  const arcade=id==='archana-arcade',rest=id==='railway-officers-rest-house';
+  const top=y+h-.045,sign=fronts[id][1];
+  const width=front.length,glass='#426775',ivory='#eee4cf';
+  const fascia=hospital?y+.67:top-.14;
+  const edge=hotel?'#934637':arcade?'#305664':hospital?'#a77646':'#7c5146';
+  front.ledge(.015,.985,y+.03,y+.50,.018,hospital?'#b58752':profile.trim);
+  const bays=hotel?8:arcade?6:4;
+  for(let i=0;i<bays;i++){
+    const a=(i+.05)/bays,b=(i+.95)/bays;
+    front.panel(a,b,y+.09,y+.44,hotel?'#bdc3bd':glass,'glass',.027);
+    front.ledge(a,a+.012,y+.04,y+.51,.056,hotel?'#ac4231':ivory);
+    if(arcade)front.panel(a,b,y+.35,y+.44,['#ba6639','#326b83','#547a65'][i%3],'solid',.04);
+    if(hotel)for(let j=1;j<5;j++)front.panel(a,b,y+.1+.065*j,y+.108+.065*j,'#868988','solid',.038);
+  }
+  if(hospital){
+    for(const [a,b] of [[.05,.29],[.36,.64],[.71,.95]]){
+      front.panel(a,b,y+.79,top-.08,'#63949e','glass',.032);
+      for(let i=0;i<=4;i++){
+        const t=a+(b-a)*i/4;
+        front.ledge(t-.006,t+.006,y+.74,top-.035,.058,'#ebe9de');
+      }
+      front.ledge(a-.01,b+.01,top-.09,top-.025,.094,ivory);
+    }
+    for(const t of [.016,.975])front.ledge(t,t+.009,y+.47,top,.064,'#62b7b6');
+  }else if(hotel){
+    for(let i=0;i<8;i++){
+      const t=(i+.5)/8;
+      for(let j=0;j<3;j++){
+        const v=y+.54+j*.319;
+        front.panel(t-.027,t+.027,v,v+.142,'#483e39','glass',.018);
+        for(let k=0;k<9;k++){
+          const a=Math.PI*k/9,b=Math.PI*(k+1)/9;
+          art.beam(front.point(t+.029*Math.cos(a),v+.142+.103*Math.sin(a),.044),
+            front.point(t+.029*Math.cos(b),v+.142+.103*Math.sin(b),.044),.039,'#dfc395');
+        }
+      }
+      front.ledge(i/8,i/8+.009,y+.51,top,.068,'#dec58f');
+    }
+  }else{
+    const levels=Math.max(2,Math.round((h-.69)/.36));
+    for(let i=0;i<levels;i++){
+      const v=y+.53+(fascia-y-.6)*i/levels;
+      front.panel(.04,.96,v,v+.21,glass,'glass',.024);
+      front.ledge(.02,.98,v-.018,v+.018,.102,ivory);
+      for(const dh of [.061,.117])front.panel(.02,.98,v+dh,v+dh+.013,ivory,'solid',.092);
+      for(let k=1;k<6;k++)front.ledge(k/6-.009,k/6+.009,v,v+.25,.094,profile.wall);
+    }
+    if(rest)front.ledge(.39,.61,y+.47,top-.20,.12,'#585d60');
+  }
+  front.ledge(.05,.95,fascia-.078,fascia+.071,.11,edge);
+  word(front,sign,.5,fascia,Math.min(.021,width*.84/(sign.length*4)),ivory,false,.119,'lamp');
+  // Recesses on the station frontage leave little room for projecting awnings.
+  const reach=arcade?.23:hotel?.28:rest?.46:hospital?.54:.15;
+  front.ledge(.357,.643,y+.437,y+.485,reach,edge);
+  front.panel(.39,.61,y+.08,y+.43,'#263e4a','glass',.082);
+  front.ledge(.49,.51,y+.08,y+.42,.092,ivory);
+  for(const t of [.37,.63])art.beam(front.point(t,y-.04,reach-.03),front.point(t,y+.44,reach-.03),.039,ivory);
+  for(let n=0;n<3;n++)front.ledge(.36,.64,y+.035*n,y+.035*(n+1),reach*(1-n*.22),'#a6a298');
+  for(const t of [.15,.85]){
+    const [x,,z]=front.point(t,0,.148);
+    art.uplight(x,z,1.8,2.8);
+  }
+}
+
+function stationRoof(art:SiteArt,id:string,front:Wall,top:number){
+  // Keep rooftop services on the actual wings, clear of the central court.
+  if(id==='amsri-central-court'){
+    for(const [x,z,a] of [[454,-342,-.67],[455.94,-340.23,-.67],[457.86,-338.82,-.67],
+        [459.55,-341.04,.9],[460.95,-342.25,.9]]){
+      art.box(x,z,.58,.47,.23,top,'#d8b6a1',a);
+      art.box(x,z,.64,.51,.04,top+.23,'#e0d5bc',a);
+      art.cylinder(x,z,.123,.18,top+.27,'#697373',10);
+    }
+    return;
+  }
+  if(id==='archana-arcade'){
+    for(const t of [.24,.73]){
+      const [x,,z]=front.point(t,top,-.62);
+      art.box(x,z,.96,.72,.20,top,'#b9ad94',.282);
+      art.box(x,z,1.04,.77,.04,top+.20,'#818f99',.282);
+    }
+    for(let i=0;i<7;i++){
+      const [x,,z]=front.point(.075,top,-1.3-i*.4);
+      art.box(x,z,.26,.29,.105,top,'#c9c6b9',.282);
+      art.cylinder(x,z,.082,.018,top+.106,'#505a61',10);
+    }
+  }
+  if(id==='railway-officers-rest-house'){
+    art.box(431.22,-392.37,.46,.53,.21,top,'#b3ad97',-.234);
+    for(const x of [430.42,430.74])art.cylinder(x,-392.72,.115,.204,top,'#637278',12);
+  }
+  if(id==='srikara-secunderabad'){
+    const [x,,z]=front.point(.5,0,-.54);
+    art.box(x,z,1.53,.57,.12,top,'#d0d4ca',-.46);
+    for(let i=0;i<4;i++){
+      const [u,,v]=front.point(.37+i*.086,0,-.54);
+      art.cylinder(u,v,.122,.026,top+.12,'#596368',12);
+    }
+  }
+}
+
+function stationGardens(art:SiteArt,id:string){
+  if(id==='archana-arcade'){
+    for(const [x,z] of [[435.36,-338.38],[438.28,-339.08],[439.92,-332.55],[436.42,-331.98]]){
+      art.tree(x,z,.62,'#618454');
+    }
+    art.path([[436.84,-338.05],[436.64,-338.83],[436.14,-339.31]],.28,.114,'#bbaf9a');
+  }
+  if(id==='srikara-secunderabad'){
+    for(const x of [330.29,330.58,330.87,331.16,332.73,333.02,333.31,333.60]){
+      const z=-43.71+(x-330.29)*.496;
+      art.rock(x,z,.108,.103,art.floor(x,z)+.088,'#5c8140');
+    }
+  }
+  if(id==='railway-officers-rest-house'){
+    art.path([[431.35,-393.3],[431.85,-394.22],[432.95,-394.79],[433.17,-395.85]],.34,.101,'#b1a491');
+    for(const p of [[[430.33,-393.55],[431.45,-394.78],[432.46,-395.23]],[[433.76,-395.26],[435.3,-395.03],[435.29,-393.54]]]){
+      for(let i=1;i<p.length;i++){
+        const [x,z]=p[i-1],[u,v]=p[i];
+        art.beam([x,art.floor(x,z)+.103,z],[u,art.floor(u,v)+.103,v],.21,'#c3b495',.065);
+      }
+    }
+    for(const [x,z] of [[430.74,-393.54],[431.06,-393.99],[431.62,-394.48],[433.54,-394.65],[434.4,-394.38],[434.97,-393.93]]){
+      art.tree(x,z,.65+Math.abs(x%1)*.39,'#537550');
+    }
+  }
+  if(id==='amsri-central-court'){
+    for(const [x,z] of [[451.62,-340.21],[453.8,-338.61],[455.43,-337.42],[457.64,-336.34],[459.29,-337.11],[461.14,-339.44]]){
+      art.tree(x,z,.81,'#547c54');
+    }
+  }
+}
+
 function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
   const {p,h}=spec.parts[index],f=frame(p),y=art.floor(f.x,f.z);
-  const faces=walls(art,p),front=frontWall(art,p,spec,faces,f);
+  const custom=index===0?fronts[spec.id]:undefined;
+  const faces=walls(art,p),front=custom?faces[custom[0]]:frontWall(art,p,spec,faces,f);
   const base=y-.042,height=Math.max(.36,h);
   const bawarchi=spec.id==='bawarchi-rtc-cross-roads';
   const profile={...profiles[spec.style]??profiles.civic!};
@@ -96,10 +242,26 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
   art.prism(p,base,height,profile.wall,profile.roof);
   roofEdge(art,p,base+height,profile.trim,.063);
   for(const [side,face] of faces.entries()){
-    if(bawarchi&&index===0&&face===front)continue;
-    facadeWall(face,side,base,height,profile,spec.style);
+    if((custom||bawarchi&&index===0)&&face===front)continue;
+    if(spec.id==='amsri-central-court'&&face.length>1){
+      for(let floor=0;floor<8;floor++){
+        const low=base+.09+floor*.353;
+        const bays=Math.max(2,Math.round(face.length/.46));
+        for(let i=0;i<bays;i++){
+          const a=(i+.14)/bays,b=(i+.86)/bays;
+          face.panel(a,b,low,low+.243,'#544947','glass',.015);
+          face.panel(a,a+.19/bays,low,low+.243,'#cebfb2','solid',.021);
+          face.ledge(a,b,low-.016,low+.055,.065,profile.trim);
+          face.panel(a,b,low+.088,low+.106,'#f3dfca','solid',.062);
+        }
+      }
+    }else facadeWall(face,side,base,height,profile,spec.style);
   }
-  if(index===0){
+  if(custom){
+    streetFront(art,spec.id,front,y,height,profile);
+    stationRoof(art,spec.id,front,base+height);
+    stationGardens(art,spec.id);
+  }else if(index===0){
     if(!bawarchi)lettering(art,front,spec,y,height,profile);
     entrance(art,front,y,height,profile,spec.style);
   }
@@ -133,7 +295,7 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
     q.box(0,0,Math.min(.68,front.length*.22),.12,.33,y+.34,'#a17d6c');
     q.box(0,.07,Math.min(.59,front.length*.19),.028,.21,y+.397,'#d0b18a','lamp');
   }
-  if(f.w>1.46&&f.d>.83&&spec.style!=='heritage'){
+  if(f.w>1.46&&f.d>.83&&spec.style!=='heritage'&&spec.id!=='amsri-central-court'&&spec.id!=='railway-officers-rest-house'){
     equipment(art,f,f.w*.12,-f.d*.15,Math.min(1.31,f.w*.33),Math.min(.61,f.d*.37),y+height-.020,.136);
   }
 }
@@ -254,7 +416,56 @@ function arena(art:SiteArt,spec:ContextSpec){
   art.uplight(...q.at(w*.3,d*.51),3.2,4.7);
 }
 
+function* cityOne(art:SiteArt,spec:ContextSpec) {
+  const {p,h}=spec.parts[0],f=frame(p),q=yard(art,f.x,f.z,.41);
+  const y=q.grade(0,0)+.085;
+  art.grade(q.rectangle(.52,.045,7.24,3.23),.063,'#b6b2a9');
+  q.box(0,0,5.43,2.31,.55,y-.065,'#304653','glass');
+  for(const side of [-1,1]){
+    for(let j=0;j<7;j++){
+      const u=j*.94-2.82;
+      q.box(u,side*1.29,.14,.14,.54,y-.04,'#d4cfc0');
+      q.box(u,side*1.29,.16,.16,.13,y-.04,'#474747');
+    }
+    q.box(side*2.82,0,.14,.14,.54,y-.04,'#d4cfc0');
+  }
+  const door=walls(art,q.rectangle(0,0,5.43,2.31))[1];
+  for(let j=0;j<6;j++)door.panel(j/6+.012,(j+1)/6-.012,y+.03,y+.397,'#91afbf','window-light');
+  q.box(2.827,0,.62,1.28,.043,y+.426,'#e5e1d3');
+  // The recessed terrace separates the two blue curtain walls.
+  q.box(0,0,5.51,2.39,.36,y+2.37,'#263944');
+  for(let j=0;j<=10;j++)for(const v of [-1.32,1.32])q.box((j-5)*.58,v,.060,.061,.36,y+2.37,'#becacb');
+  for(const [start,levels] of [[.48,5],[2.73,3]]){
+    const top=start+levels*.38;
+    q.box(0,0,6,2.85,top-start,y+start,'#385768');
+    for(const [i,face] of walls(art,q.rectangle(0,0,6,2.85)).entries()){
+      const bays=i%2?16:34;
+      for(let j=0;j<bays;j++){
+        const a=j/bays,b=(j+1)/bays;
+        face.panel(a+.0008,b-.0008,y+start,y+top,['#7299ad','#769cae','#7195a9','#739aac'][(j*7+i)%4],'glass');
+        const level=(j*7+i*3)%levels,z=y+start+level*.38;
+        if((j+i)%5===2)face.panel(a+.001,b-.001,z+.067,z+.32,'#92b3c2','window-light',.015);
+        if((j*5+i)%13===3)face.panel(a+.002,b-.002,z+.186,z+.318,'#385161','glass',.018);
+      }
+      for(let j=0;j<levels;j++)face.panel(0,1,y+start+j*.38,y+start+j*.38+.016,'#aec2ca','metal',.019);
+      face.ledge(0,1,y+top-.036,y+top,.031,'#d2dad9');
+      yield;
+    }
+  }
+  q.box(0,0,6,2.85,.07,y+h-.07,'#bebdb6');
+  q.box(-.39,-.04,1.61,.98,.317,y+h,'#dad5c7');
+  for(const v of [-.893,.893])for(let j=0;j<12;j++)q.box((j-5.5)*.46,v,.441,.62,.053,y+h,'#344d5e','glass');
+  for(const u of [-2.01,1.59,2.31])q.box(u,0,.61,1.013,.095,y+h,'#536875','glass');
+  q.box(3.81,0,.265,1.68,.184,y-.04,'#384148');
+  word(walls(art,q.rectangle(3.81,0,.265,1.68))[1],'SITA CITY ONE',.5,y+.063,.026,'#f4f4ee',false,.02,'lamp');
+  q.box(3.4,-1.184,.37,.394,.296,y,'#46626b','glass');
+  q.box(3.4,-1.184,.439,.462,.046,y+.296,'#f1ecdb');
+  for(const u of [-2.57,-1.77,1.59,2.48])art.tree(...q.at(u,1.752),.79,'#5c764a',true);
+  art.glow(...q.at(3.01,0),y+.33,1.48,3);
+}
+
 function* render(art:SiteArt,spec:ContextSpec) {
+  if(spec.id==='sita-city-one'){yield* cityOne(art,spec);return;}
   if(spec.style==='tower'){tower(art,spec);return;}
   if(spec.style==='arena'){arena(art,spec);return;}
   if(spec.grounds){grounds(art,spec);yield;}
