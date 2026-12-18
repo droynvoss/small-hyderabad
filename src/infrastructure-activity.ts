@@ -1,3 +1,4 @@
+import { cycleFrame } from './healthway-bike';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CitySite } from './city-site-places';
@@ -6,7 +7,7 @@ import type { MapPoint } from './transit-data';
 import { profiledWaterLift } from './map-geometry';
 import { sailingCourses } from './sailing-annexe-layout';
 import { sailingCourse, sailingDock } from './durgam-waterfront-paths';
-import { healthwaySectionFor, infrastructureSurvey as survey } from './infrastructure-places';
+import { cycleDistances, healthwaySectionFor, infrastructureSurvey as survey } from './infrastructure-places';
 import { infrastructurePoint, groundCurve, toyRailCurve, depotWashPath, depotWashCenter, depotWashAngle, depotWashLength,
   lakeLevelAt, yachtCourses, marketTruckPath } from './infrastructure-paths';
 
@@ -293,44 +294,55 @@ function washTrain(group:T.Group,terrain:TerrainField) {
   };
 }
 
-export function bicycle(group:T.Group,tone:Tone) {
-  const bike=new T.Group(),pedals=new T.Group();
-  piece(bike,'charcoal',0,.046,-.099,.018,.095,.095,wheelGeometry);
-  piece(bike,'charcoal',0,.046,.100,.018,.095,.095,wheelGeometry);
-  piece(bike,'metal',0,.045,-.099,.020,.068,.068,wheelGeometry);
-  piece(bike,'metal',0,.045,.100,.020,.068,.068,wheelGeometry);
-  const tube=piece(bike,tone,0,.072,-.008,.021,.018,.168);
-  tube.rotation.x=-.30;
-  piece(bike,'metal',0,.097,.071,.020,.017,.088).rotation.x=-.78;
-  piece(bike,'metal',0,.136,.062,.091,.015,.019);
-  piece(bike,'charcoal',0,.109,-.037,.043,.017,.038);
-  const torso=piece(bike,tone,0,.158,-.005,.064,.078,.053,sphereGeometry);
-  torso.rotation.x=.48;
-  piece(bike,'cream',0,.213,.029,.035,.038,.035,sphereGeometry);
-  piece(bike,'white',0,.236,.032,.044,.019,.049,sphereGeometry);
-  for(const side of [-1,1]){
-    piece(bike,tone,side*.033,.152,.029,.017,.014,.073).rotation.x=.32;
-    piece(pedals,'charcoal',side*.025,.014*side,.022*side,.026,.059,.022);
-  }
-  pedals.position.set(0,.084,-.018);bike.add(pedals);
-  batchPieces(bike);batchPieces(pedals);group.add(bike);
-  return {bike,pedals};
+// One shared cyclist mesh. The six pedal poses are baked into the GLB so
+// individual riders need neither a skeleton nor an animation mixer.
+let riderTemplate:Promise<T.Mesh>|undefined;
+function riderModel(){
+  return riderTemplate??=import('./painted-asset').then(({downloadMesh})=>downloadMesh('cyclist')).then(({scene})=>{
+    const model=scene.getObjectByName('Cyclist');
+    if(!(model instanceof T.Mesh)||model.morphTargetInfluences?.length!==5)throw Error('Missing cyclist pedal poses');
+    return model;
+  }).catch(error=>{riderTemplate=undefined;throw error;});
+}
+const framePaint=new T.MeshStandardMaterial({vertexColors:true,roughness:.64});
+export function bicycle(group:T.Group,tone:'teal'|'rust') {
+  const bike=new T.Group();
+  bike.scale.setScalar(.15);
+  bike.add(new T.Mesh(cycleFrame(tone),framePaint));
+  const crank=piece(bike,'metal',0,.28,0,.018,.301,.024);
+  bike.visible=false;
+  group.add(bike);
+  let weights:number[]|undefined;
+  void riderModel().then(model=>{
+    const rider=model.clone();
+    weights=rider.morphTargetInfluences;
+    bike.add(rider);
+  }).catch(()=>{ /* A failed asset must not leave a riderless bicycle. */ });
+  return {bike,pedal(angle:number){
+    bike.visible=!!weights;
+    if(!weights)return;
+    crank.rotation.x=angle;
+    const phase=wrap(angle/twoPi)*6;
+    for(let j=0;j<5;j++)weights[j]=Math.max(0,1-Math.abs(phase-j-1));
+  }};
 }
 
 function cyclists(group:T.Group,terrain:TerrainField,site:CitySite) {
   const section=healthwaySectionFor(site),curve=groundCurve(section,(x,z)=>terrain.sampleSurface(x,z),.085);
-  const length=curve.getLength();
-  const riders=Array.from({length:2},(_,i)=>{
-    const {bike,pedals}=bicycle(group,i===0?'teal':'rust');
-    return {bike,pedals,follow:routeFollower(curve,bike)};
+  const {start,length}=cycleDistances.get(section)!;
+  const spacing=28;
+  const riders=Array.from({length:2*Math.ceil(length/spacing)},(_,i)=>{
+    const {bike,pedal}=bicycle(group,i%2===0?'teal':'rust');
+    return {bike,pedal,follow:routeFollower(curve,bike)};
   });
   return (time:number)=>{
-    riders.forEach(({bike,pedals,follow},i)=>{
-      const phase=wrap(time*(.8+i*.12)/length+.21+i*.46+site.center[1]*.039);
-      bike.visible=phase>.018&&phase<.982;
+    riders.forEach(({bike,pedal,follow},i)=>{
+      const reverse=i%2===1;
+      const distance=wrap(((reverse?14-time*.92:time*.8)-start)/spacing)*spacing+Math.floor(i/2)*spacing;
+      bike.visible=distance<length;
       if(bike.visible){
-        follow(i===0?phase:1-phase,i===0?.116:-.116,i===1);
-        pedals.rotation.x=time*6+i;
+        follow(distance/length,reverse?-.116:.116,reverse);
+        pedal(time*6+(reverse?1:0));
       }
     });
   };

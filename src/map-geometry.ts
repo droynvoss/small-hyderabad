@@ -7,7 +7,7 @@ import { flyoverWidthAt } from './hyderabad-flyovers.mjs';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { pointInPolygon } from './geo.mjs';
 import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
-import { lakdikapulRoadLift } from './lakdikapul-layout';
+import { medianPiers } from './flyover-furniture';
 import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
 import { applyIllustratedMaterial } from './illustrated-material';
 import { applyWaterWash } from './district-water';
@@ -293,7 +293,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const saidabad=road.profile?.startsWith('saidabad-');
     const name=saidabad?'Saidabad crash barriers':'flyover fascia',color=saidabad?'#c4b99f':'#aeb1a5';
     let batch=batches.get(name);
-    if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias:6});
+    if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias:6,coverage:detail?.streets});
     const {points,indices}=batch;
     const wall=(a:number[],b:number[],insideA:number[],insideB:number[])=>{
       const high=(p:number[])=>p[1]-(elevationAt?.(p[0],p[2])??0)-.126;
@@ -305,9 +305,11 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       const upper=(p:number[],i:number[],factor:number)=>[p[0]+(i[0]-p[0])*inset,p[1]+factor*top,p[2]+(i[2]-p[2])*inset];
       const index=points.length/3;
       points.push(a[0],a[1]-.119*start,a[2],b[0],b[1]-.119*end,b[2],
-        a[0],a[1]+top*start,a[2],b[0],b[1]+top*end,b[2],...upper(a,insideA,start),...upper(b,insideB,end));
+        a[0],a[1]+top*start,a[2],b[0],b[1]+top*end,b[2],...upper(a,insideA,start),...upper(b,insideB,end),
+        ...upper(a,insideA,0),...upper(b,insideB,0));
       indices.push(index,index+1,index+3,index,index+3,index+2,
-        index+2,index+3,index+5,index+2,index+5,index+4);
+        index+2,index+3,index+5,index+2,index+5,index+4,
+        index+4,index+5,index+7,index+4,index+7,index+6);
     };
     visitStrip(road.p,width,roadSurfaceLift(road),options,(a,b,c,d)=>{
       if(road.profile==='saidabad-deck'){
@@ -317,12 +319,17 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
         return;
       }
       if(saidabad&&saidabadFasciaGap((a[0]+b[0]+c[0]+d[0])*.25,(a[2]+b[2]+c[2]+d[2])*.25,road))return;
+      if(!saidabad){
+        const i=points.length/3;
+        for(const p of [a,b,c,d])points.push(p[0],p[1]-.117,p[2]);
+        indices.push(i,i+1,i+2,i+1,i+3,i+2);
+      }
       wall(a,c,b,d);
       wall(b,d,a,c);
     });
   };
   if(!detail&&elevationAt&&surfaceAt){
-    const supports=roads.flatMap(road=>(gachibowliPiers(road)??[]).map(([x,z,heading,span])=>{
+    const supports=roads.flatMap(road=>(gachibowliPiers(road)??medianPiers(road,parent,surfaceAt)??[]).map(([x,z,heading,span])=>{
       const base=elevationAt(x,z),deck=surfaceAt(x,z,road);
       return {x,z,heading,span,base,height:deck-base-.10};
     })).filter(({height})=>height>.17);
@@ -364,7 +371,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       ?surfaceAt(x,z,centerline)-surfaceY
       :(elevationAt?.(x,z)??0)+grade*.54;
     const shaped={...road,p:smoothRoad(road.p,pavementWidth(road))};
-    const bridge=road.y===1&&kind==='secondary';
+    const bridge=grade>0&&(main||kind==='unclassified'||kind==='residential');
     const saidabad=road.profile?.startsWith('saidabad-');
     const gachibowli=isGachibowliDeck(road);
     const omitAt=cutForRoad?.(road);
@@ -378,16 +385,14 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     // side streets, paths and painted details to that same network.
     if(!detail||!main){
       const coverage=path?detail?.paths:detail?.streets;
-      if(!districtOverview&&!path&&!pavedSquare&&!(road.pavement&&road.y))add('shoulder','#b2b5ac',0,shaped,width+(detail?.102:width<pavementWidth(road)?.055:.123),y,options,coverage);
+      if(!districtOverview&&!path&&!pavedSquare&&!bridge&&!(road.pavement&&road.y))add('shoulder','#b2b5ac',0,shaped,width+(detail?.102:width<pavementWidth(road)?.055:.123),y,options,coverage);
       // The outer edge of the narrow shoulder is below a pixel at district scale.
       const pavementWidthAtZoom=districtOverview&&!pavedSquare?width+.075:width;
       add(saidabad?'Saidabad asphalt':pavedSquare?'Charminar pavers':raised?'raised secondary':kind,
         saidabad?'#46545d':pavedSquare?'#b0a69a':raised?'#717a80':paint.color,paint.priority+1,shaped,pavementWidthAtZoom,surfaceY,options,coverage);
     }
-    const lakdikapulBridge=!detail&&grade===1&&kind==='trunk'&&
-      centerline.p.some(([x,z])=>(lakdikapulRoadLift(x,z,centerline)??0)>.1);
-    if(!detail&&grade>0&&(road.pavement||lakdikapulBridge)&&(!road.mergeAt||saidabad)&&road.profile!=='rk-puram-flyover'){
-      addFlyoverSides(shaped,width,{...options,maxSegment:1.4});
+    if((!detail||(!main&&!districtOverview))&&bridge&&(!road.mergeAt||saidabad)&&road.profile!=='rk-puram-flyover'){
+      addFlyoverSides(shaped,width,options);
     }
     if(detail&&!districtOverview&&main&&!pavedSquare&&(!road.k.endsWith('_link')||gachibowli)&&paint.priority>=3&&width>=.55){
       add(raised?'bridge markings':'lane markings',raised?'#dde6e5':'#d2d9d6',9,shaped,raised?.036:.027,surfaceY+.012,

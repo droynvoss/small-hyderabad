@@ -9,7 +9,9 @@ import { SiteArt } from './site-model-kit';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
 import { distanceToAirportSegment, rgiaRotaries } from './rgia-airfield';
-import { addAirportWoodland } from './rgia-woodland';
+import { rgiaWoods } from './rgia-woodland';
+import { applyIllustratedMaterial } from './illustrated-material';
+import * as T from 'three';
 
 const turn=-.014,paint='#e4c77f',rubber='#414b4b',steel='#687a7c',rail='#a3a99c';
 
@@ -204,16 +206,65 @@ function cargoRotary(art:SiteArt) {
   art.tree(...q.at(0,0),.83,'#3e6742');
 }
 
-export function createRgiaScenery(terrain:TerrainField,airport:Airport,boundary:MapPoint[]) {
+// One instanced trunk batch and one crown batch per grove. Preserve the
+// original seeded tree positions, understory, orientation and layer switch.
+function* addAirportWoodland(art:SiteArt,group:T.Group) {
+  const random=seededRandom(712605);
+  const canopy=['#365f39','#426a40','#446b43','#557748','#587b47','#6c814f'];
+  const understory=['#3f663a','#4a7040','#5f7848','#738451'];
+  const pick=(colors:string[])=>colors[Math.floor(random()*colors.length)];
+  const trunk=new T.CylinderGeometry(1,1,1,6),crown=new T.IcosahedronGeometry(1,0);
+  const material=new T.MeshStandardMaterial({roughness:1});
+  applyIllustratedMaterial(material);
+  const pose=new T.Object3D(),tint=new T.Color();
+  for(const {outline,spacing,scale} of rgiaWoods){
+    const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
+    const west=Math.min(...xs),east=Math.max(...xs),north=Math.min(...zs),south=Math.max(...zs);
+    const capacity=Math.ceil((east-west)/spacing)*Math.ceil((south-north)/spacing);
+    const trunks=new T.InstancedMesh(trunk,material,capacity);
+    const crowns=new T.InstancedMesh(crown,material,capacity*3);
+    trunks.count=crowns.count=0;
+    const add=(mesh:T.InstancedMesh,x:number,y:number,z:number,r:number,h:number,color:string,angle=0)=>{
+      pose.position.set(x,y,z);
+      pose.rotation.y=angle;
+      pose.scale.set(r,h,mesh===trunks?r:r*.81);
+      pose.updateMatrix();
+      mesh.setMatrixAt(mesh.count,pose.matrix);
+      mesh.setColorAt(mesh.count++,tint.set(color));
+    };
+    for(let z=north;z<south;z+=spacing)for(let x=west;x<east;x+=spacing){
+      const u=x+random()*spacing,v=z+random()*spacing;
+      if(random()<.12||!pointInPolygon(u,v,outline))continue;
+      const h=(.56+.60*random())*scale,y=art.floor(u,v);
+      add(trunks,u,y+h*.285,v,h*.076,h*.57,'#8b755b');
+      add(crowns,u,y+h*.714,v,h*.42,h*.51,pick(canopy),u*.24+v*.53);
+      add(crowns,u+.15,y+h*.696,v-.22,h*.46,h*.39,pick(canopy),random()*6);
+      const a=random()*Math.PI*2,dx=Math.cos(a)*.56,dz=Math.sin(a)*.56;
+      if(pointInPolygon(u+dx,v+dz,outline)){
+        const r=.24+random()*.30,low=.14+random()*.16;
+        add(crowns,u+dx,art.floor(u+dx,v+dz)+.058+low*.4,v+dz,r,low,pick(understory),a);
+      }
+    }
+    for(const mesh of [trunks,crowns]){
+      mesh.name='canopy';
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    }
+    yield;
+  }
+}
+
+export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary:MapPoint[]) {
   const art=new SiteArt({id:'rgia-airside',center:[0,0]},terrain,34);
   airfieldLandscape(art,airport);
-  addAirportWoodland(art);
-  for(const building of rgiaCargoBuildings)warehouse(art,building);
+  yield;
+  for(const building of rgiaCargoBuildings){warehouse(art,building);yield;}
   controlTower(art);
   navigation(art);
   cargoApron(art);
   campusBoundary(art,boundary);
   cargoRotary(art);
+  yield;
   const freight=rgiaCargoDrives.map(points=>roundedGroundPath(points,1.3));
   for(const route of freight){
     const steps=Math.ceil(route.getLength()/.32);
@@ -251,7 +302,9 @@ export function createRgiaScenery(terrain:TerrainField,airport:Airport,boundary:
       q.box(half-.26,-2.72,.32,.48,.19,y+.086,'#b4b7ae','metal');
     }
   }
-  const group=art.finish({value:1});
+  const group=new T.Group();
+  yield* art.finishBatches(group,{value:1});
+  yield* addAirportWoodland(art,group);
   for(const {p,heading,aircraft} of rgiaDisplayStands)if(aircraft)addAircraftDisplay(group,...aircraft,p,heading,art.floor);
   const cargo=createCargoTrucks(freight,art.floor);
   group.add(cargo.group);

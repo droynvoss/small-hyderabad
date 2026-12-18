@@ -531,10 +531,14 @@ function searchRows(rows:SearchRow[]) {
   }
   const results:Result[]=[];
   for(const {name,category,x,z} of rows){
-    const normalized=normalize(name),key=`${normalized}:${category}`;
+    const normalized=normalize(name.replace(/\uFFFDs\b/g,"'s")),key=`${normalized}:${category}`;
     if(seen.has(key))continue;
     const [lon,lat]=unproject(x,z);
-    if((category==='Building'||category==='Park or area')&&mappedNames.get(normalized)?.some(match=>{
+    if((category==='Building'||category==='Park or area'||category==='Water')&&mappedNames.get(normalized)?.some(match=>{
+      if(category==='Water'){
+        const site=match.place&&citySiteById.get(match.place.id);
+        return site&&Math.hypot(site.center[0]-x,site.center[1]-z)<=site.radius;
+      }
       const pin=match.place&&citySiteById.get(match.place.id)?.pin;
       if(pin&&Math.hypot(pin[0]-x,pin[1]-z)<6.5)return true;
       return Math.hypot(match.lon-lon,match.lat-lat)<.0006;
@@ -640,7 +644,7 @@ function renderSearch() {
     icon.dataset.icon=placeResultIcon(result,result.place&&stationFocusById.get(result.place.id));
     const text=document.createElement('span'),name=document.createElement('strong'),category=document.createElement('small');
     name.textContent=result.name;category.textContent=result.category;text.append(name,category);button.append(icon,text);
-    if(result.place&&featuredPlaces.has(result.place.id)){
+    if(icon.dataset.icon==='map-pin'&&result.place&&featuredPlaces.has(result.place.id)){
       const star=document.createElement('span');
       star.className='search-feature-star';
       star.setAttribute('role','img');

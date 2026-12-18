@@ -25,12 +25,6 @@ export function mapOpening(screen:HTMLElement) {
       finish();
     }else reset();
   };
-  const remember=()=>{
-    const key=root.dataset.opening;
-    if(key&&!import.meta.env.DEV){
-      try{localStorage.setItem(key,'seen');}catch{}
-    }
-  };
   motion.addEventListener('change',()=>{if(!motion.matches)skip();});
 
   return {
@@ -40,7 +34,7 @@ export function mapOpening(screen:HTMLElement) {
       if(active()&&arrival){
         cancel=arrival.skip;
         screen.style.setProperty('--arrival-duration',arrival.duration+'ms');
-        arrival.play(()=>screen.classList.add('revealing'),()=>{remember();finish();});
+        arrival.play(()=>screen.classList.add('revealing'),finish);
         return;
       }
       reset();

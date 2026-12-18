@@ -11,6 +11,8 @@ import { buffer, conformSurface, drawRoads, drawWaterDetails, flatMesh, polygon,
 import type { Expansion, ExpansionId, MapBounds } from './map-expansions';
 import { iitCampusBounds, loadExpansionPlaces } from './map-expansions';
 import { CityMotion } from './motion';
+import { fortGrandOverview, inletVerge } from './fort-grand-overview';
+import { fortGrandLanes, fortGrandRoads, isInletApproach, joinFortGrandInlet } from './fort-grand-roads';
 import type { Place } from './places';
 import { disposeTile, RegionTiles, type Building, type MapPolygon, type Road, type Tile } from './region';
 import { createRoadGrades, fitParallelRoads, isMainRoad, pavementWidth } from './road-layout.mjs';
@@ -41,11 +43,14 @@ type Surface={
   profile:WaterProfile;paint?:ReturnType<typeof createDistrictWater>;loadedAt?:number;
 };
 type Hooks={
+  siteCoverage:(id:string)=>SiteCoverage|undefined;
   prepare:(group:T.Group)=>Promise<void>|undefined;
   waitForMotion:()=>Promise<void>|undefined;
   changed:()=>void;
   addPlace:(place:Place,terrain:TerrainField)=>void;
   addModel:(group:T.Group,id:string,coverage:SiteCoverage)=>()=>void;};
+
+const fixedRoadDetail:RoadDetail={streets:{value:1},paths:{value:1},markings:{value:1}};
 
 const models={
   reservoirs:()=>import('./lakes-models').then(module=>module.lakeExpansionModels),
@@ -188,6 +193,9 @@ export async function buildExpansion(area:Expansion,cityTerrain:TerrainField,hoo
   if(area.extendsTerrain)await cityPaintReady;
   if(signal.aborted)return;
   manifest.roads=applyRoadCorrections(manifest.roads,roadCorrections);
+  if(area.id==='reservoirs'){
+    manifest.roads.push(...fortGrandRoads);
+  }
   const scene=new ExpansionScene(area,manifest,terrain,artwork,hooks,signal,paint,
     paint&&area.extendsTerrain?joinedGround(paint,terrain,cityTerrain,cityPaint,annual,iitLandcover):undefined,roadCorrections);
   await turn();
@@ -204,6 +212,7 @@ export class ExpansionScene {
   private readonly roads=new T.Group();
   private readonly water=new T.Group();
   private readonly models=new T.Group();
+  private readonly previews=new Map<T.Mesh,SiteCoverage>();
   private readonly overviewBuildings=new T.Group();
   private readonly tiles:RegionTiles;
   private readonly art:ArtState[];
@@ -316,6 +325,19 @@ export class ExpansionScene {
       yield* drawRoads(roads,batch,undefined,this.elevation,undefined,this.roadY,this.roadWidth);
     }
     this.landBatchData.length=0;
+    if(this.area.id==='reservoirs'){
+      // These lanes have no tile equivalents. Keep their pavement at every span.
+      const edges=joinFortGrandInlet(this.manifest.water);
+      if(edges.length)this.terrainInkRoot.add(inletVerge(edges,this.elevation));
+      yield* drawRoads(fortGrandLanes,this.roads,fixedRoadDetail,this.elevation,undefined,this.roadY);
+      for(const mesh of fortGrandOverview(this.elevation)){
+        const coverage=this.hooks.siteCoverage(mesh.name)??{value:0};
+        applySiteCoverage(mesh.material,coverage,false);
+        this.previews.set(mesh,coverage);
+        this.root.add(mesh);
+        yield;
+      }
+    }
     for(const ground of this.manifest.parks){
       const mesh=this.landMesh(ground);
       if(mesh)this.terrainInkRoot.add(mesh);
@@ -368,7 +390,10 @@ export class ExpansionScene {
     const local=tileRoads.filter(road=>!isMainRoad(road));
     const localWidth=fitParallelRoads(local);
     const adjusted=(road:Road)=>isMainRoad(road)?this.roadWidth(road):localWidth(road);
-    yield* drawRoads(tileRoads,roads,this.roadDetail,this.elevation,undefined,this.roadY,adjusted);
+    const approach=this.area.id==='reservoirs'&&key==='-7_8'?tileRoads.filter(isInletApproach):[];
+    if(approach.length)yield* drawRoads(approach,group,fixedRoadDetail,this.elevation,undefined,this.roadY,adjusted);
+    const streets=approach.length?tileRoads.filter(road=>!isInletApproach(road)):tileRoads;
+    yield* drawRoads(streets,roads,this.roadDetail,this.elevation,undefined,this.roadY,adjusted);
     yield* this.buildMassings(buildings,tile.buildings);
     for(const park of tile.parks){
       if(shapeArea(park.p)<150){
@@ -586,6 +611,7 @@ export class ExpansionScene {
       trees:boolean,traffic:boolean,trains:boolean,animate:boolean,mode:TransportFocus,selected?:string) {
     this.root.visible=true;this.clock.value=animate?seconds:0;
     this.tiles.update(camera,target,span);
+    for(const [mesh,coverage] of this.previews)mesh.visible=coverage.value<1;
     this.overviewBuildings.visible=!this.tiles.root.visible||!this.tiles.root.children.some(tile=>tile.visible);
     let pending=false,candidate:ArtState|undefined,score=Infinity;
     const close=1-T.MathUtils.smoothstep(span,205,530);

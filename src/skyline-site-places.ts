@@ -91,8 +91,8 @@ const footprintId=(key:TowerKey,index:number)=>key+'-outline-'+index;
 export const skylineSites:CitySite[]=[
   {
     key:'fish',id:'nfdb-fish-building',name:'National Fisheries Development Board',category:'Rajendranagar · Architecture',
-    center:[-471.47,704.42],angle:.4,span:21,lift:2.55,radius:6,
-    clearTrees:[-475.1,701.2,-467.5,707.6],
+    center:[-471.47,704.42],angle:-2.75,span:21,lift:2.72,radius:8,
+    clearTrees:[-477,698,-466,707.6],
     aliases:['Fish Building','NFDB','National Fisheries Development Board building','Fish-shaped building','Machli Building'],
     fact:'Even the entrance to the fisheries office gets in on the joke. Look for the fin that doubles as a shelter over the door.',
     footprintIds:['db0dc908-4ccc-4d8b-bbdb-e293d1b369f7'],footprintHeights:[1.65],
@@ -126,4 +126,9 @@ export const skylineFootprints: {tilePoint:MapPoint;building:Building}[]=skyline
     building:{id:footprintId(key,i),n:name,p:[...outline,outline[0]],h:height,levels:floors,
       facadeMaterial:'glass',facadeColor:color,roofColor:'#8e9290'},
   })));
-export const supersededSkylineFootprints=new Set(skylineTowers.flatMap(tower=>tower.superseded));
+export const supersededSkylineFootprints=new Set([
+  ...skylineTowers.flatMap(tower=>tower.superseded),
+  // Redundant buildings under the NFDB tail, on the loop and across the gate.
+  'a18eaa09-c962-42fa-b63e-1e7b54b583eb',
+  'c77f2725-d4ea-437f-998c-75239214f81c','af561292-c5e5-4544-933b-c356defebe21',
+]);

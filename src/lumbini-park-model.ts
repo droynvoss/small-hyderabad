@@ -12,7 +12,7 @@ const park:Ring=[
 ];
 const parkWalks=[lumbiniWalk,lumbiniLanding,lumbiniEntryPath,[[88.17,-61.18],[89.1,-62.73]] as Ring];
 const stone='#c3b9a6',edge='#939986',lakeRailing='#59706c';
-const [poolX,poolZ]=lumbiniPool;
+const [poolX]=lumbiniPool;
 const amphZ=-56.48;
 const amphPoint=(r:number,a:number):[number,number]=>[poolX+Math.sin(a)*r,amphZ+Math.cos(a)*r];
 const amphRow=(r0:number,r1:number,from=-.55,to=.55):Ring=>{
@@ -65,7 +65,7 @@ function entrance(art:SiteArt){
 }
 
 function* laserAuditorium(art:SiteArt){
-  const floor=art.floor(poolX,poolZ), [fx,fz]=lumbiniPool;
+  const [fx,fz]=lumbiniPool;
   const poolEdge=oval(fx,fz,3.04,1.52,46);
   art.grade(poolEdge,.067,'#a3a696');
   art.water(oval(fx,fz,2.86,1.35,46),.097,'#58908c');
@@ -77,10 +77,19 @@ function* laserAuditorium(art:SiteArt){
       art.cylinder(x,fz+z,.023,.045,art.floor(x,fz+z)+.11,'#a2bbb4',8,.015);
     }
   }
-  const bottom=Math.min(floor,art.floor(fx,-48.6),art.floor(fx-3.4,-49.3))-.10;
-  art.prism(amphRow(3.90,7.96),bottom,.23,'#928c80','#c5bcaa');
+  // A level foundation must clear the finished park surface across the entire fan.
+  let bottom=Infinity,first=-Infinity;
+  for(let i=0;i<=12;i++){
+    for(let j=0;j<=28;j++){
+      const [x,z]=amphPoint(3.9+i*.34,-.55+1.1*j/28);
+      const y=art.floor(x,z);
+      bottom=Math.min(bottom,y-.05);
+      first=Math.max(first,y+.145-Math.max(0,i-1)*.065);
+    }
+  }
+  art.prism(amphRow(3.90,7.96),bottom,first-bottom,'#928c80','#c5bcaa');
   for(let row=0;row<10;row++){
-    const radius=4.16+row*.355,y=bottom+.18+row*.065;
+    const radius=4.16+row*.355,y=first+row*.065;
     art.prism(amphRow(radius-.17,radius+.17),bottom,y+.042-bottom,'#a9a091','#c3b9a5');
     const seat=row<3?'#bda25e':row<7?'#64859a':'#b79770';
     for(let bay=0;bay<66;bay++){
@@ -94,8 +103,8 @@ function* laserAuditorium(art:SiteArt){
   }
   for(const a of [-.51,0,.51])for(const row of [0,3,6,9]){
     const [x,z]=amphPoint(4.16+row*.355,a);
-    art.cylinder(x,z,.018,.24,bottom+.27+row*.065,'#888e84',7);
-    art.box(x,z,.057,.037,.028,bottom+.467+row*.065,'#ddc799',0,'lamp');
+    art.cylinder(x,z,.018,.24,first+.09+row*.065,'#888e84',7);
+    art.box(x,z,.057,.037,.028,first+.287+row*.065,'#ddc799',0,'lamp');
   }
   for(const [x,z] of [[83.62,-55.2],[89.65,-55.1],[83.2,-50.95],[90.3,-51.65]] as Ring){
     poleLight(art,x,z,.64);

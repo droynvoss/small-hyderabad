@@ -79,15 +79,7 @@ export function* publicBlock(art:SiteArt,part:PublicBlock,style:Facade) {
 }
 
 export function parkedCar(art:SiteArt,x:number,z:number,turn:number,color:string) {
-  const q=yard(art,x,z,turn),y=q.grade(0,0)+.074;
-  q.box(0,0,.353,.158,.076,y+.024,color);
-  q.box(-.011,0,.171,.137,.061,y+.093,'#657681','glass');
-  q.box(-.012,0,.118,.129,.016,y+.148,color);
-  for(const side of [-1,1]){
-    for(const u of [-.103,.111])q.box(u,side*.073,.067,.023,.065,y,'#424747');
-    q.box(.177,side*.050,.012,.043,.023,y+.073,'#e1d5ad');
-    q.box(-.178,side*.050,.011,.044,.019,y+.071,'#a06053');
-  }
+  art.parkVehicle('car',x,z,turn,.353,.074,color);
 }
 
 export function patterns(art:SiteArt,line:Ring,crossing=false) {

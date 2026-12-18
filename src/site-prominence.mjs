@@ -89,6 +89,7 @@ export const overviewLandmarks=new Map([
   ['nehru-zoological-park',5120],
   ['kbr-national-park',4100],
   ['wonderla-hyderabad',4200],
+  ['escape-water-park',1850],
   ['secretariat',4890],
   ['cyber-towers',4540],
   ['qutb-shahi-tombs',4270],

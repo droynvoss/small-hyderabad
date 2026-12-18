@@ -165,6 +165,16 @@ export const mapRegressionCases = [
     ],
   },
   {
+    id:'secunderabad-school',name:'Secunderabad Public School and court',kind:'site',route:'sangeeth',
+    at:[374.24,-443],spans:[32,16],angle:.31,polar:.84,time:'day',
+    place:'the-secunderabad-public-school',model:'the-secunderabad-public-school',
+  },
+  {
+    id:'sangeeth-temple',name:'ISKCON and the Sangeeth approach',kind:'site',route:'sangeeth',
+    at:[429.75,-412.56],spans:[34,16],angle:1.16,polar:.84,time:'night',
+    place:'iskcon-secunderabad',model:'iskcon-secunderabad',nightLights:true,
+  },
+  {
     id:'patny-central-mall',name:'Patny Central Mall larger retail block, entrance and east boundary',kind:'site',route:'patny-landmarks',
     at:[314.90,-387.15],model:'patny-central-mall',place:'patny-central-mall',spans:[66,36,21],angle:1.38,polar:1.02,time:'night',
     clearEntrance:[[317.00,-390.60],[316.83,-386.50],[313.45,-386.98]],

@@ -1,3 +1,4 @@
+import { createShelters, type Kerb } from './bus-shelters';
 import * as T from 'three';
 import { enableServiceFade,serviceMatrix } from './service-fade';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -75,9 +76,11 @@ function headlamps(capacity:number){
 }
 
 export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLElement,height:Height,clearance:(x:number,z:number,y:number,r:number)=>number,focus:(x:number,z:number)=>void,inspect:(details?:BusDetails)=>void,
-  prepare?:(group:T.Group)=>Promise<void>|undefined){
+  prepare?:(group:T.Group)=>Promise<void>|undefined,kerb?:Kerb,ground?:(x:number,z:number)=>number){
   const group=new T.Group();
   group.name='TGSRTC scheduled buses';
+  const shelters=kerb&&ground?createShelters(busLegs,kerb,ground,clearance):undefined;
+  if(shelters)group.add(shelters.mesh);
   // Airport trips get first pick of empty label slots at interchange stops.
   const routes=[...busRoutes].sort((a,b)=>Number(b.pushpak)-Number(a.pushpak));
   // Several liners share the same published minute. Dispatch them within
@@ -225,6 +228,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     vicinity.min.set(center.x-radius,center.z-radius);
     vicinity.max.set(center.x+radius,center.z+radius);
     group.visible=true;
+    shelters?.update(center,span,width/h);
     const seconds=busDaySeconds(now);
     let found=false;
     movingBuses.clear();
@@ -300,6 +304,8 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           position(leg,distance,pose.position,ground);
           position(leg,distance-.32,rear,ground);
           position(leg,distance+.32,front,ground);
+          // Support the chassis on both axles over crests and ramp joins.
+          pose.position.y=Math.max(pose.position.y,(front.y+rear.y)*.5);
           front.sub(rear).normalize();
           const yaw=Math.atan2(front.x,front.z);
           sample.x=pose.position.x;sample.y=pose.position.y;sample.z=pose.position.z;

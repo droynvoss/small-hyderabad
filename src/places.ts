@@ -394,7 +394,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'hussain-sagar-lake-gazebo':['tank-bund','yellamma-temple-tank-bund','tank-bund-ganesh-nimajjanam'],
   'bsnl-bhavan':['shapoorji-towers','telephone-bhavan','brkr-bhavan'],
   'telephone-bhavan':['bsnl-bhavan','secretariat'],
-  'secretariat':['brkr-bhavan','ntr-ghat','lumbini-park','telangana-martyrs-memorial','ravindra-bharathi'],
+  'secretariat':['telangana-thalli-statue','brkr-bhavan','ntr-ghat','lumbini-park','telangana-martyrs-memorial','ravindra-bharathi'],
   'brkr-bhavan':['bsnl-bhavan','shapoorji-towers','secretariat','telangana-martyrs-memorial','lumbini-park'],
   'lumbini-park':['telangana-martyrs-memorial','buddha','secretariat','ntr-gardens'],
   'telangana-martyrs-memorial':['lumbini-park','secretariat','buddha'],

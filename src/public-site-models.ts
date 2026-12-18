@@ -1,3 +1,7 @@
+import { sangeethShelters } from './street-margins.mjs';
+import { buildFrontage } from './landmark-boundaries';
+import { yard } from './heritage-district-kit';
+import { edgeFacing, walls, word } from './hitec-facade';
 import { exterior, frame, middle, oval, type Ring, type SiteArt, type Point3 } from './site-model-kit';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
@@ -219,48 +223,86 @@ function *zoo(art:SiteArt,geo:SiteSurvey) {
   for(const [x,z] of [[-158.1,608],[-168,642.6],[-194,597.4],[-244.2,596]])pavilion(art,x,z,1.37,.88,.33);
 }
 
-function capBox(art:SiteArt,points:Ring,height:number,col:string,roof:string){
-  const f=frame(points);
-  const y=art.floor(f.x,f.z)-.08;
-  art.prism(points,y,height,col,roof);
-  return {f,y};
-}
-
 function *iskcon(art:SiteArt,geo:SiteSurvey) {
-  const plan=geo.shapes![0];
-  const {f,y}=capBox(art,plan,.85,'#d4c7a8','#b5ad95');
-  const red='#b86547',ochre='#dba862',gold='#eed197',green='#879d74';
-  const edge=f.w*.5+.22;
-  const gateAngle=f.angle+Math.PI/2;
-  const [x,z]=f.at(edge,0);
-  const ground=art.floor(x,z);
+  // The St John's Road entrance is east of the shrine. Keep the west
+  // buildings clear of the curve of the Blue Line.
+  const ivory='#f2e4c8',stone='#dfc9ac',gold='#d4a047',trim='#984c32';
+  const perimeter:Ring=[[431.73,-413.12],[430.66,-408.52],[429.63,-408.67],[427.31,-412.33],
+    [425.2,-414.41],[425.45,-414.9],[427.52,-415.39],[428.05,-415.99],[430.92,-416.82],[432.05,-416.04],[432.01,-414.28]];
+  art.grade(perimeter,.036,'#c3b69d');
+  yield* buildFrontage(art,[perimeter],{base:.19,rail:.065,cap:ivory,masonry:'#ebdbbf',iron:'#676358',pitch:1.15,picketSpacing:.105});
+  art.path([[432.39,-413.57],[431.29,-413.83],[430.08,-413.15]],.64,.064,'#dfc59d');
+  const q=yard(art,431.87,-413.7,.235),ground=q.grade(0,0)+.044;
   for(const side of [-1,1]){
-    const [px,pz]=f.at(edge,side*.52);
-    art.box(px,pz,.28,.21,.90,ground,red,f.angle);
-    for(let i=0;i<4;i++)art.box(px,pz,.301,.25,.055,ground+.09+i*.23,gold,f.angle);
-    const [wx,wz]=f.at(edge,side*.83);
-    art.box(wx,wz,.18,.42,.48,ground,ochre,f.angle);
-    for(let i=0;i<3;i++)art.box(wx,wz,.214,.43,.048,ground+.10+i*.13,red,f.angle);
-    art.lamp(px,pz,ground+.63);
+    const v=side*.565;
+    q.box(0,v,.22,.21,.55,ground,trim);
+    for(const h of [.04,.14,.45,.53])q.box(0,v,.26,.24,.033,ground+h,gold);
+    art.cylinder(...q.at(0,v),.119,.128,ground+.58,gold,8,.02);
   }
-  art.box(x,z,.35,1.39,.14,ground+.85,red,f.angle);
-  art.box(x,z,.46,1.51,.075,ground+.985,ochre,f.angle);
-  art.box(x,z,.49,1.56,.044,ground+1.05,gold,f.angle);
-  const [sx,sz]=f.at(edge+.19,0);
-  art.box(sx,sz,.065,.74,.16,ground+.840,'#dbad64',f.angle);
-  for(const [offset,size,accent] of [[-.38,.20,green],[0,.30,red],[.38,.20,'#79958b']] as const){
-    const [qx,qz]=f.at(edge+.016,offset);
-    art.arch(qx,qz,ground+1.07,.22,size,gateAngle,ochre);
-    art.rock(qx,qz,.085,.086,ground+1.128,accent);
+  q.box(0,0,.2,1.34,.16,ground+.56,trim);
+  q.box(0,0,.24,1.42,.04,ground+.72,gold);
+  word(edgeFacing(walls(art,q.rectangle(0,0,.21,1.34)),1,0),'ISKCON',.5,ground+.64,.021,ivory,false,.01,'lamp');
+  art.glow(431.87,-413.7,ground+.69,1.8,3);
+  const plan=exterior(geo.shapes![0]),f=frame(plan);
+  const y=art.floor(f.x,f.z)+.07;
+  art.prism(plan,y-.16,1.31,ivory,'#d0bfa8');
+  for(const face of walls(art,plan)){
+    const angle=Math.atan2(face.nx,face.nz);
+    const bays=Math.round(face.length/.51);
+    for(const h of [.04,.55,1.08,1.16]){
+      art.box(...xz(face.point(.5,y,.015)),face.length+.06,.064,.042,y+h,h===1.16?gold:stone,angle);
+    }
+    for(let j=0;j<bays;j++){
+      const t=(j+.5)/bays;
+      for(const h of [.10,.64]){
+        const [x,,z]=face.point(t,y,.037);
+        art.arch(x,z,y+h,.34,.397,angle,gold,false);
+        const [a,,b]=face.point(t,y,.055);
+        art.arch(a,b,y+h,.276,.352,angle,h>.5?'#ffd48b':'#514137',false,h>.5?'lamp':'solid');
+      }
+      const [a,,b]=face.point(j/bays,y,.045);
+      art.cylinder(a,b,.048,1.1,y,ivory,10);
+      for(const h of [.07,.53,1.045])art.cylinder(a,b,.067,.054,y+h,stone,10);
+      art.box(a,b,.018,.026,.93,y+.095,['#6b80f3','#ef714c','#79d392'][j%3],angle,'lamp');
+      art.cylinder(a,b,.047,.124,y+1.2,gold,8,.007);
+    }
+    yield;
   }
-  for(let step=0;step<3;step++){
-    const [qx,qz]=f.at(edge+.27+step*.09,0);
-    art.box(qx,qz,.15,.75,.031,ground+.07-step*.023,'#b6a98d',f.angle);
+  function xz([x,,z]:Point3):MapPoint{return [x,z];}
+  // Assembly hall, corner shrine, shop and the L-shaped commercial neighbour.
+  for(const [x,z,w,d,h,turn] of [[427.94,-414.09,1.24,2.53,1.03,.19],
+    [430.08,-415.42,1.7,1.06,.69,.12],[429.97,-410.09,.91,1.92,.61,.24],
+    [426.45,-414.17,1.38,.54,.83,.03],[426.99,-413.39,.34,1.02,.83,.03]]){
+    const b=yard(art,x,z,turn),base=b.grade(0,0);
+    b.box(0,0,w,d,h+.12,base-.12,'#d8c9b5');
+    b.box(0,0,w+.064,d+.064,.046,base+h,ivory);
+    for(const wall of walls(art,b.rectangle(0,0,w,d))){
+      if(wall.length<.45)continue;
+      for(let level=.1;level<h-.14;level+=.32){
+        const [u,,v]=wall.point(.5,0,.009);
+        art.box(u,v,wall.length*.86,.019,.164,base+level,glass,Math.atan2(wall.nx,wall.nz),'glass');
+      }
+    }
   }
-  art.box(f.x,f.z,f.w*1.05,f.d*1.03,.072,y+.82,'#d4c6a8',f.angle);
-  const [tx,tz]=f.at(-f.w*.40,f.d*.65);
-  art.tree(tx,tz,1.11,'#77875e');
+  const pavilion=yard(art,427.85,-412.15,.17),top=pavilion.grade(0,0)+.52;
+  pavilion.box(0,0,.98,.68,.59,top-.59,ivory);
+  for(let i=0;i<7;i++)pavilion.box(0,0,1.11-i*.12,.8-i*.094,.035,top+i*.035,'#f3e8d6');
+  for(const [x,z,h] of [[431.47,-415.43,1.24],[431.29,-414.67,.88],[430.61,-414.29,.97],
+    [429.24,-414.32,.8],[428.4,-415.89,.87],[427,-414.83,.75],[431.27,-412.77,1.12],
+    [431.05,-411.37,1.12],[430.74,-410.67,.83],[429.09,-410.91,.94]])art.tree(x,z,h,'#477458',false,'canopy');
   yield;
+  for(const [x,z,turn] of sangeethShelters){
+    const stop=yard(art,x,z,turn);
+    const levels=stop.rectangle(0,0,1.51,.39).map(p=>art.floor(...p));
+    const base=Math.max(...levels)+.095,bottom=Math.min(...levels)-.06;
+    stop.box(0,0,1.51,.39,base-bottom,bottom,'#b9b2a1');
+    stop.box(0,0,1.43,.38,.05,base+.31,'#247886');
+    for(const u of [-.63,0,.63])stop.box(u,.118,.029,.029,.31,base,'#374c57');
+    stop.box(0,.124,1.24,.025,.16,base+.1,'#648395','glass');
+    stop.box(0,.079,1.29,.1,.036,base+.068,ivory);
+    stop.box(0,-.175,1.43,.052,.092,base+.277,'#224c62');
+    art.glow(x,z,base+.3,1.16,2);
+  }
 }
 
 function *stadium(art:SiteArt,geo:SiteSurvey) {

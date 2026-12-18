@@ -106,14 +106,14 @@ export function createCyclingActivity(site:CitySite,art:SiteArt):SiteActivity|un
   group.name='site-activity';
   const riders=Array.from({length:5},(_,i)=>bicycle(group,i%2===0?'teal':'rust'));
   const update=(time:number)=>{
-    for(const [i,{bike,pedals}] of riders.entries()){
+    for(const [i,{bike,pedal}] of riders.entries()){
       const offset=.095+i*.056,lap=time*1.18/lapLength+i*.072;
       // Use the same circulation and banking as the rendered surface.
       const {u,v,heading}=ovalPoint(lap,raceRadius+offset);
       const [x,z]=q.at(u,v);
       bike.position.set(x-site.center[0],base+offset*banking(lap)+.013,z-site.center[1]);
       bike.rotation.set(0,Math.PI*.5-heading-q.turn,.23*banking(lap));
-      pedals.rotation.x=-time*7+i;
+      pedal(time*7+i);
     }
   };
   update(0);

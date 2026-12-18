@@ -371,18 +371,57 @@ function* coffeeSainikpuri(art:SiteArt) {
   const [px,pz]=q.at(-.08,.77);
   art.uplight(px,pz,2.0,4.0);
 }
-function* coffeeSecunderabad(art:SiteArt) {
-  const part=survey.cupSecunderabad.parts[0],{y,front}=shell(art,part,'#aca596','#bdb39d',2,[-.91,-.32]);
-  const q=frontYard(art,front,.48,.06);
-  const frontWall=walls(art,q.rectangle(0,.105,1.94,.27))[2];
-  q.box(0,.091,1.97,.19,.53,y+.010,'#82705b');
-  q.box(0,.125,2.085,.492,.068,y+.53,'#746453');
-  for(let i=0;i<5;i++)window(frontWall,i/5+.019,(i+1)/5-.021,y+.075,y+.396,'#e0d6bc',i%2===0);
-  sign(frontWall,'THE COFFEE CUP',y+.48,.062,.938,'#635b4c','#e5d7b9',.028);
-  for(const u of [-.88,.50,.94])plants(art,q,u,.31,.163);
-  const [x,z]=q.at(0,.47);
-  art.glow(x,z,y+.44,2.4,5.4);
-  yield;
+function* clubEmporio(art:SiteArt) {
+  const {p,h}=survey.clubEmporio.parts[0];
+  const y=art.floor(345,-548),bronze='#78533f',frameColor='#312f2f';
+  art.prism(p,y-.21,h+.21,'#766760','#c3b8a7');
+  roofEdge(art,p,y+h+.016,frameColor,.049);
+  // The shopfronts wrap the corner from Club Road onto the highway.
+  const tenants:Record<number,[string,string][]> = {
+    1:[['THE COFFEE CUP','#634735'],['LABONEL','#413840']],
+    2:[['SNITCH','#22242a'],['KARACHI BAKERY','#993935']],
+    3:[['CLUB EMPORIO','#544539'],['KORA','#2d343a']],
+    4:[['MEND','#585347'],['','#554a3b']],
+    5:[['','#544539']],
+  };
+  for(const [i,face] of walls(art,p).entries()){
+    const shops=tenants[i];
+    if(!shops){
+      for(let j=0;j<2;j++)face.ledge(0,1,y+.46+j*.45,y+.52+j*.45,.042,'#a09887');
+      continue;
+    }
+    const q=frontYard(art,face),w=face.length;
+    q.box(0,.125,w,.25,.139,y-.028,'#b6a99a');
+    q.box(0,.271,w,.073,.067,y-.009,'#cfc2ae');
+    face.ledge(0,1,y+h-.09,y+h,.09,bronze);
+    face.ledge(0,1,y+1.005,y+1.04,.135,frameColor);
+    for(const [j,[name,color]] of shops.entries()){
+      const count=shops.length,l=(j+.021)/count,r=(j+.979)/count;
+      const lit=(i+j)%2===0;
+      face.panel(l,r,y+.118,y+.807,'#374e53','glass',.022);
+      face.panel(l,r,y+1.04,y+h-.09,'#667476','glass',.029);
+      face.panel(l,r,y+.448,y+.49,'#ada794','solid',.039);
+      for(let k=0;k<6;k++){
+        const t=l+(r-l)*k/6;
+        face.panel(t,t+.004,y+.113,y+.807,frameColor,'metal',.056);
+        if(k===2||k===3)face.panel(t+.006,t+(r-l)/6-.004,y+.126,y+.41,'#243f45','glass',.048);
+        else if(lit)face.panel(t+.007,t+(r-l)/6-.006,y+.169,y+.377,'#b99263','window-light',.042);
+      }
+      for(const t of [l,r])face.ledge(t-.009,t+.009,y+.091,y+h,.103,bronze);
+      face.ledge((l+r)/2-.006,(l+r)/2+.006,y+1.04,y+h,.097,bronze);
+      if(name)sign(face,name,y+.908,l,r,color,'#fff0cd',.082);
+      const [x,,z]=face.point((l+r)*.5,y,.23);
+      art.glow(x,z,y+.57,1.17,1.82);
+    }
+    yield;
+  }
+  const roof=yard(art,344.39,-549.7,.107);
+  roof.box(0,0,2.32,.94,.237,y+h,'#a19785');
+  for(const u of [-.78,0,.78]){
+    roof.box(u,0,.62,.72,.089,y+h+.238,'#697376','metal');
+    art.cylinder(...roof.at(u,0),.199,.022,y+h+.328,'#404e51',10);
+  }
+  for(const v of [1.19,1.54,1.89])roof.box(0,v,2.28,.293,.062,y+h+.012,'#7a9391','glass');
 }
 function* coffeeKompally(art:SiteArt) {
   const part=survey.cupKompally.parts[0],{y,front,f}=shell(art,part,'#b5aa96','#aaa090',1,[-.26,-1]);
@@ -542,7 +581,7 @@ export const diningBuilders={
   'venue:sisterKompally':(art:SiteArt)=>otherSisters(art,'sisterKompally'),
   'venue:prismMall':prismMall,
   'venue:cupSainikpuri':coffeeSainikpuri,
-  'venue:cupSecunderabad':coffeeSecunderabad,
+  'venue:clubEmporio':clubEmporio,
   'venue:cupKompally':coffeeKompally,
   'venue:premiaMall':premiaMall,
   'venue:churrolto':churrolto,

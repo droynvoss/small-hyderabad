@@ -1,3 +1,4 @@
+import { indexStreetEdges, sangeethShelters, shelterOverlaps, streetMargins } from '../src/street-margins.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -302,4 +303,109 @@ test('LB Nagar underpasses stay below the flyover and meet both approach lanes w
   const dividedFlyover=roads.filter(road=>road.y===1&&road.k==='trunk'&&road.pavement&&road.p[0][0]>890);
   assert.ok(dividedFlyover.length>=3);
   assert.ok(dividedFlyover.every(road=>road.pavement<=.85&&road.oneway));
+});
+
+test('street edges clear the same building on either side of a tile seam',()=>{
+  const road={k:'primary',p:[[8,-1],[8,4]],pavement:1};
+  const index=indexStreetEdges([road],200);
+  const b={id:'shop',p:[[7,0],[8.23,0],[8.23,1],[7,1],[7,0]]};
+  for(const tile of ['0_-1','0_0']){
+    const clip=streetMargins(index.get(tile));
+    const retained=clip(b);
+    assert.equal(retained.id,b.id);
+    assert.ok(retained.p.every(([x])=>x<7.5));
+    assert.deepEqual(retained.p[0],retained.p.at(-1));
+    assert.equal(clip(retained),retained);
+    assert.equal(clip({p:[[7.8,1],[8.1,1],[8.1,2],[7.8,2]]}),undefined);
+  }
+  assert.deepEqual(streetMargins([{...road,y:1}])(b),streetMargins([road])(b));
+  assert.equal(streetMargins([{...road,y:-1}])(b),b);
+  assert.equal(b.p[1][0],8.23);
+});
+
+test('bus shelters use the left kerb, avoid junctions and keep the opposite direction separate',()=>{
+  const road={k:'primary',p:[[0,0],[10,0]],pavement:1};
+  const {kerb}=streetMargins([road,{k:'secondary',p:[[5,-5],[5,5]]}]);
+  assert.ok(kerb(3,0,1,0).z<-.63);
+  assert.ok(kerb(3,0,-1,0).z>.63);
+  assert.equal(kerb(5,0,1,0),undefined);
+  assert.equal(kerb(3,2,1,0),undefined);
+  assert.equal(streetMargins([{...road,k:'motorway'}]).kerb(3,0,1,0),undefined);
+});
+
+test('the 92A/49M feeder has room for a bus along the south shopfront',()=>{
+  const feeder={k:'residential',p:[[408.97,-334.91],[403.2,-335.59],[400.27,-336.21]]};
+  const shop={p:[[406.49,-335.01],[405.37,-335.11],[405.29,-333.31],[404.93,-333.35],
+    [404.92,-333.06],[405.72,-332.98],[405.85,-334.57],[406.32,-334.47],[406.49,-335.01]]};
+  const clip=streetMargins([feeder]);
+  const clearance=new RoadClearance([clip(shop)],()=>0);
+  for(let i=0;i<=60;i++){
+    const t=i/60;
+    assert.equal(clearance.nearbyDistance(409.1-5.92*t,-334.84-.60*t,.1,.15),.15);
+  }
+});
+
+test('Tank Bund traffic runs in opposite directions on separate carriageways',()=>{
+  const roads=readCenterlines().filter(({p})=>
+    p[0][0]===108.34&&p.at(-1)[0]===206.24||p[0][0]===207.11&&p.at(-1)[0]===111.8);
+  assert.equal(roads.length,2);
+  const work=createRoadTrafficGraph(roads);
+  let state=work.next();
+  while(!state.done)state=work.next();
+  for(const road of roads)assert.deepEqual(state.value.entries.get(road).map(edge=>edge.reverse),[false]);
+});
+
+test('a service road can displace or veto an entire shelter at a junction',()=>{
+  const main={k:'primary',p:[[0,0],[10,0]],pavement:1};
+  const lane={k:'service',p:[[5,-4],[5,0]]};
+  const shifted=streetMargins([main],pavementWidth,[lane]).kerb(5,0,1,0);
+  assert.ok(shifted&&Math.abs(shifted.x-5)>.6&&shifted.z<-.72);
+  assert.equal(streetMargins([main],pavementWidth,[{...lane,pavement:1.4}]).kerb(5,0,1,0),undefined);
+});
+
+test('shelters respect corrected footpaths when the local roads become available',()=>{
+  const main={k:'primary',p:[[0,0],[10,0]],pavement:1};
+  const margin=streetMargins([main],pavementWidth,()=>localRoads);
+  const localRoads=[{k:'path',p:[[3,-.81],[7,-.81]]}];
+  assert.equal(margin.kerb(5,0,1,0),undefined);
+  assert.ok(margin.kerb(1,0,1,0));
+});
+
+test('both Sangeeth shelters clear the carriageways and curved slip road',()=>{
+  const streets=readCenterlines().filter(r=>r.p.some(([x,z])=>x>405&&x<450&&z>-440&&z< -380));
+  for(const [x,z,angle] of sangeethShelters){
+    const pose={x,z,dx:Math.cos(angle),dz:Math.sin(angle)};
+    let checked=0;
+    for(const road of streets){
+      const width=pavementWidth(road),path=smoothRoad(road.p,width);
+      for(let i=1;i<path.length;i++){
+        const [u,v]=path[i-1],dx=path[i][0]-u,dz=path[i][1]-v,len=Math.hypot(dx,dz);
+        if(!len||Math.hypot(u-x,v-z)>len+2)continue;
+        checked++;
+        assert.ok(!shelterOverlaps(pose,{x:u,z:v,dx:dx/len,dz:dz/len,len,r:width/2+.045},.755,.21),road.k);
+      }
+    }
+    assert.ok(checked>0);
+  }
+});
+
+test('Healthway canopy clears the service roads and crossing lanes, including Narsingi Hub',()=>{
+  const {healthway}=JSON.parse(readFileSync(new URL('../src/infrastructure-survey.json',import.meta.url),'utf8'));
+  const roads=readCenterlines().filter(r=>r.p.some(([x,z])=>x>-1250&&x< -1080&&z>-160&&z<630));
+  const lanes=roads.flatMap(road=>road.p.slice(1).map(([x,z],i)=>{
+    const [a,b]=road.p[i],dx=x-a,dz=z-b;
+    return {x,z,a,b,dx,dz,len:dx*dx+dz*dz,clear:pavementWidth(road)/2+.342};
+  }));
+  assert.ok(lanes.length>0);
+  assert.ok(healthway.flat().some(([x,z])=>Math.hypot(x+1194.93,z-110.14)<.05));
+  for(const path of healthway)for(let i=1;i<path.length;i++){
+    const [a,b]=path[i-1],[x,z]=path[i],n=Math.ceil(Math.hypot(x-a,z-b)/.05);
+    const nearby=lanes.filter(l=>Math.max(l.a,l.x)+l.clear>=Math.min(a,x)&&Math.min(l.a,l.x)-l.clear<=Math.max(a,x)
+      && Math.max(l.b,l.z)+l.clear>=Math.min(b,z)&&Math.min(l.b,l.z)-l.clear<=Math.max(b,z));
+    for(let j=0;j<=n;j++)for(const l of nearby){
+      const u=a+(x-a)*j/n-l.a,v=b+(z-b)*j/n-l.b;
+      const t=Math.max(0,Math.min(1,(u*l.dx+v*l.dz)/(l.len||1)));
+      if(Math.hypot(u-l.dx*t,v-l.dz*t)<l.clear)assert.fail('Cycleway overlaps road near '+[u+l.a,v+l.b]);
+    }
+  }
 });

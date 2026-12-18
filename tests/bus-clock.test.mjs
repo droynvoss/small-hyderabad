@@ -170,3 +170,32 @@ test('bus stop times round and wrap at midnight',()=>{
   assert.equal(busStopTime(1439.6),'00:00');
   assert.equal(busStopTime(1447),'00:07');
 });
+
+test('Neredmet services use both sides of the through-road under the railway',()=>{
+  const directions=new Set();
+  for(const leg of busLegs){
+    if(leg.minZ> -801.5||leg.maxZ< -799||leg.minX>772||leg.maxX<771.5)continue;
+    const i=leg.path.findIndex(([x,z])=>Math.abs(x-771.76)<.4&&Math.abs(z+800.52)<.2);
+    if(i<0)continue;
+    const direction=Math.sign(leg.path[i+1][1]-leg.path[i-1][1]);
+    assert.equal(leg.roads[i].k,'secondary');
+    assert.ok(Math.abs(leg.path[i][0]-771.76-.15*direction)<.03);
+    directions.add(direction);
+  }
+  assert.deepEqual(directions,new Set([-1,1]));
+});
+
+test('8A uses the lake side of Tank Bund northbound and the inland side southbound',()=>{
+  const sides=new Set();
+  for(const {number,legs} of busRoutes){
+    if(number!=='8A')continue;
+    for(const {path} of legs)for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1],[u,v]=path[i];
+      if(x<140||x>185||(z< -120)===(v< -120))continue;
+      const crossing=x+(u-x)*(-120-z)/(v-z);
+      sides.add(v<z?'north':'south');
+      assert.ok(Math.abs(crossing-(v<z?157.5:158.76))<.32,String(crossing));
+    }
+  }
+  assert.equal(sides.size,2);
+});

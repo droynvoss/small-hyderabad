@@ -93,6 +93,12 @@ async function openPage(origin) {
   socket.onmessage=event=>{
     const message=JSON.parse(event.data);
     if(message.method==='Runtime.exceptionThrown')exceptions.push(message.params.exceptionDetails.exception?.description??message.params.exceptionDetails.text);
+    // City.safeTick catches frame errors to keep input responsive. They
+    // still fail the scene even if Runtime.exceptionThrown never fires.
+    if(message.method==='Runtime.consoleAPICalled'&&message.params.type==='error'&&
+       message.params.args[0]?.value==='Map frame failed'){
+      exceptions.push(message.params.args.map(arg=>arg.description??arg.value).join(' '));
+    }
     pending.get(message.id)?.(message);
   };
   function send(method,params={}){

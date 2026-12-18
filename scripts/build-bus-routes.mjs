@@ -30,7 +30,10 @@ const airportRoad='3IjVrdPo',pickup='EFXc6VgR';
 const stops=new Map();
 for(const line of csv('stops')){
   const [id,name,,lat,lon]=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/);
-  const [x,z]=project(+lon,+lat);
+  let [x,z]=project(+lon,+lat);
+  // Use the through-road boarding points when the temporary Neredmet diversion ends.
+  if(name==='Neredmet'&&x<780&&z<-760)[x,z]=[780.02,-767.45];
+  if(name==='Vajpayee Nagar'&&x>773&&x<780&&z<-800)[x,z]=[769.22,-810.67];
   const label=id===airportRoad?'RGIA Airport Road':id===pickup?'RGIA Pickup':name;
   stops.set(id,{id,name:nameId(label.replace(/^"|"$/g,'').replaceAll('""','"')),x,z});
 }
@@ -111,6 +114,29 @@ for(const stop of stops.values()){
   const {a,b}=target;
   stop.at=node(+(a.x+(b.x-a.x)*at).toFixed(2),+(a.z+(b.z-a.z)*at).toFixed(2));
   if(stop.at!==a&&stop.at!==b)(target.splits??=[]).push([at,stop.at]);
+  // A single GTFS stop can serve both sides of a median. Add a second
+  // boarding point only on the opposite, parallel carriageway of this class.
+  if(!target.oneway)continue;
+  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+  let pair,nearest=3.2;
+  for(let i=cell(stop.at.x)-1;i<=cell(stop.at.x)+1;i++)for(let j=cell(stop.at.z)-1;j<=cell(stop.at.z)+1;j++){
+    for(const edge of grid.get(key(i,j))??[]){
+      if(!edge.oneway||edge.cls!==target.cls)continue;
+      const {a:u,b:v}=edge,sx=v.x-u.x,sz=v.z-u.z,l=Math.hypot(sx,sz);
+      if((sx*dx+sz*dz)*target.oneway*edge.oneway>-.9*len*l)continue;
+      const ox=stop.at.x-u.x,oz=stop.at.z-u.z,t=(ox*sx+oz*sz)/(l*l);
+      if(t<-.001||t>1.001)continue;
+      const d=Math.hypot(ox-t*sx,oz-t*sz);
+      if(d<.45||d>=nearest)continue;
+      nearest=d;pair={edge,t:Math.max(0,Math.min(1,t))};
+    }
+  }
+  if(pair){
+    const {edge,t}=pair,{a:u,b:v}=edge;
+    const other=node(+(u.x+(v.x-u.x)*t).toFixed(2),+(u.z+(v.z-u.z)*t).toFixed(2));
+    if(other!==u&&other!==v)(edge.splits??=[]).push([t,other]);
+    stop.opposite={id:stop.id+'~',name:stop.name,x:other.x,z:other.z,at:other};
+  }
 }
 // A road can end on the interior of a long carriageway segment (e.g.
 // Neredmet). Split that segment before routing, preserving its direction.
@@ -151,7 +177,9 @@ console.log('Nodes',size,'snapped stops',[...stops.values()].filter(s=>s.at).len
 function joinStreet(ax,az,bx,bz){
  const a=nodes.get(ax+','+az),b=nodes.get(bx+','+bz),cost=Math.hypot(ax-bx,az-bz);
  if(!a||!b)throw Error('Check bus junction '+ax+','+az);
- const cls=a.adj[0].cls;
+ // A one-way edge can leave the first node with only inbound traffic.
+ const cls=a.adj[0]?.cls??b.adj[0]?.cls;
+ if(cls===undefined)throw Error('Missing road class at bus junction '+ax+','+az);
  a.adj.push({to:b,cost,cls});b.adj.push({to:a,cost,cls});
 }
 joinStreet(396.52,-327.06,396.93,-328);
@@ -266,6 +294,27 @@ for(const line of csv('trips')){
 }
 const canonical=new Set([...tripInfo.values()].filter(([route,,code])=>route===code).map(([route])=>route));
 const sec=t=>{const [h,m,s]=t.split(':');return h*3600+m*60+ +s;};
+// Minimize the whole journey, keeping the arrival and departure at
+// each stop on the same pavement. A small tie-break favours the feed.
+function boardingPoints(sequence,cost){
+  let states=[];
+  for(let i=0;i<sequence.length;i++){
+    const stop=sequence[i];
+    states=(stop.opposite?[stop,stop.opposite]:[stop]).map(point=>{
+      let best=Infinity,prev;
+      for(const prior of states){
+        const score=prior.score+cost(i-1,prior.point,point);
+        if(score<best){best=score;prev=prior;}
+      }
+      return {point,prev,score:(prev?best:0)+(point===stop?0:6)};
+    });
+  }
+  let state=states.sort((a,b)=>a.score-b.score)[0];
+  const result=[];
+  for(;state;state=state.prev)result.push(state.point);
+  return result.reverse();
+}
+
 function add(id){
   const [route,direction,code]=tripInfo.get(id);
   // Some trip IDs are filed against unrelated route numbers, e.g. a 107VR
@@ -276,11 +325,15 @@ function add(id){
   if((number==='AA'||number==='AM')&&times.at(-1)[0].id===airportRoad){
     times.at(-1)[0]=stops.get(pickup);
   }
+  const boarding=boardingPoints(times.map(([stop])=>stop),(_,a,b)=>{
+    if(!a.at||!b.at||a.at===b.at)return 0;
+    return leg(a,b)?.length??1e8;
+  });
   let start,prev,offset,part=[],longest=[],dep,total=0,length=0;
   // GTFS values in this release add cumulative elapsed time at each stop.
   // First differences give offsets from departure, not single-leg times.
   for(let i=0;i<times.length;i++){
-    const [stop,time]=times[i],elapsed=i?time-times[i-1][1]:0;
+    const stop=boarding[i],time=times[i][1],elapsed=i?time-times[i-1][1]:0;
     const link=prev&&stop.at&&prev.at!==stop.at?leg(prev,stop):null;
     if(prev&&prev.at===stop.at)continue;
     if(!stop.at&&prev&&Math.hypot(prev.x-stop.x,prev.z-stop.z)<140)continue;

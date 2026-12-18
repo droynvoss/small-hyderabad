@@ -1,9 +1,10 @@
+import {aocCircle} from './marredpally-places';
 import type { CitySite } from './city-site-places';
 import footprints from './cantonment-footprints.json';
 
 type Site = keyof typeof footprints | 'gunrock' | 'rythu';
 export type CantonmentKey = `cantonment:${Site}`;
-export type AocKey = 'aoc:chowk'|'aoc:swimming-pool';
+export type AocKey = 'aoc:chowk'|'aoc:swimming-pool'|'aoc:faith'|'aoc:athletics';
 type Details = Omit<CitySite,'key'|'footprintIds'|'footprintHeights'>;
 
 function place(key:Site,details:Details):CitySite {
@@ -14,7 +15,7 @@ function place(key:Site,details:Details):CitySite {
 export const cantonmentSites:CitySite[]=[
   {
     key:'aoc:chowk',id:'aoc-chowk',name:'AOC Chowk',category:'Secunderabad Cantonment · Junction',
-    center:[531.54,-601.44],span:28,angle:1.07,polar:.96,lift:.34,radius:22,importance:3,
+    center:aocCircle,span:28,angle:1.07,polar:.96,lift:.34,radius:22,importance:3,
     detailSpan:[57,142],labelSpan:133,clearTrees:[521.4,-611.0,537.1,-592.0],
     aliases:['AOC Centre Chowk','AOC Circle','AOC Center Circle','Wellington Road','Vikram Batra Marg'],
     fact:'The red AOC Centre sign stands in the roundabout’s fountain basin. Roadside arches hold portrait panels. The road toward Picket was renamed Vikram Batra Marg in 2026.',
@@ -29,6 +30,21 @@ export const cantonmentSites:CitySite[]=[
     fact:'The outdoor lap pool sits behind a stone frontage off AOC Main Road. Several Secunderabad bus routes stop nearby.',
     footprintIds:['89b71a54-e6bc-4499-bd35-888f5f948790','81b6440b-e4c9-45f8-af20-061c420d9154'],
   },
+  {
+    key:'aoc:faith',id:'sarva-dharma-sthal',name:'Sarva Dharma Sthal',category:'East Marredpally · All Religions Centre',
+    center:[528.27,-576.45],pin:[528.87,-578.27],span:16,angle:.44,polar:.95,lift:.65,radius:13,importance:3,
+    detailSpan:[52,133],labelSpan:98,clearTrees:[523.3,-580,533,-573],
+    aliases:['All Religions Centre','All Religions Center','Sarva Dharma Sthal AOC'],
+    fact:'A temple, mosque, church and gurdwara share a leafy corner of the AOC Centre.',
+    footprintIds:['7678744b-0cec-4a75-9680-b785d6a112c3','860cb4bf-2946-4d53-8b7f-61c6d2361d15','956a2174-b5bb-4315-922b-54ce2579d5e5'],
+  },
+  {
+    key:'aoc:athletics',id:'gymkhana-athletic-field',name:'Athletic Field',category:'Secunderabad · Sports ground',
+    center:[265,-480],pin:[265,-488],span:50,angle:.28,polar:.66,lift:.1,radius:36,importance:2,
+    detailSpan:[85,168],labelSpan:86,clearTrees:[252,-496,281,-462],
+    aliases:['Athletic Field near Gymkhana','Gymkhana Athletic Field'],
+    fact:'A broad belt of trees separates this open field from the cricket nets at Gymkhana.',footprintIds:[],
+  },
   place('saints',{
     id:'all-saints-church-trimulgherry',name:'All Saints’ Church',category:'Trimulgherry · Heritage church',
     center:[540.62,-779.26],pin:[541.7,-779.37],span:23,angle:-2.32,lift:2.08,radius:14,importance:4,detailSpan:[82,178],labelSpan:218,
@@ -38,10 +54,10 @@ export const cantonmentSites:CitySite[]=[
   }),
   place('jail',{
     id:'trimulgherry-jail',name:'Trimulgherry Jail',category:'Trimulgherry · Heritage site',
-    center:[489.86,-727.75],span:23,angle:.81,lift:1.25,radius:11,importance:3,detailSpan:[70,147],labelSpan:174,
-    clearTrees:[484.35,-732.36,495.4,-722.50],
+    center:[489.86,-727.75],span:21,angle:.48,lift:2.33,radius:11,importance:3,detailSpan:[70,147],labelSpan:174,
+    clearTrees:[483.35,-733.83,496.57,-721.97],
     aliases:['Trimulgherry Military Reformatory','Tirumalagiri Jail','Trimulgherry Old Jail'],
-    fact:'The former Military Reformatory is a surviving part of the nineteenth-century Trimulgherry entrenchment.',
+    fact:'Built in 1858, the Military Reformatory had 75 cells. From its central tower, guards could look down all four wings.',
   }),
   place('wesley',{
     id:'garrison-wesley-church',name:'Garrison Wesley Church',category:'Lal Bazaar · Heritage church',
@@ -85,7 +101,7 @@ export const cantonmentSites:CitySite[]=[
   }),
   place('deccan',{
     id:'deccan-club',name:'Deccan Club',category:'East Marredpally · Social and sports club',
-    center:[457.15, -439.47],span:19,angle:-1.86,polar:.92,lift:1.18,radius:12,importance:3,detailSpan:[55,110],labelSpan:127,
+    center:[457.15, -439.47],span:15,angle:-.82,polar:.92,lift:1.18,radius:12,importance:3,detailSpan:[55,110],labelSpan:127,
     aliases:['The Deccan Club','Deccan Club East Marredpally'],
     fact:'The East Marredpally club fronts Entrenchment Road. Its facilities include badminton, swimming, snooker and dining.',
   }),

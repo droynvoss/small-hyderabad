@@ -271,7 +271,7 @@ export function* campusDetails(art:SiteArt,site:CitySite){
     }
     q.box(0,0,w+.12,.098,.105,y,paint[2]);
     q.box(0,0,w-.12,.055,.013,y-.015,gold,'lamp');
-    const legend=style==='kv'?'K V':style==='dps'?'DPS':title.split(' ').slice(0,2).join(' ');
+    const legend=site.id==='the-secunderabad-public-school'?'SPS':style==='kv'?'K V':style==='dps'?'DPS':title.split(' ').slice(0,2).join(' ');
     for(const f of walls(art,q.rectangle(0,0,w+.12,.102)).filter(s=>s.length>.46)){
       if(legend)word(f,legend,.5,y+.052,Math.min(.015,w*.89/(4*legend.length)),gold,false,.008,'lamp');
     }

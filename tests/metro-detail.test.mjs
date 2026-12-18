@@ -139,3 +139,21 @@ test('train numbers stay unique in service and follow the same set through a tur
   }
   assert.ok(paired > 0);
 });
+
+test('Srikara links resolve to RTC Cross Roads and the old station frontage has no hospital sign',async()=>{
+  const sites=await load('src/metro-nearby-index.json');
+  const models=await load('src/metro-nearby-survey.json');
+  const site=sites.find(s=>s.id==='srikara-secunderabad');
+  assert.match(site.name,/RTC Cross Roads/);
+  assert.ok(Math.hypot(site.pin[0]-332.09,site.pin[1]+43.06)<.5);
+  assert.ok(!Object.values(survey.frontages).some(([, ,name])=>/srikara/i.test(name)));
+  const owned=new Set();
+  for(const id of [site.id,'archana-arcade','amsri-central-court','railway-officers-rest-house','ranjit-residency']){
+    const place=sites.find(s=>s.id===id),model=models.find(s=>s.id===id);
+    assert.deepEqual(place.parts,model.parts.map(part=>[part.id,part.h]));
+    for(const [key] of place.parts){
+      assert.ok(!owned.has(key));
+      owned.add(key);
+    }
+  }
+});

@@ -18,7 +18,7 @@ const transportEnvKeys = [
 ];
 
 const siteFootprintData=new Set([
-  'minister-road-footprints.json','sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
+  'cantonment-footprints.json','minister-road-footprints.json','sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
   'heritage-ground-survey.json','heritage-addition-footprints.json','surveyed-precinct-ownership.json','surveyed-retired-footprints.json',
   'mahindra-boundary-footprints.json','mahindra-campus-footprints.json','bits-campus-footprints.json','osmania-expansion-footprints.json','musi-footprints.json','nizampet-footprints.json','thammidikunta-retired-footprints.json','tech-precinct-index.json','west-campus-index.json','workyard-index.json',
 ]);
@@ -26,6 +26,7 @@ const siteFootprintData=new Set([
 // These catalogs are all eagerly preloaded. Bundle their small indexes
 // together while leaving the detailed campus models on demand.
 const campusCatalog=new Set([
+  'fringe-places.ts','wonderla-layout.ts','neighbourhood-places.ts','neighbourhood-footprints.json',
   'west-campus-places.ts','health-city-survey.json',
   'financial-precinct-places.ts','financial-precinct-index.json','outer-district-places.ts','outer-district-index.json',
   'uoh-campus-index.json','uoh-campus-places.ts','uoh-campus-footprint-corrections.json',

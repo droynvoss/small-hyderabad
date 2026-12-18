@@ -18,7 +18,7 @@ export const saintsBoundary:Ring[]=[
 export const wesleyBoundary:Ring[]=[
   [[531.24,-823.48],[528.01,-823.67],[526.08,-823.62],[525.71,-823.40],[525.72,-822.64],[525.69,-821.94]],
   [[525.84,-820.94],[526.12,-819.96],[526.6,-819.56],[528.24,-819.43],[530.48,-819.44],
-    [531.55,-819.65],[532.07,-820.03]],
+    [531.55,-819.65],[532.07,-820.03],[532.38,-820.83],[532.39,-822.54]],
 ];
 
 function pier(art:SiteArt,x:number,z:number,width:number,height:number,turn:number,tone:string) {
@@ -179,26 +179,27 @@ export function* allSaintsYard(art:SiteArt) {
 }
 
 export function* wesleyYard(art:SiteArt) {
-  art.grade([[525.59,-821.91],[526.55,-822.30],[528.91,-822.58],[531.45,-822.72],
-    [532.29,-822.02],[531.98,-820.23],[530.47,-819.69],[527.11,-819.54],[525.86,-820.89]],.025,'#ad9170');
+  // Lay one continuous lawn to the masonry. Keep the two branches of
+  // the original carriage drive visible on either side of the front walk.
+  art.grade([...wesleyBoundary[0],...wesleyBoundary[1]],.019,'#809859');
   art.grade([[525.31,-821.82],[525.71,-821.91],[525.89,-821.03],[525.43,-820.99]],.043,'#b4a58c');
-  art.path(wesleyWalk,.69,.047,'#b9ad96');
-  courtPaving(art,528.61,-821.54,.62,1.37,.06,'#aaa294',.052);
-  art.path([[528.79,-821.86],[529.27,-822.18],[529.9,-822.12],[530.6,-822.24],[531.35,-822.27]],.24,.051,'#b5a487');
+  art.path(wesleyWalk,.418,.047,'#ccb99a');
+  courtPaving(art,528.61,-821.54,.60,1.04,.06,'#aaa294',.052);
   for(const path of wesleyBoundary)boundary(art,path,'wesley');
   wesleyGate(art);
   yield;
-  raisedBed(art,527.32,-822.03,1.45,.32,-.11,76);
-  raisedBed(art,527.42,-820.64,1.18,.36,.13,47);
-  raisedBed(art,530.37,-820.20,1.05,.29,.07,52);
-  const yardEdge=[[526.03,-822.65],[526.71,-823.1],[528.01,-823.04],[530.68,-823.14],[531.3,-820.06]] as Ring;
+  raisedBed(art,527.41,-822.51,1.49,.308,-.394,76);
+  raisedBed(art,526.99,-820.33,1.01,.305,.52,47);
+  raisedBed(art,529.69,-819.748,1.36,.238,-.042,52);
+  const yardEdge=[[526.03,-822.47],[526.71,-823.1],[528.01,-823.27],[529.19,-823.28],
+    [526.21,-822.99],[526.28,-820.66],[527.94,-819.84],[530.93,-819.88]] as Ring;
   for(const [i,[x,z]] of yardEdge.entries()){
     gardenTree(art,x,z,.99+(i%3)*.21,123+i,i===3?'palm':'shade');
     if(i%2===0)plantedBed(art,x+.15,z+.12,.24,.17,48+i);
   }
-  for(const [i,[x,z]] of ([[526.74,-821.9],[527.65,-820.84],[528.39,-822.02],[529.22,-820.67],
+  for(const [i,[x,z]] of ([[526.12,-821.91],[527.95,-821.23],[528.33,-821.841],[529.22,-820.67],
     [531.51,-821.81]] as Ring).entries())fixture(art,x,z,.40+i%2*.08,'path');
-  bench(yard(art,527.30,-820.38,.08),0,0);
+  bench(yard(art,527.36,-819.886,.10),0,0);
   pots(art,yard(art,528.62,-821.52,Math.PI/2),[[-.51,.05],[.53,.03],[-.55,-.25],[.62,-.35]],63);
 }
 

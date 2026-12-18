@@ -1621,6 +1621,7 @@ export class CityMotion {
     const normalX=tangentEnd.z*lane,normalZ=-tangentEnd.x*lane;
     const rearHeight=this.roadHeightAt(axleRear.x+normalX,axleRear.z+normalZ,path.roads[segmentAt(path,back)-1]);
     const frontHeight=this.roadHeightAt(axleFront.x+normalX,axleFront.z+normalZ,path.roads[segmentAt(path,front)-1]);
+    MODEL.position.y=Math.max(MODEL.position.y,(frontHeight+rearHeight)*.5)+.012;
     const pitch=Math.atan2(frontHeight-rearHeight,Math.max(.1,axleRear.distanceTo(axleFront)));
     MODEL.rotateX(-THREE.MathUtils.clamp(pitch,-.32,.32));
     const road=path.roads[segmentAt(path,distance)-1],halfWidth=Math.min(.14,this.roadWidth(road)*.23);

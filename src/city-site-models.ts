@@ -1,3 +1,4 @@
+import {aocElephant} from './marredpally-places';
 import {installParkedFleet} from './parked-fleet';
 import { campusInfill, campusSupplements } from './campus-infill-places';
 import { cityLifeFootprints, cityLifeSites } from './city-life-places';
@@ -494,6 +495,14 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('requested-landmark:'))return requestedModels??=import('./requested-landmark-models')
     .then<SiteModels>(({requestedLandmarkBuilders,createWaterParkActivity})=>({builders:requestedLandmarkBuilders,createWaterParkActivity}))
     .catch(error=>{requestedModels=undefined;throw error;});
+  if(key.startsWith('local:')&&key!=='local:trim')return import('./neighbourhood-models')
+    .then<SiteModels>(({neighbourhoodBuilders,neighbourhoodActivity})=>({builders:neighbourhoodBuilders,createActivity:neighbourhoodActivity,batchSize:16,centerBatches:true}));
+  if(key==='local:trim'||key==='fringe:umda'||key==='fringe:banda'||key==='fringe:kurma')return import('./fringe-lakes')
+    .then<SiteModels>(({lakeBuilders})=>({builders:lakeBuilders,batchSize:24,centerBatches:true}));
+  if(key.startsWith('fringe:'))return import('./fringe-models')
+    .then<SiteModels>(({fringeBuilders})=>({builders:fringeBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('outer:'))return import('./outer-landmark-models')
+    .then<SiteModels>(({outerBuilders,escapeActivity})=>({builders:outerBuilders,createActivity:escapeActivity,batchSize:16,centerBatches:true}));
   if(key.startsWith('metro-nearby:'))return metroNearbyModels??=import('./metro-nearby-models')
     .then<SiteModels>(({metroNearbyBuilders})=>({builders:metroNearbyBuilders}))
     .catch(error=>{metroNearbyModels=undefined;throw error;});
@@ -589,7 +598,7 @@ function modelsFor(key:CitySiteKey) {
   if(easternAndIsbKeys.has(key))return easternAndIsbModels??=import('./eastern-and-isb-models')
     .then<SiteModels>(({easternAndIsbBuilders})=>({builders:easternAndIsbBuilders}))
     .catch(error=>{easternAndIsbModels=undefined;throw error;});
-  if(key==='moula-diesel-yard'||key==='moula-emu-yard')return moulaYardModels??=import('./moula-yard-model')
+  if(key==='cantonment-siding'||key==='moula-diesel-yard'||key==='moula-emu-yard')return moulaYardModels??=import('./moula-yard-model')
     .then<SiteModels>(({moulaYardBuilders})=>({builders:moulaYardBuilders,batchSize:17}))
     .catch(error=>{moulaYardModels=undefined;throw error;});
   if(key==='hyderabadGolf')return hyderabadGolfModels??=import('./hyderabad-golf-model')
@@ -665,6 +674,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
   if(!build||!survey)throw new Error(`Missing artwork for ${site.id}`);
   const art=new SiteArt(site,terrain,site.id==='shilparamam-madhapur'?14:models.batchSize,models.centerBatches);
   const sculptureName:PaintedAsset|undefined=site.key==='ambedkar'?'ambedkar':
+    site.key==='marredpally:elephant'?'elephant-statue':
     site.key==='neighborhood-landmark:masab'?'masab-seated-buddha':undefined;
   let sculpture:Awaited<ReturnType<typeof loadPaintedAsset>>|undefined;
   let disposeSculpture:((asset:NonNullable<typeof sculpture>)=>void)|undefined;
@@ -810,6 +820,10 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
         figure.rotation.y=Math.PI-.043;
         figure.scale.setScalar(ambedkarMeasurements.figure);
         figure.position.y=art.floor(...site.center)+ambedkarMeasurements.plinth;
+      }else if(sculptureName==='elephant-statue'){
+        figure.name='aoc-elephant-statue';
+        figure.rotation.y=aocElephant.bearing;
+        figure.position.y=art.floor(...site.center)+aocElephant.plinth;
       }else{
         const {point:[x,z],rotation,height,plinth}=masabStatue;
         figure.name='masab-seated-buddha';
@@ -820,6 +834,10 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       applySiteCoverage(figure.material,coverage,true);
       model.add(figure);
       sculpture=undefined;
+    }
+    if(art.parkedVehicles&&!signal.aborted){
+      const {installParking}=await import('./street-parking');
+      if(!signal.aborted)installParking(model,art.parkedVehicles,coverage,signal);
     }
     if(art.parkedBuses&&!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal);
     if(models.addDetails)await models.addDetails(model,art,coverage,signal,site);

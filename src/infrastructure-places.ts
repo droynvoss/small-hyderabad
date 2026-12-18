@@ -20,7 +20,7 @@ export function replacesNtrPondPavement(road:{k?:string;y?:number;p:readonly (re
 
 export const infrastructureSurvey = {
   centers: survey.centers as Record<Exclude<Location,'cycle'>,MapPoint>,
-  healthway: survey.healthway as MapPoint[],
+  healthway: survey.healthway as MapPoint[][],
   toyRail: survey.toyRail as MapPoint[],
   pier: survey.pier as MapPoint[],
   amberBoundary: survey.amberBoundary as MapPoint[],
@@ -77,7 +77,7 @@ const entries:Record<Location,Entry>={
     span:61,radius:31,angle:.28,lift:.55},
   cycle:{id:'healthway-solar-cycle-track',name:'Healthway Solar Cycle Track',category:'Outer Ring Road · Cycling',
     fact:'The Pink Line runs 8.5 km between Nanakramguda and the Telangana State Police Academy. Solar panels double as a roof over the cycling lanes.',
-    aliases:['Healthway Pink Line','Nanakramguda Cycle Track','TSPA Cycle Track','ORR Solar Cycling Track','Narsingi Cycling Track'],
+    aliases:['Healthway Pink Line','Nanakramguda Cycle Track','TSPA Cycle Track','ORR Solar Cycling Track','Narsingi Cycling Track','Narsingi Hub','SmartBike Narsingi','Rajapushpa Provincia Cycle Track','Healthway Bike Rental'],
     span:31,radius:25,angle:.58,lift:.35},
   depot:{id:'uppal-metro-depot-train-wash',name:'Uppal Metro Depot',category:'Nagole · Blue Line workshop',
     fact:'Uppal is the main workshop for Hyderabad Metro. The yard includes a test track, inspection bays, stabling lines and an automatic train wash.',
@@ -114,14 +114,67 @@ function splitTrack(path:MapPoint[],maximum:number) {
   return pieces;
 }
 
-export const healthwaySections=splitTrack(infrastructureSurvey.healthway,47);
-const mainSection=Math.min(3,healthwaySections.length-1);
+// Leave the road crossings clear. Adjacent runs share a centreline with
+// the animated riders, including the uncovered entry opposite Muppas Road.
+export const healthwaySections=infrastructureSurvey.healthway.flatMap(run=>splitTrack(run,47));
+export const narsingiEntry:MapPoint=[-1194.98,111.26];
+// Distances stay continuous across streamed tiles. A cyclist leaving one
+// section enters the next on the same frame, even on a short end section.
+let chainage=0;
+export const cycleDistances=new Map(healthwaySections.map((section,index)=>{
+  // Account for time spent out of sight at the five road crossings.
+  const previous=healthwaySections[index-1]?.at(-1);
+  if(previous)chainage+=Math.hypot(section[0][0]-previous[0],section[0][1]-previous[1]);
+  const start=chainage;
+  for(let i=1;i<section.length;i++){
+    const [x,z]=section[i-1],[u,v]=section[i];
+    chainage+=Math.hypot(u-x,v-z);
+  }
+  return [section,{start,length:chainage-start}] as const;
+}));
+const mainSection=healthwaySections.findIndex(run=>run[0][1]<narsingiEntry[1]&&run.at(-1)![1]>narsingiEntry[1]);
+
+const replacedCycleways=new Set([
+  '-1200,186.27,-1197.68,172.49',
+  '-1191.76,51.66,-1188.91,46.18',
+  '-1194.83,112.39,-1194.72,110.14',
+  '-1197.68,172.49,-1194.83,112.39',
+  '-1194.72,110.14,-1190.89,56.85',
+  '-1188.91,46.18,-1180,0',
+  '-1190.89,56.85,-1191.76,51.66',
+  '-1202.94,200,-1200,186.27',
+  '-1174.49,-32.79,-1156.33,-123.62',
+  '-1176.42,-22.66,-1174.49,-32.79',
+  '-1180,0,-1176.42,-22.66',
+  '-1208.15,232.33,-1202.94,200',
+  '-1211.05,244.76,-1208.15,232.33',
+  '-1209.76,400,-1225.24,360.66',
+  '-1225.24,360.66,-1226.62,356.19',
+  '-1226.62,356.19,-1211.63,247.24',
+  '-1211.63,247.24,-1211.05,244.76',
+  '-1116.61,600,-1135.31,564.81',
+  '-1135.31,564.81,-1137.76,560.18',
+  '-1137.76,560.18,-1200,424.48',
+  '-1095.91,604.26,-1115.73,601.37',
+  '-1095.56,605.69,-1095.91,604.26',
+  '-1115.73,601.37,-1116.61,600',
+]);
+export function replacesHealthway(road:Road){
+  return road.k==='cycleway'&&replacedCycleways.has(road.p[0]+','+road.p.at(-1));
+}
+
+// The western spur shares its last point with the new southern approach.
+export function joinHealthwaySpur(road:Road):Road {
+  if(road.k!=='cycleway'||road.p[0]?.[0]!==-1200||road.p[0][1]!==54.29)return road;
+  const join=infrastructureSurvey.healthway[2][0];
+  return {...road,p:[...road.p.slice(0,-2),[-1196.83,50.93],join]};
+}
 
 function cycleSite(section:MapPoint[],part:number):CitySite {
   const entry=entries.cycle;
-  const center=section[Math.floor(section.length/2)];
+  const center=part===mainSection?[-1197.21,111.65] as MapPoint:section[Math.floor(section.length/2)];
   return {...entry,key:'infra:cycle',id:part===mainSection?entry.id:`${entry.id}-${part+1}`,center,
-    detailSpan:[98,158],footprintIds:[]};
+    ...(part===mainSection?{span:14,radius:43,angle:2.64,pin:[-1194.97,111.26],lift:.76}:{}),detailSpan:[98,158],footprintIds:[]};
 }
 
 export const healthwayContext=healthwaySections

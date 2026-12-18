@@ -1,10 +1,11 @@
+import {boundary,treeBelt} from './cantonment-landscape';
 import {createPedestrians} from './site-pedestrians';
 import type {SiteCoverage} from './site-detail-fade';
 import type {CitySite} from './city-site-places';
-import {yard} from './heritage-district-kit';
+import {gable,yard} from './heritage-district-kit';
 import {parkedCar} from './saidabad-art';
 import type {MapPoint} from './transit-data';
-import type {MarredpallyKey} from './marredpally-places';
+import {aocElephant,type MarredpallyKey} from './marredpally-places';
 import {frame,oval,type Ring,type SiteArt,type Point3} from './site-model-kit';
 import {edgeFacing,poleLight,roofEdge,walls} from './hitec-facade';
 import {block,glazedLevel,lettering,roof} from './streetscape-model-kit';
@@ -30,40 +31,53 @@ function railFence(art:SiteArt,p:Ring,height:number,color:string) {
 }
 
 function* cricket(art:SiteArt) {
-  const perimeter:Ring=[[468.76,-403.35],[462.89,-406.10],[459.68,-398.55],[466.31,-395.95]];
-  art.grade(perimeter,.049,'#a59472');
-  art.grade(oval(464.44,-401.47,3.55,4.05,36,-.36),.065,'#748358');
-  art.path([[463.01,-406.18],[462.58,-405.22],[461.51,-402.77],[460.06,-398.49]],.30,.076,'#b5a589');
-  const pitch:Ring=[[464.50,-401.25],[465.73,-400.76],[464.89,-398.68],[463.67,-399.16]];
-  art.grade(pitch,.086,'#b08a60');
-  const cricketEnd:MapPoint[]=[[464.64,-401.03],[464.00,-399.53]];
-  for(const [x,z] of cricketEnd){
-    for(let i=-1;i<=1;i++)art.cylinder(x+i*.023,z,.008,.074,art.floor(x,z)+.089,chalk,5);
-    art.path([[x-.22,z-.085],[x+.40,z+.14]],.022,.092,chalk);
-  }
-  yield;
-  const x=463.18,z=-398.66,angle=-.35;
-  const c=Math.cos(angle),s=Math.sin(angle);
-  const at=(u:number,v:number):MapPoint=>[x+u*c-v*s,z+u*s+v*c];
-  for(let lane=0;lane<5;lane++){
-    const u=(lane-2)*.71;
-    art.grade([at(u-.29,-1.10),at(u+.29,-1.10),at(u+.29,1.1),at(u-.29,1.1)],.081,lane%2?'#a77e57':'#b18d68');
-    art.path([at(u-.21,.52),at(u+.21,.52)],.021,.094,chalk);
-    for(const [px,pz] of [at(u,1),at(u,-1)])art.cylinder(px,pz,.009,.072,art.floor(px,pz)+.089,chalk,5);
-  }
-  for(let lane=0;lane<=5;lane++){
-    const u=(lane-2.5)*.71,left=at(u,-1.16),right=at(u,1.15);
-    railFence(art,[left,right],.59,'#4e7662');
-    for(let row=1;row<=5;row++){
-      const a=art.floor(...left)+row*.097,b=art.floor(...right)+row*.097;
-      art.beam([left[0],a,left[1]],[right[0],b,right[1]],.009,'#5d8267');
+  // Keep the side gate, playing square and practice bays in the same
+  // orientation. The service lane runs just outside the west fence.
+  const q=yard(art,464.36,-401.1,.38);
+  const fence:Ring=[q.at(-2.84,-.94),q.at(-2.84,-3.75),q.at(3.14,-3.4),
+    q.at(3.5,1.4),q.at(3.68,3.88),q.at(-2.84,3.88),q.at(-2.84,-.05)];
+  art.grade(fence,.049,'#b29e7b');
+  railFence(art,fence,.32,'#607665');
+  art.path([q.at(-3.02,-.5),q.at(-2.68,-.5),q.at(-2.68,3.55)],.19,.078,'#d2b894');
+  const outfield=oval(...q.at(.02,-.94),2.55,2.46,48,-q.turn);
+  art.grade(outfield,.074,'#738957');
+  const rope=oval(...q.at(.02,-.94),2.45,2.36,48,-q.turn);
+  art.path([...rope,rope[0]],.017,.084,'#dad4ac');
+  art.grade(q.rectangle(0,-.94,.72,2.4),.088,'#bb9569');
+  for(const sign of [-1,1]){
+    const v=-.94+sign*1.006;
+    for(const line of [v,v-sign*.122])art.path([q.at(-.27,line),q.at(.27,line)],.017,.104,chalk);
+    for(const u of [-.038,0,.038]){
+      const [x,z]=q.at(u,v);
+      art.cylinder(x,z,.009,.081,art.floor(x,z)+.105,chalk,5);
     }
   }
+  yield;
+  // The five lanes open towards the outfield and share six mesh dividers.
+  const first=-2.35,spacing=.68,front=1.68,back=3.67;
+  for(let lane=0;lane<5;lane++){
+    const u=first+(lane+.5)*spacing;
+    art.grade(q.rectangle(u,(front+back)/2,spacing-.048,back-front),.085,lane%2?'#af8459':'#bf9668');
+    art.path([q.at(u-.245,back-.34),q.at(u+.245,back-.34)],.019,.10,chalk);
+    for(const offset of [-.034,0,.034]){
+      const [x,z]=q.at(u+offset,back-.21);
+      art.cylinder(x,z,.008,.078,art.floor(x,z)+.09,chalk,5);
+    }
+  }
+  function net(a:MapPoint,b:MapPoint){
+    railFence(art,[a,b],.52,'#345d50');
+    for(const h of [.102,.28,.36,.44])
+      art.beam([a[0],art.floor(...a)+h,a[1]],[b[0],art.floor(...b)+h,b[1]],.009,'#5a8272');
+  }
+  for(let i=0;i<=5;i++){
+    const u=first+i*spacing;
+    net(q.at(u,front),q.at(u,back));
+  }
+  net(q.at(first,back),q.at(first+5*spacing,back));
   const hut=block(art,{p:[[467.01,-400.41],[467.56,-400.23],[467.86,-401.14],[467.31,-401.32]],h:.38},'#a98869','#958470',[-1,0]);
   roof(art,hut,'#a6a092',false);
-  const boundary:Ring=[[462.72,-405.77],[468.66,-403.28],[466.31,-396.00],[459.73,-398.54],[462.51,-405.35]];
-  railFence(art,boundary,.31,'#77816e');
-  for(const [px,pz] of [[461.03,-401.23],[466.32,-397.33],[468.33,-403.05]] as Ring)poleLight(art,px,pz,1.12);
+  for(const [u,v] of [[-2.61,-3.47],[2.9,-3.16],[3.29,3.52],[-2.55,3.58]])
+    poleLight(art,...q.at(u,v),1.12);
 }
 
 function* circle(art:SiteArt) {
@@ -387,38 +401,63 @@ function* srila(art:SiteArt){
 }
 
 function* thapar(art:SiteArt) {
-  const [x,z]=[504.62,-573.29],angle=.09;
-  const outer=oval(x,z,6.55,8.95,48,angle),track=oval(x,z,6.37,8.68,48,angle),infield=oval(x,z,5.69,7.81,48,angle);
-  art.grade(outer,.034,'#a39376');
-  art.grade(track,.046,'#a89575',[infield]);
-  art.grade(infield,.048,'#78835c');
-  for(const delta of [0,.16,.32,.50]){
-    const stripe=oval(x,z,5.78+delta,7.92+delta,48,angle);
-    art.path([...stripe,stripe[0]],.018,.060,'#c5bb9d');
+  const x=504.62,z=-573.29;
+  const ring=(offset:number)=>oval(x,z,6.45+offset,7.4+offset,64,.09);
+  const track=ring(0),inside=ring(-.68);
+  art.grade(track,.042,'#b49472',[inside]);
+  art.grade(inside,.049,'#8a885e');
+  for(let i=0;i<=5;i++){
+    const stripe=ring(-.035-i*.122);
+    art.path([...stripe,stripe[0]],.015,.061,'#e1caaa');
   }
+  const fence=ring(.36);
+  boundary(art,fence.slice(3),.2);
+  const gate=yard(art,511.5,-573.29,Math.PI/2),y=gate.grade(0,0);
+  for(const u of [-1.05,1.05])gate.box(u,0,.16,.2,.51,y,'#c4bdad');
+  gate.box(0,0,2.26,.19,.17,y+.49,'#e6ceb0');
+  lettering(walls(art,gate.rectangle(0,0,2.26,.19))[0],'THAPAR STADIUM',y+.574,'#534644',.025,.5,.017,false);
+  boundary(art,[fence[3],gate.at(1.05,0)],.2);
+  boundary(art,[fence[63],gate.at(-1.05,0)],.2);
+  art.path([[511.11,z],[513.8,z],[515.18,-573.91],[517.06,-573.05]],.49,.052,'#c9b994');
   yield;
-  for(let i=0;i<outer.length;i++){
-    if(i>=43&&i<=46)continue;
-    const a=outer[i],b=outer[(i+1)%outer.length],ya=art.floor(...a),yb=art.floor(...b);
-    art.surface([[a[0],ya,a[1]],[b[0],yb,b[1]],[b[0],yb+.18,b[1]],[a[0],ya+.18,a[1]]],'#c2bca5');
-    art.beam([a[0],ya+.183,a[1]],[b[0],yb+.183,b[1]],.046,'#d1cbb8');
+  // Stepped spectator terraces follow the outer edge, leaving all lanes clear.
+  for(const start of [7,18,29,43,49]){
+    for(let n=start;n<start+4;n++){
+      const a=fence[n],b=fence[n+1],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const bay=yard(art,(a[0]+b[0])/2,(a[1]+b[1])/2,Math.atan2(b[1]-a[1],b[0]-a[0]));
+      const base=bay.grade(0,0);
+      for(let t=0;t<4;t++){
+        const d=-.15-t*.16;
+        bay.box(0,d,length+t*.015,.16,.23+.067*t,base-.06,'#b0a28c');
+        bay.box(0,d,length-.03,.11,.042,base+.17+.067*t,n<43?'#506e8e':'#bb8f62');
+      }
+    }
   }
-  const pavilion=block(art,{p:[[504.29,-581.05],[507.48,-580.94],[507.5,-581.62],[504.32,-581.73]],h:.38},'#b2aa94','#c4b79a',[0,1]);
-  roof(art,pavilion,'#cac2ad',false);
-  for(let tier=0;tier<4;tier++)art.box(505.94,-580.86+tier*.17,3.24,.17,.066*(4-tier),pavilion.grade,'#b2aba0');
-  const [ax,az]=[510.22,-576.7],y=art.floor(ax,az);
-  for(const dz of [-.61,.61])art.box(ax,az+dz,.16,.17,.41,y,'#c4bdad');
-  art.box(ax,az,.16,1.43,.10,y+.39,'#c8c0ad');
-  art.path([[513.16,-575.56],[512.37,-575.92],[ax,az],[509.18,-576.98]],.37,.052,'#b5a991');
-  const sign=walls(art,[[ax-.08,az-.54],[ax+.078,az-.54],[ax+.078,az+.54],[ax-.08,az+.54]])[1];
-  lettering(sign,'THAPAR',y+.415,'#474942',.029,.5,.017,false);
-  for(const [i,[tx,tz]] of ([[500.3,-581.4],[499.5,-579.3],[498.2,-576.8],[497.9,-574.3],
-    [498.37,-570.6],[500.1,-566.58],[502.1,-565.25],[505.1,-564.25],[507.95,-565.54],[510.6,-568.6]] as Ring).entries())
-    art.tree(tx,tz,1+(i%3)*.21,i%2?'#677758':'#586e50');
+  for(const [u,v,turn,paint] of [[501.67,-581.55,-.31,'#ac5644'],[506.64,-582.16,.08,'#536f91']] as const){
+    const p=yard(art,u,v,turn),base=p.grade(0,0);
+    p.box(0,-.43,2.21,.33,.61,base,'#d9caad');
+    for(let i=-2;i<=2;i++)p.box(i*.53,.37,.054,.054,.62,base,'#eee0bf');
+    gable(art,p,0,0,2.36,1.28,base+.6,.23,paint,'#855949',.14);
+  }
+  yield* treeBelt(art,'stadium');
 }
 
 function* football(art:SiteArt) {
-  const x=514.89,z=-586.57,a=-.11;
+  const hockey=yard(art,515.29,-587.35,-.19);
+  art.grade(hockey.rectangle(0,0,10.9,6.5),.04,'#a09271');
+  const pitch=hockey.rectangle(0,0,9.14,5.5);
+  art.path([...pitch,pitch[0]],.022,.059,chalk);
+  for(const u of [-2.29,0,2.29])art.path([hockey.at(u,-2.75),hockey.at(u,2.75)],.02,.059,chalk);
+  for(const side of [-1,1]){
+    const arc=Array.from({length:25},(_,i)=>{
+      const t=i*Math.PI/24;
+      return hockey.at(side*(4.57-1.46*Math.sin(t)),1.46*Math.cos(t)+(i<12?.18:-.18));
+    });
+    art.path(arc,.021,.059,chalk);
+    hockey.box(side*4.68,0,.18,.38,.2,hockey.grade(side*4.68,0)+.04,'#d0c3a0');
+  }
+  yield;
+  const x=534.8,z=-591.6,a=-1.08;
   const c=Math.cos(a),s=Math.sin(a);
   const at=(u:number,v:number):MapPoint=>[x+u*c-v*s,z+u*s+v*c];
   const rect=(u:number,v:number,w:number,d:number):Ring=>[at(u-w/2,v-d/2),at(u+w/2,v-d/2),at(u+w/2,v+d/2),at(u-w/2,v+d/2)];
@@ -442,30 +481,18 @@ function* football(art:SiteArt) {
       art.beam(upright(end*4.51,v,.06),upright(end*4.51,v,.32),.027,chalk);
     art.beam(upright(end*4.51,-.35,.32),upright(end*4.51,.35,.32),.024,chalk);
   }
+  for(const ground of [hockey,yard(art,x,z,a)]){
+    const p=ground.rectangle(0,0,11.25,6.81);
+    railFence(art,[ground.at(-.54,-3.405),p[0],p[3],p[2],p[1],ground.at(.54,-3.405)],.23,'#636d55');
+  }
+  yield* treeBelt(art,'pitches');
 }
 
 function* elephant(art:SiteArt) {
-  const x=535.56,z=-603.28,y=art.floor(x,z),stone='#72716a';
-  art.box(x,z,.91,.53,.13,y,'#928671',-.32);
-  art.box(x,z,.83,.48,.038,y+.12,'#b4aa98',-.32);
-  const c=Math.cos(-.32),s=Math.sin(-.32);
-  const at=(u:number,v:number,h:number):Point3=>[x+u*c-v*s,y+.158+h,z+u*s+v*c];
-  const carving=(u:number,v:number,h:number,rx:number,ry:number,rz:number,color=stone)=>{
-    const [a,b,d]=at(u,v,h);art.ellipsoid(a,d,b,rx,ry,rz,color,.32);
-  };
-  carving(-.045,0,.24,.246,.147,.113);
-  carving(.148,0,.29,.127,.118,.102);
-  for(const side of [-1,1]){
-    carving(.085,side*.091,.278,.080,.096,.033,'#807d71');
-    for(const u of [-.20,.081]){
-      art.taperedRod(at(u,side*.064,.023),at(u+.017,side*.071,.225),.036,.050,stone,9);
-      carving(u,side*.065,.032,.045,.033,.049,'#7d786b');
-    }
-    art.taperedRod(at(.21,side*.062,.224),at(.322,side*.068,.247),.017,.002,'#ded0a8',7);
-  }
-  const trunk:Point3[]=[at(.198,0,.238),at(.278,0,.201),at(.315,0,.127),at(.354,0,.101),at(.381,0,.137),at(.383,0,.183)];
-  for(let i=1;i<trunk.length;i++)art.taperedRod(trunk[i-1],trunk[i],.045-.007*i,.039-.007*i,stone,9);
-  art.taperedRod(at(-.258,0,.244),at(-.305,.01,.130),.018,.009,stone,6);
+  const {center:[x,z],plinth,bearing}=aocElephant,y=art.floor(x,z);
+  art.box(x,z,.53,.91,.13,y,'#928671',bearing);
+  art.box(x,z,.48,.83,plinth-.12,y+.12,'#b4aa98',bearing);
+  yield;
 }
 
 const stations={

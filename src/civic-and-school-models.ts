@@ -213,7 +213,58 @@ function* hps(art:SiteArt) {
   poleLight(art,...b.at(-3.2,2.32));
 }
 
-type CampusKey='saints'|'anns'|'kvBegumpet'|'kvBowenpally'|'kvPicket';
+function* picket(art:SiteArt) {
+  const {parts,paths}=shapes.kvPicket;
+  for(const [i,part] of (parts as Part[]).entries()){
+    const {y,top,faces}=schoolBlock(art,part,'#ba6c57','#f0dfc5',part.h>1?3:2,'#516c74');
+    const front=edgeFacing(faces,i===0?0:i===1?1:-1,i===0?-1:0);
+    if(i===0){
+      const q=yard(art,322.69,-526.08,-.05);
+      q.box(0,-.157,1.7,.41,.078,y+.457,ivory);
+      for(const u of [-.73,-.39,.39,.73])q.box(u,-.302,.073,.073,.437,y+.04,ivory);
+      q.box(0,-.056,.62,.083,.371,y+.074,'#425859','glass');
+      front.ledge(.25,.75,y+.929,y+1.105,.079,'#384f68');
+      word(front,'KV PICKET',.5,y+1.019,.027,'#f9e9bd',false,.088);
+      art.uplight(...q.at(0,-.58),1.73,3.45);
+    }
+    if(i===1||i===2){
+      for(const h of [.48,.92])front.ledge(.02,.98,y+h,y+h+.055,.134,ivory);
+      for(let j=0;j<9;j++)front.ledge(.03+j*.116,.043+j*.116,y+.073,top,.128,'#e5d5be');
+    }
+    if(i===0||i===4){
+      const [x,z]=i===0?[321.07,-525.08]:[319.52,-528.11];
+      art.box(x,z,.55,.68,.245,top,'#d3c7b6',.048);
+      art.cylinder(x,z,.168,.248,top+.245,'#58605e',12);
+    }
+    yield;
+  }
+
+  const court=yard(art,322.61,-528.03,-.05);
+  art.grade(court.rectangle(0,0,2.19,3.73),.067,'#b9ae98');
+  for(let i=-3;i<=3;i++)art.path([court.at(i*.24,-1.33),court.at(i*.24,1.12)],.015,.082,'#e6dabe');
+  art.cylinder(...court.at(0,-1.57),.145,.115,court.grade(0,-1.57)+.06,ivory,10);
+  const h=court.grade(0,-1.57);
+  court.box(0,-1.57,.021,.021,1.54,h+.13,trim);
+  for(const [i,color] of ['#39914b',trim,'#eb9243'].entries())
+    court.box(.167,-1.57,.315,.017,.066,h+1.44+i*.066,color);
+  art.grade(paths[0] as Ring,.061,'#ba996f');
+  const field=yard(art,329.63,-526.51,.044);
+  const line=(a:number,b:number,c:number,d:number)=>art.path([field.at(a,b),field.at(c,d)],.023,.084,'#e3d5b9');
+  for(const s of [-1,1]){
+    line(s*2.51,-4.42,s*2.51,4.42);
+    line(-2.51,s*4.42,2.51,s*4.42);
+    line(-1.26,s*3.3,1.26,s*3.3);
+    for(const u of [-1.26,1.26])line(u,s*3.3,u,s*4.42);
+    const y=field.grade(0,s*4.42);
+    for(const u of [-.44,.44])field.box(u,s*4.42,.031,.031,.308,y+.061,trim);
+    field.box(0,s*4.42,.907,.03,.03,y+.359,trim);
+  }
+  line(-2.51,0,2.51,0);
+  const ring=oval(329.63,-526.51,.79,.79);
+  art.path([...ring,ring[0]],.022,.084,'#e3d5b9');
+}
+
+type CampusKey='saints'|'anns'|'kvBegumpet'|'kvBowenpally';
 function* campus(art:SiteArt,key:CampusKey) {
   const {parts,street}=survey[key];
   const isKV=key.startsWith('kv');
@@ -222,11 +273,10 @@ function* campus(art:SiteArt,key:CampusKey) {
     anns:['#d1c5ae','#e0d6bd','#637b77','ST ANNS HIGH SCHOOL'],
     kvBegumpet:['#c8b99c','#dccfb5','#70847d','KV AFS BEGUMPET'],
     kvBowenpally:['#d4b895','#ede0c4','#637e7c','KV BOWENPALLY'],
-    kvPicket:['#ae655c','#ede1d0','#6d8381','KENDRIYA VIDYALAYA PICKET'],
   };
   const [wall,band,glazing,sign]=palette[key];
   const blocks=parts.map((part,i)=>schoolBlock(art,part,wall,band,part.h<.55?1:key==='saints'&&i===0?3:2,glazing));
-  const {faces,y,top}=blocks[0];
+  const {faces,y}=blocks[0];
   const front=edgeFacing(faces,...(street??[0,1]));
   const [x,,z]=front.point(.5,y,.49);
   front.ledge(.15,.85,y+.40,y+.49,.42,key==='kvBegumpet'?'#416b91':band);
@@ -269,11 +319,6 @@ function* campus(art:SiteArt,key:CampusKey) {
       gardenGrove(art,a,b,rx,rz,n,i);
       yield;
     }
-  }else if(key==='kvPicket'){
-    art.cylinder(x,z,.26,1.29,y,brick,16);
-    art.cylinder(x,z,.29,.10,top-.05,band,16);
-    art.box(x,z,.28,.1,.12,y+.62,warmGlass,0,'lamp');
-    court(art,yard(art,328.05,-527.32,.07),0,0,3.4,1.92,'#ada181');
   }else if(key==='kvBowenpally'){
     court(art,yard(art,8.04,-682.38,.16),0,0,3.3,1.82,'#80988c');
     art.path([[4.97,-681.65],[4.98,-682.1],[5.93,-685.47],[6.15,-686.75]],.56,.085,'#bcb097');
@@ -646,5 +691,5 @@ export const civicAndSchoolBuilders={
   'civic:assembly':assembly,'civic:jubilee':jubilee,'civic:birla':birla,'civic:taramati':taramati,
   'civic:botanical':botanical,'civic:ameenpur':ameenpur,
   'civic:kvBegumpet':(art:SiteArt)=>campus(art,'kvBegumpet'),'civic:kvBowenpally':(art:SiteArt)=>campus(art,'kvBowenpally'),
-  'civic:kvPicket':(art:SiteArt)=>campus(art,'kvPicket'),
+  'civic:kvPicket':picket,
 };
