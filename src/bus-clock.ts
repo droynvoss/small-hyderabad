@@ -1,5 +1,25 @@
 import type { BusRoute } from './bus-routes.ts';
 
+// GTFS legs at a kerb can diverge towards several different destinations.
+// Match the direction of travel so the opposite carriageway stays separate.
+export function sameKerb(a:number[],b:number[]){
+  if(a===b)return true;
+  if(Math.hypot(a[0]-b[0],a[1]-b[1])>145)return false;
+  function heading(p:number[]){
+    let i=2;
+    while(i+2<p.length&&Math.hypot(p[i]-p[0],p[i+1]-p[1])<35)i+=2;
+    return Math.atan2(p[i+1]-p[1],p[i]-p[0]);
+  }
+  return Math.cos(heading(a)-heading(b))>.25;
+}
+
+export function busCall(start:number,minutes:number,now:number){
+  const offset=minutes*60;
+  const until=(start+offset-busDaySeconds(now)+86400)%86400;
+  return {at:now+until*1000,running:until<=offset};
+}
+
+
 // The timetable specifies airport services but not the actual vehicle on
 // each city run. Rotate ordinary, express and Green Metro by departure slot
 // so even a route with a fixed 10-minute headway gets a mixed fleet.

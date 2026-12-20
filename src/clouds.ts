@@ -4,7 +4,7 @@ import { cloudViewportClear } from './cloud-visibility.mjs';
 type Bounds=[number,number,number,number];
 const MASK_SIZE=1024;
 type FlightVisitor=(position:T.Vector3,trail:T.Vector3,heading:T.Vector3,
-  halfSpan:number,wake:number)=>boolean|void;
+  extent:number,wake:number)=>boolean|void;
 const CLOUD_HEIGHT=32;
 const FLIGHT_HOLES=12;
 
@@ -155,14 +155,14 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
           float lengthRatio=clamp(-along/hole.w,0.0,1.0);
           float lifetime=1.0-smoothstep(.53,1.08,lengthRatio);
           float tailWave=sin(lengthRatio*8.0+wake.w)*lengthRatio*hole.z*.24*wake.z;
-          float spread=hole.z*(.82+wake.z*.92*lengthRatio);
+          float spread=hole.z*(.97+wake.z*.77*lengthRatio);
           float cap=max(along,-along-hole.w);
           float bow=max(cap,0.0)/hole.z;
           float across=abs(crosswind-tailWave)/spread;
           float contour=length(vec2(bow,across));
           float curl=clamp(lengthRatio*.9+.12,0.0,1.0);
           if(detail>.01)contour+=(grain-.5)*(.18+curl*.31)*detail;
-          float pocket=(1.0-smoothstep(.38,1.04,contour))*lifetime;
+          float pocket=(1.0-smoothstep(.69,1.13,contour))*lifetime;
           opening=max(opening,pocket*(.56+.44*wake.z));
           float edge=smoothstep(.75,1.10,contour)*(1.0-smoothstep(1.10,1.92,contour));
           float frontFade=1.0-smoothstep(.25,1.22,bow);
@@ -237,13 +237,13 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
         return;
       }
     }
-    sample((position,trail,heading,halfSpan,wake)=>{
+    sample((position,trail,heading,extent,wake)=>{
       projectOnCloud(position,head);
       const {x,y:z}=head;
       if(x<bounds[0]||z<bounds[1]||x>bounds[2]||z>bounds[3])return;
       projectOnCloud(trail,tail);
       tail.sub(head);
-      const radius=Math.max(1.30,halfSpan*1.18);
+      const radius=Math.max(1.30,extent*1.48);
       const distance=tail.length();
       // Project the motion trail onto the very same sheet as the airframe. A partly
       // recovered wake follows the heading when the path is shorter than a wingspan.

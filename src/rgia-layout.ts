@@ -70,7 +70,7 @@ export function rgiaReplacesBuilding(x:number,z:number) {
 type DisplayStand={label:string;p:MapPoint;heading:number;aircraft?:readonly [string,string]};
 // Aircraft here are a sample fleet. Stand centres are adjusted from nose-wheel points to model origins.
 export const rgiaDisplayStands:readonly DisplayStand[]=[
-  {label:'204',p:[-484.0,1905.35],heading:Math.PI,aircraft:['B738','QAJ']},
+  {label:'204',p:[-484.0,1905.35],heading:Math.PI,aircraft:['B738','FQA']},
   {label:'203',p:[-479.15,1905.4],heading:Math.PI},
   {label:'202',p:[-474.75,1905.1],heading:Math.PI},
   {label:'201',p:[-472.4,1905.2],heading:Math.PI,aircraft:['B752','BDA']},

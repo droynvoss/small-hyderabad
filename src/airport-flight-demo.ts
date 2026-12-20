@@ -1,11 +1,11 @@
 import * as T from 'three';
-import { sampleArrival, type ArrivalMotion } from './airport-arrival-motion';
+import { arrivalPitch, sampleArrival, type ArrivalMotion } from './airport-arrival-motion';
 import { fallbackDeparture, fallbackRunwaySlots } from './airport-fallback-motion';
 import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
 import { airlineLivery, paintAircraft } from './aircraft-livery';
 import { planAirportTaxi, roundedGroundPath, type ApronGate } from './airport-taxi';
 import { flightTrackArea, type FlightPhase } from './flight-motion';
-import { aircraftTypeName, createObservedAircraft } from './observed-aircraft';
+import { aircraftExtent, aircraftTypeName, createObservedAircraft } from './observed-aircraft';
 import type { Airport, MapPoint } from './transit-data';
 
 type DisplayPlane = {
@@ -127,6 +127,7 @@ export class AirportFlightDemo {
       const motion=sampleArrival(approach,elapsed*1000);
       ({x,z,dx,dz}=motion);
       lift=motion.agl*.10;
+      pitch=arrivalPitch(elapsed-approach.finalDuration);
       gearDown=lift<36;
       plane.phase=motion.phase;
       plane.ground=plane.phase!=='Final approach';
@@ -190,7 +191,7 @@ export class AirportFlightDemo {
       this.iconPosition.copy(model.position).project(camera);
       if(Math.abs(this.iconPosition.x)>1.1||Math.abs(this.iconPosition.y)>1.1||Math.abs(this.iconPosition.z)>1)continue;
       this.heading.set(0,0,1).applyQuaternion(model.quaternion);
-      const half=(model.geometry.boundingBox?.max.x??1.9)*model.scale.x;
+      const half=aircraftExtent(model);
       this.trail.copy(model.position).addScaledVector(this.heading,-half*4.4);
       if(visit(model.position,this.trail,this.heading,half,model.material.opacity)===false)break;
     }

@@ -21,6 +21,7 @@ import { createBusGeometry, createCarGeometry } from './road-vehicle-art';
 import type { PaintedAsset } from './painted-asset';
 import type { VandeCar } from './painted-asset';
 import type { ExpressRollingStock } from './secunderabad-rolling-stock';
+import { railBoard } from './station-board';
 import { describeExpress, expressRuns, refreshActiveExpress, type ExpressRun } from './express-time';
 import { railContactHeight, railHeadLift } from './rail-electrification';
 import { describeMetro, describeMmts, mmtsEndpoints } from './railway-details';
@@ -1265,6 +1266,22 @@ export class CityMotion {
     return {express,mmts,timetableLabel};
   }
 
+  stationBoard(id:string){
+    const now=this.transportTime;
+    const station=id==='nagalapalle-railway-station'?'nagalapalle':id.replace(/^rail-/,'');
+    return railBoard(station,now,this.mmtsTimetable,this.railNames).map(call=>({
+      at:call.at,label:call.number+' → '+call.destination,
+      key:this.dispatchedTrain(call)>=0?call:undefined,
+    }));
+  }
+
+  dispatchedTrain(call:ActiveMetroTrip){
+    return this.trains.findIndex(train=>{
+      const active=this.railRuns.get(train)?.trip;
+      return active?.trip===call.trip&&active.epochSeconds===call.epochSeconds;
+    });
+  }
+
   metroDepartures(station:string) {
     const now=this.transportTime;
     if(!this.metroTimetable||!this.getMetroStatus(now).available)return;
@@ -1779,6 +1796,26 @@ export class CityMotion {
     }
     if (!train.simulated) return;
     return trainDistance(train.schedule,time+train.phase);
+  }
+
+  // Use the last dispatched pose just as the street layer uses the previous
+  // vehicle grid. Refresh once before a jump, never dispatch twice per frame.
+  updateCrossings(crossings:import('./level-crossings').LevelCrossings,time:number){
+    this.streetFlow.hold=crossings.blocks;
+    if(this.focus!=='rail'&&(this.focus!=='city'||!this.enabled.trains))return;
+    const now=this.transportTime;
+    if(!Number.isFinite(this.railDispatchAt)||Math.abs(this.railDispatchAt-now)>1000){
+      this.refreshMetro(now);
+      this.dispatchRail(time,now);
+    }
+    for(const [train,center] of this.railCenters){
+      const run=this.railRuns.get(train);
+      const speed=run?Math.abs(this.railTraffic.positions.get(run.key)?.speed??0):.001;
+      const path=this.railPaths.get(train)??train.path;
+      // World units per millisecond. Leave time for the slowest road
+      // vehicle to exit and for both arms to swing down.
+      crossings.train(path,center,train.direction,train.railHalfLength!,Math.max(4,speed*12500),now);
+    }
   }
 
   private dispatchRail(time:number,now:number) {

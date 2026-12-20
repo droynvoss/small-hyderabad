@@ -57,6 +57,12 @@ function usualRoute(row, callsign) {
   }
 }
 
+function reportedType(value) {
+  const type=identifier(value,/^[a-z\d]{2,5}$/i)?.toUpperCase();
+  if(!type||/^(ZZZZ|UNKN|UNK|NONE|NULL|NIL|NA)$/.test(type))return null;
+  return type==='H160B'?'H160':type;
+}
+
 export function parseFlightSnapshot(payload, now = Date.now(), source = 'adsb.lol') {
   if (!Array.isArray(payload?.ac) || !isNumber(payload.now)) throw Error('Unexpected ADS-B response');
   const feedTime = payload.now < 10_000_000_000 ? payload.now * 1000 : payload.now;
@@ -79,16 +85,18 @@ export function parseFlightSnapshot(payload, now = Date.now(), source = 'adsb.lo
     if (!ground && altitudeFeet === null) continue;
     const callsign = identifier(row.flight, /^[a-z\d-]{1,10}$/i)?.toUpperCase() ?? null;
     const route = source === 'flyitalyadsb' ? usualRoute(row.route, callsign) : undefined;
+    const category=identifier(row.category,/^A[1-7]$/i)?.toUpperCase();
     const flight = {
       id, lat, lon, ground, callsign, observedAt, source,
-      aircraftType: identifier(row.t, /^[a-z\d]{2,5}$/i)?.toUpperCase() ?? null,
+      aircraftType:reportedType(row.t),
+      ...(category&&{category}),
       altitudeMeters: altitudeFeet === null ? null : Math.round(altitudeFeet * 0.3048),
       heading: boundedNumber(row.track, 0, 360) ?? boundedNumber(row.true_heading, 0, 360) ?? boundedNumber(row.calc_track, 0, 360),
       speedKnots: boundedNumber(row.gs, 0, 850),
       verticalRateFpm: ground ? null : boundedNumber(row.geom_rate, -12000, 12000) ?? boundedNumber(row.baro_rate, -12000, 12000),
       ...(route && { route }),
     };
-    if (!flights.has(id) || flights.get(id).observedAt < observedAt) flights.set(id, flight);
+    flights.set(id,mergeObservation(flights.get(id),flight));
   }
   return { source, observedAt: Math.min(now, feedTime), flights: [...flights.values()], hasRows:payload.ac.length>0 };
 }
@@ -212,11 +220,13 @@ function mergeObservation(existing, next) {
     [newer,older] = [older,newer];
   }
   const near = gap<45;
+  const category=newer.category??older.category;
   const sameFlight = !newer.callsign || !older.callsign || newer.callsign === older.callsign;
   return {
     ...newer,
     callsign:newer.callsign ?? (near ? older.callsign : null),
-    aircraftType:newer.aircraftType ?? older.aircraftType,
+    aircraftType:newer.aircraftType??older.aircraftType,
+    ...(category&&{category}),
     ...(sameFlight && older.route && !newer.route && { route:older.route }),
   };
 }

@@ -10,6 +10,7 @@ type Runway = {
   width: number;
   names: [string,string];
   centreLights?: boolean;
+  papi?: MapPoint[][];
 };
 type Field = {
   name: string;
@@ -125,7 +126,7 @@ function lightRunway(light:AddLight,runway:Runway,line:ReturnType<typeof axis>) 
       light(at(end-direction*.26,n*width*.104),'#ff6746',.87);
       light(at(threshold+direction*.34,n*width*.108),'#73ffd0',.58);
     }
-    for(let n=0;n<4;n++)light(at(threshold+direction*29.3,-direction*(width*.58+n*.38)),
+    for(let n=0;n<4;n++)light(runway.papi?.[i][n]??at(threshold+direction*29.3,-direction*(width*.58+n*.38)),
       n<2?'#ffefd5':'#ff6e58',.84);
   }
   if(runway.centreLights)for(let n=1.5;n<length;n+=1.5)light(at(n),'#ffeed1',.65);

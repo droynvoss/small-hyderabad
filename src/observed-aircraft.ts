@@ -1,18 +1,24 @@
+import { helicopterCode } from './aircraft-kind.ts';
+import { helicopterGeometry, attachRotors } from './helicopter-model.ts';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createAircraftLights } from './aircraft-lights.ts';
-import { modeledAirframe } from './airframe-mesh.ts';
+import { modeledAirframe, sourceFor, type AirframeSection } from './airframe-mesh.ts';
+import { skyhawkModel, attachSkyhawkPropeller } from './light-aircraft.ts';
 import { rafaleModel } from './rafale-model.ts';
 
 type Airframe = {
   name:string; length:number; span:number; diameter:number; sweep:number; fin:number;
   engines:'wing'|'four'|'rear'|'prop'|'single'; winglet:number; highWing?:boolean; tTail?:boolean;
-  tip?:'fence'|'split'|'swept'|'raked';
+  learjet?:boolean; tip?:'fence'|'split'|'swept'|'raked';
 };
 const a320:Airframe={name:'Airbus A320',length:37.6,span:34.1,diameter:3.95,sweep:.27,fin:8.5,engines:'wing',winglet:.12,tip:'fence'};
 const b737:Airframe={...a320,name:'Boeing 737',length:39.5,span:35.8,diameter:3.76,sweep:.31,fin:8.8,winglet:.29};
 const atr:Airframe={name:'ATR 72',length:27.2,span:27.1,diameter:2.87,sweep:.02,fin:6.2,engines:'prop',winglet:0,highWing:true,tTail:true};
 const business:Airframe={name:'Business jet',length:20.9,span:19.6,diameter:2.5,sweep:.31,fin:5.4,engines:'rear',winglet:.17,tTail:true};
+
+const trainer:Airframe={name:'Cessna 172 Skyhawk',length:8.28,span:11,diameter:1.45,sweep:.05,fin:2.1,engines:'single',winglet:0,highWing:true};
+const legacy:Airframe={...business,name:'Embraer Legacy 600/650',length:26.33,span:21.17,diameter:2.4,fin:4.17};
 
 function identify(type:string|null):Airframe {
   const code=type?.toUpperCase()??'';
@@ -24,6 +30,8 @@ function identify(type:string|null):Airframe {
   if(/^B3[789X]M/.test(code))return {...b737,name:'Boeing 737 MAX',length:code==='B3XM'?43.8:code==='B39M'?42.2:code==='B37M'?35.6:39.5,winglet:.34,tip:'split'};
   if(/^B73/.test(code))return {...b737,length:code==='B739'?42.1:code==='B737'?33.6:39.5,tip:'swept'};
   if(/^B75/.test(code))return {...a320,name:'Boeing 757',length:code==='B753'?54.5:47.3,span:38.1,diameter:3.76,sweep:.32,fin:10.3,winglet:.31,tip:'swept'};
+  if(/^B76/.test(code))return {name:'Boeing 767',length:code==='B762'?48.5:code==='B764'?61.4:54.9,
+    span:code==='B764'?51.9:47.6,diameter:5.03,sweep:.34,fin:12,engines:'wing',winglet:0};
   if(/^B77/.test(code))return {name:'Boeing 777',length:/^B77[2L]/.test(code)?63.7:73.9,span:64.8,diameter:6.2,sweep:.36,fin:14,engines:'wing',winglet:0,tip:'raked'};
   if(/^B78/.test(code))return {name:'Boeing 787 Dreamliner',length:code==='B788'?56.7:code==='B78X'?68.3:63,span:60.1,diameter:5.77,sweep:.39,fin:12,engines:'wing',winglet:.075,tip:'raked'};
   if(/^A35/.test(code))return {name:'Airbus A350',length:code==='A35K'?73.8:66.8,span:64.75,diameter:5.96,sweep:.38,fin:13,engines:'wing',winglet:.27,tip:'swept'};
@@ -33,13 +41,46 @@ function identify(type:string|null):Airframe {
   if(/^AT[47]/.test(code))return code.startsWith('AT4')?{...atr,name:'ATR 42',length:22.7,span:24.6}
     :code==='AT76'?{...atr,name:'ATR 72-600'}:atr;
   if(/^DH8/.test(code))return {...atr,name:'Dash 8',length:32.8,span:28.4,diameter:2.69,fin:7.2,sweep:.07};
+  // EASA.IM.A.020 section III.4, dimensions for the four Model 45 variants.
+  if(/^LJ(40|45|70|75)$/.test(code)){
+    const extendedWing=code.startsWith('LJ7');
+    return {...business,learjet:true,name:'Learjet '+code.slice(2),length:code.endsWith('0')?17.18:17.77,
+      span:extendedWing?15.56:14.58,diameter:1.87,fin:2.88,winglet:extendedWing?1.04:.83};
+  }
+  if(code==='E35L')return legacy;
+  if(code==='E135')return {...legacy,name:'Embraer ERJ 135',span:20.04,winglet:0};
   if(code==='E145')return {...business,name:'Embraer ERJ 145',length:29.9,span:20.04,diameter:2.28,winglet:0};
   if(/^E(175|75[LS])$/.test(code))return {...a320,name:'Embraer E175',length:31.68,span:code==='E75S'?26:28.65,diameter:3.01,winglet:.19,tip:'swept'};
   if(/^E(17|19|2)/.test(code))return {...a320,name:'Embraer E-Jet',length:35.6,span:28.7,diameter:3.0,fin:7.6,winglet:.24};
+  if(code==='CRJ2')return {...business,name:'Bombardier CRJ200',length:26.77,span:21.21,diameter:2.69};
   if(/^CRJ/.test(code))return {...business,name:'Bombardier CRJ',length:32.5,span:23.2,diameter:2.7};
   if(/^CL[356]/.test(code))return {...business,name:'Bombardier Challenger'};
   if(/^GL[567XF]/.test(code))return {...business,name:/^GLF/.test(code)?'Gulfstream':'Bombardier Global',length:29.5,span:28.3,diameter:2.8};
-  if(/^C(17|18|20)|^PA/.test(code))return {name:code==='C172'?'Cessna 172':'Light aircraft',length:8.3,span:10.9,diameter:1.45,sweep:.05,fin:2.1,engines:'single',winglet:0,highWing:code.startsWith('C')};
+  if(helicopterCode(code))return {...trainer,name:code==='H160'?'Airbus H160B':code==='HELI'?'Helicopter':'Helicopter '+code,length:13.7,span:13.4};
+  if(code==='TWEN')return {...trainer,name:'Tecnam P2010'};
+  if(code==='DA40')return {...trainer,name:'Diamond DA40',highWing:false,span:11.9,tTail:true};
+  if(/^(P28A|PA46|S6|P208)$/.test(code))return {...trainer,name:code,highWing:code==='S6'||code==='P208'};
+  if(/^(DA42|P06T|P68|PA34|BE58|C310)$/.test(code)){
+    return {...trainer,name:code==='DA42'?'Diamond DA42':code==='P06T'?'Tecnam P2006T':code,
+      length:code==='P06T'?8.7:9.4,span:code==='DA42'?13.4:11.4,engines:'prop',highWing:code==='P06T'||code==='P68',tTail:code==='DA42'};
+  }
+  if(/^(BE20|BE9L|B350)$/.test(code))return {...atr,name:'Beechcraft King Air',highWing:false,
+    length:code==='B350'?14.22:code==='BE9L'?10.82:13.36,span:code==='B350'?17.65:code==='BE9L'?15.32:16.61,diameter:1.68};
+  if(/^(D228|DHC6|P180)$/.test(code))return {...atr,name:code,
+    length:15,span:17,diameter:1.85,fin:4.1,highWing:code.startsWith('D')};
+  if(code==='PC12'||code==='C208')return {...trainer,name:code==='PC12'?'Pilatus PC-12':'Cessna Caravan',
+    length:12.7,span:16,diameter:1.7,fin:3.4,highWing:code==='C208',tTail:code==='PC12'};
+  if(code.startsWith('C')&&sourceFor(code)==='C550')return {...business,
+    name:code==='C550'?'Cessna Citation II':'Cessna Citation',length:code==='C750'?22.05:15.9,
+    span:code==='C750'?19.38:15.9,diameter:1.89};
+  if(/^H25[ABC]$/.test(code))return {...business,name:'Hawker 800 series',length:15.6,span:15.66,diameter:2.04};
+  if(/^(BE40|E(50P|55P|545|550)|F2TH|F900|FA[678]X|G150|GALX|HA4T|LJ[36]\d|PC24|PRM1)$/.test(code)){
+    return {...business,name:code,length:17,span:16.6,diameter:2.08,fin:4.2};
+  }
+  if(code==='C172')return trainer;
+  if(code==='C150'||code==='C152')return {...trainer,name:'Cessna '+code.slice(1),length:7.34,span:10.16,diameter:1.26};
+  if(code==='C182')return {...trainer,name:'Cessna 182 Skylane',length:8.84,span:10.97};
+  if(/^C(17|18|20)|^PA/.test(code))return {...trainer,name:'Light aircraft',highWing:code.startsWith('C')};
   if(code==='RFAL')return {...business,name:'Dassault Rafale',length:15.3,span:10.9,diameter:1.75,sweep:.61,fin:3.5,winglet:0};
   return {...a320,name:code||'Aircraft',engines:'wing'};
 }
@@ -81,12 +122,11 @@ type WindshieldVertices=[front:number[],side:number[]];
 const windshields=new Map<string,WindshieldVertices>();
 
 function fitWindshield(body:T.BufferAttribute|T.InterleavedBufferAttribute,center:number,radius:number,half:number,
-  form:'cessna'|'light'|'double-deck'|'standard'):WindshieldVertices {
+  form:'light'|'double-deck'|'standard'|'learjet'):WindshieldVertices {
   const panes:WindshieldVertices=[[],[]];
-  const cessna=form==='cessna';
-  const panels=cessna
-    ?[[.05,.68,.523,.597,.516,.573],[.91,1.38,.225,.537,.210,.485]]
-    :form==='light'
+  const panels=form==='learjet'
+      ?[[.04,.8,.683,.793,.636,.753],[.86,1.32,.612,.744,.589,.659]]
+      :form==='light'
       ?[[.035,.73,.72,.87,.70,.84],[.80,1.36,.40,.76,.38,.69]]
       :[[.035,.55,.85,.912,.836,.897],[.607,1.01,.812,.895,.796,.875],[1.062,1.31,.767,.865,.766,.826]];
   const shift=form==='double-deck'?.022:0;
@@ -102,13 +142,12 @@ function fitWindshield(body:T.BufferAttribute|T.InterleavedBufferAttribute,cente
 
   const ray=new T.Ray(),hit=new T.Vector3();
   function point(side:number,angle:number,z:number){
-    const x=Math.sin(angle)*side,y=Math.cos(angle),datum=cessna?center+radius*.32:center;
+    const x=Math.sin(angle)*side,y=Math.cos(angle),datum=center;
     ray.origin.set(x*radius*3,datum+y*radius*3,(z+shift)*half);
     ray.direction.set(-x,-y,0);
     let distance=Infinity;
     for(const {a,b,c} of triangles){
       if(!ray.intersectTriangle(a,b,c,false,hit))continue;
-      if(cessna&&(Math.abs(hit.x)>radius*.92||hit.y>center+radius*1.03))continue;
       const candidate=ray.origin.distanceToSquared(hit);
       if(candidate<distance)distance=candidate;
     }
@@ -140,11 +179,14 @@ function fitWindshield(body:T.BufferAttribute|T.InterleavedBufferAttribute,cente
 function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
   const shape=identify(type);
   const code=type?.toUpperCase()??'';
+  if(helicopterCode(code))return helicopterGeometry(code,ground);
   const units=stored?.1:.109;
   const half=shape.length*units/2,r=shape.diameter*units/2,span=shape.span*units/2;
   const center=r*.25,wingY=shape.highWing?r*.75:-r*.17;
-  const imported=stored?undefined:code==='RFAL'?rafaleModel(units,center):modeledAirframe(code,half*2,span*2,center,r);
-  const sections=imported?.userData.sections;
+  const skyhawk=/^(C150|C152|C172|C182|TWEN|P208)$/.test(code);
+  const imported=stored?undefined:code==='RFAL'?rafaleModel(units,center)
+    :skyhawk?skyhawkModel(half*2,span*2,center,r):modeledAirframe(code,half*2,span*2,center,r);
+  const sections=imported?.userData.sections as AirframeSection[]|undefined;
   const cockpit='#354d58',skin=stored?'#e1dccb':'#f6f0df',wing=stored?'#c9c9bd':'#d3d9d5',trim='#a0b1b2';
   const parts:T.BufferGeometry[]=[];
   const lamps:Parameters<typeof createAircraftLights>[0]=[];
@@ -198,6 +240,21 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
       {position:[wingTip[0],wingTip[1]+r*.04,wingTip[2]-strobeOffset],color:'#eef4ff',size:12,kind:'strobe'},
       {position:[side*r*1.64,wingY+r*.08,root+r*.020],color:'#fff0c1',size:12,kind:'landing'});
   }
+  // Keep the paint on the actual procedural skin for types without a donor
+  // (including the A330, 757 and Dash 8). Never add a second fuselage.
+  const paintSections:AirframeSection[]=[];
+  function markSkin(part:'body'|'engine'|'fin'|'tip',face?:number) {
+    if(stored||!/^([AB]\d|DH8|AT[47]|E1[79])/.test(code))return;
+    const p=parts.at(-1)!.getAttribute('position');
+    let start=0;
+    for(let i=0;i<parts.length-1;i++)start+=parts[i].attributes.position.count;
+    for(let i=0;i<p.count;i+=3){
+      const side=(face??(p.getX(i)+p.getX(i+1)+p.getX(i+2)))>=0?1:-1;
+      const last=paintSections.at(-1);
+      if(last&&last.part===part&&last.side===side&&last.start+last.count===start+i)last.count+=3;
+      else paintSections.push({part,start:start+i,count:3,side});
+    }
+  }
   function proceduralAirframe() {
     const noseProfile=[[.73,.98],[.83,.88],[.927,.62],[.981,.30],[1,0]];
     const fuselageProfile=[[0,-half],[r*.20,-half*.98],[r*.56,-half*.875],[r*.91,-half*.68],[r,-half*.48],
@@ -214,15 +271,22 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
       fuselage.computeVertexNormals();
     }
     put(fuselage,skin);
+    markSkin('body');
     const horizontal=new T.Matrix4().makeRotationX(Math.PI/2);
     const vertical=new T.Matrix4().makeRotationY(-Math.PI/2);
-    const tailZ=-half*.78, fin=shape.fin*units*.84;
-    profile([[tailZ-.29*r,center],[tailZ-.47*r,center+fin],[tailZ+r*.75,center+fin],
-      [tailZ+r*2.8,center+fin*.24],[tailZ+r*3.6,center]],r*.20,vertical,r*.10,0,0,stored?'#a25652':'#4e657c');
+    const tailZ=-half*(paintSections.length&&shape.tTail?.91:.78), fin=shape.fin*units*.84;
+    // Keep the rudder on the same aft stations as the livery artwork.
+    const outline=paintSections.length
+      ?[[-half*.91,center],[-half*.982,center+fin],[-half*.865,center+fin],
+        [-half*.65,center+fin*.24],[-half*.54,center]]
+      :[[tailZ-.29*r,center],[tailZ-.47*r,center+fin],[tailZ+r*.75,center+fin],
+      [tailZ+r*2.8,center+fin*.24],[tailZ+r*3.6,center]];
+    profile(outline,r*.20,vertical,r*.10,0,0,stored?'#a25652':'#4e657c');
+    markSkin('fin');
     // Looking forward along local +Z, +X points to the aircraft's port side.
     for(const side of [-1,1]){
       const root=half*.23,raked=shape.tip==='raked';
-      const tip=root-span*shape.sweep-(raked?half*.04:0),wingChord=Math.max(.25,half*.28);
+      const tip=root-span*shape.sweep-(raked?half*.04:0),wingChord=Math.max(Math.min(.25,half*.33),half*.28);
       const tipY=wingY+span*(raked?.103:shape.highWing?.016:.056);
       foil([
         [r*.7,root,root-wingChord*1.50,wingY,r*.44],
@@ -236,6 +300,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
         const height=shape.winglet;
         profile([[tip-wingChord*.23,tipY],[tip-wingChord*.40,tipY+height],
           [tip-wingChord*.25,tipY+height*.97],[tip,tipY]],r*.09,vertical,span*side+(.045*r),0,0,trim);
+        markSkin('tip',side);
         if(shape.tip==='split'||shape.tip==='fence')profile([[tip-wingChord*.18,tipY],[tip-wingChord*.36,tipY-height*.53],
           [tip-wingChord*.26,tipY-height*.49],[tip-wingChord*.07,tipY]],r*.08,vertical,span*side+(.04*r),0,0,trim);
       }
@@ -258,6 +323,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
         shell([[0,-engineLength*.51],[engineRadius*.67,-engineLength*.51],[engineRadius*.98,-engineLength*.32],
           [engineRadius,engineLength*.31],[engineRadius*.88,engineLength*.48],[engineRadius*.65,engineLength*.48],
           [engineRadius*.60,engineLength*.38]],x,y,z,stored?'#8b6358':'#b1c1b9');
+        markSkin('engine',side);
         put(new T.CircleGeometry(engineRadius*.70,12).translate(x,y,z+engineLength*.38),cockpit);
         shell([[engineRadius*.87,engineLength*.453],[engineRadius*.86,engineLength*.488],
           [engineRadius*.667,engineLength*.488]],x,y,z,'#c7ccc6');
@@ -301,33 +367,58 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
       if(positions.getX(i)>positions.getX(port))port=i;
       if(positions.getX(i)<positions.getX(starboard))starboard=i;
     }
-    for(const [side,i] of [[1,port],[-1,starboard]]){
-      wingLights(side,[positions.getX(i),positions.getY(i),positions.getZ(i)],r*.27,half*.23);
-      if(shape.tip==='split'){
-        // The lower blade branches off the 737's upturned winglet at the bend.
-        foil([[span*.946,-half*.258,-half*.311,center+r*.15,r*.056],
+    let offset=positions.count;
+    for(const [side,i] of [[1,port],[-1,starboard]] as const){
+      let tip:[number,number,number]=[positions.getX(i),positions.getY(i),positions.getZ(i)];
+      const before=parts.length;
+      if(imported.userData.source==='A321'){
+        // The donor wing ends at 7.5 to 8.4 thousandths of fuselage
+        // length above the datum. Seat both variants on that same edge.
+        const neo=code==='A21N',root=Math.abs(tip[0]),depth=r*.026;
+        const base=center+r*.175;
+        const outline=neo
+          ?[[-.154,0],[-.161,.21],[-.229,1.14],[-.248,1.17],[-.207,.19],[-.19,0]]
+          :[[-.152,0],[-.199,.21],[-.207,.21],[-.19,-.24],[-.181,-.24]];
+        profile(outline.map(([z,y])=>[z*half,y*r]),depth,new T.Matrix4().makeRotationY(-Math.PI/2),
+          side*(root-depth/2)+depth/2,base,0,wing);
+        if(neo){
+          const p=parts.at(-1)!.getAttribute('position');
+          for(let j=0;j<p.count;j++)p.setX(j,p.getX(j)+side*(span-root)*(p.getY(j)-base)/(1.17*r));
+          parts.at(-1)!.computeVertexNormals();
+          tip=[side*span,base+1.14*r,-.229*half];
+        }
+      }else if(shape.tip==='split'){
+        // The lower MAX blade starts inside the donor's winglet bend.
+        foil([[span*.942,-half*.252,-half*.305,center+r*.16,r*.046],
           [span*.977,-half*.31,-half*.346,center-r*.13,r*.043],
           [span,-half*.372,-half*.394,center-r*.41,r*.025]],side);
       }
+      for(let j=before;j<parts.length;j++){
+        const count=parts[j].attributes.position.count;
+        sections?.push({part:'tip',start:offset,count,side});
+        offset+=count;
+      }
+      wingLights(side,tip,r*.27,half*.23);
     }
   }else proceduralAirframe();
-  if(!sections&&code!=='RFAL'){
+  if(!sections&&code!=='RFAL'&&!(skyhawk&&imported)){
     const body=parts[0].getAttribute('position');
     const key=imported?code+'-mesh':stored?code+'-stored':code;
     let panes=windshields.get(key);
     if(!panes){
-      const form=shape.engines==='single'?(imported?'cessna':'light'):code.startsWith('A38')?'double-deck':'standard';
+      const form=shape.learjet?'learjet':shape.engines==='single'?'light':code.startsWith('A38')?'double-deck':'standard';
       panes=fitWindshield(body,center,r,half,form);
       windshields.set(key,panes);
     }
     for(const [index,vertices] of panes.entries())if(vertices.length)surface(vertices,index===0?'#405865':'#304550');
   }
   const noseZ=half*(sections?(shape.highWing?.81:.74):.59);
-  const clearance=sections?(shape.highWing?1.62:code.startsWith('B3')?1.71:1.91):1.95;
-  if(ground&&!(imported&&code==='C172')){
-    const track=r*(sections&&!shape.highWing?1.73:.71);
+  const kingAir=imported?.userData.source==='BE20';
+  const clearance=kingAir?2.07:shape.learjet?1.615:shape===legacy?2.06:sections?(shape.highWing?1.62:code.startsWith('B3')?1.71:1.91):1.95;
+  if((ground||skyhawk)&&!(imported&&skyhawk)){
+    const track=kingAir?span*.314:r*(shape.learjet?1.36:sections&&!shape.highWing?1.73:.71);
     // Main strut sockets (fore/aft, height) measured on each donor wing box.
-    const [station,socket]=imported?.userData.socket??[-.105,-.75];
+    const [station,socket]=imported?.userData.socket??(shape.learjet?[-.139,-.53]:[-.105,-.75]);
     const mainZ=half*station;
     for(const [x,z,size] of [[0,noseZ,.64],[-track,mainZ,1],[track,mainZ,1]]){
       const tyre=r*(shape.diameter>5?.225:.27)*size,axle=center-r*clearance+tyre;
@@ -348,14 +439,17 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
     {position:[0,center+r*.12,-half*1.007],color:'#fff6e7',size:8,kind:'position'},
     {position:[0,center+r*1.027,half*.035],color:'#ff594b',size:11,kind:'beacon'},
     {position:[0,center-r*1.027,half*.055],color:'#ff594b',size:10,kind:'beacon'});
-  if(ground)lamps.push({position:code==='C172'?[0,center-r*.24,half*.95]:[0,center-r*1.47,noseZ+r*.065],
+  if(ground)lamps.push({position:skyhawk?[0,center-r*.24,half*.95]:[0,center-r*1.47,noseZ+r*.065],
     color:'#fff5d0',size:8,kind:'taxi'});
   const geometry=mergeGeometries(parts)!;
   for(const part of parts)part.dispose();
   geometry.computeBoundingBox();
+  if(skyhawk&&imported)geometry.userData.skyhawk=true;
+  if(shape.learjet)geometry.userData.learjet=true;
+  geometry.userData.source=imported?.userData.source;
   geometry.userData.bellyLine=center+r*.14;
-  geometry.userData.sections=sections;
-  geometry.userData.airframe={center,radius:r,half,span,highWing:shape.highWing??false,engines:shape.engines};
+  geometry.userData.sections=sections??(paintSections.length?paintSections:undefined);
+  geometry.userData.airframe={code,center,radius:r,half,span,highWing:shape.highWing??false,engines:shape.engines};
   const key=`${code}/${ground}/${!!imported}`;
   let attached=stored?[]:fittedLamps.get(key);
   if(!attached){
@@ -374,7 +468,15 @@ export function createObservedAircraft(type:string|null,ground=false) {
   const model=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,emissive:'#506068',emissiveIntensity:.16}));
   const lights=createAircraftLights(lamps);
   model.add(lights);
+  if(geometry.userData.skyhawk)attachSkyhawkPropeller(model);
+  if(geometry.userData.rotorcraft)attachRotors(model);
   return Object.assign(model,{lights});
 }
 
 export type ObservedAircraft=ReturnType<typeof createObservedAircraft>;
+
+// Use the longer dimension so the cloud edge cannot split a long narrowbody.
+export function aircraftExtent(model:ObservedAircraft) {
+  const box=model.geometry.boundingBox;
+  return (box?Math.max(box.max.x,box.max.z,-box.min.z):1.9)*model.scale.x;
+}

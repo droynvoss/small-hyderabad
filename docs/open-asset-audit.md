@@ -65,6 +65,40 @@ The public previews with no stated license are leads for reference or permission
 | Qutb Shahi Idgah | Built and placed the prayer wall, its seven bays, end domes and battlements in the Qutb Shahi Heritage Park. [Conservation report](https://static.the.akdn/53832/1641881097-2015_annual_report-qutb_shahi_heritage_park.pdf#page=46) · [Lipi preview](https://sketchfab.com/3d-models/qutb-shahi-idgah-99f57e1a7e9f4b8986fa4b6e9cd6ff59) |
 | Cyber Towers | Added the diagonal braces on the upper glazed face of the existing tower. [Model preview](https://sketchfab.com/3d-models/cyber-tower-hyderabad-c199a669c1ae40cc8959982b5d6d5e07) · [Building photographs](https://commons.wikimedia.org/wiki/Category:Cyber_Towers) |
 
+### Airline lettering
+
+The passenger and cargo selections are based on [Hyderabad routes](https://www.flightconnections.com/flights-from-hyderabad-hyd) and the [GMR cargo schedule](https://gmrhydcargo.in/airline-schedule.php). Each carrier shares its paint across flights. The two fuselage sides use separate lettering orientations on a single texture. The same AirAsia lettering serves Thai AirAsia, and Lufthansa Cargo uses the Lufthansa wordmark.
+
+The following Wikimedia Commons files supplied lettering outlines. See each file page for its source and copyright status. Airline marks remain the property of their respective owners. Other names and small service captions are approximations.
+
+To regenerate `src/airline-wordmarks.json`, save the original files below under their displayed names in `.cache/wordmarks/` and run `node scripts/build-airline-wordmarks.mjs`. The script isolates the lettering, simplifies the outlines to map scale and adapts the initial S for SpiceJet's fuselage. No logo or font downloads occur in the map.
+
+- [Air India 2023.svg](https://commons.wikimedia.org/wiki/File:Air_India_2023.svg)
+- [Akasa Air logo.svg](https://commons.wikimedia.org/wiki/File:Akasa_Air_logo.svg)
+- [SpiceJet Logo.gif](https://commons.wikimedia.org/wiki/File:SpiceJet_Logo.gif)
+- [IndiGo Airlines logo.svg](https://commons.wikimedia.org/wiki/File:IndiGo_Airlines_logo.svg)
+- [Air India Express logo.svg](https://commons.wikimedia.org/wiki/File:Air_India_Express_logo.svg)
+- [British Airways 1997 wordmark.svg](https://commons.wikimedia.org/wiki/File:British_Airways_1997_wordmark.svg)
+- [Etihad-airways-logo.svg](https://commons.wikimedia.org/wiki/File:Etihad-airways-logo.svg)
+- [Qatar Airways logo.svg](https://commons.wikimedia.org/wiki/File:Qatar_Airways_logo.svg)
+- [Singapore Airlines Logo.svg](https://commons.wikimedia.org/wiki/File:Singapore_Airlines_Logo.svg)
+- [Emirates logo.svg](https://commons.wikimedia.org/wiki/File:Emirates_logo.svg)
+- [Lufthansa wordmark.PNG](https://commons.wikimedia.org/wiki/File:Lufthansa_wordmark.PNG)
+- [KLM logo.svg](https://commons.wikimedia.org/wiki/File:KLM_logo.svg)
+- [AirAsia New Logo (2020).svg](https://commons.wikimedia.org/wiki/File:AirAsia_New_Logo_%282020%29.svg)
+- [Cathay Pacific Ltd. logo.svg](https://commons.wikimedia.org/wiki/File:Cathay_Pacific_Ltd._logo.svg)
+- [Thai Airways logo.svg](https://commons.wikimedia.org/wiki/File:Thai_Airways_logo.svg)
+- [Fly Dubai logo 2010 05.svg](https://commons.wikimedia.org/wiki/File:Fly_Dubai_logo_2010_05.svg)
+- [Flynas Logo.svg](https://commons.wikimedia.org/wiki/File:Flynas_Logo.svg)
+- [Air Arabia Logo.svg](https://commons.wikimedia.org/wiki/File:Air_Arabia_Logo.svg)
+- [Saudia wordmark logo.svg](https://commons.wikimedia.org/wiki/File:Saudia_wordmark_logo.svg)
+- [Ethiopian Airlines Logo.svg](https://commons.wikimedia.org/wiki/File:Ethiopian_Airlines_Logo.svg)
+- [Star Air India logo.png](https://commons.wikimedia.org/wiki/File:Star_Air_India_logo.png)
+- [Jazeera Airways logo.svg](https://commons.wikimedia.org/wiki/File:Jazeera_Airways_logo.svg)
+- [VietJet Air logo.svg](https://commons.wikimedia.org/wiki/File:VietJet_Air_logo.svg)
+- [Flyadeal Logo.svg](https://commons.wikimedia.org/wiki/File:Flyadeal_Logo.svg)
+- [Logo AeroLogic.svg](https://commons.wikimedia.org/wiki/File:Logo_AeroLogic.svg)
+
 ## Road, rail, street and zoo candidates
 
 | Requested asset | Candidate and reuse terms | Fit for Hyderabad |
@@ -86,11 +120,16 @@ The public previews with no stated license are leads for reference or permission
 | Aircraft | Geometry in the map |
 | --- | --- |
 | Airbus A320, A350 and A380, Boeing 737 and 787 | [amvlab](https://github.com/amvlab/aircraft-models/tree/91d835e8e851b2317fe79af291c9fed6153fd525), CC BY 4.0. The 737 also serves as the basis for the MAX. |
-| Airbus A321, ATR 72, Boeing 777-300ER, Embraer ERJ 145 and E175 | [Bluebell CSL](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0), CC0. |
-| Cessna 172 | e737's CC BY 4.0 model, adapted from the [God’s Eye View archive](https://github.com/bilawalsidhu/gods-eye-view/blob/e7707d9a0f34d9fbffc300023c319f95caa5be30/public/models/README.md). |
+| Airbus A321, ATR 72, Boeing 777-300ER, Embraer ERJ 135 (adapted for the Legacy 600/650), ERJ 145 and E175 | [Bluebell CSL](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0), CC0. |
+| Learjet 40/45/70/75, Hawker and King Air | Henry Tomkiewicz's [Bluebell GA geometry](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0/BB_GA) (CC0). Adapted LJ45, H25B and BE20 meshes with fitted glazing, separate gear and original paint. No Bluebell textures. |
+| Challenger and large business jets | [Bluebell CRJ200](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0/BB_Jets/CRJ2) (CC0) scaled as a representative rear-engine airframe. |
+| Citation and light business jets | [1990 Cessna Citation](https://sketchfab.com/3d-models/1990-cessna-citation-texture-detailed-exterior-a78839624fe64900a8352cb23462350a) by BlenderCommunityHead via [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view/blob/e7707d9a0f34d9fbffc300023c319f95caa5be30/public/models/README.md), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reduced, mirrored and repainted with new glazing and gear. |
+| Cessna 172 | e737's CC BY 4.0 model with new glazing, paint and moving propeller (scaled for the 150, 152 and 182), adapted from the [God’s Eye View archive](https://github.com/bilawalsidhu/gods-eye-view/blob/e7707d9a0f34d9fbffc300023c319f95caa5be30/public/models/README.md). |
 | Dassault Rafale | Original display geometry based on [Dassault Aviation photographs](https://www.dassault-aviation.com/en/defense/rafale/a-fully-optimized-airframe/). The shared renderer selects it on an observation with the RFAL type code. No local station assignment was verified. [Andertan's detailed CC BY candidate](https://sketchfab.com/3d-models/dassault-rafale-fabb8472bc2e413282c80406b13ff1a7) remains available from Sketchfab. |
 
-The offline `scripts/build-airframes.py` pipeline clips each airliner mesh, mirrors one side, rebuilds the vertical fin and cuts recessed windows. The live layer and RGIA demo share a model factory that applies original, representative livery artwork at runtime.
+The offline `scripts/build-airframes.py` pipeline clips each airliner mesh, mirrors one side, rebuilds the vertical fin and cuts recessed windows. Executive aircraft use fitted windshield and cabin patches with filtered glazing in the same paint texture. The live layer and RGIA demo share a model factory that paints representative liveries from local shapes and airline lettering at runtime.
+
+The airline markings share a continuous side projection across the fuselage and fin. Visual references include the [IndiGo A321neo side view](https://commons.wikimedia.org/wiki/File:VT-IUA_INDIGO_AIRBUS_A321-271NX_(51189999334).jpg) and [Air India Express launch photographs](https://ihaviationandtravel.com/2023/10/18/air-india-express-unveils-new-livery/). The drawn weave represents one of the textile styles. No photographs or third-party simulator textures are distributed.
 
 ## Road, rail, street and zoo models integrated
 
@@ -103,7 +142,7 @@ The offline `scripts/build-airframes.py` pipeline clips each airliner mesh, mirr
 | Close foliage and Botanical Garden | [Mint mango](https://mint.gg/free-3d-models/mango-tree) and existing CC0 banyan variants supplement the branching canopy geometry. The illustrative garden planting uses an original small sandalwood model based on [IISc Herbarium JCB](https://indiaflora-ces.iisc.ac.in/FloraKarnataka/herbsheet.php?cat=1&id=3990); the Xfrog AS18 download remains unverified. |
 | Rhinoceros enclosure | Higher-detail adaptation of the existing [CC0 Mint black rhinoceros donor](https://mint.gg/free-3d-models/black-rhinoceros). It has a reshaped single horn, heavier neck and pronounced shoulder and hip folds. The exact shortlisted Planeta Elefante download remains pending. |
 
-Ground movement on the observed layer starts from a recent runway-aligned approach or a confirmed arriving aircraft's last surface report. The airport renderer plans the remaining visual path using mapped taxiways and stands. Fresh reports take priority. When the path ends, the aircraft becomes untracked parked scenery at its gate, and the previous report cannot place it back on the runway. Begumpet training circuits, the historical colors at RGIA and the three display jets near Hakimpet are scene geometry with no observation records.
+At RGIA, ground movement on the observed layer starts from a recent runway-aligned approach or a confirmed arriving aircraft's last surface report. The airport renderer plans the remaining visual path using mapped taxiways and stands. Fresh reports take priority. When the path ends, the aircraft becomes untracked parked scenery at its gate, and the previous report cannot place it back on the runway. Begumpet uses ADS-B observations for moving planes. Short landing gaps are estimated for up to 55 seconds on runway 09/27 and its surveyed exits. Parked Begumpet aircraft, the historical colors at RGIA and the three display jets near Hakimpet are scenery.
 
 RGIA scenery references [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), whose cargo-area metadata identifies Vantor WorldView-3 imagery acquired on 15 February 2026. The [AAI cargo apron chart](https://aim-india.aai.aero.in/eaip/eaip-v2-04-2025/eAIP/VOHS-PDC-CARGO.pdf), [east remote apron chart](https://aim-india.aai.aero.in/eAIP_Archive/07-08-2025/eAIP/VOHS-PDC-EAST-RMT-APN.pdf), and [GHIAL Cargo Terminal 2 announcement](https://www.hyderabad.aero/in-the-news/hial-in-the-news/ghial-launches-state-of-the-art-cargo-terminal-2-at-hyderabad-international-airport) provide the facility and apron references. The warehouses, tower, navigation equipment, and loading details are authored Three.js geometry. Historical aircraft represent a sample fleet on mapped parking areas.
 

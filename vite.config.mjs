@@ -28,6 +28,7 @@ const siteFootprintData=new Set([
 const campusCatalog=new Set([
   'fringe-places.ts','wonderla-layout.ts','neighbourhood-places.ts','neighbourhood-footprints.json',
   'west-campus-places.ts','health-city-survey.json',
+  'outer-district-roads.json','financial-precinct-roads.json',
   'financial-precinct-places.ts','financial-precinct-index.json','outer-district-places.ts','outer-district-index.json',
   'uoh-campus-index.json','uoh-campus-places.ts','uoh-campus-footprint-corrections.json',
   'osmania-campus-infill-index.json','osmania-campus-infill-places.ts',
@@ -40,7 +41,7 @@ const campusCatalog=new Set([
 const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);
 const transportRenderers=new Set([
   'motion.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
-  'airport-activity.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
+  'aircraft-kind.ts','helicopter-model.ts','begumpet-detail.ts','airport-activity.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
 ]);
 
 function westernMapRevision() {

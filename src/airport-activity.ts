@@ -1,11 +1,10 @@
+import { isHelicopter } from './aircraft-kind.ts';
 import * as T from 'three';
 import { airlineLivery, paintAircraft } from './aircraft-livery';
-import { gateArrivalTime, reserveArrival, reserveParked, reservationsConflict, sampleArrival,
+import { arrivalPitch, gateArrivalTime, reserveArrival, reserveParked, reservationsConflict, sampleArrival,
   type AirfieldReservation, type ArrivalMotion } from './airport-arrival-motion';
-import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
 import { createAirportShuttles } from './airport-service';
 import { planAirportTaxi, planApronShuttles, roundedGroundPath, type ApronGate } from './airport-taxi';
-import { begumpetFlightField, begumpetServiceField } from './begumpet-airport';
 import { aircraftGroundRadius, createObservedAircraft, type ObservedAircraft } from './observed-aircraft';
 import type { FlightTrack, flightPose } from './flight-motion';
 import type { Airport, MapPoint } from './transit-data';
@@ -15,7 +14,6 @@ type Pose=ReturnType<typeof flightPose>;
 export type AirportPosition=Pose&{speedKnots:number};
 const smooth=(value:number)=>T.MathUtils.smoothstep(value,0,1);
 const length=(a:MapPoint,b:MapPoint)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-const point=(p:MapPoint)=>new T.Vector3(p[0],0,p[1]);
 
 function park(model:ObservedAircraft,at:MapPoint,heading:number,floor:Elevation) {
   model.position.set(at[0],floor(...at)-(model.geometry.boundingBox?.min.y??-.22)+.04,at[1]);
@@ -100,6 +98,10 @@ export class RgiaApronActivity {
   estimate(track:FlightTrack,pose:Pose,now:number,reduced:boolean,hasApproach:boolean):AirportPosition|undefined {
     if(reduced)return;
     const report=track.report;
+    if(isHelicopter(report)){
+      if(this.active.has(report.id))this.finish(report.id,false);
+      return;
+    }
     let a=this.active.get(report.id);
     if(!a){
       const age=now-report.observedAt;
@@ -128,7 +130,7 @@ export class RgiaApronActivity {
     if(phase==='Parked')this.dock(a,parkedFor);
     const magnitude=Math.hypot(dx,dz)||1;
     return {...pose,x,z,dx:dx/magnitude,dz:dz/magnitude,agl,phase,ground:phase!=='Final approach',
-      pitch:0,moving:pace>.01,estimated:true,held:false,time:now,speedKnots:pace/.0514444};
+      pitch:arrivalPitch((now-a.time)/1000-a.finalDuration),moving:pace>.01,estimated:true,held:false,time:now,speedKnots:pace/.0514444};
   }
 
   private assign(track:FlightTrack,pose:Pose,now:number,hasApproach:boolean):Arrival|undefined {
@@ -224,45 +226,5 @@ export class RgiaApronActivity {
       bus.position.set(position.x,this.floor(position.x,position.y)+.09,position.y);
       bus.rotation.y=Math.atan2(direction.x,direction.y);
     }
-  }
-}
-
-export class BegumpetTraining {
-  readonly group=new T.Group();
-  private readonly plane=createObservedAircraft('C172',true);
-  private readonly departure:T.CatmullRomCurve3;
-  private readonly arrival:T.CatmullRomCurve3;
-  private readonly loop:T.CatmullRomCurve3;
-
-  constructor(private floor:Elevation) {
-    this.group.name='Begumpet training circuit';
-    this.group.add(this.plane);
-    const [runwayStart,runwayEnd]=begumpetFlightField.runways[0].p;
-    const stand=begumpetServiceField.stands[0];
-    const apron=stand.at(-1)!;
-    const parallel=[68,-517.4] as MapPoint;
-    const holding=[-100,-521.7] as MapPoint;
-    const outbound:MapPoint[]=[...stand,apron,parallel,holding,[-105,-532.6],[-91,-533.6],[-49,-534.5],runwayEnd];
-    this.departure=new T.CatmullRomCurve3(outbound.filter((p,i)=>!i||length(p,outbound[i-1])>.04).map(point));
-    const inbound:MapPoint[]=[runwayStart,[-72,-534],[-9,-535.3],[56,-536.5],[74,-535.1],
-      [73,-526.2],[72,-518.1],...stand.slice().reverse()];
-    this.arrival=new T.CatmullRomCurve3(inbound.map(point));
-    const circuit:MapPoint[]=[[470,-450],[598,-210],[403,94],[31,178],[-376,15],[-545,-249],[-398,-405],[-22,-465]];
-    const airbornePath:MapPoint[]=[runwayEnd,...circuit,...circuit,[-355,-511],[-264,-530],runwayStart];
-    this.loop=new T.CatmullRomCurve3(airbornePath.map(point));
-  }
-
-  update(time:number,mode:AircraftLightMode,reduced:boolean) {
-    const t=reduced?0:time%1130;
-    const route=t<55?this.departure:t<1080?this.loop:this.arrival;
-    const flying=t>=55&&t<1080;
-    const f=t<55?T.MathUtils.clamp((t-4)/51,0,1):flying?(t-55)/1025:T.MathUtils.clamp((t-1080)/39,0,1);
-    const p=route.getPointAt(f),d=route.getTangentAt(f);
-    const lift=flying?(8+112*smooth(f/.10))*smooth((1-f)/.11):t<55?8*smooth((f-.83)/.17):0;
-    park(this.plane,[p.x,p.z],Math.atan2(d.x,d.z),this.floor);
-    this.plane.position.y+=lift;
-    this.plane.rotation.x=flying?-.075*(smooth(f/.04)-smooth((f-.06)/.10)):-.07*smooth((f-.93)/.07);
-    this.plane.rotation.z=flying?-.16*smooth(f/.16)*smooth((1-f)/.18):0;
-    setAircraftLighting(this.plane.lights,mode,flying?'Cruise':'Taxiing',time*1000,0);
   }
 }

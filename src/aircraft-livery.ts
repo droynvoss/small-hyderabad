@@ -2,53 +2,98 @@ import { Color, type BufferGeometry, type MeshLambertMaterial } from 'three';
 import { applyReferenceLivery, type AirframePaintDimensions } from './branded-aircraft-paint.ts';
 import type { AirframeSection } from './airframe-mesh';
 
-type Livery = { airline: string; tail: string; belly: string; engine: string; accent: string; cut?: number; fin?:string };
+type Livery = { iata?:string; airline: string; tail: string; belly: string; engine: string; accent: string; cut?: number; fin?:string };
 
-// Three-letter operator designators come from ICAO's December 2025 attribution table.
-// Palettes describe the carrier, since an ADS-B callsign does not identify an airframe's exact paint scheme.
+// Operator-level artwork. Flight numbers and ADS-B identifiers share one entry.
+function carrier(airline:string,iata:string,tail:string,accent:string,engine='#fafaf8'):Livery {
+  return {airline,iata,tail,accent,engine,belly:'#f7f7f6'};
+}
+
 const LIVERIES: Readonly<Record<string, Livery>> = {
-  IGO: {airline:'IndiGo', tail:'#22218c', belly:'#22218c', engine:'#25248c', accent:'#70b5e7',cut:-.06},
-  AIC: {airline:'Air India', tail:'#c1213a', belly:'#f0ece5', engine:'#bb2736', accent:'#d7ad68',fin:'#57203f',cut:-.84},
-  AXB: {airline:'Air India Express', tail:'#e75032', belly:'#ee632c', engine:'#e34e27', accent:'#269eaa',fin:'#a73863',cut:-.12},
-  AKJ: {airline:'Akasa Air', tail:'#ee5b25', belly:'#e96232', engine:'#ee5b25', accent:'#492266'},
-  UAE: {airline:'Emirates', tail:'#c64b49', belly:'#f4f0e3', engine:'#f4f0e3', accent:'#4b9368'},
-  QTR: {airline:'Qatar Airways', tail:'#731d44', belly:'#e8e4e3', engine:'#e5e0df', accent:'#9a4565'},
-  ETD: {airline:'Etihad Airways', tail:'#b18b55', belly:'#eee7d7', engine:'#e8e0cd', accent:'#d8ba82'},
-  SIA: {airline:'Singapore Airlines', tail:'#25344d', belly:'#eee9da', engine:'#e0dfd5', accent:'#d2aa4d'},
-  SDG: {airline:'Star Air', tail:'#143479', belly:'#fafaf8', engine:'#fafaf8', accent:'#e92333'},
-  GFA: {airline:'Gulf Air', tail:'#b98f44', belly:'#eee9de', engine:'#c2a36b', accent:'#e3c98a'},
-  THA: {airline:'Thai Airways', tail:'#4f286e', belly:'#f5ede7', engine:'#533276', accent:'#dfae50'},
-  SEJ: {airline:'SpiceJet', tail:'#d92836', belly:'#f1eded', engine:'#cb2337', accent:'#f8cb60'},
+  AIC: carrier('Air India','AI','#c71538','#b28140', '#c71538'),
+  AKJ: carrier('Akasa Air','QP','#ff6012','#512281', '#ff6012'),
+  SEJ: carrier('SpiceJet','SG','#c90c37','#ffa52e', '#c90c37'),
+  IGO: carrier('IndiGo','6E','#182f83','#71bceb', '#182f83'),
+  AXB: carrier('Air India Express','IX','#ed4427','#13aeb8', '#ed4427'),
+  GOA: carrier('FLY91','IC','#462785','#ee7233'),
+  LLR: carrier('Alliance Air','9I','#da3025','#ffab1e'),
+  SDG: carrier('Star Air','S5','#143479','#e92333'),
+  UAE: carrier('Emirates','EK','#d51b30','#b48b44'),
+  ETD: carrier('Etihad Airways','EY','#ab7739','#d7b675', '#f5efdf'),
+  QTR: carrier('Qatar Airways','QR','#680e39','#d7d7d9', '#d7d7d9'),
+  SIA: carrier('Singapore Airlines','SQ','#142c50','#e2aa39', '#fafaf8'),
+  GFA: carrier('Gulf Air','GF','#ae853e','#112c48'),
+  THA: carrier('Thai Airways','TG','#502575','#e5ae47', '#502575'),
+  ETH: carrier('Ethiopian Airlines','ET','#158348','#f9cf30'),
+  DLH: carrier('Lufthansa','LH','#071d42','#efbd31'),
+  CPA: carrier('Cathay Pacific','CX','#00665e','#acd4d1'),
+  JZR: carrier('Jazeera Airways','J9','#18429b','#39bee9'),
+  KAC: carrier('Kuwait Airways','KU','#032e63','#76c6ed'),
+  AXM: carrier('AirAsia','AK','#e81729','#ffffff', '#e81729'),
+  MAS: carrier('Malaysia Airlines','MH','#123971','#e7223b'),
+  KLM: carrier('KLM','KL','#04a0db','#003269', '#04a0db'),
+  OMS: carrier('SalamAir','OV','#00a8c2','#9fce3e'),
+  FAD: carrier('flyadeal','F3','#462465','#b7d72c'),
+  KNE: carrier('flynas','XY','#00a9aa','#672985'),
+  SVA: carrier('Saudia','SV','#0a7145','#b89860'),
+  ALK: carrier('SriLankan Airlines','UL','#175ba5','#d62936'),
+  NOK: carrier('Nok Air','DD','#ffcb12','#f17a25', '#ffcb12'),
+  AIQ: carrier('Thai AirAsia','FD','#e81729','#ffffff', '#e81729'),
+  FDB: carrier('flydubai','FZ','#009bdd','#ff8826'),
+  ABY: carrier('Air Arabia','G9','#db1633','#8a949c'),
+  BAW: carrier('British Airways','BA','#122955','#e82036', '#122955'),
+  MFX: carrier('Centrum Air','C6','#253b9b','#ea2886'),
+  HVN: carrier('Vietnam Airlines','VN','#00738b','#eab959', '#00738b'),
+  VJC: carrier('VietJet Air','VJ','#e51b28','#ffce00', '#e51b28'),
+  OMA: carrier('Oman Air','WY','#007880','#b59051'),
+  THY: carrier('Turkish Airlines','TK','#d5132e','#1b3456'),
+  GEC: carrier('Lufthansa Cargo','-','#071d42','#efbd31'),
+  BOX: carrier('AeroLogic','3S','#f6c52d','#d92334'),
+  BDA: carrier('Blue Dart Aviation','BZ','#134695','#f9d429', '#134695'),
+  FQA: carrier('Quikjet Cargo','QO','#264e72','#68c2c6'),
+  // Preserved aircraft on the maintenance apron.
   JAI: {airline:'Jet Airways', tail:'#22335c', belly:'#e4e6dc', engine:'#f1efe4', accent:'#ddab36'},
   IAC: {airline:'Indian Airlines', tail:'#cd6432', belly:'#dfded1', engine:'#d57139', accent:'#b42b34'},
   KFR: {airline:'Kingfisher Airlines', tail:'#b72234', belly:'#efebe2', engine:'#c02d36', accent:'#e1ad50'},
-  BDA: {airline:'Blue Dart Aviation', tail:'#22538f', belly:'#e5e9ed', engine:'#28558b', accent:'#eabe55'},
-  QAJ: {airline:'Quikjet Cargo', tail:'#264e72', belly:'#e9eeed', engine:'#3a5e7b', accent:'#68c2c6'},
 };
 
-const flightNumberPrefixes:Readonly<Record<string,string>>={
-  '6E':'IGO',AI:'AIC',IX:'AXB',QP:'AKJ',EK:'UAE',QR:'QTR',EY:'ETD',SQ:'SIA',S5:'SDG',GF:'GFA',TG:'THA',SG:'SEJ',
-};
-
-const detailed=new Set(['IGO','AIC','AXB','AKJ','UAE','QTR','ETD','SIA','SDG'].map(code=>LIVERIES[code]));
+const flightNumberPrefixes=new Map(Object.values(LIVERIES).filter(l=>l.iata&&l.iata!=='-').map(l=>[l.iata!,l]));
 
 export function airlineLivery(callsign: string | null | undefined) {
   const key=callsign?.trim().toUpperCase().replaceAll(' ','');
   const operator = key?.match(/^([A-Z]{3})(?=[A-Z]?\d|$)/)?.[1];
   const numberPrefix=key?.match(/^([A-Z0-9]{2})(?=\d)/)?.[1];
-  return operator?LIVERIES[operator]:numberPrefix?LIVERIES[flightNumberPrefixes[numberPrefix]]:undefined;
+  return operator?LIVERIES[operator]:numberPrefix?flightNumberPrefixes.get(numberPrefix):undefined;
+}
+
+// The same donor serves multiple type codes. Share its texture across
+// variants and flights, including changes of callsign on an active track.
+export function executivePaint(source:string|undefined){
+  switch(source){
+    case 'E35L':return 'Legacy';
+    case 'C550':return 'Citation';
+    case 'BE20':return 'King Air';
+    case 'LJ45':case 'H25B':case 'CRJ2':return 'Executive';
+  }
 }
 
 /** Paint the airframe in local space so donor mesh base pigments do not define its livery. */
 export function paintAircraft(geometry: BufferGeometry, callsign: string | null | undefined, material?:MeshLambertMaterial) {
-  const livery = airlineLivery(callsign);
+  if(geometry.userData.rotorcraft)return;
   const position = geometry.getAttribute('position');
   const colors = geometry.getAttribute('color');
-  if (!livery || !colors) return;
   const shape=geometry.userData.airframe as AirframePaintDimensions|undefined;
-  if(!shape)return;
+  if(!shape||!colors)return;
   const sections=geometry.userData.sections as AirframeSection[]|undefined;
-  if(sections&&material&&detailed.has(livery)&&applyReferenceLivery(geometry,material,livery.airline,shape,sections))return;
+  const paint=executivePaint(geometry.userData.source);
+  if(paint){
+    if(sections&&material)applyReferenceLivery(geometry,material,paint,shape,sections);
+    return;
+  }
+  const livery = airlineLivery(callsign);
+  if(!livery)return;
+  if(sections&&material&&livery.iata&&applyReferenceLivery(geometry,material,livery.airline,shape,sections,
+    livery.airline==='Air India'?livery.accent:livery.tail))return;
   const {center,radius,half,span,highWing,engines}=shape;
   const whiteGlass=new Color('#42525b');
   const white = new Color('#f8f8f5'), belly = new Color(livery.belly), tail = new Color(livery.tail);

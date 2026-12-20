@@ -14,6 +14,11 @@ export function gateArrivalTime(a:ArrivalMotion) {
   return a.time+1000*(a.finalDuration+a.rollDuration+a.taxiDelay+a.taxiDuration);
 }
 
+// Ease the nose up during the flare and settle onto the nose gear after touchdown.
+export function arrivalPitch(secondsFromTouchdown:number){
+  return .051*T.MathUtils.smoothstep(secondsFromTouchdown,-4,0)*(1-T.MathUtils.smoothstep(secondsFromTouchdown,0,2.6));
+}
+
 export function sampleArrival(a:ArrivalMotion,now:number,heading=true):ArrivalSample {
   const elapsed=Math.max(0,(now-a.time)/1000);
   if(elapsed<a.finalDuration){

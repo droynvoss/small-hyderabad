@@ -573,7 +573,7 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 #metro-departures { margin-top: 10px; }
 #metro-departures h3 { font-size: 13px; margin: 0 0 5px; }
 #metro-departures div { display: flex; align-items: center; gap: 5px; padding-block: 3px; font-size: 12px; }
-#metro-departures span { flex: 1; padding-left: 7px; border-left: 3px solid var(--line-color); }
+#metro-departures span { flex: 1; padding-left: 7px; border-left: 3px solid var(--line-color, var(--muted)); }
 #metro-departures :is(button,time) { font-variant-numeric: tabular-nums; padding: 6px; text-align: center; }
 #metro-departures button { border-radius: 5px; background: var(--selected); color: var(--ink); font-weight: 500; }
 #metro-departures button:hover { text-decoration: underline; }

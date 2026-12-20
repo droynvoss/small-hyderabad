@@ -1,17 +1,11 @@
-import { pointInPolygon } from './geo.mjs';
 import type { Group } from 'three';
 import { buildAirportPavement } from './airport-pavement';
 import { edgeFacing, equipment, walls, word } from './hitec-facade';
 import { frame, SiteArt, type Ring } from './site-model-kit';
 import type { TerrainField } from './terrain';
-import type { MapPoint } from './transit-data';
-import raw from './begumpet-airfield.json';
+import { airfield, papi } from './begumpet-layout';
+import { begumpetFacilities } from './begumpet-detail';
 
-const airfield=raw as {
-  runway:[MapPoint,MapPoint]; thresholds:[MapPoint,MapPoint]; taxiways:[number,Ring][];
-  aprons:Ring[]; terminals:Ring[]; hangars:Ring[]; stands:Ring[];
-};
-const [west,east]=airfield.runway;
 export const begumpetFlightField={
   runways:[{name:'09/27',p:airfield.runway,width:4.5}],
   taxiways:airfield.taxiways.map(([,path])=>path),
@@ -22,23 +16,9 @@ export const begumpetServiceField={
   stands:airfield.stands,vehicleLimit:3,
   serviceLanes:[[[50,-513.1],[67,-513.1]]] as Ring[],
 };
-const length=Math.hypot(east[0]-west[0],east[1]-west[1]);
-const dx=(east[0]-west[0])/length,dz=(east[1]-west[1])/length;
-const distance=([x,z]:MapPoint)=>(x-west[0])*dx+(z-west[1])*dz;
-const airfieldBuildings=[...airfield.terminals,...airfield.hangars].map(ring=>({
-  ring,west:Math.min(...ring.map(p=>p[0])),east:Math.max(...ring.map(p=>p[0])),
-  north:Math.min(...ring.map(p=>p[1])),south:Math.max(...ring.map(p=>p[1])),
-}));
-
-export function begumpetCoversBuilding(x:number,z:number) {
-  const d=distance([x,z]),across=(z-west[1])*dx-(x-west[0])*dz;
-  if(d>=0&&d<=length&&Math.abs(across)<2.8)return true;
-  return airfieldBuildings.some(b=>x>=b.west&&x<=b.east&&z>=b.north&&z<=b.south&&pointInPolygon(x,z,b.ring));
-}
-
 export function buildBegumpetPavement(terrain:TerrainField,group:Group) {
   return buildAirportPavement({name:'Begumpet Airport',runways:[{
-    ends:airfield.runway,thresholds:airfield.thresholds,width:4.5,names:['09','27'],
+    ends:airfield.runway,thresholds:airfield.thresholds,papi,width:4.5,names:['09','27'],
   }],aprons:airfield.aprons,taxiways:airfield.taxiways,stands:airfield.stands,taxiCentreLights:false},terrain,group);
 }
 
@@ -90,11 +70,18 @@ export function* buildBegumpetTerminal(terrain:TerrainField,group:Group) {
       art.prism(outline,y-.16,height+.16,'#a5a99a',['#929f9c','#a2aaa0','#9aa29e'][i%3]);
       const faces=walls(art,outline).filter(face=>face.length>.5);
       for(const face of faces)face.ledge(.01,.99,y+height-.06,y+height+.022,.056,'#c3c8bb');
-      const door=faces.reduce((best,face)=>best.length<face.length?face:best,faces[0]);
+      const academy=i===17||i===18;
+      const door=academy?edgeFacing(faces,-.57,.82):i>=9&&i<=12?edgeFacing(faces,0,-1)
+        :faces.reduce((best,face)=>best.length<face.length?face:best,faces[0]);
       if(door&&door.length>1){
         door.panel(.12,.88,y+.02,y+height*.81,'#758485','metal');
         for(let j=1;j<6;j++)door.ledge(.12,.88,y+.04+(height*.73)*j/6,y+.05+(height*.73)*j/6,.025,'#a4ada4');
-        if(i%3===0){
+        if(academy||i>=9&&i<=12){
+          for(let j=1;j<6;j++)door.ledge(.12+j*.126,.126+j*.126,y+.02,y+height*.81,.035,'#c9d0c9');
+          door.ledge(.035,.965,y+height*.8,y+height*.985,.072,'#385877');
+          if(i===17)word(door,'TELANGANA STATE AVIATION ACADEMY',.5,y+height*.89,.023,'#f9f5df',false,.079,'lamp');
+          for(let k=-2;k<=2;k++)art.box(...f.at(k*f.w*.17,0),.089,f.d*.79,.018,y+height,'#bdcaca',f.angle,'metal');
+        }else if(i%3===0){
           door.panel(.40,.60,y+height*.85,y+height*.90,'#ded1a8','lamp',.052);
           const [x,base,z]=door.point(.5,y+height*.9,.25);
           art.glow(x,z,base,3.6,4.5);
@@ -102,36 +89,7 @@ export function* buildBegumpetTerminal(terrain:TerrainField,group:Group) {
       }
       yield;
     }
-    // Small parked aircraft sit along the surveyed apron stand lines.
-    for(const [index,path] of airfield.stands.entries()){
-      if(index===0)continue; // The training aircraft uses this stand.
-      const firstIsStand=path[0][1]>path.at(-1)![1];
-      const end=firstIsStand?path[0]:path.at(-1)!,from=firstIsStand?path[1]:path.at(-2)!;
-      const angle=Math.atan2(end[0]-from[0],end[1]-from[1]);
-      const x=end[0],z=end[1],y=art.floor(x,z)+.29;
-      const at=(u:number,v:number,h:number):[number,number,number]=>[
-        x+Math.cos(angle)*u+Math.sin(angle)*v,y+h,z-Math.sin(angle)*u+Math.cos(angle)*v,
-      ];
-      art.ellipsoid(x,z,y,.135,.146,1.10,'#e3e5db',angle);
-      art.surface([at(-1.07,-.34,0),at(-1.05,-.09,0),at(0,.27,0),at(1.05,-.09,0),
-        at(1.07,-.34,0),at(0,-.23,0)],'#d1d7d1');
-      art.surface([at(0,-.96,.035),at(0,-.93,.51),at(0,-.57,.20),at(0,-.51,.04)],'#657e88');
-      const [nose,,nz]=at(0,.66,.02);
-      art.ellipsoid(nose,nz,y+.09,.121,.077,.15,glass,angle);
-      for(const side of [-1,1]){
-        const [engine,base,depth]=at(side*.38,.10,-.052);
-        art.ellipsoid(engine,depth,base,.104,.101,.265,'#a5b6b2',angle);
-        const [wheel,,deck]=at(side*.21,-.21,-.16);
-        art.box(wheel,deck,.082,.106,.083,y-.271,'#535c58',angle);
-        for(let n=0;n<6;n++){
-          const [px,py,pz]=at(side*.126,.40-n*.118,.053);
-          art.box(px,pz,.021,.035,.036,py,'#627a7c',angle);
-        }
-        const [tail,,rear]=at(side*.27,-.86,.09);
-        art.box(tail,rear,.35,.028,.14,y+.07,index%2===0?'#849d92':'#b5b2a3',angle);
-      }
-      yield;
-    }
+    yield* begumpetFacilities(art);
     yield* art.finishBatches(group,{value:1});
     return group;
   }finally{art.dispose();}

@@ -20,6 +20,8 @@ export class PassengerActivity {
   private readonly screen=new T.Vector3();
   private readonly projection=new T.Matrix4();
   private time=0;
+  private rush=0;
+  private service=1;
   private limit=0;
   private used=0;
   private last=-Infinity;
@@ -33,11 +35,17 @@ export class PassengerActivity {
     this.group.visible=false;
   }
 
-  begin(time:number,camera:T.Camera,mobile:boolean,span:number,force:boolean){
+  begin(time:number,camera:T.Camera,mobile:boolean,span:number,force:boolean,now=Date.now()){
     if(span>=72){this.group.visible=false;this.last=-Infinity;return false;}
     if(!force&&time>=this.last&&time-this.last<1/(mobile?20:30))return false;
     this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     this.time=this.last=time;
+    const hour=((now/3600000+5.5)%24);
+    // Illustrative weekday peaks, independent of the lighting preset.
+    const day=Math.floor(now/86400000+5.5/24+4)%7;
+    const peak=Math.min(Math.abs(hour-9),Math.abs(hour-18.5));
+    this.rush=(day===0||day===6 ? .35 : 1)*(1-smoothstep(peak,.5,2.4));
+    this.service=smoothstep(hour,4.7,6.3)*(1-smoothstep(hour,22.6,24));
     this.used=0;
     this.limit=mobile?72:144;
     return true;
@@ -61,11 +69,14 @@ export class PassengerActivity {
       const speed=stairs?.082:kind==='airport'?.136:.119;
       const travel=length/speed,wait=kind==='rail'?7:stairs?.7:2.2;
       const half=travel+wait;
-      for(let i=0;i<count;i++){
+      const commuters=stairs||kind==='metro';
+      // Keep each walker's phase fixed as extra commuters fade in.
+      const extra=commuters?Math.ceil(count/3):0;
+      for(let i=0;i<count+extra;i++){
         // Opposing streams stay in separate lanes. Pause to look around
         // before reversing, with extra passengers as a train arrives.
         if(this.used>=this.limit)return;
-        const phase=euclideanModulo(this.time+from[0]*3.7+from[2]+i*half*2/count,2*half);
+        const phase=euclideanModulo(this.time+from[0]*3.7+from[2]+(i<count?i:(i-count)*3+.5)*half*2/count,2*half);
         const reverse=phase>=half,local=phase%half;
         const u=Math.min(1,local/travel);
         let t=reverse?1-u:u,a=from,b=to;
@@ -81,10 +92,24 @@ export class PassengerActivity {
         const turn=smoothstep(local,travel,half);
         const shift=(reverse?-1:1)*Math.cos(turn*Math.PI)*(stairs?.068:.054);
         const step=Math.sin(local*speed*76+i)*smoothstep(local,0,.28)*(1-smoothstep(local,travel-.28,travel));
-        const size=kind==='rail'&&i%3===2?smoothstep(demand,.04,.64):1;
+        const size=commuters?this.service*(i<count?1:this.rush):
+          kind==='rail'&&i%3===2?smoothstep(Math.max(demand,this.rush*.48),.04,.64):1;
         this.person(x+dx*t+dz/segment*shift,y+(b[1]-y)*t,z+dz*t-dx/segment*shift,
           yaw+Math.PI*(Number(reverse)+turn),step,size,!stairs&&i%(kind==='airport'?2:5)===1,seed+i);
       }
+    }
+  }
+
+  shelter(x:number,y:number,z:number,dx:number,dz:number){
+    if(this.service<.01||this.used>=this.limit)return;
+    const seed=Math.abs(Math.round(x*11+z*17));
+    for(let i=0;i<3;i++){
+      const offset=(i===0?0:i===1?-.18:.16);
+      const a=x+offset*dx-.052*dz,b=z+offset*dz+.052*dx;
+      if(movingBuses.blocked(a,y,b,dx,dz,.05,.05))continue;
+      const weight=i===0||i===1&&seed%3===0?1:this.rush;
+      this.person(a,y,b,Math.atan2(-dz,dx)+.15*Math.sin(this.time*.7+seed+i),0,
+        weight*this.service,i===1,seed+i);
     }
   }
 
