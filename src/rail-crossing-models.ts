@@ -186,7 +186,7 @@ const underpasses:Underpass[]=[
 ];
 
 const alignedRails=(centers:Point[],direction:Point)=>centers.map((center):[Point,Point]=>[center,direction]);
-const gates:Gate[]=[
+export const gates:Gate[]=[
   // Railway Gate Lane, Street View WRZM68raFbK6HZDZs5AZOA
   {id:'khairatabad-railway-gate',center:[-38.48,-67.04],direction:[1,.02],halfWidth:.54,padHalf:.82,
     rails:[[[-38.18,-67.05],[.106,.994]],[[-38.78,-67.05],[.106,.994]]],style:'lane'},
@@ -470,11 +470,6 @@ function buildGate(gate:Gate,terrain:TerrainField) {
     const stripes={dark:'#494a3d',yellow:'#ddb94f'};
     art.box(x,z,.20,.17,.11,floor,'#a8a18e',angle(gate));
     art.box(x,z,.10,.11,.26,floor+.11,stripes.dark,angle(gate));
-    const tip=(t:number):Point3=>{
-      const [a,b]=point(gate,u+sign*t*.31,v-sign*t*.08);
-      return [a,floor+.32+t*.79,b];
-    };
-    for(let i=0;i<10;i++)art.beam(tip(i/10),tip((i+1)/10),.046,i%2?stripes.dark:stripes.yellow);
     for(const fenceSide of [-1,1]){
       const fenceV=fenceSide*(w+.18);
       const ends=[p+.34,p+.93].map(d=>point(gate,sign*d,fenceV));

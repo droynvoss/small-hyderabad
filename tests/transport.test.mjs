@@ -1,3 +1,4 @@
+import { decodeAirframes } from '../src/airframe-mesh.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -140,14 +141,14 @@ test('RGIA reservations separate dependent runways and catch intersecting taxi r
   assert.equal(sampleArrival(east,22_000).pace,0);
 });
 
-test('donor aircraft meshes contain no repeated front-facing triangles', () => {
-  const meshes=JSON.parse(readFileSync(new URL('../src/airframe-meshes.json',import.meta.url),'utf8'));
-  for(const [type,{xyz,color,index,sections}] of Object.entries(meshes)){
+test('donor aircraft meshes contain no repeated or collapsed airliner triangles', () => {
+  const meshes=decodeAirframes(JSON.parse(readFileSync(new URL('../src/airframe-meshes.json',import.meta.url),'utf8')));
+  for(const [type,{xyz,color,index,sections,glazing}] of Object.entries(meshes)){
     if(type==='c172')assert.equal(xyz.length,color.length,type);
     else{
       assert.equal(Object.values(sections).reduce((a,b)=>a+b),index.length,type);
       assert.ok(xyz.every((v,i)=>Number.isInteger(v)&&Math.abs(v)<=5000&&(i%3!==0||v>=0)),type);
-      for(const key of ['body','glass','rim','fin','wing','engine','fan'])assert.ok(sections[key]>0,`${type} ${key}`);
+      for(const key of ['body','glass',glazing?'pane':'rim','fin','wing','engine','fan'])assert.ok(sections[key]>0,`${type} ${key}`);
     }
     assert.equal(index.length%3,0,type);
     const seen=new Set();
@@ -157,8 +158,13 @@ test('donor aircraft meshes contain no repeated front-facing triangles', () => {
         return xyz.slice(vertex*3,vertex*3+3).join(',');
       });
       if(sections)assert.ok(index.slice(i,i+3).some(vertex=>xyz[vertex*3]>0),`${type} overlaps its mirror`);
+      if(sections){
+        const [a,b,c]=index.slice(i,i+3).map(j=>xyz.slice(j*3,j*3+3));
+        const u=b.map((v,k)=>v-a[k]),v=c.map((n,k)=>n-a[k]);
+        assert.ok(u.some((n,k)=>n*v[(k+1)%3]!==v[k]*u[(k+1)%3]),type+' collapsed face '+i/3);
+      }
       const first=corners.indexOf([...corners].sort()[0]);
-      const face=[...corners.slice(first),...corners.slice(0,first)].join('|');
+      const face=sections?corners.sort().join('|'):[...corners.slice(first),...corners.slice(0,first)].join('|');
       assert.ok(!seen.has(face),`${type} has a repeated face at triangle ${i/3}`);
       seen.add(face);
     }

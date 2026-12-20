@@ -58,7 +58,7 @@ export function reserveBay(x:number,y:number,z:number,turn:number){
 export const movingBuses=new BusSpace();
 export const terminalBuses=new BusSpace();
 
-export type BusPose={x:number;y:number;z:number;dx:number;dz:number;pitch:number};
+export type BusPose={pull?:number;x:number;y:number;z:number;dx:number;dz:number;pitch:number};
 export type Driver=BusPose&{time:number;rate:number;lane:number;half:number;slot?:Slot};
 export type Clearance=(x:number,z:number,y:number,r:number)=>number;
 
@@ -66,6 +66,8 @@ export function reserveDriver(driver:Driver){
   const {x,y,z,dx,dz,half}=driver;
   driver.slot=movingBuses.add(x,y,z,dx,dz,half+.09,.14);
 }
+
+export type CrossingHold=(x:number,z:number,dx:number,dz:number,half:number,newcomer:boolean)=>boolean;
 
 export function busFits(p:BusPose,half:number,clearance:Clearance){
   const {x,y,z,dx,dz}=p;
@@ -77,7 +79,7 @@ export function busFits(p:BusPose,half:number,clearance:Clearance){
 // reservation only after a safe step, independent of pin or selection order.
 // Time follows the timetable more slowly in a queue, so even a delayed trip
 // must finish its stop sequence before it leaves the scene.
-export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=>BusPose|undefined,clearance:Clearance,street?:BusSpace){
+export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=>BusPose|undefined,clearance:Clearance,street?:BusSpace,hold?:CrossingHold){
   if(d.slot)d.slot.active=false;
   const {x,y,z,dx,dz,half}=d;
   const ahead=movingBuses.first(x+.35*dx,y,z+.35*dz,dx,dz,half+.36,.14)
@@ -92,10 +94,15 @@ export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=
   const next=Math.min(elapsed,d.time+dt*d.rate);
   const p=read(next);
   if(!p)return false;
+  if(hold?.(p.x,p.z,p.dx,p.dz,half,false)){
+    d.rate=0;
+    reserveDriver(d);
+    return true;
+  }
   // Give opposing vehicles room on the side away from the conflict.
   const opposing=ahead&&alignment<.55;
   const side=ahead?(ahead.x-x)*dz-(ahead.z-z)*dx:0;
-  const bias=opposing?(side>.08?-.38:.38):0;
+  const bias=opposing?(side>.08?-.38:.38):(p.pull??0);
   const lane=d.lane+Math.min(.22*dt,Math.max(-.16*dt,bias-d.lane));
   const u=p.x,v=p.z;
   const fits=(shift:number)=>{

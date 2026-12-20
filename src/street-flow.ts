@@ -7,6 +7,7 @@ export type StreetDriver={slot?:Slot; frame?:number; speed:number; shift:number;
 // even if the leader's mesh batch hasn't been updated yet. Only the visible
 // patch participates. The rest of the city runs on the cheap road clock.
 export class StreetFlow {
+  hold?:import('./bus-clearance').CrossingHold;
   private prior=new BusSpace();
   private current=new BusSpace();
   private frame=0;
@@ -50,6 +51,7 @@ export class StreetFlow {
 
   place(d:StreetDriver,x:number,y:number,z:number,dx:number,dz:number,l:number,w:number,
         lane:number,width:number,dt:number,clearance?:Clearance){
+    if(this.hold?.(x,z,dx,dz,l,!d.slot))return false;
     const margin=Math.max(0,width*.5-w-.012);
     const outside=Math.max(0,margin-lane);
     const inside=lane>0?Math.max(0,lane-w):margin;

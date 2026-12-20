@@ -1,5 +1,5 @@
-import { BufferAttribute, CanvasTexture, SRGBColorSpace, type BufferGeometry, type MeshLambertMaterial } from 'three';
-import { drawAirlineArt } from './airline-art.ts';
+import { BufferAttribute, CanvasTexture, Color, SRGBColorSpace, type BufferGeometry, type MeshLambertMaterial } from 'three';
+import { drawAirlineArt, drawGlazing } from './airline-art.ts';
 import type { AirframeSection } from './airframe-mesh';
 
 export type AirframePaintDimensions={center:number;radius:number;half:number;span:number;highWing:boolean;engines:string};
@@ -8,19 +8,24 @@ const atlases=new Map<string,{map:CanvasTexture;uses:number}>();
 
 /** Two sides share one texture. Only the lettering reverses, not the nose-to-tail paint. */
 function useAtlas(material:MeshLambertMaterial,airline:string){
+  if(airline==='Thai AirAsia')airline='AirAsia';
   let atlas=atlases.get(airline);
   if(!atlas){
     const canvas=document.createElement('canvas');
-    canvas.width=1024;
-    canvas.height=512;
+    const compact=['Executive','Citation','King Air','Legacy'].includes(airline);
+    canvas.width=compact?512:1024;
+    canvas.height=canvas.width/2;
     const ctx=canvas.getContext('2d');
     if(!ctx)return false;
     ctx.fillStyle='#fff';
     ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.scale(.5,.5);
+    ctx.scale(canvas.width/2048,canvas.width/2048);
     drawAirlineArt(ctx,airline,1);
+    ctx.save();
     ctx.translate(0,512);
     drawAirlineArt(ctx,airline,-1);
+    ctx.restore();
+    if(compact)drawGlazing(ctx);
     const map=new CanvasTexture(canvas);
     map.colorSpace=SRGBColorSpace;
     map.anisotropy=4;
@@ -42,15 +47,67 @@ function useAtlas(material:MeshLambertMaterial,airline:string){
 }
 
 /** Only explicitly marked skin, nacelle and fin faces receive paint. The bevels,
- * glazing, intake interiors, wheels and horizontal stabilizers stay unpainted. */
+ * intake interiors, wheels and horizontal stabilizers stay unpainted. */
 export function applyReferenceLivery(geometry:BufferGeometry,material:MeshLambertMaterial,airline:string,
-  {center,radius,half,engines}:AirframePaintDimensions,sections:AirframeSection[]){
+  {center,radius,half,span,engines}:AirframePaintDimensions,sections:AirframeSection[],tipColor?:string){
   if(typeof document==='undefined'||!useAtlas(material,airline))return false;
   const p=geometry.getAttribute('position'),colors=geometry.getAttribute('color');
   const uv=new BufferAttribute(new Float32Array(p.count*2),2);
-  for(let i=0;i<p.count;i++)uv.setXY(i,.75,.625); // white swatch
-  for(const {part,start,count,side} of sections){
+  const continuous=!!tipColor;
+  const winglet=tipColor?new Color(tipColor):undefined;
+  const whiteU=continuous?.05:.75,whiteV=continuous?.96:.625;
+  for(let i=0;i<p.count;i++)uv.setXY(i,whiteU,whiteV);
+  for(const {part,start,count,side,glazing} of sections){
+    if(glazing){
+      uv.array.set(glazing,start*2);
+      for(let i=start;i<start+count;i++)colors.setXYZ(i,1,1,1);
+      continue;
+    }
+    if(winglet&&(part==='tip'||part==='wing')){
+      // Only tint winglets, never the entire horizontal lifting surface.
+      const {source}=geometry.userData;
+      for(let i=start;i<start+count;i+=3){
+        // A long triangle can reach the tip from mid-wing. Paint only
+        // complete tip facets so an isolated vertex cannot leave a streak.
+        if(part!=='tip'){
+          if(source!=='B737'&&source!=='A320')break;
+          const x=Math.min(Math.abs(p.getX(i)),Math.abs(p.getX(i+1)),Math.abs(p.getX(i+2)));
+          const y=Math.max(p.getY(i),p.getY(i+1),p.getY(i+2));
+          if(x<span*.94||y<center+radius*.22)continue;
+        }
+        for(let j=i;j<i+3;j++)colors.setXYZ(j,winglet.r,winglet.g,winglet.b);
+      }
+    }
+    if(part==='wing'&&airline==='Legacy'){
+      // Use the fin pigment on the swept tips, leaving the wing surface clean.
+      for(let i=start;i<start+count;i++)if(Math.abs(p.getX(i))>half*.766){
+        colors.setXYZ(i,1,1,1);
+        uv.setXY(i,.19,1-(270+(side===1?0:512))/1024);
+      }
+    }
     if(part!=='fin'&&part!=='body'&&part!=='engine')continue;
+    if(continuous){
+      // Project the body and fin in the same coordinates. Independently
+      // stretching paint to the fin chord makes a second, offset tail stripe.
+      let top=-Infinity,bottom=Infinity,front=-Infinity,back=Infinity;
+      if(part==='engine')for(let i=start;i<start+count;i++){
+        top=Math.max(top,p.getY(i));bottom=Math.min(bottom,p.getY(i));
+        front=Math.max(front,p.getZ(i));back=Math.min(back,p.getZ(i));
+      }
+      // The A320 donor includes the narrow exhaust in the engine section.
+      // Keep all lettering forward of it on the outer cowling.
+      const chord=Math.max(.0001,front-back)*(geometry.userData.source==='A320'?.52:1);
+      for(let i=start;i<start+count;i++){
+        const y=p.getY(i),z=p.getZ(i);
+        // The A380's upper cabin windows must stay below the wordmark.
+        const deck=geometry.userData.source==='A380'&&part==='body'&&z>0?Math.min(1,z/half*8)*28:0;
+        const u=part==='engine'?420+410*Math.min(1,(front-z)/chord):Math.max(2,Math.min(2046,1024*(1-z/half)));
+        const v=part==='engine'?44+156*(top-y)/Math.max(.0001,top-bottom):Math.max(4,Math.min(508,390+deck-80*(y-center)/radius));
+        colors.setXYZ(i,1,1,1);
+        uv.setXY(i,u/2048,1-(v+(side===1?0:512))/1024);
+      }
+      continue;
+    }
     const chords=new Map<number,{front:number;back:number}>();
     let low=Infinity,high=-Infinity;
     if(part==='fin')for(let i=start;i<start+count;i++){
@@ -71,7 +128,7 @@ export function applyReferenceLivery(geometry:BufferGeometry,material:MeshLamber
         v=Math.max(3,Math.min(197,engines==='four'?135-112*height:100-100*height));
       }else if(part==='fin'){
         const {front,back}=chords.get(y)!;
-        const t=(y-low)/(high-low),s=(front-z)/(front-back);
+        const t=(y-low)/(high-low),s=front===back?.5:(front-z)/(front-back);
         u=4+300*t+(504-300*t)*s;
         v=508-284*t;
       }

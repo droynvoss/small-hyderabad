@@ -1,4 +1,3 @@
-import { addAircraftDisplay } from './airport-activity';
 import { createCargoTrucks } from './airport-service';
 import { roundedGroundPath } from './airport-taxi';
 import { pointInPolygon, seededRandom } from './geo.mjs';
@@ -305,7 +304,6 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
   const group=new T.Group();
   yield* art.finishBatches(group,{value:1});
   yield* addAirportWoodland(art,group);
-  for(const {p,heading,aircraft} of rgiaDisplayStands)if(aircraft)addAircraftDisplay(group,...aircraft,p,heading,art.floor);
   const cargo=createCargoTrucks(freight,art.floor);
   group.add(cargo.group);
   return {group,cargo};

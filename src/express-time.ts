@@ -248,6 +248,23 @@ export function refreshActiveExpress(active:Map<ExpressRun,ActiveMetroTrip>,now:
   }
 }
 
+// Use the dispatch calendar, including temporary calls and yesterday's overnight trains.
+export function* expressCalls(station:string,now:number){
+  for(const shift of [-1,0,1]){
+    const day=expressDay(localMidnight(now)+shift*DAY_SECONDS*1000);
+    for(const run of expressRuns){
+      if(!operates(run.service,day))continue;
+      const trip=tripOn(run,day.date);
+      const calls=trip===run.temporaryTrip?run.service.temporaryStops!.stops:run.service.stops;
+      for(let i=0;i<calls.length-1;i++){
+        if(calls[i][0]!==station||!calls[i][2])continue;
+        const at=(day.epochSeconds+trip.start+trip.stops[i][1])*1000;
+        if(at>=now&&at<now+86400000)yield {run,trip,at,epochSeconds:day.epochSeconds};
+      }
+    }
+  }
+}
+
 export function expressStatus(now:number) {
   const active=new Map<ExpressRun,ActiveMetroTrip>();
   refreshActiveExpress(active,now);

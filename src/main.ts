@@ -202,11 +202,52 @@ const metroTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2
 const metroDay=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',weekday:'short'});
 let departureTimer:number|undefined;
 
+type BoardRow={at:number;label:string;follow?:()=>boolean};
+function showBoard(title:string,read:()=>BoardRow[],observations=false){
+  function refresh(){
+    const rows=read(),now=city!.boardTime;
+    departurePanel.hidden=!rows.length;
+    departurePanel.setAttribute('aria-label',title);
+    if(rows.length){
+      const heading=document.createElement('h3');
+      heading.textContent=title+(observations?' · Last report (IST)':' · IST');
+      const elements=rows.map(({at,label,follow})=>{
+        const row=document.createElement('div'),name=document.createElement('span');
+        name.textContent=label;
+        const time=document.createElement(follow?'button':'time');
+        time.textContent=(!observations&&localMidnight(now)!==localMidnight(at)?metroDay.format(at)+' ':'')+metroTime.format(at);
+        if(follow){
+          time.dataset.tip='Follow '+label;
+          time.setAttribute('aria-label',time.dataset.tip+' · '+time.textContent+' IST');
+          time.addEventListener('click',()=>{if(!follow())refresh();});
+        }
+        row.append(name,time);
+        return row;
+      });
+      departurePanel.replaceChildren(heading,...elements);
+    }else departurePanel.replaceChildren();
+    window.clearTimeout(departureTimer);
+    const delay=observations?10000:Math.max(1500,Math.min(30000,(rows[0]?.at??now+30000)-now+250));
+    departureTimer=window.setTimeout(refresh,delay);
+  }
+  refresh();
+}
+
 function showDepartures(id?:string) {
   window.clearTimeout(departureTimer);
   departurePanel.hidden=true;
   departurePanel.replaceChildren();
-  if(!city||!id||stationFocusById.get(id)!=='metro')return;
+  if(!city||!id)return;
+  if(id==='airport'||id==='begumpet-airport'){
+    showBoard('Aircraft nearby',()=>city!.airfieldBoard(id),true);
+    return;
+  }
+  if(stationFocusById.get(id)==='rail'){
+    showBoard('Scheduled departures',()=>city!.stationBoard(id));
+    return;
+  }
+  if(stationFocusById.get(id)!=='metro')return;
+  departurePanel.setAttribute('aria-label','Metro departures');
   const {departures,now}=city.metroBoard(id);
   const heading=document.createElement('h3');
   heading.textContent='Next departures · IST';
@@ -488,7 +529,7 @@ function selectPlace(place:Place,instant=false) {
   if(current==='aircraft'||current==='bus')setFocus('city');
   else if((current==='metro'||current==='rail')&&current!==stationMode)setFocus(stationMode??'city');
   city?.focus(place,instant);
-  if(!instant&&(place.fact||nearbyStationLandmarks[place.id]?.length)){
+  if(!instant&&(place.fact||stationMode||nearbyStationLandmarks[place.id]?.length)){
     inspectedPlace=place.id;
     const nearby=nearbyStationLandmarks[place.id]??nearbyDestinations(place,discoverablePlaces);
     showMapDetail(place.name,place.category,place.fact,nearby,place.id);
@@ -1039,6 +1080,12 @@ async function start() {
       if(detailDialog.open)detailDialog.close();
     };
     for(const station of transit.stations)railwayStations.set(station.id.replace(/^rail-/,''),station.name);
+    city.onBusStop=stop=>{
+      inspectedPlace=undefined;
+      inspectedFlight=undefined;
+      showMapDetail(stop.name,'TGSRTC · Bus stop','');
+      showBoard('Scheduled buses',()=>stop.rows(city!.boardTime));
+    };
     city.onBusDetails=showBus;
     city.onTrainSelect=showRailTrain;
     city.onTrainUpdate=train=>{
@@ -1082,7 +1129,10 @@ async function start() {
         }
       });
       void loadMetroTimetable('mmts').then(timetable=>{
-        if(timetable&&city===readyCity)readyCity.setMmtsTimetable(timetable);
+        if(timetable&&city===readyCity){
+          readyCity.setMmtsTimetable(timetable);
+          if(detailDialog.open&&inspectedPlace&&stationFocusById.get(inspectedPlace)==='rail')showDepartures(inspectedPlace);
+        }
       });
     });
   }catch(error) {

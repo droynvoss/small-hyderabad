@@ -124,7 +124,7 @@ import { retiredIsbFootprints } from './eastern-and-isb-sites';
 import { retiredZooAviaryFootprints } from './zoo-layout';
 import { accessWalkPoints, stationAccessIdFor, type StationAccessGeometry, type StationAccessId } from './station-access-points';
 import { airportLightAnchors, createApronService, setAirportNight, type createCargoTrucks } from './airport-service';
-import { addAircraftDisplay, BegumpetTraining, RgiaApronActivity } from './airport-activity';
+import { addAircraftDisplay, RgiaApronActivity } from './airport-activity';
 import type { ApronGate } from './airport-taxi';
 import type { addKartainment } from './rgia-forecourt';
 import { createRgiaPavement, setAirportPavementLighting } from './airport-pavement';
@@ -135,7 +135,9 @@ import { supersededAerocityFootprints, supersededMaxQFootprints } from './reques
 import { insideKartainment, kartainmentCenter, rgiaDisplayStands, rgiaFreightSurfaces, rgiaReplacesBuilding, rgiaTerminalParking } from './rgia-layout';
 import { aircraftGroundRadius } from './observed-aircraft';
 import { loadAirframeMeshes } from './airframe-mesh';
-import { begumpetCoversBuilding, begumpetFlightField, begumpetServiceField, buildBegumpetPavement, buildBegumpetTerminal } from './begumpet-airport';
+import { begumpetCoversBuilding, parking as begumpetParking } from './begumpet-layout';
+import { parkedBegumpetAircraft } from './begumpet-detail';
+import { begumpetFlightField, begumpetServiceField, buildBegumpetPavement, buildBegumpetTerminal } from './begumpet-airport';
 import { createDurgamBridge, createSanjeevaiahFlag } from './civic-structures';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { bindMapTouch, type TouchFrame } from './map-touch';
@@ -171,6 +173,8 @@ import { supersededMcemeFootprints } from './alwal-places';
 import { supersededSaidabadFootprints } from './saidabad-places';
 import saidabadFootprintCorrections from './saidabad-footprint-corrections.json';
 import { saidabadRoadLift } from './saidabad-roads.mjs';
+import { LevelCrossings } from './level-crossings';
+import { gates } from './rail-crossing-models';
 import { railCrossingBatches, railwayUnderpassLift, railwayUnderpassOpenings, roadNearRailUnderpass, trenchSideStreetCut } from './rail-crossing-models';
 import { alignRkPuramShoreline } from './rk-puram';
 import { neighborhoodWaterways } from './neighborhood-landmark-water';
@@ -307,6 +311,7 @@ export class City {
   private nextTransitStatusAt=0;
   private tiles:RegionTiles;
   private motion:CityMotion;
+  private readonly levelCrossings=new LevelCrossings(gates);
   private liveFlights:LiveFlights;
   private tracks=new T.Group();
   private readonly transitHighlights={
@@ -522,7 +527,8 @@ export class City {
   private siteBuildAbort=new AbortController();
   private officeById=new Map(hitecOffices.map(site=>[site.id,site]));
   private airportGround?:T.Group;
-  private trainingAircraft?:BegumpetTraining;
+  private terminalDisplays?:T.Group;
+  private nextRemoteStand=0;
   private militaryDisplay?:T.Group;
   private rollingStock?:T.Group;
   private rollingStockRequest?:Promise<void>;
@@ -538,6 +544,7 @@ export class City {
   private readonly overlapsRgiaPavement:ReturnType<typeof airportPavementClearance>;
   private readonly cutsRgiaPavement:ReturnType<typeof airportRoadClearance>;
   private readonly begumpetBounds:T.Box3;
+  private begumpetParked?:T.Group;
   private begumpetService?:ReturnType<typeof createApronService>;
   private mapTargets:MapTarget[]=[];
   private activePlace?:{id:string;anchor:T.Vector3;initialSpan:number;labelSpan?:number;accessView?:{anchor:T.Vector3;span:number}};
@@ -800,6 +807,17 @@ export class City {
       if(flight&&this.liveFlights.selectAircraft(flight))return;
       const train=pressedTrain??locateTrain(event,frame);
       if(train!==undefined&&this.focusRailTrain(train))return;
+      const stop=this.buses?.pickStop(this.camera,event.clientX-frame.x,event.clientY-frame.y,
+        frame.width,frame.height,Math.max(event.pointerType==='touch'?18:10,.35*frame.height/this.getSpan()),
+        this.loadedSites.some(({site,model})=>site.id==='iskcon-secunderabad'&&model?.visible));
+      if(stop){
+        this.releaseBus();
+        this.releaseTrain();
+        this.releaseAircraft();
+        this.clearPlaceSelection();
+        this.onBusStop(stop);
+        return;
+      }
       const ray=new T.Raycaster();
       ray.setFromCamera(new T.Vector2((event.clientX-frame.x)/frame.width*2-1,1-(event.clientY-frame.y)/frame.height*2),this.camera);
       const hit=new T.Vector3();
@@ -1091,6 +1109,26 @@ export class City {
     },12);
   }
 
+  // Reserve all stands immediately for taxi clearance, but spread the
+  // geometry, livery atlases and GPU uploads across visible frames.
+  private addParkedAircraft(){
+    const terminal=this.terminalDisplays;
+    if(terminal&&this.airportGround?.visible&&terminal.children.length<rgiaTerminalParking.length){
+      const {p,heading,type,airline}=rgiaTerminalParking[terminal.children.length];
+      addAircraftDisplay(terminal,type,airline,p,heading,this.elevationAt);
+      return true;
+    }
+    if(this.rgiaScenery?.visible){
+      while(this.nextRemoteStand<rgiaDisplayStands.length){
+        const {aircraft,p,heading}=rgiaDisplayStands[this.nextRemoteStand++];
+        if(!aircraft)continue;
+        addAircraftDisplay(this.rgiaScenery,...aircraft,p,heading,this.elevationAt);
+        return true;
+      }
+    }
+    return false;
+  }
+
   private updateAirport(span:number) {
     const [x,z]=this.airport.p;
     // Airfields replace the base map in every mode. Only aircraft activity depends on focus.
@@ -1118,8 +1156,7 @@ export class City {
       const stands=this.airportGround.userData.airportStands as MapPoint[];
       const parked=new T.Group();
       parked.name='RGIA reference aircraft at stands';
-      for(const {p,heading,type,airline} of rgiaTerminalParking)
-        addAircraftDisplay(parked,type,airline,p,heading,this.elevationAt);
+      this.terminalDisplays=parked;
       const displayParked=[...rgiaTerminalParking.map(({p,type})=>({p,radius:aircraftGroundRadius(type)})),
         ...rgiaDisplayStands.flatMap(({p,aircraft})=>aircraft?[{p,radius:aircraftGroundRadius(aircraft[0])}]:[])];
       this.liveFlights.apron=new RgiaApronActivity(this.airport,this.airportGround.userData.airportGates as ApronGate[],this.elevationAt,displayParked);
@@ -1168,12 +1205,6 @@ export class City {
     if(this.rgiaScenery)this.rgiaScenery.visible=airportDetailVisible;
     if(this.airportService)this.airportService.group.visible=near&&span<390;
     const begumpetVisible=this.viewFrustum.intersectsBox(this.begumpetBounds);
-    const trainingVisible=this.groundFocus==='city'&&span<865&&Math.hypot(target.x-16,target.z+302)<span+395;
-    if(trainingVisible&&!this.trainingAircraft&&this.prepareAirframeAssets()){
-      this.trainingAircraft=new BegumpetTraining(this.elevationAt);
-      this.root.add(this.trainingAircraft.group);
-    }
-    if(this.trainingAircraft)this.trainingAircraft.group.visible=trainingVisible;
     const hakimpet=project(78.5211,17.55195) as MapPoint;
     const militaryVisible=span<280&&Math.hypot(target.x-hakimpet[0],target.z-hakimpet[1])<span+32;
     if(militaryVisible&&!this.militaryDisplay){
@@ -1192,10 +1223,17 @@ export class City {
       this.begumpetField.details.visible=span<465;
       if(this.begumpetField.group.visible)setAirportPavementLighting(this.begumpetField,this.mode,span);
     }
-    const aroundBegumpet=begumpetVisible&&span<960&&Math.hypot(target.x-65,target.z+497)<span*.94+130;
+    const aroundBegumpet=begumpetVisible&&span<960;
     if(this.begumpetTerminal)this.begumpetTerminal.visible=aroundBegumpet;
-    if(aroundBegumpet&&span<390&&!this.begumpetService){
-      this.begumpetService=createApronService(begumpetServiceField,this.elevationAt);
+    const showStands=aroundBegumpet&&span<390;
+    if(showStands&&!this.begumpetParked&&this.prepareAirframeAssets()){
+      this.begumpetParked=parkedBegumpetAircraft(this.terrain);
+      this.root.add(this.begumpetParked);
+      this.needsRender=true;
+    }
+    if(this.begumpetParked)this.begumpetParked.visible=showStands;
+    if(showStands&&!this.begumpetService){
+      this.begumpetService=createApronService(begumpetServiceField,this.elevationAt,begumpetParking.map(p=>p.at));
       this.begumpetService.setNight(night);
       this.root.add(this.begumpetService.group);
       this.needsRender=true;
@@ -1671,6 +1709,7 @@ export class City {
       function*(models,group){for(const build of models){group.add(build());yield;}},
       ()=>{this.needsRender=true;},this.surfacePreparationBudget,undefined,this.preparePrograms);
     this.crossingSurfaces=prepare(crossings.underpasses,underpasses);
+    this.railDetail.add(this.levelCrossings.arms);
     this.crossingDetails=prepare(crossings.details,this.railDetail);
     this.root.add(this.groundRail,this.railDetail,this.regionRoads,this.detailedWater,underpasses);
     for(const profile of districtWaterProfiles){
@@ -3119,6 +3158,7 @@ export class City {
       }
     }
     this.liveFlights.update(delta,span,this.camera,this.paused);
+    if(this.begumpetParked?.visible)this.liveFlights.clearOccupiedStands(this.begumpetParked);
     if(this.awaitingAircraft){
       const bounds=this.liveFlights.airspaceBounds();
       if(bounds)this.frameAircraft(bounds);
@@ -3201,10 +3241,13 @@ export class City {
       if(this.airportKarts.group.visible)this.airportKarts.update(this.simTime);
     }
     if(this.begumpetService?.group.visible)this.begumpetService.update(this.simTime);
-    if(this.trainingAircraft?.group.visible)this.trainingAircraft.update(this.simTime,this.mode,this.paused);
     // Place vehicle pins against the current camera's landmark bounds.
     // A paused map may stop drawing immediately after a jump to the terminal.
     if(this.labelsDirty){this.updateLabels();this.labelsDirty=false;}
+    if(this.levelCrossings.begin(this.controls.target,span,this.viewportSize.x/this.viewportSize.y)){
+      this.motion.updateCrossings(this.levelCrossings,this.simTime);
+      this.levelCrossings.finish(this.motion.transportTime,this.elevationAt);
+    }
     const passengers=this.passengerFrame(span);
     const busMode=this.transportFocus==='bus';
     const streetView=this.transportFocus==='city'&&this.layerState.traffic&&span<(this.mobileViewport?82:105);
@@ -3286,8 +3329,9 @@ export class City {
       this.nextTransitStatusAt=time+500;
       this.updateTransitStatus();
     }
+    const addedPlane=this.addParkedAircraft();
     this.renderer.render(this.scene,this.camera);
-    this.needsRender=regionalWaterChanged||districtWaterFading||expansionFading;
+    this.needsRender=addedPlane||regionalWaterChanged||districtWaterFading||expansionFading;
     // Leave the first map reveal to paint before indexing traffic routes.
     if(this.roadTrafficAfter===Infinity)this.roadTrafficAfter=time+600;
     if(this.terrainPaint){
@@ -3597,6 +3641,15 @@ export class City {
     return found?'following':'unavailable';
   }
 
+  airfieldBoard(id:string){return this.liveFlights.airfieldBoard(id==='begumpet-airport');}
+
+  stationBoard(id:string){
+    return this.motion.stationBoard(id).map(({label,at,key})=>({label,at,
+      follow:key?()=>this.focusRailTrain(this.motion.dispatchedTrain(key)):undefined}));
+  }
+
+  get boardTime(){return this.motion.transportTime;}
+
   metroBoard(station:string) {
     return {departures:this.motion.metroDepartures(station),now:this.motion.transportTime};
   }
@@ -3804,7 +3857,7 @@ export class City {
     this.controls.zoomToCursor=false;
     this.selected='aircraft';
     const {x,y,z}=flight.position;
-    this.flyTo(x,z,flight.ground?37:28,false,undefined,y);
+    this.flyTo(x,z,flight.focusSpan??(flight.ground?37:28),false,undefined,y);
     this.onAircraftSelect(flight);
   }
   private moveCameraTarget(target:T.Vector3) {
@@ -4003,6 +4056,7 @@ export class City {
   private buses?:Awaited<ReturnType<typeof import('./bus-layer').createBusLayer>>;
   private loadingBuses?:Promise<void>;
   private busUnavailable=false;
+  onBusStop:(stop:NonNullable<ReturnType<NonNullable<City['buses']>['pickStop']>>)=>void=()=>{};
   onBusDetails:(details?:import('./bus-layer').BusDetails)=>void=()=>{};
   releaseBus(){this.buses?.release();}
   private passengers?:import('./passenger-activity').PassengerActivity;
@@ -4021,7 +4075,7 @@ export class City {
       return;
     }
     const people=this.passengers;
-    if(!people.begin(this.simTime,this.camera,this.mobileViewport,span,this.paused))return;
+    if(!people.begin(this.simTime,this.camera,this.mobileViewport,span,this.paused,this.motion.transportTime))return;
     if(this.airportLandside?.visible)people.walks(this.airportLandside);
     if(this.metroModels.visible){
       for(const {coverage,model} of this.metroDetails.values())if(model&&coverage.value>.92)people.walks(model);
@@ -4034,7 +4088,7 @@ export class City {
     const {x,y}=this.viewportSize;
     if(!this.buses||this.busUnavailable)return;
     try{
-      this.buses.update(this.motion.transportTime,this.camera,x,y,span,this.trainLabelObstacles,this.controls.target,this.mode==='night',this.paused,this.motion.streetOccupancy,passengers);
+      this.buses.update(this.motion.transportTime,this.camera,x,y,span,this.trainLabelObstacles,this.controls.target,this.mode==='night',this.paused,this.motion.streetOccupancy,passengers,this.levelCrossings.blocks);
     }catch(error){
       // Three's animation loop will stop scheduling frames if an optional
       // layer throws. Keep camera input and the other transport modes alive.

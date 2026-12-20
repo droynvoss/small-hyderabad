@@ -47,7 +47,7 @@ export function assignMetroSlots(slots: (ActiveMetroTrip | undefined)[], active:
 }
 
 /** Find overlapping trips at the Hyderabad service day and on the preceding service day after midnight. */
-export function getActiveMetro(timetable: MetroTimetable, now: number, historical=false,turns?:Map<MetroTrip,TurnPlan>): ActiveMetro | undefined {
+export function getActiveMetro(timetable: MetroTimetable, now: number, historical=false,turns?:Map<MetroTrip,TurnPlan>,lookAhead=0): ActiveMetro | undefined {
   const midnight = localMidnight(now);
   const today = serviceDateKey(new Date(midnight));
   if (!historical&&(today < timetable.meta.validFrom || today > timetable.meta.validTo)) return;
@@ -68,7 +68,7 @@ export function getActiveMetro(timetable: MetroTimetable, now: number, historica
         result.set(routeKey, active);
         for (const [service,calendar] of services) {
           for (const trip of byService[service] ?? []) {
-            if (trip.start > seconds) break;
+            if (trip.start > seconds+lookAhead) break;
             const end=trip.start+trip.stops[trip.stops.length-1][0];
             if(seconds>end+(turns?900:0))continue;
             const until=turns?.get(trip)?.inbound?.departure;

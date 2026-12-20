@@ -600,7 +600,22 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       peacocks:birds.map(bird=>bird.getWorldPosition(new T.Vector3()).toArray())};
   }
 
-  Object.assign(window,{mapRegression:{prepareView,ready,groundTransit,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
+  function streetActivity(){
+    const stops:number[][]=[];
+    const mesh=city['buses']?.group.getObjectByName('Kerbside bus shelters');
+    if(mesh instanceof T.InstancedMesh&&mesh.visible){
+      const matrix=new T.Matrix4(),v=new T.Vector3();
+      for(let i=0;i<mesh.count;i++){
+        mesh.getMatrixAt(i,matrix);
+        v.set(0,.25,0).applyMatrix4(matrix).project(city.camera);
+        if(Math.abs(v.x)<.82&&Math.abs(v.y)<.6)stops.push([(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2]);
+      }
+    }
+    const arms=city['levelCrossings'].arms;
+    return {stops,arms:arms.count,rise:arms.count?arms.instanceMatrix.array[10*16+13]-arms.instanceMatrix.array[13]:null};
+  }
+
+  Object.assign(window,{mapRegression:{streetActivity,prepareView,ready,groundTransit,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
     corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
     airfield,pushpakLoop,setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
     metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,siteSightlines,selectPlace,card,lightStability,nightLightingAt,expansionMetrics,reservoirFraming,siteMetrics,racehorseMetrics,cityOverview}});

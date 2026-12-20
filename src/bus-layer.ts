@@ -4,7 +4,7 @@ import { enableServiceFade,serviceMatrix } from './service-fade';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createAirportBusGeometry, createBusGeometry } from './road-vehicle-art';
 import { BusSpace, movingBuses, advanceBus, reserveDriver, busFits, type Driver } from './bus-clearance';
-import { busDaySeconds, busLivery, busProgress, stopDwell, busStopTime } from './bus-clock';
+import { sameKerb, busCall, busDaySeconds, busLivery, busProgress, stopDwell, busStopTime } from './bus-clock';
 import { chooseService, markGroup } from './service-chooser';
 import { yieldBusTask } from './bus-routes';
 export { loadBusNetwork } from './bus-routes';
@@ -178,7 +178,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
   // Sample a 23 s turning window twice per second without terrain queries.
   const forecast=Array.from({length:46},()=>new BusSpace());
   let predicted=-Infinity;
-  const sample={x:0,y:0,z:0,dx:0,dz:0,pitch:0};
+  const sample={x:0,y:0,z:0,dx:0,dz:0,pitch:0,pull:0};
   const screen=new T.Vector3(),front=new T.Vector3(),rear=new T.Vector3(),pose=new T.Object3D();
   const buttons=new Map<Trip,HTMLButtonElement>();
   const shown=new Set<Trip>();
@@ -220,7 +220,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     release();
   }
   const vicinity=new T.Box2();
-  function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace,passengers?:import('./passenger-activity').PassengerActivity){
+  function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace,passengers?:import('./passenger-activity').PassengerActivity,hold?:import('./bus-clearance').CrossingHold){
     const pinHeight=coarsePointer.matches?44:24;
     const topInset=coarsePointer.matches&&width<681?50:0;
     // Reject remote vehicles before sampling terrain or bridge heights.
@@ -310,6 +310,19 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           const yaw=Math.atan2(front.x,front.z);
           sample.x=pose.position.x;sample.y=pose.position.y;sample.z=pose.position.z;
           sample.dx=Math.sin(yaw);sample.dz=Math.cos(yaw);sample.pitch=-Math.asin(front.y);
+          sample.pull=0;
+          if(shelters&&ground!==flat&&!route.pushpak&&shelters.mesh.visible){
+            // Ease towards the kerb over the last 24 m. The driver still
+            // checks every move against walls, buses and street traffic.
+            if(distance<2.4)sample.pull=(shelters.offsets.get(leg)??0)*(1-T.MathUtils.smoothstep(distance,.1,2.4));
+            const remaining=leg.lengths.at(-1)!-distance;
+            if(remaining<2.4&&move.index+1<route.legs.length){
+              const next=route.legs[move.index+1],p=next.points;
+              const a=p[2]-p[0],b=p[3]-p[1];
+              if(a*sample.dx+b*sample.dz>.97*Math.hypot(a,b))
+                sample.pull=Math.max(sample.pull,(shelters.offsets.get(next)??0)*(1-T.MathUtils.smoothstep(remaining,.1,2.4)));
+            }
+          }
           // The Platform 1 stand has parallel kerbs either side of the
           // drive aisle. Pull in along the last straight and unload there.
           if(move.index>=route.legs.length-1){
@@ -326,7 +339,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           const goal=elapsed<driver.time?elapsed+86400:elapsed;
           let finished=false;
           for(let left=dt;left>0;left-=.1){
-            if(!advanceBus(driver,Math.min(.1,left),goal,read,clearance,street)){finished=true;break;}
+            if(!advanceBus(driver,Math.min(.1,left),goal,read,clearance,street,hold)){finished=true;break;}
           }
           if(finished)continue;
         }else{
@@ -345,7 +358,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           const {x,y,z,dx,dz}=at;
           // Retry on the next frame when passing street traffic clears.
           if(street?.blocked(x,y,z,dx,dz,half+.09,.14))continue;
-          if(movingBuses.blocked(x,y,z,dx,dz,half+.18,.14)||!busFits(at,half,clearance)){
+          if(hold?.(x,z,dx,dz,half,true)||movingBuses.blocked(x,y,z,dx,dz,half+.18,.14)||!busFits(at,half,clearance)){
             if(trip===selected){
               found=true;
               target.set(x,y,z);
@@ -519,6 +532,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       mesh.instanceMatrix.addUpdateRange(0,mesh.count*16);
       mesh.instanceMatrix.needsUpdate=true;
     }
+    if(passengers)shelters?.waiters(passengers);
     if(!found)release();
   }
   function follow(trip:Trip,x:number,z:number,index:number,boarding:boolean){
@@ -528,6 +542,42 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     lastBoarding=boarding;
     focus(x,z);
     inspect({route:trip.route,departure:trip.departure,index,boarding});
+  }
+  function pickStop(camera:T.Camera,x:number,y:number,width:number,h:number,radius:number,temple:boolean){
+    if(!group.visible)return;
+    const leg=shelters?.pick(camera,x,y,width,h,radius,temple);
+    if(!leg)return;
+    // Do the timetable lookup on tap, never while drawing or panning.
+    const calls=new Map<BusRoute,number>();
+    let name='';
+    for(const route of routes){
+      const i=route.legs.indexOf(leg);
+      if(i>=0){name=route.stops[i].name;break;}
+    }
+    if(!name)return;
+    for(const route of routes){
+      const i=route.legs.findIndex((other,j)=>route.stops[j].name===name&&sameKerb(leg.points,other.points));
+      if(i>=0&&!(route.parkAfterArrival&&i===route.legs.length-1))calls.set(route,i);
+    }
+    const services=trips.filter(t=>calls.has(t.route));
+    function rows(now:number){
+      const next=new Map<string,{at:number;label:string;follow?:()=>boolean}>();
+      for(const trip of services){
+        const {route,start}=trip,index=calls.get(route)!;
+        const label=route.number+' → '+route.stops.at(route.parkAfterArrival?-2:-1)!.name;
+        const {at,running}=busCall(start,route.stops[index].minutes,now);
+        if((next.get(label)?.at??Infinity)<=at)continue;
+        const followRun=()=>{
+          const move=sampleFlat(route,(busDaySeconds(lastFrame)-start+86400)%86400,screen);
+          if(!move||move.index>index)return false;
+          follow(trip,screen.x,screen.z,move.index,move.boarding);
+          return true;
+        };
+        next.set(label,{at,label,follow:running?followRun:undefined});
+      }
+      return [...next.values()].sort((a,b)=>a.at-b.at).slice(0,4);
+    }
+    if(services.length)return {name,rows};
   }
   function shuffle(now:number,inside:(x:number,z:number)=>boolean){
     const seconds=busDaySeconds(now);
@@ -554,5 +604,5 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       if(!selected)inspect();
     }
   }
-  return {group,bounds,update,hide,dispose,release,resume,shuffle,get selection(){return selected;},get tracking(){return selected?target:undefined;},get status(){return status;}};
+  return {group,bounds,update,hide,dispose,release,resume,shuffle,pickStop,get selection(){return selected;},get tracking(){return selected?target:undefined;},get status(){return status;}};
 }
