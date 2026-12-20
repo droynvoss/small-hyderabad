@@ -85,14 +85,12 @@ The public previews with no stated license are leads for reference or permission
 
 | Aircraft | Geometry in the map |
 | --- | --- |
-| Airbus A320 family | The simplified A320 from [amvlab](https://github.com/amvlab/aircraft-models), CC BY 4.0. |
-| Airbus A321 family | The type-specific [Bluebell A321](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0/BB_Airbus/A321) geometry, CC0, with newly painted materials. |
-| Boeing 737 and 737 MAX | The [Bluebell 737-800](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0/BB_Boeing/B738), CC0, and [Oyan3D's 737 MAX Lion Air](https://sketchfab.com/3d-models/737-max-lion-air-2747cad8b4c64122abe992c9ad1e8bd1), CC BY 4.0. Both meshes were simplified and repainted. |
-| Boeing 777, Boeing 787 and Airbus A380 | [Bluebell 777-300ER](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0/BB_Boeing/B77W), CC0. The 787 and A380 use [amvlab](https://github.com/amvlab/aircraft-models), CC BY 4.0. Geometry is scaled to the observed variant and fitted with cabin and cockpit glazing. |
-| ATR 72-600 and Cessna 172 | Oyan3D and e737's CC BY 4.0 models, adapted from the [God’s Eye View archive](https://github.com/bilawalsidhu/gods-eye-view/blob/e7707d9a0f34d9fbffc300023c319f95caa5be30/public/models/README.md). |
+| Airbus A320, A350 and A380, Boeing 737 and 787 | [amvlab](https://github.com/amvlab/aircraft-models/tree/91d835e8e851b2317fe79af291c9fed6153fd525), CC BY 4.0. The 737 also serves as the basis for the MAX. |
+| Airbus A321, ATR 72, Boeing 777-300ER, Embraer ERJ 145 and E175 | [Bluebell CSL](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0), CC0. |
+| Cessna 172 | e737's CC BY 4.0 model, adapted from the [God’s Eye View archive](https://github.com/bilawalsidhu/gods-eye-view/blob/e7707d9a0f34d9fbffc300023c319f95caa5be30/public/models/README.md). |
 | Dassault Rafale | Original display geometry based on [Dassault Aviation photographs](https://www.dassault-aviation.com/en/defense/rafale/a-fully-optimized-airframe/). The shared renderer selects it on an observation with the RFAL type code. No local station assignment was verified. [Andertan's detailed CC BY candidate](https://sketchfab.com/3d-models/dassault-rafale-fabb8472bc2e413282c80406b13ff1a7) remains available from Sketchfab. |
 
-The live aircraft layer and the labeled RGIA demonstration share the same model factory. The demonstration currently uses an A320 and a 737. The other airframes are selected when the observation identifies the corresponding type.
+The offline `scripts/build-airframes.py` pipeline clips each airliner mesh, mirrors one side, rebuilds the vertical fin and cuts recessed windows. The live layer and RGIA demo share a model factory that applies original, representative livery artwork at runtime.
 
 ## Road, rail, street and zoo models integrated
 
