@@ -34,8 +34,8 @@ export class AirportFlightDemo {
     labelRoot:HTMLElement,select:(id:string)=>void) {
     this.runway=flightTrackArea(field).runways[0];
     const fleet=[
-      ['arrival',0,'A321','IGO'],['arrival',1,'B738','AXB'],['departure',0,'B38M','AKJ'],
-      ['overflight',0,'B77W','UAE'],['overflight',1,'B789','QTR'],['overflight',2,'A388','SIA'],
+      ['arrival',0,'A21N','IGO'],['arrival',1,'B738','AXB'],['departure',0,'B38M','AKJ'],
+      ['overflight',0,'B77W','UAE'],['overflight',1,'B789','QTR'],['overflight',2,'A359','SIA'],
     ] as const;
     this.planes=fleet.map(([role,slot,type,airline],i)=>{
       const prepare=(gear:boolean)=>{
