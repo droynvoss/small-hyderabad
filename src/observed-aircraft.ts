@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createAircraftLights } from './aircraft-lights';
-import { modeledAirframe } from './airframe-mesh';
-import { rafaleModel } from './rafale-model';
+import { createAircraftLights } from './aircraft-lights.ts';
+import { modeledAirframe } from './airframe-mesh.ts';
+import { rafaleModel } from './rafale-model.ts';
 
 type Airframe = {
   name:string; length:number; span:number; diameter:number; sweep:number; fin:number;
@@ -33,6 +33,8 @@ function identify(type:string|null):Airframe {
   if(/^AT[47]/.test(code))return code.startsWith('AT4')?{...atr,name:'ATR 42',length:22.7,span:24.6}
     :code==='AT76'?{...atr,name:'ATR 72-600'}:atr;
   if(/^DH8/.test(code))return {...atr,name:'Dash 8',length:32.8,span:28.4,diameter:2.69,fin:7.2,sweep:.07};
+  if(code==='E145')return {...business,name:'Embraer ERJ 145',length:29.9,span:20.04,diameter:2.28,winglet:0};
+  if(/^E(175|75[LS])$/.test(code))return {...a320,name:'Embraer E175',length:31.68,span:code==='E75S'?26:28.65,diameter:3.01,winglet:.19,tip:'swept'};
   if(/^E(17|19|2)/.test(code))return {...a320,name:'Embraer E-Jet',length:35.6,span:28.7,diameter:3.0,fin:7.6,winglet:.24};
   if(/^CRJ/.test(code))return {...business,name:'Bombardier CRJ',length:32.5,span:23.2,diameter:2.7};
   if(/^CL[356]/.test(code))return {...business,name:'Bombardier Challenger'};
@@ -141,7 +143,8 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
   const units=stored?.1:.109;
   const half=shape.length*units/2,r=shape.diameter*units/2,span=shape.span*units/2;
   const center=r*.25,wingY=shape.highWing?r*.75:-r*.17;
-  const imported=stored?undefined:code==='RFAL'?rafaleModel(units,center):modeledAirframe(code,half*2,span*2,center);
+  const imported=stored?undefined:code==='RFAL'?rafaleModel(units,center):modeledAirframe(code,half*2,span*2,center,r);
+  const sections=imported?.userData.sections;
   const cockpit='#354d58',skin=stored?'#e1dccb':'#f6f0df',wing=stored?'#c9c9bd':'#d3d9d5',trim='#a0b1b2';
   const parts:T.BufferGeometry[]=[];
   const lamps:Parameters<typeof createAircraftLights>[0]=[];
@@ -300,9 +303,15 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
     }
     for(const [side,i] of [[1,port],[-1,starboard]]){
       wingLights(side,[positions.getX(i),positions.getY(i),positions.getZ(i)],r*.27,half*.23);
+      if(shape.tip==='split'){
+        // The lower blade branches off the 737's upturned winglet at the bend.
+        foil([[span*.946,-half*.258,-half*.311,center+r*.15,r*.056],
+          [span*.977,-half*.31,-half*.346,center-r*.13,r*.043],
+          [span,-half*.372,-half*.394,center-r*.41,r*.025]],side);
+      }
     }
   }else proceduralAirframe();
-  if(code!=='RFAL'){
+  if(!sections&&code!=='RFAL'){
     const body=parts[0].getAttribute('position');
     const key=imported?code+'-mesh':stored?code+'-stored':code;
     let panes=windshields.get(key);
@@ -313,15 +322,25 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
     }
     for(const [index,vertices] of panes.entries())if(vertices.length)surface(vertices,index===0?'#405865':'#304550');
   }
+  const noseZ=half*(sections?(shape.highWing?.81:.74):.59);
+  const clearance=sections?(shape.highWing?1.62:code.startsWith('B3')?1.71:1.91):1.95;
   if(ground&&!(imported&&code==='C172')){
-    for(const [x,z,size] of [[0,half*.59,.64],[-r*.71,-half*.105,1],[r*.71,-half*.105,1]]){
-      const tyre=r*.27*size,axle=center-r*1.95+tyre;
-      block(r*.09,r*.93,r*.12,x,axle+r*.39,z,'#9da7a9');
-      block(r*.31,r*.075,r*.095,x,axle,z,trim);
-      const axles=shape.diameter>5&&size===1?[-r*.21,r*.21]:[0];
-      for(const offset of [-r*.13,r*.13])for(const along of axles){
-        put(new T.CylinderGeometry(tyre,tyre,r*.14*size,10).rotateZ(Math.PI/2)
-          .translate(x+offset,axle,z+along),'#3d474b');
+    const track=r*(sections&&!shape.highWing?1.73:.71);
+    // Main strut sockets (fore/aft, height) measured on each donor wing box.
+    const [station,socket]=imported?.userData.socket??[-.105,-.75];
+    const mainZ=half*station;
+    for(const [x,z,size] of [[0,noseZ,.64],[-track,mainZ,1],[track,mainZ,1]]){
+      const tyre=r*(shape.diameter>5?.225:.27)*size,axle=center-r*clearance+tyre;
+      const top=center+r*(x===0?-.62:socket);
+      block(r*.09,top-axle,r*.12,x,(axle+top)/2,z,'#9da7a9');
+      block(r*.14,(top-axle)*.5,r*.15,x,top-(top-axle)*.25,z,trim);
+      const axles=shape.diameter<=5||!x?[0]:code.startsWith('B77')||code==='A35K'?[-r*.49,0,r*.49]:[-r*.25,r*.25];
+      if(axles.length>1)block(r*.08,r*.11,axles.at(-1)!*2,x,axle,z,trim);
+      for(const along of axles){
+        put(new T.CylinderGeometry(tyre*.48,tyre*.48,r*.41*size,10).rotateZ(Math.PI/2)
+          .translate(x,axle,z+along),trim);
+        for(const side of [-1,1])put(new T.CylinderGeometry(tyre,tyre,r*.14*size,12).rotateZ(Math.PI/2)
+          .translate(x+side*r*.13*size,axle,z+along),'#30363b');
       }
     }
   }
@@ -329,14 +348,15 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
     {position:[0,center+r*.12,-half*1.007],color:'#fff6e7',size:8,kind:'position'},
     {position:[0,center+r*1.027,half*.035],color:'#ff594b',size:11,kind:'beacon'},
     {position:[0,center-r*1.027,half*.055],color:'#ff594b',size:10,kind:'beacon'});
-  if(ground)lamps.push({position:code==='C172'?[0,center-r*.24,half*.95]:[0,center-r*1.47,half*.59+r*.065],
+  if(ground)lamps.push({position:code==='C172'?[0,center-r*.24,half*.95]:[0,center-r*1.47,noseZ+r*.065],
     color:'#fff5d0',size:8,kind:'taxi'});
   const geometry=mergeGeometries(parts)!;
   for(const part of parts)part.dispose();
   geometry.computeBoundingBox();
   geometry.userData.bellyLine=center+r*.14;
+  geometry.userData.sections=sections;
   geometry.userData.airframe={center,radius:r,half,span,highWing:shape.highWing??false,engines:shape.engines};
-  const key=`${code}/${ground}`;
+  const key=`${code}/${ground}/${!!imported}`;
   let attached=stored?[]:fittedLamps.get(key);
   if(!attached){
     attached=fitLampsToAirframe(geometry,lamps);

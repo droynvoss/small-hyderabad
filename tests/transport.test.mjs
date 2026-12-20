@@ -142,8 +142,13 @@ test('RGIA reservations separate dependent runways and catch intersecting taxi r
 
 test('donor aircraft meshes contain no repeated front-facing triangles', () => {
   const meshes=JSON.parse(readFileSync(new URL('../src/airframe-meshes.json',import.meta.url),'utf8'));
-  for(const [type,{xyz,color,index}] of Object.entries(meshes)){
-    assert.equal(xyz.length,color.length,type);
+  for(const [type,{xyz,color,index,sections}] of Object.entries(meshes)){
+    if(type==='c172')assert.equal(xyz.length,color.length,type);
+    else{
+      assert.equal(Object.values(sections).reduce((a,b)=>a+b),index.length,type);
+      assert.ok(xyz.every((v,i)=>Number.isInteger(v)&&Math.abs(v)<=5000&&(i%3!==0||v>=0)),type);
+      for(const key of ['body','glass','rim','fin','wing','engine','fan'])assert.ok(sections[key]>0,`${type} ${key}`);
+    }
     assert.equal(index.length%3,0,type);
     const seen=new Set();
     for(let i=0;i<index.length;i+=3){
@@ -151,6 +156,7 @@ test('donor aircraft meshes contain no repeated front-facing triangles', () => {
         assert.ok(Number.isInteger(vertex)&&vertex>=0&&vertex*3+2<xyz.length,type);
         return xyz.slice(vertex*3,vertex*3+3).join(',');
       });
+      if(sections)assert.ok(index.slice(i,i+3).some(vertex=>xyz[vertex*3]>0),`${type} overlaps its mirror`);
       const first=corners.indexOf([...corners].sort()[0]);
       const face=[...corners.slice(first),...corners.slice(0,first)].join('|');
       assert.ok(!seen.has(face),`${type} has a repeated face at triangle ${i/3}`);
