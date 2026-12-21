@@ -3,7 +3,7 @@ import type { MapPoint } from './transit-data';
 import type { Ring, SiteArt } from './site-model-kit';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade.ts';
 
-export type PedestrianRoute={path:Ring;count:number;speed:number;offset:number;closed?:boolean};
+export type PedestrianRoute={path:Ring;count:number;speed:number;offset:number;closed?:boolean;fixedPace?:boolean};
 const shirts=['#ae6a59','#4d8583','#d0ae68','#d5c7ac','#70845c','#8f7185','#ac7c58','#477888'];
 const complexions=['#c18e68','#9e6c50','#865b43','#ddb18b'];
 
@@ -141,7 +141,7 @@ export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,cove
       const turn=Math.min(.20,length*.12);
       const probe=Math.min(length*.018,.35);
       for(let i=0;i<count&&index<visible;i++,index++){
-        const pace=speed*(1+(i%3)*.07);
+        const pace=route.fixedPace?speed:speed*(1+(i%3)*.07);
         const d=T.MathUtils.euclideanModulo(time*pace+loop*(i+.39)/count,loop);
         let distance=d<=length?d:2*length-d;
         let heading=0,stepWeight=1;

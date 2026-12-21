@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import { GET as getFlightRoute } from './api/flight-route.mjs';
 import { GET as getLiveFlights } from './api/live-flights.mjs';
-import { mapDistribution } from './scripts/map-distribution.mjs';
+import { mapDistribution, surveyDevPlugin } from './scripts/map-distribution.mjs';
 import { siteMetadata } from './scripts/site-metadata.mjs';
 
 const transportEnvKeys = [
@@ -26,6 +26,8 @@ const siteFootprintData=new Set([
 // These catalogs are all eagerly preloaded. Bundle their small indexes
 // together while leaving the detailed campus models on demand.
 const campusCatalog=new Set([
+  'district-cinema-places.ts','district-recreation-places.ts','district-shrine-places.ts','district-garden-places.ts','saket-villas.json',
+  'lane-east-places.ts','lane-market-places.ts','lane-heritage-places.ts',
   'fringe-places.ts','wonderla-layout.ts','neighbourhood-places.ts','neighbourhood-footprints.json',
   'west-campus-places.ts','health-city-survey.json',
   'outer-district-roads.json','financial-precinct-roads.json',
@@ -40,8 +42,8 @@ const campusCatalog=new Set([
 
 const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);
 const transportRenderers=new Set([
-  'motion.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
-  'aircraft-kind.ts','helicopter-model.ts','begumpet-detail.ts','airport-activity.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
+  'motion.ts','road-signals.mjs','traffic-signals.ts','street-lights.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
+  'aircraft-kind.ts','helicopter-model.ts','begumpet-detail.ts','airport-activity.ts','gate-service.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
 ]);
 
 function westernMapRevision() {
@@ -104,6 +106,8 @@ export default defineConfig(async ({ command, mode }) => {
             const file=id.slice(source+5);
             if (siteFootprintData.has(file)) return 'map-site-footprints';
             if (vegetationData.has(file)) return 'map-vegetation-data';
+            if (file==='airline-wordmarks.json'||file==='airline-art.ts') return 'map-liveries';
+            if (file==='neighbourhood-facades.ts'||file==='building-art.ts') return 'map-facades';
             if (transportRenderers.has(file)) return 'map-transport';
             if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
             if (file==='showroom-places.ts'||file==='showroom-survey.json') return 'map-west-site-catalog';
@@ -122,6 +126,7 @@ export default defineConfig(async ({ command, mode }) => {
     },
     plugins: [
       distribution?.plugin,
+      surveyDevPlugin(),
       await siteMetadata(env),
       {
         name: 'hyderabad-local-transport-endpoints',

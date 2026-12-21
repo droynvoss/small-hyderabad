@@ -1,11 +1,11 @@
 import { displayAirframe, isHelicopter } from './aircraft-kind';
 import { spinRotors } from './helicopter-model';
 import * as THREE from 'three';
-import { airlineLivery, executivePaint, paintAircraft } from './aircraft-livery';
+import { airlineLivery, isFreighter, executivePaint, paintAircraft } from './aircraft-livery';
 import { spinSkyhawkPropeller } from './light-aircraft';
 import { loadAirframeMeshes } from './airframe-mesh';
 import { project } from './geo.mjs';
-import { nearAirfield } from './flight-motion';
+import { nearAirfield, runwayFinal, runwayPose } from './flight-motion';
 import { aircraftExtent, aircraftTypeName, createObservedAircraft, type ObservedAircraft } from './observed-aircraft';
 import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
 import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight,
@@ -48,6 +48,7 @@ type FlightMarker = {
   pose?:ReturnType<typeof flightPose>;
   airportPose?:AirportPosition;
   begumpet?:BegumpetArrival;
+  final?:ReturnType<typeof runwayFinal>;
 };
 
 const REQUEST_INTERVAL_MS = 12_000;
@@ -97,7 +98,7 @@ export class LiveFlights {
   private demo?:AirportFlightDemo;
   apron?:RgiaApronActivity;
   private fallbackRunning=false;
-  get needsAirportModel() { return this.enabled&&this.demoRequested; }
+  get needsAirportModel() { return this.enabled&&(this.demoRequested||this.hasInbound()); }
   private demoAfter=0;
   private demoRequested=false;
   private position = new THREE.Vector3();
@@ -106,6 +107,7 @@ export class LiveFlights {
   private euler = new THREE.Euler(0,0,0,'YXZ');
   private readonly trackAreas:ReturnType<typeof flightTrackArea>[];
   private selectedAircraft?: string;
+  private transferTo?:string;
   private readonly trailBuffer=new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS*3),3).setUsage(THREE.DynamicDrawUsage);
   private readonly trailColors=new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS*4),4).setUsage(THREE.DynamicDrawUsage);
   private readonly selectedTrail=new THREE.Line(new THREE.BufferGeometry(),
@@ -151,6 +153,11 @@ export class LiveFlights {
 
   private now() {
     return this.clock ? this.clock.now+performance.now()-this.clock.at : Date.now();
+  }
+
+  private hasInbound(){
+    for(const marker of this.markers.values())if(marker.final)return true;
+    return false;
   }
 
   private recentAircraft(now:number) {
@@ -335,7 +342,7 @@ export class LiveFlights {
     this.moving=false;
     if (!this.enabled) return;
     const now=this.now();
-    this.apron?.expire(now);
+    this.apron?.expire(now-PLAYBACK_DELAY_MS);
     if (now - this.lastStatusTime > 950) {
       this.lastStatusTime = now;
       this.updateStatus(now);
@@ -347,11 +354,12 @@ export class LiveFlights {
     }
     if(this.demo){
       const before=this.demo.inView(camera);
-      const underway=Boolean(this.apron?.inProgress);
+      const underway=Boolean(this.apron?.inProgress)||this.hasInbound()||[...this.markers.values()].some(m=>m.begumpet);
       const active=this.demoRequested&&!underway;
       if(active&&!this.fallbackRunning)this.demo.selectArrivalStands(this.apron?.availableDemoGates??[]);
+      if(!active&&this.fallbackRunning)this.apron?.clearDemo();
       this.fallbackRunning=active;
-      const motion=this.demo.update(active,dtSeconds,visibleSpan,this.focused,reduced||underway,this.lighting);
+      const motion=this.demo.update(active,dtSeconds,visibleSpan,this.focused,reduced||underway,this.lighting,this.apron);
       const visible=this.demo.inView(camera);
       this.moving=motion&&visible;
       if(before!==visible||reduced&&this.moving)this.options.onChange?.();
@@ -373,9 +381,14 @@ export class LiveFlights {
       const hasApproach=marker.fixes.some(fix=>fix.phase==='Final approach'&&now-fix.report.observedAt<180_000);
       const local=!reduced&&playback>=aircraft.observedAt&&marker.begumpet?.track===track
         ?begumpetPose(marker.begumpet,playback):undefined;
-      const apronPose=local?undefined:this.apron?.estimate(track,originalPose,now,reduced,hasApproach);
-      marker.airportPose=local??apronPose;
-      const reportedOpacity=apronPose?1:flightOpacity(track,now,keepLastKnown||selected);
+      const apronPose=local?undefined:this.apron?.estimate(track,originalPose,playback,reduced,hasApproach,marker.final,model);
+      const arrivalPose=local??(!apronPose&&!reduced&&marker.final&&playback>=aircraft.observedAt
+        ?runwayPose(marker.final,playback):undefined);
+      marker.airportPose=apronPose??arrivalPose;
+      // Keep every estimated touchdown opaque through the roll. Retire
+      // completed estimates on the pavement instead of leaving a ghost.
+      const reportedOpacity=apronPose?1:arrivalPose?1-THREE.MathUtils.smoothstep(playback-arrivalPose.time,0,4200):
+        flightOpacity(track,now,keepLastKnown||selected);
       if(reportedOpacity<=.012){
         this.remove(marker);
         this.markers.delete(id);
@@ -384,12 +397,12 @@ export class LiveFlights {
       }
       const opacity=reportedOpacity*(selected?1:1-(this.demo?.opacity??0));
       model.visible=opacity>.015;
-      const pose=local??apronPose??originalPose;
+      const pose=marker.airportPose??originalPose;
       marker.pose=pose;
       const previousOpacity=marker.opacity;
       marker.opacity=opacity;
       model.material.opacity=opacity;
-      const lastKnown=!apronPose&&(now-aircraft.observedAt>=60_000||pose.held);
+      const lastKnown=!marker.airportPose&&(now-aircraft.observedAt>=60_000||pose.held);
       if(lastKnown!==marker.lastKnown){
         marker.lastKnown=lastKnown;
         marker.label.classList.toggle('flight-stale',lastKnown);
@@ -400,8 +413,8 @@ export class LiveFlights {
       const airborneMix=THREE.MathUtils.smoothstep(pose.agl,8,190);
       // Hold the wheel contact scale through handoffs between reports and rollout estimates.
       const localAircraft=model.geometry.userData.rotorcraft||model.geometry.userData.airframe.half<1.5;
-      const modelScale=THREE.MathUtils.lerp(localAircraft||apronPose?1:Math.min(scale,2.6),
-        apronPose?Math.min(scale,1.25):scale,airborneMix);
+      const modelScale=THREE.MathUtils.lerp(localAircraft||marker.airportPose?1:Math.min(scale,2.6),
+        marker.airportPose?Math.min(scale,1.25):scale,airborneMix);
       const runway=pose.phase==='Landing roll'||pose.phase==='Runway movement'||
         pose.phase==='Taking off'||pose.phase==='Final approach';
       const pavement=runway ? .15 : pose.phase==='Taxiing' ? .10 : .043;
@@ -452,6 +465,29 @@ export class LiveFlights {
       model.lights.material.uniforms.haloStrength.value*=opacity;
       this.moving ||= Boolean(seconds)&&this.selectedAircraft===aircraft.id
         &&model.lights.material.uniforms.pulse.value>0;
+    }
+    // A provider handoff can leave an old fix behind another marker.
+    // Cull only stale silhouettes, using screen space so altitude and
+    // the enlarged aircraft at wide zoom are both accounted for.
+    for(const old of this.markers.values()){
+      if(!old.lastKnown||!old.model.visible)continue;
+      const at=this.position.copy(old.model.position).project(camera);
+      if(Math.abs(at.x)>1.2||Math.abs(at.y)>1.2)continue;
+      const radius=aircraftExtent(old.model);
+      for(const fresh of this.markers.values()){
+        if(fresh===old||!fresh.model.visible||fresh.lastKnown&&fresh.aircraft.observedAt<=old.aircraft.observedAt)continue;
+        const p=this.heading.copy(fresh.model.position).project(camera);
+        if(Math.hypot((at.x-p.x)/camera.projectionMatrix.elements[0],(at.y-p.y)/camera.projectionMatrix.elements[5])
+           < radius+aircraftExtent(fresh.model)){
+          old.model.visible=false;
+          old.label.hidden=true;
+          break;
+        }
+      }
+    }
+    if(this.transferTo){
+      this.selectAircraft(this.transferTo);
+      this.transferTo=undefined;
     }
     if(onscreen!==this.onscreen){
       this.onscreen=onscreen;
@@ -556,12 +592,12 @@ export class LiveFlights {
     const selected=this.selectedAircraft&&this.markers.get(this.selectedAircraft);
     const markers=selected?[selected,...[...this.markers.values()].filter(marker=>marker!==selected)]:this.markers.values();
     for(const {model,wake,trail,opacity,pose,lastKnown} of markers){
-      if(pose?.ground||lastKnown||!model.visible||opacity<.09)continue;
+      if(pose?.ground||!model.visible||opacity<.09)continue;
       this.position.copy(model.position).project(camera);
       if(Math.abs(this.position.x)>1.10||Math.abs(this.position.y)>1.10||Math.abs(this.position.z)>1)continue;
       this.heading.set(0,0,1).applyQuaternion(model.quaternion);
       const halfSpan=aircraftExtent(model);
-      if(visit(model.position,trail,this.heading,halfSpan,wake*opacity)===false)return;
+      if(visit(model.position,trail,this.heading,halfSpan,lastKnown?0:wake*opacity)===false)return;
     }
     this.demo?.sampleVisible(camera,visit);
   }
@@ -653,7 +689,25 @@ export class LiveFlights {
     this.snapshotTime=Math.max(snapshot.observedAt,this.snapshotTime);
     this.feedState=snapshot.state;
     const now=this.now();
+    const current=new Map<string,Flight>();
+    for(const report of snapshot.flights){
+      const key=report.callsign?.trim().toUpperCase();
+      if(key&&/^[A-Z]{2,3}[A-Z0-9]{2,6}$/.test(key)&&!/^(BLOCKED|UNKNOWN|PRIVATE|NONE|TEST|NOCALL)$/.test(key)
+        &&(!current.has(key)||current.get(key)!.observedAt<report.observedAt))current.set(key,report);
+    }
+    const superseded=(report:Flight)=>{
+      const next=current.get(report.callsign?.trim().toUpperCase()??'');
+      return next&&next.id!==report.id&&next.observedAt>report.observedAt&&
+        Math.hypot(next.lat-report.lat,next.lon-report.lon)<.26;
+    };
+    for(const [id,marker] of this.markers){
+      if(!superseded(marker.aircraft))continue;
+      this.remove(marker);this.markers.delete(id);
+      this.apron?.cancel(id);
+      if(this.selectedAircraft===id)this.transferTo=current.get(marker.aircraft.callsign!.trim().toUpperCase())!.id;
+    }
     for (const aircraft of snapshot.flights) {
+      if(superseded(aircraft))continue;
       if(now-aircraft.observedAt>FLIGHT_LAST_KNOWN_MS)continue;
       if(this.apron?.replaces(aircraft))continue;
       const marker = this.markers.get(aircraft.id);
@@ -679,16 +733,21 @@ export class LiveFlights {
     // Only one estimated arrival on the single runway. A new fix (including
     // a go-around) replaces the plan. Retain a stale marker's final pose
     // while it fades without blocking the next landing.
+    let busy=false;
     let next:BegumpetArrival|undefined;
     for(const marker of this.markers.values()){
       const {track}=marker;
       if(marker.begumpet?.track!==track)marker.begumpet=undefined;
-      if(now-track.report.observedAt>55_000)continue;
-      if(marker.begumpet){next=marker.begumpet;break;}
+      if(marker.final?.track!==track)marker.final=runwayFinal(track,this.trackAreas[0]);
+      if(marker.begumpet){
+        if(!begumpetPose(marker.begumpet,now).held)busy=true;
+        continue;
+      }
+      if(marker.final||now-track.report.observedAt>90_000)continue;
       const arrival=begumpetArrival(track);
       if(arrival&&(!next||arrival.approach<next.approach))next=arrival;
     }
-    if(next)this.markers.get(next.track.report.id)!.begumpet=next;
+    if(!busy&&next)this.markers.get(next.track.report.id)!.begumpet=next;
     this.options.onChange?.();
   }
 
@@ -701,7 +760,7 @@ export class LiveFlights {
   }
 
   private createModel(aircraft:Flight,track:FlightTrack,flashOffset:number,display=displayAirframe(aircraft)) {
-    const model = createObservedAircraft(display,gearDown(track));
+    const model = createObservedAircraft(display,gearDown(track),isFreighter(aircraft.callsign));
     paintAircraft(model.geometry,aircraft.callsign,model.material);
     model.geometry.computeBoundingBox();
     model.name = aircraft.callsign || 'Observed aircraft';
@@ -776,7 +835,8 @@ export class LiveFlights {
     if (!this.enabled) return;
     const recent=this.recentAircraft(now);
     const quiet=this.feedState==='quiet'&&!this.unavailable&&now-this.checkedAt<24_000;
-    this.demoRequested=Date.now()>=this.demoAfter&&!recent.length&&!quiet&&!this.apron?.inProgress
+    this.demoRequested=Date.now()>=this.demoAfter&&!recent.length&&!quiet&&!this.apron?.inProgress&&!this.hasInbound()
+      &&![...this.markers.values()].some(m=>m.begumpet)
       &&Boolean(this.options.airfields[0]?.runways.length);
     if(this.demoRequested){
       this.setStatus('RGIA traffic · awaiting live reports');

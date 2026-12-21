@@ -576,9 +576,11 @@ function searchRows(rows:SearchRow[]) {
     if(seen.has(key))continue;
     const [lon,lat]=unproject(x,z);
     if((category==='Building'||category==='Park or area'||category==='Water')&&mappedNames.get(normalized)?.some(match=>{
-      if(category==='Water'){
+      // Area centroids can be much farther from the pin than a building entrance.
+      if(category==='Water'||category==='Park or area'){
         const site=match.place&&citySiteById.get(match.place.id);
-        return site&&Math.hypot(site.center[0]-x,site.center[1]-z)<=site.radius;
+        if(site&&Math.hypot(site.center[0]-x,site.center[1]-z)<=site.radius)return true;
+        if(category==='Water')return false;
       }
       const pin=match.place&&citySiteById.get(match.place.id)?.pin;
       if(pin&&Math.hypot(pin[0]-x,pin[1]-z)<6.5)return true;

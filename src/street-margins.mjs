@@ -25,14 +25,14 @@ function outside(p,x,z,nx,nz,limit){
   return result;
 }
 
-function trim(p,{x,z,dx,dz,len,r}){
+function trim(p,{x,z,dx,dz,len,r},tolerance){
   let min=Infinity,max=-Infinity,low=Infinity,high=-Infinity;
   for(const [u,v] of p){
     const across=(u-x)*dz-(v-z)*dx,along=(u-x)*dx+(v-z)*dz;
     min=Math.min(min,across);max=Math.max(max,across);
     low=Math.min(low,along);high=Math.max(high,along);
   }
-  if(min>=r-.0001||max<=-r+.0001||low>=len||high<=0)return p;
+  if(min>=r-tolerance||max<=-r+tolerance||low>=len||high<=0)return p;
   // Oblique corners can overlap both bounding intervals without touching
   // the actual rectangle. Clip the test polygon before changing the parcel.
   let hit=outside(p,x,z,dz,-dx,-r);
@@ -55,7 +55,7 @@ function trim(p,{x,z,dx,dz,len,r}){
 export function indexStreetEdges(roads,size){
   const tiles=new Map();
   for(const road of roads){
-    if(!isMainRoad(road)&&road.k!=='residential'&&road.k!=='unclassified')continue;
+    if(road.k!=='rail'&&!isMainRoad(road)&&road.k!=='residential'&&road.k!=='unclassified')continue;
     let w=Infinity,e=-Infinity,n=Infinity,s=-Infinity;
     for(const [x,z] of road.p){
       w=Math.min(w,x);e=Math.max(e,x);n=Math.min(n,z);s=Math.max(s,z);
@@ -85,20 +85,22 @@ export function shelterOverlaps(s,edge,halfLength=.345,halfDepth=.125){
 }
 
 /** @param {Array|(() => Array)} [sideRoads] Local roads after landmark approach corrections. */
-export function streetMargins(roads,width=pavementWidth,sideRoads=[]){
+export function streetMargins(roads,width=pavementWidth,sideRoads=[],padding=.045,tolerance=.0001){
   const cells=new Map();
   let sideCells;
   function index(road,cells,side){
-    const local=road.k==='residential'||road.k==='unclassified';
+    const rail=road.k==='rail';
+    const local=rail||road.k==='residential'||road.k==='unclassified';
     if(side?isMainRoad(road):road.y<0||(!local&&!isMainRoad(road)))return;
-    const r=width(road.centerline??road)/2+.045;
-    const path=smoothRoad(road.p,pavementWidth(road));
+    const r=width(road.centerline??road)/2+padding;
+    const path=rail?road.p:smoothRoad(road.p,pavementWidth(road));
     for(let n=1;n<path.length;n++){
       const [x,z]=path[n-1],[u,v]=path[n],len=Math.hypot(u-x,v-z);
       if(len<.002)continue;
-      const edge={x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,stop:!side&&!road.y&&!road.k.endsWith("_link")&&road.k!=="motorway"};
-      for(let i=cell(Math.min(x,u)-r);i<=cell(Math.max(x,u)+r);i++)
-        for(let j=cell(Math.min(z,v)-r);j<=cell(Math.max(z,v)+r);j++){
+      const west=Math.min(x,u)-r,east=Math.max(x,u)+r,north=Math.min(z,v)-r,south=Math.max(z,v)+r;
+      const edge={x,z,west,east,north,south,dx:(u-x)/len,dz:(v-z)/len,len,r,stop:!rail&&!side&&!road.y&&!road.k.endsWith("_link")&&road.k!=="motorway"};
+      for(let i=cell(west);i<=cell(east);i++)
+        for(let j=cell(north);j<=cell(south);j++){
           const id=key(i,j),list=cells.get(id);
           if(list)list.push(edge);else cells.set(id,[edge]);
         }
@@ -116,7 +118,8 @@ export function streetMargins(roads,width=pavementWidth,sideRoads=[]){
       const edges=cells.get(key(i,j));
       if(!edges)continue;
       for(const edge of edges){
-        const clipped=trim(p,edge);
+        if(e<=edge.west||w>=edge.east||s<=edge.north||n>=edge.south)continue;
+        const clipped=trim(p,edge,tolerance);
         if(clipped===p)continue;
         if(clipped.length<3||area(clipped)<.043)return;
         p=clipped;

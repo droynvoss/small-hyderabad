@@ -126,9 +126,9 @@ export function* createRoadTrafficGraph(roads) {
   }
 
   const cache = new WeakMap();
-  function trip(first, via) {
+  function trip(first, via, searchLimit=380) {
     if (!first) return;
-    if (!via && cache.has(first)) return cache.get(first);
+    if (!via && cache.has(first) && (searchLimit<=380 || cache.get(first)?.closed)) return cache.get(first);
     const forced = via && next(first).find(edge=>edge.road===via);
     const start = first.reverse ? first.road.p.at(-1) : first.road.p[0];
     const leavesJunction = ({extent:[west,north,east,south]}) =>
@@ -142,7 +142,7 @@ export function* createRoadTrafficGraph(roads) {
     const local = new Set(), through = new Set();
     (anchor.throughStreets ? through : local).add(anchor.edge);
     const queue = [anchor];
-    for (let i=0;i<queue.length&&i<380;i++) {
+    for (let i=0;i<queue.length&&i<searchLimit;i++) {
       const item=queue[i];
       for (const branch of next(item.edge)) {
         if (branch===first) {

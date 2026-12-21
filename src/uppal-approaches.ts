@@ -1,3 +1,4 @@
+import {motorbike} from './parked-two-and-three-wheelers';
 import { edgeFacing, walls, word } from './hitec-facade';
 import { yard } from './heritage-district-kit';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
@@ -101,17 +102,6 @@ function* approachFurniture(art:SiteArt) {
   for(const p of [[1014.50,48.28],[1014.35,53.95],[1013.98,59.22],[1008.38,54.75],
     [1006.78,28.82],[1013.4,31.73],[1027.94,41.66],[1031.71,41.59],[1019.35,41.63]] as MapPoint[])
     lampPost(art,p);
-}
-
-function motorbike(art:SiteArt,at:MapPoint,turn:number,body:string) {
-  const q=yard(art,...at,turn),y=q.grade(0,0)+.106;
-  for(const d of [-.076,.079]){
-    const [x,z]=q.at(0,d);
-    art.ellipsoid(x,z,y+.026,.017,.025,.027,'#414946',q.angle);
-  }
-  q.box(0,0,.054,.12,.037,y+.031,body);
-  q.box(0,-.027,.051,.065,.015,y+.063,'#3f4440');
-  q.box(0,.061,.074,.018,.016,y+.081,'#84908a');
 }
 
 function* busForecourt(art:SiteArt) {

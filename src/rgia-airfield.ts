@@ -1,6 +1,7 @@
 import { pointInPolygon } from './geo.mjs';
+import { rgiaCargoDrives, rgiaReplacesBuilding } from './rgia-layout.ts';
 import { uniqueRoadEdges } from './road-layout.mjs';
-import type { MapPolygon, Road } from './region';
+import type { Building, MapPolygon, Road } from './region';
 import type { Airport, MapPoint } from './transit-data';
 
 // AAI AIP India AD 2 VOHS 1-101 and 1-301. Map positions follow the drawn taxiways.
@@ -17,13 +18,93 @@ export const rgiaTaxiwaySigns: readonly (readonly [string, number, number])[] = 
 ];
 
 // Superseded terminal outlines and two source footprints on the south apron.
+// Same glyph grid as the painted identifiers. Include the full black panel,
+// vehicle overhang and the gap between samples on curved shuttle paths.
+export const taxiwayCell=.29;
+const panels=rgiaTaxiwaySigns.map(([ref,x,z])=>{
+  const columns=ref.length*4-1+(ref.includes('M')?2:0);
+  return {x,z,w:columns*taxiwayCell/2+.26,h:2.5*taxiwayCell+.25};
+});
+
+export function clearsTaxiwaySigns([x,z]:MapPoint,margin=.86){
+  return panels.every(panel=>Math.abs(x-panel.x)>panel.w+margin||Math.abs(z-panel.z)>panel.h+margin);
+}
+
 export const obsoleteRgiaBuildings = new Set([
+  // Duplicate survey shell over the named GMR Aerotechnic hangar.
+  '95fcefbc-6277-4af4-a458-f522f1c307a5',
+  // The Aero Plaza and flag are modeled in the landside scene.
+  'd23911d9-a3cd-43c7-847b-04232c16bc84',
+  // The satellite fire station and its service yard are part of cargoApron.
+  'b7b8ef82-3fa0-4b2b-bced-9d2e6c07eb55',
+  '86c216eb-1849-4545-9328-5969689fbb00',
+  // Outdated shed bisecting the main rescue bay.
+  '22efd5d7-f007-4f5f-b46f-eb3937760812',
+  // Parallel outlines inside the international departures building.
+  'ffa3c4d0-9acb-4ddb-aaa9-ce75c138a94a',
+  'a5f69250-b473-4762-9c1c-d2873aaaf359',
   '1ead3d96-3018-4a0a-bdbc-76d19a260ef0',
   'ccd9d4a6-c84d-48d2-903e-9d453dd47375',
   '24673011-06b4-4fe5-96e0-7ae5c8bf6757',
   '688441ee-32de-4fbc-a5bc-5fcaf483ce53',
   'c0980d27-028c-4505-b646-a4d3f6ebec54',
 ]);
+
+// The tile has only the L-shaped tower. Approximate the second office
+// wing inside the remaining loop, leaving the access lanes open.
+export const aeroTowerAnnex:Building={
+  n:'GMR Aero Tower',k:'commercial',h:2.47,
+  p:[[-313.81,1846.29],[-306.02,1846.22],[-306.03,1848.63],[-309.18,1848.66],
+    [-309.18,1849.08],[-313.81,1849.12],[-313.81,1846.29]],
+};
+
+// Restrict the facade pass to surveyed lots. The main terminal, existing
+// landmark models, cargo and the MRO campus have their own builders.
+export function rgiaBuildingUse(b:Building,x:number,z:number) {
+  switch(b.n){
+    case 'General Aviation Terminal':return 'lounge';
+    case 'International Departures Terminal':return 'departures';
+    case 'GMR Aero Tower':return 'tower';
+    case 'Project Office':return 'office';
+    case 'Decathlon Store':return 'retail';
+    case 'LSG Sky Chefs':case 'Sky Gourmet':return 'kitchen';
+    case 'GMR Aerotechnic':case 'Air India Engineering Services Limited':return 'hangar';
+    case 'Rajiv Gandhi International Airport ARFF Main Station':return 'fire';
+  }
+  if(x>-341&&x<-317&&z>1844&&z<1859.5)return 'office';
+  if(x>-286&&x<-271&&z>1835&&z<1847)return 'workshop';
+  if(x>-174.6&&x<-164&&z>1861&&z<1888)return 'workshop';
+  if(x>-466&&x<-456&&z>1900&&z<1915)return 'utility';
+  if(x>-214&&x<-194&&z>1893&&z<1904)return 'workshop';
+  if((x>-341&&x<-291&&z>1835&&z<1864.9)||(x>-362&&x<-346&&z>1870&&z<1885)
+    ||(x>-171&&x<-145&&z>1844&&z<1858))return 'utility';
+}
+
+// The aerodrome polygon ends at the fence. Include the developed cargo
+// and access-road lots north of it, without clearing neighboring villages.
+export function rgiaCampusBlock(b:Building,x:number,z:number,boundary:MapPoint[],aprons:MapPoint[][]){
+  const known=rgiaBuildingUse(b,x,z);
+  if(known&&b.n)return known;
+  const landside=x>-523&&x<-125&&z>1834&&z<1871;
+  if(!known&&!landside&&!pointInPolygon(x,z,boundary))return;
+  // MRO aircraft, equipment and boarding bridges have also been digitised
+  // as anonymous sheds. Leave the hardstands and service strips clear.
+  if(aprons.some(r=>pointInPolygon(x,z,r))||!clearsTaxiwaySigns([x,z],.3))return 'omit';
+  // Anonymous slivers crossing the K2/K3 fence and the D5 parking aisle.
+  if(!b.n&&((x>-342&&x<-291&&z>1860&&z<1861.6)||
+    (x>-412&&x<-400&&z>1840&&z<1849.6)))return 'omit';
+  if(b.p.some(([u,v])=>rgiaReplacesBuilding(u,v)))return 'omit';
+  if(known)return known;
+  let twiceArea=0;
+  for(let i=0;i<b.p.length;i++){
+    const a=b.p[i],c=b.p[(i+1)%b.p.length];
+    twiceArea+=a[0]*c[1]-c[0]*a[1];
+  }
+  const area=Math.abs(twiceArea)/2;
+  if(!b.n&&b.k==='yes'&&area<.52)return 'omit';
+  if(b.k==='hangar')return 'hangar';
+  return area>2.4?'workshop':'utility';
+}
 
 // The northern extension in the source is a future layout. In the February 2026
 // imagery the airfield stops south of Airport Approach Road.
@@ -131,7 +212,8 @@ export function distanceToAirportSegment([x,z]:MapPoint,[ax,az]:MapPoint,[bx,bz]
 // Use the same widths as the pavement. Include polygon edges so large stale
 // footprints whose centroids fall off a taxiway are still caught.
 export function airportPavementClearance(airport:Airport) {
-  const routes=[...airport.runways.map(({p,width})=>({p,halfWidth:width/2})),
+  const routes=[...rgiaCargoDrives.map(p=>({p,halfWidth:.52})),
+    ...airport.runways.map(({p,width})=>({p,halfWidth:width/2})),
     ...airport.taxiways.map(p=>({p,halfWidth:.95}))];
   const segments=routes.flatMap(({p,halfWidth})=>p.slice(1).map((b,i)=>({a:p[i],b,halfWidth})));
   return (ring:MapPoint[])=>{

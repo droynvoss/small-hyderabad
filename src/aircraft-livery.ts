@@ -49,7 +49,7 @@ const LIVERIES: Readonly<Record<string, Livery>> = {
   THY: carrier('Turkish Airlines','TK','#d5132e','#1b3456'),
   GEC: carrier('Lufthansa Cargo','-','#071d42','#efbd31'),
   BOX: carrier('AeroLogic','3S','#f6c52d','#d92334'),
-  BDA: carrier('Blue Dart Aviation','BZ','#134695','#f9d429', '#134695'),
+  BDA: carrier('Blue Dart Aviation','BZ','#153e85','#11a370', '#fafaf8'),
   FQA: carrier('Quikjet Cargo','QO','#264e72','#68c2c6'),
   // Preserved aircraft on the maintenance apron.
   JAI: {airline:'Jet Airways', tail:'#22335c', belly:'#e4e6dc', engine:'#f1efe4', accent:'#ddab36'},
@@ -64,6 +64,12 @@ export function airlineLivery(callsign: string | null | undefined) {
   const operator = key?.match(/^([A-Z]{3})(?=[A-Z]?\d|$)/)?.[1];
   const numberPrefix=key?.match(/^([A-Z0-9]{2})(?=\d)/)?.[1];
   return operator?LIVERIES[operator]:numberPrefix?flightNumberPrefixes.get(numberPrefix):undefined;
+}
+
+const freighters=new Set([LIVERIES.BDA,LIVERIES.FQA,LIVERIES.BOX,LIVERIES.GEC]);
+export function isFreighter(callsign:string|null|undefined){
+  const carrier=airlineLivery(callsign);
+  return !!carrier&&freighters.has(carrier);
 }
 
 // The same donor serves multiple type codes. Share its texture across

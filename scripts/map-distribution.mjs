@@ -1,3 +1,4 @@
+import {districtRailways,visibleDistrict} from './district-clearance.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync} from 'node:fs';
 import {basename, join} from 'node:path';
@@ -10,7 +11,7 @@ const files=dir=>readdirSync(dir,{recursive:true,withFileTypes:true})
 
 // All footprint corrections, ownership lists, and facade overrides live in
 // source, including lazy chunks. Keep every referenced survey identifier.
-function footprintReferences(){
+export function footprintReferences(){
   const ids=new Set();
   for(const path of files('src')){
     if(!/\.(?:[cm]?[jt]s|json)$/.test(path))continue;
@@ -38,6 +39,8 @@ export function packPath(feature){
   feature.p=deltas;
 }
 
+export const tile=(folder,key)=>JSON.parse(gunzipSync(readFileSync('public/data/'+folder+'/'+key+'.json.gz')));
+
 // Run only in Vite builds. The survey files remain the source of truth for
 // editing and audits. Emit each payload once, under an immutable content URL.
 export function mapDistribution(){
@@ -50,8 +53,8 @@ export function mapDistribution(){
   }
   const read=path=>readFileSync('public/'+path);
   const json=path=>JSON.parse(read(path));
-  const tile=(folder,key)=>JSON.parse(gunzipSync(read('data/'+folder+'/'+key+'.json.gz')));
   const region=json('data/region.json');
+  const rail=districtRailways(region);
   const survey=json('data/buildings/manifest.json');
   if(survey.tileSize!==region.meta.tileSize||region.meta.tileFormat!=='gzip')throw Error('Incompatible map grids');
   // Keep metro corrections in the same request as the buildings they trim.
@@ -62,6 +65,7 @@ export function mapDistribution(){
   for(const key of new Set([...streets,...buildings])){
     const base=streets.has(key)?tile('tiles',key):{roads:[],parks:[],buildings:[]};
     if(buildings.has(key))base.buildings=tile('buildings',key).buildings;
+    base.buildings=visibleDistrict(base.buildings,base.roads,rail.get(key),references);
     if(metroEdges[key])base.metroEdges=metroEdges[key];
     for(const building of base.buildings)packFootprint(building,references);
     base.roads.forEach(packPath);
@@ -97,6 +101,32 @@ export function mapDistribution(){
         return html.replace(/href="([^"]*?)data\/(region|terrain|transit)\.json"/g,
           (_,base,name)=>'href="'+base+urls['data/'+name+'.json']+'"');
       },
+    },
+  };
+}
+
+// Serve the same district footprints in development, without putting
+// the survey or any additional clearance code on the browser's hot path.
+export function surveyDevPlugin(){
+  return {
+    name:'hyderabad-district-survey',
+    apply:'serve',
+    configureServer(server){
+      const references=footprintReferences();
+      const region=JSON.parse(readFileSync('public/data/region.json'));
+      const rail=districtRailways(region);
+      const streets=new Set(region.meta.tiles);
+      const tiles=new Set(JSON.parse(readFileSync('public/data/buildings/manifest.json')).tiles);
+      server.middlewares.use('/data/buildings',(req,res,next)=>{
+        const match=/^\/(-?\d+_-?\d+)\.json\.gz(?:\?|$)/.exec(req.url??'');
+        if(req.method!=='GET'||!match||!tiles.has(match[1]))return next();
+        const key=match[1];
+        const survey=tile('buildings',key);
+        const roads=streets.has(key)?tile('tiles',key).roads:[];
+        survey.buildings=visibleDistrict(survey.buildings,roads,rail.get(key),references);
+        res.setHeader('Content-Type','application/gzip');
+        res.end(gzipSync(JSON.stringify(survey),{level:1}));
+      });
     },
   };
 }

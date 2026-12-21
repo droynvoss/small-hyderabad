@@ -1,4 +1,4 @@
-import { helicopterCode } from './aircraft-kind.ts';
+import { eJet, helicopterCode } from './aircraft-kind.ts';
 import { helicopterGeometry, attachRotors } from './helicopter-model.ts';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -50,7 +50,8 @@ function identify(type:string|null):Airframe {
   if(code==='E35L')return legacy;
   if(code==='E135')return {...legacy,name:'Embraer ERJ 135',span:20.04,winglet:0};
   if(code==='E145')return {...business,name:'Embraer ERJ 145',length:29.9,span:20.04,diameter:2.28,winglet:0};
-  if(/^E(175|75[LS])$/.test(code))return {...a320,name:'Embraer E175',length:31.68,span:code==='E75S'?26:28.65,diameter:3.01,winglet:.19,tip:'swept'};
+  const jet=eJet(code);
+  if(jet)return {...a320,name:'Embraer '+jet[0],length:jet[1],span:jet[2],diameter:3.01,winglet:.19,tip:'swept'};
   if(/^E(17|19|2)/.test(code))return {...a320,name:'Embraer E-Jet',length:35.6,span:28.7,diameter:3.0,fin:7.6,winglet:.24};
   if(code==='CRJ2')return {...business,name:'Bombardier CRJ200',length:26.77,span:21.21,diameter:2.69};
   if(/^CRJ/.test(code))return {...business,name:'Bombardier CRJ',length:32.5,span:23.2,diameter:2.7};
@@ -87,6 +88,12 @@ function identify(type:string|null):Airframe {
 
 export function aircraftTypeName(type:string|null) {
   return identify(type).name;
+}
+
+export function standDimensions(type:string){
+  const {length,span,highWing}=identify(type);
+  const half=length*.109/2;
+  return {half,wing:span*.109/2,noseWheel:half*(highWing?.81:.74)};
 }
 
 export function aircraftGroundRadius(type:string) {
@@ -176,7 +183,7 @@ function fitWindshield(body:T.BufferAttribute|T.InterleavedBufferAttribute,cente
   return panes;
 }
 
-function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
+function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=false) {
   const shape=identify(type);
   const code=type?.toUpperCase()??'';
   if(helicopterCode(code))return helicopterGeometry(code,ground);
@@ -185,7 +192,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
   const center=r*.25,wingY=shape.highWing?r*.75:-r*.17;
   const skyhawk=/^(C150|C152|C172|C182|TWEN|P208)$/.test(code);
   const imported=stored?undefined:code==='RFAL'?rafaleModel(units,center)
-    :skyhawk?skyhawkModel(half*2,span*2,center,r):modeledAirframe(code,half*2,span*2,center,r);
+    :skyhawk?skyhawkModel(half*2,span*2,center,r):modeledAirframe(code,half*2,span*2,center,r,freight);
   const sections=imported?.userData.sections as AirframeSection[]|undefined;
   const cockpit='#354d58',skin=stored?'#e1dccb':'#f6f0df',wing=stored?'#c9c9bd':'#d3d9d5',trim='#a0b1b2';
   const parts:T.BufferGeometry[]=[];
@@ -412,9 +419,9 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
     }
     for(const [index,vertices] of panes.entries())if(vertices.length)surface(vertices,index===0?'#405865':'#304550');
   }
-  const noseZ=half*(sections?(shape.highWing?.81:.74):.59);
+  const noseZ=sections?standDimensions(code).noseWheel:half*.59;
   const kingAir=imported?.userData.source==='BE20';
-  const clearance=kingAir?2.07:shape.learjet?1.615:shape===legacy?2.06:sections?(shape.highWing?1.62:code.startsWith('B3')?1.71:1.91):1.95;
+  const clearance=kingAir?2.07:shape.learjet?1.615:shape===legacy?2.06:code.startsWith('B75')?2.37:sections?(shape.highWing?1.62:code.startsWith('B3')?1.71:1.91):1.95;
   if((ground||skyhawk)&&!(imported&&skyhawk)){
     const track=kingAir?span*.314:r*(shape.learjet?1.36:sections&&!shape.highWing?1.73:.71);
     // Main strut sockets (fore/aft, height) measured on each donor wing box.
@@ -425,7 +432,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
       const top=center+r*(x===0?-.62:socket);
       block(r*.09,top-axle,r*.12,x,(axle+top)/2,z,'#9da7a9');
       block(r*.14,(top-axle)*.5,r*.15,x,top-(top-axle)*.25,z,trim);
-      const axles=shape.diameter<=5||!x?[0]:code.startsWith('B77')||code==='A35K'?[-r*.49,0,r*.49]:[-r*.25,r*.25];
+      const axles=!x||(shape.diameter<=5&&!code.startsWith('B75'))?[0]:code.startsWith('B77')||code==='A35K'?[-r*.49,0,r*.49]:[-r*.25,r*.25];
       if(axles.length>1)block(r*.08,r*.11,axles.at(-1)!*2,x,axle,z,trim);
       for(const along of axles){
         put(new T.CylinderGeometry(tyre*.48,tyre*.48,r*.41*size,10).rotateZ(Math.PI/2)
@@ -450,7 +457,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false) {
   geometry.userData.bellyLine=center+r*.14;
   geometry.userData.sections=sections??(paintSections.length?paintSections:undefined);
   geometry.userData.airframe={code,center,radius:r,half,span,highWing:shape.highWing??false,engines:shape.engines};
-  const key=`${code}/${ground}/${!!imported}`;
+  const key=`${code}/${ground}/${freight}/${!!imported}`;
   let attached=stored?[]:fittedLamps.get(key);
   if(!attached){
     attached=fitLampsToAirframe(geometry,lamps);
@@ -463,8 +470,8 @@ export function createStoredKingfisherGeometry() {
   return aircraftGeometry('AT75',false,true).geometry;
 }
 
-export function createObservedAircraft(type:string|null,ground=false) {
-  const {geometry,lamps}=aircraftGeometry(type,ground);
+export function createObservedAircraft(type:string|null,ground=false,freight=false) {
+  const {geometry,lamps}=aircraftGeometry(type,ground,false,freight);
   const model=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,emissive:'#506068',emissiveIntensity:.16}));
   const lights=createAircraftLights(lamps);
   model.add(lights);

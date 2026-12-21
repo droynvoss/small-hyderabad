@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { StreetLife } from './street-life.ts';
 import { movingBuses, parkedBuses, terminalBuses, type BusSpace } from './bus-clearance.ts';
 import { createPedestrianFigures } from './site-pedestrians.ts';
 import type { Point3 } from './site-model-kit';
@@ -16,6 +17,7 @@ const {smoothstep,euclideanModulo}=T.MathUtils;
 // are in map coordinates, including the elevated decks and station stairs.
 export class PassengerActivity {
   readonly group=new T.Group();
+  readonly street=new StreetLife();
   private readonly figures=createPedestrianFigures(144);
   private readonly screen=new T.Vector3();
   private readonly projection=new T.Matrix4();
@@ -49,6 +51,14 @@ export class PassengerActivity {
     this.used=0;
     this.limit=mobile?72:144;
     return true;
+  }
+
+  pedestrian(x:number,y:number,z:number,yaw:number,stride:number,id:number){
+    this.person(x,y,z,yaw,stride,this.service,id%4===1,id);
+  }
+
+  airportPassenger(x:number,y:number,z:number,yaw:number,stride:number,size:number,id:number){
+    this.person(x,y,z,yaw,stride,size,id%3!==0,id);
   }
 
   private person(x:number,y:number,z:number,yaw:number,stride:number,size:number,bag:boolean,identity:number){

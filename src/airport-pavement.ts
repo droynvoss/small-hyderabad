@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { conformSurfaceBatches, flatMesh, polygon, strip } from './map-geometry';
-import { rgiaTaxiwaySigns } from './rgia-airfield';
+import { rgiaTaxiwaySigns, taxiwayCell } from './rgia-airfield';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
 
@@ -36,7 +36,7 @@ const glyphs:Record<string,string[]>={
 
 function paintTaxiwaySigns(signs:NonNullable<Field['signs']>) {
   const panels:number[]=[],letters:number[]=[];
-  const cell=.29;
+  const cell=taxiwayCell;
   const rectangle=(out:number[],x:number,z:number,w:number,h:number,y:number)=>
     polygon(out,[[x,z],[x+w,z],[x+w,z+h],[x,z+h]],y);
   for(const [ref,x,z] of signs){

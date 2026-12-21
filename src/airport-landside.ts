@@ -290,6 +290,111 @@ function taxiStand(art:SiteArt) {
   pushpakStand(art);
 }
 
+function parkingRow(art:SiteArt,x:number,z:number,bays:number,covered=false){
+  const q=yard(art,x,z),w=bays*.34;
+  art.grade(q.rectangle(0,0,w,.6),.116,apron);
+  for(let i=0;i<=bays;i++){
+    const u=i*.34-w*.5;
+    art.path([q.at(u,-.27),q.at(u,.27)],.015,.126,line);
+    if(i<bays&&i%5!==2)parkedCar(art,...q.at(u+.17,0),Math.PI/2,i+Math.abs(Math.floor(x)));
+    if(covered&&(i%4===0||i===bays)){
+      const y=q.grade(u,.24);
+      q.box(u,.24,.034,.038,.39,y+.12,'#687676');
+      if(i){
+        const start=Math.floor((i-1)/4)*1.36-w*.5;
+        q.box((start+u)/2,0,u-start-.012,.72,.042,y+.505,'#536f80','metal');
+        q.box((start+u)/2,0,u-start-.012,.024,.015,y+.548,'#c0c8bf');
+      }
+    }
+  }
+}
+
+// Keep the GA drop-off between the service cabins and the north facade.
+// The access spur meets the approach at the end of the elevated ramp.
+function aviationDrive(art:SiteArt){
+  const q=yard(art,-357,1878.2);
+  art.grade(q.rectangle(0,.40,7.5,1.42),.092,'#adb0a5');
+  const drive:Ring=[[-349.57,1866.30],[-350.37,1868.73],[-350.43,1872.99],[-350.47,1877.33],
+    [-351.08,1878.18],[-359.52,1878.22],[-360.25,1877.58],[-360.25,1874.83],
+    [-359.45,1873.87],[-351.35,1873.86],[-350.43,1872.99]];
+  art.path(drive,.77,.118,'#767f7c');
+  art.path(drive,.024,.125,'#debf72');
+  art.grade(q.rectangle(0,.73,4.18,.56),.135,curb);
+  art.grade(q.rectangle(-.18,-2.46,7.92,1.03),.06,'#a5ad96');
+  for(const x of [-359.16,-353.66]){
+    art.grade(yard(art,x,1872.35).rectangle(0,0,1.32,1.04),.075,plant);
+    art.tree(x,1872.32,.77,'#416d43',false,'canopy');
+  }
+  parkingRow(art,-358.01,1874.75,8);
+  parkingRow(art,-353.31,1874.75,9);
+  parkingRow(art,-359.1,1875.68,4,true);
+  for(const x of [-360.94,-353.3,-351.36]){
+    for(const z of [1877.54,1878.98]){
+      art.grade(yard(art,x,z).rectangle(0,0,.37,.39),.134,plant);
+      art.tree(x,z,.78,'#45674c',true,'canopy');
+    }
+  }
+  for(const x of [-360.94,-353.32])poleLight(art,x,1878.52,.73);
+  art.glow(-357,1878.68,art.floor(-357,1878.68)+.61,2.6,3);
+  for(let i=0;i<7;i++)art.path([[-350.81,1870.04+i*.105],[-350.04,1870.04+i*.105]],.048,.129,line);
+  sign(art,q,5.66,-7.89,1.18,q.grade(5.66,-7.89)+.38,'PRIVATE');
+}
+
+function officeGrounds(art:SiteArt){
+  const q=yard(art,-327.48,1856.6);
+  // The internal aisles in the street tile serve the three strips of parking.
+  for(const z of [1855,1856.48,1857.99])parkingRow(art,-327.45,z,14);
+  for(const x of [-335.9,-331.03,-323.92,-319.3]){
+    for(const z of [1853.12,1858.95,1860.85]){
+      art.tree(x,z,.90,'#557845',true,'canopy');
+    }
+  }
+  for(const z of [1848.12,1853.08,1859.73]){
+    art.path([[-337.29,z],[-330.88,z]],.3,.08,walk);
+    art.path([[-324.1,z],[-318.08,z]],.3,.08,walk);
+    poleLight(art,-336.03,z,.84);
+    poleLight(art,-318.17,z,.84);
+  }
+  art.path([[-337.29,1848.12],[-337.29,1859.73]],.32,.081,walk);
+  art.path([[-318.08,1848.12],[-318.08,1859.73]],.32,.081,walk);
+  for(const u of [-6.18,5.28]){
+    art.grade(q.rectangle(u,0,1.68,1.29),.059,'#799261');
+    for(let i=0;i<4;i++)art.rock(...q.at(u-.53+i*.35,0),.19,.16,q.grade(u,0)+.105,'#507149',i,'canopy');
+  }
+  art.path([[-313.83,1855.51],[-308.34,1855.51]],.4,.079,walk);
+  parkingRow(art,-312.93,1851.32,5,true);
+  parkingRow(art,-309.34,1851.31,6);
+  parkingRow(art,-309.4,1854.85,6);
+  for(const x of [-313.8,-312.34,-308.94,-308.13])art.tree(x,1855.48,.82,'#487856',true,'canopy');
+  for(const x of [-313.6,-310.71,-306.19])poleLight(art,x,1860.13,.95);
+  for(let i=0;i<9;i++){
+    art.tree(-315.53,1845.98+i*1.54,.82+(i%3)*.099,'#466d47',false,'canopy');
+    art.tree(-337.99,1847.95+i*1.44,.86+(i%2)*.16,'#548055',false,'canopy');
+    art.tree(-335.32+i*1.23,1847.42,.93,'#426a40',false,'canopy');
+  }
+  art.grade(q.rectangle(-4.76,-13.55,6.8,4.8),.045,'#839862');
+  art.path([[-336.5,1840.42],[-336.5,1845.75],[-329,1845.75],[-329,1840.42],[-336.5,1840.42]],.21,.071,walk);
+  for(let i=0;i<10;i++){
+    art.tree(-336.99+i*.97,1846.13,.95+(i%3)*.08,'#4c7848',false,'canopy');
+    art.tree(-336.99+i*.97,1839.7,.93,'#5a7a47',false,'canopy');
+  }
+  art.path([[-336.5,1845.75],[-337.29,1848.12]],.24,.071,walk);
+  art.path([[-313.83,1849.76],[-306.04,1849.76]],.33,.068,walk);
+  art.glow(-309.71,1859.11,art.floor(-309.71,1859.11)+.66,2.8,4.6);
+}
+
+function serviceCourt(art:SiteArt){
+  // Connect the detached workshops to the eastern service road.
+  art.path([[-272.25,1835.09],[-285.81,1835.09],[-285.81,1847.88],
+    [-268.75,1847.88],[-268.75,1835.09],[-272.25,1835.09]],.72,.071,'#898f86');
+  art.path([[-268.75,1847.88],[-267.12,1847.88],[-265.46,1846.67],[-265.46,1826.54]],.91,.073,'#808881');
+  art.grade(yard(art,-278.37,1841.27).rectangle(0,0,12.54,10.57),.047,'#b1b39f');
+  parkingRow(art,-279.55,1845.12,7,true);
+  parkingRow(art,-279.55,1843.31,7);
+  for(let i=0;i<9;i++)art.tree(-267.63,1835.92+i*1.39,.97+(i%3)*.11,'#436d49',false,'canopy');
+  for(const z of [1836.7,1841.56,1846.41])poleLight(art,-269.48,z,1.1);
+}
+
 function chargingBays(art:SiteArt) {
   const q=yard(art,-351.2,1847.68,-.014);
   art.grade(q.rectangle(0,0,4.62,1.01),.11,'#92a895');
@@ -343,6 +448,12 @@ export function* createAirportLandside(terrain:TerrainField,signal:AbortSignal) 
   yield;
   const karts=addKartainment(art);
   chargingBays(art);
+  aviationDrive(art);
+  yield;
+  officeGrounds(art);
+  yield;
+  serviceCourt(art);
+  yield;
   // A central, planted pedestrian spine connects both parking banks to the plaza.
   art.grade([[-381.41,1849.48],[-377.85,1849.51],[-377.85,1856.85],[-381.41,1856.98]],.114,walk);
   for(const x of [-380.96,-378.35]){

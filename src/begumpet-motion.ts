@@ -45,18 +45,18 @@ const taxiPace=13*WORLD_SPEED_PER_KNOT;
 export function begumpetArrival(track:FlightTrack) {
   const {position,course,report,phase,speed,height}=track;
   const airborne=phase==='Final approach';
-  if((!airborne&&phase!=='Landing roll')||course===undefined||height>160||speed<19||speed>195)return;
+  if((!airborne&&phase!=='Landing roll')||course===undefined||height>310||speed<19||speed>195)return;
   const destination=report.route?.destination.code.toUpperCase();
   if(destination&&destination!=='BPM'&&destination!=='VOHY')return;
   const dot=Math.sin(course)*ux-Math.cos(course)*uz;
-  if(Math.abs(dot)<.99)return;
+  if(Math.abs(dot)<.97)return;
   const sign=dot>0?1:-1;
   const start=along(position),offset=lateral(position);
   const pace=speed*WORLD_SPEED_PER_KNOT;
   const target=sign>0?0:length;
   const forward=airborne?Math.max(3,(target-start)*sign+(speed<90?14:28)):0;
-  if(Math.abs(offset)>Math.min(8,1.8+forward*.07)||forward/pace>30)return;
-  if(airborne&&(report.altitudeMeters===null||height>forward*.95+14||(start-target)*sign>45))return;
+  if(Math.abs(offset)>Math.min(15,2.5+forward*.075)||forward>475||forward/pace>88)return;
+  if(airborne&&(report.altitudeMeters===null||height>forward*.95+22||(start-target)*sign>45))return;
   const touchdown=start+sign*forward;
   // Leave room to brake before the turn (about 3.75 m/s² maximum).
   const route=(sign>0?eastbound:westbound).find(exit=>(exit.d-touchdown)*sign>Math.max(3,pace*pace/.75));
@@ -74,7 +74,9 @@ export type BegumpetArrival=NonNullable<ReturnType<typeof begumpetArrival>>;
 export function begumpetPose(a:BegumpetArrival,at:number):AirportPosition {
   const {track,sign,start,offset,pace,touchdown,approach,coast,roll,route}=a;
   const t=Math.max(0,(at-track.report.observedAt)/1000);
-  const end=Math.min(55,approach+roll+route.span/taxiPace);
+  // Long finals can still be airborne when the usual report timeout
+  // expires. Always clear the strip before retiring a lost track.
+  const end=Math.min(Math.max(55,approach+roll+5),approach+roll+route.span/taxiPace);
   const elapsed=Math.min(t,end);
   let dx=sign*ux,dz=sign*uz,x,z,agl=0,pitch=0,speed=pace;
   let phase:AirportPosition['phase'];
