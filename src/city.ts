@@ -80,6 +80,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brickBaseColor, facadeFor, facadeMaterial, wallStrokeProfile } from './building-art';
 import { ascendasAnnexMassing, retiredInorbitFootprints } from './inorbit-places';
 import { createStreetLights } from './street-lights';
+import { appendAwning, neighbourhoodStyle, streetFace } from './neighbourhood-facades';
 import { TrafficSignals } from './traffic-signals';
 import { secunderabadOverview } from './secunderabad-sites';
 import { secunderabadBlocks } from './secunderabad-blocks';
@@ -123,14 +124,15 @@ import { setModelNight, setSiteNight, SiteArt, type Ring, type SiteLightAnchor }
 import { retiredIsbFootprints } from './eastern-and-isb-sites';
 import { retiredZooAviaryFootprints } from './zoo-layout';
 import { accessWalkPoints, stationAccessIdFor, type StationAccessGeometry, type StationAccessId } from './station-access-points';
-import { airportLightAnchors, createApronService, setAirportNight, type createCargoTrucks } from './airport-service';
+import { airportLightAnchors, createApronService, requestApronFleet, setAirportNight, type createCargoTrucks } from './airport-service';
 import { addAircraftDisplay, RgiaApronActivity } from './airport-activity';
 import type { ApronGate } from './airport-taxi';
 import type { addKartainment } from './rgia-forecourt';
 import { createRgiaPavement, setAirportPavementLighting } from './airport-pavement';
 import { airportPavementClearance, airportRoadClearance, falseRgiaWater, insideRgiaRotary, keepRgiaRoad, obsoleteNorthApronFootprint,
   obsoleteRgiaBuildings, obsoleteRgiaForecourtFootprint, obsoleteRgiaRotaryFootprint, plannedRgiaApron, rgiaDepartureLift, rgiaDepartureRoad,
-  surveyedRgiaAirport } from './rgia-airfield';
+  aeroTowerAnnex, rgiaCampusBlock, surveyedRgiaAirport } from './rgia-airfield';
+import { buildAirportBlock } from './rgia-campus';
 import { supersededAerocityFootprints, supersededMaxQFootprints } from './requested-landmark-places';
 import { insideKartainment, kartainmentCenter, rgiaDisplayStands, rgiaFreightSurfaces, rgiaReplacesBuilding, rgiaTerminalParking } from './rgia-layout';
 import { aircraftGroundRadius } from './observed-aircraft';
@@ -303,6 +305,7 @@ export class City {
   private labels:Label[]=[];
   private sortedLabels:Label[]=[];
   private labelSelection='';
+  private labelFocus?:string;
   private labelZoomTier=-1;
   private readonly projectedLabel=new T.Vector3();
   private transitStatus?:HTMLElement;
@@ -734,7 +737,7 @@ export class City {
     this.root.add(ground);
     this.buildGroundSurfaces({...data,water},drivable);
     const northRailEdge=data.meta.bounds[1]+160;
-    this.motion=new CityMotion({roads:drivable.filter(road=>!isCharminarPlazaRoad(road)),routes:transit.routes,railTracks:data.rail,
+    this.motion=new CityMotion({roadSignals:this.roadSignals,roads:drivable.filter(road=>!isCharminarPlazaRoad(road)),routes:transit.routes,railTracks:data.rail,
       commuterInScene:(x,z)=>z>=northRailEdge||pointInPolygon(x,z,data.boundary),
       railNames:new Map(transit.stations.map(station=>[station.id.replace(/^rail-/,''),station.name])),
       lake:this.waterOutline,metroTimetable,signal:this.siteBuildAbort.signal,
@@ -1115,14 +1118,15 @@ export class City {
     const terminal=this.terminalDisplays;
     if(terminal&&this.airportGround?.visible&&terminal.children.length<rgiaTerminalParking.length){
       const {p,heading,type,airline}=rgiaTerminalParking[terminal.children.length];
-      addAircraftDisplay(terminal,type,airline,p,heading,this.elevationAt);
+      const display=addAircraftDisplay(terminal,type,airline,p,heading,this.elevationAt);
+      this.liveFlights.apron?.connectDisplay(display,p,heading,airline);
       return true;
     }
     if(this.rgiaScenery?.visible){
       while(this.nextRemoteStand<rgiaDisplayStands.length){
         const {aircraft,p,heading}=rgiaDisplayStands[this.nextRemoteStand++];
         if(!aircraft)continue;
-        addAircraftDisplay(this.rgiaScenery,...aircraft,p,heading,this.elevationAt);
+        addAircraftDisplay(this.rgiaScenery,...aircraft,p,heading,this.elevationAt,.061);
         return true;
       }
     }
@@ -1149,18 +1153,15 @@ export class City {
       if(rgiaVisible)setAirportPavementLighting(this.rgiaField,this.mode,span);
     }
     if(!this.airportGround&&(near||airportDetailVisible||this.liveFlights.needsAirportModel||this.liveFlights.hasApproachNear(x,z))&&this.prepareAirframeAssets()){
-      this.airportGround=createAirportTerminals(this.airport.terminals,this.airport.aprons,this.elevationAt);
-      for(const terminal of this.airportGround.children){
-        terminal.position.y=this.elevationAt(terminal.position.x,terminal.position.z)-.1;
-      }
+      this.airportGround=createAirportTerminals(this.airport.terminals,this.airport.aprons,this.terrain);
       const stands=this.airportGround.userData.airportStands as MapPoint[];
       const parked=new T.Group();
       parked.name='RGIA reference aircraft at stands';
       this.terminalDisplays=parked;
       const displayParked=[...rgiaTerminalParking.map(({p,type})=>({p,radius:aircraftGroundRadius(type)})),
         ...rgiaDisplayStands.flatMap(({p,aircraft})=>aircraft?[{p,radius:aircraftGroundRadius(aircraft[0])}]:[])];
-      this.liveFlights.apron=new RgiaApronActivity(this.airport,this.airportGround.userData.airportGates as ApronGate[],this.elevationAt,displayParked);
       this.airportService=createApronService(this.airport,this.elevationAt,[...stands,...displayParked.map(({p})=>p)]);
+      this.liveFlights.apron=new RgiaApronActivity(this.airport,this.airportGround.userData.airportGates as ApronGate[],this.elevationAt,displayParked,this.airportService.reserved);
       setAirportNight(this.airportGround,night);
       this.airportService.setNight(night);
       this.airportGround.add(parked,this.airportService.group,this.liveFlights.apron.group);
@@ -1226,6 +1227,7 @@ export class City {
     const aroundBegumpet=begumpetVisible&&span<960;
     if(this.begumpetTerminal)this.begumpetTerminal.visible=aroundBegumpet;
     const showStands=aroundBegumpet&&span<390;
+    if(airportDetailVisible||showStands||(near&&span<390))requestApronFleet();
     if(showStands&&!this.begumpetParked&&this.prepareAirframeAssets()){
       this.begumpetParked=parkedBegumpetAircraft(this.terrain);
       this.root.add(this.begumpetParked);
@@ -1818,6 +1820,7 @@ export class City {
     const paint=districtsTouching([tileX*size,tileZ*size,(tileX+1)*size,(tileZ+1)*size]);
     if(detail){
       group.name='close-buildings';
+      group.userData.roadClearance=this.tiles.at((tileX+.5)*size,(tileZ+.5)*size)?.object?.userData.roadClearance;
       const coverage:SiteCoverage={value:0};
       group.userData.coverage=coverage;
       yield* this.buildBuildingBatch(this.buildingTiers.get(tile)??[],group,undefined,undefined,coverage,paint,
@@ -1836,7 +1839,7 @@ export class City {
     }
     group.name=`District tile ${key}`;
     const massing=landmarkMassing.filter(({tilePoint:[x,z]})=>Math.floor(x/size)===tileX&&Math.floor(z/size)===tileZ);
-    const additions=key==='0_2'?kamanInfill:[];
+    const additions=key==='0_2'?kamanInfill:key==='-2_9'?[aeroTowerAnnex]:[];
     // Keep the real parts of neighbouring roofs when a mapped parcel crosses a surveyed site.
     const metroEdges=import.meta.env.DEV
       ?(metroClearance as Record<string,Tile['metroEdges']>)[key]
@@ -1890,6 +1893,13 @@ export class City {
     group.add(mass);
     const subdivision:MapPoint=[(tileX+.5)*size,(tileZ+.5)*size];
     const facades=kbrCanopyTiles.has(key)?[] as KbrFacade[]:undefined;
+    const clearance=new RoadClearance([],this.elevationAt);
+    for(let i=0;i<buildings.length;i+=384){
+      clearance.add(buildings.slice(i,i+384).filter(({id})=>!id||(!replacedFootprints.has(id)&&!this.landmarkFootprints.has(id))));
+      yield;
+    }
+    group.userData.roadClearance=clearance;
+    mass.userData.roadClearance=clearance;
     const buildingOverview=yield* this.buildBuildings(tile,buildings,group,mass,coverage,paint,subdivision,facades);
     const siteFootprintOverview=this.mobileViewport?this.mergeSiteFootprints(group,coverage):undefined;
     yield;
@@ -1955,12 +1965,7 @@ export class City {
       group.add(streetOverview);
       yield* drawRoads(localRoads,streetOverview,roads,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,true,this.fineRoadGrade);
     }
-    const clearance=new RoadClearance([],this.elevationAt);
-    for(let i=0;i<buildings.length;i+=384){
-      clearance.add(buildings.slice(i,i+384).filter(({id})=>!id||!replacedFootprints.has(id)));
-      yield;
-    }
-    group.userData.roadClearance=clearance;
+    group.userData.streetBounds=[tileX*size,tileZ*size,(tileX+1)*size,(tileZ+1)*size];
     group.userData.kerb=(x:number,z:number,dx:number,dz:number)=>{
       const stop=trim.kerb(x,z,dx,dz);
       // Adjacent local streets can still be unloaded at a tile edge.
@@ -1968,10 +1973,17 @@ export class City {
     };
     group.add(drawLocalLand(tile.parks.filter(area=>(area.k!=='apron'||!plannedRgiaApron(area.p))&&!bitsSportsGround(area)),this.terrain));
     yield;
-    const lights=createStreetLights(alignedRoads.filter(keepRgiaRoad),[tileX*size,tileZ*size,(tileX+1)*size,(tileZ+1)*size],this.elevationAt);
+    // Share one road index for poles and canopies, including the junction
+    // approaches omitted from the local tile's simplified network. Painted
+    // markings are slices of these same edges with nominal widths.
+    let verges:ReturnType<typeof fitCanopiesNearRoads>|undefined;
+    const distanceToRoad=(x:number,z:number,r:number)=>
+      (verges??=fitCanopiesNearRoads([...localRoads,...edges],this.roadWidth))(x,z,r);
+    const lights=createStreetLights(alignedRoads.filter(keepRgiaRoad),[tileX*size,tileZ*size,(tileX+1)*size,(tileZ+1)*size],
+      this.elevationAt,(x,z)=>clearance.nearbyDistance(x,z,-Infinity,.12)>=.12&&distanceToRoad(x,z,.04)>=.04);
     group.add(lights);
     yield;
-    const {trees,fallback,fit}=yield* this.buildTrees(tile,tileX,tileZ,clearance,markings,Boolean(facades));
+    const {trees,fallback,fit}=yield* this.buildTrees(tile,tileX,tileZ,clearance,distanceToRoad,Boolean(facades));
     group.add(trees);
     let kbr:KbrTile|undefined;
     if(facades&&fallback&&fit){
@@ -2104,7 +2116,9 @@ export class City {
     let roofBudget=paint.some(area=>area.id==='safilguda')?150:paint.length?88:52;
     const wall=new T.Color(),roof=new T.Color(),regionalTone=new T.Color();
     let index=0;
+    let campus:SiteArt|undefined;
     const cadence=this.mobileViewport?20:24;
+    const streetRoads=split?this.streetEdges.get(Math.floor(split[0]/size)+'_'+Math.floor(split[1]/size)):undefined;
     for(const building of buildings) {
       if(++index%cadence===0)yield;
       const ring=building.p;
@@ -2119,10 +2133,20 @@ export class City {
       if(insideKartainment(x,z))continue;
       if(z>1821&&z<1859&&x>-468&&x<-49&&obsoleteRgiaRotaryFootprint(points as MapPoint[]))continue;
       if(obsoleteRgiaForecourtFootprint(x,z))continue;
-      if(z>1690&&z<2010&&x>-580&&x<-110&&(rgiaReplacesBuilding(x,z)||airportTerminalContains(x,z,this.airport.terminals)
+      if(z>1690&&z<2010&&x>-702&&x<5&&(rgiaReplacesBuilding(x,z)||airportTerminalContains(x,z,this.airport.terminals)
         ||obsoleteNorthApronFootprint(x,z)||(building.id&&obsoleteRgiaBuildings.has(building.id))||this.overlapsRgiaPavement(points as MapPoint[])))continue;
       if(z>-645&&z<-478&&x>-150&&x<220&&begumpetCoversBuilding(x,z))continue;
       if(this.replaceBuildings.some(site=>(x-site.x)**2+(z-site.z)**2<site.r**2))continue;
+      if(!detail&&z>1834&&z<2010&&x>-702&&x<5){
+        const use=rgiaCampusBlock(building,x,z,this.rgiaBoundary,this.airport.aprons);
+        if(use==='omit')continue;
+        if(use){
+          campus??=new SiteArt({id:'RGIA campus',center:[0,0]},this.terrain,32);
+          buildAirportBlock(campus,building,use);
+          if(use!=='utility')yield;
+          continue;
+        }
+      }
       const frontage=building.id?metroFrontages[building.id]:undefined;
       const sourceHeight=(building.id&&this.siteFootprintHeights.get(building.id))||building.h||building.estimatedHeight
         ||(building.levels&&building.levels*.32);
@@ -2156,6 +2180,8 @@ export class City {
         wall.set(marketPaint.wallColor);
         roof.set(marketPaint.roofColor);
       }
+      const style=!detail&&!marketPaint&&!frontage&&!unfinished&&!(pilotFacades&&inKbrPilot(x,z))
+        ?neighbourhoodStyle(building,x,z,height,toneSeed,wall,roof,streetRoads):undefined;
       if(metroArt&&frontage){
         const [station,style,name]=frontage;
         const stop=this.metroDetails.get('metro-'+station)?.station;
@@ -2215,10 +2241,18 @@ export class City {
           positions.push(a[0],y1,a[1],a[0],top,a[1],b[0],top,b[1],a[0],y1,a[1],b[0],top,b[1],b[0],y2,b[1]);
           const bays=Math.max(1,Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/facade.bayWidth));
           const {floors,profile,materialKey}=facade;
-          const strokeProfile=unfinished?0:wallStrokeProfile(profile,bays);
+          const strokeProfile=unfinished?0:wallStrokeProfile(style&&outline===points?streetFace(style,a,b,profile):profile,bays);
           facades.push(0,0,strokeProfile,materialKey,0,floors,strokeProfile,materialKey,bays,floors,strokeProfile,materialKey,
             0,0,strokeProfile,materialKey,bays,floors,strokeProfile,materialKey,bays,0,strokeProfile,materialKey);
           for(let j=0;j<6;j++)colors.push(wall.r,wall.g,wall.b);
+          if(strokeProfile>=10&&style){
+            appendAwning(style,strokeProfile,a,b,y1,y2,top,floors,positions,colors,facades,group.userData.roadClearance);
+            // Candidate only. The fitted kerb and small-building clearance
+            // are available once both parts of the tile have arrived.
+            if(toneSeed%3===0)(group.userData.shopEdges??=[]).push({
+              x:style.roadX,z:style.roadZ,dx:b[0]-a[0],dz:b[1]-a[1],seed:toneSeed,area:style.id,
+            });
+          }
         }
       }
       // Keep visible walls on taller buildings. The roof alone reads at district scale
@@ -2231,6 +2265,13 @@ export class City {
         const index=Math.floor(row/shadowStride)*shadowDivisions+Math.floor(column/shadowStride);
         appendSolarShadow(shadowBatches[index],points,height,building.holes,pilotWeight>.42?.045:0);
       }
+    }
+    if(campus){
+      const model=new T.Group();
+      group.userData.airportCampus=model;
+      yield* campus.finishBatches(model,coverage??{value:1});
+      setModelNight(model,this.mode==='night');
+      group.add(model);
     }
     if(!batches.some(batch=>batch.positions.length))return;
     const bucket=detail?new T.Group():group;
@@ -2267,7 +2308,7 @@ export class City {
       }
     }
   }
-  private *buildTrees(data:Tile,tileX:number,tileZ:number,buildings:RoadClearance,markings:Road[],pilot:boolean) {
+  private *buildTrees(data:Tile,tileX:number,tileZ:number,buildings:RoadClearance,distanceToRoad:ReturnType<typeof fitCanopiesNearRoads>,pilot:boolean) {
     const points:(RegionalTree&{h?:number})[]=[];
     const size=this.data.meta.tileSize,west=tileX*size,north=tileZ*size,east=west+size,south=north+size;
     const inTile=(x:number,z:number)=>x>=west&&x<east&&z>=north&&z<south;
@@ -2315,8 +2356,28 @@ export class City {
         }
       }
     }
+    // On the residential hills, follow the side streets with small shade
+    // trees. Use the same road, house, water and custom-site exclusions.
+    if(west<-155&&east>-735&&north<-48&&south>-420){
+      let budget=170;
+      for(const road of data.roads){
+        if(road.k!=='residential'||road.y)continue;
+        for(let i=1;i<road.p.length&&budget;i++){
+          const [x,z]=road.p[i-1],dx=road.p[i][0]-x,dz=road.p[i][1]-z;
+          const len=Math.hypot(dx,dz);
+          if(len<2||len>40||!inTile(x,z)||inKbrPilot(x,z))continue;
+          if(((x+582)/151)**2+((z+292)/128)**2>=1&&((x+294)/139)**2+((z+155)/107)**2>=1)continue;
+          const side=(random()>.5?1:-1)*1.11;
+          for(let d=1;d<len&&budget;d+=3.1){
+            const u=x+(dx*d+dz*side)/len,v=z+(dz*d-dx*side)/len;
+            if(!inTile(u,v))continue;
+            points.push({x:u,z:v,s:.48+random()*.36,kind:'garden'});
+            budget--;
+          }
+        }
+      }
+    }
     if(!points.length&&!pilot)return {trees:new T.Group()};
-    const distanceToRoad=fitCanopiesNearRoads([...data.roads,...markings],this.roadWidth);
     this.treeWaterBounds??=this.data.water.filter(feature=>!feature.line).map(feature=>{
       const bounds=new T.Box2(),point=new T.Vector2();
       for(const [x,z] of feature.p)bounds.expandByPoint(point.set(x,z));
@@ -2381,6 +2442,7 @@ export class City {
       if(s)understory.push({...patch,s});
     }
     const trees=yield* regionalTrees(accepted.concat(understory),this.elevationAt,true);
+    if(accepted.length||temporary.length)trees.userData.trunks=temporary.length?accepted.concat(temporary):accepted;
     const fallback=pilot?yield* regionalTrees(temporary,this.elevationAt):undefined;
     return {trees,fallback,fit:pilot?fit:undefined};
   }
@@ -2730,13 +2792,16 @@ export class City {
     if(networkControls)for(const rect of this.metroControls??[]){
       this.trainLabelObstacles.push({x:rect.left+rect.width/2,y:rect.bottom,w:rect.width,h:rect.height});
     }
-    if(this.labelSelection!==this.selected||this.labelZoomTier!==tier||this.sortedLabels.length!==this.labels.length){
+    if(this.labelSelection!==this.selected||this.labelZoomTier!==tier||this.sortedLabels.length!==this.labels.length||
+      this.labelFocus!==this.transportFocus){
+      this.labelFocus=this.transportFocus;
       this.labelSelection=this.selected;
       this.labelZoomTier=tier;
       this.sortedLabels=[...this.labels].sort((a,b)=>Number(b.id===this.selected)-Number(a.id===this.selected)
         ||(focusKind?Number(b.station===focusKind)-Number(a.station===focusKind):0)
         ||(this.transportFocus==='bus'?Number(b.id==='airport')-Number(a.id==='airport'):0)
         ||(tier>0?(b.overview??0)-(a.overview??0):0)
+        ||(tier===0?Number(b.overview!==undefined)-Number(a.overview!==undefined):0)
         ||labelOrder(b,tier)-labelOrder(a,tier)||(b.max??0)-(a.max??0));
     }
     const districtLimit=width<620?6:span>1250?13:8;
@@ -3232,7 +3297,10 @@ export class City {
       court.load=T.MathUtils.damp(court.load,this.motion.arrivalDemand(id),.22,delta);
       people.updateDensity(this.simTime,.42+.58*court.load);
     }
-    if(this.airportService?.group.visible&&this.airportGround?.visible)this.airportService.update(this.simTime);
+    if(this.airportService?.group.visible&&this.airportGround?.visible){
+      this.airportService.update(this.simTime);
+      this.liveFlights.apron?.updateDisplays(this.simTime);
+    }
     if(this.rgiaScenery?.visible&&this.layerState.traffic&&span<330)this.rgiaCargo?.update(this.simTime);
     if(this.airportKarts){
       const target=this.controls.target;
@@ -3248,6 +3316,7 @@ export class City {
       this.motion.updateCrossings(this.levelCrossings,this.simTime);
       this.levelCrossings.finish(this.motion.transportTime,this.elevationAt);
     }
+    this.roadSignals.update(this.roadTime,this.mode==='night',span);
     const passengers=this.passengerFrame(span);
     const busMode=this.transportFocus==='bus';
     const streetView=this.transportFocus==='city'&&this.layerState.traffic&&span<(this.mobileViewport?82:105);
@@ -3303,8 +3372,15 @@ export class City {
     const districtWaterFading=this.updateDistrictWater(span,time);
     const regionalWaterChanged=this.updateRegionalWater(span,time);
     if(this.terrainPaint)this.motion.prepareBoatArtwork(this.prepareArtwork,()=>{this.needsRender=true;});
-    this.roadSignals.update(this.roadTime,this.mode==='night',span);
     const overviewTraffic=this.mobileViewport?span>=360:this.usesDayDistrictDetail(span);
+    const streetLife=this.passengers?.street;
+    if(!streetView||span>=48){
+      this.motion.autoStands.length=0;
+      if(streetLife)streetLife.group.visible=false;
+    }else if(passengers){
+      passengers.street.prepare(this.tiles.root.children,this.camera,this.elevationAt,this.motion.autoStands,
+        this.mobileViewport,this.buses?.shelters);
+    }
     this.motion.update(this.simTime,span,this.camera,this.mode,this.roadTime,overviewTraffic);
     if(passengers){
       if(this.metroModels.visible)this.motion.metroPassengers(passengers,this.metroDetails,this.controls.target,
@@ -3316,6 +3392,8 @@ export class City {
           passengers.walks(station,demand);
         }
       }
+      if(streetView&&span<48)passengers.street.animate(passengers,this.roadTime,this.elevationAt,
+        this.roadClearanceAt,this.motion.streetOccupancy);
       passengers.finish();
     }
     const {x:width,y:height}=this.viewportSize;
@@ -4068,7 +4146,7 @@ export class City {
         void import('./passenger-activity').then(({PassengerActivity})=>{
           if(this.disposed)return;
           this.passengers=new PassengerActivity();
-          this.root.add(this.passengers.group);
+          this.root.add(this.passengers.group,this.passengers.street.group);
           this.needsRender=true;
         }).catch(error=>console.warn('Passenger activity unavailable',error));
       }
@@ -4077,6 +4155,7 @@ export class City {
     const people=this.passengers;
     if(!people.begin(this.simTime,this.camera,this.mobileViewport,span,this.paused,this.motion.transportTime))return;
     if(this.airportLandside?.visible)people.walks(this.airportLandside);
+    if(this.liveFlights.apron?.group.visible)this.liveFlights.apron.passengers(people);
     if(this.metroModels.visible){
       for(const {coverage,model} of this.metroDetails.values())if(model&&coverage.value>.92)people.walks(model);
     }
@@ -4084,11 +4163,13 @@ export class City {
     return people;
   }
 
+  private readonly heldAtCrossing:import('./bus-clearance').CrossingHold=(x,z,dx,dz,half,newcomer,y)=>
+    this.levelCrossings.blocks(x,z,dx,dz,half,newcomer)||this.roadSignals.blocks(x,z,dx,dz,half,newcomer,y);
   private positionBuses(span:number,passengers?:import('./passenger-activity').PassengerActivity){
     const {x,y}=this.viewportSize;
     if(!this.buses||this.busUnavailable)return;
     try{
-      this.buses.update(this.motion.transportTime,this.camera,x,y,span,this.trainLabelObstacles,this.controls.target,this.mode==='night',this.paused,this.motion.streetOccupancy,passengers,this.levelCrossings.blocks);
+      this.buses.update(this.motion.transportTime,this.camera,x,y,span,this.trainLabelObstacles,this.controls.target,this.mode==='night',this.paused,this.motion.streetOccupancy,passengers,this.heldAtCrossing);
     }catch(error){
       // Three's animation loop will stop scheduling frames if an optional
       // layer throws. Keep camera input and the other transport modes alive.
@@ -4260,6 +4341,10 @@ export class City {
     this.tiles.forEachCached(tile=>{
       const streetscape=tile.getObjectByName('metro-streetscape');
       if(streetscape)setModelNight(streetscape,dark);
+      for(const group of tile.children){
+        const airport=group.userData.airportCampus;
+        if(airport)setModelNight(airport,dark);
+      }
     });
     setSiteNight(this.landmarks,dark);
     setSiteNight(this.siteModels,dark);

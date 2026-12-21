@@ -70,7 +70,7 @@ export function applyReferenceLivery(geometry:BufferGeometry,material:MeshLamber
         // A long triangle can reach the tip from mid-wing. Paint only
         // complete tip facets so an isolated vertex cannot leave a streak.
         if(part!=='tip'){
-          if(source!=='B737'&&source!=='A320')break;
+          if(source!=='B737'&&source!=='A320'&&source!=='E175')break;
           const x=Math.min(Math.abs(p.getX(i)),Math.abs(p.getX(i+1)),Math.abs(p.getX(i+2)));
           const y=Math.max(p.getY(i),p.getY(i+1),p.getY(i+2));
           if(x<span*.94||y<center+radius*.22)continue;

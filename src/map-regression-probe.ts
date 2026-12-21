@@ -510,6 +510,24 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     });
   }
 
+  function apronDetail(){
+    const ground=city['airportGround']!;
+    const paint=ground.getObjectByName('RGIA gate markings')!;
+    paint.updateWorldMatrix(true,true);
+    let min=Infinity,max=-Infinity,count=0;
+    for(const mesh of drawables(paint)){
+      const position=mesh.geometry.getAttribute('position');
+      for(let i=0;i<position.count;i++){
+        reference.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld);
+        const gap=reference.y-city['elevationAt'](reference.x,reference.z);
+        min=Math.min(min,gap);max=Math.max(max,gap);count++;
+      }
+    }
+    const tractors=ground.getObjectByName('RGIA pushback tractors')!.children[0] as T.InstancedMesh;
+    const rescue=city['rgiaScenery']!.getObjectByName('RGIA airport rescue vehicles') as T.InstancedMesh;
+    return {count,min,max,tugs:tractors?.count,fireTrucks:rescue.count};
+  }
+
   async function pushpakLoop(){
     const {loadBusNetwork}=await import('./bus-routes');
     const {busRoutes}=await loadBusNetwork(true);
@@ -600,6 +618,15 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       peacocks:birds.map(bird=>bird.getWorldPosition(new T.Vector3()).toArray())};
   }
 
+  function crossingSurvey(points:{x:number;z:number;dx:number;dz:number;halfWidth:number}[]){
+    const roads=roadSurface().filter(m=>m.name==='Road pavement');
+    return points.map(({x,z,dx,dz,halfWidth})=>[-.9,0,.9].map(t=>{
+      const u=x+t*dz*halfWidth,v=z-t*dx*halfWidth;
+      const base=city['elevationAt'](u,v);
+      return surfaceAt(roads,[u,v]).map(y=>Math.round((y-base)*1000));
+    }));
+  }
+
   function streetActivity(){
     const stops:number[][]=[];
     const mesh=city['buses']?.group.getObjectByName('Kerbside bus shelters');
@@ -615,8 +642,8 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     return {stops,arms:arms.count,rise:arms.count?arms.instanceMatrix.array[10*16+13]-arms.instanceMatrix.array[13]:null};
   }
 
-  Object.assign(window,{mapRegression:{streetActivity,prepareView,ready,groundTransit,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
+  Object.assign(window,{mapRegression:{crossingSurvey,streetActivity,prepareView,ready,groundTransit,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,
     corridorRoadClearance,stationRailClearance,railwayClearance,railwayOverpassGap,
-    airfield,pushpakLoop,setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
+    airfield,apronDetail,pushpakLoop,setTransportFocus:(focus:Parameters<City['setTransportFocus']>[0])=>city.setTransportFocus(focus),
     metroStructureHeights,ameerpetClearance,mgbsTransferClearance,raidurgDeckClearance,stationAccess,aviaryMetrics,siteSightlines,selectPlace,card,lightStability,nightLightingAt,expansionMetrics,reservoirFraming,siteMetrics,racehorseMetrics,cityOverview}});
 }

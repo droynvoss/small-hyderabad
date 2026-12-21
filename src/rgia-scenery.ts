@@ -1,3 +1,5 @@
+import { standDimensions } from './observed-aircraft';
+import tender from './airport-tender.json' with {type:'json'};
 import { createCargoTrucks } from './airport-service';
 import { roundedGroundPath } from './airport-taxi';
 import { pointInPolygon, seededRandom } from './geo.mjs';
@@ -128,15 +130,58 @@ function navigation(art:SiteArt) {
   }
 }
 
+// A single draw for both stations. Positions are millimetres, +Z is the cab.
+function rescueFleet(art:SiteArt) {
+  const geometry=new T.BufferGeometry();
+  const palette=tender.palette.map(hex=>new T.Color(hex));
+  const positions=[],colors=[];
+  for(let i=0;i<tender.vertices.length;i+=4){
+    const v=tender.vertices;
+    positions.push(v[i]*.0001,v[i+1]*.0001,v[i+2]*.0001);
+    colors.push(...palette[v[i+3]].toArray());
+  }
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.setIndex(tender.index);
+  const main=yard(art,-202.23,1900,turn),cargo=yard(art,-462.8,1907.7,turn);
+  const parking=[...[-2.40,-.48,.48,2.40].map(u=>main.at(u,1.32)),...[-.42,1.71].map(u=>cargo.at(u,5.99))];
+  const fleet=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),parking.length);
+  fleet.name='RGIA airport rescue vehicles';
+  parking.forEach(([x,z],i)=>fleet.setMatrixAt(i,new T.Matrix4().makeRotationY(-turn).setPosition(x,art.floor(x,z)+.062,z)));
+  return fleet;
+}
+
+function mainFireStation(art:SiteArt) {
+  const q=yard(art,-202.23,1900,turn);
+  art.grade(q.rectangle(0,2.05,6.92,4.38),.059,'#a1a59c');
+  art.path([[-201.74,1902.13],[-201.72,1903.91]],.65,.082,'#818885');
+  for(let i=0;i<7;i++){
+    const u=(i-3)*.96;
+    art.path([q.at(u,.14),q.at(u,2.28)],.027,.076,paint);
+  }
+  for(const u of [-3.17,3.17])poleLight(art,...q.at(u,1.98),1.27);
+}
+
 function cargoApron(art:SiteArt) {
   const q=yard(art,-462.8,1907.7,turn);
   art.grade(q.rectangle(0,0,7.4,14.1),.059,'#a9aba1');
-  q.box(.65,3.94,3.26,2.1,.65,q.grade(.65,3.94)+.036,'#b4b5a6');
+  const base=q.grade(.65,3.94)+.036;
+  q.box(.65,3.94,3.26,2.1,.78,base,'#c3c7bc');
+  const station=walls(art,q.rectangle(.65,3.94,3.26,2.1))[2];
+  station.panel(0,1,base+.537,base+.743,'#a73c37','metal',.049);
+  word(station,'FIRE AND RESCUE',.5,base+.64,.027,'#f6f2df',false,.056,'lamp');
+  q.box(.65,3.94,3.36,2.21,.054,base+.78,'#edeade');
+  for(const u of [-.24,1.54]){
+    q.box(u,3.47,.48,.36,.14,base+.834,'#92a1a1','metal');
+    q.box(u,3.47,.42,.30,.016,base+.974,'#43575d','metal');
+  }
+  art.glow(...q.at(.65,5.78),base+.78,3.8,4.6);
+  art.path([q.at(.65,6.83),q.at(.65,7.52),[-461.08,1916.03],[-461.06,1916.94]],.65,.082,'#8d938f');
   for(const u of [-.42,.65,1.71]){
     const y=q.grade(u,4.97)+.064;
     q.box(u,5.01,.88,.044,.49,y,'#986659','metal');
-    q.box(u,5.54,.30,.78,.245,y,'#ae5551');
-    q.box(u,5.79,.29,.22,.16,y+.19,'#70898b','glass');
+    for(let j=0;j<4;j++)q.box(u-.3+j*.2,5.04,.174,.017,.117,y+.30,'#405764','glass');
+    for(const side of [-1,1])art.path([q.at(u+side*.4,5.1),q.at(u+side*.4,6.9)],.026,.075,paint);
   }
   for(let i=0;i<5;i++)for(let j=0;j<4;j++){
     const u=-3.1+i*1.08,v=-5.85+j*1.13,y=q.grade(u,v)+.092;
@@ -181,6 +226,7 @@ function campusBoundary(art:SiteArt,boundary:MapPoint[]) {
     for(let k=0;k<pieces;k++){
       const along=(t:number):MapPoint=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
       const p=along(k/pieces),q=along((k+1)/pieces),m=along((k+.5)/pieces);
+      if(m[1]>1869&&m[1]<1871&&Math.abs(m[0]+350.4)<1.06)continue; // GA gate
       if(access.some(([c,d])=>distanceToAirportSegment(m,c,d)<.89))continue;
       const low=art.floor(...p),high=art.floor(...q);
       art.beam([p[0],low+.138,p[1]],[q[0],high+.138,q[1]],.242,i%5===0?'#a99b82':'#b4a78c',.143);
@@ -234,6 +280,9 @@ function* addAirportWoodland(art:SiteArt,group:T.Group) {
     for(let z=north;z<south;z+=spacing)for(let x=west;x<east;x+=spacing){
       const u=x+random()*spacing,v=z+random()*spacing;
       if(random()<.12||!pointInPolygon(u,v,outline))continue;
+      // Clear service drives, the courtyard wings and their roof edges.
+      if((u>-318&&u<-301.94&&v>1844.64)||(u>-332&&u<-318&&v>1844.5)
+        ||(u>-304.95&&u<-302.35&&v>1839.1))continue;
       const h=(.56+.60*random())*scale,y=art.floor(u,v);
       add(trunks,u,y+h*.285,v,h*.076,h*.57,'#8b755b');
       add(crowns,u,y+h*.714,v,h*.42,h*.51,pick(canopy),u*.24+v*.53);
@@ -260,6 +309,8 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
   for(const building of rgiaCargoBuildings){warehouse(art,building);yield;}
   controlTower(art);
   navigation(art);
+  mainFireStation(art);
+  yield;
   cargoApron(art);
   campusBoundary(art,boundary);
   cargoRotary(art);
@@ -285,16 +336,16 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
     if(leg.length>1)art.path(leg,.88,.085,'#747f7c');
   }
   for(const stand of rgiaDisplayStands){
-    const q=yard(art,...stand.p,Math.PI-stand.heading);
-    const wide=stand.aircraft?.[0].startsWith('B7')&&stand.aircraft[0]!=='B738';
-    const half=wide?3.12:2.37;
-    art.grade(q.rectangle(0,0,half*2+.30,7.75),.058,stand.label==='MRO'?'#a4aba5':'#b0b2a8');
-    for(const u of [-half,half]){
-      art.path([q.at(u,-3.28),q.at(u,3.25)],.039,.085,'#c7c9b7');
+    const q=yard(art,...stand.p,-stand.heading);
+    const {half:length,wing,noseWheel}=standDimensions(stand.aircraft?.[0]??'A320');
+    const half=wing+.29;
+    art.grade(q.rectangle(0,0,half*2,7.75),.058,stand.label==='MRO'?'#a4aba5':'#b0b2a8');
+    for(const u of [-half+.06,half-.06]){
+      art.path([q.at(u,-3.55),q.at(u,3.55)],.039,.079,'#d7d9c8');
     }
-    art.path([q.at(0,-3.85),q.at(0,3.55)],.054,.090,paint);
-    art.path([q.at(-.48,1.70),q.at(.48,1.70)],.060,.091,paint);
-    art.grade(q.rectangle(0,2.14,.63,.26),.096,'#7e8988');
+    art.path([q.at(0,-3.83),q.at(0,noseWheel)],.054,.081,paint);
+    art.path([q.at(-.48,noseWheel),q.at(.48,noseWheel)],.06,.082,paint);
+    if(length<3.15)art.grade(q.rectangle(0,length+.34,.63,.26),.08,'#7e8988');
     if(stand.aircraft&&stand.label!=='MRO'){
       const y=q.grade(half-.26,-2.72)+.09;
       q.box(half-.26,-2.72,.38,.55,.087,y,steel);
@@ -303,6 +354,7 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
   }
   const group=new T.Group();
   yield* art.finishBatches(group,{value:1});
+  group.add(rescueFleet(art));
   yield* addAirportWoodland(art,group);
   const cargo=createCargoTrucks(freight,art.floor);
   group.add(cargo.group);

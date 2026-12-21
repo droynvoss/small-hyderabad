@@ -163,7 +163,10 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
           float curl=clamp(lengthRatio*.9+.12,0.0,1.0);
           if(detail>.01)contour+=(grain-.5)*(.18+curl*.31)*detail;
           float pocket=(1.0-smoothstep(.69,1.13,contour))*lifetime;
-          opening=max(opening,pocket*(.56+.44*wake.z));
+          // A stopped wake still needs a clear disc around the airframe.
+          // Otherwise the tail of a last-seen aircraft is cut in half.
+          float silhouette=1.0-smoothstep(.69,1.04,length(offset)/hole.z);
+          opening=max(opening,max(silhouette,pocket*(.56+.44*wake.z)));
           float edge=smoothstep(.75,1.10,contour)*(1.0-smoothstep(1.10,1.92,contour));
           float frontFade=1.0-smoothstep(.25,1.22,bow);
           float scud=.57+.43*sin(lengthRatio*17.0-wake.w+(grain-.5)*3.4);

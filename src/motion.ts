@@ -26,26 +26,26 @@ import { describeExpress, expressRuns, refreshActiveExpress, type ExpressRun } f
 import { railContactHeight, railHeadLift } from './rail-electrification';
 import { describeMetro, describeMmts, mmtsEndpoints } from './railway-details';
 import { indexRailTracks, prepareTrainTrack, railResetGapMs, railServicePriority, RailTraffic, type RailMove } from './rail-traffic.mjs';
-import { additionalTraffic, createRoadPace, observedLightVehicle, onReportedCorridor, roadDensityWeight, roadPaceAt, trafficClockRate } from './road-demand.mjs';
+import { additionalTraffic, cornerLimit, junctionDemand, localVehicle, createRoadPace, observedLightVehicle, onReportedCorridor, roadDensityWeight, roadPaceAt, trafficClockRate } from './road-demand.mjs';
 
 type Point = readonly number[];
 type Road = { p: readonly Point[]; k?: string; n?: string; y?: number; profile?:string; oneway?: boolean | number | string; bridge?: boolean | number | string };
 type Route = TransitRoute & {slots?:Partial<Record<1|-1,number>>};
 type MotionLayer = 'traffic' | 'boats' | 'trains';
 type MetroStatus = { available: boolean; active: number; nextDepartureAt?: number };
-type MotionInput = { roads: readonly Road[]; routes?: readonly Route[]; railTracks?:readonly Road[]; lake?: number[][]; metroTimetable?: MetroTimetable; signal?:AbortSignal; commuterInScene?:(x:number,z:number)=>boolean; railNames?:ReadonlyMap<string,string>;
+type MotionInput = { roadSignals?:import('./road-signals.mjs').SignalStops; roads: readonly Road[]; routes?: readonly Route[]; railTracks?:readonly Road[]; lake?: number[][]; metroTimetable?: MetroTimetable; signal?:AbortSignal; commuterInScene?:(x:number,z:number)=>boolean; railNames?:ReadonlyMap<string,string>;
   prepareArtwork?:(mesh:THREE.Object3D)=>Promise<void>|undefined;onArtworkReady?:()=>void };
 type ElevationSampler = (x: number, z: number) => number;
 type Path = { points: readonly Point[]; lengths: Float32Array; length: number; bounds: THREE.Box3 };
 type RoadPath=Path&{roads:Road[];closed?:boolean};
 type TimedRoadPath=RoadPath&ReturnType<typeof createRoadPace>;
 type Travel = { path: TimedRoadPath; phase: number; rate: number; color: THREE.Color; variant:number;
-  driver?:StreetDriver };
+  compact?:boolean; driver?:StreetDriver };
 type DirectedRoad = { road:Road; reverse:boolean };
 type RoadCell = { bounds: THREE.Box3; vehicles: Travel[] };
 type RoadMeshes = { bodies: THREE.InstancedMesh; details: THREE.InstancedMesh };
 type RoadFleet = RoadMeshes & { type:number; variant:number; coverage:THREE.InstancedBufferAttribute;
-  cells:RoadCell[]; overview:THREE.InstancedMesh; fine?:RoadMeshes; painted?:THREE.InstancedMesh; requestAt?:number;
+  cells:RoadCell[]; candidates?:Travel[]; overview:THREE.InstancedMesh; fine?:RoadMeshes; painted?:THREE.InstancedMesh; requestAt?:number;
   coverageValue:number; coverageCount:number };
 type TrainPart = { body: THREE.Object3D; offset: number; express?: {batch:TrainOverview; length:number; reverse:boolean; front:boolean; lights:ReturnType<typeof trainLightBounds>} };
 type TrainOverview = { mesh: THREE.InstancedMesh; count: number };
@@ -74,6 +74,15 @@ type Boat = { path: Path; size: number; speed: number; offset: number; wake: THR
 
 // Shared with the visual track build. Heights refer to the bottom of rolling stock.
 export const METRO_TRAIN_HEIGHT = 1.55;
+
+function trainOutline(){
+  const rim=new THREE.Shape();
+  rim.moveTo(-.5,-.5).lineTo(-.5,.5).lineTo(.5,.5).lineTo(.5,-.5).closePath();
+  const cutout=new THREE.Path();
+  cutout.moveTo(-.45,-.484).lineTo(.45,-.484).lineTo(.45,.484).lineTo(-.45,.484).closePath();
+  rim.holes.push(cutout);
+  return rim;
+}
 export const RAIL_TRAIN_HEIGHT = railHeadLift;
 export const RAIL_OVERVIEW_SPAN = 220;
 
@@ -309,8 +318,7 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
       if(traffic.length>=Math.max(2,Math.floor(path.length/13)))continue;
       const sample=observedLightVehicle(road,random());
       const sampledType=sample==='two-wheel' ? (i%3===1?4:3) : sample==='rickshaw' ? 1 : 0;
-      const baseType=!fast&&i%5===1 ? 3 : !fast&&i%7===3 ? 4 : !fast&&i%7===0 ? 1 : 0;
-      const type=fast&&i%7===2?5:sample ? sampledType : baseType;
+      const type=sample?sampledType:localVehicle(road,i,fast);
       const palette=type===1?['#e7b034','#daa42c','#e6a72f']:type===5?['#b46e41']:type>=3?BIKE_PALETTE:BODY_PALETTE;
       const phase=random(),rate=[1,.91,.86,.98,.94,.79][type]*(.94+random()*.12);
       const colorIndex=Math.floor(random()*palette.length);
@@ -345,6 +353,43 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
       }
     }
   }
+  // Fill the quieter arms of the major junctions. These are actual
+  // incoming road endpoints, distinct from the pedestrian crossing centres.
+  // Only these few searches can go past the usual short circuit budget.
+  const junctionFeeds:[endpoint:Point,kind:string,capacity:number,deliveries?:boolean][]=[
+    [[238.08,-425.28],'trunk',19], // Paradise
+    [[-222.63,-349.64],'trunk',55],[[-219.61,-353.68],'secondary',48], // Ameerpet
+    [[913.06,648.86],'tertiary',18],[[915.77,650.64],'primary',48],[[910.97,651.10],'primary',54], // LB Nagar
+    [[-896.24,-515.71],'primary',32], // Cyber Towers
+    [[-134.95,-246.06],'trunk',32],[[-133.04,-240.48],'trunk',20], // Punjagutta
+    [[60.83,346.3],'tertiary',16,true], // Begum Bazaar deliveries
+  ];
+  const {volume,deliveryInterval}=junctionDemand(sampledAt);
+  for(const [endpoint,kind,capacity,deliveries] of junctionFeeds){
+    yield;
+    const key=roadKey(endpoint);
+    const road=connections.get(key)?.find(r=>!r.y&&roadKey(r.p.at(-1)!)===key&&r.k===kind);
+    if(!road)continue;
+    const first=graph.entries.get(road)?.find((edge:DirectedRoad)=>!edge.reverse);
+    if(!first)continue;
+    const trip=graph.trip(first,undefined,1450);
+    const path=pathCache.get(first)??(trip?.closed?directedPath(trip,shapes):undefined);
+    if(!path)continue;
+    const traffic=pathTraffic.get(path)??[];
+    pathTraffic.set(path,traffic);
+    const target=Math.floor(Math.min(capacity,path.length/4.4)*volume);
+    // Short wheelbase goods carriers can fit the wholesale market's feeder
+    // lanes. Keep articulated and full-size trucks on the wider corridors.
+    const market=deliveries&&path.roads.every(r=>pavementWidth(r)>=.54);
+    for(let i=traffic.length;i<target;i++){
+      const compact=!!market&&i%deliveryInterval===1;
+      const type=compact?5:[3,0,1,0,4,0][i%6],palette=type===0?BODY_PALETTE:BIKE_PALETTE;
+      const vehicle={path,compact,phase:random(),rate:market?.79:.95,variant:type===0?i%3:0,
+        color:new THREE.Color(compact?'#bf7838':type===1?'#daa42c':palette[i%palette.length])};
+      fleets[type].push(vehicle);
+      traffic.push(vehicle);
+    }
+  }
   let filled=0;
   for(const [path,traffic] of pathTraffic){
     if(++filled%128===0)yield;
@@ -362,7 +407,8 @@ function* buildRoadFleets(roads: readonly Road[]):Generator<void,RoadFleet[]> {
     const rate=traffic.reduce((pace,vehicle)=>Math.min(pace,vehicle.rate),1);
     for(const [index,vehicle] of traffic.entries()){
       vehicle.rate=rate;
-      vehicle.phase=(phase+index/traffic.length)%1;
+      // Stagger the line of cars without letting the tail overlap the head.
+      vehicle.phase=(phase+(index+.28*vehicle.phase)/traffic.length)%1;
     }
   }
   // Reassign existing fleet slots to the lakefront. The route wraps through
@@ -481,7 +527,7 @@ export function roadVehicleGeometry(type:number,variant:number,detail:boolean) {
 
 function roadFleet(vehicles: Travel[], type: number,variant:number): RoadFleet {
   const {body,trim}=roadVehicleGeometry(type,variant,false);
-  const capacity = vehicles.length;
+  const capacity = vehicles.length+(type===1?16:0);
   const bodies = new THREE.InstancedMesh(body, material(), capacity);
   const details = new THREE.InstancedMesh(trim, material(), capacity);
   // Prewarm the same vertex-colour shader used when traffic becomes visible.
@@ -962,7 +1008,9 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
   return result;
 }
 
+const parkedAutoColor=new THREE.Color('#e7b034');
 export class CityMotion {
+  readonly autoStands:{x:number;y:number;z:number;dx:number;dz:number}[]=[];
   readonly root = new THREE.Group();
   private readonly groups: Record<MotionLayer, THREE.Group> = {traffic:new THREE.Group(),boats:new THREE.Group(),trains:new THREE.Group()};
   private readonly enabled: Record<MotionLayer, boolean> = {traffic:true,boats:true,trains:true};
@@ -990,7 +1038,7 @@ export class CityMotion {
   private readonly trainBounds = new THREE.Sphere();
   private readonly trainPose = new THREE.Object3D();
   private readonly railHighlight = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(1,1).rotateX(-Math.PI*.5),
+    new THREE.ShapeGeometry(trainOutline()).rotateX(-Math.PI*.5),
     new THREE.MeshBasicMaterial({color:'#ffc35a',transparent:true,opacity:.74,depthWrite:false,toneMapped:false}),
     Math.max(...expressRuns.map(run=>run.service.coaches+2)),
   );
@@ -998,6 +1046,8 @@ export class CityMotion {
   private highlightedTrain?:number;
   private readonly frustum = new THREE.Frustum();
   private readonly projection = new THREE.Matrix4();
+  private readonly roadView = new THREE.Matrix4();
+  private roadViewFlat = true;
   private readonly elevatedBounds = new THREE.Box3();
   private elevationAt: ElevationSampler = FLAT;
   private metroElevation:ReturnType<typeof metroGrade>=()=>0;
@@ -1028,8 +1078,9 @@ export class CityMotion {
   private cityProgress=0;
   private highwayProgress=0;
 
-  constructor({roads,routes = [],railTracks=[],lake,metroTimetable,signal,commuterInScene=()=>true,railNames=new Map(),prepareArtwork,onArtworkReady}: MotionInput) {
+  constructor({roads,roadSignals,routes = [],railTracks=[],lake,metroTimetable,signal,commuterInScene=()=>true,railNames=new Map(),prepareArtwork,onArtworkReady}: MotionInput) {
     this.signal=signal;
+    this.streetFlow.signals=roadSignals;
     this.prepareArtwork=prepareArtwork;
     this.onArtworkReady=onArtworkReady;
     this.commuterInScene=commuterInScene;
@@ -1657,70 +1708,105 @@ export class CityMotion {
     const scale = THREE.MathUtils.clamp(span / 135,.84,1.65);
     const coverage=1-THREE.MathUtils.smoothstep(span,920,1150);
     const close=span<180;
+    // Route bounds are static. Only rebuild the visible route list on a
+    // camera or terrain change. Individual vehicles still move and undergo
+    // visibility, collision and signal checks every frame.
+    const flat=this.elevationAt===FLAT&&this.waterAt===FLAT;
+    const changed=flat!==this.roadViewFlat||!this.roadView.equals(this.projection);
+    if(changed){
+      this.roadView.copy(this.projection);
+      this.roadViewFlat=flat;
+    }
     this.streetFlow.begin();
+    if(span<48)for(const {x,y,z,dx,dz} of this.autoStands){
+      this.streetFlow.occupied.add(x,y,z,dx,dz,FLEET_HALF_LENGTH[1]*scale,FLEET_CLEARANCE[1]*scale);
+    }
     // At district zoom the axles are subpixel. Keep road elevation and corner
     // easing, but skip the extra height samples for each vehicle's pitch and roll.
     const simplifiedPose=!close&&(overviewTraffic||span>=520);
     for (const fleet of this.fleet) {
       const fleetIndex=fleet.type;
-      const clearance=FLEET_CLEARANCE[fleetIndex]*scale;
       const halfLength=FLEET_HALF_LENGTH[fleetIndex];
       VEHICLE_BOUNDS.radius=halfLength*scale*1.52;
       const painted=span<48?fleet.painted:undefined;
       const meshes=span<56?(fleet.fine??fleet):fleet;
       let count = 0;
       const capacity = fleet.bodies.instanceMatrix.count;
-      for (const {bounds,vehicles} of fleet.cells) {
-        if (coverage<.018||count>=capacity)break;
-        if (!this.intersectsTerrain(bounds)) continue;
-        for (const vehicle of vehicles) {
-          if (!this.intersectsTerrain(vehicle.path.bounds)) continue;
-          const {path}=vehicle;
-          const end=path.pacing.at(-1)!;
-          const clock=THREE.MathUtils.lerp(this.cityProgress,this.highwayProgress,path.highwayShare);
-          const driver=vehicle.driver;
-          const moved=close&&driver?this.streetFlow.advance(driver,elapsed*vehicle.rate*
-            THREE.MathUtils.lerp(this.roadRates.city,this.roadRates.highway,path.highwayShare),elapsed):0;
-          let paced=roadDistance(clock*vehicle.rate+end*vehicle.phase-(driver?.delay??0),end,true);
-          let distance=roadPaceAt(paced,path.pacing,path.lengths);
-          let lane=this.positionVisibleRoadVehicle(path,distance,simplifiedPose);
-          if(lane===undefined||!this.frustum.intersectsSphere(VEHICLE_BOUNDS))continue;
-          if(close){
-            const d=vehicle.driver??={speed:1,shift:0,delay:0};
-            let road=path.roads[segmentAt(path,distance)-1];
-            const length=halfLength*scale;
+      if(changed||!fleet.candidates){
+        const candidates=fleet.candidates??=[];
+        candidates.length=0;
+        for(const {bounds,vehicles} of fleet.cells){
+          if(!this.intersectsTerrain(bounds))continue;
+          for(const vehicle of vehicles)if(this.intersectsTerrain(vehicle.path.bounds))candidates.push(vehicle);
+        }
+      }
+      if(coverage>=.018)for(const vehicle of fleet.candidates){
+        const {path}=vehicle;
+        const end=path.pacing.at(-1)!;
+        const clock=THREE.MathUtils.lerp(this.cityProgress,this.highwayProgress,path.highwayShare);
+        const driver=vehicle.driver;
+        const moved=close&&driver?this.streetFlow.advance(driver,elapsed*vehicle.rate*
+          THREE.MathUtils.lerp(this.roadRates.city,this.roadRates.highway,path.highwayShare),elapsed):0;
+        let paced=roadDistance(clock*vehicle.rate+end*vehicle.phase-(driver?.delay??0),end,true);
+        let distance=roadPaceAt(paced,path.pacing,path.lengths);
+        let lane=this.positionVisibleRoadVehicle(path,distance,simplifiedPose);
+        if(lane===undefined||!this.frustum.intersectsSphere(VEHICLE_BOUNDS))continue;
+        const size=vehicle.compact?Math.min(.72,scale*.79):scale;
+        if(close){
+          const clearance=FLEET_CLEARANCE[fleetIndex]*size;
+          const d:StreetDriver=vehicle.driver??={speed:1,shift:0,delay:0};
+          const segment=segmentAt(path,distance);
+          d.limit=cornerLimit(path,segment,distance);
+          let road=path.roads[segment-1];
+          const length=halfLength*size;
+          if(!this.streetFlow.place(d,MODEL.position.x,MODEL.position.y,MODEL.position.z,tangentEnd.x,tangentEnd.z,
+            length,clearance,lane,this.roadWidth(road),elapsed,this.roadClearanceAt)){
+            // A crossing or tight bend can block a turn after braking.
+            // Keep the last safe pose until a full step fits again.
+            if(!d.slot)continue;
+            d.delay+=moved;
+            d.speed=0;
+            paced=roadDistance(paced-moved,end,true);
+            distance=roadPaceAt(paced,path.pacing,path.lengths);
+            lane=this.positionRoadVehicle(path,distance,1,MODEL);
+            road=path.roads[segmentAt(path,distance)-1];
             if(!this.streetFlow.place(d,MODEL.position.x,MODEL.position.y,MODEL.position.z,tangentEnd.x,tangentEnd.z,
-              length,clearance,lane,this.roadWidth(road),elapsed,this.roadClearanceAt)){
-              // A crossing or tight bend can block a turn after braking.
-              // Keep the last safe pose until a full step fits again.
-              if(!d.slot)continue;
-              d.delay+=moved;
-              d.speed=0;
-              paced=roadDistance(paced-moved,end,true);
-              distance=roadPaceAt(paced,path.pacing,path.lengths);
-              lane=this.positionRoadVehicle(path,distance,1,MODEL);
-              road=path.roads[segmentAt(path,distance)-1];
-              if(!this.streetFlow.place(d,MODEL.position.x,MODEL.position.y,MODEL.position.z,tangentEnd.x,tangentEnd.z,
-                length,clearance,lane,this.roadWidth(road),elapsed,this.roadClearanceAt))continue;
-            }
-            if(d.shift){
-              MODEL.position.x+=tangentEnd.z*d.shift;
-              MODEL.position.z-=tangentEnd.x*d.shift;
-              MODEL.position.y=this.roadHeightAt(MODEL.position.x,MODEL.position.z,road);
-              lane+=d.shift;
-            }
+              length,clearance,lane,this.roadWidth(road),elapsed,this.roadClearanceAt))continue;
           }
-          if(!simplifiedPose)this.tiltRoadVehicle(path,distance,lane,fleetIndex,scale);
+          if(d.shift){
+            MODEL.position.x+=tangentEnd.z*d.shift;
+            MODEL.position.z-=tangentEnd.x*d.shift;
+            MODEL.position.y=this.roadHeightAt(MODEL.position.x,MODEL.position.z,road);
+            lane+=d.shift;
+          }
+        }
+        if(!simplifiedPose)this.tiltRoadVehicle(path,distance,lane,fleetIndex,size);
+        MODEL.scale.setScalar(size);
+        MODEL.updateMatrix();
+        if(painted)painted.setMatrixAt(count,MODEL.matrix);
+        else{
+          meshes.bodies.setMatrixAt(count,MODEL.matrix);
+          if(!overviewTraffic)meshes.details.setMatrixAt(count,MODEL.matrix);
+          meshes.bodies.setColorAt(count,vehicle.color);
+        }
+        count++;
+        if (count >= capacity) break;
+      }
+      // Waiting autos share the moving fleet's artwork and draw call.
+      if(fleetIndex===1&&span<48){
+        for(const {x,y,z,dx,dz} of this.autoStands){
+          if(count>=capacity)break;
+          MODEL.position.set(x,y,z);
+          MODEL.rotation.set(0,Math.atan2(dx,dz),0);
           MODEL.scale.setScalar(scale);
           MODEL.updateMatrix();
           if(painted)painted.setMatrixAt(count,MODEL.matrix);
           else{
             meshes.bodies.setMatrixAt(count,MODEL.matrix);
-            if(!overviewTraffic)meshes.details.setMatrixAt(count,MODEL.matrix);
-            meshes.bodies.setColorAt(count,vehicle.color);
+            meshes.details.setMatrixAt(count,MODEL.matrix);
+            meshes.bodies.setColorAt(count,parkedAutoColor);
           }
           count++;
-          if (count >= capacity) break;
         }
       }
       if(count&&span<54&&now>=(fleet.requestAt??0)){
@@ -2036,6 +2122,8 @@ export class CityMotion {
       }
       const dimensions=commuter?MMTS_CAR_SCALE:METRO_CAR_SCALE;
       const lightGround=(x:number,z:number)=>this.trainElevationAt(train,x,z);
+      // metroElevation is the grade correction. The viaduct sits above it.
+      const deckLift=train.kind==='metro'?train.height+(this.focus==='metro'&&span>=105?.145:0):0;
       for (const {body,offset,express} of train.parts) {
         const distance=center-offset*train.direction;
         if(express){
@@ -2072,7 +2160,7 @@ export class CityMotion {
         body.scale.set(dimensions.width,(commuter?scale:1)*dimensions.height,dimensions.length);
         if(night&&coverage>.55&&this.trainLights.group.visible){
           body.updateMatrix();
-          this.trainLights.add(body,offset===train.parts[0].offset,lightGround,commuter?undefined:metroLightBounds);
+          this.trainLights.add(body,offset===train.parts[0].offset,lightGround,commuter?undefined:metroLightBounds,false,deckLift);
         }
         target?.add(body,coachSpacing*dimensions.length);
         if(highlighted)this.highlightRail(body,.71*body.scale.x,coachSpacing*dimensions.length);

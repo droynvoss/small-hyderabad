@@ -1,3 +1,4 @@
+import { eJet } from './aircraft-kind.ts';
 import { BufferAttribute, BufferGeometry, Color, SRGBColorSpace } from 'three';
 const sourceUrl=new URL('./airframe-meshes.json',import.meta.url);
 
@@ -35,6 +36,7 @@ export function sourceFor(code:string):Aircraft|undefined {
   if(code==='A321'||code==='A21N')return 'A321';
   if(/^A(31[89]|320|19N|20N)$/.test(code))return 'A320';
   if(/^B(73|3[789X]M)/.test(code))return 'B737';
+  if(code.startsWith('B75'))return 'B752';
   if(code.startsWith('B77'))return 'B77W';
   if(code.startsWith('B78'))return 'B787';
   if(code.startsWith('A35'))return 'A350';
@@ -47,7 +49,7 @@ export function sourceFor(code:string):Aircraft|undefined {
   if(/^(BE20|BE9L|B350)$/.test(code))return 'BE20';
   if(code==='E35L')return 'E35L';
   if(code==='E135'||code==='E145')return 'E145';
-  if(/^E(175|75[LS])$/.test(code))return 'E175';
+  if(eJet(code))return 'E175';
   if(code==='C172')return 'c172';
 }
 
@@ -80,13 +82,15 @@ function glazingUV(part:'glass'|'pane',projection:{slope:number;cabin:number[];s
   return uv;
 }
 
-export function modeledAirframe(code:string,length:number,span:number,center:number,radius:number) {
+export function modeledAirframe(code:string,length:number,span:number,center:number,radius:number,freight=false) {
   const source=sourceFor(code);
   if(!source||!meshes)return;
-  const donor=meshes[source],{xyz,index}=donor;
+  const variant=freight&&(source==='B737'||source==='B752'||source==='B77W')?`${source}F` as const:source;
+  const donor=meshes[variant],{xyz,index}=donor;
   const aircraft=new BufferGeometry(),airliner='sections' in donor;
   const positions=new Float32Array(xyz.length*(airliner?2:1));
   const indices=index.slice();
+  const longWing=source==='E175'&&eJet(code)?.[2]===28.65;
   const colors=new Float32Array(airliner?0:positions.length),ink=new Color(),lightSkin=new Color('#e6e5d7');
   for(let i=0;i<xyz.length;i+=3){
     const x=xyz[i]*.0001,y=xyz[i+1]*.0001,z=xyz[i+2]*.0001;
@@ -102,7 +106,11 @@ export function modeledAirframe(code:string,length:number,span:number,center:num
     // A stretch changes the cabin length, not its diameter or the tail height.
     const width=donor.halfWidth;
     // Reserve the outer 85 cm on each neo wing for its swept tip.
-    const reach=code==='A21N'?span*.5*34.1/35.8:span*.5;
+    // The E170 donor has nearly vertical tips. Fit the longer E175
+    // wing by bending the existing outer panels outwards, leaving the
+    // engine stations on the 26 m wing and one continuous tip per side.
+    const flare=longWing?Math.max(0,Math.min(1,(x-.477)/.023)):0;
+    const reach=code==='A21N'?span*.5*34.1/35.8:longWing?span*.5*(26+2.65*flare)/28.65:span*.5;
     const lateral=x<=width?x*radius/width:radius+(x-width)*(reach-radius)/(.5-width);
     // The CSL Learjet is oversized. Keep its fin 2.88 m above the cabin
     // axis, for 4.39 m total height with the undercarriage extended.

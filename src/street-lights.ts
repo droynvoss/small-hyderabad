@@ -6,7 +6,7 @@ type Bounds = [number, number, number, number];
 
 const streets = /^(motorway|trunk|primary|secondary|tertiary|residential|living_street)$/;
 
-export function createStreetLights(roads: Road[], bounds: Bounds, elevation: Elevation) {
+export function createStreetLights(roads: Road[], bounds: Bounds, elevation: Elevation, fits?:(x:number,z:number)=>boolean) {
   const positions: { x: number; y: number; z: number; sideX: number; sideZ: number }[] = [];
   const [west, north, east, south] = bounds;
   const major = /^(motorway|trunk|primary|secondary|tertiary)$/;
@@ -29,6 +29,9 @@ export function createStreetLights(roads: Road[], bounds: Bounds, elevation: Ele
         const z = a[1] + dz / length * d + sideZ * offset;
         if (x < west || x >= east || z < north || z >= south) continue;
         if (positions.length >= 240) break;
+        // Offset from one centreline can land on the adjoining carriageway,
+        // a side road, or the wall on the outside of a bend.
+        if(fits&&!fits(x,z))continue;
         positions.push({ x, z, sideX, sideZ, y: elevation(x, z) - .05 });
       }
       carry = (carry + length) % spacing;
@@ -39,6 +42,7 @@ export function createStreetLights(roads: Road[], bounds: Bounds, elevation: Ele
 
   const group = new T.Group();
   group.name = 'street-lights';
+  group.userData.poles=positions;
   group.visible = false;
   if (!positions.length) return group;
 

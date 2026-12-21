@@ -93,6 +93,13 @@ import { heritageAdditionSites, type HeritageAdditionKey } from './heritage-addi
 import { newLandmarkSites, type NewLandmarkKey } from './new-landmark-places';
 import { neighborhoodLandmarks, type NeighborhoodLandmarkKey } from './neighborhood-landmark-places';
 import { precincts, type PrecinctKey } from './precinct-places';
+import { eastLanes, type EastLaneKey } from './lane-east-places';
+import { heritageLanes, type HeritageLaneKey } from './lane-heritage-places';
+import { marketLanes, type MarketLaneKey } from './lane-market-places';
+import { cinemaDistricts, type CinemaDistrictKey } from './district-cinema-places';
+import { shrineDistricts, type ShrineDistrictKey } from './district-shrine-places';
+import { recreationDistricts, type RecreationDistrictKey } from './district-recreation-places';
+import { gardenDistricts, type GardenDistrictKey } from './district-garden-places';
 import { sainikpuriAvenueSites, sainikpuriAvenueBlocks, type SainikpuriAvenueKey } from './sainikpuri-avenue-places';
 import { marredpallySites, type MarredpallyKey } from './marredpally-places';
 import moulaFootprints from './moula-rail-footprints.json';
@@ -109,10 +116,10 @@ import { tradingSites, type StreetKey } from './commercial-places';
 import { frontageSites, type FrontageKey } from './minister-road-places';
 export type CitySiteKey = FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
-  |'moula'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
+  |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|FinancialPrecinctKey|OuterDistrictKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey|EastLaneKey|HeritageLaneKey|MarketLaneKey|CinemaDistrictKey|ShrineDistrictKey|RecreationDistrictKey|GardenDistrictKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -306,14 +313,41 @@ export const citySites: CitySite[] = [
     footprintIds:['e4724e68-c343-4b78-996a-3a5ea871de68','a4cc82c1-a481-4343-aee8-49f60637f6cb','ae11f624-94e5-41a5-aa85-29510835bec3'],
   },
   {
+    key:'qadam',id:'koh-e-qadam-e-rasool',name:'Koh e Qadam-e-Rasool',category:'Moula Ali · Hilltop shrine',
+    center:[957.31,-648.25],span:29,angle:.42,polar:.86,lift:1.38,radius:24,
+    detailSpan:[70,138],labelSpan:165,importance:4,clearTrees:[955.8,-650.3,959.8,-647.1],
+    aliases:['Koh-e-Qadam-e-Rasool','Qadam e Rasul','Kadam Rasool','Kohe Qadam Rasool','Qadam e Rasool SAWAW'],
+    fact:'Across from Moula Ali, this lower hill takes its name from a tradition that relics of the Prophet were brought here in the time of the Nizams.',
+    footprintIds:['864fd2aa-d9fc-43b7-a2fe-5554c19067cb','d6b1e6d1-0177-46ea-8e3d-a014c47d027c','5e954be8-fd5f-4037-903e-c2834b5e6b43',
+      '143b5c89-16fc-46d6-8da6-21ae01ec30f0','187e9611-ab38-48d1-a864-2aa9ee36fbcc'],
+    footprintHeights:[.76,.32,.33,.4,.24],
+  },
+  {key:'moula',artworkSiteId:'moula-ali-dargah',id:'masjid-e-khamargah',name:'Masjid e Khamargah',category:'Moula Ali · Mosque',
+    center:[979,-687.44],span:13,angle:.26,lift:.84,radius:3,importance:2,labelSpan:39,footprintIds:[],
+    aliases:['Masjid-e-Khamargah','Masjid e Khaimargah'],
+    fact:'The shady path beside the parking area leads to this mosque below the long climb to the dargah.'},
+  {key:'moula',artworkSiteId:'moula-ali-dargah',id:'ashoor-khana-abul-fazlil-abbas',name:'Ashoor Khana e Abul Fazlil Abbas',category:'Moula Ali · Ashurkhana',
+    center:[980.75,-702.26],span:15,angle:.17,lift:.86,radius:3,importance:2,labelSpan:44,footprintIds:[],
+    aliases:['Ashurkhana Abul Fazl Abbas','Ashoor Khana Abbas'],
+    fact:'Just below the summit stairs, a side path crosses the bare rock to this small shrine tucked among trees.'},
+  {
     key:"moula",id:"moula-ali-dargah",name:"Moula Ali Dargah",category:"Malkajgiri · Hilltop shrine",
     center:[975,-701],pin:[974.2,-709.06],span:44,angle:0.78,lift:4.1,radius:30,
     fact:"The climb to this Qutb Shahi shrine takes you up a single granite hill, with a succession of gateways along the way.",
     aliases:["Maula Ali Dargah","Moulali Dargah","Moula Ali Hill"],
-    footprintHeights:[1.65,0.65,0.68,0.44,0.55],
+    clearTrees:[969.4,-713.1,983.5,-684.4],
+    footprintHeights:[1.65,0.65,0.68,0.44,0.55,.4,.4,.4,.42,.68,.33,.63,.4,.67,.55,.4,.45,.42,.42,.32,.35,.3,.33,.37],
     footprintIds:[
       "c50e03de-63cd-4019-b109-34468eab691b","e2b6db32-0f9d-4e0a-ba9a-8e5021454b6a","adc9913e-bdf2-4486-9fc1-1d9ffbb4ee65",
       "495dc219-65f8-4c04-99a3-72fe2ec8626e","b6dcd8e5-4016-4736-b10d-0f51cef9276b",
+      "68a24126-ad89-446a-90fb-4ae27bd2b207","d35c8236-5a57-45fd-9634-b8744dc907c6","88975c9b-991f-4fd8-8a5e-7e77bec66a7a",
+      "444c0228-e8fd-4e62-ad38-d6a812c6fc0e","f6d29c9d-eebf-4d4d-86ac-d9d0fc9bd07e",
+      "e870bc38-bc58-4f01-9d98-e0fc74cb27ef",
+      "3a85a84a-f584-4896-80a8-6d023aa56829","5db20776-a4e0-41db-b308-88332868da60",
+      "e38577c4-85a0-48e3-87c9-392929714bd7","c7db1221-da0a-4d7f-895f-1adc4fba1e92","17175386-03d4-4ed1-8807-0c4c890a077e",
+      "820f69c4-897e-4b94-88b7-be4ed72adcc7","0f2aefb5-1f24-4c78-9436-da96509f74f7","3cb4e78a-3eee-4cf4-81e5-068496c2ec32",
+      "5c8ba427-2aeb-42d1-9bca-60a953a791c6","40398c9c-0ac3-4be6-a7ca-e645311954dd","334d6c94-0fb8-4810-acc6-fa3480d8afad",
+      "65f0fb8b-c02a-4f8c-83fc-092c3e43370f","222be47b-9317-4327-9c28-94ffb63fc68e",
     ],
   },
   {
@@ -465,6 +499,13 @@ export const citySites: CitySite[] = [
   ...newLandmarkSites,
   ...neighborhoodLandmarks,
   ...precincts,
+  ...eastLanes,
+  ...heritageLanes,
+  ...marketLanes,
+  ...cinemaDistricts,
+  ...shrineDistricts,
+  ...recreationDistricts,
+  ...gardenDistricts,
   ...sainikpuriAvenueSites,
   ...sainikpuriAvenueBlocks,
   ...marredpallySites,

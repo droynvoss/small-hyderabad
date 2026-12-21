@@ -8,10 +8,13 @@ export function uniqueRoadEdges(roads) {
   const seen=new Set(),result=[];
   for(const road of roads){
     const {p,k,y=0}=road;
+    // The same strip can arrive both as a neighbourhood street and as
+    // its access road. Distinct levels must remain independent.
+    const surface=k==='service'?'residential':k;
     let start=0;
     for(let i=1;i<p.length;i++){
       const a=key(p[i-1]),b=key(p[i]);
-      const id=k+':'+y+':'+(a<b?a+'>'+b:b+'>'+a);
+      const id=surface+':'+y+':'+(a<b?a+'>'+b:b+'>'+a);
       if(a===b||seen.has(id)){
         if(i-start>1)result.push({...road,p:p.slice(start,i)});
         start=i;

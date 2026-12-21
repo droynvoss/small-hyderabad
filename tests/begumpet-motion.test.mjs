@@ -93,3 +93,16 @@ test('helicopters keep their reported low speeds and never follow fixed-wing lan
     assert.equal(begumpetArrival(ground),undefined);
   }
 });
+
+test('Begumpet finishes a descending approach even when reception stops more than a minute before touchdown',()=>{
+  for(const direction of [1,-1]){
+    const report=fix(direction,-180,{altitudeMeters:640});
+    const plan=begumpetArrival(observeFlight(report,undefined,areas,530));
+    assert.ok(plan&&plan.approach>60);
+    const sample=s=>begumpetPose(plan,report.observedAt+s*1000);
+    assert.ok(sample(60).moving&&sample(60).agl>0);
+    assert.equal(sample(plan.approach+.01).phase,'Landing roll');
+    assert.equal(sample(plan.approach+plan.roll+1).phase,'Taxiing');
+    assert.equal(sample(180).held,true);
+  }
+});

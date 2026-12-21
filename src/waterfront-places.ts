@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { waterfront } from './city-site-footprint-index.json';
 
-type Landmark=keyof typeof waterfront|'eatStreet'|'lakeFrontPark'|'pvStatue'|'bsnl'|'shapoorji'|'bliss'|'thrill'|'gyan'|'lakeHotel'|'telephone'|'yellamma'|'gazebo'|'kesari'|'katta'|'statues'|'nimajjanam';
+type Landmark=keyof typeof waterfront|'eatStreet'|'lakeFrontPark'|'pvStatue'|'bsnl'|'shapoorji'|'bliss'|'thrill'|'gyan'|'lakeHotel'|'telephone'|'yellamma'|'vivekananda'|'gazebo'|'kesari'|'katta'|'statues'|'nimajjanam';
 export type WaterfrontKey=`waterfront:${Landmark}`;
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,
@@ -109,6 +109,14 @@ export const waterfrontSites=[
   place('lakeFrontPark','lake-front-park','Lakefront Park','Necklace Road · Garden',[-22.82,-273.33],24,1.08,.51,11,
     'The boardwalk beside Jalavihar curves like a wave. Visit after dark to see its lights trace the bends.',{
       aliases:['Lake Front Park','HMDA Lake Front Park'],labelSpan:214,clearTrees:[-27.51,-283.6,-17.8,-265.1]}),
+  place('vivekananda','swami-vivekananda-statue','Swami Vivekananda Statue','Tank Bund · Rotary Park',[204.87,-184.93],16,.58,1.13,12,
+    'Every September, admirers garland the statue to mark Vivekananda\'s 1893 address in Chicago.',{
+      aliases:['Rotary Park','Vivekananda Park','Swamy Vivekananda'],labelSpan:126,clearTrees:[201,-193.8,211,-178.5],
+      footprintIds:['40c79a6d-35ee-488f-a003-140628686a6f','6e255fdb-f567-4800-9bd1-33951edc39f4',
+        '725c50bf-51d4-4322-8990-7602aac7a4c3','20ada071-6cd6-4537-87ed-055df12ac87d','4678b53d-9ccf-4e71-a204-433ed5cefeff',
+        '937832bf-db27-4867-855f-9ab48bf6c3f9','a8052662-767f-4827-af78-6180b64528de','7859594b-d772-48c7-bb5c-5f326e37b1c1',
+        '1745f6ec-2b1f-422d-abf3-c072b291c123','d0e30d6d-5c65-4e15-bd70-376cd0f8fe7c','64d7a294-140b-457b-875a-4dcf4e818f4c',
+        '80b9a041-1d38-49a2-885b-df27c2ec3e9f']}),
   place('gazebo','hussain-sagar-lake-gazebo','Hussain Sagar Lake Gazebo','Tank Bund · Viewpoint',[187.78,-161.08],10,.66,1.08,2.2,
     'The long, covered pavilion projects from the lake walk. Its open arches frame the water and the Secretariat beyond.',{
       aliases:['Tank Bund Gazebo','Hussain Sagar Gazebo'],labelSpan:99,clearTrees:[186.35,-162.52,189.13,-159.66]}),

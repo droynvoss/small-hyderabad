@@ -67,6 +67,21 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
     rect('#168147',x,y+12,31,6);
     dot('#15277b',x+15,y+9,2.8);
   }
+  // Main-deck door on the port side. Lower holds load from starboard.
+  function freightDoors(wide=false){
+    const panel=(x:number,y:number,w:number,h:number)=>{
+      ctx.strokeStyle='#818c97';
+      ctx.lineWidth=3;
+      ctx.strokeRect(x,y,w,h);
+      for(let i=0;i<4;i++)rect('#5e6873',x+10+i*(w-26)/3,y+h-8,6,4);
+      rect('#bec5cb',x+5,y-3,w-10,4);
+    };
+    if(side===1)panel(wide?1390:268,326,wide?130:165,wide?82:94);
+    else{
+      panel(545,426,95,32);
+      panel(1360,426,90,32);
+    }
+  }
   function sweep(color:string,start=1480){
     shape(color,`M${start} 504 Q${start+210} 359 1860 0 H2048 V512Z`);
   }
@@ -234,7 +249,9 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       shape('#173a80','M1600 414 L2048 215 V512Z');
       shape('#eb2037','M1600 410 L2048 128 V190Z');
       shape('#eb2037','M1900 128 L1914 162 H1951 L1921 184 L1931 217 L1898 198 L1866 219 L1878 182 L1846 162 H1885Z');
-      mark('SDG',299,319,440,55,'#e92333',[.65,'#303a91']);
+      // Keep the lower edge above the first saloon pane on both ERJ families.
+      mark('SDG',284,311,385,39,'#e92333',[.65,'#303a91']);
+      tricolour(1384,337);
       break;
     case 'FLY91':
       coat('#372771');
@@ -285,11 +302,12 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
     case 'Lufthansa Cargo':
     case 'Lufthansa':
       coat();
+      if(airline==='Lufthansa Cargo')freightDoors(true);
       sweep('#071d42',1610);
       dot(white,1918,211,78,72);dot('#071d42',1918,211,71,65);
       shape(white,'M1850 211 L1875 202 L1912 218 L1945 174 L1983 182 Q1941 177 1929 215 L1971 236 L1914 225 L1873 209Z');
-      mark('DLH',278,319,456,43,'#071d42');
-      if(airline==='Lufthansa Cargo')title(748,362,217,'bold 52px Arial',['Cargo','#071d42']);
+      mark('DLH',airline==='Lufthansa Cargo'&&side===-1?509:278,319,456,43,'#071d42');
+      if(airline==='Lufthansa Cargo')title(side===1?748:278,362,217,'bold 52px Arial',['Cargo','#071d42']);
       break;
     case 'Cathay Pacific':
       coat();
@@ -443,22 +461,32 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       name('TURKISH AIRLINES','#1b3456',655);
       break;
     case 'AeroLogic':
-      coat('#ffca0a');
-      sweep('#f6c52d');
+      coat();
+      freightDoors(true);
+      sweep('#ffca0a',1720);
       for(let i=0;i<3;i++)rect('#da1133',1812+i*18,207+i*18,215-i*18,10);
-      mark('BOX',280,316,490,56,'#5a6068',[.48,'#ebaf09']);
+      mark('BOX',265,338,595,66,'#555b62',[.48,'#ebaf09']);
       break;
-    case 'Blue Dart Aviation':
-      coat('#134695');
-      sweep('#134695');
-      shape('#f9d429','M30 431 H1530 L2048 156 V227 L1560 445Z');
-      title(270,370,540,'italic 900 61px Arial',['BLUE DART','#134695']);
+    case 'Blue Dart Aviation': {
+      const blue='#10377d',green='#009967';
+      coat();
+      freightDoors();
+      tricolour(1508,352);
+      // Paired arrow fins and slanted, tightly spaced capitals.
+      shape(blue,'M2010 61 L1753 272 H1884 L2010 166Z');
+      shape(green,'M1753 281 H1889 L2020 344 H1890Z');
+      title(476,404,748,'italic 900 98px Arial Black, Arial',['BLUE DART',blue]);
+      shape(green,'M463 414 H1221 L1197 424 H466Z');
       break;
+    }
     case 'Quikjet Cargo':
       coat('#264e72');
+      freightDoors();
       sweep('#264e72');
       shape('#68c2c6','M1290 490 L2048 124 V181Z');
-      title(294,363,498,'italic bold 68px Arial',['Quik','#264e72'],['jet','#35a5af']);
+      tricolour(1465,344);
+      title(474,389,530,'italic bold 85px Arial',['Quik','#264e72'],['jet','#35a5af']);
+      title(818,422,164,'bold 27px Arial',['C A R G O','#264e72']);
       break;
   }
   ctx.restore();

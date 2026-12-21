@@ -67,7 +67,7 @@ export function reserveDriver(driver:Driver){
   driver.slot=movingBuses.add(x,y,z,dx,dz,half+.09,.14);
 }
 
-export type CrossingHold=(x:number,z:number,dx:number,dz:number,half:number,newcomer:boolean)=>boolean;
+export type CrossingHold=(x:number,z:number,dx:number,dz:number,half:number,newcomer:boolean,y?:number)=>boolean;
 
 export function busFits(p:BusPose,half:number,clearance:Clearance){
   const {x,y,z,dx,dz}=p;
@@ -94,7 +94,7 @@ export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=
   const next=Math.min(elapsed,d.time+dt*d.rate);
   const p=read(next);
   if(!p)return false;
-  if(hold?.(p.x,p.z,p.dx,p.dz,half,false)){
+  if(hold?.(p.x,p.z,p.dx,p.dz,half,false,p.y)){
     d.rate=0;
     reserveDriver(d);
     return true;

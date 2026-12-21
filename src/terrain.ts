@@ -191,6 +191,18 @@ export class TerrainField {
       this.elevationRange[1]=Math.max(this.elevationRange[1],height);
     }
     const [west,north,east,south]=this.bounds;
+    if(west===-2640&&north===-2520&&east===2640&&south===2520&&this.columns===1025&&this.rows===1025){
+      // Copernicus records the RGIA roof as a hill. Connect the exposed pavement
+      // samples on either side before deriving both the rendered mesh and apron.
+      // The first row crosses the landside canopy, the others the terminal hall.
+      for(let row=893;row<=897;row++){
+        const left=row*this.columns+(row===893?435:436);
+        const right=row*this.columns+(row===893?442:444);
+        for(let i=left+1;i<right;i++){
+          this.elevations[i]=T.MathUtils.lerp(this.elevations[left],this.elevations[right],(i-left)/(right-left));
+        }
+      }
+    }
     for(let row=0;row<this.surfaceSize;row++){
       const z=T.MathUtils.lerp(north,south,row/surfaceSegments);
       for(let col=0;col<this.surfaceSize;col++){

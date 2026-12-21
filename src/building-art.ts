@@ -1,3 +1,4 @@
+import { streetPlate, streetPlateReady } from './neighbourhood-facades';
 import * as T from 'three';
 import { applyIllustratedMaterial } from './illustrated-material';
 import type { Building } from './region';
@@ -34,6 +35,8 @@ export function facadeFor(building: Building, height: number, seed: number): Fac
 export function facadeMaterial(detail: { value: number }, night: { value: number }) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide });
   material.onBeforeCompile = shader => {
+    shader.uniforms.streetPlate = streetPlate;
+    shader.uniforms.streetPlateReady = streetPlateReady;
     shader.uniforms.facadeDetail = detail;
     shader.uniforms.nightDetail = night;
     shader.vertexShader = shader.vertexShader
@@ -46,6 +49,8 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
       `);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
+        uniform sampler2D streetPlate;
+        uniform float streetPlateReady;
         uniform float facadeDetail;
         uniform float nightDetail;
         varying vec4 vFacade;
@@ -75,10 +80,12 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           diffuseColor.rgb *= 1.0 - stripe * maintained * facadeDetail * (tile?.19:metal?.15:.116);
         }
         if ((facadeDetail > 0.0 || nightDetail > .001) && vFacade.z > .5) {
-          vec2 edge = max(fwidth(vFacade.xy) * .66, vec2(.012));
+          vec2 wallDx=dFdx(vFacade.xy),wallDy=dFdy(vFacade.xy);
+          vec2 edge = max((abs(wallDx)+abs(wallDy)) * .66, vec2(.012));
           float resolved = 1.0 - smoothstep(.20, .58, max(edge.x, edge.y));
           vec2 uv = fract(vFacade.xy);
-          float profile = floor(vFacade.z);
+          float frontage = floor(vFacade.z);
+          float profile = frontage >= 10.0 ? 3.0 : frontage >= 5.0 ? 1.0 : frontage;
           float finish = floor(mod(vFacade.w+.0002,8.0));
           float floors = floor(vFacade.w/8.0+.0001);
           float seed = fract(vFacade.w);
@@ -145,6 +152,36 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           float pane = filteredPane.x*filteredPane.y*mix(occupancy*.52,occupied,resolved)*(1.0-.12*mullion);
           float roofLine = smoothstep(.02,.20,vFacade.y)*(1.0-smoothstep(floors-.08,floors,vFacade.y));
           cityWindowLight = pane*roofLine*(shed?.25:finish==1.0?.88:office?.76:.63);
+          // Reuse the existing wall triangles and their bay count. Explicit gradients
+          // prevent the mip level jumping where a long shop row wraps to a new bay.
+          if(frontage >= 5.0 && (!shop || vFacade.y < 1.0) && streetPlateReady > .5 && facadeDetail > .0 && edge.y < .32){
+            float bays = max(1.0,floor(fract(vFacade.z)*1024.0+.5));
+            float repeats = max(1.0,floor(bays/(shop?5.0:7.0)+.5));
+            bool balcony = vFacade.y >= 1.0;
+            vec2 scale = vec2(repeats/bays,balcony?1.0:1.0/.88);
+            float slot = frontage - 5.0;
+            // The last row also holds villa, apartment and arched galleries.
+            if (balcony) slot = frontage < 8.0 ? 29.0 : frontage+22.0;
+            // Cycle through the district's three trades on longer arcades.
+            if (shop) {
+              float trade = mod(frontage-10.0,3.0);
+              slot += mod(trade+floor(vFacade.x*scale.x),3.0) - trade;
+            }
+            vec2 tile = vec2(mod(slot,4.0),7.0-floor(slot/4.0));
+            float u = fract(vFacade.x*scale.x);
+            if(balcony && mod(floor(vFacade.y)+floor(seed*5.0),2.0)>0.5) u = 1.0-u;
+            vec2 local = vec2(u,balcony ? uv.y : max(0.0,(vFacade.y-.12)*scale.y));
+            vec2 atlas = vec2(.25,.125);
+            vec2 coord = (tile + clamp(local,vec2(.03,.06),vec2(.97,.94)))*atlas;
+            vec3 front = textureGrad(streetPlate,coord,wallDx*scale*atlas,wallDy*scale*atlas).rgb;
+            float amount = facadeDetail * (1.0-smoothstep(.11,.32,edge.y));
+            diffuseColor.rgb = mix(diffuseColor.rgb,front,amount);
+            float signLight = shop ? mix(.18,.72,smoothstep(.60,.77,vFacade.y)) : .08;
+            // Restrict apartment light to the dark recessed glazing behind the rail.
+            float light = balcony ? occupied * .48 * (1.0-smoothstep(.11,.3,front.r)) * step(.38,uv.y)
+              : dot(front,vec3(.3,.6,.1))*signLight;
+            cityWindowLight = mix(cityWindowLight,light,amount);
+          }
         }
         ${architecturalEdges?`
           if (vFacade.z > .5) {

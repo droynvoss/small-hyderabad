@@ -11,6 +11,7 @@ import { medianPiers } from './flyover-furniture';
 import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
 import { applyIllustratedMaterial } from './illustrated-material';
 import { applyWaterWash } from './district-water';
+import { uppugudaChannel } from './lane-heritage-places';
 import { hussainSagarDaySurface,waterProfileByName,waterProfileFor } from './district-water-palettes';
 
 export function buffer(positions:number[], colors?:number[]) {
@@ -591,8 +592,10 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     const cell=Math.floor(x/WATER_BATCH_SIZE)+','+Math.floor(z/WATER_BATCH_SIZE);
     const batch=profile?batchAt(districtSurfaces,profile.name):!feature.line&&isMarsh?marsh:batchAt(feature.line?channels:areas,cell);
     const positions=batch.points;
-    if(feature.line)strip(flat,feature.p,waterwayWidth(feature),0,{maxSegment:7,omitAt:insideLake});
-    else if(feature.p.length>=3)polygon(flat,feature.p,0,feature.holes);
+    if(feature.line){
+      const channel=uppugudaChannel(feature);
+      strip(flat,channel?.points??feature.p,waterwayWidth(feature),0,{maxSegment:7,omitAt:insideLake,widthAt:channel?.widthAt});
+    }else if(feature.p.length>=3)polygon(flat,feature.p,0,feature.holes);
     const raisedLake=(profile&&!isHussain)||raisedLakes.has(feature.n??'')||feature.n==='Peddha cheruvu'&&feature.p[0]?.[0]>1010&&feature.p[0][0]<1050;
     const lift=raisedLake?profiledWaterLift:feature.line?-.04:-.02;
     const start=positions.length;

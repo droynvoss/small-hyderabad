@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { pointInPolygon } from './geo.mjs';
-import { distanceToAirportSegment } from './rgia-airfield.ts';
+import { clearsTaxiwaySigns, distanceToAirportSegment } from './rgia-airfield.ts';
 import type { Airport, MapPoint } from './transit-data';
 
 export type ApronGate={stand:MapPoint; bridge:MapPoint; outward:MapPoint; height:number};
@@ -29,21 +29,25 @@ export function roundedGroundPath(points:MapPoint[],radius:number) {
   return route;
 }
 
-export function planApronShuttles(field:Airport,gate:ApronGate,available:(p:MapPoint)=>boolean=()=>true) {
+export function planApronShuttles(field:Airport,gate:ApronGate,available:(p:MapPoint)=>boolean=()=>true,wing=2) {
   const {stand,outward:[dx,dz]}=gate;
   const apron=field.aprons.find(ring=>pointInPolygon(...stand,ring));
   if(!apron)return [];
   const at=(u:number,v:number):MapPoint=>[stand[0]+u*dz+v*dx,stand[1]-u*dx+v*dz];
   const taxiSegments=field.taxiways.flatMap(p=>p.slice(1).map((b,i)=>[p[i],b] as const));
-  const permitted=(p:MapPoint)=>available(p)&&pointInPolygon(...p,apron)&&!field.terminals.some(ring=>pointInPolygon(...p,ring))
+  const permitted=(p:MapPoint)=>available(p)&&clearsTaxiwaySigns(p)&&pointInPolygon(...p,apron)&&!field.terminals.some(ring=>pointInPolygon(...p,ring))
     &&taxiSegments.every(([a,b])=>distanceToAirportSegment(p,a,b)>1.45)
     &&field.runways.every(({p:runway,width})=>distanceToAirportSegment(p,runway[0],runway.at(-1)!)>width*.5+1);
-  for(const lane of [-4.75,-4.25,-3.8,-2.45,-1.7,-.85,.25])for(const side of [-1,1]){
-    const routes=[0,1,2].map(i=>{
-      const bay=side*(2.2+i*1.43),start=side*(7.1+i*1.5);
-      return roundedGroundPath([at(start,lane),at(bay+.67*side,lane),at(bay,lane+.56),at(bay,lane+1.45)],.55);
-    });
-    if(routes.every(route=>route.getSpacedPoints(32).every(p=>permitted([p.x,p.y]))))return routes;
+  // A forward-only circuit. Three staggered starting points let each
+  // coach dwell without ever backing through the next one.
+  const inner=Math.max(3.15,wing+1.05);
+  for(const lane of [-4.6,-3.7,-2.45,-1.7,-.85,.25,-6.75])for(const side of [-1,1]){
+    const near=side*inner,far=side*(inner+4.6);
+    const corners=[at(near,lane),at(far,lane),at(far,lane+2.6),at(near,lane+2.6)];
+    const route=roundedGroundPath([...corners,corners[0]],1.14);
+    if(route.getSpacedPoints(64).every(p=>permitted([p.x,p.y]))){
+      return [route,route,route];
+    }
   }
   return [];
 }
@@ -67,7 +71,10 @@ export function planAirportTaxi(field:Airport,gate:ApronGate,start:MapPoint,head
   const [east,south]=[(far[0]-threshold[0])/length,(far[1]-threshold[1])/length];
   const alongStart=projectTo(start,threshold,far).along;
   if(surface==='runway'&&(alongStart<0||alongStart>length))return;
-  const touchdown:MapPoint=surface==='air'?[threshold[0]+east*length*.11,threshold[1]+south*length*.11]:start;
+  // A late report may already be over the normal touchdown point.
+  if(surface==='air'&&alongStart>length*.23)return;
+  const aim=Math.max(length*.11,alongStart+5);
+  const touchdown:MapPoint=surface==='air'?[threshold[0]+east*aim,threshold[1]+south*aim]:start;
   const nodes:MapPoint[]=[];
   const edges:Map<number,number>[]=[];
   function node(p:MapPoint) {

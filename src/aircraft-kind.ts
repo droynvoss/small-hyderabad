@@ -23,3 +23,14 @@ export function displayAirframe(report:Flight,previous?:string) {
   // choose a visual proxy for an otherwise unclassified local movement.
   return report.speedKnots!=null&&report.speedKnots>=38&&report.speedKnots<120?'C172':'E35L';
 }
+
+// Share the donor across E-Jets, but keep the dimensions and advertised
+// model tied to the reported aircraft type, never the operator or flight.
+const eJets=new Map<string,readonly [string,number,number]>([
+  ['E170',['E170',29.9,26]],['E70',['E170',29.9,26]],
+  ['E75S',['E175',31.68,26]],['E75L',['E175',31.68,28.65]],
+  ['E175',['E175',31.68,28.65]],['E75',['E175',31.68,28.65]],['E7W',['E175',31.68,28.65]],
+  ['E190',['E190',36.24,28.72]],['E90',['E190',36.24,28.72]],
+  ['E195',['E195',38.65,28.72]],['E95',['E195',38.65,28.72]],
+]);
+export function eJet(code:string){return eJets.get(code)}

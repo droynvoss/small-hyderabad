@@ -6,18 +6,21 @@ import type { MapPoint } from './transit-data';
 import { kbrEastGateFence, kbrNorthGateFence, kbrWestParkingFence } from './kbr-visitor-layout';
 import { inKbrPilot } from './kbr-pilot-area';
 import { buildFrontage } from './landmark-boundaries';
+import { moulaCourts,qadam } from './moula-hill-precincts';
 import { moulaTerrain } from './hill-and-lake-details';
 import { falaknumaApproach } from './palace-approach-models';
 import { estate, palaceArrival, palacePalmCourt, palaceServiceGrounds, palaceTerraces } from './falaknuma-estate';
 
 const lime='#e4dac0', white='#f0e6cd', mortar='#b9ac91', shadow='#746d5d';
 
-function stair(art:SiteArt,path:Ring,width:number) {
+function stair(art:SiteArt,path:Ring,width:number,landing?:number) {
+  const heights=path.map(p=>art.floor(...p));
+  if(landing!=null)heights[heights.length-1]=landing-.04;
   for(let i=1;i<path.length;i++){
     const [a,b]=path[i-1],[c,d]=path[i];
     const length=Math.hypot(c-a,d-b),n=Math.ceil(length/.17);
     if(!n)continue;
-    const angle=-Math.atan2(d-b,c-a)+Math.PI/2, heights=path.map(p=>art.floor(...p));
+    const angle=-Math.atan2(d-b,c-a)+Math.PI/2;
     for(let k=0;k<n;k++){
       const t=(k+.5)/n,x=a+(c-a)*t,z=b+(d-b)*t,ground=art.floor(x,z);
       const deck=Math.max(ground+.035,heights[i-1]+(heights[i]-heights[i-1])*t+.04);
@@ -103,77 +106,129 @@ function *moula(art:SiteArt,geo:SiteSurvey) {
       art.box(x,z,.066,.083,.10,y+1.454,k%3===0?'#d5c9aa':'#e3d8bb',heading);
     }
   }
-  for(const side of [-1,1]){
-    const bays=side===1?3:5;
-    for(let i=0;i<bays;i++){
-      const u=(i/(bays-1)-.5)*f.w*.61, [x,z]=f.at(u,side*f.d*.493);
-      const [a,b]=f.at(u,side*f.d*.506);
-      const width=side===1?.61:.43;
-      art.arch(x,z,y+.26,width,.82,f.angle,white);
-      art.arch(a,b,y+.29,width*.72,.73,f.angle,'#738777',true,'glass');
-      const [gx,gz]=f.at(u,side*(f.d*.52+.013));
-      const slats=side===1?7:5;
-      for(let k=0;k<slats;k++){
-        const dx=width*.60*(k/(slats-1)-.5);
-        const [px,pz]=f.at(u+dx,side*(f.d*.52+.021));
-        art.box(px,pz,.022,.037,.47+.19*(1-Math.abs(k/(slats-1)-.5)*2),y+.31,green,f.angle);
-      }
-      art.box(gx,gz,width*.67,.044,.031,y+.57,green,f.angle);
+  // Follow each straight wall, including the two setbacks on the north face.
+  for(const [i,[x,z]] of outline.entries()){
+    const [ex,ez]=outline[(i+1)%outline.length],len=Math.hypot(ex-x,ez-z);
+    if(len<.74)continue;
+    const face=yard(art,x,z,Math.atan2(ez-z,ex-x));
+    const bays=Math.max(1,Math.floor(len/.72));
+    for(let b=0;b<bays;b++){
+      const u=len*(b+.5)/bays,w=Math.min(.6,len/bays*.78);
+      art.arch(...face.at(u,.012),y+.2,w,.91,face.angle,white);
+      art.arch(...face.at(u,.027),y+.23,w*.8,.82,face.angle,'#44655a',true,'glass');
+      for(let k=-2;k<=2;k++)face.box(u+w*.126*k,.043,.021,.022,.69-.071*Math.abs(k),y+.24,green);
+      face.box(u,.045,w*.78,.028,.029,y+.6,green);
     }
-    const [x,z]=f.at(0,side*f.d*.505);
-    art.box(x,z,f.w*.94,.10,.092,y+1.36,white,f.angle);
-    art.box(x,z,f.w*.92,.08,.054,y+1.43,green,f.angle);
-    for(const u of [-.42,.42]){
-      const [a,b]=f.at(f.w*u,side*f.d*.44);
-      art.cylinder(a,b,.135,.34,y+1.39,white,8,.113);
-      art.dome(a,b,.11,.18,y+1.71,green);
+    face.box(len/2,.012,len,.105,.076,y+1.31,white);
+    face.box(len/2,.012,len,.117,.036,y+1.38,green);
+    if(len>=1.7){
+      art.cylinder(x,z,.119,.34,y+1.39,white,8,.103);
+      art.dome(x,z,.109,.165,y+1.72,green);
     }
+    yield;
   }
+  // Roof bays over the west wing and a raised court around the small dome.
+  for(let i=0;i<3;i++){
+    const x=972.29+i*.573;
+    art.box(x,-708.06,.548,1.44,.093,y+1.404,'#d4c9af');
+    for(const side of [-1,1])art.box(x+side*.242,-708.06,.035,1.43,.046,y+1.497,white);
+  }
+  for(const side of [-1,1]){
+    art.box(973.33+side*.565,-709.39,.044,1.106,.119,y+1.4,white);
+    art.box(973.33,-709.39+side*.534,1.12,.044,.119,y+1.4,white);
+  }
+  art.box(974.26,-707.56,1.21,.88,.079,y+1.409,white);
+  art.box(975.39,-707.56,.93,.88,.079,y+1.405,'#94a497');
+  for(let i=0;i<5;i++)art.box(974.98+i*.202,-707.56,.029,.85,.025,y+1.484,green);
   const [dx,dz]=f.at(-f.w*.18,-f.d*.10);
   art.cylinder(dx,dz,.33,.15,y+1.37,white,16);
   art.dome(dx,dz,.31,.28,y+1.48,'#d2d0b8');
-  const [px,pz]=f.at(0,f.d*.55);
-  pointedGate(art,px,pz,f.angle,1.55,y-.08,1.12);
-  const court=oval(px,pz,f.w*.52,.89,12,f.angle);
-  art.prism(court,Math.min(...court.map(p=>art.floor(...p)))-.08,.44,'#aba998','#c4c0ab');
-  for(const side of [-1,1]){
-    const a=f.at(f.w*.43*side,f.d*.38),b=f.at(f.w*.43*side,f.d*.73);
-    const edge=art.floor(...a)+.24;
-    art.beam([a[0],edge,a[1]],[b[0],edge,b[1]],.046,green);
-    for(let i=0;i<7;i++){
-      const t=i/6,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
-      art.box(x,z,.043,.046,.29,edge-.255,green,f.angle);
-    }
+  art.cylinder(dx,dz,.019,.141,y+1.759,'#cca14c',7);
+  art.glowAt([974.15,y+1.22,-706.46],3.82,4.25);
+  const court:Ring=[[971.84,-706.96],[976.47,-706.99],[976.36,-706.16],[975.68,-705.94],[972.12,-705.91]];
+  const courtBase=Math.min(...court.map(p=>art.floor(...p)))-.12;
+  art.prism(court,courtBase,y+.18-courtBase,'#aba998','#c4c0ab');
+  pointedGate(art,974.15,-706.7,0,1.52,y+.18,1.12);
+  for(const [a,b] of [[972.15,973.01],[974.12,975.65]]){
+    for(let i=0;i<=6;i++)art.box(a+(b-a)*i/6,-705.94,.038,.044,.25,y+.18,green);
+    art.box((a+b)/2,-705.94,b-a,.045,.039,y+.41,green);
   }
-  for(const ring of geo.shapes!.slice(1)){
-    const f=frame(ring),y=art.floor(f.x,f.z);
-    const long=f.w>=1.1;
-    art.prism(ring,y-.10,long?.18:.62,'#ccc5ad','#b5b39f');
-    art.box(f.x,f.z,f.w*1.04,f.d*1.05,.079,y+.58,white,f.angle);
-    if(long){
-      const columns=Math.max(3,Math.ceil(f.w/.31));
-      for(const side of [-1,1])for(let j=0;j<columns;j++){
-        const [a,b]=f.at((j/(columns-1)-.5)*f.w*.90,side*f.d*.43);
-        art.box(a,b,.065,.081,.51,y+.09,'#e3d8bd',f.angle);
-      }
+  // Offset the foot shelter from the stair. Step the long arcade with the rock.
+  const shelter:Ring=[[974.96,-700.42],[975.96,-700.42],[975.96,-699.75],[974.96,-699.75]];
+  for(const shape of [geo.shapes![1],geo.shapes![3],shelter]){
+    const wing=frame(shape),n=Math.ceil(wing.w/1.33);
+    for(let k=0;k<n;k++){
+      const w=wing.w/n,at=yard(art,...wing.at((k+.5)*w-wing.w/2,0),-wing.angle);
+      const levels=at.rectangle(0,0,w,wing.d).map(p=>art.floor(...p));
+      const bottom=Math.min(...levels)-.06,deck=Math.max(...levels)+.05;
+      at.box(0,0,w,wing.d,deck-bottom,bottom,'#ae9e85');
+      at.box(0,0,w,wing.d+.09,.079,deck+.51,white);
       for(const side of [-1,1]){
-        const [a,b]=f.at(0,side*f.d*.47);
-        art.box(a,b,f.w*.965,.066,.087,y+.51,'#d9ccb0',f.angle);
+        for(const u of [-.45,0,.45])at.box(u*w,side*wing.d*.41,.059,.062,.51,deck,lime);
+        at.box(0,side*wing.d*.41,w,.068,.072,deck+.45,'#c5b497');
       }
     }
     yield;
   }
-  const path=geo.paths![0];
-  for(let i=1;i<path.length;i++){
-    art.path([path[i-1],path[i]],.54,.115,'#b2aa95');
-    if(i%4===0)yield;
+  const annexes:Ring[]=[];
+  // Mosque at the upper flight and smaller wayside prayer halls.
+  for(const [x,z,w,d,angle] of [[972.6,-703.02,1.46,1,-.045],[982.42,-685.31,1.42,.65,.02],[976.74,-700.24,1.05,.72,-.08]]){
+    const q=yard(art,x,z,angle),base=q.rectangle(0,0,w,d);
+    annexes.push(base);
+    const levels=base.map(p=>art.floor(...p)),low=Math.min(...levels)-.07,floor=Math.max(...levels)+.064;
+    q.box(0,0,w,d,floor-low,low,mortar);
+    q.box(0,-.061,w-.06,d-.122,.603,floor,lime);
+    q.box(0,0,w+.05,d+.04,.072,floor+.593,white);
+    for(const u of [-.315,0,.315]){
+      art.arch(...q.at(w*u,d/2-.105),floor+.02,w*.24,.49,q.angle,'#47685d');
+      q.box(u*w,d/2-.09,w*.205,.023,.032,floor+.27,green);
+    }
+    for(const side of [-1,1]){
+      const pos=q.at(w*.45*side,d*.43);
+      art.cylinder(...pos,.073,.853,floor,white,8,.064);
+      art.cylinder(...pos,.086,.046,floor+.72,green,8);
+      art.dome(...pos,.078,.126,floor+.85,green);
+    }
+    art.cylinder(x,z,.204,.083,floor+.665,white,16);
+    art.dome(x,z,.205,.197,floor+.747,green);
+    art.cylinder(x,z,.019,.114,floor+.93,'#c1974a',6);
+    yield;
   }
-  for(const section of geo.stairs!){
-    stair(art,section,.62);
+  // Small stepped graves along the granite shelf west of the mosque.
+  for(let row=0;row<2;row++)for(let j=0;j<4;j++){
+    const q=yard(art,971.025+j*.422,-704.22-row*.71,.075);
+    const slab=q.rectangle(0,0,.327,.54),levels=slab.map(p=>art.floor(...p));
+    annexes.push(slab);
+    const top=Math.max(...levels)+.049,low=Math.min(...levels)-.04;
+    q.box(0,0,.327,.54,top-low,low,mortar);
+    q.box(0,0,.26,.45,.064,top,lime);
+    q.box(0,0,.17,.37,.061,top+.064,white);
+    q.box(0,-.19,.176,.046,.181,top+.064,lime);
+  }
+  art.path([[970.61,-705.55],[970.67,-703.87],[971.37,-703.6],[971.51,-702.17],[973.59,-701.77]],.246,.108,'#bdaa8e');
+  for(const [x,z] of [[971.11,-703.1],[971.53,-701.53],[976.41,-698.06],[978.4,-696.45]])
+    art.tree(x,z,1.02,'#637745');
+  yield;
+  const path=geo.paths![0];
+  art.path(path,.56,.159,'#b2aa95');
+  yield;
+  for(const [x,z,a] of [[979.44,-691.63,.033],[978.01,-697.34,1.47]]){
+    summitArch(art,x,z,art.floor(x,z)+.075,1.13,a);
+  }
+  for(const [x,z] of [[979.96,-690.91],[978.99,-693.54],[980.31,-695.36],[978.89,-697.68],[976.16,-696.65],[974.95,-698.53]]){
+    const h=art.floor(x,z);
+    art.cylinder(x,z,.023,.65,h,mortar,7);
+    art.lamp(x,z,h+.65);
+  }
+  for(const flight of geo.stairs!){
+    const section:Ring=[...flight.slice(0,-1),[973.55,-705.96]];
+    stair(art,section,.62,y+.18);
     for(const [i,[x,z]] of section.slice(1,-1).entries()){
       if(i===2)summitArch(art,x,z,art.floor(x,z)+.04,1.24,-.17);
       else pointedGate(art,x,z,-.17,.83,art.floor(x,z),.84,'#d5c4a3');
-      art.lamp(x+.55,z,art.floor(x+.55,z)+.60);
+      const base=art.floor(x+.66,z);
+      art.cylinder(x+.66,z,.019,.60,base,mortar,7);
+      art.lamp(x+.66,z,base+.60);
     }
     for(const side of [-1,1])for(let i=1;i<section.length;i++){
       const [ax,az]=section[i-1],[bx,bz]=section[i], steps=Math.ceil(Math.hypot(bx-ax,bz-az)/.20);
@@ -187,7 +242,8 @@ function *moula(art:SiteArt,geo:SiteSurvey) {
   }
   const [gx,gz]=middle(geo.features![0].p);
   summitArch(art,gx,gz,art.floor(gx,gz),1.25,.80);
-  yield* moulaTerrain(art,[path,...geo.stairs!],geo.shapes!);
+  yield* moulaCourts(art);
+  yield* moulaTerrain(art,[path,...geo.stairs!],[...geo.shapes!,court,shelter,...annexes]);
 }
 
 function *falak(art:SiteArt,geo:SiteSurvey) {
@@ -521,4 +577,4 @@ function *avenue(art:SiteArt,geo:SiteSurvey) {
   }
 }
 
-export const neighborhoodSiteBuilders={moula,falak,vihara,kbr,avenue};
+export const neighborhoodSiteBuilders={moula,qadam,falak,vihara,kbr,avenue};

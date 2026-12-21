@@ -75,7 +75,7 @@ export class TrainLights {
     this.cabin.count=this.metroCabin.count=this.lenses.count=this.beams.count=0;
   }
 
-  add(body:T.Object3D,front:boolean,elevation:(x:number,z:number)=>number,bounds=commuter,express=false){
+  add(body:T.Object3D,front:boolean,elevation:(x:number,z:number)=>number,bounds=commuter,express=false,deckLift=0){
     if(!this.group.visible)return;
     const {stamp}=this;
     const windowY=bounds.floor+bounds.height*(express?.64:.68);
@@ -103,7 +103,7 @@ export class TrainLights {
     this.direction.set(0,0,1).applyQuaternion(body.quaternion);
     const x=this.point.x,z=this.point.z,farX=x+this.direction.x*2.3,farZ=z+this.direction.z*2.3;
     const ground=elevation(x,z),farGround=elevation(farX,farZ);
-    stamp.position.set(x,ground+.187,z);
+    stamp.position.set(x,ground+deckLift+(metro?.034:.187),z);
     stamp.rotation.set(0,Math.atan2(this.direction.x,this.direction.z),0);
     stamp.rotateX(-Math.atan2(farGround-ground,2.3));
     stamp.scale.set(1,1,1);

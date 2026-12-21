@@ -476,6 +476,20 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('nanakramguda:'))return nanakramgudaModels??=import('./nanakramguda-surrounds-models')
     .then<SiteModels>(({nanakramgudaSurroundsBuilders})=>({builders:nanakramgudaSurroundsBuilders}))
     .catch(error=>{nanakramgudaModels=undefined;throw error;});
+  if(key.startsWith('east-lane:'))return import('./lane-east-models')
+    .then<SiteModels>(({eastLaneBuilders})=>({builders:eastLaneBuilders,batchSize:14}));
+  if(key.startsWith('heritage-lane:'))return import('./lane-heritage-models')
+    .then<SiteModels>(({heritageLaneBuilders})=>({builders:heritageLaneBuilders,batchSize:14}));
+  if(key.startsWith('market-lane:'))return import('./lane-market-models')
+    .then<SiteModels>(({marketLaneBuilders})=>({builders:marketLaneBuilders,batchSize:14}));
+  if(key.startsWith('cinema-district:'))return import('./district-cinema-models')
+    .then<SiteModels>(({cinemaDistrictBuilders})=>({builders:cinemaDistrictBuilders,batchSize:14}));
+  if(key.startsWith('shrine-district:'))return import('./district-shrine-models')
+    .then<SiteModels>(({shrineDistrictBuilders})=>({builders:shrineDistrictBuilders,batchSize:14}));
+  if(key.startsWith('recreation-district:'))return import('./district-recreation-models')
+    .then<SiteModels>(({recreationDistrictBuilders})=>({builders:recreationDistrictBuilders,batchSize:14}));
+  if(key.startsWith('garden-district:'))return import('./district-garden-models')
+    .then<SiteModels>(({gardenDistrictBuilders})=>({builders:gardenDistrictBuilders,batchSize:14}));
   if(key.startsWith('precinct:'))return precinctModels??=import('./precinct-models')
     .then<SiteModels>(({precinctBuilders})=>({builders:precinctBuilders,batchSize:14}))
     .catch(error=>{precinctModels=undefined;throw error;});

@@ -9,7 +9,7 @@ import { pointInPolygon, unproject } from '../src/geo.mjs';
 import { reportedRailSpeedKmh, MetroLine, stationDepartures, metroTurnPlan, turnbackPosition, assignMetroSlots, getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
 import { describeMetro, describeMmts } from '../src/railway-details.ts';
 import { planAirportTaxi, planApronShuttles, roundedGroundPath } from '../src/airport-taxi.ts';
-import { airportPavementClearance, airportRoadClearance, distanceToAirportSegment, keepRgiaRoad, obsoleteNorthApronFootprint, obsoleteRgiaRotaryFootprint,
+import { clearsTaxiwaySigns, rgiaCampusBlock, rgiaTaxiwaySigns, airportPavementClearance, airportRoadClearance, distanceToAirportSegment, keepRgiaRoad, obsoleteNorthApronFootprint, obsoleteRgiaRotaryFootprint,
   rgiaDepartureLift, rgiaDepartureRoad, surveyedRgiaAirport } from '../src/rgia-airfield.ts';
 import { insideKartainment, kartainmentCourse, rgiaCargoBuildings, rgiaCargoDrives, rgiaTerminalParking } from '../src/rgia-layout.ts';
 import { reserveArrival, reservationsConflict, sampleArrival } from '../src/airport-arrival-motion.ts';
@@ -71,6 +71,26 @@ test('RGIA reference aircraft fit on the terminal apron without occupying an adj
       assert.ok(Math.hypot(plane.p[0]-other.p[0],plane.p[1]-other.p[1])>3.6,'parked aircraft have separate stands');
     }
   }
+});
+
+test('RGIA service lanes clear the panels, including the wide M glyph and the turn into a stand',()=>{
+  for(const [,x,z] of rgiaTaxiwaySigns)assert.equal(clearsTaxiwaySigns([x,z]),false);
+  assert.equal(clearsTaxiwaySigns([-451+2.32,1903]),false);
+  assert.equal(clearsTaxiwaySigns([-451+2.51,1903]),true);
+  const field={aprons:[[[-400,1890],[-350,1890],[-350,1930],[-400,1930]]],runways:[],taxiways:[],terminals:[]};
+  const routes=planApronShuttles(field,{stand:[-383,1916.75],outward:[0,1]});
+  assert.equal(routes.length,3);
+  for(const route of routes)for(const p of route.getSpacedPoints(120))assert.ok(clearsTaxiwaySigns([p.x,p.y],.66));
+});
+
+test('RGIA keeps service buildings but removes old stand and fence footprints',()=>{
+  const fence=[[-200,1860],[-105,1860],[-105,1915],[-200,1915]];
+  const plot={k:'yes',p:[[-155,1899],[-153,1899],[-153,1901],[-155,1901]]};
+  assert.equal(rgiaCampusBlock(plot,-154,1900,fence,[fence]),'omit');
+  assert.equal(rgiaCampusBlock(plot,-154,1900,fence,[]),'workshop');
+  assert.equal(rgiaCampusBlock({...plot,n:'GMR Aerotechnic'},-146,1883,fence,[]),'hangar');
+  assert.equal(rgiaCampusBlock(plot,-297,1861,fence,[]),'omit');
+  assert.equal(rgiaCampusBlock(plot,-95,1880,fence,[]),undefined);
 });
 
 test('RGIA pavement rejects a footprint crossing a taxiway even when its centre is elsewhere', () => {

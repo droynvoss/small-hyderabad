@@ -1,4 +1,5 @@
 import { pointInPolygon } from './geo.mjs';
+import { auto,motorbike } from './parked-two-and-three-wheelers';
 import { yard } from './heritage-district-kit';
 import type { Point3, Ring, SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
@@ -15,8 +16,39 @@ const lowerMoulaLoop:Ring=[
   [984.38,-685.54],[984.02,-684.31],[983.18,-683.37],[982.03,-682.52],[980.23,-681.94],[978.71,-682.35],
   [977.46,-683.61],[975.80,-684.41],[974.30,-685.35],[972.80,-686.61],[971.65,-688.04],[971.16,-689.82],
 ];
-const moulaApron:Ring=[[983.91,-687.47],[986.48,-686.05],[986.10,-684.55],[984.11,-684.78],[982.95,-685.49]];
-const apronShelter:Ring=[[985.22,-686.48],[986.32,-686.49],[986.32,-685.78],[985.22,-685.78]];
+// The lot is uphill of the gateway, between the stair approach and hairpin.
+const moulaApron:Ring=[[980.43,-690.28],[981.04,-691.23],[981.98,-691.92],
+  [983.66,-689.24],[984.61,-687.73],[983.36,-686.64],[981.46,-688.63]];
+function* moulaParking(art:SiteArt){
+  art.grade(moulaApron,.122,'#a29887');
+  const bay=yard(art,981.63,-690.86,-.586);
+  for(let i=0;i<6;i++){
+    const u=-.735+i*.294;
+    art.path([bay.at(u,-.215),bay.at(u,.21)],.014,.135,'#e6dcc1');
+    if(i!==1&&i!==5)auto(art,bay,u+.147,0,i,.132);
+  }
+  const exit=yard(art,984,-687.63,2.5);
+  auto(art,exit,-.2,0,0,.133);
+  auto(art,exit,.085,0,1,.133);
+  yield;
+  const shed=yard(art,981.47,-689.24,1.02),roof=shed.grade(0,0)+.57;
+  for(const u of [-.599,0,.599])for(const v of [-.17,.17]){
+    const y=shed.grade(u,v);
+    shed.box(u,v,.026,.026,roof-y,y,'#4d5c55');
+  }
+  shed.box(0,0,1.32,.46,.037,roof,'#658487');
+  for(let i=-7;i<=7;i++)shed.box(i*.088,0,.013,.462,.008,roof+.037,'#809b99');
+  for(let i=0;i<10;i++){
+    const u=(i-4.5)*.117;
+    motorbike(art,shed.at(u,0),.22+Math.PI+1.02,['#974739','#3a5b71','#cbc4af','#47413b'][i%4],.128);
+  }
+  const kiosk=yard(art,985.71,-686.01),base=kiosk.grade(0,0)+.126;
+  kiosk.box(0,0,.87,.4,.48,base-.125,'#c99965');
+  kiosk.box(0,.206,.63,.02,.168,base+.115,'#455751','glass');
+  kiosk.box(0,.23,.73,.09,.03,base+.105,'#f5d8a0');
+  kiosk.box(0,0,.96,.5,.044,base+.35,'#f9deb7');
+  yield;
+}
 
 function clearMoulaApproach(x:number,z:number,r:number) {
   return distanceToRoute([x,z],moulaDrive)>r+.68 && distanceToRoute([x,z],lowerMoulaLoop)>r+.64;
@@ -49,13 +81,14 @@ function* rampMargins(art:SiteArt,line:Ring,width:number,retainSide:number) {
 
 export function* moulaTerrain(art:SiteArt,stairApproach:Ring[],structures:Ring[]) {
   // Keep the existing road grade so the painted pavement joins the nearby streets.
-  art.path(moulaDrive,.65,.125,'#858881');
+  art.path(moulaDrive,.65,.116,'#858881');
   art.path(lowerMoulaLoop,.63,.120,'#a09c8e');
-  art.grade(moulaApron,.122,'#96958b',[apronShelter]);
-  yield* rampMargins(art,moulaDrive,.65,1);
-  yield* rampMargins(art,lowerMoulaLoop,.63,-1);
+  yield* moulaParking(art);
+  yield* rampMargins(art,moulaDrive.slice(0,-3),.65,1);
+  // Stop retaining walls short of the open gateway.
+  yield* rampMargins(art,[[984.19,-684.91],...lowerMoulaLoop.slice(1)],.63,-1);
   const clear=(point:MapPoint,radius:number)=>
-    clearMoulaApproach(...point,radius)&&stairApproach.every(route=>distanceToRoute(point,route)>radius+.47)&&
+    !pointInPolygon(...point,moulaApron)&&clearMoulaApproach(...point,radius)&&stairApproach.every(route=>distanceToRoute(point,route)>radius+.47)&&
     structures.every(ring=>!pointInPolygon(...point,ring)&&distanceToRoute(point,[...ring,ring[0]])>radius+.16);
   yield* hillShelves(art,'moula',clear);
   const seams:Ring[]=[

@@ -25,6 +25,7 @@ BLUEBELL = {
     'BE20': ('BB_GA/BE20/BE20_BGT', [(0, 5058), (7314, 8256), (8328, 8796)]),
     'CRJ2': ('BB_Jets/CRJ2/CRJ2_ACA', [(0, 5739), (6621, 6735)]),
     'A321': ('BB_Airbus/A321/A321_AAR', [(0, 6441), (8529, 8649)]),
+    'B752': ('BB_Boeing/B752/B752_AAL', [(0, 4920)]),
     'B77W': ('BB_Boeing/B77W/B77W_AAL', [(0, 54), (3294, 9753)]),
     'AT72': ('BB_Props/AT72/AT72_AIZ', [(0, 5916), (8325, 8901)]),
     'E35L': ('BB_Jets/E135/E135_BMI', [(0, 6105), (7290, 7740), (7764, 7860), (7908, 7968)]),
@@ -103,6 +104,7 @@ FLEET = {
     # Discard the one-sided tip fence. The runtime fits a closed fence or neo sharklet.
     'A321': (-2.45, 1.98, 4, [1, 2], [22, 43, 51], [26], [.106, .315, .61, .838]),
     'B737': (-3.2, 1.91, 7, [1, 2], [8, 9], [], [.11, .446, .476, .813]),
+    'B752': (-3.17, 1.86, 6, [1, 2], [15, 16, 17, 21, 22, 23], [], [.10, .275, .61, .81]),
     'B77W': (-3.79, 3.14, 14, [1, 2, 5, 6], [23, 63], [], [.095, .285, .478, .665, .836]),
     'B787': (-3.49, 2.95, 5, [3, 4], [16, 17], [], [.116, .303, .615, .806]),
     'A350': (-3.23, 3.15, 6, [1, 2], [15, 16], [], [.106, .295, .603, .823]),
@@ -119,7 +121,7 @@ SOCKETS = {
     'LJ45': (-.124, -.73), 'H25B': (-.09, -.71), 'C550': (-.14, -.79),
     'CRJ2': (-.087, -.71), 'BE20': (.25, -.84),
     'A320': (-.046, -.43), 'A321': (-.017, -.52), 'B737': (-.035, -.47),
-    'B77W': (-.035, -.47), 'B787': (-.055, -.37), 'A350': (-.055, -.59),
+    'B752': (-.055, -.47), 'B77W': (-.035, -.47), 'B787': (-.055, -.37), 'A350': (-.055, -.59),
     'E35L': (-.105, -.94),
     'A380': (-.055, -.59), 'AT72': (-.06, -.85), 'E145': (-.105, -.94), 'E175': (-.02, -.67),
 }
@@ -292,7 +294,7 @@ def legacy_winglet(parts, span):
         previous = profile
 
 
-def build(code):
+def build(code, freight=False):
     datum, r, fin, engines, fans, skip, doors = FLEET[code]
     groups = source(code)
     length = 2*groups[0][:, :, 2].max()
@@ -327,7 +329,11 @@ def build(code):
                 # Two GLBs share wing-root vertices with the fuselage.
                 (body if f[:, 0].max() < r*1.32 else parts['wing']).append(f)
             # On the Legacy the aft station limits the glazing only.
-            if code in EXECUTIVE:
+            if freight:
+                # Keep the windscreen and crew entry, omit all cabin cutouts.
+                glaze(parts, body, list(openings(code, body, length, r, [])), r,
+                      list(door_lines(length, r, doors[:1])), False)
+            elif code in EXECUTIVE:
                 windows, glazing = executive_glazing(code, body, length, span, r, doors)
                 glaze(parts, body, windows, r, list(door_lines(length, r, doors[:1])),
                       False, EXECUTIVE[code][0])
@@ -421,5 +427,7 @@ def pack(code, parts, r, length, span):
 
 if __name__ == '__main__':
     meshes = {code: build(code) for code in FLEET}
+    for code in ('B752', 'B737', 'B77W'):
+        meshes[code+'F'] = build(code, True)
     meshes['c172'] = json.loads(OUTPUT.read_text())['c172']
     OUTPUT.write_text(json.dumps(meshes, separators=(',', ':'))+'\n', newline='\n')

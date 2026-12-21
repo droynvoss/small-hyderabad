@@ -204,6 +204,44 @@ export function flightPoseBetween(previous:FlightTrack,current:FlightTrack,at:nu
     estimated:true,interpolated:true,held:false,time:at};
 }
 
+// Accept only an inbound descent on the extended centreline. Keep this
+// independent of terminal geometry, which might still be downloading.
+export function runwayFinal(track:FlightTrack,area:TrackArea) {
+  const {course,speed,height,position,report,phase}=track;
+  const destination=report.route?.destination.code.toUpperCase();
+  if(phase!=='Final approach'||course===undefined||report.altitudeMeters==null||
+     height>340||speed<38||speed>210||(destination&&destination!=='HYD'&&destination!=='VOHS'))return;
+  let best;
+  for(const axis of area.runways){
+    const dot=Math.sin(course)*axis.dx-Math.cos(course)*axis.dz;
+    if(Math.abs(dot)<.97)continue;
+    const {along,across}=relative(position,axis);
+    const sign=dot<0?-1:1,start=sign>0?along:axis.length-along;
+    const forward=Math.max(5,axis.length*.11-start),pace=speed*WORLD_SPEED_PER_KNOT;
+    if(start>axis.length*.23||forward>500||forward/pace>90||height>forward*.96+32||
+       across>Math.min(14,axis.halfWidth+forward*.065)||best&&best.across<=across)continue;
+    const dx=axis.dx*sign,dz=axis.dz*sign;
+    const x=axis.origin[0]+axis.dx*along+dx*forward,z=axis.origin[1]+axis.dz*along+dz*forward;
+    const distance=Math.min(axis.length-start-forward-9,Math.max(42,pace*pace/.47));
+    best={x,z,dx,dz,across,pace,approach:forward/pace,roll:2*distance/pace,track};
+  }
+  return best;
+}
+
+// With no safe taxi path or while loading the terminal, finish the
+// approach and brake on the actual runway. Never extrapolate across town.
+export function runwayPose(plan:NonNullable<ReturnType<typeof runwayFinal>>,at:number){
+  const {x,z,dx,dz,pace,approach,roll,track}=plan;
+  const t=Math.max(0,(at-track.report.observedAt)/1000);
+  const u=Math.min(1,t/approach),v=clamp((t-approach)/roll,0,1);
+  const offset=pace*roll*v*(1-v*.5);
+  const phase:FlightPhase=u<1?'Final approach':'Landing roll';
+  const pitch=.05*clamp((t-approach+4)/4,0,1)*clamp(1-(t-approach)/3,0,1);
+  return {x:x+(track.position[0]-x)*(1-u)+dx*offset,z:z+(track.position[1]-z)*(1-u)+dz*offset,
+    dx,dz,phase,pitch,agl:track.height*(1-u)**1.3,speedKnots:track.speed*(1-v),ground:u===1,
+    moving:v<1,held:v===1,estimated:true,interpolated:false,time:Math.min(at,track.report.observedAt+(approach+roll)*1000)};
+}
+
 export function flightOpacity(track:FlightTrack,at:number,retainLastKnown=false) {
   const age=Math.max(0,(at-track.report.observedAt)/1000);
   const stationaryGround=track.report.ground&&track.speed<2.5;

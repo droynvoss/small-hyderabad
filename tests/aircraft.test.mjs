@@ -5,10 +5,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createCanvas, Path2D } from '@napi-rs/canvas';
 import { loadAirframeMeshes } from '../src/airframe-mesh.ts';
-import { airlineLivery, paintAircraft } from '../src/aircraft-livery.ts';
+import { rgiaDisplayStands } from '../src/rgia-layout.ts';
+import { airlineLivery, isFreighter, paintAircraft } from '../src/aircraft-livery.ts';
 import { parseFlightSnapshot } from '../api/live-flights.mjs';
 import { spinSkyhawkPropeller } from '../src/light-aircraft.ts';
-import { aircraftExtent, aircraftTypeName, createObservedAircraft } from '../src/observed-aircraft.ts';
+import { aircraftExtent, aircraftTypeName, createObservedAircraft, standDimensions } from '../src/observed-aircraft.ts';
 
 const flights=[
   ['A20N','IGO','6E','IndiGo'],['A21N','AIC','AI','Air India'],['B738','AXB','IX','Air India Express'],
@@ -16,6 +17,23 @@ const flights=[
   ['A359','QTR','QR','Qatar Airways'],['A35K','SIA','SQ','Singapore Airlines'],['E145','SDG','S5','Star Air'],
   ['AT76','IGO','6E','IndiGo'],['E75L','SDG','S5','Star Air'],['A388','UAE','EK','Emirates'],
 ];
+
+test('E-Jet reports resolve to a shared mesh with variant-specific dimensions',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
+  await loadAirframeMeshes();
+  for(const [name,types] of [['E170',['E170','E70']],['E175',['E175','E75S','E75L','E75','E7W']],
+    ['E190',['E190','E90']],['E195',['E195','E95']]]){
+    for(const type of types){
+      assert.equal(aircraftTypeName(type),'Embraer '+name);
+      const {geometry,material}=createObservedAircraft(type);
+      assert.equal(geometry.userData.source,'E175',type);
+      const {min,max}=geometry.boundingBox;
+      if(name==='E175')assert.ok(Math.abs((max.x-min.x)/(max.z-min.z)-(type==='E75S'?26:28.65)/31.68)<.02,type);
+      geometry.dispose();
+      material.dispose();
+    }
+  }
+});
 
 test('RGIA fleet keeps both sets of recessed panes and one fin through repaint and gear changes',async t=>{
   t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
@@ -116,7 +134,7 @@ test('RGIA carriers share a two-sided paint texture without adding another skin'
   for(const [type,icao,iata,name] of fleet){
     assert.equal(airlineLivery(icao+'123')?.airline,name);
     if(iata!=='-')assert.equal(airlineLivery(iata+' 123')?.airline,name);
-    const models=[createObservedAircraft(type),createObservedAircraft(type,true)];
+    const models=[false,true].map(ground=>createObservedAircraft(type,ground,isFreighter(icao)));
     for(const {geometry,material} of models){
       const vertices=geometry.attributes.position.count;
       paintAircraft(geometry,icao+'123',material);
@@ -353,4 +371,33 @@ test('narrowbody paint stays continuous across the fin and each wing has one tip
     geometry.dispose();material.dispose();
     model.lights.geometry.dispose();model.lights.material.dispose();
   }
+});
+
+test('RGIA freighters retain cockpit glazing, clear nearby stands and stop at their nose wheels',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
+  await loadAirframeMeshes();
+  const freight=rgiaDisplayStands.filter(s=>isFreighter(s.aircraft?.[1]));
+  assert.deepEqual(freight.map(s=>s.aircraft[1]).sort(),['BDA','BOX','FQA','GEC']);
+  for(const {aircraft:[type,operator],p} of freight){
+    const {geometry,material}=createObservedAircraft(type,true,isFreighter(operator+'123'));
+    const {half,wing,noseWheel}=standDimensions(type);
+    const pos=geometry.attributes.position;
+    const glass=geometry.userData.sections.filter(s=>s.part==='glass');
+    assert.ok(glass.length>0);
+    for(const {start,count} of glass)for(let i=start;i<start+count;i++){
+      assert.ok(pos.getZ(i)>half*.6,operator+' has passenger windows');
+    }
+    const ground=geometry.boundingBox.min.y;
+    let nose=false;
+    for(let i=0;i<pos.count;i++){
+      if(Math.abs(pos.getY(i)-ground)<.001&&Math.abs(pos.getZ(i)-noseWheel)<.002)nose=true;
+    }
+    assert.ok(nose,operator+' nose wheel');
+    for(const {p:other,aircraft} of rgiaDisplayStands){
+      if(other===p||!aircraft)continue;
+      assert.ok(Math.hypot(other[0]-p[0],other[1]-p[1])>wing+standDimensions(aircraft[0]).wing,operator+' wing clearance');
+    }
+    geometry.dispose();material.dispose();
+  }
+  for(const operator of ['IGO','AIC','DLH','AXB'])assert.equal(isFreighter(operator+'123'),false);
 });

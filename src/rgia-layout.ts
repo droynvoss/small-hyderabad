@@ -70,16 +70,15 @@ export function rgiaReplacesBuilding(x:number,z:number) {
 type DisplayStand={label:string;p:MapPoint;heading:number;aircraft?:readonly [string,string]};
 // Aircraft here are a sample fleet. Stand centres are adjusted from nose-wheel points to model origins.
 export const rgiaDisplayStands:readonly DisplayStand[]=[
-  {label:'204',p:[-484.0,1905.35],heading:Math.PI,aircraft:['B738','FQA']},
-  {label:'203',p:[-479.15,1905.4],heading:Math.PI},
-  {label:'202',p:[-474.75,1905.1],heading:Math.PI},
-  {label:'201',p:[-472.4,1905.2],heading:Math.PI,aircraft:['B752','BDA']},
-  {label:'200',p:[-469.95,1905.0],heading:Math.PI},
+  // One wide-body bay replaces two overlapping narrow-body positions.
+  {label:'204',p:[-485,1905.35],heading:Math.PI,aircraft:['B738','FQA']},
+  {label:'203',p:[-478.5,1905.35],heading:Math.PI,aircraft:['B77L','GEC']},
+  {label:'201',p:[-472,1905.35],heading:Math.PI,aircraft:['B752','BDA']},
   {label:'15',p:[-282.55,1880.05],heading:Math.PI,aircraft:['B738','AXB']},
   {label:'17',p:[-274.25,1880.15],heading:Math.PI,aircraft:['A20N','AIC']},
   {label:'19',p:[-269.75,1880.01],heading:Math.PI,aircraft:['AT76','IGO']},
   {label:'21',p:[-254.0,1880.2],heading:Math.PI,aircraft:['B38M','AKJ']},
-  {label:'23',p:[-246.0,1880.0],heading:Math.PI},
+  {label:'23',p:[-246.0,1880.0],heading:Math.PI,aircraft:['B77L','BOX']},
   {label:'37',p:[-277.8,1888.65],heading:0,aircraft:['E145','SDG']},
   {label:'35',p:[-272.8,1889.0],heading:0,aircraft:['A20N','IGO']},
   {label:'33',p:[-259.0,1888.2],heading:0,aircraft:['A21N','AIC']},
@@ -98,7 +97,7 @@ export const rgiaDisplayStands:readonly DisplayStand[]=[
 // and liveries are representative because the image does not identify the fleet.
 export const rgiaTerminalParking:readonly {p:MapPoint;heading:number;type:string;airline:string}[]=[
   {p:[-426.95,1873.64],heading:.40,type:'A20N',airline:'IGO'},
-  {p:[-418.73,1874.44],heading:.39,type:'B38M',airline:'AKJ'},
+  {p:[-418.108,1876.650],heading:-.38263,type:'B38M',airline:'AKJ'},
   {p:[-436.3,1880.54],heading:Math.PI/2,type:'A20N',airline:'IGO'},
   {p:[-434.41,1891.81],heading:Math.PI/2,type:'B738',airline:'AXB'},
   {p:[-427.71,1903.08],heading:Math.PI,type:'A359',airline:'SIA'},
@@ -108,8 +107,8 @@ export const rgiaTerminalParking:readonly {p:MapPoint;heading:number;type:string
   {p:[-350.04,1901.88],heading:Math.PI,type:'B38M',airline:'AXB'},
   {p:[-332.51,1901.49],heading:Math.PI,type:'A21N',airline:'AIC'},
   {p:[-323.91,1901.62],heading:Math.PI,type:'B789',airline:'QTR'},
-  {p:[-341.23,1880.80],heading:-.59,type:'A20N',airline:'IGO'},
-  {p:[-333.77,1876.03],heading:-.44,type:'B38M',airline:'AKJ'},
+  {p:[-341.936,1878.100],heading:.42172,type:'A20N',airline:'IGO'},
+  {p:[-334.246,1874.650],heading:.42172,type:'B38M',airline:'AKJ'},
   {p:[-324.42,1875.10],heading:.22,type:'AT76',airline:'IGO'},
   {p:[-312.78,1885.44],heading:-Math.PI/2,type:'A320',airline:'ETD'},
 ];

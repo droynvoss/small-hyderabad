@@ -504,6 +504,22 @@ async function run() {
           current=span;
           await tab.call('prepareView',caseView(fixture,span));
           if(!['overview','regional-landmark','rail-corridor','airfield'].includes(fixture.kind))await until(()=>tab.call('ready',fixture.at,fixture.model,fixture.expansion),fixture.name+' tiles and model');
+          if(fixture.kind==='junction'){
+            const samples=await until(async()=>{
+              const profile=await tab.call('crossingSurvey',fixture.approaches);
+              return profile.every(arm=>arm.every(sample=>sample.length))&&profile;
+            },fixture.name+' road surfaces');
+            for(const [index,arm] of samples.entries()){
+              const {paintLift,bank}=fixture.approaches[index];
+              for(const [i,sample] of arm.entries()){
+                // At multi-level junctions check against the ground lane,
+                // excluding the overpass and tunnel surfaces.
+                const h=Math.max(...sample.filter(mm=>mm>=65&&mm<=240));
+                const gap=(paintLift+(i===0 ? .9*bank : 0))*1000-h;
+                assert.ok(gap>=0&&gap<=65,fixture.name+' arm '+index+' paint gap '+gap+' thousandths of a map unit');
+              }
+            }
+          }
           if(fixture.trainNumber)await checkCityTrain(tab,fixture.trainNumber);
           if(fixture.kind==='rail-corridor'){
             for(const [layer,points,min] of [['mapped',fixture.mappedRail,.13],['route',fixture.routeRail,.07]]){
@@ -740,6 +756,10 @@ async function run() {
               if(fixture.kind==='airfield'){
                 await until(()=>tab.call('airfield',fixture.place),fixture.name+' and label in '+mode,20000);
                 if(mode==='bus'&&fixture.place==='airport'){
+                  await until(async()=>(await tab.call('apronDetail')).tugs>0,'RGIA ground fleet');
+                  const apron=await tab.call('apronDetail');
+                  assert.ok(apron.count>100&&apron.min>.04&&apron.max<.065,JSON.stringify(apron));
+                  assert.equal(apron.fireTrucks,6);
                   const loop=await tab.call('pushpakLoop');
                   assert.ok(loop.samples>400&&loop.stops.length===2&&loop.stops.every(y=>y>.98),'Both Pushpak calls must be elevated');
                   assert.deepEqual(loop.problems,[],'Blocked Pushpak access');

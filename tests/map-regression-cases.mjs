@@ -1,3 +1,4 @@
+import { cityJunctions } from '../src/road-signals.mjs';
 import { unproject } from '../src/geo.mjs';
 import { encodeView } from '../src/view-state.mjs';
 
@@ -16,6 +17,11 @@ const railSamples=(a,b,start,end)=>Array.from({length:33},(_,i)=>{
 });
 
 export const mapRegressionCases = [
+  ...cityJunctions.map(({name,x,z,approaches},index)=>({
+    id:'signals-'+name.toLowerCase().replaceAll(' ','-'),name:name+' street crossings',
+    kind:'junction',route:'signal-crossings',at:[x,z],spans:[32],angle:.46,polar:.86,
+    time:index%2?'night':'day',approaches,
+  })),
   {
     id:'rgia-ground',name:'RGIA terminal, forecourt and runway',kind:'airfield',route:'transport-ground',
     at:[-377.01,1862.38],place:'airport',spans:[160],angle:.42,polar:.82,time:'day',
@@ -23,6 +29,23 @@ export const mapRegressionCases = [
   {
     id:'begumpet-ground',name:'Begumpet terminal and runway',kind:'airfield',route:'transport-ground',
     at:[39.29,-524.87],place:'begumpet-airport',spans:[260],angle:.18,polar:.82,time:'day',
+  },
+  {
+    id:'moula-arrival',name:'Moula Ali hillside parking and mosque court',kind:'site',route:'moula-hills',
+    at:[980.55,-688.73],model:'moula-ali-dargah',place:'masjid-e-khamargah',
+    spans:[26,13],angle:.16,polar:.84,time:'day',finishes:['ground','solid'],
+    ground:[[982.14,-689.8],[981.48,-688.95],[979.45,-693.29],[978.58,-688.42]],
+  },
+  {
+    id:'moula-summit',name:'Summit stair and side path to the Abbas shrine',kind:'site',route:'moula-hills',
+    at:[975,-705],model:'moula-ali-dargah',place:'moula-ali-dargah',nightLights:true,
+    spans:[39,19],angle:.16,polar:.84,time:'night',ground:[[979.13,-698.905],[980.26,-700.92]],
+  },
+  {
+    id:'qadam-ridge',name:'Koh e Qadam-e-Rasool summit and northeast stair',kind:'site',route:'moula-hills',
+    at:[957.31,-648.25],model:'koh-e-qadam-e-rasool',place:'koh-e-qadam-e-rasool',
+    spans:[45,16],angle:-2.44,polar:.84,time:'night',nightLights:true,
+    finishes:['ground','solid','granite'],ground:[[965.715,-655.625],[962.49,-653.25],[958.475,-649.725]],
   },
   {
     id:'st-francis-college',name:'St. Francis College quadrangle and approach',kind:'site',route:'transport-ground',

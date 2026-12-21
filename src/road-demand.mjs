@@ -152,6 +152,41 @@ export function observedLightVehicle(road,roll) {
   return sample<two ? 'two-wheel' : sample<two+three ? 'rickshaw' : 'car';
 }
 
+// Profile changes are illustrative. Weight traffic once during seeding,
+// leaving the viewport simulation independent of the city's road count.
+const freightAreas=[
+  [-1875,-938,170],[-143,-1125,180],[1471,-758,190],[-333,1124,140],
+];
+export function junctionDemand(now){
+  const {city}=typicalRoadSpeeds(now);
+  const pressure=clamp((25-city)/10,0,1);
+  return {volume:.45+.55*pressure,deliveryInterval:pressure>.7?7:3};
+}
+
+export function localVehicle(road,index,fast){
+  if(road.k==='residential'||road.k==='unclassified')return [3,0,1,4,0,3][index%6];
+  if(fast||arterial.test(road.k)){
+    const [x,z]=road.p[road.p.length>>1];
+    for(const [u,v,r] of freightAreas)if((x-u)**2+(z-v)**2<r*r){
+      return (fast?[0,5,0,0,5,0]:[0,5,1,0,3,5,0,4])[index%(fast?6:8)];
+    }
+  }
+  return fast?(index%7===2?5:0):index%5===1?3:index%7===3?4:index%7===0?1:0;
+}
+
+// Only evaluate the next corner for a visible driver. Distances are in
+// map units. Approach a square turn at about half straight-line speed.
+export function cornerLimit(path,index,distance){
+  const remaining=path.lengths[index]-distance;
+  if(remaining>1.4)return 1;
+  const a=path.points[index-1],b=path.points[index],c=path.points[index+1]??path.points[1];
+  const dx=b[0]-a[0],dz=b[1]-a[1],ux=c[0]-b[0],uz=c[1]-b[1];
+  const norm=Math.sqrt((dx*dx+dz*dz)*(ux*ux+uz*uz));
+  if(!norm)return 1;
+  const turn=clamp((.96-(dx*ux+dz*uz)/norm)*1.2,0,1);
+  return 1-(dx*uz-dz*ux>0?.59:.48)*turn*(1-ease(remaining/1.4));
+}
+
 function roadFactor(road) {
   const cached=speeds.get(road);
   if(cached!==undefined)return cached;

@@ -1,3 +1,4 @@
+import {auto} from './parked-two-and-three-wheelers';
 import { busBuilders } from './bus-models';
 import type { CitySite } from './city-site-places';
 import { yard,type Yard } from './heritage-district-kit';
@@ -31,22 +32,6 @@ function shelter(art:SiteArt){
   q.box(.17,-.105,1.42,.023,.101,y+.249,'#adb2a1');
   q.box(0,0,1.78,.042,.018,y+.497,warm,'lamp');
   for(const u of [-.80,.61])art.glow(...q.at(u,.025),y+.5,1.2,1.6);
-}
-
-function auto(art:SiteArt,q:Yard,u:number,v:number,variant:number){
-  const at=q.at(u,v),a=yard(art,...at,q.turn+Math.PI/2),y=a.grade(0,0)+.075;
-  const paint=variant%3===1?'#d9ad4d':'#c99f43',shade='#484d45';
-  a.box(0,0,.278,.145,.077,y+.034,paint);
-  a.box(.104,0,.092,.123,.076,y+.063,paint);
-  a.box(-.032,0,.211,.151,.045,y+.151,shade);
-  a.box(-.106,0,.047,.15,.088,y+.078,shade);
-  a.box(.082,0,.018,.117,.060,y+.100,'#8daba6','glass');
-  for(const s of [-1,1]){
-    a.box(.071,s*.071,.023,.015,.078,y+.082,'#a88e52');
-    art.taperedRod(a.point(-.093,s*.070,y+.035),a.point(-.093,s*.085,y+.035),.036,.036,'#363c38',7);
-  }
-  art.taperedRod(a.point(.130,-.018,y+.037),a.point(.130,.018,y+.037),.030,.030,'#373b37',7);
-  a.box(.15,0,.013,.029,.022,y+.077,'#f2e1b7', 'lamp');
 }
 
 function* shops(art:SiteArt){

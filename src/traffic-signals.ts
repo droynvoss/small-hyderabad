@@ -1,19 +1,23 @@
 import * as T from 'three';
 import raw from './traffic-signal-survey.json';
+import {cityJunctions,SignalStops} from './road-signals.mjs';
 
 type Approach=[dx:number,dz:number,side:0|1,setback:number];
 const survey=raw as [number,number,Approach[]][];
 const poleHeight=.54;
-export class TrafficSignals {
+export class TrafficSignals extends SignalStops {
   readonly group=new T.Group();
   private readonly active:T.InstancedMesh;
-  private readonly phases:number[]=[];
-  private readonly offsets:number[]=[];
   private tick=-1;
   private night=false;
 
   constructor(elevation:(x:number,z:number)=>number) {
-    const count=survey.reduce((sum,[,,approaches])=>sum+approaches.length,0);
+    super([...cityJunctions,...survey.map(([x,z,legs])=>({
+      x,z,approaches:legs.map(([dx,dz,phase,setback])=>({
+        x:x+dx*1.32,z:z+dz*1.32,dx,dz,phase,halfWidth:setback-.19,surveyed:true,
+      })),
+    }))],elevation);
+    const count=this.stops.length;
     const steel=new T.MeshStandardMaterial({color:'#586366',roughness:.8});
     const housings=new T.MeshStandardMaterial({color:'#282d2d',roughness:.9});
     const poles=new T.InstancedMesh(new T.CylinderGeometry(.017,.025,poleHeight,6),steel,count);
@@ -22,8 +26,9 @@ export class TrafficSignals {
     const colors=['#532a25','#514026','#224c3e'];
     const stamp=new T.Object3D();
     let index=0;
-    for(const [cx,cz,approaches] of survey)for(const [dx,dz,phase,setback] of approaches){
-      const x=cx+dx*1.32+dz*setback,z=cz+dz*1.32-dx*setback,y=elevation(x,z);
+    for(const {x:cx,z:cz,dx,dz,halfWidth,surveyed} of this.stops){
+      const setback=(halfWidth+.19)*(surveyed?-1:1),along=surveyed?0:.26;
+      const x=cx-dz*setback+dx*along,z=cz+dx*setback+dz*along,y=elevation(x,z);
       stamp.rotation.set(0,Math.atan2(dx,dz),0);
       stamp.position.set(x,y+poleHeight*.5,z);
       stamp.scale.setScalar(1);
@@ -40,8 +45,6 @@ export class TrafficSignals {
         lenses.setMatrixAt(j,stamp.matrix);
         lenses.setColorAt(j,new T.Color(colors[slot]));
       }
-      this.phases.push(phase);
-      this.offsets.push(Math.floor((Math.abs(cx*.37+cz*.29))%40));
       index++;
     }
     this.active=new T.InstancedMesh(lenses.geometry,new T.MeshBasicMaterial({toneMapped:false}),count);
@@ -55,15 +58,16 @@ export class TrafficSignals {
 
   update(seconds:number,night:boolean,span:number) {
     this.group.visible=span<290;
+    // Neither close drivers nor buses query the lamps at district zoom.
+    if(span>=400){this.tick=-1;return;}
     const tick=Math.floor(seconds);
-    if(!this.group.visible||(tick===this.tick&&night===this.night))return;
+    if(tick===this.tick&&night===this.night)return;
+    this.setTime(tick);
     this.tick=tick;this.night=night;
     const lenses=this.group.children[2] as T.InstancedMesh;
     const stamp=new T.Matrix4(),front=new T.Matrix4().makeTranslation(0,0,.19);
     const palette=(night?['#ff3b24','#ffb62c','#31ef91']:['#e84431','#dfad46','#32b978']).map(value=>new T.Color(value));
-    for(const [i,phase] of this.phases.entries()){
-      const t=(tick+this.offsets[i]+phase*20)%40;
-      const slot=t<16?2:t<19?1:0;
+    for(const [i,{slot}] of this.stops.entries()){
       lenses.getMatrixAt(i*3+slot,stamp);
       this.active.setMatrixAt(i,stamp.multiply(front));
       this.active.setColorAt(i,palette[slot]);

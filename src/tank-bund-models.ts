@@ -18,6 +18,103 @@ function local(art:SiteArt,x:number,z:number,angle:number,lift=0){
   return {at,point,box,y};
 }
 
+// The park tapers into the existing Tank Bund promenade at both ends.
+function* vivekananda(art:SiteArt){
+  const {at,point,y,box}=local(art,204.87,-184.93,-.96);
+  const garden:Ring=[[-6.55,1.07],[-6.15,.36],[-4.78,-1.19],[.9,-3.8],[3.72,-4.28],[8.85,-2.28],[10.9,-.33],[11.27,.92]];
+  const trace=(line:Ring)=>line.map(([u,v])=>at(u,v));
+  art.grade(trace(garden),.043,'#83994f');
+  art.path(trace([[-6.65,1.18],[-1,1.06],[7,.94],[11.34,1]]),.39,.069,'#d3be9c');
+  art.path(trace([[-5.96,1.1],[-5.42,.16],[-4.38,-.82],[-1,-1.98],[2.5,-2.51],[4.96,-2.42],[7.8,-1.56],[9.56,-.46],[10.5,.98]]),.32,.075,'#d7c4a5');
+  art.path(trace([[0,-2.14],[0,1.1]]),.47,.079,cream);
+  art.path(trace([[5.6,-2.23],[5.6,.99]]),.38,.079,cream);
+  for(const [u,v,r] of [[0,0,.99],[5.6,-.61,1.15]]){
+    const [x,z]=at(u,v),h=art.floor(x,z);
+    art.cylinder(x,z,r,.15,h-.05,stone,32);
+    art.cylinder(x,z,r-.1,.025,h+.1,'#e2cda8',32);
+    if(u){
+      art.cylinder(x,z,.67,.14,h+.125,'#a86e49',24);
+      art.cylinder(x,z,.61,.02,h+.265,'#547337',24);
+      art.tree(x,z,1.65,'#406434',true);
+      for(let i=0;i<20;i++){
+        const a=i*Math.PI/10;
+        art.ellipsoid(x+.49*Math.cos(a),z+.49*Math.sin(a),h+.295,.088,.065,.088,i%2?gold:'#d55a50');
+      }
+    }
+  }
+  // Stepped granite pedestal, robe, crossed arms and folded turban.
+  const bronze='#c88c33',light='#edb74c',dark='#815323';
+  box(0,0,.84,.73,.085,.125,iron);
+  box(0,0,.7,.61,.075,.21,stone);
+  box(0,0,.55,.49,.36,.285,'#623e35');
+  box(0,.25,.365,.015,.19,.38,brass);
+  box(0,0,.64,.57,.057,.645,stone);
+  art.cylinder(...at(0,0),.233,.047,y+.702,dark,16);
+  // Stitch elliptical sections rather than stacking cylinders. The robe
+  // flares at the hem, gathers into the sash and widens at the shoulders.
+  function sculpt(rows:number[][],tint:string,folds=0){
+    let prev:Point3[]=[];
+    for(const [h,w,d,v,tilt=0] of rows){
+      const ring=Array.from({length:24},(_,i)=>{
+        const a=i*Math.PI/12,r=1+folds*Math.cos(8*a+h*3);
+        return point(w*Math.cos(a)*r,v+d*Math.sin(a)*r,h+tilt*Math.cos(a));
+      });
+      if(prev.length)for(let i=0;i<24;i++){
+        const j=(i+1)%24;
+        art.surface([prev[i],ring[i],ring[j],prev[j]],tint);
+      }
+      prev=ring;
+    }
+  }
+  for(const s of [-1,1])art.ellipsoid(...at(.075*s,.037),y+.778,.06,.033,.102,dark);
+  sculpt([[.79,.177,.125,0],[.86,.17,.125,0],[1.09,.138,.101,0],[1.164,.13,.098,0],
+    [1.3,.16,.113,0],[1.42,.182,.09,0],[1.466,.084,.078,0],[1.48,.059,.06,0]],bronze,.064);
+  sculpt([[1.125,.143,.114,0,-.016],[1.165,.148,.119,0,-.01],[1.19,.14,.108,0]],light);
+  art.taperedRod(point(-.115,.066,1.167),point(-.143,.108,.877),.031,.023,light);
+  for(const s of [-1,1]){
+    art.taperedRod(point(s*.137,0,1.412),point(s*.168,.073,1.233),.063,.052,bronze);
+    art.taperedRod(point(s*.168,.073,1.233),point(-s*.116,.136,1.346+s*.034),.051,.034,light);
+    art.ellipsoid(...at(-s*.116,.136),y+1.346+s*.034,.041,.026,.026,bronze);
+    for(let i=0;i<10;i++){
+      const t=i/10;
+      art.rock(...at(.11*s*(1-t*t),.079+.106*Math.sin(t*1.85)),.021,.019,y+1.465-.323*t,
+        i%4===2?'#b13e20':'#ffbf22',i);
+    }
+  }
+  sculpt([[1.453,.053,.058,.011],[1.5,.072,.079,.033],[1.555,.091,.096,.025],
+    [1.625,.095,.092,.022],[1.653,.08,.073,.02]],light);
+  art.taperedRod(point(0,.127,1.535),point(0,.114,1.575),.016,.009,bronze);
+  for(const s of [-1,1]){
+    art.beam(point(s*.021,.118,1.573),point(s*.058,.1,1.576),.009,dark);
+    art.ellipsoid(...at(s*.089,.021),y+1.55,.013,.026,.017,bronze);
+  }
+  sculpt([[1.603,.107,.103,.015,.022],[1.633,.128,.119,.015,.027],
+    [1.681,.117,.107,.013,.015],[1.725,.065,.071,.011],[1.729,0,0,.01]],bronze);
+  sculpt([[1.624,.13,.12,.015,-.014],[1.648,.132,.123,.015,-.014],
+    [1.663,.128,.114,.015,-.014]],light);
+  art.glowAt(point(0,.54,.34),1.75,2.6);
+  yield;
+  for(const [u,v] of [[-4,.37],[-2,.38],[2,.26],[3.42,.26],[7.55,.18],[8.83,.18]]){
+    const h=art.floor(...at(u,v))-y;
+    for(const s of [-1,1])box(u+s*.26,v,.046,.16,.199,h+.04,iron);
+    box(u,v,.69,.18,.043,h+.225,terra);
+    box(u,v+.083,.69,.025,.134,h+.27,terra);
+  }
+  for(const u of [-5,-1.23,1.24,4.17,7,9.61])poleLight(art,...at(u,.59),.78);
+  for(const [i,[u,v]] of trace([[-5.14,.56],[-4.47,-.18],[-3.42,-.5],[-2.52,-.91],[-1.53,-.64],
+    [-1.16,-2.63],[.11,-2.99],[1.33,-3.38],[2.39,-3.31],[3.55,-3.62],[4.5,-3.34],[5.71,-2.94],
+    [1.59,-1.39],[2.51,-.67],[3.55,-1.34],[4.24,-.71],[7.31,-.74],[8.58,-.41],[10.4,-.19]]).entries()){
+    art.tree(u,v,1.1+.18*(i%5),['#456739','#486e49','#6a8839','#345b33'][i%4],i%6===0);
+  }
+  for(const [a,b] of [[-5.25,-.64],[.64,5.13],[6.08,9.63]]){
+    for(let u=a;u<b;u+=.305){
+      const [x,z]=at(u,.65-.009*u);
+      art.rock(x,z,.17,.146,art.floor(x,z)+.12,leaf,u);
+    }
+    yield;
+  }
+}
+
 // The promenade is on the positive v side of each lakeside plinth.
 function* gazebo(art:SiteArt){
   const {at,point,y,box}=local(art,187.78,-161.08,-.899);
@@ -464,6 +561,7 @@ function* shapoorji(art:SiteArt){
 export function* telephone(art:SiteArt){yield* officeBlock(art,false);}
 export const tankBundBuilders={
   'waterfront:kesari':kesari,'waterfront:katta':katta,
+  'waterfront:vivekananda':vivekananda,
   'waterfront:gazebo':gazebo,'waterfront:yellamma':yellamma,'waterfront:nimajjanam':nimajjanam,
   'waterfront:statues':statues,'waterfront:telephone':telephone,'waterfront:shapoorji':shapoorji,
 };

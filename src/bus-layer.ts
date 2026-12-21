@@ -20,7 +20,7 @@ function tripLabel(route:BusRoute,boarding:boolean,stop:string){
   return (route.pushpak?'Pushpak ':'')+route.number+' to '+route.stops.at(route.parkAfterArrival?-2:-1)!.name+' · '+(boarding?'At ':'Next ')+stop;
 }
 
-function position(leg:BusLeg,distance:number,at:T.Vector3,height:Height,view?:T.Box2){
+function segmentAt(leg:BusLeg,distance:number){
   const {lengths}=leg;
   let low=1,high=lengths.length-1;
   while(low<high){
@@ -28,7 +28,11 @@ function position(leg:BusLeg,distance:number,at:T.Vector3,height:Height,view?:T.
     if(lengths[mid]<distance)low=mid+1;
     else high=mid;
   }
-  const i=low-1,j=i*2,{points}=leg;
+  return low-1;
+}
+
+function position(leg:BusLeg,distance:number,at:T.Vector3,height:Height,view?:T.Box2){
+  const i=segmentAt(leg,distance),low=i+1,j=i*2,{points,lengths}=leg;
   const x=points[j]/100,z=points[j+1]/100,u=points[j+2]/100,v=points[j+3]/100;
   const t=T.MathUtils.clamp((distance-lengths[i])/(lengths[low]-lengths[i]||1),0,1);
   const a=x+(u-x)*t,b=z+(v-z)*t;
@@ -294,7 +298,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       const {route,departure}=trip;
       const elapsed=(seconds-trip.start+86400)%86400;
       const half=trip.livery>=2 ? .60 : .56;
-      let clock=elapsed,move:StopState|undefined;
+      let clock=elapsed,fraction=0,move:StopState|undefined;
       if(span<400){
         const read=(time:number,ground=height)=>{
           const move=busProgress(route.stops,time);
@@ -358,7 +362,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           const {x,y,z,dx,dz}=at;
           // Retry on the next frame when passing street traffic clears.
           if(street?.blocked(x,y,z,dx,dz,half+.09,.14))continue;
-          if(hold?.(x,z,dx,dz,half,true)||movingBuses.blocked(x,y,z,dx,dz,half+.18,.14)||!busFits(at,half,clearance)){
+          if(hold?.(x,z,dx,dz,half,true,y)||movingBuses.blocked(x,y,z,dx,dz,half+.18,.14)||!busFits(at,half,clearance)){
             if(trip===selected){
               found=true;
               target.set(x,y,z);
@@ -387,8 +391,10 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
         if(selected===trip)target.copy(pose.position);
         screen.copy(pose.position).project(camera);
         if(Math.abs(screen.x)<=1.14&&Math.abs(screen.y)<=1.14||selected===trip)visible.set(trip,driver);
-        move=busProgress(route.stops,clock);
-        if(!move)continue;
+        const progress=busProgress(route.stops,clock);
+        if(!progress)continue;
+        move=progress;
+        fraction=progress.fraction;
       }else{
         // At this scale a bus moves less than a pixel in 100 ms. Reproject
         // every frame during a pan, but interpolate only the tracked bus
@@ -438,6 +444,16 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           const {x,y,z}=pose.position;
           pose.translateZ(half);
           pose.updateMatrix();
+          // A rigid extension of the bus nose dives into the pavement on
+          // a rising grade. Fit only the light stamp to the road ahead.
+          const leg=route.legs[move.index]??route.legs.at(-1)!;
+          const start=move.index===route.legs.length?leg.lengths.at(-1)!:leg.lengths.at(-1)!*fraction;
+          const m=pose.matrix.elements,bx=m[12],bz=m[14];
+          const pavement=(d:number)=>height(bx+d*m[8],bz+d*m[10],leg.roads[segmentAt(leg,start+half+d)]);
+          const near=pavement(0),mid=pavement(.36),far=pavement(.73);
+          // Keep the two lamp lenses attached even at a deck transition.
+          m[13]+=T.MathUtils.clamp(near+.021-m[13],-.023,.023);
+          m[9]=T.MathUtils.clamp(Math.max((mid+.021-m[13])/.36,(far+.021-m[13])/.73),-.19,.19);
           serviceMatrix(lights,lights.count++,pose.matrix,coverage);
           pose.position.set(x,y,z);
         }
@@ -604,5 +620,5 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       if(!selected)inspect();
     }
   }
-  return {group,bounds,update,hide,dispose,release,resume,shuffle,pickStop,get selection(){return selected;},get tracking(){return selected?target:undefined;},get status(){return status;}};
+  return {group,bounds,shelters:shelters?.mesh,update,hide,dispose,release,resume,shuffle,pickStop,get selection(){return selected;},get tracking(){return selected?target:undefined;},get status(){return status;}};
 }
