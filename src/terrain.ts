@@ -1,4 +1,4 @@
-import { mapAsset } from './map-assets.ts';
+import { fetchMap, mapAsset } from './map-assets.ts';
 import * as T from 'three';
 import { elevationSamples, unpackGzip } from './map-data.mjs';
 import { paintPlate } from './illustrated-material';
@@ -411,11 +411,11 @@ export class TerrainField {
 }
 
 export async function loadTerrainField(file:string,signal?:AbortSignal,patches=GROUND_PATCHES,segments=PATCH_SEGMENTS,eastTerrain?:TerrainField,query='') {
-  const result=await fetch(dataUrl(file)+query,{signal:signal??AbortSignal.timeout(8000)});
+  const result=await fetchMap(dataUrl(file)+query,{signal:signal??AbortSignal.timeout(8000)});
   if(!result.ok)throw new Error(`Terrain metadata: ${result.status}`);
   const meta=await result.json() as TerrainMetadata;
   if(!Number.isInteger(meta.width)||meta.width<2||meta.width>4096||!Number.isInteger(meta.height)||meta.height<2||meta.height>4096||!meta.demUrl)throw new Error('Invalid terrain metadata.');
-  const grid=await fetch(dataUrl(meta.demUrl)+query,{signal:signal??AbortSignal.timeout(12000)});
+  const grid=await fetchMap(dataUrl(meta.demUrl)+query,{signal:signal??AbortSignal.timeout(12000)});
   if(!grid.ok)throw new Error(`Terrain grid: ${grid.status}`);
   const data=meta.demEncoding==='delta-gzip'?await unpackGzip(grid):grid;
   return new TerrainField(meta,await data.arrayBuffer(),patches,segments,eastTerrain);

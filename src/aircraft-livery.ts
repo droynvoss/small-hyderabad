@@ -49,6 +49,9 @@ const LIVERIES: Readonly<Record<string, Livery>> = {
   THY: carrier('Turkish Airlines','TK','#d5132e','#1b3456'),
   GEC: carrier('Lufthansa Cargo','-','#071d42','#efbd31'),
   BOX: carrier('AeroLogic','3S','#f6c52d','#d92334'),
+  BCS: carrier('DHL Express','QY','#ffcf00','#d40511','#ffcf00'),
+  DHK: carrier('DHL Express','D0','#ffcf00','#d40511','#ffcf00'),
+  HKC: carrier('Hong Kong Air Cargo','RH','#ce1938','#f7ae19'),
   BDA: carrier('Blue Dart Aviation','BZ','#153e85','#11a370', '#fafaf8'),
   FQA: carrier('Quikjet Cargo','QO','#264e72','#68c2c6'),
   // Preserved aircraft on the maintenance apron.
@@ -66,7 +69,7 @@ export function airlineLivery(callsign: string | null | undefined) {
   return operator?LIVERIES[operator]:numberPrefix?flightNumberPrefixes.get(numberPrefix):undefined;
 }
 
-const freighters=new Set([LIVERIES.BDA,LIVERIES.FQA,LIVERIES.BOX,LIVERIES.GEC]);
+const freighters=new Set([LIVERIES.BCS,LIVERIES.DHK,LIVERIES.HKC,LIVERIES.BDA,LIVERIES.FQA,LIVERIES.BOX,LIVERIES.GEC]);
 export function isFreighter(callsign:string|null|undefined){
   const carrier=airlineLivery(callsign);
   return !!carrier&&freighters.has(carrier);

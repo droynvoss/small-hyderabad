@@ -72,6 +72,16 @@ Import the GitHub repository as a Vite project. The included configuration build
 
 The build uses [smallhyd.com](https://smallhyd.com) for canonical links, the social preview image, and the sitemap. Set `SITE_URL` to override the origin. Production and local builds generate a dedicated share image for every landmark. Vercel previews keep all landmark URLs and use the home image for places without model previews to save deployment storage. Enable Web Analytics in your Vercel project to count page views on the hosted site.
 
+### Optional Cloudflare R2 map hosting
+
+Set `MAP_ASSET_ORIGIN` to a public HTTPS origin such as `https://assets.smallhyd.com` in Vercel **Preview** first. Use Config, with no path or credentials. Vite reads it at build time. Local development and builds without this variable use the app host.
+
+1. Run `npm run build`. Copy the contents of `dist/assets/map/` to the same `assets/map/` prefix in the public bucket. Preserve hashed filenames and raw bytes, including precompressed `.gz` files. Allow cross-origin GET and HEAD requests and set `Cache-Control: public, max-age=31536000, immutable`.
+2. Run `node scripts/check-map-mirror.mjs https://assets.smallhyd.com --all` against that build to check availability, hashes, CORS and cache headers.
+3. Deploy the matching revision to Preview. In the browser network panel, confirm `/assets/map/` requests use the mirror. Enable the variable for Production after verification and redeploy.
+
+Uploads are manual. Repeat the copy for new hashes before each release and keep older objects for cached clients and rollbacks. The app retains local copies for fallback. To disable the mirror, unset the variable and rebuild.
+
 ### Aircraft data
 
 Vercel can reuse recent aircraft snapshots and route lookups through Convex. The direct feed continues to work while the cache is unconfigured.

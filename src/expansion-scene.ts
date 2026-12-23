@@ -1,3 +1,4 @@
+import { compoundContext, compoundTreeClearance } from './compound-context';
 import * as T from 'three';
 import { brickBaseColor, facadeFor, facadeMaterial, wallStrokeProfile } from './building-art';
 import { applyWaterWash, createDistrictWater, createSiteWater } from './district-water';
@@ -216,6 +217,7 @@ export class ExpansionScene {
   private readonly overviewBuildings=new T.Group();
   private readonly tiles:RegionTiles;
   private readonly art:ArtState[];
+  private readonly compoundInfill=new Map<string,ArtState>();
   private readonly maskedArt:ArtState[];
   private readonly broadCanopies:{land:MapPolygon;bounds:T.Box3}[];
   private readonly canopyPaint?:ImageData;
@@ -248,6 +250,10 @@ export class ExpansionScene {
       return {art,bounds:patchBounds([[x-radius,z-radius],[x+radius,z+radius]]),coverage:{value:0}};
     });
     this.maskedArt=this.art.filter(entry=>entry.art.masks?.length);
+    for(const entry of this.art){
+      const plot=compoundContext(entry.art.id);
+      if(plot)for(const id of plot.ids)this.compoundInfill.set(id,entry);
+    }
     this.broadCanopies=manifest.parks.filter(land=>wooded.test(land.k??'')).map(land=>({land,bounds:patchBounds(land.p)}));
     if(paint){
       const map=document.createElement('canvas');
@@ -423,7 +429,7 @@ export class ExpansionScene {
       const [x,z]=footprintCenter(building.p);
       const match=this.maskedArt.find(({art,bounds})=>x>=bounds.min.x&&x<=bounds.max.x&&
         z>=bounds.min.z&&z<=bounds.max.z&&art.masks!.some(mask=>pointInPolygon(x,z,mask)));
-      const coverage=match?.coverage;
+      const coverage=match?.coverage??(building.id?this.compoundInfill.get(building.id)?.coverage:undefined);
       let batch=batches.get(coverage);
       if(!batch)batches.set(coverage,batch={points:[],colors:[],facades:[]});
       const height=Math.max(.2,building.h||building.estimatedHeight||(building.levels??2)*.32);
@@ -469,6 +475,7 @@ export class ExpansionScene {
 
   private buildCanopies(tile:Tile,bounds:MapBounds) {
     const [west,north,east,south]=bounds;
+    const onCompound=compoundTreeClearance(west,north,east,south);
     const random=seededRandom(Math.floor(west*23+north*41));
     const clearance=new RoadClearance(tile.buildings,this.elevation);
     const roadEdges=tile.roads.flatMap(road=>road.p.slice(1).map(([x,z],i)=>{
@@ -481,7 +488,7 @@ export class ExpansionScene {
     const [left,top,right,bottom]=iitCampusBounds;
     const fits=(x:number,z:number)=>{
       if(this.area.extendsTerrain&&x>=left&&x<=right&&z>=top&&z<=bottom)return false;
-      if(clearance.nearbyDistance(x,z,this.elevation(x,z),1)<.75)return false;
+      if(onCompound?.(x,z)||clearance.nearbyDistance(x,z,this.elevation(x,z),1)<.75)return false;
       if(roadEdges.some(({x:u,z:v,a,b,width})=>{
         const dx=u-a,dz=v-b;
         if(x<Math.min(a,u)-width||x>Math.max(a,u)+width||z<Math.min(b,v)-width||z>Math.max(b,v)+width)return false;

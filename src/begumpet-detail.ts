@@ -2,7 +2,7 @@ import { Group } from 'three';
 import { seededRandom } from './geo.mjs';
 import { edgeFacing, walls, word } from './hitec-facade';
 import { SiteArt, oval, rectangularPad, type Point3, type Ring } from './site-model-kit';
-import { glidePath, holdingPoints, localizer, parking, papi, vor, windIndicators } from './begumpet-layout';
+import { glidePath, localizer, parking, vor, windIndicators } from './begumpet-layout';
 import { addAircraftDisplay } from './airport-activity';
 import type { TerrainField } from './terrain';
 import type { MapPoint } from './transit-data';
@@ -85,30 +85,8 @@ function navigation(art:SiteArt) {
     for(let i=0;i<5;i++)art.taperedRod(sock(i),sock(i+1),.097-i*.012,.085-i*.012,i%2?white:red);
     art.cylinder(px,pz,.032,.05,y+1.06,red,8,.03,'lamp');
   }
-  for(const row of papi)for(const [px,pz] of row){
-    const y=art.floor(px,pz);
-    art.box(px,pz,.15,.24,.066,y,'#989790');
-    art.box(px,pz,.11,.19,.066,y+.066,white);
-  }
   art.grade(rectangularPad(53,-521.6,2,.23),.03,white);
   art.grade(rectangularPad(52,-521.6,.22,1.86),.03,white);
-}
-
-function runwaySigns(art:SiteArt) {
-  for(const [id,x,z,angle,width] of holdingPoints){
-    const at=(u:number,v:number):MapPoint=>[x+u*Math.cos(angle)+v*Math.sin(angle),z-u*Math.sin(angle)+v*Math.cos(angle)];
-    for(const offset of [-.14,-.045])art.grade(rectangularPad(...at(0,offset),width,.044,angle),.111,yellow);
-    for(const offset of [.045,.14])for(let n=-4;n<=4;n++)
-      art.grade(rectangularPad(...at(n*width/9,offset),width/17,.044,angle),.111,yellow);
-    const [a,b]=at(width/2+.68,0),y=art.floor(a,b);
-    const sign=rectangularPad(a,b,.9,.104,angle);
-    art.prism(sign,y+.055,.194,'#252e35');
-    for(const s of [-.34,.34])art.box(...at(width/2+.68+s,0),.041,.041,.115,y-.04,steel);
-    const face=edgeFacing(walls(art,sign),-Math.sin(angle),-Math.cos(angle));
-    face.panel(.28,.99,y+.056,y+.244,'#b12623');
-    word(face,id,.138,y+.15,.026,yellow,false,.02,'lamp');
-    word(face,'09-27',.638,y+.15,.024,white,false,.02,'lamp');
-  }
 }
 
 function* infield(art:SiteArt) {
@@ -239,8 +217,6 @@ export function* begumpetFacilities(art:SiteArt) {
   controlTower(art,-55.7,-575.4,false);
   yield;
   navigation(art);
-  yield;
-  runwaySigns(art);
   yield;
   yield* apronDetails(art);
   yield* infield(art);

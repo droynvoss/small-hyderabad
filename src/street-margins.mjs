@@ -55,7 +55,7 @@ function trim(p,{x,z,dx,dz,len,r},tolerance){
 export function indexStreetEdges(roads,size){
   const tiles=new Map();
   for(const road of roads){
-    if(road.k!=='rail'&&!isMainRoad(road)&&road.k!=='residential'&&road.k!=='unclassified')continue;
+    if(road.k!=='rail'&&road.k!=='bus-path'&&!isMainRoad(road)&&road.k!=='residential'&&road.k!=='unclassified')continue;
     let w=Infinity,e=-Infinity,n=Infinity,s=-Infinity;
     for(const [x,z] of road.p){
       w=Math.min(w,x);e=Math.max(e,x);n=Math.min(n,z);s=Math.max(s,z);
@@ -89,16 +89,16 @@ export function streetMargins(roads,width=pavementWidth,sideRoads=[],padding=.04
   const cells=new Map();
   let sideCells;
   function index(road,cells,side){
-    const rail=road.k==='rail';
-    const local=rail||road.k==='residential'||road.k==='unclassified';
+    const precise=road.k==='rail'||road.k==='bus-path';
+    const local=precise||road.k==='residential'||road.k==='unclassified';
     if(side?isMainRoad(road):road.y<0||(!local&&!isMainRoad(road)))return;
     const r=width(road.centerline??road)/2+padding;
-    const path=rail?road.p:smoothRoad(road.p,pavementWidth(road));
+    const path=precise?road.p:smoothRoad(road.p,pavementWidth(road));
     for(let n=1;n<path.length;n++){
       const [x,z]=path[n-1],[u,v]=path[n],len=Math.hypot(u-x,v-z);
       if(len<.002)continue;
       const west=Math.min(x,u)-r,east=Math.max(x,u)+r,north=Math.min(z,v)-r,south=Math.max(z,v)+r;
-      const edge={x,z,west,east,north,south,dx:(u-x)/len,dz:(v-z)/len,len,r,stop:!rail&&!side&&!road.y&&!road.k.endsWith("_link")&&road.k!=="motorway"};
+      const edge={x,z,west,east,north,south,dx:(u-x)/len,dz:(v-z)/len,len,r,stop:!precise&&!side&&!road.y&&!road.k.endsWith("_link")&&road.k!=="motorway"};
       for(let i=cell(west);i<=cell(east);i++)
         for(let j=cell(north);j<=cell(south);j++){
           const id=key(i,j),list=cells.get(id);

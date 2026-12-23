@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { fetchMap } from './map-assets.ts';
 import { unpackGzip, unpackDistrict } from './map-data.mjs';
 
 export type MapPolygon = {p:number[][]; holes?:number[][][]; n?:string; k?:string; line?:boolean; y?:number};
@@ -178,7 +179,7 @@ export class RegionTiles {
     const signal=AbortSignal.any([request,AbortSignal.timeout(25_000)]);
     const packed=this.region.meta.packedTiles?.[key];
     if(packed){
-      const response=await fetch(import.meta.env.BASE_URL+packed,{signal,priority:priority?'high':'low'});
+      const response=await fetchMap(import.meta.env.BASE_URL+packed,{signal,priority:priority?'high':'low'});
       if(!response.ok)throw new Error(`Map tile ${key}: ${response.status}`);
       return unpackDistrict(await (await unpackGzip(response)).json());
     }

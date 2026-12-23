@@ -127,9 +127,14 @@ export function advanceBus(d:Driver,dt:number,elapsed:number,read:(time:number)=
     // without moving forward into one another.
     const other=movingBuses.first(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14)
       ??street?.first(p.x,p.y,p.z,p.dx,p.dz,half+.09,.14);
-    if(other&&other.dx*dx+other.dz*dz<.55){
-      const sign=(other.x-x)*dz-(other.z-z)*dx>.05?-1:1;
-      const slide=sign*Math.min(.2*dt,.38-sign*d.lane);
+    // A bus leaving a kerb stop can run out of road before a forward
+    // step can also undo its lateral offset. Ease back into the cleared
+    // path in place, checking the full body and adjacent traffic as usual.
+    const returning=!other&&Math.abs(d.lane)>.0001;
+    if(returning||other&&other.dx*dx+other.dz*dz<.55){
+      const sign=other&&((other.x-x)*dz-(other.z-z)*dx>.05)?-1:1;
+      const slide=returning?-Math.sign(d.lane)*Math.min(.2*dt,Math.abs(d.lane)):
+        sign*Math.min(.2*dt,.38-sign*d.lane);
       const ax=x+slide*dz,az=z-slide*dx;
       if(!movingBuses.blocked(ax,y,az,dx,dz,half+.09,.14)&&!street?.blocked(ax,y,az,dx,dz,half+.09,.14)&&busFits({...d,x:ax,z:az},half,clearance)){
         d.x=ax;d.z=az;d.lane+=slide;

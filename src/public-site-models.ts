@@ -1,3 +1,4 @@
+import { compoundGrounds } from './compound-grounds';
 import { sangeethShelters } from './street-margins.mjs';
 import { buildFrontage } from './landmark-boundaries';
 import { yard } from './heritage-district-kit';
@@ -16,7 +17,8 @@ const pale='#ddd4bd', glass='#617d83';
 
 function *bhooja(art:SiteArt,geo:SiteSurvey) {
   const site=geo.grounds![0];
-  art.grade(site,.075,'#aaa992');
+  art.grade(site,.032,'#aaa992');
+  yield* compoundGrounds(art,'bhooja','MY HOME BHOOJA');
   const garden:Ring=[[-936.45,-314.6],[-933.1,-315],[-929.45,-284.9],[-932.98,-284.38]];
   art.grade(garden,.12,'#85966e');
   for(const x of [-935.7,-932.9]){

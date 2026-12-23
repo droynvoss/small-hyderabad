@@ -1,3 +1,4 @@
+import { commercialBlock } from './metro-commercial';
 import { stationContextBuilders } from './station-context-models';
 import { doorOn, flutedColumn, gable, yard } from './heritage-district-kit';
 import { equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
@@ -471,7 +472,9 @@ function* render(art:SiteArt,spec:ContextSpec) {
   if(spec.grounds){grounds(art,spec);yield;}
   if(spec.style==='temple'||spec.style==='mosque'||spec.style==='church'){religious(art,spec);return;}
   for(let i=0;i<spec.parts.length;i++){
-    if(spec.style==='ngri')archResearch(art,spec,i);
+    const part=spec.parts[i];
+    if(part.street)commercialBlock(art,part.p,part.h,part.street);
+    else if(spec.style==='ngri')archResearch(art,spec,i);
     else renderBlock(art,spec,i);
     yield;
   }

@@ -64,6 +64,7 @@ function* idl(art:SiteArt) {
   const [walk]=plans.idl.walks;
   art.path(walk,.91,.025,'#b5b4a8');
   art.path(walk,.60,.032,'#c1a68e');
+  art.lakeWalk(walk,.032);
   const fence=walk.map(([x,z]):MapPoint=>[x-.33,z+.11]);
   rail(art,fence,'#555e60');
   for(const [i,{point:[x,z],turn}] of samples(walk,1.23).entries()){
@@ -270,6 +271,7 @@ function* park(art:SiteArt) {
 function* amber(art:SiteArt) {
   for(const [i,p] of plans.amber.walks.entries()){
     art.path(p,i===1?.42:.29,.029,i===1?'#bdb1a2':'#afac95');
+    art.lakeWalk(p,.029);
     for(const [j,{point:[x,z],turn}] of samples(p,3.3).entries()){
       const s=yard(art,x,z,turn),v=i===0?-.22:.22;
       if(i===1&&j%3===0)poleLight(art,...s.at(0,v),.62);

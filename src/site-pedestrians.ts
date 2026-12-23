@@ -3,7 +3,7 @@ import type { MapPoint } from './transit-data';
 import type { Ring, SiteArt } from './site-model-kit';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade.ts';
 
-export type PedestrianRoute={path:Ring;count:number;speed:number;offset:number;closed?:boolean;fixedPace?:boolean};
+export type PedestrianRoute={path:Ring;count:number;speed:number;offset:number;closed?:boolean;fixedPace?:boolean;passing?:number};
 const shirts=['#ae6a59','#4d8583','#d0ae68','#d5c7ac','#70845c','#8f7185','#ac7c58','#477888'];
 const complexions=['#c18e68','#9e6c50','#865b43','#ddb18b'];
 
@@ -162,6 +162,10 @@ export function createPedestrians(art:Pick<SiteArt,'floor'>,center:MapPoint,cove
         sampleRoute(route,closed?(distance+probe)%length:Math.min(length,distance+probe),ahead);
         sampleRoute(route,closed?(distance+length-probe)%length:Math.max(0,distance-probe),behind);
         const yaw=Math.atan2(ahead.x-behind.x,ahead.z-behind.z)+heading;
+        if(route.passing){
+          position.x+=route.passing*Math.cos(yaw);
+          position.z-=route.passing*Math.sin(yaw);
+        }
         const x=position.x,z=position.z,y=art.floor(x+center[0],z+center[1])+offset;
         const cycle=(time*T.MathUtils.clamp(pace/.076,.84,2.45)+index*.21)*Math.PI*2;
         put(index,x,y,z,yaw,Math.sin(cycle)*stepWeight);

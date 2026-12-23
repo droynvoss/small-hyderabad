@@ -7,6 +7,7 @@ import type { SiteLightAnchor } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import { buildSecunderabadRedevelopment } from './secunderabad-junction-model';
 import { excavatorCab } from './tower-crane';
+import { buildSuburbanHalt } from './suburban-halts';
 import { junctionTraffic, forecourtPassengers } from './junction-traffic';
 import { createJunctionCraneMotion } from './junction-cranes';
 
@@ -266,7 +267,7 @@ export class StationBuilder {
     const top=(x:number,z:number)=>this.ground(x,z)+height;
     // Break at terrain changes. Keep the walking lane off the tactile strip,
     // centre-line canopy posts and the lamps on the opposite face.
-    if(width>=.48){
+    if(width>=.48&&!profile.customWalks){
       const at=(z:number):Point3=>{
         const x=middle(z)-width*.22;
         const [u,v]=railStationPoint(this.site,[x,z]);
@@ -315,7 +316,8 @@ export class StationBuilder {
       this.lamp(x,z,base+.68,.13,.07);
     }
     for(const [a,b] of profile.shelters??[[roofStart,roofEnd]]){
-      if(b>a)this.shelter(middle((a+b)/2),(a+b)/2,b-a,width,style,tint);
+      const setback=profile.customWalks?width*.13:0;
+      if(b>a)this.shelter(middle((a+b)/2)+Math.sign(offset)*setback,(a+b)/2,b-a,width-2*setback,style,tint);
     }
   }
 
@@ -558,6 +560,7 @@ type PlatformProfile = {
   tint?:string;
   style?:'gable'|'barrel'|'parapet';
   painted?:boolean;
+  customWalks?:boolean;
   curve?:(z:number)=>number;
 };
 
@@ -1412,10 +1415,13 @@ const layouts:Record<string,StationPlan> = {
 export function createRailStation(site:RailStationSite,elevationAt:ElevationAt,mappedRail:{p:number[][]}[]) {
   const plan=layouts[site.id];
   const model=new StationBuilder(site,elevationAt);
-  plan.draw(model);
-  model.tracks(mappedRail,...plan.trackRange);
+  if(site.stoppingLine)buildSuburbanHalt(model,site,site.stoppingLine);
+  else {
+    plan.draw(model);
+    model.tracks(mappedRail,...plan.trackRange);
+  }
   const cranes=site.id==='rail-secunderabad-junction'?createJunctionCraneMotion(model):undefined;
-  const root=model.finish(plan.sign);
+  const root=model.finish(plan?.sign??site.pin);
   root.userData.passengerWalks=model.passengerWalks;
   root.userData.platformEdges=model.platformEdges;
   if(site.id==='rail-hyderabad-deccan-nampally'){

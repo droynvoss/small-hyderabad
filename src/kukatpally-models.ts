@@ -1,3 +1,4 @@
+import { compoundGrounds } from './compound-grounds';
 import { pointInPolygon } from './geo.mjs';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { yard } from './heritage-district-kit';
@@ -258,6 +259,7 @@ function* build(art:SiteArt,key:KukatpallyBlock) {
     }else civic(art,b,y,i);
     yield;
   }
+  if(!key.startsWith('blocks-'))yield* compoundGrounds(art,'kukatpally:'+key);
   if(grounds){
     const [x,z,w,d,angle]=grounds.forecourt;
     const front=yard(art,x,z,angle);

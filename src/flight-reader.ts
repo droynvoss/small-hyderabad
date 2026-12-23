@@ -30,3 +30,15 @@ export function flightPollDelay(foreground:boolean,untilRefresh:number,failures:
   if(failures)return Math.max(retryAfter,Math.min(120_000,12_000*2**Math.min(failures-1,4)));
   return Math.max(foreground?1500:24_000,untilRefresh);
 }
+
+// Store separate deadlines so changing views can resume a faster cadence immediately.
+// An ageing CDN response can otherwise trigger a new City poll every 1.5 seconds.
+export function flightPollSchedule(now:number,untilRefresh:number,failures:number,retryAfter:number,freshFor:number) {
+  const tracking=flightPollDelay(true,untilRefresh,failures,retryAfter);
+  const idle=flightPollDelay(false,untilRefresh,failures,retryAfter);
+  return {
+    tracking:now+tracking,
+    visible:now+Math.max(6_000,tracking),
+    offscreen:now+(!failures&&freshFor>=36_000?Math.max(36_000,idle):idle),
+  };
+}

@@ -3,7 +3,7 @@ import { buildAirportPavement } from './airport-pavement';
 import { edgeFacing, equipment, walls, word } from './hitec-facade';
 import { frame, SiteArt, type Ring } from './site-model-kit';
 import type { TerrainField } from './terrain';
-import { airfield, papi } from './begumpet-layout';
+import { airfield, papi, begumpetTaxiwaySigns } from './begumpet-layout';
 import { begumpetFacilities } from './begumpet-detail';
 
 export const begumpetFlightField={
@@ -19,7 +19,7 @@ export const begumpetServiceField={
 export function buildBegumpetPavement(terrain:TerrainField,group:Group) {
   return buildAirportPavement({name:'Begumpet Airport',runways:[{
     ends:airfield.runway,thresholds:airfield.thresholds,papi,width:4.5,names:['09','27'],
-  }],aprons:airfield.aprons,taxiways:airfield.taxiways,stands:airfield.stands,taxiCentreLights:false},terrain,group);
+  }],aprons:airfield.aprons,taxiways:airfield.taxiways,stands:airfield.stands,taxiCentreLights:false,signs:begumpetTaxiwaySigns},terrain,group);
 }
 
 export function* buildBegumpetTerminal(terrain:TerrainField,group:Group) {

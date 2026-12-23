@@ -31,7 +31,7 @@ function exits(sign:number) {
       }
     }
     if(lateral(lead.at(-1)!)<15)continue;
-    const taxi=roundedGroundPath([axis(d-sign),...lead],.65);
+    const taxi=roundedGroundPath([axis(d-sign),...lead],2.4);
     routes.push({d:d-sign,taxi,span:taxi.getLength()});
   }
   return routes.sort((a,b)=>sign*(a.d-b.d));

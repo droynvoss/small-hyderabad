@@ -356,8 +356,12 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
           block(.025,r*.22,Math.min(.055,(end-start)/count*.64),side*Math.sqrt(r*r-height*height),center+height,z,cockpit);
         }
       };
-      row(r*.30,-half*.61,half*.65);
-      if(/^A38/i.test(type??''))row(r*.67,-half*.51,half*.65);
+      // Procedural airframes have separate cabin glazing. Keep the flight
+      // deck and service doors on freighters, but omit both passenger decks.
+      if(!freight){
+        row(r*.30,-half*.61,half*.65);
+        if(/^A38/i.test(type??''))row(r*.67,-half*.51,half*.65);
+      }
       for(const z of [-half*.65,half*.69]){
         block(.022,r*.34,.040,side*r*.96,center+r*.12,z,trim);
         block(.024,r*.016,.092,side*r*.97,center-r*.025,z,trim);

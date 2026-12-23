@@ -11,7 +11,7 @@ import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
 import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight,
   FLIGHT_FRESH_MS, FLIGHT_LAST_KNOWN_MS,
   type Flight, type FlightAirfield, type FlightPhase, type FlightSource, type FlightTrack } from './flight-motion';
-import { flightPollDelay, readNearbyFlights } from './flight-reader';
+import { flightPollSchedule, readNearbyFlights } from './flight-reader';
 import { begumpetArrival, begumpetPose, type BegumpetArrival } from './begumpet-motion';
 import { AirportFlightDemo } from './airport-flight-demo';
 import type { AirportPosition, RgiaApronActivity } from './airport-activity';
@@ -90,8 +90,7 @@ export class LiveFlights {
   private feedState:FlightSnapshot['state']='waiting';
   private lastLabel = '';
   private lastStatusTime = 0;
-  private nextFetchAt = 0;
-  private foregroundFetchAt=0;
+  private pollDue={tracking:0,visible:0,offscreen:0};
   private failures=0;
   private onscreen=false;
   private unavailable = false;
@@ -295,9 +294,9 @@ export class LiveFlights {
     this.selectedTrail.visible=false;
     if(id&&this.markers.has(id)){
       this.markers.get(id)?.label.setAttribute('aria-pressed','true');
-      this.reschedulePoll();
       void this.loadSelectedTrace(id);
     }
+    this.reschedulePoll();
   }
 
   private async loadSelectedTrace(id:string) {
@@ -628,8 +627,9 @@ export class LiveFlights {
 
   private maybePoll() {
     if (!this.enabled || document.hidden || this.request || this.poll) return;
-    const active=this.focused||this.onscreen||this.selectedAircraft!==undefined;
-    const delay = Math.max(0, (active?this.foregroundFetchAt:this.nextFetchAt) - Date.now());
+    const due=this.focused||this.selectedAircraft!==undefined ? this.pollDue.tracking
+      : this.onscreen ? this.pollDue.visible : this.pollDue.offscreen;
+    const delay = Math.max(0, due - Date.now());
     if (!delay) void this.refresh();
     else this.poll = setTimeout(() => {
       this.poll = undefined;
@@ -645,7 +645,7 @@ export class LiveFlights {
   private async refresh() {
     const request = new AbortController();
     this.request = request;
-    let retryDelay=REQUEST_INTERVAL_MS,retryAfter=0;
+    let retryDelay=REQUEST_INTERVAL_MS,retryAfter=0,freshFor=0;
     try {
       const response=await readNearbyFlights(AbortSignal.any([request.signal,AbortSignal.timeout(6500)]));
       if (request.signal.aborted) return;
@@ -664,7 +664,16 @@ export class LiveFlights {
       const edgeAge=Math.max(0,Number(response.headers.get('Age'))||0)*1000;
       const at=performance.now();
       this.clock={now:Math.max(this.clock ? this.now() : 0,data.serverTime+edgeAge),at};
+      const wasLive=this.feedState==='live';
       this.setSnapshot(data);
+      // A provider clock can be newer than every aircraft. Use actual markers and
+      // leave two seconds for the next response before the live feed goes stale.
+      if(wasLive&&data.state==='live'&&!this.focused&&!this.onscreen&&!this.selectedAircraft){
+        const now=this.now();
+        for(const {aircraft} of this.markers.values()){
+          freshFor=Math.max(freshFor,FLIGHT_FRESH_MS-(now-aircraft.observedAt)-2_000);
+        }
+      }
       const interval=typeof data.refreshSeconds==='number'?data.refreshSeconds*1000:REQUEST_INTERVAL_MS;
       const header=response.headers.get('X-Flight-Refresh-In');
       const remaining=header!==null?Number(header)*1000:interval;
@@ -674,9 +683,7 @@ export class LiveFlights {
     } finally {
       if (this.request === request) {
         this.request = undefined;
-        const at=Date.now();
-        this.foregroundFetchAt=at+flightPollDelay(true,retryDelay,this.failures,retryAfter);
-        this.nextFetchAt=at+flightPollDelay(false,retryDelay,this.failures,retryAfter);
+        this.pollDue=flightPollSchedule(Date.now(),retryDelay,this.failures,retryAfter,freshFor);
         this.updateStatus(this.now());
         this.maybePoll();
       }

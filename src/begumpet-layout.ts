@@ -1,3 +1,4 @@
+import type { TaxiSign } from './rgia-airfield';
 import type { MapPoint } from './transit-data';
 import { pointInPolygon, project } from './geo.mjs';
 import raw from './begumpet-airfield.json' with {type:'json'};
@@ -30,6 +31,11 @@ export const holdingPoints:[string,number,number,number,number][]=[
   ['E',-102.94,-524.8,Math.PI,3],['F',-34.63,-524.82,-2.38,3],
   ['G',-51.8,-542.98,.76,3],
 ];
+
+export const begumpetTaxiwaySigns:TaxiSign[]=holdingPoints.map(([id,x,z,yaw,width])=>{
+  const offset=width/2+.68;
+  return [id,x+offset*Math.cos(yaw),z-offset*Math.sin(yaw),yaw,offset,'09-27',width];
+});
 
 // Display aircraft only. The four south-facing apron fingers are parking
 // spurs, not through routes. Keep the main terminal's eastern stand free.

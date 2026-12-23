@@ -1,18 +1,18 @@
-import {exterior,frame,oval,type Point3,type Ring,type SiteArt} from './site-model-kit';
+import {exterior,frame,type Point3,type Ring,type SiteArt} from './site-model-kit';
 import {masonryBoundary,rectangle} from './bolarum-landscape';
 import {edgeFacing,roofEdge,walls,word} from './hitec-facade';
 import type {MapPoint} from './transit-data';
 import type {NeredmetKey} from './neredmet-places';
 import raw from './neredmet-survey.json';
 import {safilgudaFrontageBuilders} from './safilguda-frontage-models';
-import {paintPromenade,safilgudaBanks,safilgudaCanopy,safilgudaRetailDetail,safilgudaWalkDetail} from './safilguda-pilot-models';
+import {lakePark} from './safilguda-park';
+import {safilgudaBanks,safilgudaCanopy,safilgudaRetailDetail,safilgudaWalkDetail} from './safilguda-pilot-models';
 import {districtAt,districtWeight} from './district-art-palette';
 
 type Part={p:Ring;h:number;at:MapPoint};
 type Tree=[x:number,z:number,height:number,seed:number];
 type Street={paths:Ring[];lights:MapPoint[];parts:Part[]};
 const survey=raw as unknown as {
-  park:{lawn:Ring;terrace:Ring;temple:Part;spiral:MapPoint;playspot:MapPoint;path:Ring[];wall:Ring[];island:Ring};
   school:{west:Part;east:Part;south:Part;court:Ring;north:Ring;gate:Ring};
   kali:{cover:Ring;courtyard:Ring;shrine:Part;annex:Part;gate:Ring};
   moodu:{court:Ring;roof:Ring;front:Ring;shrine:Part[]};
@@ -291,53 +291,13 @@ function* bank(art:SiteArt,paths:Ring[],color:string){
   for(const path of paths){
     art.path(path,.41,.062,'#9d9079');
     art.path(path,.30,.068,color);
-    for(let i=8;i<path.length;i+=31)light(art,...path[i],.47);
-    yield;
-  }
-}
-
-function* lakePark(art:SiteArt){
-  const q=survey.park;
-  art.grade(q.island,.032,'#86976b');
-  art.grade(q.lawn,.068,'#819263');
-  art.grade(q.terrace,.072,'#beaf95');
-  yield* paintPromenade(art,q.path);
-  for(const path of q.path)for(let i=8;i<path.length;i+=31)light(art,...path[i],.47);
-  const [x,z]=q.spiral;
-  for(const size of [.45,.79,1.14]){const ring=oval(x,z,size,size,28);art.path([...ring,ring[0]],.018,.075,'#d8caae');}
-  const [u,v]=q.playspot,base=art.floor(u,v);
-  art.cylinder(u,v,.299,.047,base+.05,'#a7835d',12);
-  for(let i=0;i<4;i++){
-    const t=i*Math.PI/2,s=Math.PI/2;
-    art.surface([[u,base+.102,v],[u+.27*Math.cos(t+s),base+.102,v+.27*Math.sin(t+s)],
-      [u+.27*Math.cos(t+s*.5),base+.103,v+.27*Math.sin(t+s*.5)],
-      [u+.27*Math.cos(t),base+.102,v+.27*Math.sin(t)]],['#b86a58','#c5a252','#6d8b80','#6d926d'][i]);
-    art.cylinder(u+.22*Math.cos(t),v+.22*Math.sin(t),.013,.12,base+.073,iron,5);
-  }
-  for(const wall of q.wall){
-    for(let i=1;i<wall.length;i++){
-      const [x,z]=wall[i-1],[a,b]=wall[i],y=art.floor(x,z),g=art.floor(a,b);
-      const palette=['#a5aca0','#aeb7a6','#879f9a','#b5baac'];
-      art.beam([x,y+.098,z],[a,g+.098,b],.18,palette[i%palette.length],.118);
-      for(const h of [.205,.34])art.beam([x,y+h,z],[a,g+h,b],.020,'#7f999c');
-      if(i%3===1)art.box(x,z,.037,.036,.185,y+.18,'#7e9fa9');
+    art.lakeWalk(path,.068);
+    for(let i=8;i<path.length;i+=31){
+      const [x,z]=path[i],[a,b]=path[i-1],len=Math.hypot(x-a,z-b);
+      if(len>.001)light(art,x+(z-b)*.172/len,z+(a-x)*.172/len,.47);
     }
     yield;
   }
-  const shrine=block(art,q.temple,'#b1ad9f','#bcbcaf');
-  const f=frame(q.temple.p);
-  const templeFace=edgeFacing(shrine.sides,.85,.5);
-  for(let i=0;i<6;i++){
-    const [x,,z]=templeFace.point(.12+i*.148,0,.031),y=art.floor(x,z);
-    art.box(x,z,.065,.065,shrine.top-y,y,'#cbc3ad');
-  }
-  const [a,b]=f.at(-f.w*.23,0);
-  for(let n=0;n<5;n++){
-    const width=.47-n*.07;
-    art.box(a,b,width,width*.95,.095,shrine.top+n*.081,n%2?'#b5af9b':'#cec6b0',f.angle);
-    art.box(a,b,width+.053,width, .027,shrine.top+n*.081+.068,'#d0c7b3',f.angle);
-  }
-  art.glow(f.x,f.z,shrine.top-.04,1.45,2.55);
 }
 
 function* easternLake(art:SiteArt,key:'lake'|'banda'){

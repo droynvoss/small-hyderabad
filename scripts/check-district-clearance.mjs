@@ -5,13 +5,13 @@ import {fitParallelRoads,uniqueRoadEdges} from '../src/road-layout.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {districtRailways,visibleDistrict} from './district-clearance.mjs';
-import {footprintReferences,tile} from './map-distribution.mjs';
+import {busMargins,footprintReferences,tile} from './map-distribution.mjs';
 
 const survey=JSON.parse(readFileSync('public/data/buildings/manifest.json'));
 const region=JSON.parse(readFileSync('public/data/region.json'));
 const references=footprintReferences();
 const streets=new Set(region.meta.tiles);
-const rail=districtRailways(region);
+const rail=districtRailways(region),bus=busMargins(region);
 const stats={tiles:0,suppressed:0,changed:0,throughClips:0,throughResidual:0,rawEdges:0,uniqueEdges:0,buildings:0,protected:0,local:0,rail:0,duplicates:0,buried:0,recovered:0,shoulder:0,complex:0,deep:0,quads:0,areaLost:0};
 // Replay the final street margin for the active road network. Local
 // survey conflicts that reach this stage may already have been resolved.
@@ -27,7 +27,7 @@ for(const key of new Set([...streets,...surveys])){
   stats.rawEdges+=count(roads);
   stats.uniqueEdges+=count(drawn);
   assert.equal(count(uniqueRoadEdges(drawn)),count(drawn),'Duplicate edge survived '+key);
-  const after=visibleDistrict(buildings,roads,rail.get(key),references,stats);
+  const after=visibleDistrict(buildings,roads,rail.get(key),references,stats,bus.get(key));
   const retained=new Set(after);
   const margin=streetMargins(active.get(key)??[],width);
   for(const b of after){

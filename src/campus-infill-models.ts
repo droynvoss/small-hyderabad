@@ -1,3 +1,4 @@
+import { compoundGrounds } from './compound-grounds';
 import type { CitySite } from './city-site-places';
 import { buildFrontage } from './landmark-boundaries';
 import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
@@ -250,6 +251,7 @@ function athletic(art:SiteArt,[type,x,z,w,d,degrees]:Court) {
 export function* campusDetails(art:SiteArt,site:CitySite){
   const plan=plans[site.id];
   const {style}=plan;
+  if(plan.blocks)yield* compoundGrounds(art,site.id);
   const paint=colours[style]??schools[Math.abs(Math.round(site.center[0]))%schools.length];
   const title=style==='nvidia'?'NVIDIA':(site.labelText||site.name).toUpperCase().replace(/[^A-Z0-9 -]/g,'').slice(0,29);
   for(const [ring,holes] of plan.lawns??[])if(ring.length>=3)art.grade(ring,.031,style==='kv'||style==='dps'?'#9eae74':'#899f67',holes);
@@ -283,7 +285,8 @@ export function* campusDetails(art:SiteArt,site:CitySite){
   }
   if(style==='nvidia')nvidiaCourt(art);
   for(const surface of plan.courts??[])athletic(art,surface);
-  for(const [i,[x,z]]of [...plan.trees??[],...plan.courtTrees??[]].entries()){
+  const planting=plan.blocks&&!plan.walls?[]:plan.trees??[];
+  for(const [i,[x,z]]of [...planting,...plan.courtTrees??[]].entries()){
     art.tree(x,z,.625+(i*19%31)*.013,['#567e52','#437157','#698c50','#70844a'][i%4],i%16===5,'canopy');
     if(i%18===0)yield;
   }

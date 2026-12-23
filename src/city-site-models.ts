@@ -9,6 +9,7 @@ import type { Workyard } from './workyard-places';
 import type { createWorkyardActivity } from './workyard-activity';
 import type { SiteSurvey } from './heritage-site-models';
 import { SiteArt } from './site-model-kit';
+import { createPedestrians } from './site-pedestrians';
 import * as T from 'three';
 import { createSiteWater } from './district-water';
 import type { CitySite, CitySiteKey } from './city-site-places';
@@ -666,7 +667,6 @@ function siteModules(site:CitySite){
     key.startsWith('alwal:')||key==='nilayam'||key==='sainikpuri-education:indus'?import('./alwal-walks'):undefined,
     key==='waterfront:peoplesPlaza'||key==='kbr'||key==='west-discovery:kbr-gate'||key==='sanjeevaiah-park'||key==='durgam-waterfront'
       ?import('./park-walkers'):undefined,
-    key==='neredmet:safilguda-walk'?import('./safilguda-pilot-models'):undefined,
   ]);
 }
 
@@ -679,7 +679,7 @@ export async function prefetchCitySite(site:CitySite){
 export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1},waterTime={value:0},
   waitForDetail?:()=>Promise<void>|undefined) {
   if(signal.aborted)return;
-  const [models,neighbourhood,streetActivity,financial,campus,precincts,pedestrianModule,parkWalk,lakeWalk]=await siteModules(site);
+  const [models,neighbourhood,streetActivity,financial,campus,precincts,pedestrianModule,parkWalk]=await siteModules(site);
   if(signal.aborted)return;
   const afterImport=waitForDetail?.();
   if(afterImport)await afterImport;
@@ -775,8 +775,9 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
         model.add(patch);
       }
     }
-    const siteActivity=lakeWalk?.createSafilgudaPedestrians(site.center,art,coverage)
-      ??streetActivity?.cityLifeActivity(site,art,coverage)
+    const siteActivity=art.pedestrianRoutes
+      ?{...createPedestrians(art,site.center,coverage,art.pedestrianRoutes),radius:site.radius,maxSpan:96}
+      :streetActivity?.cityLifeActivity(site,art,coverage)
       ??models.createActivity?.(site,art,coverage,signal)
       ??pedestrianModule?.createAlwalPedestrians(site,art,coverage)
       ??parkWalk?.createParkWalkers(site,art,coverage,signal);

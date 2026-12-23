@@ -1,4 +1,4 @@
-import type { MapPoint, Station } from './transit-data';
+import type { MapPoint, Station, TransitData } from './transit-data';
 import moulaFootprints from './moula-rail-footprints.json';
 import neredmetFootprints from './neredmet-footprints.json';
 import alwalFootprints from './alwal-footprints.json';
@@ -18,6 +18,7 @@ export type RailStationSite = {
   footprintIds: string[];
   forecourt?: [x:number,z:number,width:number,length:number];
   aliases?: string[];
+  stoppingLine?:MapPoint[];
 };
 
 export const kachegudaMuseumPoint:MapPoint=[-2.66,24.57];
@@ -197,6 +198,21 @@ export const railStationSites: RailStationSite[] = [
 ];
 
 export const railStationById = new Map(railStationSites.map(site => [site.id, site]));
+
+// Additional MMTS halts use the stop on the running line, not the
+// neighbourhood search pin (which may point at the station entrance).
+export function localRailSites(transit:TransitData):RailStationSite[] {
+  const sites=railStationSites.slice();
+  for(const {id,kind,offMap,name,platforms} of transit.stations){
+    if(kind!=='rail'||offMap||railStationById.has(id))continue;
+    const platform=platforms?.[0];
+    const stoppingLine=transit.routes.find(r=>r.id===platform?.line)?.p;
+    if(!platform||!stoppingLine)continue;
+    sites.push({id,name,pin:name,origin:platform.p,heading:platform.heading,focus:[0,0],
+      span:35,angle:.95,note:'',footprintIds:[],stoppingLine});
+  }
+  return sites;
+}
 
 // These map entries have no scheduled stop in the bundled MMTS paths.
 export const additionalRailStations:Station[] = ['rail-moula-ali','rail-moula-ali-hb-colony'].map(id=>{
