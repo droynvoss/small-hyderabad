@@ -1,3 +1,4 @@
+import { compoundGrounds } from './compound-grounds';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import { pointInPolygon } from './geo.mjs';
@@ -55,7 +56,9 @@ function logo(face:Wall,t:number,y:number) {
   });
 }
 
-function* office(art:SiteArt,part:Part,skin:OfficeSkin) {
+function* office(art:SiteArt,key:keyof typeof skins) {
+  const part=parts(key)[0],skin=skins[key];
+  yield* compoundGrounds(art,key);
   const {p,height,holes}=part;
   const f=frame(p),y=art.floor(f.x,f.z),top=y+height,step=height/skin.levels;
   const apron=Math.min(y-.10,...exterior(p).map(([x,z])=>art.floor(x,z)-.08));
@@ -167,6 +170,7 @@ function towerSide(ring:Ring,split:number,direction:number):Ring {
 }
 
 function* acropolis(art:SiteArt) {
+  yield* compoundGrounds(art,'acropolis');
   const {p,height}=parts('acropolis')[0], f=frame(p),y=art.floor(f.x,f.z),deck=y+.56;
   const north=edgeFacing(walls(art,p),0,-1);
   const apron=Math.min(y-.1,...exterior(p).map(([x,z])=>art.floor(x,z)-.08));
@@ -199,12 +203,7 @@ function* trendset(art:SiteArt) {
     [-1253.97,-184.34],[-1252.8,-185.08],[-1251.36,-188.83],[-1252.27,-189.28],[-1254.04,-189.37],
     [-1254.76,-190.31],[-1256.57,-191.23],[-1257.95,-187.45],[-1261.22,-188.46]];
   art.grade(garden,.046,'#92a16f');
-  art.path([[-1255.46,-191.13],[-1259.04,-182.11]],.18,.084,'#c7b8a2');
-  art.path([[-1253.26,-190.14],[-1255.68,-184.34]],.18,.084,'#c7b8a2');
-  for(const [x,z] of [[-1257.7,-185.87],[-1255.04,-185.92],[-1255.90,-187.41],[-1253.48,-187.86]]){
-    art.tree(x,z,.73,'#6d885c',true);
-    poleLight(art,x+.28,z-.1,.40);
-  }
+  yield* compoundGrounds(art,'trendset');
 }
 
 function* wiproWing(art:SiteArt,part:Part,levels:number) {
@@ -335,14 +334,14 @@ function* wipro(art:SiteArt) {
 
 export const nanakramgudaSurroundsBuilders:Record<NanakramgudaSurroundsKey,(art:SiteArt)=>Generator>={
   ...financialDistrictLandmarkBuilders,
-  'nanakramguda:centaurus':art=>office(art,parts('centaurus')[0],skins.centaurus),
+  'nanakramguda:centaurus':art=>office(art,'centaurus'),
   'nanakramguda:wipro':wipro,
-  'nanakramguda:sohini':art=>office(art,parts('sohini')[0],skins.sohini),
-  'nanakramguda:bsrOne':art=>office(art,parts('bsrOne')[0],skins.bsrOne),
-  'nanakramguda:bsrTwo':art=>office(art,parts('bsrTwo')[0],skins.bsrTwo),
-  'nanakramguda:jyothi':art=>office(art,parts('jyothi')[0],skins.jyothi),
-  'nanakramguda:vamsiram':art=>office(art,parts('vamsiram')[0],skins.vamsiram),
-  'nanakramguda:kapil':art=>office(art,parts('kapil')[0],skins.kapil),
+  'nanakramguda:sohini':art=>office(art,'sohini'),
+  'nanakramguda:bsrOne':art=>office(art,'bsrOne'),
+  'nanakramguda:bsrTwo':art=>office(art,'bsrTwo'),
+  'nanakramguda:jyothi':art=>office(art,'jyothi'),
+  'nanakramguda:vamsiram':art=>office(art,'vamsiram'),
+  'nanakramguda:kapil':art=>office(art,'kapil'),
   'nanakramguda:acropolis':acropolis,
   'nanakramguda:trendset':trendset,
 };

@@ -199,3 +199,19 @@ test('8A uses the lake side of Tank Bund northbound and the inland side southbou
   }
   assert.equal(sides.size,2);
 });
+
+test('a bus leaving a recessed stop can rejoin its lane before the next corner',()=>{
+  const driver={x:0,y:0,z:-.26,dx:1,dz:0,pitch:0,time:0,rate:1,half:.6,lane:.26};
+  const pose=x=>({x,y:0,z:0,dx:1,dz:0,pitch:0,pull:.26});
+  const clearance=(x,z,y,r)=>x>.45&&z<-.06?0:r;
+  for(let i=1;i<80;i++){
+    movingBuses.clear();
+    reserveDriver(driver);
+    const z=driver.z;
+    advanceBus(driver,.05,i*.05,pose,clearance);
+    assert.ok(Math.abs(z-driver.z)<=.0111);
+    assert.ok(driver.x===0||driver.z>=-.06);
+  }
+  assert.ok(driver.x>2);
+  movingBuses.clear();
+});

@@ -1,7 +1,8 @@
+import { compoundGrounds } from './compound-grounds';
 import { poleLight, walls } from './hitec-facade';
 import { flutedColumn, wideSteps, yard, type Yard } from './heritage-district-kit';
 import { middle, oval, type Ring, type SiteArt } from './site-model-kit';
-import { along, bench, litWalk, walk } from './southeast-art';
+import { litWalk, walk } from './southeast-art';
 import { block, curtain, lettering, nightEntry, porchStrip, roof, type StreetscapePart } from './streetscape-model-kit';
 import type { MapPoint } from './transit-data';
 import { hillShrineGrounds, type KhajagudaBuildingKey } from './khajaguda-building-places';
@@ -246,13 +247,7 @@ function *elixir(art:SiteArt) {
     yield* residence(art,part,palettes.elixir,i,.11);
     if(i%3===2)yield;
   }
-  const routes:Ring[]=[
-    [[-1157.87,-83.8],[-1158.21,-79.68],[-1159.18,-76.35],[-1158.87,-72.18],[-1157.35,-68.02]],
-    [[-1153.01,-74.93],[-1149.13,-74.10],[-1145.54,-73.39],[-1142.80,-72.64]],
-    [[-1150.1,-64.55],[-1145.6,-63.15],[-1140.2,-61.95],[-1135.69,-61.52]],
-  ];
-  for(const [i,route] of routes.entries())litWalk(art,route,3.65,i===1?-.31:.30);
-  yield;
+  yield* compoundGrounds(art,'elixir');
 }
 
 function *lanco(art:SiteArt) {
@@ -266,11 +261,7 @@ function *lanco(art:SiteArt) {
     }else yield* residence(art,part,palettes.lanco,i);
     yield;
   }
-  const route:Ring=[[-950.70,-55.7],[-948.6,-55.84],[-946.2,-56.37],[-944.7,-55.83],[-941.9,-55.77],[-938.3,-56.30]];
-  walk(art,route,.32,'#b6ab91',.083);
-  litWalk(art,route,3.3,-.32);
-  along(route,2.9,([x,z],a)=>bench(art,x+Math.sin(a)*.37,z-Math.cos(a)*.37,a));
-  yield;
+  yield* compoundGrounds(art,'lanco');
 }
 
 function skyDeck(art:SiteArt,a:MapPoint,b:MapPoint,y:number) {
@@ -307,14 +298,7 @@ function *ubuntu(art:SiteArt) {
     if(i>0)skyDeck(art,centers[i-1],centers[i],deck-.090);
     yield;
   }
-  const entry:Ring=[[-1074.78,-25.35],[-1076.15,-25.85],[-1078.42,-26.95]];
-  const forecourt:Ring=[[-1076.33,-28.64],[-1074.73,-27.78],[-1075.95,-24.35],[-1077.28,-21.59],
-    [-1079.33,-17.93],[-1080.62,-18.53],[-1079.85,-21.84],[-1078.40,-24.35]];
-  art.grade(forecourt,.071,'#b6ac97');
-  walk(art,entry,.47,'#b6a992',.094);
-  litWalk(art,entry,1.9,.37);
-  for(const p of [[-1078.4,-20.1],[-1081.07,-15.4],[-1076.5,-22.7]] as MapPoint[])poleLight(art,...p,.69);
-  yield;
+  yield* compoundGrounds(art,'ubuntu');
 }
 
 function *zenon(art:SiteArt) {
@@ -328,17 +312,7 @@ function *zenon(art:SiteArt) {
     }else yield* residence(art,part,palettes.zenon,i,.35);
     yield;
   }
-  const routes:Ring[]=[
-    [[-1126.55,-29.6],[-1126.40,-24.82],[-1126.36,-19.81],[-1126.28,-16.73]],
-    [[-1127.1,-9.56],[-1127.0,-5.20],[-1126.64,-.05],[-1126.45,3.74],[-1126.00,6.23]],
-  ];
-  for(const route of routes){
-    walk(art,route,.44,'#a8a690',.091);
-    litWalk(art,route,3.2,.56);
-  }
-  for(const [x,z] of [[-1127.94,-25.35],[-1128.14,-19.5],[-1127.71,-7.52],[-1127.67,-2.03],[-1125.6,6.47]])
-    art.tree(x,z,.79,'#7a8c67',true);
-  yield;
+  yield* compoundGrounds(art,'zenon');
 }
 
 export const khajagudaBuildingBuilders:Record<KhajagudaBuildingKey,(art:SiteArt)=>Generator>={

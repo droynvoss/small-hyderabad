@@ -68,7 +68,7 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
     dot('#15277b',x+15,y+9,2.8);
   }
   // Main-deck door on the port side. Lower holds load from starboard.
-  function freightDoors(wide=false){
+  function freightDoors(wide:boolean|'a330'=false){
     const panel=(x:number,y:number,w:number,h:number)=>{
       ctx.strokeStyle='#818c97';
       ctx.lineWidth=3;
@@ -76,7 +76,8 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       for(let i=0;i<4;i++)rect('#5e6873',x+10+i*(w-26)/3,y+h-8,6,4);
       rect('#bec5cb',x+5,y-3,w-10,4);
     };
-    if(side===1)panel(wide?1390:268,326,wide?130:165,wide?82:94);
+    if(side===1&&wide==='a330')panel(320,327,127,85);
+    else if(side===1)panel(wide?1390:268,326,wide?130:165,wide?82:94);
     else{
       panel(545,426,95,32);
       panel(1360,426,90,32);
@@ -460,6 +461,46 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       shape('#d5132e','M1848 245 Q1895 136 1948 146 Q1925 203 1962 216 L1987 206 L1852 258 L1911 228 Q1870 200 1848 245');
       name('TURKISH AIRLINES','#1b3456',655);
       break;
+    case 'DHL Express': {
+      const red='#d40511',yellow='#ffcf00';
+      coat(yellow,yellow);
+      freightDoors('a330');
+      // Linked, forward-slanted letters with three parallel speed lines.
+      function express(x:number,y:number,w:number,h:number){
+        ctx.save();
+        ctx.translate(side===1?x:x+w,y);
+        ctx.scale(side*w/400,h/68);
+        shape(red,'M75 0 H161 Q199 0 172 34 H116 L128 17 H63 Z M74 38 H166 Q149 68 120 68 H52 Z M200 0 H235 L211 34 H176 Z M249 0 H284 L260 34 H225 Z M173 38 H257 L236 68 H201 L211 53 H197 L187 68 H152 Z M299 0 H334 L310 34 H275 Z M272 38 H355 L334 68 H267 Q251 68 272 38');
+        for(let i=0;i<3;i++){
+          rect(red,0,39+i*11,65-i*8,6);
+          rect(red,361-i*8,39+i*11,39+i*8,6);
+        }
+        ctx.restore();
+      }
+      express(435,326,744,85);
+      express(1745,181,254,54);
+      rect(red,1165,389,820,5);
+      break;
+    }
+    case 'Hong Kong Air Cargo': {
+      const red='#c91936',gold='#ffb721';
+      coat();
+      freightDoors('a330');
+      title(454,367,646,'bold 51px Arial',['HONGKONG AIR CARGO',red]);
+      title(457,399,232,'bold 29px sans-serif',['香港貨運航空',red]);
+      sweep(red,1630);
+      // Five curling bauhinia petals on the stabiliser.
+      ctx.save();
+      ctx.translate(1909,201);
+      ctx.scale(.86,1);
+      for(let i=0;i<5;i++){
+        ctx.rotate(Math.PI*2/5);
+        shape(gold,'M0 0 C-66 -10 -44 -85 7 -96 Q-11 -69 7 -50 C24 -28 18 -9 0 0');
+        shape(red,'M0 0 Q-34 -26 -16 -63 Q-26 -29 0 0');
+      }
+      ctx.restore();
+      break;
+    }
     case 'AeroLogic':
       coat();
       freightDoors(true);

@@ -29,6 +29,8 @@ const shorePaths={
 };
 
 function* shore(art:SiteArt,walk:Ring,ring:Ring,urban:boolean) {
+  // Break the walking route wherever a segment was omitted by a water or road clearance check.
+  let visible:Ring=[];
   for(let i=1;i<walk.length;i++){
     const [a,b]=[walk[i-1],walk[i]],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
     const n=Math.ceil(l/(urban?.46:.78));
@@ -39,10 +41,18 @@ function* shore(art:SiteArt,walk:Ring,ring:Ring,urban:boolean) {
     for(let j=0;j<n;j++){
       const t=j/n,e=(j+1)/n,c=(t+e)*.5;
       const [x,,z]=p(c,0,0),[lx,,lz]=p(c,-.48,0),[rx,,rz]=p(c,.48,0);
-      if(pointInPolygon(x,z,ring)||pathDistance(x,z,ring)<(urban?.28:.21)||urban&&roadClearance(x,z)<.90)continue;
+      if(pointInPolygon(x,z,ring)||pathDistance(x,z,ring)<(urban?.28:.21)||urban&&roadClearance(x,z)<.90){
+        if(!urban&&visible.length)art.lakeWalk(visible,.041);
+        visible=[];
+        continue;
+      }
       const left=pathDistance(lx,lz,ring)<pathDistance(rx,rz,ring);
       const inside=left?-.225:.225;
       const ap=p(t,0,0),bp=p(e,0,0);
+      if(!urban){
+        if(!visible.length)visible.push([ap[0],ap[2]]);
+        visible.push([bp[0],bp[2]]);
+      }
       art.path([[ap[0],ap[2]],[bp[0],bp[2]]],urban?.37:.30,urban?.060:.041,
         urban?(j%3===0?'#bdb4a3':'#c5bba7'):(j%3===0?'#aa9a7b':'#b1a283'));
       if(urban){
@@ -76,6 +86,7 @@ function* shore(art:SiteArt,walk:Ring,ring:Ring,urban:boolean) {
     }
     yield;
   }
+  if(!urban&&visible.length)art.lakeWalk(visible,.041);
 }
 
 function shelter(art:SiteArt,[x,z]:MapPoint,i:number) {

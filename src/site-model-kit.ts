@@ -116,6 +116,20 @@ export class SiteArt {
   private readonly waterAreas:SiteWater[]=[];
   private readonly nightLights:SiteLightAnchor[]=[];
   private machines?:MachineBuilder[];
+  // Keep walkers on the same line and elevation as the pavement. Each site
+  // shares one animated batch, retained only while its site is loaded.
+  pedestrianRoutes?:import('./site-pedestrians').PedestrianRoute[];
+  lakeWalk(path:Ring,offset:number) {
+    let length=0;
+    for(let i=1;i<path.length;i++)length+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);
+    if(length<1.3)return;
+    const closed=Math.hypot(path[0][0]-path.at(-1)![0],path[0][1]-path.at(-1)![1])<.02;
+    const count=Math.min(16,Math.ceil(length/3.1));
+    const routes=this.pedestrianRoutes??=[];
+    routes.push({path,offset:offset+.004,count,closed,fixedPace:true,speed:.124,passing:closed?0:.053});
+    routes.sort((a,b)=>b.count-a.count);
+    if(routes.length>4)routes.pop();
+  }
   private passengerWalks?:import('./passenger-activity').PassengerWalk[];
   passengerWalk(from:Point3,to:Point3,count:number,kind:import('./passenger-activity').PassengerWalk['kind']){
     (this.passengerWalks??=[]).push({from,to,count,kind});

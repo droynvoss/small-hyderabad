@@ -1,4 +1,4 @@
-import { mapAsset } from './map-assets.ts';
+import { fetchMap, mapAsset } from './map-assets.ts';
 import type { FunctionReturnType } from 'convex/server';
 import type { api } from '../convex/_generated/api';
 
@@ -25,7 +25,7 @@ async function convexSource():Promise<ReadPage|undefined>{
 }
 
 async function snapshotSource():Promise<ReadPage>{
-  const response=await fetch(mapAsset('data/changelog.json'),{signal:AbortSignal.timeout(6000)});
+  const response=await fetchMap(mapAsset('data/changelog.json'),{signal:AbortSignal.timeout(6000)});
   if(!response.ok)throw new Error('Changelog snapshot unavailable');
   const releases:Release[]=await response.json();
   return async cursor=>{

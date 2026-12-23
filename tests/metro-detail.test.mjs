@@ -157,3 +157,63 @@ test('Srikara links resolve to RTC Cross Roads and the old station frontage has 
     }
   }
 });
+
+test('metro street frontages own their footprints and open towards the selected facade',async t=>{
+  const sites=await load('src/metro-nearby-index.json');
+  const models=await load('src/metro-nearby-survey.json');
+  const {createServer}=await import('vite');
+  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
+    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
+  t.after(()=>server.close());
+  const {SiteArt}=await server.ssrLoadModule('/src/site-model-kit.ts');
+  const {metroNearbyBuilders}=await server.ssrLoadModule('/src/metro-nearby-models.ts');
+  const {citySites}=await server.ssrLoadModule('/src/city-site-places.ts');
+  const {pointInPolygon}=await import('../src/geo.mjs');
+  const blocks=models.filter(m=>m.parts.some(p=>p.street));
+  // Keep both anonymous frontages as scenery, outside the map's place catalog.
+  const scenery='prakash-nagar-sp-road';
+  const {places}=await server.ssrLoadModule('/src/places.ts');
+  const {metroNearbyLinks}=await server.ssrLoadModule('/src/metro-nearby-places.ts');
+  assert.equal(blocks.find(m=>m.id===scenery)?.parts.length,2);
+  assert.ok(!places.some(p=>p.id===scenery));
+  assert.ok(!metroNearbyLinks['prakash-nagar'].includes(scenery));
+  for(const {id,parts} of blocks){
+    const site=sites.find(s=>s.id===id);
+    assert.deepEqual(site.parts,parts.map(p=>[p.id,p.h]),id);
+    for(const part of parts){
+      assert.equal(sites.filter(s=>s.parts.some(([key])=>key===part.id)).length,1,id);
+    }
+    const {p,street:{face}}=parts[0];
+    const a=p[face],b=p[(face+1)%p.length];
+    assert.ok(site.front.every((v,i)=>Math.abs(v-(a[i]+b[i])/2)<.001),id);
+    const art=new SiteArt(site,{sampleSurface:()=>0,surfaceGrids:[]},14);
+    for(const _ of metroNearbyBuilders['metro-nearby:'+id](art)){}
+    if(parts[0].street.design){
+      assert.equal(places.filter(p=>p.id===id).length,1,id);
+      for(const ref of [...parts.map(p=>p.id),...site.replaces??[]]){
+        assert.deepEqual(citySites.filter(s=>s.footprintIds.includes(ref)).map(s=>s.id),[id],ref);
+      }
+      assert.ok(art.pedestrianRoutes?.length>=parts.length,id);
+      for(const [i,part] of parts.entries()){
+        const route=art.pedestrianRoutes[i];
+        assert.ok(route.speed>0&&route.count>0,id);
+        const [a,b]=route.path;
+        for(let step=0;step<=10;step++){
+          const [x,z]=a.map((v,k)=>v+(b[k]-v)*step/10);
+          assert.ok(pointInPolygon(x,z,part.p),id+' pedestrian outside the lot');
+        }
+      }
+    }
+    const group=art.finish({value:1});
+    let vertices=0;
+    group.traverse(child=>{
+      if(!child.isMesh)return;
+      const pos=child.geometry.attributes.position;
+      assert.ok(pos.array.every(Number.isFinite),id);
+      vertices+=pos.count;
+      child.geometry.dispose();
+      child.material.dispose();
+    });
+    assert.ok(vertices>0,id);
+  }
+});

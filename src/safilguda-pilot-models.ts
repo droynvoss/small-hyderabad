@@ -1,9 +1,8 @@
 import { addDistrictTree } from './district-tree-art';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { edgeFacing,walls } from './hitec-facade';
-import { createPedestrians } from './site-pedestrians';
-import type { SiteCoverage } from './site-detail-fade';
 import type { MapPoint } from './transit-data';
+import {bundWalk} from './safilguda-park';
 import survey from './safilguda-pilot-survey.json';
 import neredmet from './neredmet-survey.json';
 import frontages from './safilguda-frontage-survey.json';
@@ -14,10 +13,13 @@ const trees=survey.trees as Tree[];
 const spaces=survey.spaces as GroundSpot[];
 const reeds=survey.reeds as MapPoint[];
 const beds=survey.beds as GroundSpot[];
-const walks=neredmet.park.path as Ring[];
+function clearsWalk(x:number,z:number,margin:number){
+  return !bundWalk.some(([a,b])=>Math.hypot(x-a,z-b)<margin);
+}
 export function* safilgudaCanopy(art:SiteArt) {
   art.grade(neredmet.park.island as Ring,.036,'#657453');
   for(const [i,[x,z,h,kind,seed]] of trees.entries()){
+    if(!clearsWalk(x,z,.337))continue;
     const shadow=h*(kind===0?.64:kind===3?.36:.48);
     art.grade(oval(x+h*.10,z+h*.055,shadow,shadow*.61,9,.29),.012,'#717960');
     addDistrictTree(art,x,z,h,kind,seed);
@@ -27,8 +29,9 @@ export function* safilgudaCanopy(art:SiteArt) {
 
 export function* safilgudaBanks(art:SiteArt) {
   for(const [i,[x,z,angle]] of beds.entries()){
-    art.grade(oval(x,z,.30,.168,12,angle),.027,i%2?'#8e9167':'#828965');
-    const y=art.floor(x,z),turn=i*2.39996;
+    if(!clearsWalk(x,z,.42))continue;
+    art.grade(oval(x,z,.30,.168,12,angle),.079,i%2?'#8e9167':'#828965');
+    const y=art.floor(x,z)+.076,turn=i*2.39996;
     for(let j=0;j<4;j++){
       const a=turn+j*2.39;
       art.rock(x+Math.cos(a)*.099,z+Math.sin(a)*.094,.084+i%3*.012,.069,y+.034,
@@ -39,6 +42,7 @@ export function* safilgudaBanks(art:SiteArt) {
     if(i%4===3)yield;
   }
   for(const [i,[x,z]] of reeds.entries()){
+    if((z>-633&&x>747)||!clearsWalk(x,z,.54))continue;
     const y=art.floor(x,z)+.051;
     const scale=.82+(i%5)*.106;
     const start=i*2.39996;
@@ -54,23 +58,8 @@ export function* safilgudaBanks(art:SiteArt) {
   }
 }
 
-export function* paintPromenade(art:SiteArt,paths:Ring[]) {
-  for(const path of paths){
-    art.path(path,.425,.059,'#a69b80');
-    art.path(path,.354,.066,'#b9aa93');
-    art.path(path,.114,.069,'#c6b7a4');
-    for(let i=2;i<path.length-2;i+=3){
-      const [x,z]=path[i],[a,b]=path[i+1],length=Math.hypot(a-x,b-z);
-      const nx=(b-z)/length,nz=(x-a)/length;
-      const u=i%2===0?.164:.171;
-      art.path([[x-nx*u,z-nz*u],[x+nx*u,z+nz*u]],.012,.072,'#a4947c');
-    }
-    yield;
-  }
-}
-
 function bench(art:SiteArt,x:number,z:number,angle:number) {
-  const y=art.floor(x,z),dx=Math.cos(angle),dz=-Math.sin(angle);
+  const y=art.floor(x,z)+.074,dx=Math.cos(angle),dz=-Math.sin(angle);
   for(const side of [-1,1]){
     art.box(x+dx*.068*side,z+dz*.068*side,.026,.054,.060,y,'#64736d',angle);
   }
@@ -83,9 +72,10 @@ function bench(art:SiteArt,x:number,z:number,angle:number) {
 
 export function* safilgudaWalkDetail(art:SiteArt) {
   for(const [i,[x,z,angle]] of spaces.entries()){
+    if(!clearsWalk(x,z,.31))continue;
     bench(art,x,z,angle);
     const dx=Math.cos(angle),dz=-Math.sin(angle);
-    const u=x+dx*.16,v=z+dz*.16,y=art.floor(u,v);
+    const u=x+dx*.16,v=z+dz*.16,y=art.floor(u,v)+.074;
     if(i%3===1){
       art.cylinder(u,v,.040,.080,y,'#727b65',8,.037);
       art.cylinder(u,v,.044,.012,y+.080,'#5e6c60',8,.043);
@@ -118,10 +108,4 @@ export function* safilgudaRetailDetail(art:SiteArt) {
     art.box(x+dx*.057,z+dz*.057,.010,.066,.012,y+.107,'#646b65',angle);
     yield;
   }
-}
-
-export function createSafilgudaPedestrians(center:MapPoint,art:SiteArt,coverage:SiteCoverage){
-  return createPedestrians(art,center,coverage,walks.map((path,i)=>({
-    path:path.slice(3,-3),count:i===0?9:5,speed:.126+i*.018,offset:.073,
-  })));
 }

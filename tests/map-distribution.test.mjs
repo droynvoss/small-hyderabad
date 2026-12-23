@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {packFootprint,packPath} from '../scripts/map-distribution.mjs';
+import {gunzipSync} from 'node:zlib';
+import {mapGzip,mapJson,packFootprint,packPath} from '../scripts/map-distribution.mjs';
 import {unpackDistrict,unpackRegion} from '../src/map-data.mjs';
 import {flightPollDelay} from '../src/flight-reader.ts';
 
@@ -41,4 +42,18 @@ test('regional and district paths round-trip without rounding or losing layer me
   assert.deepEqual(unpackDistrict({roads:structuredClone(packed.roads),parks:[],buildings:[]}).roads,roads);
   assert.deepEqual(unpackRegion(packed),region);
   assert.deepEqual(unpackRegion(region),region);
+});
+
+test('map keys keep the original archive header and line endings across build platforms',()=>{
+  const body=Buffer.from('{"id":1}\n');
+  const windows=Buffer.from('{"id":1}\r\n');
+  const archive=mapGzip(body);
+  assert.equal(archive[9],10);
+  assert.deepEqual(gunzipSync(archive),body);
+  for(const name of ['terrain','metro-timetable','mmts-timetable','kbr-canopy/-3_-1','transit','buildings/manifest','changelog']){
+    const path='data/'+name+'.json';
+    const expected=['transit','buildings/manifest','changelog'].includes(name)?body:windows;
+    assert.deepEqual(mapJson(path,body),expected);
+    assert.deepEqual(mapJson(path,windows),expected);
+  }
 });

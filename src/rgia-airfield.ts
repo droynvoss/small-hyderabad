@@ -4,26 +4,42 @@ import { uniqueRoadEdges } from './road-layout.mjs';
 import type { Building, MapPolygon, Road } from './region';
 import type { Airport, MapPoint } from './transit-data';
 
-// AAI AIP India AD 2 VOHS 1-101 and 1-301. Map positions follow the drawn taxiways.
-export const rgiaTaxiwaySigns: readonly (readonly [string, number, number])[] = [
-  ['A10', -558, 1952], ['A9', -547, 1952], ['A8', -452, 1952],
-  ['R4', -422, 1951], ['L1', -388, 1956], ['R3', -373, 1955], ['L2', -353, 1955],
-  ['R2', -332, 1952], ['L3', -320, 1952], ['R1', -300, 1952], ['L4', -268, 1952],
-  ['A3', -231, 1949], ['A2', -167, 1947], ['A1', -131, 1946],
-  ['B6', -452, 1931], ['B5', -400, 1930], ['B4', -354, 1929], ['B3', -297, 1928],
-  ['B2', -226, 1927], ['B1', -167, 1927],
-  ['B', -425, 1921], ['B', -378, 1920], ['B', -328, 1920], ['B', -262, 1918],
-  ['M1', -451, 1903], ['M2', -415, 1874], ['M3', -440, 1865],
-  ['E', -377, 1912], ['E2', -400, 1917], ['E3', -354, 1916], ['K2', -322, 1872], ['K3', -328, 1868],
+// VOHS AD 2 1-101 and 1-301 identifiers, with positions approximated on the
+// shoulders of the mapped turnoffs. Heading is towards the runway. The
+// signed offset locates the board relative to the painted holding position.
+export type TaxiSign=readonly [ref:string,x:number,z:number,heading:number,offset:number,runway?:string,width?:number];
+export const rgiaTaxiwaySigns: readonly TaxiSign[] = [
+  ['A10',-555.767,1954.082,.254,2.1,'09R-27L'],
+  ['A9',-546.356,1954.837,.021,2.1,'09R-27L'],
+  ['A8',-450.596,1953.466,.013,2.1,'09R-27L'],
+  ['R4',-421.026,1951.382,1.043,2.1,'09R-27L'],
+  ['L1',-387.177,1954.200,-1.104,-2.1,'09R-27L'],
+  ['R3',-373.065,1952.484,1.123,2.1,'09R-27L'],
+  ['L2',-350.699,1956.363,-1.080,2.1,'09R-27L'],
+  ['R2',-331.394,1950.677,1.061,2.1,'09R-27L'],
+  ['L3',-318.890,1953.363,-1.012,2.1,'09R-27L'],
+  ['R1',-299.293,1949.977,1.080,2.1,'09R-27L'],
+  ['L4',-266.705,1952.899,-1.010,2.1,'09R-27L'],
+  ['A3',-231.032,1950.308,.013,2.1,'09R-27L'],
+  ['A2',-164.956,1949.363,.012,2.1,'09R-27L'],
+  ['A1',-123.579,1947.829,-.133,2.1,'09R-27L'],
+  ['B6',-450.923,1930.819,.016,2.1,'09L-27R'],
+  ['B5',-398.309,1930.069,.011,2.1,'09L-27R'],
+  ['B4',-352.415,1929.407,.011,2.1,'09L-27R'],
+  ['B3',-295.567,1928.594,.007,2.1,'09L-27R'],
+  ['B2',-224.329,1927.560,.013,2.1,'09L-27R'],
+  ['B1',-165.231,1926.710,.012,2.1,'09L-27R'],
+  ['B',-424.957,1923.909,-1.556,2.1],['B',-377.953,1923.214,-1.556,2.1],
+  ['B',-327.963,1922.476,-1.556,2.1],['B',-261.948,1921.501,-1.556,2.1],
+  ['M1',-449.586,1902.986,.010,2.1],['E',-376.980,1913.372,-1.556,2.1],
+  ['E2',-398.379,1917.007,-.005,2.1],['E3',-352.597,1915.975,.018,2.1],
+  ['K2',-322.003,1871.731,-1.559,2.1],['K3',-327.955,1871.801,-1.559,2.1],
 ];
 
-// Superseded terminal outlines and two source footprints on the south apron.
-// Same glyph grid as the painted identifiers. Include the full black panel,
-// vehicle overhang and the gap between samples on curved shuttle paths.
-export const taxiwayCell=.29;
-const panels=rgiaTaxiwaySigns.map(([ref,x,z])=>{
-  const columns=ref.length*4-1+(ref.includes('M')?2:0);
-  return {x,z,w:columns*taxiwayCell/2+.26,h:2.5*taxiwayCell+.25};
+export const signWidth=(ref:string,runway?:string)=>runway?.length ? .96 : ref.length===1 ? .38 : .5;
+const panels=rgiaTaxiwaySigns.map(([ref,x,z,yaw,,runway])=>{
+  const half=signWidth(ref,runway)/2;
+  return {x,z,w:Math.abs(Math.cos(yaw))*half+.05,h:Math.abs(Math.sin(yaw))*half+.05};
 });
 
 export function clearsTaxiwaySigns([x,z]:MapPoint,margin=.86){

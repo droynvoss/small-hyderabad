@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { taxiCentreline } from './taxi-centreline.ts';
 import { pointInPolygon } from './geo.mjs';
 import { clearsTaxiwaySigns, distanceToAirportSegment } from './rgia-airfield.ts';
 import type { Airport, MapPoint } from './transit-data';
@@ -59,6 +60,45 @@ function projectTo(p:MapPoint,a:MapPoint,b:MapPoint):{along:number;point:MapPoin
   return {along,point:[a[0]+fraction*dx,a[1]+fraction*dz]};
 }
 
+type Stand=Pick<ApronGate,'stand'|'outward'>;
+
+// Use one connector for the stand marking, simulated taxi and lost-report
+// arrivals. Both the lead and the joining bend must lie on the same apron.
+function gateConnection(aprons:MapPoint[][],gate:Stand,nodes:MapPoint[],segments:(readonly [number,number])[]) {
+  const gateLead:MapPoint=[gate.stand[0]+gate.outward[0]*5.2,gate.stand[1]+gate.outward[1]*5.2];
+  const available=aprons.filter(p=>pointInPolygon(...gate.stand,p)&&pointInPolygon(...gateLead,p));
+  if(!available.length)return;
+  let link:{a:number;b:number;point:MapPoint;gateLead:MapPoint}|undefined,best=30;
+  for(const [a,b] of segments){
+    const u=nodes[a],v=nodes[b];
+    if(gateLead[0]<Math.min(u[0],v[0])-best||gateLead[0]>Math.max(u[0],v[0])+best||
+      gateLead[1]<Math.min(u[1],v[1])-best||gateLead[1]>Math.max(u[1],v[1])+best)continue;
+    const {point}=projectTo(gateLead,u,v),span=distance(point,gateLead);
+    if(span>=best||!available.some(r=>[.20,.48,.76,1].every(t=>pointInPolygon(
+      gateLead[0]+(point[0]-gateLead[0])*t,gateLead[1]+(point[1]-gateLead[1])*t,r))))continue;
+    best=span;link={a,b,point,gateLead};
+  }
+  return link;
+}
+
+export function standGuidance(aprons:MapPoint[][],taxiways:MapPoint[][]) {
+  const nodes:MapPoint[]=[],segments:[number,number][]=[];
+  for(const line of taxiways)for(const [i,p] of line.entries()){
+    if(i)segments.push([nodes.length-1,nodes.length]);
+    nodes.push(p);
+  }
+  return (gate:Stand)=>{
+    const link=gateConnection(aprons,gate,nodes,segments);
+    if(!link)return [];
+    const {a,b,point,gateLead}=link;
+    // Add only the joining arcs and spur, not a second copy of the through line.
+    return [a,b].flatMap(i=>{
+      const path=taxiCentreline([nodes[i],point,gateLead,gate.stand]).slice(1);
+      return path.length>1?[path]:[];
+    });
+  };
+}
+
 export function planAirportTaxi(field:Airport,gate:ApronGate,start:MapPoint,heading:MapPoint,surface:'air'|'runway'|'taxi'='air') {
   const crossTrack=(a:MapPoint,b:MapPoint)=>Math.abs((start[0]-a[0])*(b[1]-a[1])-(start[1]-a[1])*(b[0]-a[0]))/distance(a,b);
   const runway=field.runways.map(({p})=>{
@@ -94,16 +134,12 @@ export function planAirportTaxi(field:Airport,gate:ApronGate,start:MapPoint,head
   for(let i=0;i<pathNodeCount;i++)for(const [a,b] of segments){
     if(a===i||b===i)continue;
     const {point}=projectTo(nodes[i],nodes[a],nodes[b]);
-    if(distance(nodes[i],point)>.98)continue;
+    if(distance(nodes[i],point)>.18)continue;
     const junction=node(point);connect(i,junction);connect(junction,a);connect(junction,b);
   }
-  const gateLead:MapPoint=[gate.stand[0]+gate.outward[0]*5.2,gate.stand[1]+gate.outward[1]*5.2];
-  const available=field.aprons.filter(p=>pointInPolygon(...gate.stand,p));
-  const link=segments.map(([a,b])=>({a,b,point:projectTo(gateLead,nodes[a],nodes[b]).point}))
-    .filter(({point})=>available.some(r=>pointInPolygon(...gateLead,r)&&[.20,.48,.76,1].every(t=>pointInPolygon(
-      gateLead[0]+(point[0]-gateLead[0])*t,gateLead[1]+(point[1]-gateLead[1])*t,r))))
-    .sort((a,b)=>distance(a.point,gateLead)-distance(b.point,gateLead))[0];
-  if(!link||distance(link.point,gateLead)>30)return;
+  const link=gateConnection(field.aprons,gate,nodes,segments);
+  if(!link)return;
+  const {gateLead}=link;
   const goal=node(link.point);connect(goal,link.a);connect(goal,link.b);
   const cost=nodes.map(()=>Infinity),last=nodes.map(()=>-1),open=new Set<number>();
   const exits=new Map<number,MapPoint>();
@@ -118,7 +154,13 @@ export function planAirportTaxi(field:Airport,gate:ApronGate,start:MapPoint,head
   }else for(let i=0;i<pathNodeCount;i++){
     const {along,point}=projectTo(nodes[i],threshold,far);
     const gap=distance(nodes[i],point);
-    if(along<Math.max(length*.38,surface==='runway'?alongStart+1.2:0)||along>length*.99||gap>4)continue;
+    if(along<Math.max(length*.38,surface==='runway'?alongStart+1.2:0)||along>length*.99||gap>.32)continue;
+    // Leave on the surveyed lead-out, never jump to a later vertex across
+    // a shoulder or take a high-speed exit against its direction of travel.
+    if(!Array.from(edges[i].keys()).some(j=>{
+      const dx=nodes[j][0]-nodes[i][0],dz=nodes[j][1]-nodes[i][1];
+      return dx*east+dz*south>=-.15*Math.hypot(dx,dz);
+    }))continue;
     exits.set(i,point);cost[i]=along*.17+gap;open.add(i);
   }
   while(open.size){

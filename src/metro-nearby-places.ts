@@ -5,20 +5,28 @@ import type { MapPoint } from './transit-data';
 import data from './metro-nearby-index.json';
 
 export type MetroNearbyKey=`metro-nearby:${string}`;
-export type ContextStyle='park'|'hockey'|'arena'|'mall'|'temple'|'cinema'|'esi'|'heritage'|'civic'|
+export type ContextStyle='retail'|'park'|'hockey'|'arena'|'mall'|'temple'|'cinema'|'esi'|'heritage'|'civic'|
   'church'|'campus'|'station'|'mosque'|'hospital'|'tower'|'office'|'ngri'|'theatre'|'restaurant'|
   'club'|'hotel'|'gandhi'|'mehfil'|'dps';
+export type StreetElevation={
+  face:number;levels:number;sign:string;approach?:number;planting?:Ring;kind:'ribbon'|'fins'|'arcade'|'store'|'hotel';
+  wall:string;glass:string;trim:string;
+  design?:'mpm'|'dbs'|'gumidelli'|'white'|'surya'|'water'|'gagan'|'gold'|'sales'|'max'|'bakery'|'enfield';
+};
 export type ContextSpec={
   id:string;name:string;style:ContextStyle;fact?:string;palette?:[string,string];near?:string;
   grounds?:Ring;pitch?:Ring;front?:MapPoint;
-  parts:{id:string;p:Ring;h:number}[];
+  parts:{id:string;p:Ring;h:number;street?:StreetElevation}[];
 };
 type ContextIndex=Omit<ContextSpec,'parts'|'grounds'|'pitch'|'palette'> & {
   center:MapPoint;pin:MapPoint;radius:number;parts:[string,number][];
+  aliases?:string[];
+  // Older or subdivided footprints superseded by a single surveyed building.
+  replaces?:string[];
 };
 const sites=data as unknown as ContextIndex[];
 const category:Record<ContextStyle,string>={
-  park:'Park',hockey:'Sports ground',arena:'Indoor stadium',mall:'Shopping centre',temple:'Temple',cinema:'Cinema',
+  retail:'Shopping',park:'Park',hockey:'Sports ground',arena:'Indoor stadium',mall:'Shopping centre',temple:'Temple',cinema:'Cinema',
   esi:'Teaching hospital',heritage:'Heritage site',civic:'Civic building',church:'Church',campus:'Campus',
   station:'Bus terminal',mosque:'Mosque',hospital:'Hospital',tower:'Broadcast tower',office:'Offices',
   ngri:'Research campus',theatre:'Auditorium',restaurant:'Restaurant',club:'Club',hotel:'Hotel',
@@ -36,6 +44,9 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
   return {
     key:`metro-nearby:${site.id}`,id:site.id,name,category:styleName,center:at,pin,span,angle,polar:.88,
     lift:tall*.49+.24,radius:radius+4,
+    ...(site.id==='white-house-begumpet'&&{center:[-85.42,-342.38] as MapPoint,angle:-1.86,polar:.61,span:17}),
+    ...(site.id==='gagan-vihar'&&{angle:-.97}),
+    ...(site.id==='jala-soudha'&&{angle:1.92}),
     ...(site.id==='ranjit-residency'&&{angle:-1.05,polar:.74}),
     ...(site.id==='srikara-secunderabad'&&{angle:-.13,polar:.86}),
     ...(site.id==='amsri-central-court'&&{angle:-2.48}),
@@ -54,12 +65,18 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
       detailSpan:[79,142] as [number,number],labelSpan:141,importance:4,
     }),
     fact:site.id==='eflu-tarnaka'?'The Hyderabad campus in Tarnaka brings the language laboratories, Ramesh Mohan Library and teaching blocks together with residences and a heritage well.':site.fact??(site.near?`${name} is near ${site.near} Metro Station.`:''),
-    aliases:site.id==='sita-city-one'?['Sita CityOne','The Headquarters Begumpet','Awfis Begumpet']:
+    aliases:site.aliases??(site.id==='gowra-trinity'?['Passport Seva Kendra Begumpet','Begumpet PSK']:
+      site.id==='splendid-towers'?['Airtel Begumpet','Airtel Rasoolpura']:
+      site.id==='saptagiri-towers'?['Sapthagiri Towers','Pantaloons Begumpet']:
+      site.id==='klk-estate'?['KLK Estate','Khan Latif Khan Estate']:
+      site.id==='swarna-jayanti-complex'?['Swarna Jayanthi Complex']:
+      site.id==='sita-city-one'?['Sita CityOne','The Headquarters Begumpet','Awfis Begumpet']:
       site.id==='railway-officers-rest-house'?["Officer's Rest House",'Railway Officers Rest House','SCR ORH']:
       site.id==='eflu-tarnaka'?['EFLU Hyderabad',site.name,'CIEFL','Ramesh Mohan Library']:site.style==='dps'?['DPS',name.replace('Delhi Public School','DPS')]:
       site.style==='mehfil'?['Mehfil']:site.style==='ngri'?['NGRI','CSIR-NGRI']:
-      site.style==='esi'?['ESI Hospital','ESIC Sanathnagar']:undefined,
-    footprintIds:site.parts.map(([id])=>id),footprintHeights:site.parts.map(([,height])=>height),
+      site.style==='esi'?['ESI Hospital','ESIC Sanathnagar']:undefined),
+    footprintIds:site.parts.map(([id])=>id).concat(site.replaces??[]),
+    footprintHeights:site.parts.map(([,height])=>height).concat((site.replaces??[]).map(()=>site.parts[0][1])),
   };
 });
 
@@ -84,43 +101,43 @@ export const metroNearbyLinks:Record<string,string[]>={
   'miyapur':['miyapur-metro-rail-depot','mrwa-park-miyapur'],
   'jntu-college':['jntuh','kphb-rythu-bazaar','mehfil-nizampet'],
   'kphb-colony':['viswanath-70mm-theatre','kphb-venkateswara-swamy-temple','chennai-shopping-mall-kphb'],
-  'kukatpally':['ramdevrao-hospital-sivananda','ramalingeswara-swamy-kukatpally'],
+  'kukatpally':['vijay-sales-kukatpally','ramdevrao-hospital-sivananda','ramalingeswara-swamy-kukatpally'],
   'balanagar':['idl-lake','chennai-shopping-mall-balanagar'],
   'moosapet':['tnr-plaza-moosapet'],
   'bharat-nagar':['rail-bharath-nagar'],
   'erragadda':['gokul-theatre'],
   'esi-hospital':['esic-sanathnagar'],
   's-r-nagar':['sr-nagar-police-station','esic-sanathnagar'],
-  'ameerpet':['huda-maitrivanam','aditya-trade-centre'],
+  'ameerpet':['vasavi-mpm-grand','swarna-jayanti-complex','huda-maitrivanam','aditya-trade-centre'],
   'panjagutta':['next-galleria-mall-punjagutta','mpm-timesquare-punjagutta','nizamia-observatory','hyderabad-central-panjagutta','yashoda-somajiguda'],
-  'irrum-manzil':['errum-manzil-palace','premia-mall-irrum-manzil'],
+  'irrum-manzil':['jala-soudha','mercure-hyderabad-kcp','errum-manzil-palace','premia-mall-irrum-manzil'],
   'khairatabad':['institution-of-engineers-khairatabad'],
-  'lakdi-ka-pul':['rail-lakdi-ka-pul','ravindra-bharathi','the-central-court','best-western-ashoka','lutheran-church-lakdikapul','niloufer-lakdikapul'],
-  'assembly':['telangana-legislative-assembly','telangana-state-museum','lal-bahadur-shastri-stadium','nizam-club'],
+  'lakdi-ka-pul':['hampshire-plaza','rail-lakdi-ka-pul','ravindra-bharathi','the-central-court','best-western-ashoka','lutheran-church-lakdikapul','niloufer-lakdikapul'],
+  'assembly':['klk-estate','telangana-legislative-assembly','telangana-state-museum','lal-bahadur-shastri-stadium','nizam-club'],
   'nampally':['rail-hyderabad-deccan-nampally','haj-house-nampally'],
-  'gandhi-bhavan':['moazzam-jahi-market'],
+  'gandhi-bhavan':['gagan-vihar','moazzam-jahi-market'],
   'osmania-medical-college':['osmania-medical-college','koti-bus-terminal'],
   'mahatma-gandhi-bus-station':['mahatma-gandhi-bus-station','central-gurdwara-gowliguda'],
   'malakpet':['sahifa-mosque','rail-malakpet','yashoda-malakpet'],
   'new-market':['indo-us-hospital-malakpet'],
   'musarambagh':['next-galleria-musarambagh','musarambagh-tv-tower'],
   'dilsukh-nagar':['dilsukhnagar-bus-station','konark-cinema-dilsukhnagar','mehfil-dilsukhnagar'],
-  'chaitanyapuri':['miraj-shalini-shivani'],
+  'chaitanyapuri':['malabar-gold-dilsukhnagar','miraj-shalini-shivani'],
   'victoria-memorial':['victoria-memorial-home','ashtalakshmi-temple-kothapet'],
   'l-b-nagar':['lb-nagar-junction','dmart-lb-nagar','kamineni-hospital-lb-nagar'],
   'nagole':['uppal-metro-depot-train-wash','orange-trade-centre-nagole','mini-shilparamam-uppal','nagole-320-mld-treatment-plant'],
   'uppal':['dsl-virtue-mall'],
   'stadium':['rajiv-gandhi-cricket-stadium','nsl-arena-tower-1'],
   'ngri':['csir-ngri','genpact-uppal'],
-  'habsiguda':['ccmb-habsiguda','iict-tarnaka'],
-  'tarnaka':['eflu-tarnaka','vijaya-dairy-lalapet'],
+  'habsiguda':['shivam-complex-habsiguda','ccmb-habsiguda','iict-tarnaka'],
+  'tarnaka':['karachi-bakery-tarnaka','eflu-tarnaka','vijaya-dairy-lalapet'],
   'mettuguda':['railway-recruitment-board','lallaguda-carriage-workshop'],
   'secunderabad-east':['archana-arcade','ranjit-residency','amsri-central-court','railway-officers-rest-house','rail-secunderabad-junction','rathifile-bus-station'],
   'parade-grounds':['hari-hara-kala-bhavan','parade-grounds'],
-  'paradise':['paradise-secunderabad'],
-  'rasoolpura':['begumpet-hockey-stadium'],
-  'prakash-nagar':['shoppers-stop-begumpet'],
-  'begumpet':['greenlands-begumpet','rail-begumpet','lifestyle-begumpet','country-club-begumpet'],
+  'paradise':['dbs-house','surya-towers-secunderabad','jade-arcade','paradise-secunderabad'],
+  'rasoolpura':['splendid-towers','gowra-trinity','begumpet-hockey-stadium'],
+  'prakash-nagar':['gumidelli-towers','saptagiri-towers','shoppers-stop-begumpet'],
+  'begumpet':['white-house-begumpet','greenlands-begumpet','rail-begumpet','lifestyle-begumpet','country-club-begumpet'],
   'madhura-nagar':['al-saba-madhura-nagar'],
   'yusufguda':['kotla-indoor-stadium'],
   'road-no-5-jubilee-hills':['telangana-spice-kitchen'],

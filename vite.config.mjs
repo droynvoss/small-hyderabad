@@ -18,6 +18,7 @@ const transportEnvKeys = [
 ];
 
 const siteFootprintData=new Set([
+  'compound-infill.json',
   'cantonment-footprints.json','minister-road-footprints.json','sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
   'heritage-ground-survey.json','heritage-addition-footprints.json','surveyed-precinct-ownership.json','surveyed-retired-footprints.json',
   'mahindra-boundary-footprints.json','mahindra-campus-footprints.json','bits-campus-footprints.json','osmania-expansion-footprints.json','musi-footprints.json','nizampet-footprints.json','thammidikunta-retired-footprints.json','tech-precinct-index.json','west-campus-index.json','workyard-index.json',
@@ -75,7 +76,7 @@ function addTransportEndpoints(server) {
 
 export default defineConfig(async ({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const distribution=command==='build'?mapDistribution():undefined;
+  const distribution=command==='build'?mapDistribution(env.MAP_ASSET_ORIGIN):undefined;
   if (command === 'serve') {
     for (const key of transportEnvKeys) {
       if (process.env[key] === undefined && env[key] !== undefined) process.env[key] = env[key];
@@ -84,6 +85,7 @@ export default defineConfig(async ({ command, mode }) => {
 
   return {
     define: {
+      'import.meta.env.MAP_ORIGIN': JSON.stringify(distribution?.origin??''),
       'import.meta.env.MAP_ASSETS': JSON.stringify(distribution?.urls??{}),
       'import.meta.env.WEST_MAP_REVISION': JSON.stringify(command === 'build' ? westernMapRevision() : ''),
       'import.meta.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG': JSON.stringify(env.VERCEL_OBSERVABILITY_CLIENT_CONFIG ?? ''),
@@ -114,7 +116,10 @@ export default defineConfig(async ({ command, mode }) => {
             if (file==='raidurg-venue-places.ts'||file==='hitec-campus-places.ts'||file==='raidurg-neighbor-layout.ts'||file==='hotel-district-places.ts'||file==='hills-public-sites-places.ts'||file==='banjara-roadside-places.ts'||
               ['jubilee-venue-places.ts','jubilee-venue-index.json','jubilee-venue-corrections.json'].includes(file)) return 'map-west-site-catalog';
             if (campusCatalog.has(file)) return 'map-campus-catalog';
-            if (file==='map-assets.ts'||file==='map-data.mjs') return 'map-resources';
+            // Shared small helpers used across the opening scene and lazy districts.
+            if (['site-props.ts','crane-rig.ts','tower-crane.ts','stadium-lighting.ts','site-pedestrians.ts',
+              'district-tree-art.ts','parked-fleet.ts'].includes(file)) return 'map-site-props';
+            if (file==='map-assets.ts'||file==='map-data.mjs'||file==='map-delivery.mjs') return 'map-resources';
             if(file==='commercial-places.ts'||file==='commercial-footprints.json')return 'map-west-site-catalog';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';

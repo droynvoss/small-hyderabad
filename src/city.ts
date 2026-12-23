@@ -1,5 +1,6 @@
+import { compoundContext, compoundTreeClearance } from './compound-context';
 import {indexStreetEdges,streetMargins} from './street-margins.mjs';
-import { mapAsset } from './map-assets.ts';
+import { fetchMap, mapAsset } from './map-assets.ts';
 import { terminalBuses } from './bus-clearance';
 import precinctEdges from './precinct-edge-footprints.json';
 import surveyedRetiredFootprints from './surveyed-retired-footprints.json';
@@ -105,7 +106,8 @@ import { metroProfile, metroFootprintIds, metroFrontages, uppalIslandCenter } fr
 import { addMetroFrontage } from './metro-streetscape';
 import { lowerGuideway, metroGrade, metroTrackLift } from './metro-track-height';
 import type { SiteActivity } from './city-site-models';
-import { railStationById, railStationPoint, railStationSites, junctionTreeClearance, stationOwnsFootbridge, secunderabadParkingOpenings, secunderabadStationPavementCut } from './rail-station-sites';
+import { railHaltMargins } from './rail-halt-margins';
+import { localRailSites, railStationById, railStationPoint, railStationSites, junctionTreeClearance, stationOwnsFootbridge, secunderabadParkingOpenings, secunderabadStationPavementCut } from './rail-station-sites';
 import { retiredTerminalFootprints } from './bus-places';
 import { retiredWaterfrontFootprints } from './waterfront-places';
 import { citySiteById, citySites, type CitySite } from './city-site-places';
@@ -179,6 +181,7 @@ import { LevelCrossings } from './level-crossings';
 import { gates } from './rail-crossing-models';
 import { railCrossingBatches, railwayUnderpassLift, railwayUnderpassOpenings, roadNearRailUnderpass, trenchSideStreetCut } from './rail-crossing-models';
 import { alignRkPuramShoreline } from './rk-puram';
+import {alignSafilgudaShore,retiredBundBuildings} from './safilguda-shore';
 import { neighborhoodWaterways } from './neighborhood-landmark-water';
 import { retiredPrecinctFootprints } from './precinct-places';
 import { exposedHillRock } from './rock-hill-survey';
@@ -259,7 +262,7 @@ const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagalapalle'
 const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=secunderabadCorrections;
 // Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
 const replacedFootprints=new Set([...Object.values(surveyedRetiredFootprints).flat(),...banjaraPerimeterArtefacts,...jubileeVenueArtefacts,...replacedHotelArtefacts,...retiredHpsFootprints,...retiredHaveliFootprints,...falaknumaMapCorrections.retired,...manuuMapCorrections.retired,...osmaniaFootprints.retired,...sunnamOldFootprints,...thammidikuntaRetiredFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
-  ...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,...supersededHitecCampusFootprints,
+  ...retiredBundBuildings,...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,...supersededHitecCampusFootprints,
   ...retiredIsbFootprints,...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...retiredWaterfrontFootprints,...retiredTerminalFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
   // The RGIA canopy spans a working bus lane. Retire its solid collision box too.
   rgiaForecourtFootprintId,
@@ -473,6 +476,8 @@ export class City {
   private metroRetryAt=0;
   private metroBlockCoverage:SiteCoverage={value:0};
   private railStations=new T.Group();
+  private readonly localStations:typeof railStationSites;
+  private readonly haltMargins:ReturnType<typeof railHaltMargins>;
   private readonly railModelById=new Map<string,T.Group>();
   private readonly forecourts:{station:T.Group;id:string;people:ReturnType<typeof import('./junction-traffic').forecourtPassengers>;load:number}[]=[];
   private junctionWorks?:{station:T.Group;cranes:ReturnType<typeof import('./junction-cranes').createJunctionCraneMotion>;traffic:ReturnType<typeof import('./junction-traffic').junctionTraffic>};
@@ -635,7 +640,7 @@ export class City {
         if(!area.n&&!area.line&&x===-1071.64&&z===-297.8)return [{...area,p:manuuMapCorrections.nithmPond as MapPoint[]}];
         const campusShore=area.n&&uohCampusShores[area.n as keyof typeof uohCampusShores];
         if(campusShore&&!area.line)return [{...area,...campusShore}];
-        return restoreThammidikuntaShoreline(restoreSunnamShoreline(alignRaidurgPond(alignRkPuramShoreline(area))));
+        return restoreThammidikuntaShoreline(restoreSunnamShoreline(alignRaidurgPond(alignRkPuramShoreline(alignSafilgudaShore(area)))));
       })),
       parks:data.parks.filter(area=>area.k!=='apron'||!plannedRgiaApron(area.p))};
     this.renderer=new T.WebGLRenderer(createMapContext(container.clientWidth,container.clientHeight));
@@ -677,6 +682,8 @@ export class City {
     this.begumpetBounds=this.airfieldBounds(begumpetFlightField);
     transit={...transit,routes:transit.routes.map(route=>metroGuideway(route,transit.stations,metroProfile))};
     this.transitData={...transit,airport:this.airport};
+    this.localStations=localRailSites(this.transitData);
+    this.haltMargins=railHaltMargins(data.meta.tileSize);
     this.guidewayGrade=metroGrade(transit.stations,this.elevationAt);
     this.metroRoutes=new Map(transit.routes.map(route=>[route.id,route]));
     this.metroColors=new Map(transit.routes.map(route=>[route.id,route.color]));
@@ -703,6 +710,11 @@ export class City {
       this.needsRender=true;this.labelsDirty=true;this.constrain();this.onView();
     });
     this.bridge=createDurgamBridge(this.elevationAt);
+    // Anonymous infill shares the parent LOD fade. Explicit landmark ownership wins.
+    for(const detail of this.siteDetails){
+      const plot=compoundContext(detail.site.id,detail.site.key);
+      if(plot)for(const id of plot.ids)if(!this.siteFootprints.has(id))this.siteFootprints.set(id,detail);
+    }
     this.flag=createSanjeevaiahFlag(this.elevationAt);
     this.flag.group.name='national-flag';
     this.treesClearOf.push(new T.Box3().setFromObject(this.flag.group));
@@ -1153,7 +1165,7 @@ export class City {
       if(rgiaVisible)setAirportPavementLighting(this.rgiaField,this.mode,span);
     }
     if(!this.airportGround&&(near||airportDetailVisible||this.liveFlights.needsAirportModel||this.liveFlights.hasApproachNear(x,z))&&this.prepareAirframeAssets()){
-      this.airportGround=createAirportTerminals(this.airport.terminals,this.airport.aprons,this.terrain);
+      this.airportGround=createAirportTerminals(this.airport.terminals,this.airport.aprons,this.terrain,this.airport.taxiways);
       const stands=this.airportGround.userData.airportStands as MapPoint[];
       const parked=new T.Group();
       parked.name='RGIA reference aircraft at stands';
@@ -1345,10 +1357,10 @@ export class City {
     const range=span*Math.max(1,aspect)*.74+45;
     let nearest:typeof railStationSites[number]|undefined;
     let nearestDistance=range;
-    for(const site of railStationSites){
+    for(const site of this.localStations){
       const distance=Math.hypot(site.origin[0]-x,site.origin[1]-z);
       const model=this.railModelById.get(site.id);
-      const visible=show||site.id==='rail-secunderabad-junction';
+      const visible=site.stoppingLine?show&&span<110:show||site.id==='rail-secunderabad-junction';
       if(model){
         model.visible=visible&&distance<range;
         if(model.visible)model.userData.updateMachines?.(this.simTime,this.mode==='night');
@@ -1875,6 +1887,7 @@ export class City {
     const markings=this.roadMarkings.get(key)??[];
     // The station feeder used by 92A/49M is absent from the through-road
     // network. Keep its surveyed kerb without clearing every residential lane.
+    const halt=this.haltMargins(key);
     const edges=this.streetEdges.get(key)??[];
     const trim=streetMargins(key==='2_-2'?[...edges,...tile.roads.filter(r=>
       r.k==='residential'&&r.p[0]?.[0]===408.97&&r.p[0][1]===-334.91)]:edges,this.roadWidth,()=>localRoads);
@@ -1884,7 +1897,9 @@ export class City {
       if(++checked%384===0)yield;
       const id=building.id;
       if(id&&replacedFootprints.has(id))continue;
-      const keep=id&&(this.siteFootprints.has(id)||this.landmarkFootprints.has(id))?building:trim(building);
+      const owned=id&&(this.siteFootprints.has(id)||this.landmarkFootprints.has(id));
+      let keep=owned?building:trim(building);
+      if(keep&&halt&&!owned)keep=halt.building(keep);
       if(keep)buildings.push(keep);
     }
     for(const {building} of massing)buildings.push(building);
@@ -1958,12 +1973,13 @@ export class City {
         const service=aligned&&hotelServiceRoad(key,aligned);
         return service?alignThammidikuntaAccess(service):[];
       });
-    yield* drawRoads([...localRoads,...markings],streets,roads,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade);
+    const cut=halt?(road:Road)=>halt.pathCut(road)??this.roadCut(road):this.roadCut;
+    yield* drawRoads([...localRoads,...markings],streets,roads,this.elevationAt,cut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade);
     const streetOverview=this.mobileViewport?new T.Group():undefined;
     if(streetOverview){
       streetOverview.name='District street overview';
       group.add(streetOverview);
-      yield* drawRoads(localRoads,streetOverview,roads,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,true,this.fineRoadGrade);
+      yield* drawRoads(localRoads,streetOverview,roads,this.elevationAt,cut,this.roadHeightAt,this.roadWidth,true,this.fineRoadGrade);
     }
     group.userData.streetBounds=[tileX*size,tileZ*size,(tileX+1)*size,(tileZ+1)*size];
     group.userData.kerb=(x:number,z:number,dx:number,dz:number)=>{
@@ -2389,6 +2405,7 @@ export class City {
     const manuuClearings=tileX===-6&&(tileZ===-2||tileZ===-1)?manuuMapCorrections.clearings:[];
     const nearbyManuuClearings=tileX===-6&&(tileZ===-2||tileZ===-3)?manuuMapCorrections.nearbyClearings:[];
     const palaceClearings=tileX===0&&tileZ===4?falaknumaMapCorrections.clearings:[];
+    const onCompound=compoundTreeClearance(west,north,east,south);
     const onHotelGround=hotelTreeClearance(west,north,east,south);
     const [rockWest,rockNorth,rockEast,rockSouth]=jubileeRockGardenTrees.bounds;
     const insideRockGarden=west<rockEast&&east>rockWest&&north<rockSouth&&south>rockNorth;
@@ -2399,7 +2416,7 @@ export class City {
     const fit:TreeClearance=({x,z,s:radius},minimum)=>{
       // Leave the narrow statue strip between the two Tank Bund roads to the promenade model.
       if(x>160.8&&x<201&&z<-120&&z>-172&&Math.abs((x-152.53)*.789+(z+109.91)*.615)<.65+radius)return 0;
-      if(junctionTreeClearance(x,z)||qutbAccessContains(x,z)||exposedHillRock(x,z)||onHotelGround?.(x,z))return 0;
+      if(junctionTreeClearance(x,z)||qutbAccessContains(x,z)||exposedHillRock(x,z)||onHotelGround?.(x,z)||onCompound?.(x,z))return 0;
       if(insideRockGarden&&x>=rockWest&&x<=rockEast&&z>=rockNorth&&z<=rockSouth&&
         pointInPolygon(x,z,jubileeRockGardenTrees.outline))return 0;
       const s=Math.min(radius,distanceToRoad(x,z,radius),buildings.nearbyDistance(x,z,-Infinity,radius)-.07);
@@ -2473,7 +2490,7 @@ export class City {
     const idle=!this.mobileInputActive;
     if((trees||span<118)&&!kbr.requested&&idle&&this.lastRender&&time>=kbr.loadAfter){
       kbr.requested=true;
-      void fetch(mapAsset('data/kbr-canopy/'+kbr.key+'.json'),{
+      void fetchMap(mapAsset('data/kbr-canopy/'+kbr.key+'.json'),{
         signal:this.siteBuildAbort.signal,priority:'low',
       }).then(response=>response.ok?response.json() as Promise<CanopySample[]>:[])
         .then(samples=>{
@@ -2729,7 +2746,7 @@ export class City {
       element.addEventListener('click',()=>this.onPlaceSelect(p));
       element.style.visibility='hidden';
       labels.append(element);
-      const [px,pz]=detailed?railStationPoint(detailed,detailed.focus):station.p;
+      const [px,pz]=detailed?railStationPoint(detailed,detailed.focus):station.kind==='rail'?station.platforms?.[0]?.p??station.p:station.p;
       const metroLift=Math.max(0,...station.lines.map(line=>metroTrackLift(line,px,pz)));
       this.labels.push({element,position:new T.Vector3(px,this.terrain.sample(px,pz)+(station.kind==='metro'?2.8+metroLift:detailed?3.1:1.3),pz),
         priority:true,id:station.id,station:station.kind,max:480,w:pin.length*6+29,regionRank:detailed?4:2});

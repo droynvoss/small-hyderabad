@@ -134,7 +134,12 @@ function* lotus(art:SiteArt){
     const ratio=.69/Math.hypot(x-cx,z-cz);
     return [x+(x-cx)*ratio,z+(z-cz)*ratio];
   });
-  walkway(art,walk,.43,'#b8a890');
+  art.path(walk,.43,.021,'#b8a890');
+  art.lakeWalk(walk,.021);
+  for(let i=0;i<walk.length-1;i+=3){
+    const [x,z]=walk[i],s=.19/Math.max(.1,Math.hypot(x-cx,z-cz));
+    pole(art,x+(x-cx)*s,z+(z-cz)*s);
+  }
   walkway(art,[[-465.65,-100.29],[-465.20,-101.02],[-464.73,-101.43]],.47,'#beac95');
   const [gx,gz]=[-465.03,-100.75],base=art.floor(gx,gz);
   art.box(gx,gz,.12,1.08,.80,base,'#ad9e82',.43);

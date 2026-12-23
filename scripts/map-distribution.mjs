@@ -1,4 +1,5 @@
-import {districtRailways,visibleDistrict} from './district-clearance.mjs';
+import {districtBusPaths,districtRailways,visibleDistrict} from './district-clearance.mjs';
+import {mapOrigin} from '../src/map-delivery.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync, readdirSync} from 'node:fs';
 import {basename, join} from 'node:path';
@@ -25,6 +26,31 @@ export function packFootprint(building,references){
   packPath(building);
 }
 
+// Most buildings are anonymous, closed rings. Store their first vertex
+// relative to the previous compact ring in this tile. A zero height slot
+// means no estimate, so an explicit zero stays on the full object path.
+export function packBuildings(buildings,references){
+  let lastX=0,lastZ=0;
+  for(let i=0;i<buildings.length;i++){
+    const b=buildings[i];
+    packFootprint(b,references);
+    const {p,s,h,k,estimatedHeight}=b;
+    if(k!=='yes'||h!==0||!Number.isFinite(s)||p.length<8||typeof p[0]!=='number')continue;
+    const estimated=estimatedHeight!==undefined;
+    if((estimated&&!(estimatedHeight>0))||Object.keys(b).length!==(estimated?5:4))continue;
+    let dx=0,dz=0;
+    for(let j=2;j<p.length;j+=2){dx+=p[j];dz+=p[j+1];}
+    if(dx!==0||dz!==0)continue;
+    // [source, estimate, origin dx/dz, ...edge deltas] with implicit closure.
+    const packed=new Array(p.length);
+    packed[0]=s;packed[1]=estimatedHeight??0;
+    packed[2]=p[0]-lastX;packed[3]=p[1]-lastZ;
+    lastX=p[0];lastZ=p[1];
+    for(let j=2;j<p.length-2;j++)packed[j+2]=p[j];
+    buildings[i]=packed;
+  }
+}
+
 export function packPath(feature){
   const points=feature.p;
   const deltas=[];
@@ -43,7 +69,28 @@ export const tile=(folder,key)=>JSON.parse(gunzipSync(readFileSync('public/data/
 
 // Run only in Vite builds. The survey files remain the source of truth for
 // editing and audits. Emit each payload once, under an immutable content URL.
-export function mapDistribution(){
+export function busMargins(region){
+  const {classes}=JSON.parse(readFileSync('src/bus-routes.json'));
+  const legs=['bus-south','bus-routes'].flatMap(name=>JSON.parse(gunzipSync(readFileSync('src/'+name+'.gz'))).legs);
+  return districtBusPaths(legs,classes,region.meta.tileSize);
+}
+
+// Keep the published R2 keys stable on both Windows and Linux. Node's
+// gzip OS field and Git's line ending conversion otherwise change the hash
+// even when the underlying district or model has not changed.
+export function mapGzip(data){
+  const bytes=gzipSync(data);
+  bytes[9]=10; // OS marker in the first published map archive (no header CRC).
+  return bytes;
+}
+
+export function mapJson(path,bytes){
+  const eol=/^data\/(?:kbr-canopy\/|(?:terrain|metro-timetable|mmts-timetable)\.json$)/.test(path)?'\r\n':'\n';
+  return Buffer.from(bytes.toString('utf8').replace(/\r?\n/g,eol));
+}
+
+export function mapDistribution(mirror){
+  const origin=mapOrigin(mirror);
   const output=new Map(),urls={};
   function emit(name,bytes){
     const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
@@ -54,7 +101,7 @@ export function mapDistribution(){
   const read=path=>readFileSync('public/'+path);
   const json=path=>JSON.parse(read(path));
   const region=json('data/region.json');
-  const rail=districtRailways(region);
+  const rail=districtRailways(region),bus=busMargins(region);
   const survey=json('data/buildings/manifest.json');
   if(survey.tileSize!==region.meta.tileSize||region.meta.tileFormat!=='gzip')throw Error('Incompatible map grids');
   // Keep metro corrections in the same request as the buildings they trim.
@@ -65,12 +112,12 @@ export function mapDistribution(){
   for(const key of new Set([...streets,...buildings])){
     const base=streets.has(key)?tile('tiles',key):{roads:[],parks:[],buildings:[]};
     if(buildings.has(key))base.buildings=tile('buildings',key).buildings;
-    base.buildings=visibleDistrict(base.buildings,base.roads,rail.get(key),references);
+    base.buildings=visibleDistrict(base.buildings,base.roads,rail.get(key),references,undefined,bus.get(key));
     if(metroEdges[key])base.metroEdges=metroEdges[key];
-    for(const building of base.buildings)packFootprint(building,references);
+    packBuildings(base.buildings,references);
     base.roads.forEach(packPath);
     base.parks.forEach(packPath);
-    packed[key]=emit(key+'.json.gz',gzipSync(JSON.stringify(base)));
+    packed[key]=emit(key+'.json.gz',mapGzip(JSON.stringify(base)));
   }
   region.meta.tiles=Object.keys(packed);
   for(const layer of [region.roads,region.water,region.rail,region.parks])layer.forEach(packPath);
@@ -85,13 +132,13 @@ export function mapDistribution(){
       roads.forEach(packPath);
       urls[path]=emit(path,Buffer.from(JSON.stringify(roads)));
     }else if(/^models\/painted\/.*\.glb$/.test(path)){
-      urls[path]=emit(path+'.gz',gzipSync(bytes));
+      urls[path]=emit(path+'.gz',mapGzip(bytes));
     }else if(/^data\/(?:buildings\/manifest\.json|kbr-canopy\/.*\.json|[^/]+\.(?:json|gz))$/.test(path)){
-      urls[path]=emit(path,bytes);
+      urls[path]=emit(path,path.endsWith('.json')?mapJson(path,bytes):bytes);
     }else output.set(path,bytes);
   }
   return {
-    urls,
+    origin,urls,
     plugin:{
       name:'hyderabad-map-distribution',
       generateBundle(){
@@ -99,7 +146,7 @@ export function mapDistribution(){
       },
       transformIndexHtml(html){
         return html.replace(/href="([^"]*?)data\/(region|terrain|transit)\.json"/g,
-          (_,base,name)=>'href="'+base+urls['data/'+name+'.json']+'"');
+          (_,base,name)=>'href="'+(origin?origin+'/':base)+urls['data/'+name+'.json']+'"');
       },
     },
   };
@@ -114,7 +161,7 @@ export function surveyDevPlugin(){
     configureServer(server){
       const references=footprintReferences();
       const region=JSON.parse(readFileSync('public/data/region.json'));
-      const rail=districtRailways(region);
+      const rail=districtRailways(region),bus=busMargins(region);
       const streets=new Set(region.meta.tiles);
       const tiles=new Set(JSON.parse(readFileSync('public/data/buildings/manifest.json')).tiles);
       server.middlewares.use('/data/buildings',(req,res,next)=>{
@@ -123,7 +170,7 @@ export function surveyDevPlugin(){
         const key=match[1];
         const survey=tile('buildings',key);
         const roads=streets.has(key)?tile('tiles',key).roads:[];
-        survey.buildings=visibleDistrict(survey.buildings,roads,rail.get(key),references);
+        survey.buildings=visibleDistrict(survey.buildings,roads,rail.get(key),references,undefined,bus.get(key));
         res.setHeader('Content-Type','application/gzip');
         res.end(gzipSync(JSON.stringify(survey),{level:1}));
       });

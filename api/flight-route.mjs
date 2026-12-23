@@ -79,7 +79,7 @@ export async function GET(request) {
   }
   const lifetime = route ? 300 : refreshing ? 1 : 60;
   return Response.json({ route }, { headers: {
-    'Cache-Control': 'public, max-age=0',
+    'Cache-Control': `public, max-age=${lifetime}`,
     'Vercel-CDN-Cache-Control': `public, s-maxage=${lifetime}`,
     'X-Content-Type-Options': 'nosniff',
   } });

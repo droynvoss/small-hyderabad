@@ -1,6 +1,9 @@
 import * as T from 'three';
+import { pointInPolygon } from './geo.mjs';
 import { conformSurfaceBatches, flatMesh, polygon, strip } from './map-geometry';
-import { rgiaTaxiwaySigns, taxiwayCell } from './rgia-airfield';
+import { taxiCentreline } from './taxi-centreline';
+import { airfieldGuidance } from './airfield-guidance';
+import { rgiaTaxiwaySigns } from './rgia-airfield';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
 
@@ -19,10 +22,10 @@ type Field = {
   taxiways: [width:number,path:MapPoint[]][];
   stands?: MapPoint[][];
   taxiCentreLights: boolean;
-  signs?: typeof rgiaTaxiwaySigns;
+  signs: typeof rgiaTaxiwaySigns;
 };
 type AddLight = (point:MapPoint,color:string,strength:number) => void;
-const runwayLevel=.134, whiteLevel=.148, taxiLevel=.078, taxiPaint=.099;
+const runwayLevel=.134, whiteLevel=.148, taxiLevel=.029, taxiPaint=.056;
 const glyphs:Record<string,string[]>={
   '0':['111','101','101','101','111'],'9':['111','101','111','001','111'],
   '2':['111','001','111','100','111'],'7':['111','001','010','010','010'],
@@ -33,27 +36,6 @@ const glyphs:Record<string,string[]>={
   A:['010','101','111','101','101'],B:['110','101','110','101','110'],
   E:['111','100','110','100','111'],K:['101','101','110','101','101'],M:['10101','11011','10101','10001','10001'],
 };
-
-function paintTaxiwaySigns(signs:NonNullable<Field['signs']>) {
-  const panels:number[]=[],letters:number[]=[];
-  const cell=taxiwayCell;
-  const rectangle=(out:number[],x:number,z:number,w:number,h:number,y:number)=>
-    polygon(out,[[x,z],[x+w,z],[x+w,z+h],[x,z+h]],y);
-  for(const [ref,x,z] of signs){
-    const word=[...ref].map(letter=>glyphs[letter]);
-    const units=word.reduce((sum,glyph)=>sum+glyph[0].length+1,0)-1;
-    const left=x-units*cell/2,top=z-2.5*cell;
-    rectangle(panels,left-.26,top-.25,units*cell+.52,5*cell+.5,.176);
-    let col=0;
-    for(const glyph of word){
-      for(const [row,pixels] of glyph.entries())for(const [i,on] of [...pixels].entries()){
-        if(on==='1')rectangle(letters,left+(col+i)*cell,top+row*cell,cell,cell,.186);
-      }
-      col+=glyph[0].length+1;
-    }
-  }
-  return {panels,letters};
-}
 
 function axis([west,east]:[MapPoint,MapPoint]) {
   const length=Math.hypot(east[0]-west[0],east[1]-west[1]);
@@ -114,7 +96,7 @@ function paintRunway(out:number[],runway:Runway,line:ReturnType<typeof axis>) {
   }
 }
 
-function lightRunway(light:AddLight,runway:Runway,line:ReturnType<typeof axis>) {
+function lightRunway(light:AddLight,runway:Runway,line:ReturnType<typeof axis>,papis:MapPoint[][]) {
   const {at,length}=line,{width}=runway;
   for(let n=2.9;n<length;n+=6)for(const side of [-1,1]){
     light(at(n,side*(width*.5-.11)),'#ffedc1',.88);
@@ -126,8 +108,12 @@ function lightRunway(light:AddLight,runway:Runway,line:ReturnType<typeof axis>) 
       light(at(end-direction*.26,n*width*.104),'#ff6746',.87);
       light(at(threshold+direction*.34,n*width*.108),'#73ffd0',.58);
     }
-    for(let n=0;n<4;n++)light(runway.papi?.[i][n]??at(threshold+direction*29.3,-direction*(width*.58+n*.38)),
-      n<2?'#ffefd5':'#ff6e58',.84);
+    // A level approach reads two red lights on the runway side and
+    // two white lights on the outside. Reuse these points for the cases.
+    const row=runway.papi?.[i]??Array.from({length:4},(_,n)=>
+      at(threshold+direction*30.4,-direction*(width*.5+1.5+n*.9)));
+    papis.push(row);
+    for(const [n,p] of row.entries())light(p,n<2?'#ff1d0d':'#fffafa',1.44);
   }
   if(runway.centreLights)for(let n=1.5;n<length;n+=1.5)light(at(n),'#ffeed1',.65);
 }
@@ -174,24 +160,29 @@ export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.G
     colors.push(...new T.Color(color).toArray());
     sizes.push(size);
   };
+  const papis:MapPoint[][]=[];
   const axes=field.runways.map(runway=>axis(runway.ends));
   const insideRunway=(point:MapPoint)=>field.runways.some(({width},index)=>{
     const line=axes[index],along=line.along(point);
     return along>=-1&&along<=line.length+1&&Math.abs(line.across(point))<width*.56+.12;
   });
   for(const ring of field.aprons){polygon(apron,ring,.038);yield;}
-  for(const [width,path] of field.taxiways){
+  // Concrete is continuous across each apron. Let it cover the asphalt
+  // fingers, leaving only their yellow guidance lines visible on the ramp.
+  const hiddenEdge=(p:MapPoint)=>insideRunway(p)||field.aprons.some(r=>pointInPolygon(...p,r));
+  for(const [width,points] of field.taxiways){
+    const path=taxiCentreline(points);
     strip(taxi,path,width,taxiLevel,{maxSegment:2});
-    strip(yellow,path,.067,taxiPaint,{maxSegment:2});
-    if(width>=.95)taxiwayLights(addLight,path,width,field.taxiCentreLights,insideRunway);
+    strip(yellow,path,.041,taxiPaint,{maxSegment:2});
+    if(width>=.95)taxiwayLights(addLight,path,width,field.taxiCentreLights,hiddenEdge);
     yield;
   }
-  for(const stand of field.stands??[])strip(yellow,stand,.072,taxiPaint,{maxSegment:1.2});
+  for(const stand of field.stands??[])strip(yellow,taxiCentreline(stand),.041,taxiPaint,{maxSegment:1.2});
   for(const [index,runway] of field.runways.entries()){
     strip(runwayPavement,runway.ends,runway.width,runwayLevel,{maxSegment:2.6});
     const line=axes[index];
     paintRunway(white,runway,line);
-    lightRunway(addLight,runway,line);
+    lightRunway(addLight,runway,line,papis);
     yield;
   }
   const grid={bounds:terrain.bounds,segments:terrain.surfaceSegments};
@@ -204,19 +195,19 @@ export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.G
     yield;
   }
   group.add(details);
-  for(const [entries,color] of [[white,'#e9e9df'],[yellow,'#d6b76e']] as const){
-    details.add(yield* mesh(entries,color));
+  const signs=airfieldGuidance(field.signs,papis,elevationAt,yellow);
+  group.add(signs);
+  yield;
+  for(const [entries,color] of [[white,'#e9e9df'],[yellow,'#e9bd49']] as const){
+    const paint=yield* mesh(entries,color);
+    // A slight reflective floor keeps the narrow line legible at night.
+    if(paint.material instanceof T.MeshStandardMaterial){
+      paint.material.emissive.set(color);
+      paint.material.emissiveIntensity=entries===yellow?.14:.04;
+    }
+    details.add(paint);
     yield;
   }
-  const signs=field.signs?new T.Group():undefined;
-  if(signs&&field.signs){
-    const {panels,letters}=paintTaxiwaySigns(field.signs);
-    signs.name='Taxiway identification markings';
-    group.add(signs);
-    signs.add(yield* mesh(panels,'#333d40'));
-    signs.add(yield* mesh(letters,'#ffe19a'));
-  }
-
   // All lights on the airfield share one point geometry and one draw call.
   const geometry=new T.BufferGeometry()
     .setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -259,6 +250,7 @@ export function setAirportPavementLighting(field:ReturnType<typeof createAirport
   const reach=540;
   const fade=T.MathUtils.smoothstep(reach-span,0,90);
   field.edges.visible=fade>0;
+  field.signs.visible=span<270;
   const {brightness,haloStrength,lensSize}=field.edges.material.uniforms;
   brightness.value=fade*(night?1:sunset?.92:.87);
   haloStrength.value=night?.29:sunset?.16:.025;

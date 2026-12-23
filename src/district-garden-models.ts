@@ -113,7 +113,7 @@ const shore:Ring=[
   [-1263.32,-698.92],[-1263.83,-697.72],[-1271.3,-687.01],
 ];
 function* lakefront(art:SiteArt){
-  const walk:Point3[]=[],n=shore.length;
+  const n=shore.length;
   const turns=shore.map(([x,z],i)=>{
     const [u,v]=shore[(i+1)%n];
     return Math.atan2(v-z,u-x);
@@ -134,8 +134,6 @@ function* lakefront(art:SiteArt){
     const rail=(u:number):Point3=>q.point(u,.023,q.grade(u,.023)+.176);
     for(let j=0;j<steps;j++){
       const t=j/steps,u=t*len,[sx,sz]=q.at(u,.023);
-      const px=track[i][0]*(1-t)+track[next][0]*t,pz=track[i][1]*(1-t)+track[next][1]*t;
-      walk.push([px,art.floor(px,pz)+.079,pz]);
       art.cylinder(sx,sz,.017,.142,art.floor(sx,sz)+.047,iron,6);
       art.beam(rail(u),rail((j+1)*len/steps),.015,iron);
       if(len>2&&i!==18&&j%6===2){
@@ -162,7 +160,7 @@ function* lakefront(art:SiteArt){
     }
     yield;
   }
-  art.passengerLink([...walk,walk[0]]);
+  art.lakeWalk([...track,track[0]],.076);
   // Low planted rafts and a few wading birds leave the middle of the lake open.
   for(const [i,[x,z]] of [[-1260,-703.4],[-1260.7,-702.9],[-1260.6,-703.6],[-1259.7,-702.8],[-1271.4,-681.8]].entries()){
     const q=yard(art,x,z,-.25),y=q.grade(0,0);

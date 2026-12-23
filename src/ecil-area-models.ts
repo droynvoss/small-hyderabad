@@ -88,6 +88,7 @@ function* lake(art:SiteArt) {
   art.path([[931.21,-999.1],[937.14,-1011.05],[942.44,-1022.47],[947.34,-1033.48],[949.2,-1037.37]],.52,.086,'#a49a77');
   art.path(bund,1.35,.067,'#a59b7d');
   art.path(bund,.68,.091,walkway);
+  art.lakeWalk(bund,.091);
   for(const [i,[x,z]] of shore.entries()){
     const [a,b]=shore[(i+1)%shore.length],length=Math.hypot(a-x,b-z);
     const divisions=Math.ceil(length/1.24);

@@ -1,7 +1,7 @@
 import { busStopTime } from './bus-clock';
 import { surpriseCategory } from './surprise.mjs';
 import { unpackPaths, unpackRegion } from './map-data.mjs';
-import { mapAsset } from './map-assets.ts';
+import { fetchMap, mapAsset } from './map-assets.ts';
 import { normalizePlaceName as normalize, placeResultIcon, rankPlaceResults } from './place-search.mjs';
 import { mountIcons } from './ui-icons';
 import { explainNorth, initMapHelp } from './map-help';
@@ -607,7 +607,7 @@ function loadSearchExpansions(){
 }
 
 function loadLocalCatalog() {
-  indexRequest??=fetch(mapAsset('data/search.json'),{priority:'low'}).then(response=>{
+  indexRequest??=fetchMap(mapAsset('data/search.json'),{priority:'low'}).then(response=>{
     if(!response.ok)throw new Error(`Search index: ${response.status}`);
     return response.json() as Promise<[string,string,number,number][]>;
   }).then(rows=>{
@@ -1036,7 +1036,7 @@ async function start() {
     if(openingView?.focus==='aircraft'||(!openingView?.focus&&openingView?.layers?.flights!==false))
       primeNearbyFlights();
     const load=async <T>(name:string):Promise<T>=>{
-      const response=await fetch(mapAsset('data/'+name+'.json'),{signal:AbortSignal.timeout(45000)});
+      const response=await fetchMap(mapAsset('data/'+name+'.json'),{signal:AbortSignal.timeout(45000)});
       if(!response.ok)throw new Error(`${name}: ${response.status}`);
       return response.json();
     };

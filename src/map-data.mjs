@@ -33,23 +33,43 @@ export function elevationSamples(raw, width, height, encoding) {
 
 // Production maps encode hundredth-unit paths as flat deltas.
 // Source rings, holes and higher precision survey points are already usable.
-export function unpackPaths(features){
-  for(const feature of features){
-    const values=feature.p;
-    if(typeof values[0]!=='number')continue;
-    const points=new Array(values.length/2);
-    let x=0,z=0;
-    for(let j=0;j<values.length;j+=2){
-      x+=values[j];z+=values[j+1];
-      points[j/2]=[x/100,z/100];
-    }
-    feature.p=points;
+function unpackPath(feature){
+  const values=feature.p;
+  if(typeof values[0]!=='number')return;
+  const points=new Array(values.length/2);
+  let x=0,z=0;
+  for(let j=0;j<values.length;j+=2){
+    x+=values[j];z+=values[j+1];
+    points[j/2]=[x/100,z/100];
   }
+  feature.p=points;
+}
+
+export function unpackPaths(features){
+  for(const feature of features)unpackPath(feature);
   return features;
 }
 
 export function unpackDistrict(tile){
-  unpackPaths(tile.buildings);
+  // Decode directly into the renderer's rings. Full records, including old
+  // tiles, do not change the previous compact ring's reference point.
+  let firstX=0,firstZ=0;
+  for(let i=0;i<tile.buildings.length;i++){
+    const b=tile.buildings[i];
+    if(!Array.isArray(b)){unpackPath(b);continue;}
+    firstX+=b[2];firstZ+=b[3];
+    let x=firstX,z=firstZ;
+    const p=new Array(b.length/2);
+    p[0]=[x/100,z/100];
+    for(let j=4;j<b.length;j+=2){
+      x+=b[j];z+=b[j+1];
+      p[j/2-1]=[x/100,z/100];
+    }
+    p[p.length-1]=[firstX/100,firstZ/100];
+    const building={s:b[0],p,h:0,k:'yes'};
+    if(b[1])building.estimatedHeight=b[1];
+    tile.buildings[i]=building;
+  }
   unpackPaths(tile.roads);
   unpackPaths(tile.parks);
   return tile;

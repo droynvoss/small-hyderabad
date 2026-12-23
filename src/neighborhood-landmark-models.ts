@@ -488,6 +488,7 @@ function* ramanthapur(art:SiteArt) {
     [814.48,45.01],[818.22,44.09],...bank];
   art.grade(shoulder,.072,'#ae9978');
   walk(art,bank,.48,'#cbb79c',.113);
+  art.lakeWalk(bank,.113);
   const crest:Ring=[[817.69,44.76],[810.02,46.34],[801.78,48.30],[793.11,50.56],[785.13,52.51],[783.64,53.1]];
   boundary(art,crest,'stone','#a09277');
   along(crest,.64,([x,z],heading,i)=>{
@@ -537,6 +538,7 @@ function* masab(art:SiteArt,_survey?:unknown,_site?:unknown,sculpted=false) {
   if(!sculpted)art.profile(x,z,y+plinth,[[0,.205],[.084,.19],[.30,.105],[.38,.063],[.46,.045],[.49,0]],'#a99c80',16);
   const path:Ring=landward.map(([a,b])=>[a-.33,b]);
   walk(art,path,.32,'#b4ac95',.081);
+  art.lakeWalk(path,.081);
   walk(art,[[1295.99,1331.21],[1295.54,1331.21],[1295.10,1331.19],[1294.85,1331.04]],.47,'#c6baa1',.112);
   boundary(art,bank,'rail','#6b786c');
   for(const edge of [landward.slice(0,9),landward.slice(9)]){

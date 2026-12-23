@@ -1,4 +1,4 @@
-import { mapAsset } from './map-assets.ts';
+import { fetchMap, mapAsset } from './map-assets.ts';
 import * as T from 'three';
 import { unpackGzip } from './map-data.mjs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -29,7 +29,7 @@ let activeAssets=0;
 
 export async function downloadMesh(file:string) {
   const url=mapAsset('models/painted/'+file+'.glb');
-  const response=await fetch(url,{signal:AbortSignal.timeout(20_000)});
+  const response=await fetchMap(url,{signal:AbortSignal.timeout(20_000)});
   if(!response.ok)throw new Error(`Could not load ${file} (${response.status})`);
   const body=url.endsWith('.gz')?await unpackGzip(response):response;
   return loader.parseAsync(await body.arrayBuffer(),folder);

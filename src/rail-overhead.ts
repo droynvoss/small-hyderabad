@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { overRailPlatform } from './rail-halt-margins';
 import { junctionRoofAt } from './rail-station-sites';
 import type { Road } from './region';
 import type { Route } from './transit-data';
@@ -188,7 +189,7 @@ export function* createRailOverhead(tracks:Track[],routes:readonly Route[],roads
     const wireY=contact[1],top=wireY+(gantry?.315:.245);
     const at=(v:number,y:number):Point=>[x+v*nx,y,z+v*nz];
     const feet=ends.map(v=>at(v,ground(x+v*nx,z+v*nz)));
-    if(junctionRoofAt(x,z)||feet.some(([a,,b])=>junctionRoofAt(a,b)||
+    if(junctionRoofAt(x,z)||feet.some(([a,,b])=>junctionRoofAt(a,b)||overRailPlatform(a,b)||
       nearTrack(a,b).some(segment=>distanceSquared(a,b,segment)<.28**2)||
       nearRoad(a,b).some(segment=>distanceSquared(a,b,segment)<(segment.track.edge+.13)**2)))return;
     const member=(a:Point,b:Point,width:number,color='#778381')=>members.push({a,b,width,color});

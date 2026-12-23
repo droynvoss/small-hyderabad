@@ -57,6 +57,7 @@ function* talab(art:SiteArt) {
   yield;
   const overlook:Ring=[[-969.9,-225.5],[-968.65,-223.61],[-967.43,-221.31],[-966.93,-218.95]];
   walk(art,overlook,.34,'#a29379',.114);
+  art.lakeWalk(overlook,.114);
   for(const [x,z] of [[-995.55,-224.9],[-995.1,-208],[-993.75,-191.15]])
     poleLight(art,x,z,.61);
 }
@@ -68,6 +69,7 @@ function* rukn(art:SiteArt) {
   art.grade(promenade,.098,'#aea58c',[bank]);
   walk(art,promenade,.57,'#8b8c7c',.12);
   art.path(promenade,.042,.142,'#c8bda4');
+  art.lakeWalk(promenade,.142);
   yield;
   railings(art,closed(bank),.19,'#bfc0ab');
   litWalk(art,promenade,2.5,-.38);
@@ -75,7 +77,8 @@ function* rukn(art:SiteArt) {
   for(const fraction of [.11,.28,.48,.68,.89]){
     const index=Math.floor((promenade.length-1)*fraction);
     const [x,z]=promenade[index],a=promenade[index+1];
-    bench(art,x,z,Math.atan2(a[1]-z,a[0]-x));
+    const angle=Math.atan2(a[1]-z,a[0]-x);
+    bench(art,x-Math.sin(angle)*.25,z+Math.cos(angle)*.25,angle);
   }
   yield;
   art.grade(island,.105,'#7b865d');
@@ -161,6 +164,7 @@ function* malkam(art:SiteArt) {
   // The modeled walk replaces the two map lines. At the west road pinch point,
   // the shore offers no room for a separate paved path.
   walk(art,walkLine,.38,'#bab39d',.125);
+  art.lakeWalk(walkLine,.125);
   const rand=seededRandom(365);
   along(walkLine,2.9,([x,z],heading,i)=>{
     const nx=Math.sin(heading),nz=-Math.cos(heading);

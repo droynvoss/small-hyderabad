@@ -73,10 +73,11 @@ test('RGIA reference aircraft fit on the terminal apron without occupying an adj
   }
 });
 
-test('RGIA service lanes clear the panels, including the wide M glyph and the turn into a stand',()=>{
+test('RGIA service lanes clear the two-sided verge boards and turns into stands',()=>{
   for(const [,x,z] of rgiaTaxiwaySigns)assert.equal(clearsTaxiwaySigns([x,z]),false);
-  assert.equal(clearsTaxiwaySigns([-451+2.32,1903]),false);
-  assert.equal(clearsTaxiwaySigns([-451+2.51,1903]),true);
+  const [,mx,mz]=rgiaTaxiwaySigns.find(([ref])=>ref==='M1');
+  assert.equal(clearsTaxiwaySigns([mx+1.14,mz]),false);
+  assert.equal(clearsTaxiwaySigns([mx+1.20,mz]),true);
   const field={aprons:[[[-400,1890],[-350,1890],[-350,1930],[-400,1930]]],runways:[],taxiways:[],terminals:[]};
   const routes=planApronShuttles(field,{stand:[-383,1916.75],outward:[0,1]});
   assert.equal(routes.length,3);
@@ -254,7 +255,8 @@ test('flight tracks distinguish observed landing roll, taxi and parked phases', 
   assert.equal(taxi.phase,'Taxiing');
   const pose=flightPose(taxi,90_000);
   assert.equal(pose.agl,0);
-  assert.ok(Math.abs(pose.z-8.2)<.001&&pose.x<50);
+  assert.ok(Math.abs(taxi.position[1]-8.2)<.001,'raw position retained');
+  assert.ok(Math.abs(pose.z-8)<.001&&pose.x<50,'rendered on the centreline');
   assert.equal(observeFlight(flight(35,8.2,{ground:true,speedKnots:0}),undefined,[field],530).phase,'Parked');
 });
 

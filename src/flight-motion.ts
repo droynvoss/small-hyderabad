@@ -1,3 +1,4 @@
+import { taxiTrace, followTaxiLine, type TaxiPosition } from './taxi-centreline.ts';
 import { isHelicopter } from './aircraft-kind.ts';
 import { pointInPolygon, project } from './geo.mjs';
 import type { FlightRoute } from './flight-route';
@@ -23,7 +24,8 @@ export const FLIGHT_FRESH_MS=42_000;
 
 type SurfaceSegment={origin:MapPoint;dx:number;dz:number;length:number};
 type Runway=SurfaceSegment&{halfWidth:number};
-type TrackArea={runways:Runway[];taxiways:SurfaceSegment[];aprons:MapPoint[][]};
+type TaxiLeg=SurfaceSegment & {trace:ReturnType<typeof taxiTrace>;start:number};
+type TrackArea={runways:Runway[];taxiways:TaxiLeg[];aprons:MapPoint[][]};
 
 export function flightTrackArea(field:FlightAirfield):TrackArea {
   function segment(a:MapPoint,b:MapPoint):SurfaceSegment|undefined {
@@ -34,7 +36,10 @@ export function flightTrackArea(field:FlightAirfield):TrackArea {
     const axis=p.length>1?segment(p[0],p.at(-1)!):undefined;
     return axis?[{...axis,halfWidth:width*.5}]:[];
   });
-  const taxiways=field.taxiways.flatMap(path=>path.slice(1).flatMap((point,i)=>segment(path[i],point)??[]));
+  const taxiways=field.taxiways.flatMap(path=>{
+    const trace=taxiTrace(path);
+    return trace.legs.map(leg=>({...leg,trace}));
+  });
   return {runways,taxiways,aprons:field.aprons};
 }
 
@@ -108,7 +113,7 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
   const rolled=report.ground&&runway&&speed>18&&prior&&!prior.ground&&interval>0&&interval<=MAX_GAP&&
     (prior.verticalRateFpm??0)<0&&(prior.altitudeMeters??terrainMeters)-terrainMeters<740;
   const inAirfield=Boolean(runway)||fields.some(field=>field.aprons.some(apron=>pointInPolygon(...position,apron)));
-  let taxiAxis:SurfaceSegment|undefined,nearest=2.0;
+  let taxiAxis:TaxiLeg|undefined,nearest=1.1;
   if(!helicopter&&report.ground&&direction&&!runway&&speed>=2.5&&speed<=42){
     for(const field of fields)for(const segment of field.taxiways){
       const {along,across}=relative(position,segment);
@@ -126,7 +131,14 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
   const groundCourse=report.ground?runway??taxiAxis:undefined;
   const course=groundCourse&&direction?Math.atan2(groundCourse.dx,-groundCourse.dz)+
     (direction[0]*groundCourse.dx+direction[1]*groundCourse.dz<0?Math.PI:0):heading;
-  const distanceToEnd=groundCourse&&course!==undefined?Math.max(0,
+  // Keep the raw ADS-B fix in position. Display movement on the painted
+  // centreline and stop extrapolating at a branch instead of guessing an exit.
+  const taxi:TaxiPosition|undefined=taxiAxis&&direction?{
+    trace:taxiAxis.trace,along:taxiAxis.start+clamp(relative(position,taxiAxis).along,0,taxiAxis.length),
+    direction:direction[0]*taxiAxis.dx+direction[1]*taxiAxis.dz<0?-1:1,
+  }:undefined;
+  const distanceToEnd=taxi?Math.max(0,(taxi.direction===1?taxi.trace.distance-taxi.along:taxi.along)-.08):
+    groundCourse&&course!==undefined?Math.max(0,
     (Math.sin(course)*groundCourse.dx-Math.cos(course)*groundCourse.dz>0
       ?groundCourse.length-relative(position,groundCourse).along:relative(position,groundCourse).along)-.08):0;
   const horizon=heading===undefined||speed<2.5?0:report.ground
@@ -152,7 +164,7 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
     if(Math.abs(delta)>.035&&Math.abs(delta)<1.4)
       bank=clamp(Math.atan(speed*WORLD_SPEED_PER_KNOT*10*delta/(interval*9.81)),-.42,.42);
   }
-  return {report,position,course,phase,horizon,height,speed,vertical,turnRate,bank};
+  return {report,position,course,phase,horizon,height,speed,vertical,turnRate,bank,taxi};
 }
 
 export type FlightTrack=ReturnType<typeof observeFlight>;
@@ -165,6 +177,7 @@ export function flightPose(track:FlightTrack,at:number) {
   const yaw=course??0;
   let dx=Math.sin(yaw),dz=-Math.cos(yaw);
   let x=position[0]+dx*elapsed*speed,z=position[1]+dz*elapsed*speed;
+  if(track.taxi)({x,z,dx,dz}=followTaxiLine(track.taxi,elapsed*speed));
   if(track.turnRate){
     // Limit extrapolation to a short arc. Never manufacture another orbit.
     const duration=Math.min(elapsed,8,.60/Math.abs(track.turnRate));
@@ -184,7 +197,8 @@ export function flightPose(track:FlightTrack,at:number) {
 export function flightPoseBetween(previous:FlightTrack,current:FlightTrack,at:number) {
   const start=previous.report.observedAt,end=current.report.observedAt;
   const interval=(end-start)/1000;
-  const [x,z]=previous.position,[toX,toZ]=current.position;
+  const {x,z}=previous.taxi?followTaxiLine(previous.taxi):{x:previous.position[0],z:previous.position[1]};
+  const {x:toX,z:toZ}=current.taxi?followTaxiLine(current.taxi):{x:current.position[0],z:current.position[1]};
   const vx=toX-x,vz=toZ-z,distance=Math.hypot(vx,vz);
   const groundOnly=previous.report.ground&&current.report.ground;
   if(interval<=0||interval>MAX_GAP||at<start||at>=end||distance/interval>(groundOnly?13:43))return;
@@ -199,7 +213,11 @@ export function flightPoseBetween(previous:FlightTrack,current:FlightTrack,at:nu
   const dz=distance>.04?vz/distance:-Math.cos(yaw);
   const pitch=groundOnly?0:clamp(Math.atan2(current.height-previous.height,Math.max(4,distance*10)),-.14,.16);
   const phase=changingSurface&&current.report.ground?previous.phase:current.phase;
-  return {x:x+vx*t,z:z+vz*t,agl,dx,dz,pitch,phase,ground:groundOnly,
+  const delta=previous.taxi&&current.taxi&&previous.taxi.trace===current.taxi.trace
+    ?(current.taxi.along-previous.taxi.along)*previous.taxi.direction:-1;
+  const pose=previous.taxi&&delta>=0&&delta<=distance*1.9+.2
+    ?followTaxiLine(previous.taxi,delta*t):{x:x+vx*t,z:z+vz*t,dx,dz};
+  return {...pose,agl,pitch,phase,ground:groundOnly,
     moving:distance>.04||Math.abs(current.height-previous.height)>.10,
     estimated:true,interpolated:true,held:false,time:at};
 }

@@ -322,7 +322,7 @@ async function fetchTrace(hex, now, key) {
 
 async function selectedTrace(hex) {
   const headers = {
-    'Cache-Control':'public, max-age=0',
+    'Cache-Control':'public, max-age=60',
     'Vercel-CDN-Cache-Control':'public, s-maxage=60',
     'X-Content-Type-Options':'nosniff',
     Link:'<https://flyitalyadsb.com/>; rel="attribution", <https://creativecommons.org/licenses/by-sa/4.0/>; rel="license"',

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {districtRailways,repairDistrict,visibleDistrict} from '../scripts/district-clearance.mjs';
+import {districtBusPaths,districtRailways,repairDistrict,visibleDistrict} from '../scripts/district-clearance.mjs';
 import {surveyDevPlugin,tile} from '../scripts/map-distribution.mjs';
 import {streetMargins} from '../src/street-margins.mjs';
 import {uniqueRoadEdges} from '../src/road-layout.mjs';
@@ -104,4 +104,20 @@ test('unsafe anonymous infill stays in the survey but is absent from both render
   const input=[deep,site,shallow],original=structuredClone(input);
   assert.deepEqual(visibleDistrict(input,[street],[],new Set(['authored'])),[site,shallow]);
   assert.deepEqual(input,original);
+});
+
+test('16C clears the swept corner without trimming protected or grade-separated buildings',()=>{
+  const turn=[0,0,[92332,-80308,321,-1753,463,162],[0,0]];
+  const blocks=level=>districtBusPaths([turn,turn],[['tertiary',level,'']],200);
+  const lanes=blocks(0).get('4_-5');
+  assert.equal(lanes.length,3);
+  assert.equal(blocks(-1).size,0);
+  assert.equal(blocks(1).size,0);
+  const b=house('proxy',925.26,-820.4);
+  const protectedHome=house('survey',926.6,-820.7);
+  const result=visibleDistrict([b,protectedHome],[],[],new Set(['survey']),undefined,lanes);
+  assert.ok(result.includes(protectedHome));
+  assert.ok(!result.includes(b));
+  const crossing=[0,0,[19960,300,100,0],[0,0]];
+  assert.deepEqual([...districtBusPaths([crossing],[['residential',0,'']],200).keys()],['0_0','1_0']);
 });

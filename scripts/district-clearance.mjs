@@ -8,6 +8,46 @@ export function districtRailways(region) {
   return indexStreetEdges(continuousRailways(region.rail).filter(track=>!track.y),region.meta.tileSize);
 }
 
+// Timetable paths already contain the lane offset and rounded junctions.
+// Index them once at tile packing time. Never cut houses for elevated or
+// underground services, or interpolate a chord between unrelated stops.
+export function districtBusPaths(legs,classes,tileSize){
+  const paths=[],seen=new Set();
+  for(const [,,delta,runs] of legs){
+    let x=delta[0],z=delta[1],run=0;
+    for(let i=2;i<delta.length;i+=2){
+      if(runs[run+2]===i/2-1)run+=2;
+      const u=x,v=z;
+      x+=delta[i]; z+=delta[i+1];
+      const [,level,profile]=classes[runs[run+1]];
+      if(level||profile||x===u&&z===v)continue;
+      // The bus faces the chord between axles, so at a turn its nose
+      // and tail swing past the nearest lane segment. Only widen the
+      // join, never the full block leading to the junction.
+      if(i>2){
+        const a=delta[i-2],b=delta[i-1],c=x-u,d=z-v;
+        const dot=(a*c+b*d)/(Math.hypot(a,b)*Math.hypot(c,d)||1);
+        const turn=Math.sqrt(Math.max(0,(1-dot)/2));
+        const key='corner:'+u+','+v+','+a+','+b+','+c+','+d;
+        if(turn>.075&&!seen.has(key)){
+          seen.add(key);
+          const before=Math.hypot(a,b)||1,after=Math.hypot(c,d);
+          const heading=Math.atan2(b/before+d/after,a/before+c/after);
+          const dx=Math.cos(heading)*.78,dz=Math.sin(heading)*.78;
+          paths.push({k:'bus-path',width:.39+1.22*turn,p:[[u/100-dx,v/100-dz],[u/100+dx,v/100+dz]]});
+        }
+      }
+      const key=u+','+v+','+x+','+z;
+      if(seen.has(key))continue;
+      seen.add(key);
+      // Extend through joins to cover the front/rear overhang on turns.
+      const scale=.61/Math.hypot(x-u,z-v),dx=(x-u)*scale,dz=(z-v)*scale;
+      paths.push({k:'bus-path',p:[[u/100-dx,v/100-dz],[x/100+dx,z/100+dz]]});
+    }
+  }
+  return indexStreetEdges(paths,tileSize);
+}
+
 function signedArea(ring) {
   let a=0;
   for(let i=1;i<ring.length;i++)a+=ring[i-1][0]*ring[i][1]-ring[i-1][1]*ring[i][0];
@@ -186,11 +226,28 @@ export function repairDistrict(buildings,roads,tracks,references,stats,unusable)
 // original survey available for editing but omit that proxy from BOTH
 // rendering and the vehicle obstacle index. Never substitute a split ring,
 // an invented replacement house or a fragment too small to be usable.
-export function visibleDistrict(buildings,roads,tracks,references,stats){
+export function visibleDistrict(buildings,roads,tracks,references,stats,busPaths){
   const unusable=new Set();
   const survey=repairDistrict(buildings,roads,tracks,references,stats,unusable);
-  if(!unusable.size)return survey;
-  const drawn=survey.filter(b=>!unusable.has(b));
+  const drawn=unusable.size?survey.filter(b=>!unusable.has(b)):survey;
   if(stats)stats.suppressed+=survey.length-drawn.length;
-  return drawn;
+  if(!busPaths?.length)return drawn;
+  // Keep 3.6 m clear on straight sections, allowing for grid rounding. Only
+  // adjust unnamed infill. Use the same outline for rendering and collision.
+  const trim=streetMargins(busPaths,road=>road.width??.36,[],0);
+  const result=[];
+  for(const b of drawn){
+    if(b.n||b.k!=='yes'||references.has(b.id)||b.holes?.length){result.push(b);continue;}
+    const cut=trim(b);
+    if(cut===b){result.push(b);continue;}
+    const p=cut&&snap(cut.p);
+    if(p&&area(p)>=Math.max(.09,area(b.p)*.40)&&usableCut(b.p,p)){
+      result.push({...b,p});
+      if(stats)stats.busTrimmed=(stats.busTrimmed??0)+1;
+    }else if(stats){
+      stats.suppressed++;
+      stats.busBuried=(stats.busBuried??0)+1;
+    }
+  }
+  return result;
 }

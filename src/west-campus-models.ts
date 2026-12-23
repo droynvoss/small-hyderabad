@@ -1,3 +1,4 @@
+import { compoundGrounds } from './compound-grounds';
 
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { wideSteps, yard } from './heritage-district-kit';
@@ -12,7 +13,7 @@ import data from './west-campus-survey.json';
 import { amphitheatre, idrc } from './uoh-west-models';
 
 type Block={p:Ring;f:number;holes?:Ring[]};
-type Survey={blocks:Block[];front?:MapPoint;gate?:[number,number,number,number];
+type Survey={blocks:Block[];front?:MapPoint;
   planting?:[number,number,number,number][];fields?:[number,number,number,number][];pools?:[number,number,number,number][];
   screen?:Ring;construction?:boolean;fountain?:MapPoint};
 type Finish={wall:string;trim:string;glass:string;roof:string;floor:number;bands:number;light:string};
@@ -187,7 +188,7 @@ function arches(art:SiteArt,face:Wall,base:number,level:number,color:string) {
     art.arch(a,b,base+level+.037,w*.76,.276,angle,glass,false,'glass');
   }
 }
-function grounds(art:SiteArt,s:Survey,caption?:string) {
+function amenities(art:SiteArt,s:Survey,includePlanting=false) {
   for(const [x,z,w,d] of s.pools??[]){
     art.grade(oval(x,z,w+.14,d+.095,18),.065,'#beaf96');
     art.water(oval(x,z,w,d,18),.09,'#4a9297');
@@ -201,6 +202,7 @@ function grounds(art:SiteArt,s:Survey,caption?:string) {
     art.path([q.at(-w*.47,0),q.at(w*.47,0)],.018,.081,'#dad4bc');
     for(const side of [-1,1])poleLight(art,x+side*w*.57,z,.59);
   }
+  if(!includePlanting)return;
   for(const [x,z,w,d] of s.planting??[]){
     art.grade(oval(x,z,w,d,13),.053,'#87936b');
     for(const u of [-.63,0,.63])art.tree(x+w*u,z,.46+(.62-Math.abs(u))*.46,'#71865f');
@@ -211,17 +213,6 @@ function grounds(art:SiteArt,s:Survey,caption?:string) {
     art.cylinder(x,z,.35,.01,y+.105,'#658a92',24);
     art.cylinder(x,z,.028,.19,y+.097,'#c4d9cf',8);
     art.lamp(x,z,y+.16);
-  }
-  if(s.gate){
-    const [x,z,angle,w]=s.gate,q=yard(art,x,z,angle);
-    const y=q.grade(0,0);
-    q.box(0,0,w,.22,.10,y+.67,'#bbb8a3');
-    for(const side of [-1,1]){
-      q.box(side*w*.47,0,.12,.22,.67,y,'#ccc7af');
-      q.box(side*w*.41,.24,.23,.32,.36,y,'#9a9b8d');
-      art.lamp(...q.at(side*w*.47,-.12),y+.64);
-    }
-    if(caption)label(edgeFacing(walls(art,q.rectangle(0,0,w,.22)),0,-1),caption,y+.71,warm);
   }
 }
 const collegeGrounds={
@@ -350,8 +341,10 @@ function *complex(art:SiteArt,s:Survey,id:string){
     }
     yield;
   }
-  grounds(art,s,name);
-  if(id==='chaitanya-bharathi-gandipet'||id==='mahatma-gandhi-institute-gandipet')academicGrounds(art,id);
+  const academic=id==='chaitanya-bharathi-gandipet'||id==='mahatma-gandhi-institute-gandipet';
+  amenities(art,s,academic||id.startsWith('malla-reddy-'));
+  yield* compoundGrounds(art,id,name);
+  if(academic)academicGrounds(art,id);
   if(s.construction){
     const first=s.blocks[0],f=frame(first.p),at=f.at(f.w*.36,0);
     towerCrane(art,...at,first.f*p.floor+1.77,f.angle+.6,'#b0965d',Math.min(4.8,f.w*1.3));
@@ -380,7 +373,7 @@ function *office(art:SiteArt,s:Survey){
   canopy(art,front,y+.70,.4,.26,'#b0a48d');
   const f=mass.f,q=yard(art,f.x,f.z,-f.angle);
   q.box(0,0,f.w*.71,f.d*.56,.27,top,'#aaa69e');
-  grounds(art,s,'NPCI');
+  yield* compoundGrounds(art,'npci-puppalaguda','NPCI');
   yield;
 }
 function *cinema(art:SiteArt,s:Survey){
@@ -418,7 +411,7 @@ function *cinema(art:SiteArt,s:Survey){
     canopy(art,edgeFacing(mass.faces,.2,-1),mass.y+.53,.6,.22);
     if(i===0)yield;
   }
-  grounds(art,s);
+  yield* compoundGrounds(art,'allu-cinemas');
 }
 function *mall(art:SiteArt,s:Survey){
   const mass=building(art,s.blocks[0],2.63,'#bbb5a8','#a8a49b');
@@ -441,11 +434,7 @@ function *mall(art:SiteArt,s:Survey){
   label(face,'GSM MALL',y+1.01);
   label(face,'INOX',top-.36,'#84a3ca',.265);
   label(face,'CENTRO',y+1.72,'#e2c389',.797);
-  for(const t of [.095,.20,.79,.905]){
-    const [x,,z]=face.point(t,0,.70);
-    art.tree(x,z,.73,'#758451',true);
-    art.lamp(x,z,art.floor(x,z)+.39);
-  }
+  yield* compoundGrounds(art,'gsm-mall','GSM');
   const f=mass.f;
   for(const side of [-1,1])equipment(art,f,side*.83,.12,.57,.85,top,.18);
   yield;

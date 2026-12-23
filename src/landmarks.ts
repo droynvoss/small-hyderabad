@@ -9,7 +9,7 @@ import { project, seededRandom, pointInPolygon } from './geo.mjs';
 import { applyIllustratedMaterial } from './illustrated-material';
 import { SiteArt, type Ring, type SiteLightAnchor } from './site-model-kit';
 import type { TerrainField } from './terrain';
-import type { ApronGate } from './airport-taxi';
+import { standGuidance, type ApronGate } from './airport-taxi';
 
 const materials = new Map<string, T.MeshStandardMaterial>();
 const cream = '#e8d8b5';
@@ -1480,7 +1480,7 @@ function terminalFace(parent:T.Group,outline:number[][],aprons:number[][][],orig
   }
 }
 
-export function createAirportTerminals(footprints:number[][][],aprons:number[][][],terrain:TerrainField){
+export function createAirportTerminals(footprints:number[][][],aprons:Ring[],terrain:TerrainField,taxiways:Ring[]){
   const apron=new SiteArt({id:'RGIA gate markings',center:[-377,1885]},terrain);
   const elevation=apron.floor;
   const root=new T.Group();
@@ -1517,10 +1517,13 @@ export function createAirportTerminals(footprints:number[][][],aprons:number[][]
   // Local +v follows the aircraft nose. The concrete follows the terrain,
   // independently of the level terminal floor and boarding bridges.
   const tugs:T.Matrix4[]=[];
+  const guidance=standGuidance(aprons,taxiways);
   const paint=(p:Ring[number],heading:number,type:string)=>{
     const q=yard(apron,...p,-heading);
     const {half,noseWheel}=standDimensions(type);
-    apron.path([q.at(0,-half-.52),q.at(0,noseWheel)],.043,.052,'#e1cb87');
+    const paths=guidance({stand:p,outward:[-Math.sin(heading),-Math.cos(heading)]});
+    for(const path of paths)apron.path(path,.041,.052,'#e9bd49');
+    apron.path([q.at(0,paths.length?0:-half-.52),q.at(0,noseWheel)],.041,.052,'#e9bd49');
     apron.path([q.at(-.38,noseWheel),q.at(.38,noseWheel)],.055,.053,'#e1cb87');
     const [x,z]=q.at(-1.12,half-.30);
     tugs.push(new T.Matrix4().makeRotationY(heading).setPosition(x,apron.floor(x,z)+.043,z));

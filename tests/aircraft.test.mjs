@@ -123,6 +123,9 @@ test('RGIA carriers share a two-sided paint texture without adding another skin'
     ['B77L','THY','TK','Turkish Airlines'],
     ['B77L','GEC','-','Lufthansa Cargo'],
     ['B77L','BOX','3S','AeroLogic'],
+    ['A333','BCS','QY','DHL Express'],
+    ['A332','HKC','RH','Hong Kong Air Cargo'],
+    ['B763','DHK','D0','DHL Express'],
     ['B752','BDA','BZ','Blue Dart Aviation'],
     ['B738','FQA','QO','Quikjet Cargo'],
   ];
@@ -371,6 +374,17 @@ test('narrowbody paint stays continuous across the fin and each wing has one tip
     geometry.dispose();material.dispose();
     model.lights.geometry.dispose();model.lights.material.dispose();
   }
+});
+
+test('A330 cargo operators omit cabin rows without losing the windshield or gear',()=>{
+  for(const [type,code] of [['A333','BCS694'],['A332','HKC541'],['A332','RH722'],['A333','QY110']]){
+    assert.ok(isFreighter(code));
+    const count=(gear,freight)=>createObservedAircraft(type,gear,freight).geometry.attributes.position.count;
+    assert.ok(count(false,true)<count(false,false));
+    assert.ok(count(true,true)>count(false,true));
+    assert.equal(count(true,false)-count(true,true),count(false,false)-count(false,true));
+  }
+  assert.equal(isFreighter('CPA541'),false);
 });
 
 test('RGIA freighters retain cockpit glazing, clear nearby stands and stop at their nose wheels',async t=>{

@@ -35,6 +35,7 @@ function* shoreline(art:SiteArt,key:keyof typeof shores){
     const path=line as Ring;
     art.path(path,.321,.065,'#d5c398');
     art.path(path,.246,.078,village?'#b09671':marsh?'#ac9771':'#b67e61');
+    art.lakeWalk(path,.078);
   }
   for(const path of links)art.path(path as Ring,.325,.078,'#b9a589');
   yield;
