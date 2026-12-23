@@ -30,6 +30,7 @@
     "three": "^0.181.0"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "3.1196.0",
     "@napi-rs/canvas": "^0.1.80",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

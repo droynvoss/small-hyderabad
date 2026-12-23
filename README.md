@@ -74,13 +74,28 @@ The build uses [smallhyd.com](https://smallhyd.com) for canonical links, the soc
 
 ### Optional Cloudflare R2 map hosting
 
-Set `MAP_ASSET_ORIGIN` to a public HTTPS origin such as `https://assets.smallhyd.com` in Vercel **Preview** first. Use Config, with no path or credentials. Vite reads it at build time. Local development and builds without this variable use the app host.
+Set `MAP_ASSET_ORIGIN=https://assets.smallhyd.com` in Vercel to serve hashed map assets from R2. Use a bare HTTPS origin. Allow public GET and HEAD requests from your site and preview hosts in the bucket's CORS policy. The deployment keeps same-origin fallback copies.
 
-1. Run `npm run build`. Copy the contents of `dist/assets/map/` to the same `assets/map/` prefix in the public bucket. Preserve hashed filenames and raw bytes, including precompressed `.gz` files. Allow cross-origin GET and HEAD requests and set `Cache-Control: public, max-age=31536000, immutable`.
-2. Run `node scripts/check-map-mirror.mjs https://assets.smallhyd.com --all` against that build to check availability, hashes, CORS and cache headers.
-3. Deploy the matching revision to Preview. In the browser network panel, confirm `/assets/map/` requests use the mirror. Enable the variable for Production after verification and redeploy.
+#### Automatic uploads
 
-Uploads are manual. Repeat the copy for new hashes before each release and keep older objects for cached clients and rollbacks. The app retains local copies for fallback. To disable the mirror, unset the variable and rebuild.
+1. In [Cloudflare R2](https://developers.cloudflare.com/r2/api/tokens/), create an **Object Read & Write** token scoped to the map bucket only.
+2. In Vercel project settings, add the following variables for **Production**. To publish from Preview too, add them separately for **Preview → dev** only. Keep write access off other preview branches and forks. Only enable uploads for trusted code.
+3. Push to `dev` or merge to `main`. The existing `npm run build:vercel` command runs the upload after the app builds and before the production release marker is published. Check the build log for `R2 map:` and the upload counts.
+
+| Variable | Vercel type | Value |
+| --- | --- | --- |
+| `R2_ACCOUNT_ID` | Config | The 32-character account ID from the R2 S3 endpoint |
+| `R2_BUCKET` | Config | `smallhyd-map` |
+| `R2_ACCESS_KEY_ID` | Secret | R2 Access Key ID |
+| `R2_SECRET_ACCESS_KEY` | Secret | R2 Secret Access Key |
+
+Keep both credentials out of Git and client variables. The uploader lists `assets/map/`, creates only missing objects and retains old hashes for cached clients and rollbacks. It checks new files plus one region and tile through the public origin. Upload or verification errors stop the deployment. An unchanged build normally uploads zero files.
+
+#### Manual uploads and rollback
+
+With all four `R2_*` settings omitted, the build skips uploads. Local `npm run build` never uploads. To publish manually, copy `dist/assets/map/` to `assets/map/` with the original bytes, filenames and `Cache-Control: public, max-age=31536000, immutable`. Keep `.gz` files as raw gzip data without HTTP content encoding.
+
+Run `node scripts/check-map-mirror.mjs https://assets.smallhyd.com --all` for a read-only audit against the matching build. To return to same-origin hosting, remove the four upload variables and `MAP_ASSET_ORIGIN`, then redeploy.
 
 ### Aircraft data
 
