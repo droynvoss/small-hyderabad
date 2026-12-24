@@ -52,6 +52,10 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
     ...(site.id==='amsri-central-court'&&{angle:-2.48}),
     importance:important?4:2,detailSpan:important?[66,146]:[36,104],labelSpan:important?190:107,
     clearTrees:site.id==='begumpet-hockey-stadium'?[136.65,-448.25,151.20,-430.30]:undefined,
+    ...(site.id==='genpact-uppal'&&{
+      span:39,radius:20,angle:.34,polar:.69,detailSpan:[64,124] as [number,number],
+      clearTrees:[873,-76.8,895.3,-56.7] as [number,number,number,number],
+    }),
     ...(site.id==='eflu-tarnaka'&&{
       center:[640.45,-212.36] as MapPoint,span:45,radius:32,angle:2.77,
       detailSpan:[76,151] as [number,number],labelSpan:186,importance:4,

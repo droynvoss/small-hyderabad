@@ -32,6 +32,7 @@ function identify(type:string|null):Airframe {
   if(/^B75/.test(code))return {...a320,name:'Boeing 757',length:code==='B753'?54.5:47.3,span:38.1,diameter:3.76,sweep:.32,fin:10.3,winglet:.31,tip:'swept'};
   if(/^B76/.test(code))return {name:'Boeing 767',length:code==='B762'?48.5:code==='B764'?61.4:54.9,
     span:code==='B764'?51.9:47.6,diameter:5.03,sweep:.34,fin:12,engines:'wing',winglet:0};
+  if(code==='B779')return {name:'Boeing 777-9',length:76.72,span:71.75,diameter:6.2,sweep:.36,fin:14,engines:'wing',winglet:0,tip:'raked'};
   if(/^B77/.test(code))return {name:'Boeing 777',length:/^B77[2L]/.test(code)?63.7:73.9,span:64.8,diameter:6.2,sweep:.36,fin:14,engines:'wing',winglet:0,tip:'raked'};
   if(/^B78/.test(code))return {name:'Boeing 787 Dreamliner',length:code==='B788'?56.7:code==='B78X'?68.3:63,span:60.1,diameter:5.77,sweep:.39,fin:12,engines:'wing',winglet:.075,tip:'raked'};
   if(/^A35/.test(code))return {name:'Airbus A350',length:code==='A35K'?73.8:66.8,span:64.75,diameter:5.96,sweep:.38,fin:13,engines:'wing',winglet:.27,tip:'swept'};
@@ -191,7 +192,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
   const half=shape.length*units/2,r=shape.diameter*units/2,span=shape.span*units/2;
   const center=r*.25,wingY=shape.highWing?r*.75:-r*.17;
   const skyhawk=/^(C150|C152|C172|C182|TWEN|P208)$/.test(code);
-  const imported=stored?undefined:code==='RFAL'?rafaleModel(units,center)
+  const imported=code==='RFAL'?rafaleModel(units,center)
     :skyhawk?skyhawkModel(half*2,span*2,center,r):modeledAirframe(code,half*2,span*2,center,r,freight);
   const sections=imported?.userData.sections as AirframeSection[]|undefined;
   const cockpit='#354d58',skin=stored?'#e1dccb':'#f6f0df',wing=stored?'#c9c9bd':'#d3d9d5',trim='#a0b1b2';
@@ -251,7 +252,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
   // (including the A330, 757 and Dash 8). Never add a second fuselage.
   const paintSections:AirframeSection[]=[];
   function markSkin(part:'body'|'engine'|'fin'|'tip',face?:number) {
-    if(stored||!/^([AB]\d|DH8|AT[47]|E1[79])/.test(code))return;
+    if(!/^([AB]\d|DH8|AT[47]|E1[79])/.test(code))return;
     const p=parts.at(-1)!.getAttribute('position');
     let start=0;
     for(let i=0;i<parts.length-1;i++)start+=parts[i].attributes.position.count;
@@ -373,6 +374,18 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
   if(imported){
     parts.push(imported);
     const positions=imported.getAttribute('position');
+    if(ground&&code==='B779'){
+      // Fold the outer 3.5 m of each wing about the longitudinal hinge.
+      // Preserve the same surface and normals on the inboard panels.
+      const hinge=32.4*units,normals=imported.getAttribute('normal');
+      for(let j=0;j<positions.count;j++){
+        const x=positions.getX(j),out=Math.abs(x)-hinge;
+        if(out<=0)continue;
+        const s=Math.sign(x);
+        positions.setXY(j,s*(hinge+.04*out),positions.getY(j)+out);
+        normals.setXY(j,-s*normals.getY(j),s*normals.getX(j));
+      }
+    }
     let port=0,starboard=0;
     for(let i=1;i<positions.count;i++){
       if(positions.getX(i)>positions.getX(port))port=i;
@@ -426,17 +439,23 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
   const noseZ=sections?standDimensions(code).noseWheel:half*.59;
   const kingAir=imported?.userData.source==='BE20';
   const clearance=kingAir?2.07:shape.learjet?1.615:shape===legacy?2.06:code.startsWith('B75')?2.37:sections?(shape.highWing?1.62:code.startsWith('B3')?1.71:1.91):1.95;
+  // Ground gear is appended last. The airshow display can retract it
+  // without creating a second A380, material or paint atlas.
+  const gearStart=ground&&code==='A388'?parts.reduce((n,p)=>n+p.attributes.position.count,0):undefined;
   if((ground||skyhawk)&&!(imported&&skyhawk)){
     const track=kingAir?span*.314:r*(shape.learjet?1.36:sections&&!shape.highWing?1.73:.71);
     // Main strut sockets (fore/aft, height) measured on each donor wing box.
     const [station,socket]=imported?.userData.socket??(shape.learjet?[-.139,-.53]:[-.105,-.75]);
     const mainZ=half*station;
-    for(const [x,z,size] of [[0,noseZ,.64],[-track,mainZ,1],[track,mainZ,1]]){
+    const gear=[[0,noseZ,.64],[-track,mainZ,1],[track,mainZ,1]];
+    const doubleDeck=code==='A388'||code==='A380';
+    if(doubleDeck)for(const side of [-1,1])gear.push([side*r*.65,mainZ-r*1.18,1]);
+    for(const [x,z,size] of gear){
       const tyre=r*(shape.diameter>5?.225:.27)*size,axle=center-r*clearance+tyre;
       const top=center+r*(x===0?-.62:socket);
       block(r*.09,top-axle,r*.12,x,(axle+top)/2,z,'#9da7a9');
       block(r*.14,(top-axle)*.5,r*.15,x,top-(top-axle)*.25,z,trim);
-      const axles=!x||(shape.diameter<=5&&!code.startsWith('B75'))?[0]:code.startsWith('B77')||code==='A35K'?[-r*.49,0,r*.49]:[-r*.25,r*.25];
+      const axles=!x||(shape.diameter<=5&&!code.startsWith('B75'))?[0]:code.startsWith('B77')||code==='A35K'||(doubleDeck&&Math.abs(x)<r)?[-r*.49,0,r*.49]:[-r*.25,r*.25];
       if(axles.length>1)block(r*.08,r*.11,axles.at(-1)!*2,x,axle,z,trim);
       for(const along of axles){
         put(new T.CylinderGeometry(tyre*.48,tyre*.48,r*.41*size,10).rotateZ(Math.PI/2)
@@ -458,6 +477,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
   if(skyhawk&&imported)geometry.userData.skyhawk=true;
   if(shape.learjet)geometry.userData.learjet=true;
   geometry.userData.source=imported?.userData.source;
+  if(gearStart!==undefined)geometry.userData.gearStart=gearStart;
   geometry.userData.bellyLine=center+r*.14;
   geometry.userData.sections=sections??(paintSections.length?paintSections:undefined);
   geometry.userData.airframe={code,center,radius:r,half,span,highWing:shape.highWing??false,engines:shape.engines};
@@ -471,7 +491,23 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
 }
 
 export function createStoredKingfisherGeometry() {
-  return aircraftGeometry('AT75',false,true).geometry;
+  const {geometry}=aircraftGeometry('AT75',false,true);
+  // The aircraft on blocks has bare nacelles. Only skip the two propeller
+  // sections, retaining the donor's cockpit, rivet seams, glazing and T-tail.
+  if(geometry.userData.source==='AT72'){
+    const indices:number[]=[],color=geometry.attributes.color;
+    for(const section of geometry.userData.sections as AirframeSection[]){
+      const {part,start,count}=section;
+      if(part==='fan')continue;
+      for(let i=start;i<start+count;i++){
+        indices.push(i);
+        if(part==='wing')color.setXYZ(i,.55,.52,.44);
+        if(part==='metal')color.setXYZ(i,.24,.17,.125);
+      }
+    }
+    geometry.setIndex(indices);
+  }
+  return geometry;
 }
 
 export function createObservedAircraft(type:string|null,ground=false,freight=false) {

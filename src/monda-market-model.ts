@@ -80,7 +80,7 @@ function clockBlock(art:SiteArt) {
     }
     front.panel(a,b,y+.405,y+.418,'#e1d9c2','metal',.170);
   }
-  sign(front,'JAGADISH STORES',.493,y+.245,1.10,'#3f6777');
+  sign(front,'JAGADISH STORES',.493,y+.209,1.10,'#215982');
   front.ledge(.10,.157,y+.29,y+.61,.089,'#365d72');
   word(front,'JAGADISH',.129,y+.45,.010,'#e0c57b',true,.095);
 

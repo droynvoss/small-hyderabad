@@ -91,7 +91,7 @@ const saved={
 
 const savedViews:Partial<Record<SavedKey,[span:number,angle:number,lift:number,radius:number]>>={
   sarath:[45,.98,3.45,20],lastHouse:[13,-1.31,.68,6],mekong:[24,.90,4.32,7],moya:[18,.65,1.83,6],
-  mazuri:[13,2.29,.91,5],southIndiaMall:[23,.93,2.72,8],league:[24,.61,1.05,12],
+  mazuri:[13,2.29,.91,5],southIndiaMall:[23,.93,2.72,8],league:[27,.53,1.22,15],
   haveli:[13,.47,1.46,4],raymond:[19,.65,1.53,7],mehboob:[17,.52,1.57,7],
 };
 function landmark(key:SurveyedLandmarkKey,survey:SurveyEntry,details:PlaceDetails):CitySite {
@@ -124,6 +124,9 @@ export const savedPlaceSites=(Object.keys(saved) as SavedKey[]).map(key=>{
     ...(key==='mehboob'&&{aliases:['Mahbub Mansion','Mahboob Mansion']}),
     ...(key==='korea'&&{aliases:['Streets of Korea DLF']}),
   });
+  if(key==='league')return {...site,center:[-1355.8,-120.5] as MapPoint,pin:[-1353.44,-120.5] as MapPoint,
+    clearTrees:[-1362,-132,-1349,-110] as [number,number,number,number],
+    footprintIds:['abd5d5f0-4e5a-4321-bee4-10abd572f13c'],footprintHeights:[.898]};
   if(key==='sarath')return {...site,...sarathPlot,footprintHeights:[4.45]};
   return site;
 });

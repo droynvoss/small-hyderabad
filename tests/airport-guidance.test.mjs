@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {createCanvas} from '@napi-rs/canvas';
+import {createServer} from 'vite';
 import {readFileSync} from 'node:fs';
 import {airfield,begumpetTaxiwaySigns} from '../src/begumpet-layout.ts';
 import {taxiCentreline} from '../src/taxi-centreline.ts';
@@ -9,6 +11,31 @@ import {flightPose,flightPoseBetween,flightTrackArea,observeFlight} from '../src
 import {unproject} from '../src/geo.mjs';
 
 const field=surveyedRgiaAirport(JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url))).airport);
+test('RGIA builds guidance only at visible zoom and reuses it on return',async t=>{
+  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
+    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
+  t.after(()=>server.close());
+  const {createRgiaPavement}=await server.ssrLoadModule('/src/airport-pavement.ts');
+  const {group,update}=createRgiaPavement(field,{bounds:[-2640,-2520,2640,2520],surfaceSegments:512,sampleSurface:()=>0});
+  const lights=()=>group.getObjectByName('runway and taxiway lights');
+  assert.equal(update('day',2500),false);
+  assert.equal(lights(),undefined);
+  globalThis.document={createElement:()=>createCanvas(1,1)};
+  t.after(()=>{delete globalThis.document;});
+  assert.equal(update('night',510),true);
+  const edges=lights(),lines=group.getObjectByName('runway and apron markings');
+  const signs=group.getObjectByName('Illuminated holding boards and PAPI housings');
+  assert.ok(edges.visible&&!lines.visible&&!signs.visible);
+  update('day',150);
+  assert.ok(lines.visible&&signs.visible&&edges.visible);
+  assert.equal(lines.children.length,2);
+  update('day',2500);
+  assert.ok(!lines.visible&&!signs.visible&&!edges.visible);
+  assert.equal(update('night',100),false);
+  assert.equal(lights(),edges);
+  assert.ok(lines.visible&&signs.visible&&edges.visible);
+});
+
 const segments=paths=>paths.flatMap(([width,points])=>{
   const p=taxiCentreline(points);
   return p.slice(1).map((b,i)=>[p[i],b,width]);

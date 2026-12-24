@@ -43,6 +43,7 @@ const blueDart:CargoBuilding={name:'BLUE DART',x:-520.25,z:1889.1,width:2.94,dep
 const amazonCargo:CargoBuilding={name:'AMAZON',x:-210.5,z:1850.25,width:42.8,depth:14.9,height:1.72,roof:'#d7d6c6',trim:'#465c66',dock:1,solar:true};
 
 // Roof outlines and apron joints read against Esri World Imagery and AAI AD 2 VOHS 1-303.
+export const freightAngle=-.014;
 export const rgiaCargoBuildings:readonly CargoBuilding[]=[
   blueDart,
   {name:'CARGO TERMINAL 2',x:-510.3,z:1889.6,width:11.23,depth:10.25,height:1.48,roof:'#c7c9bd',trim:'#3c6974',dock:1},
@@ -59,6 +60,13 @@ export const rgiaCargoLandmarks=[
   {id:'amazon-cargo-rgia',building:amazonCargo,name:'Amazon Cargo',span:58,
     fact:'The Amazon cargo warehouse fronts the freight road east of the passenger terminal.',aliases:['Amazon warehouse RGIA','Amazon cargo terminal']},
 ] as const;
+
+// The freight sheds load with airside scenery, independently of city sites.
+export const freightPreviews=rgiaCargoBuildings.map(building=>({
+  id:rgiaCargoLandmarks.find(l=>l.building===building)?.id??'rgia-'+building.name.toLowerCase().replaceAll(' ','-'),
+  center:[building.x,building.z] as MapPoint,
+  radius:Math.hypot(building.width,building.depth)/2+5,building,
+}));
 
 export const rgiaTower=project(78+25/60+18.1/3600,17+14/60+6.5/3600) as MapPoint;
 

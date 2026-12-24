@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 import { pointInPolygon } from './geo.mjs';
 import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { gable, yard, type Yard } from './heritage-district-kit';
@@ -302,7 +303,7 @@ function* schoolWing(art:SiteArt,block:Building,main:boolean) {
   front.ledge(.24,.82,y+.092,y+.371,.066,'#a6aaa0');
   front.panel(.30,.74,y+.11,y+.34,'#657c78','glass',.071);
   faceBox(art,front,.53,y+.367,Math.min(front.length*.55,1.35),.48,.074,offWhite);
-  if(main)branded(front,'GANGES VALLEY SCHOOL',y+.470,.13,.93,'#6a8493','#eee3cf',.050);
+  if(main)schoolSign(front,'GANGES VALLEY SCHOOL',y+.47,.055,1.6,.31);
   art.glow(x,z,y+.325,2.7,5.1);
   const s=yard(art,x,z,-Math.atan2(front.nx,front.nz));
   for(let j=0;j<3;j++){

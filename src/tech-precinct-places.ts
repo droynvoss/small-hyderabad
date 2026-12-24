@@ -33,7 +33,7 @@ const places:Record<Parcel,Place>={
     aliases:['Hans Tech Park Whitefields','Hans Tech New Office','Hans Corp Whitefields'],
     fact:'Hans Tech Park is a glass office building in Whitefields with a rooftop solar array, dedicated parking, and a cafeteria.'},
   tech:{id:'aparna-technopolis',name:'Aparna Technopolis',category:'Kondapur · Offices',
-    span:37,angle:-.42,lift:5.08,radius:14,importance:3,labelSpan:216,detailSpan:[81,156],
+    span:33,angle:-.42,lift:9.02,radius:14,importance:3,labelSpan:216,detailSpan:[81,156],
     aliases:['Technopolis','Technopolis Kondapur','Aparna Technopolis Silicon Towers','Aparna Technopolis HITEC City'],
     fact:'The glass office tower occupies the DHFLVC Silicon Towers site on HITEC City Road, east of Prestige Ivy League.'},
   ivy:{id:'prestige-ivy-league',name:'Prestige Ivy League',category:'Kothaguda · Residential campus',

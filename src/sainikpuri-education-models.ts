@@ -1,7 +1,7 @@
 import { courtPaving, gardenTree, shrub, stoneWalk } from './alwal-scenery';
 import { indusCourtWalk } from './alwal-walks';
 import { pointInPolygon } from './geo.mjs';
-import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { namedMark, edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import { sainikpuriEducationFootprints, type SainikpuriEducationKey } from './sainikpuri-education-places';
@@ -96,7 +96,8 @@ function gate(art:SiteArt,x:number,z:number,angle:number,caption:string,color:st
   const header=rectangle(x,z,width+ .19,depth,angle);
   art.prism(header,low+height,.14,sign,color);
   const front=edgeFacing(walls(art,header),s,c);
-  word(front,caption,.5,low+height+.073,Math.min(.024,width/(caption.length*4.65)),'#f1e6d5',false,.016,'lamp');
+  if(caption==='BHAVANS SCHOOL')namedMark(front,'BHAVAN MARK','SCHOOL',.5,low+height+.073,width*.82,.117,.016,'#fff7de',3.5);
+  else word(front,caption,.5,low+height+.073,Math.min(.024,width/(caption.length*4.65)),'#f1e6d5',false,.016,'lamp');
   if(booth){
     art.box(...at(0,-.06),.32,.40,.30,low,'#d7d2c4',angle);
     art.box(...at(0,.147),.27,.014,.116,low+.15,'#66808a',angle,'glass');
@@ -176,7 +177,7 @@ function* ramakrishna(art:SiteArt) {
   art.ellipsoid(x,z,g+.466,.043,.044,.043,'#b99567');
   art.cylinder(x,z,.206,.08,g+.62,'#bd9654',12,.055);
   art.uplight(x+.22,z+.19,2.1,9);
-  gate(art,741.15,-956.64,1.24,'BHAVANS SCHOOL','#ddd2bd','#587991',1.38,true);
+  gate(art,741.15,-956.64,1.24,'BHAVANS SCHOOL','#ddd2bd','#213e61',1.38,true);
   fenceLine(art,[[740.89,-957.58],[740.05,-959.47],[739.5,-961.0]],true);
   landscaping(art,blocks,[[725.77,-954.0],[727.8,-955.1],[730.3,-956.52],[733.9,-954.27],[733.3,-957.12],
     [738.91,-954.1],[738.8,-959.2],[734.78,-962.84],[735.47,-965.34],[730.65,-950.7]],

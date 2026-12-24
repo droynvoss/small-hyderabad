@@ -3,7 +3,7 @@ import { tajDeccanRoof, type HotelSiteKey } from './hotel-district-places';
 import { buildFrontage } from './landmark-boundaries';
 import { drawHotelGrounds } from './hotel-grounds';
 import { doorOn, flutedColumn, yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { namedMark, edgeFacing, equipment, poleLight, roofEdge, facadeMark, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
@@ -155,7 +155,7 @@ function* kakatiya(art:SiteArt) {
     west.ledge(Math.max(0,t-d),Math.min(1,t+d),y+.53,y+3.29,.105,'#ded8c9');
   }
   glassEntry(west,.49,y+.022,Math.min(west.length*.82,1.40),.53);
-  word(west,'ITC KAKATIYA',.52,y+3.14,.038,'#777765');
+  namedMark(west,'ITC','KAKATIYA',.52,y+3.14,1.79,.231,.041,'#654733',2.04);
   for(let i=1;i<8;i++){
     const [x,,z]=east.point(i/8,y,.08);
     art.box(x,z,.07,.075,2.54,y+.56,'#e6e4d8');
@@ -256,7 +256,8 @@ function* leela(art:SiteArt) {
     flutedColumn(art,x,z,y+.052,2.03,.071,'#dacaac',cornice);
     art.uplight(x+front.nx*.3,z+front.nz*.3,3.7,8.0);
   }
-  word(front,'THE LEELA',.52,y+3.13,.046,gold,false,.066,'lamp');
+  front.ledge(.396,.604,y+2.56,y+3.36,.124,'#50443b');
+  facadeMark(front,'THE LEELA',.50,y+2.94,front.length*.185,.671,.142,gold);
   const [lx,,lz]=front.point(.5,y,.14);
   art.glow(lx,lz,y+1.42,3.4,6.2);
   canopy(art,yard(art,-276.25,-249.0,-1.12),1.23,.94,'#e4d7bd');
@@ -301,7 +302,8 @@ function* krishna(art:SiteArt) {
   const lobby=yard(art,-165.79,-126.73,1.54);
   canopy(art,lobby,1.68,1.08,'#d2c1a2');
   const front=edgeFacing(walls(art,ring),-1,0);
-  word(front,'TAJ KRISHNA',.52,y+1.91,.038,'#886748');
+  front.ledge(.37,.67,y+1.812,y+2.008,.081,'#eadabb');
+  namedMark(front,'TAJ','KRISHNA',.52,y+1.91,front.length*.275,.158,.096,'#684630',1.15);
   const ballroom=yard(art,-153.78,-128.78,-.139);
   const base=ballroom.rectangle(0,0,4.18,4.20),by=foundation(art,base);
   art.prism(base,by-.13,1.25,'#c1ad91','#d3c5ab');
@@ -442,7 +444,9 @@ function* marriott(art:SiteArt) {
   art.prism(atrium,y+3.25,.32,'#b2a18a','#7d9696');
   for(let i=0;i<8;i++)middleHall.box((i-3.5)*.272,0,.024,1.04,.034,y+3.56,'#c9c6ae');
   const lake=edgeFacing(walls(art,ring),-1,.05);
-  word(lake,'MARRIOTT',.53,y+3.02,.043,'#a62d37',false,.074,'lamp');
+  // The logo is on the solid end bay, below the parapet and clear of balconies.
+  lake.ledge(.08,.33,y+.44,y+3.21,.118,'#c5a78f');
+  facadeMark(lake,'MARRIOTT',.205,y+2.64,lake.length*.222,.375,.133,'#a62d37');
   const street=edgeFacing(walls(art,ring),1,-.24);
   glassEntry(street,.50,y+.018,Math.min(street.length*.8,1.13),.57);
   canopy(art,yard(art,240.04,-215.23,-Math.PI/2),1.62,1.0,'#c0b19b');
@@ -458,7 +462,8 @@ function* marriott(art:SiteArt) {
   const annex=footprints.marriott.courtyard as Ring,ay=foundation(art,annex);
   art.prism(annex,ay-.22,3.06,'#989e96','#b2b5aa');
   const annexFace=edgeFacing(walls(art,annex),-.75,-.5);
-  word(annexFace,'COURTYARD',.52,ay+2.52,.036,'#dfded3',false,.068,'lamp');
+  annexFace.ledge(.26,.74,ay+2.42,ay+2.784,.083,'#8c857b');
+  facadeMark(annexFace,'COURTYARD',.50,ay+2.594,annexFace.length*.434,.244,.099,'#dfded3');
   yield* rooms(art,annex,ay+.39,{count:7,height:.33,bay:.36,tint:'#55747f',frame:'#c6c8ba'});
   const a:MapPoint=[239.58,-211.62],b:MapPoint=[242.60,-209.25];
   const q=yard(art,...middle([a,b]),Math.atan2(b[1]-a[1],b[0]-a[0])),walk=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -492,7 +497,7 @@ function* tajDeccan(art:SiteArt) {
   yield* rooms(art,ring,y+.25,{count:5,height:.413,bay:.46,tint:'#637d80',frame:'#e7e1d4'});
   const faces=walls(art,ring),front=edgeFacing(faces,0,1);
   glassEntry(front,.59,y+.032,Math.min(front.length*.74,1.56),.60);
-  word(front,'TAJ DECCAN',.5,y+.79,.043,'#8c7756',false,.066,'lamp');
+  namedMark(front,'TAJ','DECCAN',.5,y+.79,1.46,.262,.079,'#765431',1.15);
   canopy(art,yard(art,-151.49,-138.84,.023),2.06,1.09,'#e2dccc');
   const poolFront=edgeFacing(faces,-.33,-1);
   poolFront.ledge(.12,.91,y+.84,y+.93,.20,'#e4dfd0');

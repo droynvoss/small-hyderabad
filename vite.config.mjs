@@ -18,7 +18,7 @@ const transportEnvKeys = [
 ];
 
 const siteFootprintData=new Set([
-  'compound-infill.json',
+  'compound-infill.json','sainikpuri-footprint-corrections.json','metro-clearance.json','precinct-edge-footprints.json','khajaguda-building-massing.json',
   'cantonment-footprints.json','minister-road-footprints.json','sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
   'heritage-ground-survey.json','heritage-addition-footprints.json','surveyed-precinct-ownership.json','surveyed-retired-footprints.json',
   'mahindra-boundary-footprints.json','mahindra-campus-footprints.json','bits-campus-footprints.json','osmania-expansion-footprints.json','musi-footprints.json','nizampet-footprints.json','thammidikunta-retired-footprints.json','tech-precinct-index.json','west-campus-index.json','workyard-index.json',
@@ -106,6 +106,11 @@ export default defineConfig(async ({ command, mode }) => {
             const source=id.lastIndexOf('/src/');
             if (source<0) return;
             const file=id.slice(source+5);
+            // Keep shared layouts with the catalog that references them at boot.
+            if (file==='raidurg-skywalk-layout.ts'||file==='gudimalkapur-hall-layout.ts') return 'map-west-site-catalog';
+            // The western extension always requests these pairs together.
+            if (file==='iit-hyderabad-places.ts'||file==='nh65-places.ts') return 'western-places';
+            if (file==='iit-hyderabad-road-corrections.json'||file==='iit-hyderabad-landcover.json') return 'western-surveys';
             if (siteFootprintData.has(file)) return 'map-site-footprints';
             if (vegetationData.has(file)) return 'map-vegetation-data';
             if (file==='airline-wordmarks.json'||file==='airline-art.ts') return 'map-liveries';
@@ -118,9 +123,11 @@ export default defineConfig(async ({ command, mode }) => {
             if (campusCatalog.has(file)) return 'map-campus-catalog';
             // Shared small helpers used across the opening scene and lazy districts.
             if (['site-props.ts','crane-rig.ts','tower-crane.ts','stadium-lighting.ts','site-pedestrians.ts',
-              'district-tree-art.ts','parked-fleet.ts'].includes(file)) return 'map-site-props';
+              'district-tree-art.ts','parked-fleet.ts','school-signs.ts','southeast-art.ts','streetscape-model-kit.ts',
+              'landmark-boundary-kit.ts','campus-arrivals.ts','campus-landscape.ts'].includes(file)) return 'map-site-props';
             if (file==='map-assets.ts'||file==='map-data.mjs'||file==='map-delivery.mjs') return 'map-resources';
             if(file==='commercial-places.ts'||file==='commercial-footprints.json')return 'map-west-site-catalog';
+            if (['western-and-station-sites.ts','factory-places.ts','estate-places.ts','industrial-landmark-places.ts','fuel-places.ts','waterfront-places.ts'].includes(file)) return 'map-west-site-catalog';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';
             if (file==='sunnam-cheruvu-layout.ts') return 'map-west-site-catalog';

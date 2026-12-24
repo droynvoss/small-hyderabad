@@ -88,10 +88,22 @@ test('the S3 client lists, conditionally uploads and verifies the built map',asy
   await publish();
   assert.equal(puts.length,1);
 
+  // A changed changelog gets its own immutable key while older open maps keep theirs.
+  const old=Buffer.from('[{"slug":"old"}]');
+  const prior='assets/map/'+createHash('sha256').update(old).digest('hex').slice(0,16)+'-changelog.json';
+  objects.set(prior,old);
+  const next=asset('changelog.json',Buffer.from('[{"slug":"new"},{"slug":"old"}]'));
+  await publish();
+  assert.deepEqual(puts.map(p=>p.key),[tileKey,next]);
+  assert.ok(reads.includes('/'+next));
+  assert.deepEqual(objects.get(prior),old);
+  await publish();
+  assert.equal(puts.length,2);
+
   const searchKey=asset('search.json',Buffer.from('[]'));
   race=true;
   await publish();
-  assert.equal(puts[1].headers['content-type'],'application/json');
+  assert.equal(puts[2].headers['content-type'],'application/json');
   assert.ok(reads.includes('/'+searchKey));
   corrupt=true;
   await assert.rejects(publish,/Unexpected bytes/);

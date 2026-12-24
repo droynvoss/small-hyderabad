@@ -1,7 +1,7 @@
 import { buildLallagudaWorkshop } from './lallaguda-workshop';
 import { pointInPolygon } from './geo.mjs';
 import { doorOn, gable, yard, type Yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, namedMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import type { IndustrialLandmark, IndustrialLandmarkKey } from './industrial-landmark-places';
@@ -23,6 +23,10 @@ function foundation(art:SiteArt,p:Ring) {
 function sign(face:Wall,caption:string,height:number,paint:string,letters='#eee3cc',maxWidth=.82) {
   const width=Math.min(maxWidth,(caption.length*4+.4)*.052/face.length);
   face.ledge(.5-width/2,.5+width/2,height-.084,height+.084,.056,paint);
+  if(caption==='HMT MACHINE TOOLS'){
+    namedMark(face,'HMT','MACHINE TOOLS',.5,height,width*face.length*.93,.134,.069,letters,4.9);
+    return;
+  }
   word(face,caption,.5,height,Math.min(.026,width*face.length/(caption.length*4.38)),letters,false,.059);
 }
 
@@ -217,7 +221,7 @@ function* hmt(art:SiteArt) {
     const {y,front:wall,f}=hall(art,part,front,{metal:i%2?'#a59b83':'#a69a81',roof:i%3?'#9b9382':'#9c8c73',
       trim:'#b4a58b',quiet:true,gable:i<3});
     if(i===0){
-      sign(wall,'HMT MACHINE TOOLS',y+part.h-.16,'#888a76','#ded5bb',.79);
+      sign(wall,'HMT MACHINE TOOLS',y+part.h-.16,'#e6e2d6','#294273',.79);
       const court=wallYard(art,wall,y);
       for(const u of [-1.65,.95]){
         const [x,z]=court.at(u,1.02),base=art.floor(x,z);

@@ -1,7 +1,7 @@
 import { addDistrictTree } from './district-tree-art';
 import { buildFrontage } from './landmark-boundaries';
 import { parkedCar } from './saidabad-art';
-import { edgeFacing, equipment, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, roofEdge, walls, word } from './hitec-facade';
 import { frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { GvkSurroundsKey } from './gvk-surrounds-places';
 
@@ -59,8 +59,8 @@ function* hyattPlace(art:SiteArt) {
     art.box(x,z,.14,.10,.024,lobbyFloor+.585,'#f4d39b',0,'lamp');
     art.glow(x,z,lobbyFloor+.565,2.7,7.5);
   }
-  front.ledge(.11,.91,y+.663,y+.855,.084,'#694e40');
-  word(front,'HYATT PLACE',.51,y+.760,.039,'#eee9dc',false,.091,'lamp');
+  front.ledge(.421,.599,y+.643,y+1.118,.084,'#504940');
+  facadeMark(front,'HYATT PLACE',.51,y+.882,front.length*.16,.424,.096,'#eee9dc');
   const approach:Ring=[[-184.96,-166.84],[-185.20,-165.42],[-184.43,-165.01],[-183.86,-164.50],
     [-183.60,-163.93],[-183.49,-162.68],[-183.54,-161.40],[-183.71,-160.11],[-183.94,-158.58],[-184.60,-157.04],[-185.31,-156.43]];
   art.path(approach,.62,.124,'#8a8884');

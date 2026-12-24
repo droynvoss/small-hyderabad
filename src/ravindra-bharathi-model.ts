@@ -57,9 +57,9 @@ function frontage(art:SiteArt,face:Wall,y:number) {
     if(i%2)face.panel(a+.005,b-.005,y+.897,y+1.011,'#e0ae77','window-light',.208);
   }
   copperPanels(art,face,y);
-  face.ledge(.044,.958,y+.712,y+.785,.245,'#d3c7ae');
+  face.ledge(.044,.958,y+.703,y+.813,.245,'#d3c7ae');
   face.ledge(.063,.937,y+.621,y+.697,.315,'#d2c5aa');
-  lettering(face,'RAVINDRA BHARATHI',y+.762,'#4c5354',.033,.50,.252,false);
+  lettering(face,'RAVINDRA BHARATHI',y+.758,'#4c5354',.019,.50,.252,false);
   face.ledge(.18,.82,y+.152,y+.602,.064,'#715746');
   for(let i=0;i<5;i++){
     const t=.212+i*.115, b=t+.107;

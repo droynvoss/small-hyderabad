@@ -1,9 +1,12 @@
+import { deccanCourt } from './office-courts';
 import { pointInPolygon } from './geo.mjs';
 import { hitecBuildingSites as sites } from './hitec-fill-places';
-import { edgeFacing, equipment, letters, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { buildFrontage } from './landmark-boundaries';
 import { parkingLane, parkingPortal, parkingSpaces } from './landmark-parking';
+import { garden, parking } from './campus-landscape';
+import { bench } from './southeast-art';
 import { ikeaParking } from './mall-parking-layout';
 
 const oxide='#9f594e';
@@ -57,7 +60,7 @@ function ikeaPylon(art:SiteArt){
     art.beam(joint,middle,.018,'#50595b');
   }
   for(const face of walls(art,head)){
-    word(face,'IKEA',.50,y+2.841,.067,'#edc55c',false,.012,'lamp');
+    word(face,'IKEA',.50,y+2.841,.078,'#ffdb00',false,.012,'lamp');
   }
   art.glow(x,z,y+2.78,2.35,2.1);
   art.grade(oval(x,z,.61,.36,16),.032,'#7a855e');
@@ -130,8 +133,11 @@ export function* buildIkea(art:SiteArt) {
     }
     yield;
   }
-  word(front,'IKEA',.81,top-.44,.125,'#eac852',false,.065,'lamp');
-  if(mainSign!==front)word(mainSign,'IKEA',.52,top-.48,.122,'#eac852',false,.065,'lamp');
+  word(front,'IKEA',.81,top-.44,.163,'#ffdb00',false,.065,'lamp');
+  if(mainSign!==front){
+    word(mainSign,'IKEA',.5-.16*mainSign.textDirection,top-.46,.163,'#ffdb00',false,.065,'lamp');
+    word(mainSign,'ఐకియా',.5+.16*mainSign.textDirection,top-.48,.116,'#ffdb00',false,.065,'lamp');
+  }
   for(let strip=0;strip<32;strip++){
     const u=f.w*(strip/32-.483);
     for(let piece=0;piece<6;piece++){
@@ -198,25 +204,40 @@ export function* buildDeccan(art:SiteArt) {
   }
   const court:[number,number][]=[[-924.54,-436.71],[-919.30,-440.04],[-921.59,-442.72],[-925.29,-437.38]];
   art.grade(court,.037,'#b49b87');
-  for(let i=0;i<7;i++){
-    const x=-921.25-i*.30,z=-440.12+i*.17;
-    art.rock(x,z,.19+(i%3)*.09,.075+(i%3)*.05,art.floor(x,z),'#aa917c',i*.3);
+  // The low reception frontage spans the mouth of the cut. Leave the
+  // upper floors open and put the Tata emblem over the entry, facing out.
+  const bay:Ring=[outline[9],outline[12],[-923.00,-441.395],[-920.76,-439.10]];
+  art.prism(bay,y-.065,.665,'#7d5646','#885b4c');
+  art.prism(bay,y+.60,.901,'#ac7056','#b5856b');
+  const entry=walls(art,bay)[0];
+  entry.panel(.04,.96,y+.061,y+.59,'#344f56','glass',.016);
+  for(let col=0;col<=12;col++){
+    const t=.04+col*.92/12;
+    entry.ledge(t-.004,t+.004,y+.055,y+.584,.025,'#776d61');
   }
-  const roof=frame(outline);
-  for(const [u,v] of [[-1.85,.75],[-2.05,-.24],[-1.93,-1.21],[-1.38,-1.33]]){
-    const [x,z]=roof.at(u,v);
-    if(pointInPolygon(x,z,outline))art.box(x,z,.57,.94,.16,top,'#ba957e',roof.angle);
+  entry.ledge(.29,.94,y+.544,y+.627,.353,'#575554');
+  entry.panel(.285,.945,y+.601,y+.632,'#bbbcb3','metal',.357);
+  facadeMark(entry,'TATA',.51,y+1.076,.377,.248,.024,'#efe9d9');
+  word(entry,'TATA CONSULTANCY SERVICES',.51,y+.846,.020,'#eee9db',false,.024,'lamp');
+  // Keep the whole rooflight inboard of the sloping courtyard edge.
+  // Derive both rails and every glazing bar from the same two stations.
+  const rim=walls(art,outline)[11];
+  const lightPoint=(t:number,setback:number,level:number)=>rim.point(.16+.59*t,top+level,-setback);
+  const lightPlan:Ring=[[0,.33],[1,.33],[1,1.04],[0,1.04]].map(([t,d])=>{
+    const [x,,z]=lightPoint(t,d,0);
+    return [x,z];
+  });
+  art.prism(lightPlan,top-.012,.101,'#636765','#81a1aa');
+  for(const d of [.33,1.04])art.beam(lightPoint(0,d,.094),lightPoint(1,d,.094),.035,'#cfba9d');
+  for(let i=0;i<=9;i++)art.beam(lightPoint(i/9,.33,.095),lightPoint(i/9,1.04,.095),.026,'#e1cfb9');
+  for(const x of [-927.17,-926.29]){
+    for(const z of [-438.2,-436.96]){
+      art.box(x,z,.66,.92,.115,top,'#bc9278');
+      art.box(x,z,.57,.83,.031,top+.115,'#756d62',0,'metal');
+      for(let i=-2;i<=2;i++)art.box(x,z+i*.142,.58,.032,.029,top+.144,'#c4b199',0,'metal');
+    }
   }
-  const skylight=[[-924.73,-437.08],[-925.43,-437.6],[-924.08,-440.87],[-923.43,-440.35]] as [number,number][];
-  art.prism(skylight,top-.02,.078,'#717779','#a5b6b3');
-  for(let i=1;i<9;i++){
-    const t=i/9;
-    art.beam([-924.73+.65*t,top+.068,-437.08-3.27*t],[-925.43+2*t,top+.068,-437.6-2.75*t],.033,'#87766e');
-  }
-  for(const [x,z] of [[-919.0,-441.5],[-920.08,-443.26],[-916.8,-437.6]]){
-    art.tree(x,z,.75,'#778465');
-    poleLight(art,x+.22,z+.11,.38);
-  }
+  yield* deccanCourt(art);
   for(const [x,z] of [[-920.08,-439.95],[-921.42,-440.84],[-928.81,-436.60]]){
     art.uplight(x,z,3.55,12.9);
   }
@@ -296,7 +317,7 @@ export function* buildShilpa(art:SiteArt) {
     const diamond:Ring=[[px-d,pz],[px,pz-d],[px+d,pz],[px,pz+d],[px-d,pz]];
     art.path(diamond,.032,.059,'#ab906d');
   }
-  for(const [x,z] of [[-910.54,-513.88],[-905.72,-514.12],[-903.23,-514.92],[-901.04,-516.73],[-899.41,-518.33],[-905.99,-521.39],[-904.39,-524.89]]){
+  for(const [x,z] of [[-910.54,-513.88],[-903.23,-514.92],[-906.11,-521.84],[-904.39,-524.89]]){
     art.tree(x,z,.60,'#6b845e',true);
     poleLight(art,x-.19,z+.23,.43);
   }
@@ -307,6 +328,32 @@ export function* buildShilpa(art:SiteArt) {
     [[-903.29,-528.08],[-902.38,-528.71],[-899.39,-524.24],[-897.98,-521.25],[-897.63,-519.14],[-897.78,-517.65],[-901.93,-514.87],[-907.48,-511.38]],
   ];
   yield* buildFrontage(art,runs,wall);
+  // The service court is behind the two halls, away from the entrance steps.
+  art.grade([[-911.95,-520.88],[-904.26,-526.96],[-902.47,-528.24],[-900.36,-524.71],
+    [-905.71,-522.69],[-909.62,-521.42]],.036,'#afa894');
+  parkingLane(art,[[-903.8,-527.65],[-903.04,-526.65],[-904.46,-525.48],[-908.55,-522.36]],.46);
+  parking(art,-906.13,-524.89,-.665,12);
+  parking(art,-907.46,-522.48,-.665,10,true);
+  garden(art,-902.02,-525.61,.981,2.14,.76,3);
+  garden(art,-909.42,-522.54,-.671,1.74,.47,2);
+  yield;
+  // Alternating rows of shade trees follow the fan of paving at the east entrance.
+  garden(art,-901.72,-516.88,.94,2.12,.72,3);
+  garden(art,-900.41,-517.91,.94,2.53,.79,3);
+  garden(art,-899.23,-519.64,1.22,2.05,.79,3);
+  garden(art,-899.65,-521.93,1.26,1.72,.68,2);
+  garden(art,-903.92,-514.23,.92,1.07,.61,2);
+  garden(art,-908.4,-513.07,.39,1.71,.53,2);
+  for(const [x,z] of [[-901.42,-517.61],[-900.29,-518.7],[-902.46,-516.81]]){
+    bench(art,x,z,.95);
+    poleLight(art,x+.19,z+.23,.38);
+  }
+  art.lakeWalk([[-907.96,-511.98],[-906.55,-513.08],[-905.3,-514.65],[-903.94,-516.12],[-902.58,-518.29],[-902.72,-519.1]],.057);
+  for(const [x,z] of [[-904.02,-517.38],[-903.38,-518.45]]){
+    art.grade(oval(x,z,.31,.31,12),.076,stone);
+    art.grade(oval(x,z,.245,.245,12),.087,'#698149');
+    art.tree(x,z,.72,'#517346',false,'canopy');
+  }
   const gate=[[ -909.01,-512.62],[-907.48,-511.38]] as const;
   for(const [x,z] of gate){
     const floor=art.floor(x,z);
@@ -347,21 +394,23 @@ export function* buildTWorks(art:SiteArt) {
     const u=f.w*((i+.5)/28-.5)*.92;
     art.box(...f.at(u,0),.024,f.d*.89,.011,top+.009,'#c4c4b5',f.angle,'metal');
   }
-  for(const v of [.30,.97])for(let i=0;i<11;i++){
-    const u=f.w*((i+.5)/11-.5)*.76;
-    art.box(...f.at(u,v),.078,.34,.035,top+.011,'#939f9d',f.angle,'metal');
-    art.box(...f.at(u,v),.053,.276,.009,top+.046,'#708589',f.angle,'glass');
-  }
-  // The roof lettering sits over the western strip seen in the aerial.
-  const caption='T-WORKS',cell=.195;
-  for(const [i,ch] of [...caption].entries()){
-    for(const [row,line] of letters[ch].entries())for(const [col,pixel] of [...line].entries()){
-      if(pixel==='0')continue;
-      const u=(i*4+col-(caption.length*4-2)/2)*cell;
-      const v=-.86+(row-2)*cell;
-      art.box(...f.at(u,v),cell+.004,cell+.004,.007,top+.032,'#834f46',f.angle);
+  // Two rows of skylights flank the maintenance spine below the painted name.
+  for(let i=0;i<14;i++){
+    const u=f.w*(-.335+i*.057);
+    for(const side of [-1,1]){
+      const d=i%3===1?.28:.50,v=.12+side*(.054+d/2);
+      art.box(...f.at(u,v),.096,d,.035,top+.022,'#9b9586',f.angle,'metal');
+      art.box(...f.at(u,v),.078,d-.032,.009,top+.057,'#585651',f.angle,'glass');
     }
   }
+  art.box(...f.at(.04*f.w,.12),f.w*.79,.074,.029,top+.023,'#f0e4ca',f.angle);
+  art.box(...f.at(f.w*.43,f.d*.405),.76,.59,.085,top+.021,'#d1c8b6',f.angle);
+  const corner=(u:number,v:number):Point3=>{
+    const [x,z]=f.at(f.w*u,f.d*v);
+    return [x,top+.028,z];
+  };
+  (art.signs??=[]).push({caption:'T-WORKS',logo:null,color:'#9b534b',lit:false,
+    a:corner(-.477,-.173),b:corner(.477,-.173),c:corner(-.477,-.451)});
   const terrace=[front.point(.11,y,.08),front.point(.85,y,.08),front.point(.85,y,.66),front.point(.11,y,.66)];
   art.grade(terrace.map(([x,,z])=>[x,z]),.043,'#b7b0a3');
   for(const t of [.10,.26,.75,.89]){

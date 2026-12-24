@@ -1,6 +1,6 @@
 import {fence,parking} from './waterfront-grounds';
 import {yard} from './heritage-district-kit';
-import {poleLight,walls} from './hitec-facade';
+import {namedMark,poleLight,walls} from './hitec-facade';
 import {block,curtain,gate,lettering,nightEntry,roof} from './streetscape-model-kit';
 import {oval,type Ring,type SiteArt} from './site-model-kit';
 
@@ -25,7 +25,7 @@ function* bsnl(art:SiteArt){
     if(side===-1){
       nightEntry(art,tower.front,ivory,.41);
       tower.front.ledge(.06,.94,tower.top-.03,tower.top+.23,.1,'#225077');
-      lettering(tower.front,'BSNL BHAVAN',tower.top+.09,ivory,.041,.5,.121);
+      namedMark(tower.front,'BSNL','BSNL BHAVAN',.50,tower.top+.098,2.01,.218,.121,ivory,1.1);
     }
     for(let i=0;i<3;i++)q.box(side*1.58,.47*i-.7,.69,.32,.14,tower.top,'#86837a');
     yield;

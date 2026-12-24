@@ -9,6 +9,7 @@ type Elevation = (x:number,z:number)=>number;
 type ServiceField = Pick<Airport,'name'|'runways'|'taxiways'|'aprons'|'terminals'> & {
   stands?:MapPoint[][];
   serviceLanes?:MapPoint[][];
+  displayClearance?:{at:MapPoint;radius:number}[];
   vehicleLimit?:number;
 };
 type SeparateLight = T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;
@@ -179,7 +180,9 @@ function servicePaths(field:ServiceField,parkedAircraft:readonly MapPoint[]):Veh
     const t=T.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/span,0,1);
     return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<width*.5+2.1;
   });
-  const free=(p:MapPoint)=>inApron(p)&&!touchesRunway(p)&&!field.terminals.some(outline=>pointInPolygon(...p,outline))
+  const clearOfDisplays=([x,z]:MapPoint)=>!field.displayClearance||
+    field.displayClearance.every(({at,radius})=>Math.hypot(x-at[0],z-at[1])>radius+.65);
+  const free=(p:MapPoint)=>clearOfDisplays(p)&&inApron(p)&&!touchesRunway(p)&&!field.terminals.some(outline=>pointInPolygon(...p,outline))
     &&standStarts.every(([x,z])=>Math.hypot(x-p[0],z-p[1])>2.3)&&standEnds.every(([x,z])=>Math.hypot(x-p[0],z-p[1])>1.85)
     &&parkedAircraft.every(([x,z])=>Math.hypot(x-p[0],z-p[1])>2.75);
   const candidates=[
@@ -210,7 +213,7 @@ function servicePaths(field:ServiceField,parkedAircraft:readonly MapPoint[]):Veh
       let clear=true;
       for(let i=0;i<steps;i++){
         const p=loop.getPoint(i/steps);
-        if(!clearsTaxiwaySigns([p.x,p.y])){clear=false;break;}
+        if(!clearOfDisplays([p.x,p.y])||!clearsTaxiwaySigns([p.x,p.y])){clear=false;break;}
       }
       if(!clear)continue;
       paths.push({loop,parking,heading:Math.atan2(dx,dz),length:loop.getLength(),terminalSide});

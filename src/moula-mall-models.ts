@@ -1,4 +1,4 @@
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 
 // Surveyed Overture footprints, checked against the mall roofs in satellite imagery.
@@ -54,7 +54,7 @@ export function* amrPlanet(art:SiteArt) {
   front.ledge(.04,.51,y+.56,y+.88,.18,'#354b61');
   word(front,'AMR PLANET',.266,y+.723,.029,'#e2e9e6',false,.196,'lamp');
   word(front,'LIFESTYLE',.49,y+2.39,.032,'#586468',false,.160);
-  word(front,'MOVIEMAX',.80,y+2.39,.035,'#9a3e3d',false,.160);
+  facadeMark(front,'MOVIEMAX',.80,y+2.39,front.length*.18,.394,.160,'#9a3e3d');
   front.ledge(.105,.91,y+.517,y+.58,.45,'#686d69');
 
   const roof=y+3.02;

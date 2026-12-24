@@ -1,3 +1,4 @@
+import { regionalPlace } from './factory-places';
 import { unproject } from './geo.mjs';
 import { ramojiLondonPosition } from './map-expansions';
 import type { Place } from './places';
@@ -36,6 +37,7 @@ function landmark(id:string,name:string,position:MapPoint,span:number,angle:numb
 }
 
 export const ramojiPlaces:Place[]=[
+  regionalPlace('sgm'),
   landmark('ramoji-film-city','Ramoji Film City',[2315,1694],380,-.46,'Anajpur · Film studio',
     'Follow the studio roads from Sun Fountain to Eureka and the working backlots. The studio tour visits standing sets of an airport, a railway station and the kingdom of Mahishmati.',
     ['Ramoji Film Studio','RFC','Ramoji Studio','Film City Hyderabad']),

@@ -1,3 +1,4 @@
+import { drawAirlineArt } from '../src/airline-art.ts';
 import { displayAirframe } from '../src/aircraft-kind.ts';
 import { spinRotors } from '../src/helicopter-model.ts';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import { rgiaDisplayStands } from '../src/rgia-layout.ts';
 import { airlineLivery, isFreighter, paintAircraft } from '../src/aircraft-livery.ts';
 import { parseFlightSnapshot } from '../api/live-flights.mjs';
 import { spinSkyhawkPropeller } from '../src/light-aircraft.ts';
-import { aircraftExtent, aircraftTypeName, createObservedAircraft, standDimensions } from '../src/observed-aircraft.ts';
+import { aircraftExtent, aircraftTypeName, createObservedAircraft, createStoredKingfisherGeometry, standDimensions } from '../src/observed-aircraft.ts';
 
 const flights=[
   ['A20N','IGO','6E','IndiGo'],['A21N','AIC','AI','Air India'],['B738','AXB','IX','Air India Express'],
@@ -414,4 +415,75 @@ test('RGIA freighters retain cockpit glazing, clear nearby stands and stop at th
     geometry.dispose();material.dispose();
   }
   for(const operator of ['IGO','AIC','DLH','AXB'])assert.equal(isFreighter(operator+'123'),false);
+});
+
+test('the stored Kingfisher keeps the flying AT75 mesh and omits just its propellers',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
+  await loadAirframeMeshes();
+  const {geometry,material}=createObservedAircraft('AT75'),stored=createStoredKingfisherGeometry();
+  assert.equal(stored.userData.source,'AT72');
+  assert.equal(stored.userData.source,geometry.userData.source);
+  assert.deepEqual(stored.userData.sections,geometry.userData.sections);
+  const parts=geometry.userData.sections;
+  const removed=parts.filter(s=>s.part==='fan').reduce((sum,s)=>sum+s.count,0);
+  assert.ok(removed>0);
+  assert.equal(stored.index.count,geometry.attributes.position.count-removed);
+  for(const i of stored.index.array){
+    for(const axis of ['getX','getY','getZ']){
+      const p=stored.attributes.position[axis](i),q=geometry.attributes.position[axis](i);
+      assert.ok(Math.abs(p*1.09-q)<1e-5,'same donor vertex at map scale');
+    }
+  }
+  geometry.dispose();material.dispose();stored.dispose();
+  globalThis.Path2D=Path2D;
+  t.after(()=>{delete globalThis.Path2D;});
+  for(const side of [1,-1]){
+    const canvas=createCanvas(2048,512),ctx=canvas.getContext('2d');
+    const text=[];
+    ctx.fillText=label=>text.push(label);
+    drawAirlineArt(ctx,'Stored Kingfisher ATR',side);
+    assert.deepEqual(text,['VT-DKH','ATR 72']);
+    const pixels=ctx.getImageData(202,326,566,103).data;
+    let red=0;
+    for(let i=0;i<pixels.length;i+=4)if(pixels[i]>pixels[i+1]*2)red++;
+    assert.ok(red>8000,'period lettering on the stored ATR');
+  }
+});
+
+test('Begumpet exhibits use independent artwork and the parked 777-9 folds its tips',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
+  await loadAirframeMeshes();
+  globalThis.Path2D=Path2D;
+  t.after(()=>{delete globalThis.Path2D;});
+  function legend(name,side){
+    const ctx=createCanvas(2048,512).getContext('2d');
+    const titles=[];
+    ctx.fillText=label=>titles.push(label);
+    drawAirlineArt(ctx,name,side);
+    // Check the actual vector paint too, including the mirrored atlas.
+    const [x,y,w,h]=name==='Airbus A380'?[382,388,462,34]:[276,394,295,51];
+    const pixels=ctx.getImageData(x,y,w,h).data;
+    let ink=0;
+    for(let i=0;i<pixels.length;i+=4)if(name==='Airbus A380'?pixels[i]<120:pixels[i]>210)ink++;
+    assert.ok(ink>w*h*.1 && ink<w*h*.85,name+' wordmark on side '+side);
+    if(name==='Airbus A380'){
+      for(const y of [326,345,365,422]){
+        assert.ok(ctx.getImageData(1690,y,1,1).data[0]<60,'continuous navy paint across the fin root');
+      }
+    }
+    return titles.join('');
+  }
+  const port=legend('Airbus A380',1),starboard=legend('Airbus A380',-1);
+  assert.match(port,/Greener.*F-WWOW/);
+  assert.doesNotMatch(port,/Bubbi/);
+  assert.match(starboard,/Bubbi Plane/);
+  for(const side of [1,-1])assert.match(legend('Boeing 777-9',side),/9.*N779XW/);
+  for(const ground of [true,false]){
+    const {geometry,material}=createObservedAircraft('B779',ground);
+    const {min,max}=geometry.boundingBox;
+    assert.ok(Math.abs((max.x-min.x)/.109-(ground?64.8:71.75))<.4);
+    assert.ok(Math.abs((max.z-min.z)/.109-76.72)<.2);
+    geometry.dispose();
+    material.dispose();
+  }
 });

@@ -353,7 +353,7 @@ function* peoplesPlaza(art:SiteArt) {
     }
     const face=walls(art,s.ring([[-.601,-.289],[.601,-.289],[.601,.406],[-.601,.406]]))[2];
     face.panel(0,1,s.y+.391,s.y+.524,fabric);
-    lettering(face,title,s.y+.456,'#ffe5b0',.018,.5,.01);
+    lettering(face,title,s.y+.456,'#ffe5b0',.018,.5,.022);
     art.glowAt(s.point(0,.466,.37),1.5,2.86);
     const [tx,tz]=s.at(-.04,1.267),base=art.floor(tx,tz)+.073;
     art.cylinder(tx,tz,.021,.297,base,'#816953',7);

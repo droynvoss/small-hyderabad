@@ -8,6 +8,8 @@ import { palaceReplacedAnnexes } from './chowmahalla-layout';
 import { khajagudaBuildingSites, type KhajagudaBuildingKey } from './khajaguda-building-places';
 import { gachibowliSportsSites, type GachibowliSportsKey } from './gachibowli-sports-places';
 import { hitexApproachSites, type HitexApproachKey } from './hitex-approach-places';
+import { factorySites, type FactoryKey } from './factory-places';
+import { estateSites, type EstateKey } from './estate-places';
 import { westLandscapeSites, type WestLandscapeKey } from './west-landscape-places';
 import { additionalHeritageSites, type AdditionalHeritageKey } from './additional-heritage-places';
 import type { NampallyKey } from './nampally-places';
@@ -101,6 +103,7 @@ import { shrineDistricts, type ShrineDistrictKey } from './district-shrine-place
 import { recreationDistricts, type RecreationDistrictKey } from './district-recreation-places';
 import { gardenDistricts, type GardenDistrictKey } from './district-garden-places';
 import { sainikpuriAvenueSites, sainikpuriAvenueBlocks, type SainikpuriAvenueKey } from './sainikpuri-avenue-places';
+import {fuelSites,type FuelKey} from './fuel-places';
 import { marredpallySites, type MarredpallyKey } from './marredpally-places';
 import moulaFootprints from './moula-rail-footprints.json';
 import { showroomSites, type ShowroomKey } from './showroom-places';
@@ -114,7 +117,7 @@ import { jubileeVenues, type JubileeVenueKey } from './jubilee-venue-places';
 
 import { tradingSites, type StreetKey } from './commercial-places';
 import { frontageSites, type FrontageKey } from './minister-road-places';
-export type CitySiteKey = FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
+export type CitySiteKey = FuelKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
@@ -148,6 +151,8 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  ...factorySites,
+  ...estateSites,
   ...frontageSites,
   ...tradingSites,
   ...campusInfill,
@@ -293,10 +298,18 @@ export const citySites: CitySite[] = [
   },
   {
     key:'stadium',id:'rajiv-gandhi-cricket-stadium',name:'Rajiv Gandhi International Cricket Stadium',category:'Uppal · Cricket',
-    center:[907.7,-17.5],span:42,angle:.49,lift:4.5,radius:17,clearTrees:[894.8,-29.0,920.8,-4.7],
+    center:[907.7,-17.5],span:53,angle:.32,lift:4.5,radius:25,clearTrees:[894,-32,922,2.8],
     fact:'Ollie Pope scored 196 here in 2024, helping England beat India by just 28 runs in the Hyderabad Test.',
     aliases:['Uppal Stadium','Uppal Cricket Stadium','RGICS','Rajiv Gandhi Stadium'],
-    footprintIds:['c87b9f81-1d67-445b-89b5-824f7d590a2e'],
+    footprintIds:[
+      'c87b9f81-1d67-445b-89b5-824f7d590a2e',
+      // Old sheds and net enclosures are rebuilt with the stadium grounds.
+      'c357087e-f70e-4f04-9a89-120320df31c9','262419c9-13ad-41d8-b05a-25cc3e88988c','9abb8df0-076d-463d-8c0e-fed2f8b0c4c8',
+      'd645197e-b1ef-40b6-b9ec-27c01aef574d','a2704f24-8ace-48ba-884f-8f0fb1f35858','9d8cc121-13b4-424a-941e-0072b6140e68',
+      '7d57f50a-d782-48c8-9f4b-cbc594bc4a59','09c2cf89-db9e-4f3f-9b67-ae913cbf3100','a7a6c03f-2a97-4d8b-b842-7bef75aad74a',
+      'f3593d0b-3322-47e5-8348-6ad933866b57','0d855db8-d8e2-46d3-8e73-b9f5ec54347c','9c277cc3-fb7b-4447-a833-ccc1b4bb8aa9',
+      'ee8a5023-ad8a-4263-8d3c-70006f4cba5f','b6187dcd-2d32-427f-964a-c5b85b495acd','8674403e-f8c6-4c84-a32d-443e39999de3',
+    ],
   },
   {
     key:'parade',id:'parade-grounds',name:'Parade Grounds',category:'Secunderabad · Open grounds',
@@ -509,6 +522,7 @@ export const citySites: CitySite[] = [
   ...sainikpuriAvenueSites,
   ...sainikpuriAvenueBlocks,
   ...marredpallySites,
+  ...fuelSites,
   ...banjaraLandmarks,
   {key:'ktm-showroom',id:'ktm-banjara-hills',name:'KTM Banjara Hills',
     category:'Banjara Hills · Motorcycle showroom',

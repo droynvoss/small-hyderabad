@@ -1,10 +1,10 @@
-import { compoundGrounds } from './compound-grounds';
+import type { compoundGrounds } from './compound-grounds';
 import type { Artwork } from './expansion-scene';
 import { project, seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
 import { equipment, roofEdge, walls } from './hitec-facade';
 import { chilkurTemple, himayatDam, oceanPark, osmanDam } from './lakes-landmarks';
-import { drawWestSite, surveyedWestFootprints } from './west-campus-models';
+import { surveyedWestFootprints } from './west-campus-layout';
 import { gandipetPark, himayatPark } from './lakes-parks';
 import { lakeExpansionPlaces } from './lakes-places';
 import { golkondaMinar, golkondaMinarMasks, golkondaResort, golkondaResortMasks } from './lakes-resort';
@@ -22,7 +22,7 @@ type Model={
   far:number;
   radius:number;
   masks?:Ring[];
-  build:(art:SiteArt)=>Generator<void>;
+  build:Artwork['build'];
   animate?:Artwork['animate'];
 };
 
@@ -112,7 +112,7 @@ function officeTower(art:SiteArt,tower:Tower,finish:Finish,seed:number) {
   for(const u of [-.84,0,.84])equipment(art,f,u,.04,.63,.52,roof,.22);
 }
 
-function* towerComplex(art:SiteArt,id:string,name:string,complex:Complex,style:string) {
+function* towerComplex(art:SiteArt,id:string,name:string,complex:Complex,style:string,grounds:typeof compoundGrounds) {
   const paint=finishes[style],site=frame(complex.parcel);
   const officialY=complex.towers.some(t=>t.exposed);
   for(const [i,tower] of complex.towers.entries()){
@@ -120,7 +120,7 @@ function* towerComplex(art:SiteArt,id:string,name:string,complex:Complex,style:s
     else residentialTower(art,tower,tower.exposed?{...paint,band:'#a99f90',glass:'#9b9991',roof:'#ada79a'}:paint,985+i*111);
     yield;
   }
-  yield* compoundGrounds(art,id,name);
+  yield* grounds(art,id,name);
   if(officialY){
     const crane=site.at(site.w*.23,-site.d*.23);
     towerCrane(art,...crane,Math.max(...complex.towers.map(t=>t.floors))*.31+1.98,site.angle+.83,'#ac8d52',Math.min(5,site.w*.31));
@@ -155,7 +155,8 @@ const towerModels=Object.entries(survey.towers).map(([id,raw])=>{
   const parcel=frame(group.parcel);
   const radius=Math.max(parcel.w,parcel.d)*.72+4;
   return makeModel(id,style==='atria'?88:120,style==='atria'?171:220,radius,
-    art=>towerComplex(art,id,name,group,style),group.towers.map(t=>t.p));
+    async art=>towerComplex(art,id,name,group,style,(await import('./compound-grounds')).compoundGrounds),
+    group.towers.map(t=>t.p));
 });
 
 const westernSites=[
@@ -184,6 +185,6 @@ export const lakeExpansionModels:Model[]=[
   makeModel('jewel-of-nizam-minar-gandipet',66,148,11,golkondaMinar,golkondaMinarMasks),
   makeModel('ocean-park-gandipet',66,132,25,oceanPark),
   ...westernSites.map(([id,near,far,radius])=>makeModel(id,near,far,radius,
-    art=>drawWestSite(art,id),surveyedWestFootprints(id))),
+    async art=>(await import('./west-campus-models')).drawWestSite(art,id),surveyedWestFootprints(id))),
   ...towerModels,...mrugavaniModels,...manasaHillModels,manasaQuarryModel,
 ];

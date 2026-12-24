@@ -28,7 +28,7 @@ const campuses:Campus[]=[
     buildings:{'avance-rover':'Rover','avance-atlas':'Atlas','avance-kepler':'Kepler','avance-astro':'Astro','avance-3':'H03','avance-5':'H09'}},
   {id:'international-tech-park-hyderabad',name:'Ascendas IT Park',center:[-849,-337.7],span:76,switchSpan:96,labelSpan:380,
     fact:'The Madhapur campus between Mindspace and Inorbit Mall contains Atria, Vega and Capella.',aliases:['International Tech Park Hyderabad','ITPH','The V','The V Ascendas IT Park'],
-    buildings:{'itph-atria':'Atria','itph-vega':'Vega','itph-capella':'Capella','itph-block-a':'Block A','itph-data-centre':'Ascendas IT Park','itph-orion-worksite':'Orion worksite'}},
+    buildings:{'itph-atria':'Atria','itph-vega':'Vega','itph-capella':'Capella','itph-block-a':'Block A','itph-data-centre':'Ascendas Offices','itph-orion-worksite':'Orion worksite'}},
   {id:'mindspace-madhapur',name:'Mindspace Madhapur',center:[-906,-420],span:139,switchSpan:115,labelSpan:530,
     fact:'The Madhapur business park is linked by a skywalk to Raidurg Metro Station.',aliases:['Raheja Mindspace','Mindspace IT Park','Raheja IT Park'],
     buildings:{'mindspace-building-1':'Building 1','mindspace-building-8':'Building 8','mindspace-building-18':'Building 18 worksite',
@@ -104,7 +104,7 @@ export const hitecCampusPlaces:Place[]=[
   itphPlace('itph-orion-worksite','Former Orion Site',[-847.5,-324.12],.3,'The former Orion building was cleared for the campus redevelopment.',['Orion Block ITPH','ITPH Block C']),
 ];
 
-export type HitecCampusKey=`hitec-campus:${'image'|'building-1'|'building-8'|'building-18'|'skyview'|'knowledge'|'knowledge-parking'|'commerzone'|'gardenia'|'nagarjuna'|'equinox'|'dallas'|'iocl'|'tworks-ev'|'orbit-grounds'|'galaxy-grounds'|'twitza-grounds'|'knowledge-park-grounds'}`;
+export type HitecCampusKey=`hitec-campus:${'image'|'building-1'|'building-8'|'building-18'|'skyview'|'knowledge'|'knowledge-parking'|'commerzone'|'gardenia'|'nagarjuna'|'equinox'|'dallas'|'iocl'|'tworks-ev'|'orbit-grounds'|'galaxy-grounds'|'twitza-grounds'|'knowledge-park-grounds'|'mindspace-grounds'|'avance-grounds'}`;
 
 type Worksite = Pick<CitySite,'id'|'name'|'fact'|'aliases'> & {
   key:HitecCampusKey;
@@ -139,6 +139,10 @@ export const hitecWorksites:Worksite[]=[
 export const supersededHitecCampusFootprints=[
   'a94f7823-e80a-41d1-a600-4aa17e7af598', // Temporary structure inside Building 18 excavation.
   '2506f86a-c041-4392-be1f-8a71bfc0cbfc', // Generic building massing inside the IKEA Circle underpass median.
+  // Old annexes cross Building 8's glazing and the southern work fence.
+  '765369bb-7da3-4c42-8761-91a9efb07e2d','196758e1-dcf9-467d-86c5-d201b2a81fcd',
+  '49994022-2122-4d08-a7d7-b96d6d4ca521','e0a478a2-7bde-4e75-bb11-b006b91b25ae',
+  'def4419d-0420-409d-b415-fd7ca1ea6408',
   // Combined Building 1 and Building 8 redevelopments and temporary structures on the IMAGE worksite.
   '75a69195-73d8-4433-b517-bf8031b23360','ebf0784e-a020-481a-a4a1-fa9945361fc8',
   '93262899-2ef0-42c8-8f36-d67c6a682355','25ed4cb1-30b1-4a82-bd49-4d40411106fe',
@@ -261,6 +265,10 @@ export const hitecCampusSites:CitySite[]=[
     span:31,angle:.55,lift:0,radius:12,detailSpan:[79,138],fact:'',footprintIds:[]},
   {key:'hitec-campus:galaxy-grounds',id:'auro-galaxy-grounds',name:'',category:'',center:[-944.04,-350],
     span:37,angle:.59,lift:0,radius:15,detailSpan:[84,143],fact:'',footprintIds:[]},
+  {key:'hitec-campus:mindspace-grounds',id:'mindspace-grounds',name:'',category:'',center:[-905,-419],
+    span:88,angle:.31,lift:0,radius:42,detailSpan:[110,172],fact:'',footprintIds:[]},
+  {key:'hitec-campus:avance-grounds',id:'avance-grounds',name:'',category:'',center:[-1010,-467],
+    span:64,angle:.52,lift:0,radius:32,detailSpan:[95,148],fact:'',footprintIds:[]},
   {key:'hitec-campus:twitza-grounds',id:'my-home-twitza-grounds',name:'',category:'',center:[-952.46,-324.85],
     span:34,angle:.59,lift:0,radius:10,detailSpan:[81,137],fact:'',footprintIds:[]},
   {key:'hitec-campus:knowledge-park-grounds',id:'knowledge-park-grounds',name:'',category:'',center:[-910.2,-284.6],
@@ -276,7 +284,8 @@ export const hitecCampusSites:CitySite[]=[
     span:44,angle:.68,lift:0,radius:23,detailSpan:[79,138],fact:'',footprintIds:[]},
   {key:'hitec-campus:knowledge',id:'knowledge-city-grounds',name:'',category:'',center:[-885.4,-319],
     span:50,angle:.68,lift:0,radius:31,detailSpan:[80,145],fact:'',
-    footprintIds:['5ae7989d-b78a-408e-b1e7-424a6f09d65c'],footprintHeights:[.32]},
+    footprintIds:['5ae7989d-b78a-408e-b1e7-424a6f09d65c','f951beaf-889c-4a23-854a-63a9a283ced7',
+      '84674eb1-bdbe-4992-a920-1d7e41d741ac'],footprintHeights:[.32,.24,.31]},
   {key:'hitec-campus:knowledge-parking',id:'t-hub-parking-grounds',name:'',category:'',center:[-917.1,-329.7],
     span:32,angle:.68,lift:0,radius:9,detailSpan:[57,110],fact:'',
     footprintIds:['d57d34dc-9f8c-4880-8467-1b6afc7c7a8e'],footprintHeights:[.06]},

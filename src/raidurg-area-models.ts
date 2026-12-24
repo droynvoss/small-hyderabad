@@ -1,4 +1,4 @@
-import { edgeFacing, equipment, poleLight } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight } from './hitec-facade';
 import { pointInPolygon } from './geo.mjs';
 import type { Ring, SiteArt } from './site-model-kit';
 import { buildFrontage } from './landmark-boundaries';
@@ -16,7 +16,7 @@ function forecourt(art:SiteArt,outer:Exterior,caption:string,tint:string,depth=.
   const {front,axis}=outer;
   const y=nightEntry(art,front,tint,depth,.58,'#597a79',at);
   porchStrip(art,front,.14,.87,0,depth+.18,'#b2b2a5');
-  lettering(front,caption,y+.429,'#ffefd0',.052,at,depth+.012);
+  if(caption)lettering(front,caption,y+.429,'#ffefd0',.052,at,depth+.012);
   for(const [i,t] of [.13,.25,.74,.86].entries()){
     const [x,,z]=front.point(t,0,depth+.08);
     if(i===0||i===3)raisedPlanter(art,x,z,axis.angle,.46,true);
@@ -66,9 +66,9 @@ function* lemon(art:SiteArt,{parts}:StreetscapeSurvey){
     front.panel(.738,.785,y,y+.146,'#60777b','glass',.092);
     if(level%3!==0)front.panel(.744,.779,y+.016,y+.123,'#c8b387','window-light',.099);
   }
-  forecourt(art,outer,'LEMON TREE PREMIER','#d3cbb6',.34,.58);
-  const other=nightEntry(art,front,'#aaa89d',.29,.41,'#597479',.23);
-  lettering(front,'LEMON TREE HOTEL',other+.425,'#d5e2ba',.024,.23,.31);
+  forecourt(art,outer,'LEMON TREE PREMIER','#d3cbb6',.34,.68);
+  const other=nightEntry(art,front,'#aaa89d',.29,.28,'#597479',.18);
+  lettering(front,'LEMON TREE HOTEL',other+.43,'#d5e2ba',.016,.18,.31);
   roofSign(art,outer,'LEMON TREE PREMIER',.072,.49,'#d4e5ba','#486b46');
   roofSign(art,outer,'LEMON TREE HOTEL',.55,.934,'#e3edcf','#596e4c');
   roof(art,outer,'#ded8c9');
@@ -230,7 +230,7 @@ function* avenue(art:SiteArt,{parts}:StreetscapeSurvey){
     face.panel(.024,.976,top-.13,top-.067,'#a1b3b1','metal',.047);
   }
   forecourt(art,outer,'L AND T NEXT AVENUE B1','#747f7d',.73);
-  lettering(front,'LTM',top-.24,'#dc4b43',.096,.77,.070);
+  facadeMark(front,'LTM',.77,top-.437,1.56,.43,.078,'#ff5e4f');
   roof(art,outer,'#9aaba6');
   const [x,z]=axis.at(axis.w*.22,-axis.d*.22);
   art.box(x,z,.74,.50,.20,top,'#889c98',axis.angle);
@@ -265,9 +265,13 @@ function* ibis(art:SiteArt,{parts}:StreetscapeSurvey){
       face.ledge(t-.024,t+.024,grade+.44,top-.039,.045,'#b9b9a9');
     }
   }
-  forecourt(art,outer,'IBIS HOTEL','#7f8880',.51);
+  forecourt(art,outer,'','#7f8880',.51);
   roof(art,outer,'#c4c1ae');
-  roofSign(art,outer,'IBIS HOTEL',.24,.81,'#ffe6e2','#aa5349');
+  const side=front.textDirection>0?.895:.105;
+  front.ledge(side-.085,side+.085,top-1.78,top+.074,.093,'#73695f');
+  facadeMark(front,'IBIS HOTEL',side,top-.24,front.length*.16,.52,.112,'#c12131');
+  for(const [i,ch] of [...'HOTEL'].entries())
+    facadeMark(front,ch,side,top-.65-i*.234,.137,.159,.11,'#fff0dd');
   const [x,z]=axis.at(axis.w*.18,axis.d*.13);
   art.box(x,z,.43,.50,.27,top,'#8d8e81',axis.angle);
   for(const t of [.1,.88]){

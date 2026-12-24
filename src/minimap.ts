@@ -1,7 +1,7 @@
 import type { Region } from './region';
 
 type Bounds = Region['meta']['bounds'];
-type Features = Pick<Region, 'parks' | 'roads' | 'water'>;
+type Features = Pick<Region, 'parks' | 'water'> & {roads:Readonly<Region['roads']>};
 type Scope = 'city' | 'regional';
 
 const roadClasses = /^(?:primary|secondary|trunk)(?:_link)?$/;

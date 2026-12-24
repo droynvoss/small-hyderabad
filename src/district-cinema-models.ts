@@ -1,6 +1,6 @@
 import { estateGate, estateWall } from './estate-boundary';
 import { gable, wideSteps, yard, type Yard } from './heritage-district-kit';
-import { poleLight, roofEdge, walls, word } from './hitec-facade';
+import { facadeMark, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { pickupCar } from './district-activity';
 import { along } from './southeast-art';
@@ -18,7 +18,8 @@ function board(art:SiteArt,q:Yard,u:number,v:number,w:number,h:number,y:number,
   caption:string,paint:string,ink=ivory){
   q.box(u,v,w,.049,h,y,paint);
   const face=walls(art,q.rectangle(u,v,w,.049))[2];
-  word(face,caption,.5,y+h*.51,Math.min(w/(caption.length*4+4),h*.134),ink,false,.006,'lamp');
+  if(caption==='MINISO')facadeMark(face,caption,.5,y+h*.5,w*.78,h*.84,.006,ink);
+  else word(face,caption,.5,y+h*.51,Math.min(w/(caption.length*4+4),h*.134),ink,false,.006,'lamp');
 }
 
 function glazing(q:Yard,u:number,v:number,w:number,h:number,y:number,n:number,rows:number,trim=steel){
@@ -122,8 +123,9 @@ function* northCity(art:SiteArt){
   board(art,q,2.209,3.511,1.73,.382,y+2.196,'CINEPOLIS','#263e69','#f2d252');
   board(art,q,-2.219,3.511,1.753,.344,y+2.19,'SHOPPERS STOP','#29292a');
   for(const [u,h,caption,paint] of [[-2.31,1.48,'INTUNE','#be4b39'],[-2.03,.905,'STYLE UNION',steel],
-    [2.16,1.49,'MINISO','#c33b37'],[2.39,.875,'BURGER KING','#af3930']] as const){
-    board(art,q,u,3.515,1.183,.247,y+h,caption,paint);
+    [2.16,1.49,'MINISO','#d80018'],[2.39,.875,'BURGER KING','#af3930']] as const){
+    if(caption==='MINISO')board(art,q,u,3.515,.42,.42,y+h-.086,caption,paint);
+    else board(art,q,u,3.515,1.183,.247,y+h,caption,paint);
   }
   yield;
   for(const u of [-3.92,-1.53,1.53,3.92]){

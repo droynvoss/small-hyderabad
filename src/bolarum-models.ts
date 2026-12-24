@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { courtPaving, gardenTree, plantedBed, shrub, stoneWalk } from './alwal-scenery';
@@ -159,7 +160,7 @@ function* apsBolarum(art:SiteArt){
     if(i===1){
       const front=edgeFacing(faces,.10,.98),[x,z]=part.at,y=art.floor(x,z);
       front.ledge(.31,.67,y+.31,y+.40,.30,'#64798a');
-      word(front,'ARMY PUBLIC SCHOOL',.49,y+.48,.014,'#555b58',false,.040);
+      schoolSign(front,'ARMY PUBLIC SCHOOL',y+.54,.047,1.2,.218,'APS BOLARUM');
       for(const k of [.33,.65]){
         const [u,,v]=front.point(k,0,.22);
         art.uplight(u,v,2.4,5);

@@ -91,7 +91,7 @@ export const campusAndAvenueSites:CitySite[]=[
     key:"jntuh",id:"jntuh",name:"Jawaharlal Nehru Technological University Hyderabad",category:"Kukatpally · Campus",
     center:[-776,-989.5],pin:[-770.98,-1019.21],span:94,angle:2.55,lift:1.15,radius:57,
     detailSpan:[118,196],importance:5,labelSpan:405,labelText:'JNTU Hyderabad',
-    clearTrees:[-800,-981,-785,-965],
+    clearTrees:[-800,-1018,-762,-952],
     fact:"The engineering college here began life in 1965 under a different name, Nagarjuna Sagar Engineering College.",
     aliases:["JNTUH","JNTU Hyderabad","JNTU Kukatpally","JNTUH Administrative Block"],
     footprintHeights:[1.5,1.55,1.43,1.25,1.82],
@@ -114,10 +114,14 @@ export const campusAndAvenueSites:CitySite[]=[
     center:[-222.5,-1759],pin:[-225.24,-1754.08],span:45,angle:1.31,lift:2.85,radius:34,
     fact:"Agriculture students leave campus for a spell of rural work experience as part of their degree.",
     aliases:["Malla Reddy University Hyderabad","MRUH","Malla Reddy Maisammaguda"],
-    footprintHeights:[1.81,1.5,1.69,2.01],
+    footprintHeights:[1.81,1.5,1.69,2.01,2.04,1.21,1.11,0.88],
     footprintIds:[
       "2d0b9b44-a866-4dab-adc9-5fb7918bc154","7d15f47f-7688-41d4-903d-de781a62b9fc","85f65f47-67db-41db-9cd4-b4d91059f932",
       "8eff172d-f953-45b6-8a1b-1df1bcd96ac3",
+      "31e47aa1-ffc4-4c3f-aafd-4451b6d8daeb",
+      "8b9260c3-4d88-4abb-8dab-3920a8ad9339",
+      "558eab7a-571f-47cd-8c31-d9bc8f7fd291",
+      "f212fe39-a3e4-43dc-83f9-5247c070ea12",
     ],
   },
   {
@@ -131,13 +135,21 @@ export const campusAndAvenueSites:CitySite[]=[
   },
   {
     key:"anurag",id:"anurag-university",name:"Anurag University",category:"Venkatapur · Campus",
-    center:[2031.1,-164.2],pin:[2029.18,-167.33],span:53,angle:0.51,lift:2.85,radius:32,
+    center:[2031.1,-164.2],pin:[2029.18,-167.33],span:55,angle:0.51,lift:2.85,radius:37,clearTrees:[2032.8,-172.5,2038.1,-168.7],
     fact:"Older alumni may remember a different name on the gates. Anurag grew out of CVSR College of Engineering.",
     aliases:["Anurag University Hyderabad","Anurag Ghatkesar","CVSR","Anurag A Block"],
-    footprintHeights:[1.66,1.66,1.42,1.37,1.43,1.47],
+    footprintHeights:[1.66,1.66,1.42,1.37,1.43,1.47,1.42,1.61,1.23,1.53,1.38,1.16,1.55,.09],
     footprintIds:[
       "3b20a0e6-2866-4caf-8d06-6afcdc8545f0","911f6d92-102e-4fb2-a953-233372a56455","731db828-d4cd-4430-9510-6cebf2c6f536",
       "f2486296-91a4-474e-a336-5f01ac6ff318","71ccc65a-15ab-46f0-9002-a650f9d25da5","b1d24c97-1a7f-4dee-bb79-f2c36a70c85f",
+      "c2af19be-b26d-4a07-8408-408ac04d1e96",
+      "6a49629f-cb59-4ee0-889a-c89cdef307c5",
+      "efd878de-f55f-43fb-8a3d-b9ccd9a27d4e",
+      "27885005-a574-406e-b616-de92a6d90c99",
+      "6b4aecef-ef00-4186-b53d-07e6e3b4d5d4",
+      "7a712359-b27e-4b50-b7e1-f4969921cfb6",
+      "1f1977a3-57ad-47c5-b8e1-80612f8da097",
+      "f5ae9fa7-54c1-4dff-ac74-410fbb9229f6", // Landscaped entrance court.
     ],
   },
   {

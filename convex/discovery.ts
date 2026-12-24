@@ -14,7 +14,7 @@ function catalog(ctx:Pick<QueryCtx,'db'>) {
 export const featured=query({
   args:{},
   handler:async ({db})=>{
-    const entries=await db.query('featuredPlaces').withIndex('by_order').take(64);
+    const entries=await db.query('featuredPlaces').withIndex('by_order').take(Math.max(64,defaultFeatured.length));
     const existing=new Set(entries.map(entry=>entry.placeId));
     return [...entries.filter(entry=>entry.enabled).map(entry=>entry.placeId),
       ...defaultFeatured.filter(id=>!existing.has(id))];

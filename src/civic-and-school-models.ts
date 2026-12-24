@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 import { hpsCampusGrounds } from './hps-campus-grounds';
 import type { MapPoint } from './transit-data';
 import { ameenpurShallows } from './hill-and-lake-details';
@@ -224,7 +225,7 @@ function* picket(art:SiteArt) {
       for(const u of [-.73,-.39,.39,.73])q.box(u,-.302,.073,.073,.437,y+.04,ivory);
       q.box(0,-.056,.62,.083,.371,y+.074,'#425859','glass');
       front.ledge(.25,.75,y+.929,y+1.105,.079,'#384f68');
-      word(front,'KV PICKET',.5,y+1.019,.027,'#f9e9bd',false,.088);
+      schoolSign(front,'KV PICKET',y+1.019,.088,1.68,.214);
       art.uplight(...q.at(0,-.58),1.73,3.45);
     }
     if(i===1||i===2){
@@ -281,7 +282,8 @@ function* campus(art:SiteArt,key:CampusKey) {
   const [x,,z]=front.point(.5,y,.49);
   front.ledge(.15,.85,y+.40,y+.49,.42,key==='kvBegumpet'?'#416b91':band);
   front.panel(.20,.8,y+.53,y+.71,key==='kvBegumpet'?'#456681':'#697e7d','solid',.057);
-  word(front,sign,.5,y+.62,Math.min(.021,front.length*.57/(sign.length*4)),trim,false,.066);
+  if(sign.startsWith('KV '))schoolSign(front,sign,y+.62,.066,front.length*.6,.186);
+  else word(front,sign,.5,y+.62,Math.min(.021,front.length*.57/(sign.length*4)),trim,false,.066);
   const [px,,pz]=front.point(.46,y,.73);
   art.uplight(px,pz,3.6,9);
   for(const block of blocks.slice(1)){
@@ -295,7 +297,6 @@ function* campus(art:SiteArt,key:CampusKey) {
     for(const side of [-1,1]){
       g.box(side*.88,0,.23,.27,.67,base,brick);
       g.box(side*.88,0,.28,.31,.065,base+.67,'#dcceb1');
-      art.tree(...g.at(side*1.34,-.23),.85,'#67834d',true);
     }
     for(let i=0;i<9;i++){
       const u=-.88+1.76*i/9,next=-.88+1.76*(i+1)/9;
@@ -303,22 +304,27 @@ function* campus(art:SiteArt,key:CampusKey) {
       art.beam(g.point(u,0,crest(u)),g.point(next,0,crest(next)),.14,'#416890',.12);
     }
     g.box(1.43,0,.87,.13,.57,base,'#ab866e');
-    g.box(1.43,.07,.81,.021,.17,base+.38,'#605a53');
-    const plate=walls(art,g.rectangle(1.43,.05,.87,.12))[2];
-    word(plate,'KV AFS BEGUMPET',.5,base+.46,.012,'#f0e5ce');
-    art.path([[25.3,-615.32],g.at(0,0),[26.87,-617.24],[28.93,-619.1]],.56,.086,'#c6b994');
-    art.uplight(...g.at(.74,.36),3,8);
-    const courtYard=yard(art,28.75,-622.30,.82),p=courtYard.grade(0,0);
-    for(const u of [-1.18,1.18])for(const v of [-1.48,1.48])courtYard.box(u,v,.061,.064,.51,p,'#938b7a');
-    gable(art,courtYard,0,0,2.48,3.12,p+.49,.22,'#b59c80','#aa9177');
-    const field=yard(art,35.7,-623.34,-.30);
-    art.grade(field.rectangle(0,0,5.7,6.8),.021,'#a69572');
-    court(art,yard(art,33.18,-619.89,.81),0,0,2.31,1.37,'#82968b');
-    for(const [i,[a,b,rx,rz,n]] of [[26.04,-623.9,1.45,2.53,10],[23.2,-621.1,1.45,3.1,12],
-      [34.4,-627.62,2.25,.65,10],[38.49,-622.05,.68,3.3,10],[35.9,-618.8,2.64,.73,9]].entries()){
-      gardenGrove(art,a,b,rx,rz,n,i);
-      yield;
+    const plate=walls(art,g.rectangle(1.43,0,.87,.13))[2];
+    schoolSign(plate,'KV AFS BEGUMPET',base+.46,.021,.81,.17);
+    // Join the two openings in the compound to the tile's service lane.
+    // Turn across the end of the teaching wing before reaching its doorway.
+    art.path([[25.34,-615.47],g.at(0,0),[26.87,-617.24],[29.23,-618.28],[29.47,-618.94]],.56,.086,'#c6b994');
+    art.path([[25.03,-614.13],[25.46,-614.10],[25.84,-614.31]],.32,.086,'#c6b994');
+    for(const [i,edge,t] of [[2,0,.64],[4,1,.70]]){
+      const entry=blocks[i].faces[edge],half=Math.min(.23,.21/entry.length);
+      entry.ledge(t-half,t+half,blocks[i].y+.04,blocks[i].y+.39,.063,band);
+      entry.panel(t-half*.85,t+half*.85,blocks[i].y+.052,blocks[i].y+.36,glass,'glass',.069);
+      entry.ledge(t-.008,t+.008,blocks[i].y+.052,blocks[i].y+.36,.074,band);
     }
+    art.uplight(...g.at(.74,.36),3,8);
+    // The pavilion fits between both classroom wings. The games court
+    // occupies the south lawn, separate from the eastern playing field.
+    const courtYard=yard(art,28.97,-622.46,.837),p=courtYard.grade(0,0);
+    for(const u of [-1.11,1.11])for(const v of [-.74,.74])courtYard.box(u,v,.061,.064,.51,p,'#938b7a');
+    gable(art,courtYard,0,0,2.39,1.64,p+.49,.22,'#b59c80','#aa9177');
+    const field=yard(art,35.9,-623.25,-.30);
+    art.grade(field.rectangle(0,0,5.32,6.49),.054,'#a69572');
+    court(art,yard(art,36.08,-616.22,.25),0,0,3.70,2.18,'#82968b');
   }else if(key==='kvBowenpally'){
     court(art,yard(art,8.04,-682.38,.16),0,0,3.3,1.82,'#80988c');
     art.path([[4.97,-681.65],[4.98,-682.1],[5.93,-685.47],[6.15,-686.75]],.56,.085,'#bcb097');
@@ -417,7 +423,7 @@ function* assembly(art:SiteArt) {
 function* jubilee(art:SiteArt) {
   const part=survey.jubilee.parts[0],q=yard(art,29.65,67.84,.045),y=q.grade(0,0)+.11;
   const pink='#dcbcac',cream='#eee2ce';
-  art.prism(part.p,y-.45,1.50,pink,'#b5a598');
+  art.prism(part.p,y-.45,1.758,pink,'#b5a598');
   for(const face of walls(art,part.p)){
     if(face.length<.50)continue;
     const n=Math.max(1,Math.floor(face.length/.43));
@@ -427,18 +433,50 @@ function* jubilee(art:SiteArt) {
       doorOn(art,face,t,y+.35,.29,.72,cream,glass,'round',i%4===0);
     }
   }
-  const front=yard(art,...q.at(0,-3.72),q.turn+Math.PI);
+  const front=yard(art,...q.at(0,-4.93),q.turn+Math.PI);
   front.box(0,-.20,4.28,.73,1.48,y,pink);
+  for(let i=-2;i<=2;i++){
+    front.box(i*.756,.17,.485,.018,.678,y+.19,'#594a43');
+    front.box(i*.756,.184,.028,.018,.655,y+.19,cream);
+  }
   openArcade(art,front,0,.19,3.78,y,.98,5,cream,false,.21);
-  front.box(0,.02,4.51,.87,.12,y+1.43,cream);
+  front.box(0,.02,4.51,.87,.192,y+1.36,cream);
   front.box(0,0,2.38,.70,.23,y+1.54,pink);
   const fascia=walls(art,front.rectangle(0,.02,3.9,.92))[2];
-  word(fascia,'JUBILEE HALL',.5,y+1.489,.021,'#745c58',false,.024);
+  word(fascia,'JUBILEE HALL',.5,y+1.451,.032,'#61463f',false,.024);
   wideSteps(art,front,0,1.01,2.63,.24,.64,front.grade(0,1.01),'#b7a38f',7);
-  art.path([front.at(0,.74),front.at(0,2.94),front.at(-2.70,3.30)],.62,.031,'#bfae93');
+  // Small service pavilions replace overlapping generic shells, set back
+  // from both the east service lane and the drive to the north arcade.
+  for(const [x,z,w,d,angle] of [[33.38,60.06,1.21,1.54,.045],[26.86,70.92,.71,.56,.05],
+    [26.42,63.51,.88,1.39,.62],[25.32,62.47,1.45,1.22,.62]]){
+    const plan=yard(art,x,z,angle).rectangle(0,0,w,d),base=art.floor(x,z);
+    art.prism(plan,base-.11,.53,pink,'#b5a598');
+    roofEdge(art,plan,base+.418,cream,.046);
+    for(const face of walls(art,plan)){
+      face.panel(.18,.82,base+.15,base+.32,glass,'glass');
+      face.ledge(.12,.88,base+.321,base+.35,.056,cream);
+    }
+  }
+  // North portico to the garden drive. Stay outside the two stair cheeks.
+  const forecourt:Ring=[front.at(0,.98),front.at(0,2.13),front.at(-2.05,2.13),
+    [32.56,61.38],[33.37,62.39],[34.34,63.24],[35.19,63.32]];
+  art.path(forecourt,.58,.052,'#c6b49a');
+  art.grade(front.rectangle(0,1.49,2.66,.97),.043,'#cfbca1');
+  // A second approach joins the cross drive at the north edge of the grounds.
+  art.path([front.at(0,2.13),[29.995,59.42],[30.06,57.27]],.61,.055,'#c6b49a');
+  for(const [x,z,w,d] of [[28.18,59.91,2.53,2.55],[31.36,59.44,1.82,1.52],
+    [25.75,60.27,1.53,1.76],[26.19,66.64,.8,2.93],[33.31,65.04,.88,2.95]]){
+    art.grade(yard(art,x,z,.045).rectangle(0,0,w,d),.036,'#879b6b');
+  }
+  for(const [i,[x,z]] of [[27.28,59.12],[28.67,59.26],[27.37,60.48],[31.85,59.54],
+    [25.24,59.71],[26.11,60.65],[25.96,65.72],[26.12,67.58],[33.26,64.45],
+    [33.38,65.84],[32.53,67.11],[27.18,69.35],[27.13,72.3],[31.9,72.61]].entries()){
+    art.tree(x,z,.73+i%4*.085,i%2?'#628558':'#4e7449',i%3===0,'canopy');
+  }
+  for(const [x,z] of [[31.38,61.35],[33.88,62.32],[28.32,61.44]] as const) poleLight(art,x,z,.42);
   for(const side of [-1,1]){
-    art.grade(front.rectangle(side*1.86,1.91,2.18,2.57),.031,'#829268');
-    art.tree(...front.at(side*2.75,1.33),.90,'#78905d',true);
+    art.grade(front.rectangle(side*2.16,1.21,1.39,1.11),.031,'#829268');
+    art.tree(...front.at(side*2.61,1.14),.90,'#78905d',true);
     art.uplight(...front.at(side*1.89,.78),4.9,12);
   }
   yield;

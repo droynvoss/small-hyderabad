@@ -1,5 +1,5 @@
 import { doorOn, yard } from './heritage-district-kit';
-import { edgeFacing, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 import footprints from './patny-landmark-footprints.json';
 
@@ -49,8 +49,7 @@ function mallFront(art:SiteArt,front:Wall,y:number) {
   word(front,'CHENNAI',.5,y+1.976,.016,'#f3d4a2',false,.087);
   front.ledge(.043,.957,y+.822,y+1.015,.105,'#94443d');
   front.panel(.057,.943,y+.838,y+.853,'#cba36c','solid',.110);
-  word(front,'THE CHENNAI',.5,y+.968,.010,'#efd7a4',false,.112);
-  word(front,'SHOPPING MALL',.5,y+.902,.015,'#f3d5a2',false,.113);
+  facadeMark(front,'CHENNAI SHOPPING MALL',.5,y+.934,.48,.15,.113,'#efd7a4');
   front.ledge(.066,.934,y+.750,y+.822,.29,'#65594e');
   front.panel(.08,.92,y+.780,y+.816,'#8f795e','metal',.295);
 

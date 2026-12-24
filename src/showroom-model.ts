@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { CitySite } from './city-site-places';
 import { pointInPolygon } from './geo.mjs';
 import { yard } from './heritage-district-kit';
-import { walls, word, type Wall } from './hitec-facade';
+import { facadeMark, walls, word, type Wall } from './hitec-facade';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { glazedLevel } from './streetscape-model-kit';
 import type { Ring, SiteArt } from './site-model-kit';
@@ -108,44 +108,32 @@ function boundary(art:SiteArt,path:Ring,kind:Showroom){
   }
 }
 
-function brandedFascia(art:SiteArt,wall:Wall,top:number,style:Finish,kind:'bmw'|'volkswagen'){
-  const volkswagen=kind==='volkswagen';
-  const badge=volkswagen?.119:.877;
-  const centerY=top-.040;
-  const radius=Math.min(.095,wall.length*.078);
-  const [start,end]=volkswagen?[.235,.942]:[.065,.755];
-  const textCell=Math.min(.023,wall.length*(end-start)/(style.sign.length*4-1));
-  wall.ledge(0,1,top-.145,top+.061,.035,style.fascia);
-  word(wall,style.sign,(start+end)*.5,centerY,textCell,volkswagen?'#223449':style.letters,false,.038);
-
-  const point=(x:number,y:number,depth:number)=>wall.point(badge+x*radius*wall.textDirection/wall.length,centerY+y*radius,depth);
-  const arc=(size:number,start:number,steps:number,depth:number)=>
-    Array.from({length:steps+1},(_,i)=>{
-      const angle=(start+i)*Math.PI/12;
-      return point(size*Math.cos(angle),size*Math.sin(angle),depth);
-    });
-  art.surface(arc(1,0,23,.043),'#e2e4e2');
-  if(volkswagen){
-    art.surface(arc(.875,0,23,.046),'#173653');
-    for(const glyph of [[[-.53,.60],[0,.02],[.53,.60]],
-        [[-.74,-.10],[-.36,-.66],[0,-.20],[.36,-.66],[.74,-.10]]]){
-      for(let i=1;i<glyph.length;i++){
-        const [a,b]=glyph[i-1],[x,y]=glyph[i];
-        const length=Math.hypot(x-a,y-b);
-        const dx=(b-y)*.105/length,dy=(x-a)*.105/length;
-        art.surface([point(a-dx,b-dy,.057),point(x-dx,y-dy,.057),
-          point(x+dx,y+dy,.057),point(a+dx,b+dy,.057)],'#f4f4eb','lamp');
-      }
-    }
-    return;
-  }
-  art.surface(arc(.91,0,23,.046),'#1c242a');
-  for(let quarter=0;quarter<4;quarter++){
-    art.surface([point(0,0,.048),...arc(.61,quarter*6,6,.048)],quarter%2===0?'#f2f2ea':'#458fc4');
-  }
-  for(const [i,letter] of [...'BMW'].entries()){
-    const t=badge+(i-1)*radius*.36*wall.textDirection/wall.length;
-    word(wall,letter,t,centerY+radius*(i===1?.757:.675),radius*.055,'#f2f2ea',false,.050);
+function brandedFascia(wall:Wall,top:number,kind:'bmw'|'volkswagen'|'mercedes'|'toyota'|'baleno'){
+  // Front edges run right to left as seen from the approach road.
+  const width=wall.length,cy=top-.048;
+  const light=kind==='toyota';
+  wall.ledge(0,1,top-.137,top+.039,.035,light?'#e6e5dc':kind==='volkswagen'?'#44505b':'#23272d');
+  const badge=(text:string,t:number,w:number,h:number,ink='#f3f3ed')=>
+    facadeMark(wall,text,t,cy,width*w,h,.045,ink);
+  if(kind==='bmw'){
+    badge('BMW',.79,.15,.138);
+    badge('KUN Exclusive',.39,.57,.078);
+  }else if(kind==='volkswagen'){
+    badge('VOLKSWAGEN',.86,.13,.129);
+    badge('Volkswagen Hi-Tech City',.49,.54,.077);
+  }else if(kind==='mercedes'){
+    badge('MERCEDES-BENZ',.89,.106,.136);
+    // The symbol and the lettering are separate pieces. An empty logo
+    // key keeps the name typeset instead of repeating the badge.
+    facadeMark(wall,'Mercedes-Benz',.62,cy,width*.354,.071,.045,'#f3f3ed',true,'');
+    badge('Silver Star',.20,.27,.071);
+  }else if(kind==='toyota'){
+    badge('TOYOTA',.917,.112,.104,'#ba1126');
+    facadeMark(wall,'TOYOTA',.734,cy,width*.22,.065,.045,'#ba1126',true,'');
+    badge('Fortune Toyota',.22,.35,.071,'#3d4248');
+  }else{
+    badge('MARUTI SUZUKI',.789,.312,.061);
+    badge('NEXA',.18,.25,.086);
   }
 }
 
@@ -198,16 +186,14 @@ function* build(art:SiteArt,kind:Showroom){
   }
   q.box(0,-depth*.49,width,depth*.98,.042,top-.045,'#d2c7b1');
   const wall=walls(art,shell)[2];
-  if(kind==='bmw'||kind==='volkswagen'){
-    brandedFascia(art,wall,top,style,kind);
+  if(kind==='bmw'||kind==='volkswagen'||kind==='mercedes'||kind==='toyota'||kind==='baleno'){
+    brandedFascia(wall,top,kind);
   }else{
     wall.ledge(0,1,top-.100,top+.015,.035,style.fascia);
     const size=Math.min(.019,width*.72/Math.max(1,style.sign.length*4.4));
-    const wordPosition=kind==='porsche'?.70:kind==='mercedes'?.61:kind==='audi'?.53:.5;
+    const wordPosition=kind==='porsche'?.70:kind==='audi'?.53:.5;
     word(wall,style.sign,wordPosition,top-.046,size,style.letters,false,.039,'lamp');
   }
-  if(kind==='mercedes')word(wall,'MAYBACH',.28,top-.046,.014,'#e6e2d5',false,.039,'lamp');
-  if(kind==='baleno')word(wall,'MARUTI SUZUKI',.73,top-.047,.008,'#c2c8d0',false,.039,'lamp');
   if(kind==='thar')word(wall,'AUTOMOTIVE',.50,top-.142,.008,'#e6dfd2',false,.014);
   for(const u of panes)q.box(u,.001,.016,.03,storey,y,style.frame);
   q.box(0,.007,width,.024,.018,y+.006,style.frame);
@@ -307,24 +293,6 @@ function* build(art:SiteArt,kind:Showroom){
     }
     q.box(.82,1.02,.067,.066,.139,q.grade(.82,1.02)+.085,'#e4e5db');
     q.box(.82,1.053,.05,.012,.037,q.grade(.82,1.02)+.170,'#317968','lamp');
-  }
-  if(kind==='audi'){
-    for(let i=0;i<4;i++){
-      const u=-width*.28+i*.046;
-      for(let j=0;j<12;j++){
-        const a=j*Math.PI/6,b=(j+1)*Math.PI/6;
-        art.beam(q.point(u+Math.cos(a)*.028,.039,top-.046+Math.sin(a)*.028),
-          q.point(u+Math.cos(b)*.028,.039,top-.046+Math.sin(b)*.028),.007,'#ecebe1');
-      }
-    }
-  }
-  if(kind==='mercedes'){
-    const u=width*.416,v=.041,r=.033,h=top-.046;
-    for(let i=0;i<12;i++){
-      const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
-      art.beam(q.point(u+Math.cos(a)*r,v,h+Math.sin(a)*r),q.point(u+Math.cos(b)*r,v,h+Math.sin(b)*r),.006,'#f4eee3');
-      if(i%4===1)art.beam(q.point(u,v,h),q.point(u+Math.cos(a)*r,v,h+Math.sin(a)*r),.006,'#f4eee3');
-    }
   }
   if(kind==='porsche'||kind==='thar'){
     q.box(0,.017,width,.087,.025,top+.016,style.frame);

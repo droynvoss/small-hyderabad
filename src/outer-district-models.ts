@@ -94,8 +94,9 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building,i:number){
   }
   if(title){
     const y=nightEntry(art,face,trim,.25,.57);
-    face.panel(.04,.96,y+.48,y+.676,trim,'metal',.036);
-    lettering(face,title,y+.576,'#fff5d5',.032,.5,.063);
+    const projection=title==='DRK'?.45:.215;
+    face.ledge(.04,.96,y+.48,y+.676,projection,trim);
+    lettering(face,title,y+.576,'#fff5d5',.032,.5,projection+.008);
     const [a,,b]=face.point(.5,0,.17);
     art.glow(a,b,y+.41,1.4,1.6);
   }

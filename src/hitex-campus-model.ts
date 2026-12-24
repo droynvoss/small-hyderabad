@@ -1,5 +1,5 @@
 import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, equipment, poleLight, roofEdge, facadeMark, walls, word, type Wall } from './hitec-facade';
 import { yard, type Yard } from './heritage-district-kit';
 import { smoothRoad } from './road-layout.mjs';
 import { conventionOutline, dockRoad, forecourtLoop, guestApproach, hallRoad, hotelOutline,
@@ -150,10 +150,8 @@ function* novotel(art:SiteArt) {
     for(let i=0;i<4;i++)panel.box(0,(i-1.5)*.092,wide*.85,.042,.023,top+.151,'#788585','metal');
   }
   for(const face of [north,garden]){
-    const signBase=top+.029,center=face===north?.62:.50;
-    const cell=Math.min(.059,face.length*.61/27),half=cell*15/face.length;
-    face.ledge(center-half,center+half,signBase,signBase+.288,.052,'#8a958e');
-    word(face,'NOVOTEL',center,signBase+.145,cell,'#f5eae0',false,.065,'lamp');
+    const center=face.textDirection>0?.78:.22;
+    facadeMark(face,'NOVOTEL',center,top+.123,face.length*.37,.244,.021,'#f5eae0');
   }
   const gate=frontYard(art,north,.50);
   shelteredDropoff(art,gate,2.26,.89,y+.61,false);

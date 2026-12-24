@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { yard, wideSteps } from './heritage-district-kit';
 import { equipment, edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
@@ -59,7 +60,7 @@ function entrance(art:SiteArt,face:Wall,base:number,title:string,tint:typeof fin
   const roof=base+.37,depth=style==='hall'?.44:style==='market'?.31:.24;
   face.ledge(a,b,roof-.045,roof,depth,tint.trim);
   if(style==='hall'||style==='research'){
-    face.ledge(a,b,roof+.004,roof+.067,depth-.018,style==='hall'?'#607d8c':tint.wall);
+    if(!title)face.ledge(a,b,roof+.004,roof+.067,depth-.018,style==='hall'?'#607d8c':tint.wall);
     for(const side of [-1,1]){
       const p=front.at(side*(b-a)*face.length*.44,depth-.031);
       const y=art.floor(...p);
@@ -79,7 +80,12 @@ function entrance(art:SiteArt,face:Wall,base:number,title:string,tint:typeof fin
     const [p,q]=front.at(side*doorWidth*.58,depth-.034);
     art.box(p,q,.036,.034,roof-art.floor(p,q)-.037,art.floor(p,q),tint.trim,front.angle);
   }
-  if(title)word(face,title,.5,roof+.062,Math.min(.034,face.length/(title.length*3.0)),'#ece2c2',false,.036,'lamp');
+  if(title){
+    const cell=Math.min(.032,(b-a)*face.length/(title.length*4+2));
+    const projection=title==='UNIVERSITY HEALTH CENTRE'?depth+.27:depth;
+    face.ledge(a,b,roof,roof+cell*6.4,projection,'#425965');
+    word(face,title,.5,roof+cell*3.2,cell,'#ece2c2',false,projection+.01,'lamp');
+  }
   art.lamp(...front.at(0,depth-.04),roof-.074);
 }
 
@@ -191,7 +197,7 @@ function drawGate(art:SiteArt,gate:Gate,id:string) {
     const faces=walls(art,q.rectangle(0,0,w+.20,.18));
     const text='UNIVERSITY OF HYDERABAD';
     const front=edgeFacing(faces,...(data[id].front??[0,1]));
-    word(front,text,.5,high+.047,.018,'#eee0b1',false,.019,'lamp');
+    schoolSign(front,text,high+.061,.019,w,.176);
   }
   if(!main){
     // The South Gate has a signed wall and a low roadside canopy; the Small Gate has a booth.
@@ -203,7 +209,8 @@ function drawGate(art:SiteArt,gate:Gate,id:string) {
     q.box(u,v,small?.48:1.24,.17,small?.35:.32,ground-.035,small?'#4f6267':'#5e6656','architectural');
     const face=edgeFacing(walls(art,q.rectangle(u,v,small?.48:1.24,.17)),...toward);
     const caption=small?'UOH':'UNIVERSITY OF HYDERABAD';
-    word(face,caption,.5,ground+.18,small?.018:.010,'#decfb0');
+    if(small)word(face,caption,.5,ground+.18,.018,'#decfb0');
+    else schoolSign(face,caption,ground+.125,.024,1.15,.25);
     if(small){
       q.box(u,v-.11,.57,.41,.050,ground+.32,'#bdb4a0');
       face.panel(.19,.81,ground+.20,ground+.28,'#5c7b7e','glass',.014);
@@ -402,4 +409,3 @@ export function uohCampusBuilder(art:SiteArt,_survey:unknown,site:CitySite){
   const id=site.id.slice('uoh-'.length);
   return draw(art,data[id],id,site.name);
 }
-

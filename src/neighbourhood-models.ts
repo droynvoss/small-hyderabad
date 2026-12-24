@@ -1,6 +1,6 @@
 import { type Ring, type SiteArt } from './site-model-kit';
 import { cross, doorOn, gable, wideSteps, yard, type Yard } from './heritage-district-kit';
-import { walls, word, poleLight } from './hitec-facade';
+import { walls, namedMark, word, poleLight } from './hitec-facade';
 import { compoundWall, gardenTree, shrub } from './alwal-scenery';
 import { visitors } from './southeast-art';
 import { parkedCar } from './saidabad-art';
@@ -70,6 +70,10 @@ function footprint(art:SiteArt,base:Yard,[u,v,w,d,turn,levels]:number[],height:n
 function sign(art:SiteArt,q:Yard,x:number,z:number,y:number,w:number,h:number,name:string,color:string){
   q.box(x,z,w,.061,h,y,color);
   const front=walls(art,q.rectangle(x,z,w,.061))[2];
+  if(name==='INDIA POST 500015'){
+    namedMark(front,'POST EMBLEM',name,.5,y+h/2,w*.93,h*.85,.012,ivory,2.25);
+    return;
+  }
   word(front,name,.5,y+h/2,Math.min(w/(name.length*4.5),h/7),ivory,false,.009,'lamp');
 }
 
@@ -350,7 +354,7 @@ function* campus(art:SiteArt,k:'rtc'|'nr'){
     const board=yard(art,...base.at(-19.71,-4.79),1.781);
     const h=board.grade(0,0);
     board.box(0,0,.567,.106,.354,h,'#d8c3a1');
-    sign(art,board,0,.054,h+.112,.504,.201,'ISRO','#30383b');
+    sign(art,board,0,.054,h+.112,.504,.201,'ISRO','#e7e2d8');
     poleLight(art,...board.at(-.25,-.17),.828);
   }
   if(hospital){

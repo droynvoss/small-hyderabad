@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { retiredAnchor } from './landmark-clearance';
+import { installSigns, type FacadeSign } from './site-signs';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { conformSurface, polygon, strip } from './map-geometry';
 import type { TerrainField } from './terrain';
@@ -34,7 +36,7 @@ const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   floodlight:new T.MeshStandardMaterial({vertexColors:true,roughness:.52,emissive:'#f3f1df',emissiveIntensity:0}),
   floodlit:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,emissive:'#eee8d7',emissiveIntensity:0}),
   lamp:new T.MeshStandardMaterial({vertexColors:true,roughness:.65,emissive:'#e49c55',emissiveIntensity:.12}),
-  'window-light':new T.MeshStandardMaterial({vertexColors:true,roughness:.56,emissive:'#e7ac70',emissiveIntensity:.86}),
+  'window-light':new T.MeshStandardMaterial({vertexColors:true,roughness:.56,emissive:'#fff7ec',emissiveIntensity:.76}),
   'accent-lamp':new T.MeshStandardMaterial({vertexColors:true,roughness:.51,side:T.DoubleSide,emissive:'#7678c4',emissiveIntensity:.018}),
 };
 const up=new T.Vector3(0,1,0);
@@ -47,10 +49,11 @@ export function setModelNight(model:T.Object3D,night:boolean) {
   if(model.userData.officeNight)model.userData.officeNight.value=Number(night);
   for(const mesh of model.children){
     if(!(mesh instanceof T.Mesh))continue;
-    if(mesh.name==='lamp')mesh.material.emissiveIntensity=night?1.8:.12;
+    if(mesh.name==='facade-signs')mesh.material.emissiveIntensity=night?.91:.16;
+    if(mesh.name==='lamp')mesh.material.emissiveIntensity=night?1.32:.12;
     if(mesh.name==='accent-lamp')mesh.material.emissiveIntensity=night?1.15:.018;
     if(mesh.name==='window-light')mesh.visible=night;
-    if(mesh.name==='glass')mesh.material.emissiveIntensity=night?.44:0;
+    if(mesh.name==='glass')mesh.material.emissiveIntensity=night?.42:0;
     if(mesh.name==='gold')mesh.material.emissiveIntensity=night?.88:.015;
     if(mesh.name==='floodlight')mesh.material.emissiveIntensity=night?2.55:0;
     if(mesh.name==='floodlit')mesh.material.emissiveIntensity=night?.36:0;
@@ -109,13 +112,34 @@ function appendSurface(positions:number[],vertices:readonly Point3[]) {
   for(let n=2;n<vertices.length;n++)positions.push(...vertices[0],...vertices[n-1],...vertices[n]);
 }
 
-type SiteBatch={finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[]}};
+type SiteBatch={finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[];rooms?:number[]}};
+
+// One value per pane, shared by both triangles. Adjacent bays borrow
+// their occupancy from a wider room, with a separate dimmer per window.
+// The result is stable across batch boundaries and terrain/detail reloads.
+function roomLevel(points:number[]){
+  if(points.length!==18)return 18;
+  const x=(points[0]+points[6])*.5,z=(points[2]+points[8])*.5;
+  const height=Math.abs(points[1]-points[7]);
+  if(height<.06||height>.78||Math.hypot(points[0]-points[6],points[2]-points[8])>1.6)return 18;
+  const seed=Math.imul(Math.floor(x*.91),73856093)^Math.imul(Math.floor(z*.91),19349663)
+    ^Math.imul(Math.floor((points[1]+points[7])*1.25),83492791);
+  const room=Math.imul(seed^(seed>>>16),0x45d9f3b)>>>24;
+  return room<178?10+room%19:78+(room%82)+Math.abs(Math.floor((x+z)*19)%31);
+}
 
 export class SiteArt {
   private readonly batches=new Map<string,SiteBatch>();
   private readonly waterAreas:SiteWater[]=[];
   private readonly nightLights:SiteLightAnchor[]=[];
   private machines?:MachineBuilder[];
+  private paintedMeshes?:T.Mesh[];
+
+  // Preserve the UVs and atlas of a finished mesh. Its position is local to the site.
+  addPaintedMesh(mesh:T.Mesh){
+    (this.paintedMeshes??=[]).push(mesh);
+  }
+  signs?:FacadeSign[];
   // Keep walkers on the same line and elevation as the pavement. Each site
   // shares one animated batch, retained only while its site is loaded.
   pedestrianRoutes?:import('./site-pedestrians').PedestrianRoute[];
@@ -146,6 +170,7 @@ export class SiteArt {
   }
   parkedVehicles?:import('./street-parking').ParkedVehicle[];
   parkVehicle(kind:import('./street-parking').ParkedVehicle['kind'],x:number,z:number,turn:number,length:number,lift=.074,paint?:string){
+    if(retiredAnchor(this.site.id,'parking',x,z))return;
     (this.parkedVehicles??=[]).push({kind,x,z,turn,length,y:this.floor(x,z)+lift,paint});
   }
   parkedBuses?:import('./parked-fleet').BusBay[];
@@ -203,6 +228,7 @@ export class SiteArt {
       }
     }
     if(this.batchSize&&!piece.index)this.indexFaces(piece,count);
+    if(finish==='glass')piece.setAttribute('roomLight',new T.Uint8BufferAttribute(new Uint8Array(count).fill(18),1,true));
     this.batch(finish,left+right,back+front).pieces.push(piece);
   }
 
@@ -231,6 +257,7 @@ export class SiteArt {
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    if(batch.faces.rooms)geometry.setAttribute('roomLight',new T.Uint8BufferAttribute(batch.faces.rooms,1,true));
     geometry.computeVertexNormals();
     if(this.batchSize)this.indexFaces(geometry,positions.length/3);
     batch.pieces.push(geometry);
@@ -247,6 +274,10 @@ export class SiteArt {
     }
     const batch=this.batch(finish,left+right-2*ox,back+front-2*oz);
     const {positions,colors}=batch.faces??={positions:[],colors:[]};
+    if(finish==='glass'){
+      const rooms=batch.faces.rooms??=[],level=roomLevel(points);
+      for(let i=0;i<points.length;i+=3)rooms.push(level);
+    }
     const tint=this.tint.set(color);
     for(let i=0;i<points.length;i+=3){
       // Match the world-space Float32 grid of adjoining road and terrain
@@ -369,6 +400,10 @@ export class SiteArt {
   }
 
   tree(x:number,z:number,height:number,color='#688760',palm=false,finish:Finish='solid') {
+    if(!retiredAnchor(this.site.id,'tree',x,z))this.drawTree(x,z,height,color,palm,finish);
+  }
+
+  private drawTree(x:number,z:number,height:number,color:string,palm:boolean,finish:Finish) {
     const y=this.floor(x,z);
     if(palm){
       this.cylinder(x,z,height*.055,height*.82,y,'#8c785b',6,height*.038,finish);
@@ -452,13 +487,26 @@ export class SiteArt {
               };
               material.customProgramCacheKey=()=>key+'|nfdb-aluminium';
             }
+            if(finish==='window-light'){
+              // Use the authored shop, office or hotel colour for the interior.
+              material.onBeforeCompile=shader=>{
+                shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
+                  'totalEmissiveRadiance *= vColor.rgb;\n#include <emissivemap_fragment>');
+              };
+              material.customProgramCacheKey=()=> 'tinted-window';
+            }
             if(finish==='glass'){
               const compile=material.onBeforeCompile;
               const key=material.customProgramCacheKey();
               material.onBeforeCompile=function(shader,renderer){
                 compile.call(this,shader,renderer);
-                shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',
-                  '#include <emissivemap_fragment>\n totalEmissiveRadiance *= .35 + .62*clamp(dot(vColor.rgb,vec3(.35,.45,.2))*2.4,0.0,1.0);');
+                shader.vertexShader=shader.vertexShader
+                  .replace('#include <common>','#include <common>\nattribute float roomLight; varying float vRoom;')
+                  .replace('#include <begin_vertex>','#include <begin_vertex>\nvRoom = roomLight;');
+                shader.fragmentShader=shader.fragmentShader
+                  .replace('#include <common>','#include <common>\nvarying float vRoom;')
+                  .replace('#include <emissivemap_fragment>',
+                    'totalEmissiveRadiance *= vRoom;\n#include <emissivemap_fragment>');
               };
               material.customProgramCacheKey=()=>`${key}|building-interior`;
             }
@@ -489,6 +537,13 @@ export class SiteArt {
         }
         this.waterAreas.length=0;
       }
+      if(this.paintedMeshes){
+        for(const mesh of this.paintedMeshes){
+          for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])applySiteCoverage(material,coverage,true);
+          group.add(mesh);
+        }
+        this.paintedMeshes=undefined;
+      }
       if(this.machines){
         const updates=this.machines.map(build=>build(group,coverage));
         group.userData.updateMachines=(seconds:number,night:boolean)=>{
@@ -496,6 +551,7 @@ export class SiteArt {
         };
         this.machines=undefined;
       }
+      if(this.signs)installSigns(group,this.signs,coverage,this.origin);
       complete=true;
     }finally{
       if(!complete){
@@ -503,7 +559,7 @@ export class SiteArt {
         for(const child of group.children){
           if(child instanceof T.Mesh){
             child.geometry.dispose();
-            if(child.name==='site-water')child.material.dispose();
+            if(child.name==='site-water'||child.name==='facade-signs')child.material.dispose();
           }
         }
       }

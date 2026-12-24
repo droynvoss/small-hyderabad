@@ -1,7 +1,8 @@
+import { deloitteCourt } from './office-courts';
 import { ShapeUtils, Vector2 } from 'three';
 import { deloitteSkywalk, hitecBuildingSites as sites } from './hitec-fill-places';
 import { buildDeccan, buildIkea, buildShilpa, buildTWorks } from './hitec-fill-civic';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls } from './hitec-facade';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { HitecFillKey } from './hitec-fill-places';
 
@@ -48,9 +49,17 @@ function* buildDeloitte(art:SiteArt) {
       yield;
     }
     const front=edgeFacing(faces,.59,.71);
-    const brand=edgeFacing(faces,.2,1);
-    if(brand.length>2)
-      word(brand,'DELOITTE',.61,top-.39,Math.min(.059,brand.length*.53/32),'#e9e4d8',false,.027);
+    if(tower===1){
+      // The eastern tower carries the white letters on the dark return facing
+      // the forecourt. Keep them clear of glazing fins and the skywalk.
+      const panel=edgeFacing(faces,-.85,-.52);
+      panel.ledge(.765,.989,y+1.16,top+.016,.102,'#354759');
+      for(let row=0;row<7;row++)for(let col=0;col<4;col++){
+        const t=.794+col*.052,low=y+1.54+row*.555;
+        panel.panel(t,t+.012,low,low+.19,'#7794a1','glass',.107);
+      }
+      facadeMark(panel,'DELOITTE',.877,top-.627,2.93,.55,.119,'#f8f9ed');
+    }
     front.ledge(.22,.76,y+.57,y+.636,.34,'#abad9f');
     for(const t of [.26,.55,.72]){
       const [x,,z]=front.point(t,y,.29);
@@ -74,19 +83,7 @@ function* buildDeloitte(art:SiteArt) {
     face.ledge(0,1,y-.046,y+.067,.05,'#adada1');
     face.ledge(0,1,y+.569,y+.667,.05,'#a0a79f');
   }
-  const path:Ring=[[-1018.72,-401.24],[-1015.38,-406.52],[-1010.07,-414.93]];
-  art.path(path,.98,.041,'#b7b3a7');
-  for(const side of [-1,1]){
-    const lawn=path.map(([x,z]):[number,number]=>[x+side*.93,z+side*.57]);
-    art.path(lawn,.63,.045,'#84906e');
-  }
-  for(let i=0;i<6;i++){
-    const x=-1018.16+i*1.17,z=-401.38-i*1.87;
-    const y=art.floor(x,z);
-    art.cylinder(x,z,.23,.09,y,'#b3afa0',10);
-    art.tree(x,z,.57,i%2?'#728962':'#80926c',i%2===0);
-    poleLight(art,x+.37,z+.15,.50);
-  }
+  yield* deloitteCourt(art);
   yield;
 }
 
@@ -262,7 +259,9 @@ function* buildTrident(art:SiteArt) {
   }
   const face=edgeFacing(faces,.9,.2);
   face.ledge(.16,.66,y+.59,y+.68,.36,'#b8b6aa');
-  word(face,'TRIDENT',.63,top-.66,Math.min(.053,face.length*.72/30),'#b95c56',false,.031);
+  const half=Math.min(.31,.98/face.length);
+  face.ledge(.63-half,.63+half,top-.865,top-.455,.166,'#e8e4d9');
+  facadeMark(face,'TRIDENT',.63,top-.66,half*face.length*1.78,.254,.181,'#b03042');
   for(const p of [face.point(.25,y,.29),face.point(.58,y,.29)]){
     art.cylinder(p[0],p[2],.043,.63,art.floor(p[0],p[2]),'#b1aea1');
     art.lamp(p[0],p[2],y+.574);
@@ -301,7 +300,8 @@ function* buildWestin(art:SiteArt) {
 
   const front=edgeFacing(faces,-.81,.64);
   front.ledge(.14,.84,y+.59,y+.71,.41,'#aaac9e');
-  word(front,'WESTIN',.52,top-.39,Math.min(.054,front.length*.67/24),'#747d77',false,.027);
+  front.ledge(.346,.694,y+.704,y+1.071,.114,'#675c51');
+  facadeMark(front,'WESTIN',.52,y+.89,front.length*.308,.254,.13,'#fff4e0');
   equipment(art,f,-.92,-.52,1.33,.69,top+.025,.16);
   equipment(art,f,1.22,.45,1.25,.63,top+.025,.17);
   const dx=-889.11,dz=-419.14,dy=art.floor(dx,dz);

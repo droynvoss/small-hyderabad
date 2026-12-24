@@ -1,8 +1,10 @@
+import { fatehClockTower, tennisComplex } from './fateh-maidan';
+import { iciciCourt } from './office-courts';
 import { addDistrictTree } from './district-tree-art';
 import { buildFrontage } from './landmark-boundaries';
 import { parkedCar } from './saidabad-art';
 import { amityAerocity, novotelAirport, safranAircraftEngines, safranElectrical, safranMro } from './aerocity-campus-models';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { requestedFootprintIndex, type RequestedLandmarkKey } from './requested-landmark-places';
 import { rectangularPad, exterior, frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { deckLight, towerCrane } from './tower-crane';
@@ -103,7 +105,12 @@ function *office(art:SiteArt,part:Part,style:OfficeStyle) {
   art.uplight(x,z,4.65,10);
   roofEdge(art,part.p,top+.065,style.trim);
   equipment(art,f,0,0,Math.min(1.65,f.w*.32),Math.min(1.25,f.d*.31),top+.012,.205);
-  if(style.name){
+  if(style.name==='ICICI BANK'){
+    // The illuminated letters sit on the upper glass spandrel above the first
+    // recessed opening at the street corner, below the parapet.
+    const street=walls(art,part.p)[1];
+    facadeMark(street,style.name,.46,top-.62,3.69,.69,.078,'#fff9e4');
+  }else if(style.name){
     const size=Math.min(.073,front.length*.7/(style.name.length*4));
     word(front,style.name,.54,top+.115,size,'#eee1b9',false,.074,'lamp');
   }
@@ -152,16 +159,12 @@ function* microsoftFacade(art:SiteArt,part:Part,index:number) {
     }
   }else equipment(art,f,0,0,Math.min(1.2,f.w*.22),Math.min(.73,f.d*.17),top+.02,.13);
   if(index!==1){
-    const caption=newWing?'MICROSOFT B4':'MICROSOFT',t=.28;
-    const nameHeight=top-(newWing?.32:.20);
-    const cell=Math.min(.052,front.length*.41/(caption.length*4));
-    word(front,caption,t,nameHeight,cell,newWing?'#ebeee4':'#333e3b',false,.142);
-    const size=front.length*t/12,side=size/front.length;
-    const logo=t+front.textDirection*(-caption.length*cell*2/front.length-side*2.8);
-    for(const [n,color] of ['#e56d42','#83a451','#569dc4','#e6bb50'].entries()){
-      const u=logo+(n%2)*side*1.15,c=nameHeight+(.27-Math.floor(n/2))*size*1.15;
-      front.panel(u,u+side,c,c+size,color,'solid',.144);
-    }
+    const t=.28,nameHeight=top-(newWing?.32:.20);
+    const cell=Math.min(.052,front.length*.41/(newWing?48:36));
+    const half=18.5*cell/front.length;
+    front.panel(t-half,t+half,nameHeight-cell*3,nameHeight+cell*3,'#21414b','solid',.134);
+    word(front,'MICROSOFT',t,nameHeight,cell,'#f7fbfd',false,.142,'lamp');
+    if(newWing)word(front,'B4',t+front.textDirection*23*cell/front.length,nameHeight,cell*.78,'#ebeee4',false,.142);
   }
   front.ledge(.35,.73,landing+.46,landing+.53,.40,newWing?'#8daaaa':trim);
   if(newWing)front.panel(.44,.63,landing+.015,landing+.38,'#d4bd90','lamp',.088);
@@ -225,7 +228,66 @@ function microsoftFacilities(art:SiteArt,parts:Part[]) {
   for(const u of [-.38,.38])poleLight(art,...stage.at(stage.w*u,stage.d*.28),.38);
 }
 
+// Surveyed campus roads run along the inside of this wall. The short
+// returns leave entrances and existing utility structures unobstructed.
+export const microsoftBoundary:Ring[]=[
+  [[-1270.11,-321.6],[-1284.6,-323.05]],
+  [[-1285.67,-323.16],[-1286.38,-323.23]],
+  [[-1287.05,-323.3],[-1288.35,-323.43],[-1289.99,-322.94],[-1308.87,-290.65],[-1316.04,-287.82],[-1329.51,-286.74],[-1330.4,-286.23]],
+  [[-1331.18,-286.54],[-1335.14,-287.15],[-1338.29,-287.43]],
+  [[-1338.29,-285.22],[-1338.34,-279.47],[-1337.48,-277.28],[-1336.73,-273.96]],
+  [[-1336.75,-273.19],[-1336.86,-269.12],[-1330.74,-264.27]],
+  [[-1330.08,-263.74],[-1329.72,-263.46]],
+  [[-1328.84,-262.76],[-1325.54,-260.14],[-1323.82,-256.86],[-1323.72,-253.93],[-1325.5,-250.24],[-1325.17,-248.65],[-1318.08,-248.52],[-1318.05,-248.6]],
+  [[-1317.8,-249.32],[-1316.91,-251.85],[-1313.97,-252.69]],
+  [[-1313.5,-252.83],[-1311.9,-253.29],[-1311.27,-253.1]],
+  [[-1310.49,-254.58],[-1307.1,-260.33]],
+  [[-1305.99,-261.35],[-1298.55,-273.33]],
+  [[-1297.43,-274.97],[-1280.79,-302.42]],
+  [[-1280.67,-302.61],[-1280.18,-303.42]],
+  [[-1278.9,-304.85],[-1278.75,-306.57],[-1278.06,-307.72]],
+  [[-1277.82,-308.11],[-1271.95,-317.88]],
+  [[-1271.61,-318.65],[-1271.15,-319.86]],
+];
+const microsoftPlanting:Ring=[
+  [-1317.65,-287.1],[-1318.85,-287],[-1320.06,-286.9],[-1321.27,-286.81],[-1322.48,-286.71],
+  [-1323.69,-286.61],[-1324.9,-286.52],[-1326.1,-286.42],[-1327.31,-286.32],[-1328.52,-286.23],
+  [-1337.7,-284.62],[-1337.72,-283.33],[-1337.74,-282.03],[-1337.8,-280.7],[-1337.73,-279.38],
+  [-1334.69,-277.67],[-1335.72,-276.7],[-1327.6,-262.52],[-1318.65,-249.12],[-1318.09,-250.28],
+  [-1316.64,-252.54],[-1315.47,-252.88],[-1314.31,-253.21],[-1308.66,-258.85],[-1308.04,-259.9],
+  [-1297.7,-275.66],[-1297.07,-276.7],[-1296.44,-277.74],[-1295.81,-278.78],[-1295.18,-279.82],
+  [-1294.55,-280.85],[-1293.92,-281.89],[-1293.29,-282.93],[-1292.66,-283.97],[-1292.03,-285.01],
+  [-1291.4,-286.04],[-1290.77,-287.08],[-1290.14,-288.12],[-1289.51,-289.16],[-1288.89,-290.2],
+  [-1288.26,-291.24],[-1287.63,-292.27],[-1287,-293.31],[-1286.37,-294.35],[-1285.74,-295.39],
+  [-1285.11,-296.43],[-1284.48,-297.46],[-1283.85,-298.5],[-1283.22,-299.54],[-1282.59,-300.58],
+  [-1281.96,-301.62],[-1280.7,-303.69],
+  [-1301.58,-295.64],[-1300.35,-297.98],[-1297.89,-295.64],[-1290.51,-293.3],
+  [-1289.28,-295.64],[-1289.28,-294.47],[-1288.05,-296.81],[-1288.05,-295.64],
+  [-1284.36,-307.34],[-1283.13,-307.34],[-1283.13,-305],
+];
+
 function* microsoft(art:SiteArt) {
+  yield* buildFrontage(art,microsoftBoundary,{
+    masonry:'#98947e',cap:'#d2c8af',iron:'#384f54',base:.138,rail:.129,pitch:1.59,picketSpacing:.16,
+  });
+  for(const [i,[x,z]] of microsoftPlanting.entries()){
+    const palm=i%5===2;
+    art.tree(x,z,palm?1.07:.69+.07*(i%4),['#557855','#6d8956','#447358'][i%3],palm,'canopy');
+    if(i%8===7)yield;
+  }
+  for(const run of microsoftBoundary){
+    for(const [x,z] of [run[0],run[run.length-1]]){
+      const y=art.floor(x,z);
+      art.box(x,z,.122,.122,.325,y,'#bdbba8');
+      art.box(x,z,.102,.102,.035,y+.325,'#f4dcab',0,'lamp');
+      art.box(x,z,.139,.139,.022,y+.36,'#516267');
+    }
+  }
+  // A low planted island keeps sight lines open on the entry roundabout.
+  const island=oval(-1283.03,-304.9,.89,.88,24);
+  art.grade(island,.066,'#78915e');
+  art.path([...island,island[0]],.058,.081,'#d0c8b5');
+  art.grade(oval(-1283.03,-304.9,.59,.58,20),.083,'#598252');
   const {parts}=landmarkFootprints('microsoft');
   for(let i=0;i<4;i++)yield* microsoftFacade(art,parts[i],i);
   microsoftFacilities(art,parts.slice(4));
@@ -233,7 +295,7 @@ function* microsoft(art:SiteArt) {
   const links:Ring[]=[
     [[-1316.11,-281.44],[-1316.11,-282.59],[-1315.24,-284.12],[-1313.69,-285.23],[-1310.61,-285.93],[-1308.15,-284.73],[-1306.84,-284.12],[-1304.16,-284.40],[-1303.06,-286.13],[-1299.53,-287.11]],
     [[-1299.53,-287.11],[-1297.65,-286],[-1297.21,-285.37],[-1296.87,-283.27],[-1297.69,-281.63],[-1301.18,-280.02]],
-    [[-1336.68,-279.01],[-1337.45,-279.92],[-1337.03,-283.94],[-1336.51,-285.08],[-1330.26,-285.62],[-1328.75,-284.61],[-1327.21,-284.64],[-1326.03,-283.38],[-1325.22,-281.35],[-1325.25,-279.88],[-1326.77,-276.13],[-1328.38,-274.61]],
+    [[-1337.22,-284.84],[-1337.55,-279.64],[-1336.84,-278.76],[-1328.4,-274.59],[-1326.73,-276.35],[-1325.68,-278.48]],
   ];
   for(const path of links)art.path(path,.18,.085,'#c4b69d');
   const courts:Ring[]=[
@@ -251,7 +313,7 @@ function* microsoft(art:SiteArt) {
   for(let a=0;a<8;a++)for(let b=0;b<8;b++){
     art.grade(rectangularPad(-1295.20+(a-3.5)*.09,-284.94+(b-3.5)*.09,.089,.089),.09,(a+b)%2===0?'#e0d7bc':'#586668');
   }
-  for(const [i,[x,z]] of [[-1337.5,-278.2],[-1330.7,-275.1],[-1329.6,-286.17],[-1324.7,-277.8],
+  for(const [i,[x,z]] of [[-1336.9,-277.47],[-1330.7,-275.1],[-1326.7,-284.99],[-1325.22,-278.48],
     [-1315.68,-282.52],[-1311.05,-284.72],[-1309.1,-283.3],[-1305.74,-284.96],[-1301.88,-285.7],
     [-1298.1,-283.72],[-1293.34,-284.9],[-1281.7,-306.62],[-1289.04,-303.46]].entries()){
     art.tree(x,z,i%3===0?1.19:.92,i%2===0?'#718e63':'#74875e',i%3===0);
@@ -282,15 +344,23 @@ function *icici(art:SiteArt) {
   const {parts,grounds}=landmarkFootprints('icici');
   art.grade(grounds!,.073,'#a8ae8d');
   yield* office(art,parts[0],{base:'#567482',glass:'#4f7689',trim:'#8195a0',floors:25,name:'ICICI BANK',voids:true});
-  shelter(art,parts[1],'#a8a99e');
+  // The service lane passes through the narrow connector between the
+  // annex wings. Keep its roof continuous and open the ground storey.
+  const annex=parts[1],p=annex.p;
+  const cut=(f:number):MapPoint=>[p[1][0]+f*(p[2][0]-p[1][0]),p[1][1]+f*(p[2][1]-p[1][1])];
+  const left=cut(.755),right=cut(.98);
+  shelter(art,{...annex,p:[p[0],p[1],left,...p.slice(18)]},'#a8a99e');
+  shelter(art,{...annex,p:[right,...p.slice(2,16)]},'#a8a99e');
+  const bridge=[left,right,...p.slice(15,19)];
+  const level=Math.max(...bridge.map(([x,z])=>art.floor(x,z)))+.73;
+  art.prism(bridge,level,annex.h-.71,concrete,'#a8a99e');
+  art.glow(...right,level-.05,1.7,3);
   const f=frame(parts[0].p),y=art.floor(f.x,f.z);
   for(const v of [-.42,.42])for(const u of [-.37,-.12,.14,.37]){
     const [x,z]=f.at(u*f.w,v*f.d);
     art.box(x,z,.18,.22,.84,y-.02,'#d4d0bc',f.angle);
   }
-  for(const [x,z] of [[-1369.3,-193.9],[-1366.1,-192.05],[-1359.2,-187.9],[-1355.2,-187.8]]){
-    art.tree(x,z,1.18,'#6f855d');poleLight(art,x+1.2,z-.42);
-  }
+  yield* iciciCourt(art);
 }
 
 function* googleHoarding(art:SiteArt,line:Ring){
@@ -466,9 +536,8 @@ function* gvk(art:SiteArt) {
   }
 
   const signY=top-.32;
-  front.ledge(.22,.77,signY-.168,signY+.18,.116,'#546562');
-  word(front,'GVK',.40,signY,.070,'#ce584d',false,.126,'lamp');
-  word(front,'ONE',.61,signY-.004,.051,'#f0e9d6',false,.127,'lamp');
+  front.ledge(.22,.77,signY-.208,signY+.21,.116,'#ebeae0');
+  facadeMark(front,'GVK ONE',.495,signY,front.length*.51,.37,.128,'#b42428');
   const turn=Math.atan2(front.nx,front.nz);
   const [entryX,,entryZ]=front.point(.45,0,.63),ey=art.floor(entryX,entryZ)+.085;
   art.grade([[-178.95,-158.94],[-178.31,-159.28],[-175.87,-155.41],[-176.31,-155.01]],.122,'#bcb4a6');
@@ -725,12 +794,8 @@ function *stadium(art:SiteArt) {
     art.box(a,b,.23,.054,.022,y+.416,'#e8d0a0',-.19,'lamp');
     art.glow(a,b,y+.49,4.5,8);
   }
-  shelter(art,parts[1],'#b59e83');
-  if(parts[1].holes?.[0])art.grade(parts[1].holes[0],.083,'#718879');
-  shelter(art,parts[2],'#a4a698');
-  for(const [a,b] of [[74.41,49.9],[76.52,50.25],[74.04,53.76],[76.22,54.10]] as MapPoint[])
-    court(art,a,b,1.71,3.23,-.16,'#809087');
-  for(const pos of [[73.2,55.6],[74.1,66.8],[86.3,73.0],[90.1,72.92]] as MapPoint[])poleLight(art,...pos,.58);
+  shelter(art,parts[1],'#a4a698');
+  for(const pos of [[74.1,66.8],[86.3,73.0],[90.1,72.92]] as MapPoint[])poleLight(art,...pos,.58);
 }
 
 function *jalavihar(art:SiteArt) {
@@ -911,6 +976,8 @@ function *wonderla(art:SiteArt) {
 
 export const requestedLandmarkBuilders:Record<RequestedLandmarkKey,(art:SiteArt)=>Generator>={
   'requested-landmark:jalavihar':jalavihar,
+  'requested-landmark:tennis':art=>tennisComplex(art,landmarkFootprints('tennis').parts[0]),
+  'requested-landmark:clock':art=>fatehClockTower(art,landmarkFootprints('clock').parts[0].p),
   'requested-landmark:stadium':stadium,
   'requested-landmark:kmit':kmit,
   'requested-landmark:academy':art=>academyCampus(art,landmarkFootprints('academy').parts),

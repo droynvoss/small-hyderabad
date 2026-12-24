@@ -1,5 +1,5 @@
 import { compoundWall, gardenTree, shrub } from './alwal-scenery';
-import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { parkingSpaces } from './landmark-parking';
 import { exterior, frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { BanjaraRoadsideSite } from './banjara-roadside-places';
@@ -142,7 +142,8 @@ function* storefront(art:SiteArt,key:ShopKey) {
     }
   }
   if(key==='qmart'){
-    front.ledge(.085,.41,y+.83,y+1.23,.081,'#a36445');
+    const half=.212/front.length;
+    front.ledge(.25-half,.25+half,y+.828,y+1.252,.081,'#e98011');
     front.ledge(.44,.94,y+.31,y+.48,.076,'#406276');
     front.ledge(.04,.96,top-.09,top+.02,.103,'#c7c2aa');
   }
@@ -196,7 +197,9 @@ function* storefront(art:SiteArt,key:ShopKey) {
   }
   for(const [caption,t,height,fraction,color] of spec.signs){
     const depth=key==='broadway'||key==='zouq'||key==='qmart'?.102:.077;
-    panelSign(front,caption,t,y+height,fraction,color,depth);
+    if(key==='broadway')facadeMark(front,caption,t,y+.49,front.length*fraction,.125,.106,color);
+    else if(caption==='Q MART')facadeMark(front,caption,t,y+height,.378,.368,depth,color);
+    else panelSign(front,caption,t,y+height,fraction,color,depth);
   }
   const [x,z]=across(front,.50,.105);
   art.glow(x,z,y+floor,1.86,5.5);

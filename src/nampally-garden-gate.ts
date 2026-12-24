@@ -71,8 +71,8 @@ export function publicGardensGate(art:SiteArt){
   }
   q.box(0,.159,.248,.187,.027,y+1.165,rim);
   const front=edgeFacing(gallery,-Math.sin(q.turn),Math.cos(q.turn));
-  front.panel(.18,.82,y+.741,y+.825,'#ced1bd','solid',.011);
-  word(front,'PUBLIC GARDENS',.5,y+.768,.018,'#8b5149',false,.022,'lamp');
+  front.ledge(.18,.82,y+.732,y+.834,.065,'#eee4cd');
+  word(front,'PUBLIC GARDENS',.5,y+.783,.016,'#8b5149',false,.076,'lamp');
   for(const u of [-.61,.61,-1.26,1.26]){
     art.uplight(...q.at(u,.41),1.65,u*u>.5?3.1:5.8);
   }

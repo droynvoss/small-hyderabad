@@ -1,4 +1,4 @@
-import { yard } from './heritage-district-kit';
+import { motorbike, yard } from './heritage-district-kit';
 import walks from './commercial-walks.json';
 import * as T from 'three';
 import type { CitySite } from './city-site-places';
@@ -61,25 +61,62 @@ function shop(art:SiteArt,face:Wall,y:number,key:Street,i:number,aisle:boolean){
   const count=Math.max(1,Math.floor(face.length/(fabric?.53:.78)));
   for(let j=0;j<count;j++){
     const k=i+j,a=(j+.045)/count,b=(j+.955)/count,t=(a+b)/2,colour=signs[k%signs.length];
-    const w=b-a,offset=aisle?.14:.056;
-    face.panel(a,b,y+.015,y+.324,'#243c43','glass');
-    face.panel(a+.08*w,t,y+.067,y+.271,k%3?'#ceaf78':'#749594','window-light',.018);
-    face.ledge(a,b,y+.321,y+.433,.041,colour);
+    const w=b-a,offset=aisle?.14:.082,door=b-w*.31;
+    // Shared walls and narrow seams between market blocks have no shopfront.
+    if(plans[key].some(([plot],index)=>index!==i&&[t,t-w*.31,t+w*.31].some(u=>{
+      return [.10,.26,.41].some(depth=>{
+        const [x,,z]=face.point(u,0,depth);
+        return pointInPolygon(x,z,plot);
+      });
+    })))continue;
+    const closed=!aisle&&k%9===7;
+    face.panel(a,b,y+.015,y+.30,'#243c43','glass');
+    face.ledge(a,b,y+.312,y+.395,.041,colour);
     const caption=fabric?['SILKS','LACE','SAREES','COTTON','BANGLES']:phones?['REPAIRS','SERVICE','MOBILE','PARTS']:['CAFE','STORES','BAKERY','TEA','OPTICS'];
     const name=key==='CTC'?['LAPTOPS','PC','PRINT','IT','CHIPS'][k%5]:caption[k%caption.length];
-    word(face,name,t,y+.379,Math.min(.014,w*face.length/(4.8*name.length)),ivory,false,.046,'lamp');
-    face.ledge(a,b,y+.304,y+.324,offset,linens[k%7]);
-    face.panel(a,b,y+.29,y+.301,'#fce9b6','lamp',offset);
-    for(const s of [a,t,b])face.panel(s-.005/count,s+.005/count,y+.012,y+.304,'#d8cbb4','metal',.027);
-    if(fabric||phones){
-      for(let n=0;n<6;n++){
-        const t=a+n*w*.147;
-        if(fabric){
-          face.ledge(t,t+w*.127,y+.045,y+.187+(n%3)*.026,.061,linens[(k+n)%7]);
-          face.panel(t,t+w*.127,y+.079,y+.09,'#ecd4a6','solid',.064);
-        }else for(let row=0;row<3;row++){
-          face.panel(t,t+w*.109,y+.054+row*.068,y+.106+row*.068,linens[(n+row+k)%7],'solid',.032);
-        }
+    word(face,name,t,y+.354,Math.min(.012,w*face.length/(4.8*name.length)),ivory,false,.046,closed?'solid':'lamp');
+    if(closed){
+      face.panel(a,b,y+.009,y+.312,'#727879','metal',.025);
+      for(let n=1;n<9;n++)face.panel(a,b,y+.033*n,y+.033*n+.006,iron,'metal',.028);
+      continue;
+    }
+
+    // Keep the display separate from the door. A recessed wash lights the
+    // stock behind the canopy, leaving the fabric and valance unlit.
+    face.panel(a,door,y+.054,y+.273,phones?'#a3c2ce':k%3?'#e7bc82':'#ead5b7','window-light',.018);
+    face.panel(door,b,y+.225,y+.237,iron,'metal',.03);
+    face.panel(door+.04*w,door+.055*w,y+.089,y+.161,ivory,'metal',.034);
+    face.ledge(door,b,y-.016,y+.016,.073,'#a79885');
+    for(const s of [a,door,b])face.panel(s-.009*w,s+.009*w,y+.012,y+.302,'#d8cbb4','metal',.027);
+    face.panel(a,b,y+.267,y+.278,'#fce9b6','lamp',.038);
+    const stripes=fabric||name==='CAFE'||name==='TEA'?5:1;
+    for(let n=0;n<stripes;n++){
+      const l=a+n*w/stripes,r=a+(n+1)*w/stripes;
+      const cloth=n%2?'#e8d7b4':linens[k%7];
+      const roof=[face.point(l,y+.289,offset),face.point(l,y+.315,.027),
+        face.point(r,y+.315,.027),face.point(r,y+.289,offset)];
+      art.surface(face.textDirection<0?roof:roof.reverse(),cloth);
+      face.panel(l,r,y+.269,y+.289,cloth,'solid',offset);
+    }
+    if(fabric){
+      for(let n=0;n<5;n++){
+        const u=a+(.028+n*.129)*w;
+        face.panel(u,u+w*.112,y+.045,y+.19+(n%3)*.026,linens[(k+n)%7],'solid',.032);
+        face.panel(u,u+w*.112,y+.066,y+.078,'#ecd4a6','solid',.036);
+      }
+    }else if(phones){
+      const cols=key==='CTC'?2:4;
+      for(let n=0;n<cols;n++)for(let row=0;row<2;row++){
+        const u=a+(.025+n*.65/cols)*w,h=y+.064+row*.096;
+        face.panel(u,u+w*.59/cols,h,h+.081,iron,'metal',.031);
+        face.panel(u+.01*w,u+w*(.59/cols-.01),h+.012,h+.075,linens[(n+row+k)%7],'solid',.035);
+      }
+    }else{
+      face.ledge(a,door,y+.014,y+.097,.055,'#896249');
+      face.panel(a,door,y+.091,y+.105,ivory,'solid',.058);
+      for(let n=0;n<4;n++){
+        const u=a+(.05+n*.15)*w;
+        face.panel(u,u+.103*w,y+.105,y+.14+.023*((k+n)%3),linens[(k+n)%7],'solid',.035);
       }
     }
     if(j%3===0){
@@ -161,9 +198,10 @@ function* block(art:SiteArt,key:Street,p:Ring,height:number,i:number){
       face.ledge(.09,.91,h-size*3.25,h+size*3.25,.082,church?'#60483d':mall?'#172e53':'#264753');
       word(face,caption,.5,h,size,mall?'#ffbf43':ivory,false,.088,'lamp');
       if(ctc||key==='Minerva'){
-        for(let j=0;j<=10;j++){
-          const t=(.5+j)/11;
-          face.ledge(t-.004,t+.004,y,top-.23,.082,'#ddd6c7');
+        const bays=Math.max(1,Math.floor(face.length/.78));
+        for(let j=1;j<bays;j++){
+          const t=j/bays;
+          face.ledge(t-.003,t+.003,y,top-.23,.082,'#ddd6c7');
         }
       }
     }
@@ -337,9 +375,38 @@ function returnWalls(art:SiteArt,p:Ring,heading:[number,number]){
     }else rail(art,[point(0),point(1)]);
   }
 }
+// Short frontage strips between the shop steps and the pedestrian routes.
+// The breaks in the parking rows leave a through path at each entrance.
+function shoppingPavement(art:SiteArt,key:Street){
+  if(key!=='CTC'&&key!=='Sultan')return;
+  const ctc=key==='CTC';
+  const turn=ctc?1.66:-.049;
+  const strip=ctc?yard(art,264.64,-399.06,turn):yard(art,206.96,184.79,turn);
+  const length=ctc?5.84:1.91;
+  art.grade([strip.at(0,-.146),strip.at(length,-.146),strip.at(length,.146),strip.at(0,.146)],.069,'#beb4a1');
+  for(const side of [-1,1]){
+    art.grade([strip.at(0,side*.13),strip.at(length,side*.13),
+      strip.at(length,side*.146),strip.at(0,side*.146)],.074,'#e1d7c0');
+  }
+  for(const start of ctc?[.14,2.52,4.8]:[.19,1.27]){
+    const count=ctc?5:3;
+    for(let i=0;i<=count;i++){
+      const u=start+i*.155;
+      const pos=strip.at(u,0);
+      art.box(...pos,.009,.22,.003,art.floor(...pos)+.074,ivory,-turn);
+      if(i<count)motorbike(art,strip.at(u+.0775,0),turn,signs[(i+count)%signs.length],.073);
+    }
+  }
+  for(const u of ctc?[.034,1.19,2.35,3.56,4.65,5.79]:[.06,.77,1.14,1.85]){
+    const pt=strip.at(u,0),y=art.floor(...pt)+.071;
+    art.cylinder(...pt,.047,.085,y,'#83644c',8,.071);
+    art.ellipsoid(...pt,y+.107,.079,.072,.078,'#557746');
+  }
+}
 export function* buildDistrict(art:SiteArt,_survey:unknown,site:CitySite){
   const key=district(site);
   if(key==='Depots'){yield* ranigunj(art);return;}
+  shoppingPavement(art,key);
   for(const [i,[plot,height]] of plans[key].entries()){
     if(!i&&key==='Clearing'){
       art.grade(plot,.033,'#aa916f');

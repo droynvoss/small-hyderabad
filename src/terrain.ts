@@ -226,6 +226,10 @@ export class TerrainField {
   sample(x:number,z:number) {
     const patch=this.refinementAt(x,z);
     if(patch)return patch.sample(x,z);
+    return this.sampleGrid(x,z);
+  }
+
+  private sampleGrid(x:number,z:number){
     const [west,north,east,south]=this.bounds;
     if(this.eastTerrain&&x>=east)return this.eastTerrain.sampleSurface(x,z);
     const u=T.MathUtils.clamp((x-west)/(east-west),0,1)*(this.columns-1);
@@ -316,6 +320,10 @@ export class TerrainField {
       ?materialWithOpenings(material,strips,openingCapacity):material);
     for(let row=0;row<divisions;row++)for(let col=0;col<divisions;col++){
       const centerX=west+(col+.5)*width,centerZ=north+(row+.5)*depth;
+      // Each normal samples four points up to five units beyond its patch.
+      // Only run the detailed hill tests where that expanded area can meet one.
+      const refined=this.refinements.some(({bounds:[l,t,r,b]})=>
+        l<=centerX+width*.5+5.01&&r>=centerX-width*.5-5.01&&t<=centerZ+depth*.5+5.01&&b>=centerZ-depth*.5-5.01);
       const geometry=new T.BufferGeometry();
       const vertices=new Float32Array(count*3),normals=new Float32Array(count*3);
       const uv=new Float32Array(count*2),colors=new Float32Array(count*3);
@@ -331,7 +339,9 @@ export class TerrainField {
           vertices[position+2]=z;
           uv[vertex*2]=(x-west)/(east-west);
           uv[vertex*2+1]=v;
-          normal.set(this.sample(x-5,z)-this.sample(x+5,z),10,this.sample(x,z-5)-this.sample(x,z+5)).normalize();
+          if(refined)normal.set(this.sample(x-5,z)-this.sample(x+5,z),10,this.sample(x,z-5)-this.sample(x,z+5));
+          else normal.set(this.sampleGrid(x-5,z)-this.sampleGrid(x+5,z),10,this.sampleGrid(x,z-5)-this.sampleGrid(x,z+5));
+          normal.normalize();
           normal.toArray(normals,position);
           shade.copy(paper).lerp(granite,T.MathUtils.smoothstep(1-normal.y,.006,.14)*.64);
           shade.toArray(colors,position);

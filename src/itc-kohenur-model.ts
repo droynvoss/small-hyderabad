@@ -1,4 +1,4 @@
-import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, namedMark, poleLight, roofEdge, walls, word } from './hitec-facade';
 import type { SiteSurvey } from './heritage-site-models';
 import { exterior, frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
@@ -93,9 +93,7 @@ function* hotelWing(art:SiteArt,outline:Ring,base:number) {
     panel(0,1,.946,1,'#d0bea1',.008);
     panel(0,1,.987,1,trim,.026);
     if(crownWalls[k]===sign){
-      word({...sign,panel:(a,b,low,high,color)=>panel(a,b,(low-wallBase)/wallHeight,
-        (high-wallBase)/wallHeight,color,.023,'lamp')},
-      'ITC KOHENUR',.36,top-.16,.045,'#ead5a7');
+      namedMark(sign,'ITC','KOHENUR',.36,top-.16,1.91,.232,.041,'#604330',2.04);
     }
   }
   art.prism(crown,top-.02,.08,trim,'#8d8e80',[],'architectural');

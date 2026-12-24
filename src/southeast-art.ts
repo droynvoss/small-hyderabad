@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 import { poleLight, walls, word } from './hitec-facade';
 import { yard } from './heritage-district-kit';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -46,7 +47,8 @@ export function signAt(art:SiteArt,x:number,z:number,heading:number,width:number
   for(const side of [-1,1])q.box(width*.44*side,0,.054,.051,.42,y,rail);
   q.box(0,0,width,.047,.165,y+.31,color);
   const face=walls(art,q.rectangle(0,0,width,.047))[0];
-  word(face,text,.5,y+.365,Math.min(.025,width/(4.65*text.length)),'#f0ddae',false,.007,'lamp');
+  if(text==='JNTUH'||text==='KV CRPF BARKAS')schoolSign(face,text,y+.39,.009,1.21,.18);
+  else word(face,text,.5,y+.365,Math.min(.025,width/(4.65*text.length)),'#f0ddae',false,.007,'lamp');
 }
 
 export function visitors(art:SiteArt,points:Ring) {

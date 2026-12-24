@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 import { pointInPolygon } from './geo.mjs';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { wideSteps, yard } from './heritage-district-kit';
@@ -75,7 +76,7 @@ function* office(art:SiteArt,block:Block,base:number){
     q.box(0,depth*.26,width,depth,.075,base+.475,pale);
   }
   for(const u of [-width*.4,width*.4])q.box(u,depth*.64,.048,.048,.46,base,'#95a39e');
-  if(sign)word(front,sign,.5,base+(viswa?.66:.61),viswa?.024:.019,'#dfe4d9',false,.092);
+  if(sign)word(front,sign,.5,base+(viswa?.66:.61),viswa?.024:.019,'#dfe4d9',false,.116);
   const [ax,az]=q.at(0,.33);
   art.glow(ax,az,base+.41,3.8,4.8);
   roofEdge(art,p,crown+.026,'#b9c0b9',.07);
@@ -159,7 +160,8 @@ function* building(art:SiteArt,block:Block){
   }
   if(sign){
     const lettering=school?'#59574e':'#6c6451';
-    word(front,sign,.5,base+Math.min(h*.83,.78),Math.min(.024,front.length/(sign.length*4.7)),lettering,false,.065);
+    if(school)schoolSign(front,sign,base+Math.min(h*.83,.78),.086,2.64,.224);
+    else word(front,sign,.5,base+Math.min(h*.83,.78),Math.min(.024,front.length/(sign.length*4.7)),lettering,false,.084);
   }
   art.glow(...q.at(0,.33),base+.31,2.75,3.9);
 }
@@ -251,4 +253,3 @@ export function* manuuNeighbourhoodBuilder(art:SiteArt,_survey:unknown,site:City
   yield* modelSite(art,sites[slug],slug);
   if(slug==='serene')yield* modelSite(art,sites.sereneWest,slug);
 }
-

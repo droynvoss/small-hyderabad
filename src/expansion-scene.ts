@@ -12,6 +12,7 @@ import { buffer, conformSurface, drawRoads, drawWaterDetails, flatMesh, polygon,
 import type { Expansion, ExpansionId, MapBounds } from './map-expansions';
 import { iitCampusBounds, loadExpansionPlaces } from './map-expansions';
 import { CityMotion } from './motion';
+import { LandmarkPreviews } from './landmark-preview';
 import { fortGrandOverview, inletVerge } from './fort-grand-overview';
 import { fortGrandLanes, fortGrandRoads, isInletApproach, joinFortGrandInlet } from './fort-grand-roads';
 import type { Place } from './places';
@@ -32,7 +33,7 @@ type Manifest={
 type Landcover=[number[][],string][];
 type RoadCorrections=Record<string,Road['p'][]>;
 export type Artwork={
-  id:string;center:[number,number];near:number;far:number;build:(art:SiteArt)=>Generator<void>;
+  id:string;center:[number,number];near:number;far:number;build:(art:SiteArt)=>Generator<void>|Promise<Generator<void>>;
   masks?:number[][][];radius?:number;isTrain?:boolean;
   animate?:(model:T.Group,seconds:number,elevation:(x:number,z:number)=>number,span:number,coverage:SiteCoverage)=>number|void;
 };
@@ -44,6 +45,7 @@ type Surface={
   profile:WaterProfile;paint?:ReturnType<typeof createDistrictWater>;loadedAt?:number;
 };
 type Hooks={
+  landmarkPlans?:import('./landmark-preview').LandmarkPlans;
   siteCoverage:(id:string)=>SiteCoverage|undefined;
   prepare:(group:T.Group)=>Promise<void>|undefined;
   waitForMotion:()=>Promise<void>|undefined;
@@ -55,9 +57,10 @@ const fixedRoadDetail:RoadDetail={streets:{value:1},paths:{value:1},markings:{va
 
 const models={
   reservoirs:()=>import('./lakes-models').then(module=>module.lakeExpansionModels),
-  ramoji:()=>import('./ramoji-models').then(module=>module.ramojiModels),
-  'iit-hyderabad':()=>Promise.all([import('./iit-hyderabad-model'),import('./nh65-models'),import('./nagalapalle-model')])
-    .then(([campus,corridor,rail])=>[...campus.iitHyderabadModels,...corridor.nh65Models,rail.nagalapalleArtwork,rail.nagalapalleTrainArtwork]),
+  ramoji:()=>Promise.all([import('./ramoji-models'),import('./factory-west')])
+    .then(([film,industry])=>[...film.ramojiModels,...industry.easternWorks]),
+  'iit-hyderabad':()=>Promise.all([import('./iit-hyderabad-model'),import('./nh65-models'),import('./nagalapalle-model'),import('./factory-west')])
+    .then(([campus,corridor,rail,industry])=>[...industry.westernWorks,...campus.iitHyderabadModels,...corridor.nh65Models,rail.nagalapalleArtwork,rail.nagalapalleTrainArtwork]),
 };
 const turn=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
 const canopyTints=['#6e895b','#7b9160','#87986d','#648355'];
@@ -214,6 +217,7 @@ export class ExpansionScene {
   private readonly water=new T.Group();
   private readonly models=new T.Group();
   private readonly previews=new Map<T.Mesh,SiteCoverage>();
+  private readonly landmarkPreviews:LandmarkPreviews;
   private readonly overviewBuildings=new T.Group();
   private readonly tiles:RegionTiles;
   private readonly art:ArtState[];
@@ -249,6 +253,8 @@ export class ExpansionScene {
       const [x,z]=art.center,radius=art.radius??Math.max(10,art.near*.35);
       return {art,bounds:patchBounds([[x-radius,z-radius],[x+radius,z+radius]]),coverage:{value:0}};
     });
+    this.landmarkPreviews=new LandmarkPreviews(this.root,terrain,this.night,hooks.landmarkPlans);
+    for(const {art,coverage} of this.art)this.landmarkPreviews.register(art,coverage);
     this.maskedArt=this.art.filter(entry=>entry.art.masks?.length);
     for(const entry of this.art){
       const plot=compoundContext(entry.art.id);
@@ -430,6 +436,7 @@ export class ExpansionScene {
       const match=this.maskedArt.find(({art,bounds})=>x>=bounds.min.x&&x<=bounds.max.x&&
         z>=bounds.min.z&&z<=bounds.max.z&&art.masks!.some(mask=>pointInPolygon(x,z,mask)));
       const coverage=match?.coverage??(building.id?this.compoundInfill.get(building.id)?.coverage:undefined);
+      if(coverage&&this.landmarkPreviews.replaces(coverage))continue;
       let batch=batches.get(coverage);
       if(!batch)batches.set(coverage,batch={points:[],colors:[],facades:[]});
       const height=Math.max(.2,building.h||building.estimatedHeight||(building.levels??2)*.32);
@@ -553,7 +560,7 @@ export class ExpansionScene {
     try {
       // Do not assemble landmarks inside the render callback. Yield between
       // sections and pause in-flight work as soon as camera input resumes.
-      const sections=art.build(site);
+      const sections=await art.build(site);
       let done=false;
       while(!done){
         await turn();
@@ -574,6 +581,18 @@ export class ExpansionScene {
         mesh.name='site-water';
         return mesh;
       });
+      if(site.parkedVehicles){
+        const {installParking}=await import('./street-parking');
+        if(this.signal.aborted){disposeTile(model);return;}
+        installParking(model,site.parkedVehicles,coverage,this.signal);
+      }
+      if(site.pedestrianRoutes){
+        const {createPedestrians}=await import('./site-pedestrians');
+        if(this.signal.aborted){disposeTile(model);return;}
+        const walkers=createPedestrians(site,art.center,coverage,site.pedestrianRoutes);
+        model.add(walkers.group);
+        model.userData.updateWalkers=walkers.update;
+      }
       await this.hooks.prepare(model);
       if(this.signal.aborted){disposeTile(model);return;}
       model.visible=false;entry.model=model;entry.loadedAt=performance.now();
@@ -635,13 +654,17 @@ export class ExpansionScene {
         coverage.value=visible?arrive*(1-T.MathUtils.smoothstep(span,art.near,art.far)):0;
         if(coverage.value>0)coverage.value*=art.animate?.(model,this.clock.value,this.elevation,span,coverage)??1;
         model.visible=coverage.value>0;
-        if(model.visible)model.userData.updateMachines?.(this.clock.value,this.mode==='night');
+        if(model.visible){
+          model.userData.updateMachines?.(this.clock.value,this.mode==='night');
+          model.userData.updateWalkers?.(this.clock.value);
+        }
         pending ||= model.visible&&arrive<1;
       }else if(!entry.blocked&&!this.building&&visible&&span<art.far*1.16){
         const distance=art.id===selected?-1:Math.hypot(target.x-art.center[0],target.z-art.center[1]);
         if(distance<score){candidate=entry;score=distance;}
       }
     }
+    this.landmarkPreviews.update(view,trees&&span<750);
     if(candidate&&!this.hooks.waitForMotion()){void this.buildArtwork(candidate);pending=true;}
     for(const tile of this.tiles.root.children){
       if(!tile.visible)continue;

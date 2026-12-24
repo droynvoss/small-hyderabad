@@ -1,0 +1,99 @@
+import type { Road } from './region';
+
+// Source planting and parking anchors superseded by detailed ground floors.
+// Match only the affected instance, never an entire courtyard or its perimeter.
+const parking:Record<string,number[][]>={
+  'vivanta-begumpet':[[-43.869,-427.514]],
+  'gvk-one-mall':[[-171.14,-154.79]],
+};
+const tree:Record<string,number[][]>={
+  'mahindra-university':[[-291.72,-1835.23]],
+  'bits-hyderabad':[[1133.7,-1557.67]],
+  'malla-reddy-narayana-hospital':[[-339.188,-1544.2],[-338.4,-1544.2],[-337.612,-1544.2]],
+  'st-marys-basilica-secunderabad':[[394.118,-414.995]],
+  'shilparamam-madhapur':[[-927.306,-524.379],[-926.845,-525.31]],
+  'national-institute-of-nutrition':[[665.58,-255.42]],
+  'microsoft-nanakramguda':[[-1289.04,-303.46]],
+  'errum-manzil-palace':[[-106.56,-157.89]],
+  'pjtau-rajendranagar':[[-512.15,915.72],[-510.643,916.731],[-500.241,933.821],[-499.464,933.641],[-498.394,933.406]],
+  'mk-rao-memorial-hall':[[883.65,-899.94]],
+  'jubilee-hills-international-centre':[[-530.7,-275.5]],
+  'prestige-ivy-league':[[-1016.46,-598.32]],
+  'jvp-raidurg':[[-917.44,-381.72],[-913.5,-386.11]],
+  'oracle-hyderabad-campus':[[-971.053,-507.053]],
+  'divyasree-trinity':[[-968.053,-425.211]],
+  'optum-mindspace-12b':[[-849.053,-371]],
+  'optum-mindspace-14':[[-864.579,-355.158]],
+  'ncc-urban-gardenia':[[-972.8,-339.3]],
+};
+
+export function retiredAnchor(id:string,kind:'tree'|'parking',x:number,z:number){
+  return (kind==='tree'?tree:parking)[id]?.some(([u,v])=>Math.abs(u-x)<.001&&Math.abs(v-z)<.001);
+}
+
+// Key by both original endpoints. Preserve adjacent tile joins, and leave
+// arterial traffic, bridges and elevated segments alone.
+const lanes:Record<string,(path:number[][])=>number[][]>={
+  // Minister Road showroom row and Rashtrapati Nilayam gatehouse
+  '135.24,-423.28,147.41,-409.08':p=>[p[0],[136.05,-423.21]],
+  '615.52,-1078.96,600,-1112.44':p=>[...p.slice(0,9),[602.7,-1113.02],[600,-1113.16]],
+  '600,-1112.44,593.62,-1094.23':p=>[[600,-1113.16],[596,-1112.86],[592.87,-1112.82],...p.slice(1)],
+  '145.53,-421.79,143.08,-416.08':p=>p.slice(0,-1).concat([[145.2,-417.49]]),
+  // Swanlake perimeter and NIMS approach
+  '-501.33,-817.41,-503.96,-819.16':p=>[p[0],[-502,-814.5],[-503.6,-808],[-502.5,-806.7],
+    [-500.4,-806.1],[-497.8,-805.98],[-495.75,-807.65],[-494.95,-807.7],[-494.22,-807.2],
+    [-494.82,-804.89],[-495.43,-802.39],[-497.1,-801.06],[-501.5,-801.4],[-504.66,-802.02],
+    [-512.6,-804.18],[-512.72,-806],[-511.52,-810.15],[-510.5,-814.3],[-509.38,-818.8],
+    [-508.1,-821.47],[-503.51,-820.31]],
+  '-503.96,-819.16,-498.52,-826.56':p=>[[-503.51,-820.31],p[1]],
+  '-503.96,-819.16,-501.33,-817.41':p=>[[-503.51,-820.31],...p.slice(1)],
+  '-140.19,-164.32,-142.07,-161.19':p=>[p[0],[-141.03,-164.02],[-141.34,-162.43],p.at(-1)!],
+  '-139.35,-164.43,-133.49,-153.01':p=>[p[0],[-138.8,-164.26],[-131.64,-164.26]],
+  '-132.27,-168.98,-130.67,-157.38':p=>[p[0],[-131.64,-164.26]],
+  '-130.45,-155.84,-133.49,-153.01':p=>[[-128.19,-160.84],[-128.03,-154.54],p[1]],
+  '-130.67,-157.38,-130.45,-155.84':()=>[],
+  // Zenon now draws the internal drives. Keep the north approach.
+  '-1128.28,-33.82,-1132.47,0':p=>p.slice(0,3),
+  '-1128.28,-33.82,-1112.48,0':p=>[...p.slice(0,5),[-1119.05,-31.02],[-1117.3,-31.64],...p.slice(7,18),
+    [-1114.94,-22.61],[-1115.78,-22.02],[-1117.02,-21.92],...p.slice(20)],
+  '-1114.36,18.93,-1133.48,8.69':p=>[...p.slice(0,3),[-1128.51,16.34],[-1130.64,15.71],...p.slice(4)],
+  '-1135.82,-19.35,-1135.61,0':()=>[],
+  '-1132.47,0,-1132.5,4.37':()=>[],
+  // Aparna One and Srila Heights
+  '-717.43,-55.38,-718.69,-48.18':p=>[p[0],[-719.91,-54.53],[-720.52,-53.98],[-720.65,-52.49],[-720.62,-49.08],p.at(-1)!],
+  '-726.37,-46.28,-726.37,-46.28':p=>p.map(([x,z])=>[x,z-.64]),
+  '453.02,-427.64,451.96,-422.1':p=>[[452.12,-427.62],[451.97,-425.33],p[1]],
+  '457.84,-421,453.02,-427.64':p=>[p[0],[459.4,-421.47],[459.89,-426.84],[459.48,-427.18],[453.56,-428.32],[452.44,-428.21],[452.12,-427.62]],
+};
+
+// The detailed Public Gardens paving replaces these tile strokes. Keep the
+// radial garden, the service carriageway and the gate connections intact.
+const gardenPaths=new Set([
+  '47.86,64.19', '47.92,77.05', '49.35,77.31', '49.32,78.16',
+  '48.72,80.08', '49.95,79.73', '47.77,86.14','46.54,85.86','45.5,85.65',
+]);
+
+export function landmarkLane(road:Road):Road|undefined{
+  if(road.y||road.p.length<2)return road;
+  if(road.k==='footway'&&gardenPaths.has(road.p[0].join(',')))return;
+  if(road.k==='service'){
+    // Use one carriageway past the museum and join the east loop to it.
+    if(road.p[0][0]===48.94&&road.p[0][1]===70.03)return;
+    if(road.p[0][0]===46.55&&road.p[0][1]===80.69)
+      return {...road,p:[[47.30,80.83],...road.p.slice(1)]};
+    // The old KIMS loop lies under the hospital and Spanish Mosque.
+    // End Yashoda's approach lanes at the new side gates.
+    const [first,last]=[road.p[0],road.p.at(-1)!];
+    if(first[0]===75.4&&first[1]===-434.49&&last[0]===75.33&&last[1]===-432.17)return;
+    if(first[0]===337.26&&first[1]===-406.22&&last[0]===338.77&&last[1]===-415.91)
+      return {...road,p:[first,[338.06,-410.28]]};
+    if(first[0]===344.96&&first[1]===-413.96&&last[0]===338.54&&last[1]===-414.55)
+      return {...road,p:[first,[342.99,-414.14]]};
+    return road;
+  }
+  if(road.k!=='residential')return road;
+  const change=lanes[road.p[0]+','+road.p.at(-1)];
+  if(!change)return road;
+  const p=change(road.p);
+  return p.length?{...road,p}:undefined;
+}

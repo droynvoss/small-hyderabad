@@ -31,9 +31,9 @@ const sites = {
     fact:'Remember Hitachi Consulting? It joined Hitachi Vantara in 2020.',
   },
   capgemini:{
-    id:'capgemini-financial-district',name:'Capgemini',category:'Financial District · Technology campus',
-    center:[-1339,-165],pin:[-1333.8,-170.1],span:44,angle:2.43,lift:3.7,radius:25,importance:4,
-    aliases:['Capgemini Gachibowli','Capgemini Nanakramguda','Capgemini Hyderabad'],
+    id:'capgemini-financial-district',name:'Capgemini Gachibowli',category:'Financial District · Technology campus',
+    center:[-1339,-165],pin:[-1333.8,-170.1],span:46,angle:2.48,lift:3.7,radius:25,importance:4,
+    aliases:['Capgemini','Capgemini Financial District','Capgemini Nanakramguda','Capgemini Hyderabad'],
     fact:'The long dark stripes at the Hyatt end of campus are solar panels. The sports courts are just beyond them.',
   },
   virtusa:{

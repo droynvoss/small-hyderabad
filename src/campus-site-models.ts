@@ -1,3 +1,5 @@
+import { facadeMark, equipment, roofEdge, walls, word } from './hitec-facade';
+import { mallaGrounds, anuragGrounds } from './university-grounds';
 import { pointInPolygon } from './geo.mjs';
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { SiteSurvey } from './heritage-site-models';
@@ -231,7 +233,35 @@ function *storefront(art:SiteArt,geo:SiteSurvey,p:CampusStructure) {
   yield;
 }
 
+function academicRoof(art:SiteArt,p:CampusStructure,top:number,title:string){
+  const f=frame(p.p);
+  roofEdge(art,p.p,top+.023,'#dbd5be',.053);
+  for(const hole of p.holes??[])roofEdge(art,hole,top+.021,'#d7cdb8',.047);
+  if(f.w>2.2&&f.d>1.1){
+    for(const sign of [-1,1]){
+      const u=sign*f.w*.28,v=-f.d*.32;
+      const fits=[-.32,.32].every(a=>[-.2,.2].every(b=>{
+        const xy=f.at(u+a,v+b);
+        return pointInPolygon(...xy,p.p)&&!p.holes?.some(h=>pointInPolygon(...xy,h));
+      }));
+      if(fits)equipment(art,f,u,v,.56,.31,top,.134);
+    }
+  }
+  if(!title)return;
+  const front=walls(art,p.p).filter(side=>side.length>3)
+    .sort((a,b)=>p.style==='malla'?b.nx-a.nx:a.nz-b.nz)[0];
+  if(!front)return;
+  front.panel(.27,.73,top-.33,top-.057,'#785042','metal',.074);
+  if(title==='ANURAG UNIVERSITY'){
+    front.ledge(.27,.73,top-.33,top-.057,.084,'#f2ede0');
+    facadeMark(front,title,.5,top-.19,front.length*.42,.245,.097,'#243954',true,'ANURAG MARK');
+  }else facadeMark(front,title,.5,top-.19,front.length*.42,.245,.085,'#f4edd9');
+  for(const t of [.25,.75])front.ledge(t-.014,t+.014,top-1.48,top-.04,.105,'#ece6d9');
+}
+
 function *campus(art:SiteArt,geo:SiteSurvey) {
+  const style=geo.structures?.[0]?.style;
+  const title=style==='malla'?'MR UNIVERSITY':style==='anurag'?'ANURAG UNIVERSITY':'';
   yield* landscape(art,geo);
   for(const [index,p] of geo.structures!.entries()){
     if(p.style==='concu'){yield* storefront(art,geo,p);continue;}
@@ -252,6 +282,7 @@ function *campus(art:SiteArt,geo:SiteSurvey) {
         }
       }
     }
+    if(title)academicRoof(art,p,y+h,index===0?title:'');
     const width=Math.min(f.w*.68,3.15),edge=f.d*.50;
     if(p.style==='arts'){
       yield* artsFront(art,f,y,h);
@@ -265,7 +296,7 @@ function *campus(art:SiteArt,geo:SiteSurvey) {
       }
       stairs(art,f,y,width,edge);
     }
-    if(index===0&&p.style!=='arts'){
+    if(index===0&&p.style!=='arts'&&p.style!=='anurag'&&p.style!=='malla'){
       const [x,z]=f.at(0,edge+.51),[a,b]=f.at(0,edge+3.1);
       art.path([[x,z],[a,b]],width*.69,.085,'#c7b89c');
       for(let k=0;k<7;k++)for(const side of [-1,1]){
@@ -306,5 +337,7 @@ function* osmaniaLaw(art:SiteArt,geo:SiteSurvey) {
 export const campusBuilders={
   'osmania-library':osmaniaLibrary,'osmania-law':osmaniaLaw,'osmania-landscape':landscapeGarden,
   mahindra:campus,osmania,iiit,uoh:campus,jntuh:campus,
-  malla:campus,anurag:campus,concu:campus,
+  malla:function*(art:SiteArt,geo:SiteSurvey){yield* campus(art,geo);yield* mallaGrounds(art);},
+  anurag:function*(art:SiteArt,geo:SiteSurvey){yield* campus(art,geo);yield* anuragGrounds(art);},
+  concu:campus,
 };

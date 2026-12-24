@@ -1,3 +1,4 @@
+import { hospitalBadge } from './hospital-signs';
 import { flutedColumn, yard } from './heritage-district-kit';
 import { equipment, poleLight, roofEdge, walls } from './hitec-facade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -49,9 +50,9 @@ function* awareHospital(art:SiteArt){
   art.dome(...q.at(0,.37),.544,.320,y+h+.331,'#bca66c',false);
   art.profile(...q.at(0,.37),y+h+.623,[[.055,0],[.050,.052],[.035,.089],[.007,.16]],'#ba9b57',10);
   const board=walls(art,q.rectangle(0,.746,1.11,.063))[2];
-  board.panel(.035,.965,y+2.39,y+2.528,'#c9c6b2','solid',.01);
-  lettering(board,'GLENEAGLES',y+2.456,'#597a82',.019,.5,.016);
-  lettering(board,'AWARE',y+2.391,'#6e765d',.014,.5,.017);
+  hospitalBadge(board,'GLENEAGLES',.5,y+2.485,1.08,.151,.021);
+  board.panel(.035,.965,y+2.32,y+2.41,'#1c687a','solid',.019);
+  lettering(board,'AWARE',y+2.365,'#faf9ea',.014,.5,.03);
 
   const entry=walls(art,q.rectangle(0,.41,1.25,.09))[2];
   entry.panel(.03,.97,y+.138,y+.501,'#516970','glass',.03);

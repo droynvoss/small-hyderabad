@@ -1,3 +1,4 @@
+import { estateParts } from './estate-places';
 import type { CitySite } from './city-site-places';
 import type { Ring } from './site-model-kit';
 import type { MapPoint } from './transit-data';
@@ -20,15 +21,15 @@ type Profile=Omit<CitySite,'footprintIds'|'footprintHeights'|'key'>&{key:Eastern
 
 const profiles:Profile[]=[
   {key:'pocharam',id:'infosys-pocharam',name:'Infosys Pocharam Development Centre',category:'Pocharam · Technology campus',
-    center:[1798,-468.8],pin:[1784.4,-453.5],span:92,angle:.68,lift:5.6,radius:61,heights:[5.05,4.27,4.15,4.47,1.55,3.18],
+    center:[1798,-468.8],pin:[1784.4,-453.5],span:92,angle:.68,lift:5.6,radius:69,detailSpan:[110,190],heights:[5.05,4.27,4.15,4.47,1.55,3.18],
     aliases:['Infosys Pocharam','Infosys Campus SEZ','Infosys Pocharam SDB 7','Software Development Block 7','Infosys Pocharam DC'],
     fact:'Infosys opened a 1.1 million square foot software development block here in October 2026. The company says the expansion adds 10,000 seats on the Pocharam campus.'},
   {key:'nslOne',id:'nsl-arena-tower-1',name:'NSL Arena Tower 1',category:'Uppal · Offices',
-    center:[865.4,24.7],span:30,angle:1.08,lift:6.78,radius:10.5,heights:[6.02,6.0],
+    center:[865.4,24.7],span:30,angle:1.08,lift:6.78,radius:21,detailSpan:[54,120],heights:[6.02,6.0],
     aliases:['NSL Arena Tower I','NSL Techzone Block 1','NSL IT Park','NSL Arena Town Centre Tower 1'],
     fact:'Tower 1 is part of the Uppal IT special economic zone near the cricket stadium. The developer lists a ground floor and twelve office floors.'},
   {key:'nslTwo',id:'nsl-arena-tower-2',name:'NSL Arena Tower 2',category:'Uppal · Offices',
-    center:[862.45,32.10],span:34,angle:1.5,lift:7.21,radius:12,heights:[6.55],
+    center:[862.45,32.10],span:34,angle:1.5,lift:7.21,radius:13,detailSpan:[54,120],heights:[6.55],
     aliases:['NSL Arena Tower II','NSL Arena Techzone Block 2','NSL Arena Town Centre Tower 2'],
     fact:'This companion building in Uppal has thirteen office floors. The developer lists a typical floor plate of about 66,000 square feet.'},
   {key:'miniShilpa',id:'mini-shilparamam-uppal',name:'Mini Shilparamam',category:'Uppal–Nagole · Arts village',
@@ -57,7 +58,7 @@ const profiles:Profile[]=[
     aliases:['Karmanghat Anjaneya Swamy Temple','Sri Karmanghat Hanuman Devasthanam','Karmanghat Temple','Karmanghat Hanuman Mandir'],
     fact:'The centuries-old Hanuman temple is also known as Karmanghat Anjaneya Swamy Temple. Its courtyard gives access to the main shrine and several smaller shrines.'},
   {key:'nilayam',id:'rashtrapati-nilayam',name:'Rashtrapati Nilayam',category:'Bolarum · Heritage residence',
-    center:[595,-1110],pin:[597.8,-1109.8],span:63,angle:.56,lift:1.38,radius:47,importance:4,detailSpan:[135,244],labelSpan:390,
+    center:[597.9,-1106.5],pin:[597.8,-1109.8],span:26,angle:.28,lift:1.7,radius:47,importance:4,detailSpan:[135,244],labelSpan:390,
     aliases:['Rashtrapathi Nilayam','Rashtrapati Nilayam Bolarum','Residency House Bolarum','Presidential Retreat Hyderabad'],
     fact:'Built as Residency House in 1860, it became the President of India’s southern winter residence in 1955. The estate now has a public visitor route through the residence and gardens.'},
   {key:'isbCampus',id:'isb-hyderabad-campus',name:'Indian School of Business, Hyderabad Campus',category:'Gachibowli · University',
@@ -68,7 +69,12 @@ const profiles:Profile[]=[
 
 export const karmanghatTankOpening={center:[636.15,723.38] as MapPoint,angle:.19,length:1.93,width:1.72};
 
-export const easternAndIsbSites:CitySite[]=profiles.map(({heights,...profile})=>({
-  ...profile,footprintIds:footprintIndex[profile.key].map(part=>part.id),
-  footprintHeights:footprintIndex[profile.key].map((part,index)=>part.id===isbExecutiveFootprint?isbExecutiveHeight:(heights?.[index]??part.h??.7)),
-}));
+export const easternAndIsbSites:CitySite[]=profiles.map(({heights,...profile})=>{
+  const extra=profile.key==='pocharam'?estateParts('infosys'):profile.key==='nslOne'?estateParts('nsl'):undefined;
+  return {
+    ...profile,
+    footprintIds:footprintIndex[profile.key].map(part=>part.id).concat(extra?.footprintIds??[]),
+    footprintHeights:footprintIndex[profile.key].map((part,index)=>
+      part.id===isbExecutiveFootprint?isbExecutiveHeight:(heights?.[index]??part.h??.7)).concat(extra?.footprintHeights??[]),
+  };
+});

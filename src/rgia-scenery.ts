@@ -4,8 +4,8 @@ import { createCargoTrucks } from './airport-service';
 import { roundedGroundPath } from './airport-taxi';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
-import { poleLight, roofEdge, walls, word } from './hitec-facade';
-import { rgiaCargoBuildings, rgiaCargoDrives, rgiaDisplayStands, rgiaFreightSurfaces, rgiaNavigationEquipment, rgiaTower } from './rgia-layout';
+import { facadeMark, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { freightAngle as turn, rgiaCargoBuildings, rgiaCargoDrives, rgiaDisplayStands, rgiaFreightSurfaces, rgiaNavigationEquipment, rgiaTower } from './rgia-layout';
 import { SiteArt } from './site-model-kit';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
@@ -14,7 +14,7 @@ import { rgiaWoods } from './rgia-woodland';
 import { applyIllustratedMaterial } from './illustrated-material';
 import * as T from 'three';
 
-const turn=-.014,paint='#e4c77f',rubber='#414b4b',steel='#687a7c',rail='#a3a99c';
+const paint='#e4c77f',rubber='#414b4b',steel='#687a7c',rail='#a3a99c';
 
 function warehouse(art:SiteArt,b:typeof rgiaCargoBuildings[number]) {
   const q=yard(art,b.x,b.z,turn),y=q.grade(0,0)+.045;
@@ -23,7 +23,14 @@ function warehouse(art:SiteArt,b:typeof rgiaCargoBuildings[number]) {
   const blueDart=b.name==='BLUE DART';
   art.prism(main,y,h,blueDart?'#b5c1c4':'#c4c8bd',b.roof);
   roofEdge(art,main,y+h+.034,'#ece8d9',.12);
-  for(const face of faces)face.panel(0,1,y+h-.28,y+h-.12,b.trim,'metal',.018);
+  const amazon=b.name==='AMAZON';
+  for(const face of faces){
+    if(!amazon){face.panel(0,1,y+h-.28,y+h-.12,b.trim,'metal',.018);continue;}
+    face.panel(0,1,y,y+.36,'#b4a291');
+    for(let u=.37;u<face.length;u+=.37){
+      face.panel((u-.009)/face.length,u/face.length,y+.36,y+h-.075,'#acaeaa','metal',.008);
+    }
+  }
   for(let i=-w*.46;i<=w*.47;i+=.48){
     q.box(i,0,.038,d-.13,.045,y+h,b.roof,'metal');
   }
@@ -55,7 +62,10 @@ function warehouse(art:SiteArt,b:typeof rgiaCargoBuildings[number]) {
     if(i%4===1)art.glow(...q.at(u,edge+sign*.97),y+1.04,4.2,6.4);
   }
   const front=faces[wall];
-  word(front,b.name,.5,y+h-.18,Math.min(h*.044,w/(b.name.length*5.1)),'#f0e9cd',false,.035,'lamp');
+  if(amazon){
+    // HYD3 has its full wordmark high on the grey skin, towards the corner.
+    facadeMark(front,b.name,.16,y+h-.396,1.89,.545,.025,'#252933',false,'AMAZON CARGO');
+  }else if(!blueDart)word(front,b.name,.5,y+h-.18,Math.min(h*.044,w/(b.name.length*5.1)),'#f0e9cd',false,.035,'lamp');
   if(blueDart){
     for(const face of faces){
       face.panel(.025,.975,y+h-.42,y+h-.05,b.trim,'metal',.028);

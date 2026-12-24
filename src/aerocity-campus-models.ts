@@ -1,5 +1,6 @@
+import { schoolSign } from './school-signs';
 import { yard, type Yard } from './heritage-district-kit';
-import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, poleLight, roofEdge, facadeMark, walls, word } from './hitec-facade';
 import { oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
@@ -126,7 +127,7 @@ export function* amityAerocity(art:SiteArt) {
   q.box(.38,1.18,.63,3.90,.052,roof+.055,'#697c77','glass');
   for(let i=0;i<16;i++)q.box(.38,-.59+i*.233,.68,.028,.049,roof+.068,'#c0c1b3');
   const face=edgeFacing(walls(art,first),0,1);
-  word(face,'AMITY',.52,y+2.68,.092,'#eee9d8',false,.048,'lamp');
+  schoolSign(face,'AMITY',y+2.74,.09,1.42,.373);
   for(const [u,v] of [[-2.34,.42],[-3.81,-2.24],[1.81,-1.36],[3.69,1.41]])roofPlant(art,q,u,v,.78,.41,roof+.040);
   const plazaY=q.grade(.25,3.93)+.10;
   for(let i=0;i<4;i++)q.box(.24,3.78+i*.08,2.17,.13,.045,plazaY+i*.021,'#cbc2ac');
@@ -344,7 +345,10 @@ export function* novotelAirport(art:SiteArt) {
       const a=w>d?u-w*.41+n*w*.83/intervals:u,b=w>d?v:v-d*.43+n*d*.83/intervals;
       roofPlant(art,q,a,b,.32,.46,y+height+.041);
     }
-    if(index===0)word(front,'NOVOTEL',.51,y+height+.12,.076,'#f6f0db',false,.061,'lamp');
+    if(index===0){
+      const t=front.textDirection>0?.74:.26;
+      facadeMark(front,'NOVOTEL',t,y+height+.124,front.length*.34,.247,.016,'#f6f0db');
+    }
     yield;
   }
   q.box(1.67,.36,2.77,2.02,.59,y+.013,'#c5bba4');
@@ -445,13 +449,10 @@ function safLogo(art:SiteArt,q:Yard,u:number,v:number) {
 export function* safranAircraftEngines(art:SiteArt) {
   const q=yard(art,-87.03,1854.72,-.006);
   const {top}=factory(art,q,12.83,8.26,1.64,'#dad6c3','#c7c7b8');
-  const roofSign=yard(art,-86.99,1854.45);
-  for(const [i,strokes] of [['011','110','011'],['010','101','111'],['111','110','100'],
-    ['110','111','101'],['010','101','111'],['101','111','101']].entries()){
-    for(const [row,pixels] of strokes.entries())for(const [col,pixel] of [...pixels].entries()){
-      if(pixel==='1')roofSign.box(-2.77+i*.75+col*.172,-.28+row*.19,.172,.19,.013,top+.045,'#91a2a0');
-    }
-  }
+  const roofSign=yard(art,-86.99,1854.45,-.006);
+  (art.signs??=[]).push({caption:'SAFRAN',color:'#284f88',lit:false,
+    a:roofSign.point(-2.81,.36,top+.05),b:roofSign.point(1.52,.36,top+.05),
+    c:roofSign.point(-2.81,-.54,top+.05)});
   art.grade(q.rectangle(-7.05,.06,1.06,10.81),.066,asphalt);
   art.grade(q.rectangle(-.1,5.23,13.13,1.24),.077,grass);
   const office=q.rectangle(-3.82,4.46,4.84,1.87),y=q.grade(-3.82,4.46);

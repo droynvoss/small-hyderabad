@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import { placeResultIcon, rankPlaceResults } from '../src/place-search.mjs';
 
 const option=(name,category,id,aliases=[])=>({name,category,place:{id,aliases}});
+test('the grounded ATR remains a map-only find across local and catalog search',()=>{
+  const id='grounded-kingfisher-atr-72',name='Grounded Kingfisher ATR 72';
+  const plane=option(name,'Knowledge City Road',id,['VT-DKH','Kingfisher Plane']);
+  const other=option('Kingfisher Street','Street','kingfisher-street');
+  for(const q of [name,'ATR','VT-DKH','Kingfisher Plane','Knowledge City Road']){
+    assert.deepEqual(rankPlaceResults([plane],q,8,new Set([id]),()=>[{name,category:'Building'}]),[]);
+  }
+  assert.deepEqual(rankPlaceResults([other,plane],'Kingfisher'),[other]);
+});
+
 const directory=[
   option('HITEC City Waste Transfer Station','Khaithlapur · Waste transfer','hitec-city-waste-transfer',['Khaithlapur Waste Transfer Station']),
   option('HITEC City Flyover Debris Collection Point','Construction debris','hitec-flyover-debris-point'),

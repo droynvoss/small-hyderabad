@@ -1,6 +1,6 @@
 import type { MapPoint } from './transit-data';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
-import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { gable, yard, type Yard } from './heritage-district-kit';
 import { addMetroFrontage } from './metro-streetscape';
 import data from './venue-survey.json';
@@ -13,6 +13,12 @@ const cream='#e4d7be',glass='#678488',warm='#c9ab7e',leaf='#6d8457';
 function sign(face:Wall,label:string,y:number,start:number,end:number,tone:string,text:string,depth=.061) {
   const center=(start+end)/2;
   face.ledge(start,end,y-.088,y+.093,depth,tone);
+  if(label==='KARACHI BAKERY'){
+    const width=(end-start)*face.length;
+    facadeMark(face,'KB',center-face.textDirection*.39*(end-start),y,width*.19,.15,depth+.007,'#ed668f',true,'KARACHI EMBLEM');
+    facadeMark(face,label,center+face.textDirection*.102*(end-start),y,width*.735,.086,depth+.007,text);
+    return;
+  }
   word(face,label,center,y,Math.min(.032,(end-start)*face.length*.82/(label.length*4-1)),
     text,false,depth+.005);
 }
@@ -379,7 +385,7 @@ function* clubEmporio(art:SiteArt) {
   // The shopfronts wrap the corner from Club Road onto the highway.
   const tenants:Record<number,[string,string][]> = {
     1:[['THE COFFEE CUP','#634735'],['LABONEL','#413840']],
-    2:[['SNITCH','#22242a'],['KARACHI BAKERY','#993935']],
+    2:[['SNITCH','#22242a'],['KARACHI BAKERY','#493d40']],
     3:[['CLUB EMPORIO','#544539'],['KORA','#2d343a']],
     4:[['MEND','#585347'],['','#554a3b']],
     5:[['','#544539']],
@@ -556,7 +562,8 @@ function* shahGhouse(art:SiteArt) {
   for(const t of [.05,.20,.35,.50,.65,.80,.95])front.ledge(t-.011,t+.011,y+.04,y+.31,.087,white);
   front.panel(.24,.76,y+.092,y+.23,'#ddae76','window-light',.057);
   front.ledge(.01,.99,y+.275,y+.40,.101,'#e1ded2');
-  word(front,'SHAH GHOUSE',.50,y+.345,.021,'#962b30',false,.106);
+  facadeMark(front,'SG',.5-front.textDirection*.407,y+.338,.109,.109,.11,'#18653b',true,'SHAH GHOUSE EMBLEM');
+  facadeMark(front,'SHAH GHOUSE',.5+front.textDirection*.056,y+.34,front.length*.732,.092,.11,'#962b30');
   const q=frontYard(art,front,.5,.12);
   art.grade(q.rectangle(0,.19,front.length*.99,.53),.042,'#aba797');
   q.box(0,.065,front.length*.96,.26,.038,y+.024,'#bfb6a6');

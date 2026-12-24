@@ -32,6 +32,12 @@ const neighbourhoodAliases = new Map([
   ['panjagutta','punjagutta'],['panjaguta','punjagutta'],
 ]);
 
+// Keep map-only exhibits addressable for selection and shared links.
+// Catalog fallbacks carry a display name but no landmark ID.
+function mapOnly(result,name){
+  return result.place?.id==='grounded-kingfisher-atr-72'||name==='grounded kingfisher atr 72';
+}
+
 export function rankPlaceResults(index,query,limit=8,featured,loadFallback) {
   const typed=normalizePlaceName(query), area=neighbourhoodAliases.get(typed)??typed;
   if(!typed)return [];
@@ -39,6 +45,7 @@ export function rankPlaceResults(index,query,limit=8,featured,loadFallback) {
   const byId=guide?new Map(guide.map((id,i)=>[id,i])):undefined;
   const matches=index.flatMap(result=>{
     const name=normalizePlaceName(result.name);
+    if(mapOnly(result,name))return [];
     const category=normalizePlaceName(result.category);
     if(guide){
       if(name===area&&category==='neighbourhood')return [{result,rank:0}];
@@ -61,7 +68,7 @@ export function rankPlaceResults(index,query,limit=8,featured,loadFallback) {
   // matches already fill the list. Keep remote token matches intact.
   const deferred=({result,rank})=>rank>1&&isWasteFacility(result.name);
   if(loadFallback&&(matches.length<limit||matches.some(deferred))){
-    for(const result of loadFallback())matches.push({result,rank:9});
+    for(const result of loadFallback())if(!mapOnly(result,normalizePlaceName(result.name)))matches.push({result,rank:9});
   }
   return matches.sort((a,b)=>{
     const exact=Number(b.rank<=1)-Number(a.rank<=1);

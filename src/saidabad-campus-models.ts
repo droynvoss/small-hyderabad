@@ -1,3 +1,4 @@
+import { hospitalBadge } from './hospital-signs';
 import survey from './saidabad-survey.json';
 import { flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, word } from './hitec-facade';
@@ -117,6 +118,7 @@ export function* owaisiHospital(art:SiteArt){
     }
     if(i===0){
       nightEntry(art,b.front,'#d3c1ab',.38,.43);
+      hospitalBadge(b.front,'OWAISI',.5,b.grade+1.064,.571,.571,.131,'#fffcf4','OWAISI GROUP');
       word(b.front,'OWAISI HOSPITAL',.50,b.grade+.61,.030,'#cb8b70',false,.089,'lamp');
       const [x,y,z]=b.front.point(.50,b.grade+.18,.39);
       art.glow(x,z,y+.19,2.8,4.6);

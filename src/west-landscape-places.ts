@@ -1,9 +1,28 @@
 import type { CitySite } from './city-site-places';
 
-type Landscape = 'talab'|'rukn'|'hills'|'malkam';
+type Landscape = 'talab'|'rukn'|'hills'|'malkam'|'fox'|'gangaram'|'nallagandla';
 export type WestLandscapeKey = `west-landscape:${Landscape}`;
 
 export const westLandscapeSites: CitySite[] = [
+  {
+    key:'west-landscape:nallagandla',id:'nallagandla-lake',name:'Nallagandla Lake',category:'Nallagandla · Lake',
+    center:[-1584,-711],pin:[-1589,-732],span:111,angle:.32,polar:.82,lift:.22,radius:57,
+    importance:5,detailSpan:[128,186],labelSpan:178,footprintIds:[],
+    aliases:['Nallagandla Cheruvu','Nallagandla Chervu'],
+    fact:'The northern bund curves past the residential streets of Nallagandla. The lake narrows towards its southern end.',
+  },
+  {
+    key:'west-landscape:gangaram',id:'gangaram-cheruvu',name:'Gangaram Cheruvu',category:'Chandanagar · Lake',
+    center:[-1424,-1059],pin:[-1437,-1052],span:128,angle:.24,polar:.82,lift:.22,radius:66,
+    importance:5,detailSpan:[146,212],labelSpan:196,footprintIds:[],aliases:['Gangaram Lake','Gangaram Cheruvu Chandanagar'],
+    fact:'A narrow arm of the lake reaches north from the wider basin above the Mumbai highway.',
+  },
+  {
+    key:'west-landscape:fox',id:'fox-sagar',name:'Fox Sagar Lake',category:'Jeedimetla · Lake',
+    center:[36,-1346],pin:[39,-1332],span:194,angle:-.32,polar:.74,lift:.22,radius:116,
+    importance:6,detailSpan:[211,272],labelSpan:292,footprintIds:[],aliases:['Fox Sagar','Jeedimetla Lake'],
+    fact:'The long diagonal bund along the southern shore leads to the old pump house and sluice.',
+  },
   {
     key:'west-landscape:talab',id:'khajaguda-talab',name:'Khajaguda Talab',category:'Khajaguda · Lake',
     center:[-980.8,-226],pin:[-979.4,-224],span:101,angle:.87,polar:.92,lift:.24,radius:61,

@@ -1,4 +1,4 @@
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { gable, yard, type Yard } from './heritage-district-kit';
 import footprintHeights from './mahindra-campus-footprints.json';
 import survey from './mahindra-campus-survey.json';
@@ -61,7 +61,11 @@ function ringPath(art:SiteArt,ring:Ring,width:number,level:number,color:string) 
 function porticoAxis(face:Wall) {
   const a=face.point(0,0),b=face.point(1,0);
   const frontRight=(b[0]-a[0])*face.nz-(b[2]-a[2])*face.nx;
-  return .5+Math.sign(frontRight)*ecoleCentralePorticoShift/face.length;
+  // Anchor to the surveyed door, even when the portico projection is
+  // removed from the wall outline and built separately with columns.
+  const [x,z]=ecoleCentraleEntrance.center;
+  const station=((x-a[0])*(b[0]-a[0])+(z-a[2])*(b[2]-a[2]))/face.length;
+  return (station+Math.sign(frontRight)*ecoleCentralePorticoShift)/face.length;
 }
 
 function mass(art:SiteArt,plan:Ring,holes:Ring[],base:number,height:number,kind:BuildingKind,seed:number,floors?:number,foundation=true) {
@@ -83,7 +87,6 @@ function mass(art:SiteArt,plan:Ring,holes:Ring[],base:number,height:number,kind:
   for(const [side,face] of faces.entries()){
     if(face.length<.25)continue;
     const bays=Math.max(1,Math.round(face.length/profile.width));
-    const axis=face===front?porticoAxis(face):.5;
     for(let row=0;row<levels;row++){
       const datum=base+row*course;
       if(kind==='engineering'||kind==='academic'||kind==='courtyard'||kind==='technology'||kind==='it'){
@@ -91,7 +94,7 @@ function mass(art:SiteArt,plan:Ring,holes:Ring[],base:number,height:number,kind:
       }
       for(let col=0;col<bays;col++){
         const bay=(col+.5)/bays, inset=(kind==='hostel'?.25:.35)/bays;
-        if(face===front&&Math.abs(bay-axis)*face.length<.96)continue;
+        if(face===front)continue;
         const choice=(seed+side*13+row*17+col*7)%19;
         const upper=datum+course*(kind==='hostel'?.71:.79);
         const lower=datum+course*(row===0?.35:.24);
@@ -146,7 +149,7 @@ function universityGate(art:SiteArt) {
   art.prism(sign,y+.07,.148,'#716e62');
   const signFront=edgeFacing(walls(art,sign),-1,0);
   signFront.panel(.035,.97,y+.10,y+.217,'#e3ded2','solid',.017);
-  word(signFront,'MAHINDRA',.51,y+.173,.013,'#8d403e');
+  facadeMark(signFront,'MAHINDRA UNIVERSITY',.51,y+.16,.144,.098,.024,'#8d403e',false);
   for(const side of [-1,1]){
     const island=gate.at(side*.86,-.38),base=art.floor(...island);
     art.cylinder(...island,.21,.035,base,concrete,12);
@@ -176,6 +179,9 @@ function mainBuilding(art:SiteArt,b:Building) {
   mainFace.ledge(0,1,frontBand,frontBand+.027,.076,ivory);
   mainFace.ledge(0,1,frontBand+.185,frontBand+.209,.070,ivory);
   const front=edgeFacing(walls(art,portico.rectangle(0,-.065,2.15,.12)),mainFace.nx,mainFace.nz);
+  const sideWall=edgeFacing(walls(art,portico.rectangle(-1.55,-.05,1.03,.14)),front.nx,front.nz);
+  sideWall.ledge(0,1,base+.055,base+b.height*.79,.02,brick);
+  facadeMark(sideWall,'Mahindra University',.5,landing+.445,.808,.205,.037,'#fffaf1',false,'MU WALL');
   const axis=.5;
 
   const forecourt=portico.rectangle(0,1.03,2.25,1.94);
@@ -215,19 +221,15 @@ function mainBuilding(art:SiteArt,b:Building) {
 
   const left=portico.point(-w/2,.797,crest),right=portico.point(w/2,.797,crest);
   const top=portico.point(0,.797,peak);
-  art.surface([left,top,right],'#f5efe5');
+  art.surface([left,right,top],'#f5efe5');
   for(const side of [-1,1]){
     const e=portico.point(side*w/2,.797,crest);
     art.surface([e,portico.point(side*w/2,-.052,crest),portico.point(0,-.052,peak),top],'#b3a99b');
     for(const line of [0,.042])art.beam(portico.point(side*w/2,.810,crest-line),
       portico.point(0,.810,peak-line),line===0?.030:.016,line===0?'#f7f0e3':'#bbb1a0');
   }
-  portico.box(0,.816,.093,.019,.063,crest+.216,'#b33d3d');
-  art.surface([portico.point(-.074,.829,crest+.266),portico.point(-.021,.829,crest+.275),
-    portico.point(-.027,.829,crest+.258),portico.point(-.084,.829,crest+.221)],'#b33d3d');
   const sign=edgeFacing(walls(art,portico.rectangle(0,.78,w,.073)),front.nx,front.nz);
-  word(sign,'MAHINDRA',.50,crest+.166,.017,'#3a3734',false,.008);
-  word(sign,'UNIVERSITY',.50,crest+.095,.010,'#3a3734',false,.008);
+  facadeMark(sign,'MAHINDRA UNIVERSITY',.5,crest+.174,.318,.318,.008,'#363237',false);
   for(const side of [-1,1]){
     const u=side*1.09;
     const begin=portico.point(u,.80,landing+.12),end=portico.point(u,1.64,landing-.063);
@@ -1083,4 +1085,3 @@ export function* buildMahindraCampus(art:SiteArt) {
   officeEntrance(art);
   yield* campusLandscape(art);
 }
-

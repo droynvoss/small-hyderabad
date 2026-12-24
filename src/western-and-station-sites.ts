@@ -4,7 +4,8 @@ import { westernAndStation } from './city-site-footprint-index.json';
 
 export type WesternKey='h10'|'orion'|'avance3'|'itph'|'mind11'|'mind20'|'aquilaA'|'aquilaB'|'knowledge';
 export type StationLandmarkKey='maitri'|'dsl'|'haj'|'alfa';
-export type WesternAndStationKey=WesternKey|StationLandmarkKey;
+export type RoadTwoKey='continental'|'paradigm'|'cyientIT';
+export type WesternAndStationKey=WesternKey|StationLandmarkKey|RoadTwoKey;
 const footprintIndex=westernAndStation as Record<WesternAndStationKey,{center:MapPoint;ids:string[]}>;
 
 type Profile = {
@@ -31,11 +32,11 @@ export const westernProfiles:Profile[]=[
   {key:'mind20',id:'mindspace-building-20',name:'Mindspace Building 20',aliases:['Raheja Mindspace 20','Building 20 Mindspace'],
     heights:[5.68],floors:[12],glass:'#5a7c87',trim:'#b7b6a8',roof:'#9da599',bands:1,angle:.62,
     lobby:'podium',trimStyle:'ribbon',fact:'The long office block faces the internal Mindspace streets near International Tech Park Hyderabad.'},
-  {key:'aquilaA',id:'phoenix-aquila-tower-a',name:'Phoenix Aquila Tower A',aliases:['Phoenix Aquila A','Aquila Block A'],
-    heights:[10.58],floors:[25],glass:'#46758a',trim:'#acb9ba',roof:'#94a5a4',bands:4,angle:.58,
-    lobby:'podium',trimStyle:'grid',fact:'Tower A is the taller of the two Aquila office towers in the Financial District.'},
-  {key:'aquilaB',id:'phoenix-aquila-tower-b',name:'Phoenix Aquila Tower B',aliases:['Phoenix Aquila B','Aquila Block B'],
-    heights:[7.9],floors:[18],glass:'#527a88',trim:'#b7c0bd',roof:'#9faeac',bands:3,angle:.44,
+  {key:'aquilaA',id:'phoenix-aquila-tower-a',name:'Micron Hyderabad · Phoenix Aquila A',aliases:['Micron Technology','Micron Hyderabad','Micron Technology Operations India','Phoenix Aquila Tower A','Phoenix Aquila A','Aquila Block A'],
+    heights:[10.58],floors:[25],glass:'#46758a',trim:'#acb9ba',roof:'#94a5a4',bands:4,angle:2.42,
+    lobby:'podium',trimStyle:'grid',fact:'Micron Technology occupies the eastern tower of Phoenix Aquila.'},
+  {key:'aquilaB',id:'phoenix-aquila-tower-b',name:'Phoenix Aquila Tower B',aliases:['Micron Hyderabad Block B','Micron Aquila B','Phoenix Aquila B','Aquila Block B'],
+    heights:[7.9],floors:[18],glass:'#527a88',trim:'#b7c0bd',roof:'#9faeac',bands:3,angle:2.76,
     lobby:'podium',trimStyle:'grid',fact:'Tower B shares the Aquila complex with the taller Tower A.'},
   {key:'knowledge',id:'sattva-knowledge-capital-block-3',name:'Sattva Knowledge Capital Block III',aliases:['SAR 3','Google SAR3','Sattva Knowledge Capital 3'],
     heights:[7.03],floors:[16],glass:'#517d85',trim:'#b9b9ad',roof:'#a4aaa4',bands:2,angle:.42,
@@ -57,7 +58,23 @@ const stationProfiles:{key:StationLandmarkKey;id:string;name:string;category:str
     fact:'The corner hotel stands opposite Secunderabad Junction, by the station approach and bus stops.'},
 ];
 
+export const roadTwoSites=[
+  {key:'continental',id:'continental-hospitals',name:'Continental Hospitals',category:'Financial District · Hospital',
+    aliases:['Continental Hospital','Continental Hospitals Gachibowli','Continental Hospital Nanakramguda'],
+    fact:'Continental Hospitals occupies Plot 3 on Road No. 2. Its eighteen floors include specialist wards, theatres and diagnostic facilities.',
+    span:24,radius:12,angle:2.34,lift:7.83,footprintHeights:[7.51]},
+  {key:'paradigm',id:'rajapushpa-paradigm',name:'Rajapushpa Paradigm',category:'Financial District · Offices',
+    aliases:['TCS Paradigm','Rajapushpa Paradigm TCS','Tata Consultancy Services Financial District'],
+    fact:'The glazed corners of Paradigm overlook Road No. 2. The building has eighteen office floors above the ground level and five basement parking levels.',
+    span:25,radius:12,angle:1.76,lift:8.37,footprintHeights:[8.05]},
+  {key:'cyientIT',id:'cyient-manikonda',name:'Cyient Manikonda',category:'Financial District · Engineering campus',
+    aliases:['Cyient Hyderabad','Cyient Financial District','Cyient Nanakramguda','Infotech Enterprises Manikonda'],
+    fact:'Cyient’s engineering and learning campus occupies Plot 2 of the IT park. The two curved office wings face a landscaped arrival circle.',
+    span:34,radius:21,angle:2.36,lift:3.25,pin:[-1358.2,-158.99],footprintHeights:[2.93,2.93,2.14,1.64,.71]},
+] satisfies (Omit<CitySite,'footprintIds'|'center'> & {key:RoadTwoKey})[];
+
 export const westernAndStationSites:CitySite[]=[
+  ...roadTwoSites.map(site=>({...site,center:footprintIndex[site.key].center,footprintIds:footprintIndex[site.key].ids,importance:4})),
   ...westernProfiles.map((profile):CitySite=>{
     const {key,id,name,aliases,heights,angle,fact}=profile;
     const {center,ids}=footprintIndex[key];

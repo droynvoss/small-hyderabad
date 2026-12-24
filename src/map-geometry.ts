@@ -49,10 +49,44 @@ export function polygon(out:number[],p:number[][],y:number,holes:number[][][]=[]
   for(const [a,b,c] of indices)triangle(out,points[a],points[c],points[b],y);
 }
 type ElevationAt=(x:number,z:number)=>number;
-type StripOptions={elevationAt?:ElevationAt; maxSegment?:number; endPadding?:number; omitAt?:(x:number,z:number)=>boolean;
+type StripOptions={service?:boolean;elevationAt?:ElevationAt; maxSegment?:number; endPadding?:number; omitAt?:(x:number,z:number)=>boolean;
   marks?:{length:number; spacing:number};widthAt?:(x:number,z:number)=>number};
 type StripStation={x:number;z:number;nx:number;nz:number};
 type StripFace=(left:number[],right:number[],nextLeft:number[],nextRight:number[])=>void;
+
+// Only apply a curb cut to surveyed driveway mouths, never to a through
+// route or elevated link. Keys are the original drive endpoints. Each value
+// describes the adjoining street by its segment and half pavement width.
+const drivewayCurbs:Record<string,number[]>={
+  '-1021.76,-397.76':[-1022.61,-398.12,-1019.16,-396.78,.54],
+  '-1019.81,-397.04':[-1022.61,-398.12,-1019.16,-396.78,.54],
+  '-1013.19,-394.93':[-1019.16,-396.78,-1012.52,-394.74,.54],
+  '-1012.17,-394.66':[-1012.52,-394.74,-1000,-391.89,.54],
+  '-1008.16,-420.19':[-1005.11,-419.23,-1009.44,-420.69,.435],
+  '-1006.03,-419.52':[-1005.11,-419.23,-1009.44,-420.69,.435],
+  '-1016.38,-422.59':[-1016.38,-422.59,-1009.44,-420.69,.435],
+  '-1379.06,-205.59':[-1380.4,-206.44,-1370.31,-200,.36],
+  '-1371.6,-199.51':[-1365.15,-195.5,-1372.4,-200,.36],
+  '-1364.14,-194.93':[-1350.04,-186.9,-1365.15,-195.5,.36],
+  '-1359.53,-192.3':[-1350.04,-186.9,-1365.15,-195.5,.36],
+  '-1351.68,-187.83':[-1350.04,-186.9,-1365.15,-195.5,.36],
+  '-933.51,-437.74':[-933.6,-431.67,-933.47,-438.79,.54],
+  '-933.38,-439.68':[-933.47,-438.79,-930.91,-456.68,.54],
+  '-933.51,-436.38':[-933.6,-431.67,-933.47,-438.79,.54],
+};
+function meetCurb(station:StripStation,point:number[],next:number[]){
+  const curb=drivewayCurbs[point.join(',')];
+  if(!curb)return;
+  const [x,z,a,b,r]=curb,dx=next[0]-point[0],dz=next[1]-point[1];
+  const length=Math.hypot(a-x,b-z),nx=(z-b)/length,nz=(a-x)/length;
+  const approach=dx*nx+dz*nz;
+  if(Math.abs(approach)<=r)return;
+  // Intersect both edges with the curb, including at oblique junctions.
+  const advance=(Math.sign(approach)*r-(station.x-x)*nx-(station.z-z)*nz)/approach;
+  const skew=(station.nx*nx+station.nz*nz)/approach;
+  station.x+=dx*advance;station.z+=dz*advance;
+  station.nx-=dx*skew;station.nz-=dz*skew;
+}
 
 function stripStations(points:number[][],radius:number,padding:number):StripStation[] {
   const unique=points.filter((point,index)=>index===0 || Math.hypot(point[0]-points[index-1][0],point[1]-points[index-1][1])>.001);
@@ -84,6 +118,10 @@ function stripStations(points:number[][],radius:number,padding:number):StripStat
 export function visitStrip(points:number[][],width:number,y:number,options:StripOptions,face:StripFace) {
   const {elevationAt,maxSegment=Infinity,endPadding=0,omitAt,marks,widthAt}=options;
   const stations=stripStations(points,width*.5,endPadding);
+  if(options.service&&stations.length>1){
+    meetCurb(stations[0],points[0],points[1]);
+    meetCurb(stations.at(-1)!,points.at(-1)!,points.at(-2)!);
+  }
   const totalLength=marks?stations.reduce((length,b,i)=>i?length+Math.hypot(b.x-stations[i-1].x,b.z-stations[i-1].z):0,0):0;
   let travelled=0;
   let left=[0,0,0],right=[0,0,0],nextLeft=[0,0,0],nextRight=[0,0,0];
@@ -377,7 +415,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const gachibowli=isGachibowliDeck(road);
     const omitAt=cutForRoad?.(road);
     const maxSegment=fineGrade?.(centerline)?.62:bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
-    const options:StripOptions={elevationAt:sampleRoad,maxSegment,
+    const options:StripOptions={elevationAt:sampleRoad,maxSegment,service:kind==='service'&&!grade,
       endPadding:Math.min(.095,width*.14),
       widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):
         centerline.profile?.startsWith('gachibowli-')?(x,z)=>gachibowliWidthAt(centerline,x,z)??1:undefined,omitAt};

@@ -69,7 +69,8 @@ export function* greenValley(art:SiteArt,key:Neighbourhood) {
     front.panel(.39,.56,y+.085,y+.292,'#76817a','glass',.036);
     art.lamp(...entry.at(0,.098),y+.270);
     if(i===0&&key==='trendset'){
-      word(front,'VALLEY VIEW',.47,y+.33,Math.min(.029,front.length*.024),'#cbb896',false,.056,'lamp');
+      front.ledge(.22,.72,y+.354,y+.498,.153,'#51473f');
+      word(front,'VALLEY VIEW',.47,y+.426,Math.min(.026,front.length*.011),'#f3ddb6',false,.164,'lamp');
     }
     yield;
   }

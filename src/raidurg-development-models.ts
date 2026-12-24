@@ -1,5 +1,7 @@
 import { pointInPolygon, seededRandom } from './geo.mjs';
-import { walls, word } from './hitec-facade';
+import { Mesh, MeshLambertMaterial } from 'three';
+import { applyReferenceLivery } from './branded-aircraft-paint';
+import { walls } from './hitec-facade';
 import { createStoredKingfisherGeometry } from './observed-aircraft';
 import { kingfisherCenter, kingfisherHeading, type RaidurgDevelopmentKey } from './raidurg-development-places';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -207,7 +209,6 @@ function* kingfisher(art:SiteArt){
   const angle=kingfisherHeading,c=Math.cos(angle),s=Math.sin(angle);
   const ground=art.floor(cx,cz),y=ground+.292;
   const at=(u:number,v:number):MapPoint=>[cx+u*c+v*s,cz-u*s+v*c];
-  const on=(u:number,h:number,v:number):Point3=>[cx+u*c+v*s,y+h,cz-u*s+v*c];
   const patches:Ring=[[-915.25,-309.38],[-914.79,-307.76],[-913.32,-306.36],[-911.56,-306.57],[-910.96,-307.49]];
   art.path(patches,.48,.074,'#a29177');
   fence(art,aircraftLot[0],aircraftLot[1],.235);
@@ -217,19 +218,13 @@ function* kingfisher(art:SiteArt){
     art.box(x,z,.23,.31,Math.max(.044,y-.103-base),base+.029,'#a9a08d',angle);
     art.box(x,z,.165,.245,.029,y-.08,'#776656',angle);
   }
-  const plane=createStoredKingfisherGeometry().rotateY(angle).translate(cx,y,cz);
-  art.coloredGeometry(plane);
-  const liverySide:Ring=[at(-.147,.154),at(.147,.154),at(.147,.906),at(-.147,.906)];
-  for(const side of walls(art,liverySide).filter(face=>face.length>.7)){
-    word(side,'KINGFISHER',.50,y+.020,.018,'#ad6056',false,.004);
-  }
-  for(const side of [-1,1]){
-    const insignia=Array.from({length:18},(_,i)=>{
-      const theta=i*Math.PI/9;
-      return on(side*.0158,.419+Math.sin(theta)*.067,-1.025+Math.cos(theta)*.051);
-    });
-    art.surface(insignia,'#ded7bc');
-  }
+  const geometry=createStoredKingfisherGeometry();
+  const plane=new Mesh(geometry,new MeshLambertMaterial({vertexColors:true}));
+  const {airframe,sections}=geometry.userData;
+  applyReferenceLivery(geometry,plane.material,'Stored Kingfisher ATR',airframe,sections,'#bd9980');
+  plane.rotation.y=angle;
+  plane.position.y=y;
+  art.addPaintedMesh(plane);
   yield;
   for(const [i,outline] of cabins.entries()){
     const axis=frame(outline),base=Math.min(...outline.map(p=>art.floor(...p)))+.041;

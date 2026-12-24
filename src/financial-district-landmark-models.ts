@@ -1,3 +1,4 @@
+import { apolloBoard } from './hospital-signs';
 import { buildFrontage } from './landmark-boundaries';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -181,9 +182,8 @@ function* apollo(art:SiteArt) {
   drive(art,p.service!,.55,'#999991');
   glassEntry(art,front,.62,y,1.18,.30,'#748e8f');
   glassEntry(art,west,.45,y,1.26,.45,'#677c7e');
-  front.ledge(.26,.72,y+height-.09,y+height+.24,.089,'#eee5d2');
-  label(front,'APOLLO HOSPITALS',.485,y+height+.085,'#4a8189',.040,.095,false);
-  label(west,'APOLLO HOSPITALS',.45,y+.594,'#e1e5cb',.032,.071);
+  apolloBoard(front,.485,y+height+.085,front.length*.46,.373,.095);
+  apolloBoard(west,.45,y+.669,Math.min(west.length*.72,2.17),.329,.087);
   const f=frame(outline);
   equipment(art,f,1.51,.89,.69,.61,y+height,.25);
   equipment(art,f,-1.70,1.38,.96,.52,y+height,.28);

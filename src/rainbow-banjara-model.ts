@@ -1,5 +1,5 @@
 import { compoundWall, gardenTree, shrub } from './alwal-scenery';
-import { edgeFacing, equipment, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, equipment, facadeMark, roofEdge, walls, word } from './hitec-facade';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 
 const sideWalls:Ring[]=[
@@ -58,10 +58,10 @@ export function* rainbowBanjara(art:SiteArt,parts:{p:Ring;h?:number}[]) {
         art.glow(x,z,y+.51,2.8,6.1);
       }
       front.ledge(.20,.88,top-.526,top-.135,.064,'#cfc4b6');
-      word(front,'RAINBOW',.535,top-.331,.042,'#644b80',false,.069,'lamp');
+      facadeMark(front,'RAINBOW',.535,top-.331,1.1,.38,.078,'#644b80');
       const longSide=edgeFacing(faces,.97,.06);
       longSide.ledge(.67,.94,top-.416,top-.116,.081,'#c9c2b4');
-      word(longSide,'RAINBOW',.805,top-.270,.042,'#63497c',false,.087,'lamp');
+      facadeMark(longSide,'RAINBOW',.805,top-.270,1.1,.29,.095,'#63497c');
       equipment(art,axis,.10,-.24,.64,.31,top,.12);
     }
   }

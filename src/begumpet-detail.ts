@@ -1,8 +1,12 @@
-import { Group } from 'three';
-import { seededRandom } from './geo.mjs';
+import { Group, type Box3, type Vector3 } from 'three';
+import { flybyPose } from './begumpet-flyby';
+import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
+import type { Place } from './places';
+import { seededRandom, unproject } from './geo.mjs';
 import { edgeFacing, walls, word } from './hitec-facade';
 import { SiteArt, oval, rectangularPad, type Point3, type Ring } from './site-model-kit';
 import { glidePath, localizer, parking, vor, windIndicators } from './begumpet-layout';
+import { applyReferenceLivery } from './branded-aircraft-paint';
 import { addAircraftDisplay } from './airport-activity';
 import type { TerrainField } from './terrain';
 import type { MapPoint } from './transit-data';
@@ -192,6 +196,7 @@ function* apronDetails(art:SiteArt) {
     art.glow(x,z-1.25,y+1.94,5.8,8);
   }
   for(const {at:[x,z],heading,type} of parking){
+    if(type==='A388'||type==='B779')continue; // Existing lead-in and stop markings.
     const size=type==='E35L'?1.57:type==='DA42'?.78:.62;
     const at=(u:number,v:number):MapPoint=>[x+u*Math.cos(heading)+v*Math.sin(heading),z-u*Math.sin(heading)+v*Math.cos(heading)];
     art.grade(rectangularPad(...at(0,size*.49),size*.84,.038,heading),.115,yellow);
@@ -257,7 +262,51 @@ function diamond(terrain:TerrainField) {
   }finally{art.dispose();}
 }
 
-export function parkedBegumpetAircraft(terrain:TerrainField) {
+// Move the single parked mesh out of the stand visibility group for the
+// circuit. Keep its hit box, close-up label and port-side camera in sync.
+export function airshowMotion(plane:ReturnType<typeof addAircraftDisplay>,place:Place,pin:Vector3,
+  box:Box3,terrain:TerrainField){
+  const home=plane.position.clone(),angle=plane.rotation.y;
+  const clearance=home.y-terrain.sampleSurface(home.x,home.z);
+  const bounds=plane.geometry.boundingBox!;
+  let airborneDisplay=false;
+  return (seconds:number|undefined,now:number,mode:AircraftLightMode,apron:Group,world:Group)=>{
+    if(seconds===undefined&&!airborneDisplay)return false;
+    const pose=seconds===undefined?undefined:flybyPose(seconds);
+    if(pose){
+      if(!airborneDisplay){
+        world.add(plane);
+        plane.visible=true;
+        airborneDisplay=true;
+      }
+      const {x,z,altitude,pitch,heading,bank,gear}=pose;
+      const surface=terrain.sampleSurface(x,z);
+      const level=surface+(home.y-clearance-surface)*Math.min(1,altitude/9);
+      plane.position.set(x,level+altitude+clearance,z);
+      plane.rotation.set(-pitch,heading,bank,'YXZ');
+      plane.geometry.setDrawRange(0,gear?Infinity:plane.geometry.userData.gearStart);
+      const phase=!gear?'Cruise':altitude>0?(pitch<0?'Final approach':'Taking off'):'Taxiing';
+      setAircraftLighting(plane.lights,mode,phase,now,0);
+    }else{
+      apron.add(plane);
+      airborneDisplay=false;
+      plane.position.copy(home);
+      plane.rotation.set(0,angle,0);
+      plane.geometry.setDrawRange(0,Infinity);
+      plane.lights.visible=false;
+    }
+    plane.updateWorldMatrix(true,false);
+    box.copy(bounds).applyMatrix4(plane.matrixWorld).expandByScalar(.12);
+    pin.copy(plane.position);
+    pin.y=box.max.y+.25;
+    [place.lon,place.lat]=unproject(pin.x,pin.z);
+    place.angle=plane.rotation.y+Math.PI/2;
+    return true;
+  };
+}
+
+export function parkedBegumpetAircraft(terrain:TerrainField,
+  onExhibit?:(model:ReturnType<typeof addAircraftDisplay>,place:Place)=>void) {
   const group=new Group(),floor=terrain.sampleSurface.bind(terrain);
   group.name='Begumpet apron aircraft';
   // Reuse each parked Skyhawk mesh, including the stopped propeller.
@@ -268,6 +317,27 @@ export function parkedBegumpetAircraft(terrain:TerrainField) {
       twin.position.set(at[0],floor(...at)+.043,at[1]);
       twin.rotation.y=heading;
       group.add(twin);
+      continue;
+    }
+    if(type==='A388'||type==='B779'){
+      const plane=addAircraftDisplay(group,type,'',at,heading,floor,.115);
+      const {airframe,sections}=plane.geometry.userData;
+      const airbus=type==='A388';
+      plane.name=airbus?'India Aviation 2008 · F-WWOW':'Wings India 2024 · N779XW';
+      if(sections)applyReferenceLivery(plane.geometry,plane.material,airbus?'Airbus A380':'Boeing 777-9',
+        airframe,sections,airbus?'#263e88':'#16569c');
+      const [lon,lat]=unproject(...at);
+      onExhibit?.(plane,{
+        id:airbus?'begumpet-a380':'begumpet-777-9',model:'airshow',lon,lat,
+        // Orbit to port, where the A380 carries the original demonstration slogan.
+        angle:heading+Math.PI/2,polar:1.17,span:13,
+        name:airbus?'Airbus A380':'Boeing 777-9',
+        category:airbus?'India Aviation 2008 · F-WWOW':'Wings India 2024 · N779XW',
+        description:'',
+        fact:airbus
+          ?'On 16 October 2008, the first A380 flew in from Toulouse for India Aviation. It made a low pass over Begumpet before landing on runway 27. Watch the daily flyby here at 3:14 am IST.'
+          :'The 777-9 made its Indian debut at Begumpet for Wings India. Boeing displayed the flight-test aircraft here on 18 and 19 January 2024. Look for the folded wingtips.',
+      });
       continue;
     }
     const template=templates.get(type);

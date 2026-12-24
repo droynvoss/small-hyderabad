@@ -1,4 +1,4 @@
-import {equipment,poleLight,roofEdge,walls,word,edgeFacing} from './hitec-facade';
+import {facadeMark,equipment,poleLight,roofEdge,walls,word,edgeFacing} from './hitec-facade';
 import {yard} from './heritage-district-kit';
 import {pointInPolygon} from './geo.mjs';
 import {smoothRoad} from './road-layout.mjs';
@@ -261,8 +261,8 @@ function arrival(art:SiteArt) {
   q.box(0,.03,.39,.132,.19,y+.112,'#4c6461','glass');
   q.box(0,.07,.542,.414,.052,y+.36,pale);
   const sign=edgeFacing(walls(art,q.rectangle(0,0,length+.152,.28)),Math.sin(turn),-Math.cos(turn));
-  word(sign,'BITS PILANI',.50,y+.73,.021,'#745d4e');
-  word(sign,'HYDERABAD CAMPUS',.50,y+.662,.011,'#786252');
+  word(sign,'BITS PILANI',.50,y+.741,.016,'#745d4e');
+  word(sign,'HYDERABAD CAMPUS',.50,y+.668,.010,'#786252');
   for(const u of [-.85,.85]){
     const s=Math.sign(u);
     const start=q.point(u+s*.27,.018,y+.036),end=q.point(u,.39,y+.036);
@@ -360,10 +360,11 @@ function garden(art:SiteArt) {
     const [x,z]=q.at((j-2.5)*Math.min(courtFrame.w,courtFrame.d)*.115,side*1.39);
     art.rock(x,z,.15,.17,art.floor(x,z),j%2?'#637e48':'#738a4a',j,'canopy');
   }
-  const faceSign=yard(art,1136.36,-1556.22,.46);
+  const faceSign=yard(art,1135.88,-1555.24,.46);
   const signY=faceSign.grade(0,0)+.048;
-  faceSign.box(0,0,2.35,.108,.24,signY,'#34536a');
-  word(edgeFacing(walls(art,faceSign.rectangle(0,0,2.35,.11)),-.44,.91),'BITS PILANI',.5,signY+.144,.025,'#e4ddc7');
+  faceSign.box(0,.151,2.35,.108,.24,signY,'#34536a');
+  facadeMark(edgeFacing(walls(art,faceSign.rectangle(0,.151,2.35,.11)),-.44,.91),
+    'BITS PILANI',.5,signY+.12,1.09,.23,.022,'#e4ddc7',true,'BITS GATE');
   for(const [x,z] of [[1141.9,-1551.9],[1142.6,-1556.5],[1147.65,-1553.65],[1147.1,-1549.1],[1144.85,-1547.85],
     [1133.7,-1557.67],[1131.5,-1557.9],[1128.55,-1558.7],[1130.12,-1562.68],[1126.61,-1560.93]]){
     art.tree(x,z,.65,'#5b7b53',true,'canopy');
@@ -459,4 +460,3 @@ export function* buildBitsCampus(art:SiteArt) {
     if(i%12===11)yield;
   }
 }
-
