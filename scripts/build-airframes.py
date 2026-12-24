@@ -208,11 +208,15 @@ def openings(code, skin, length, r, doors):
     def crown(y):
         points = center[center[:, 1].argsort()]
         return -np.interp(r*y, points[:, 1], points[:, 2])+.048*r
-    lo, hi = (-.055, .19) if code == 'A380' else (.16, .46)
+    # Shorter cockpit side panes on the widebodies. The A380 flight
+    # deck sits between the two cabin rows, just above the main deck.
+    lo, hi, width = {'A380': (.03, .202, .73),
+                     'B77W': (.195, .43, .8)}.get(code, (.16, .46, 1))
+    t = width*r
     l, h = crown(lo), crown(hi)
-    for pane in [[(l, lo), (l+.59*r, lo-.035), (h+.5*r, hi), (h, hi)],
-                 [(l+.64*r, lo-.04), (l+1.1*r, lo-.05), (h+.93*r, hi-.01), (h+.55*r, hi)],
-                 [(l+1.15*r, lo-.05), (l+1.46*r, lo+.03), (h+1.15*r, hi-.04), (h+.98*r, hi-.01)]]:
+    for pane in [[(l, lo), (l+.59*t, lo-.035), (h+.5*t, hi), (h, hi)],
+                 [(l+.64*t, lo-.04), (l+1.1*t, lo-.05), (h+.93*t, hi-.01), (h+.55*t, hi)],
+                 [(l+1.15*t, lo-.05), (l+1.46*t, lo+.03), (h+1.15*t, hi-.04), (h+.98*t, hi-.01)]]:
         yield sh.Polygon([(u, y*r) for u, y in pane])
 
 

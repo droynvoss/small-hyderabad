@@ -1,4 +1,8 @@
 {
+  "medicover-financial-district": [
+    "36782bec-014a-439d-83be-87d34e7b46cf",
+    "19575e7e-25c9-4a7c-a559-1a68bfb58777"
+  ],
   "state-central-library": [
     "d1415b9d-c40c-4b3d-b975-08d71c65f307",
     "fc26f929-dca1-40dc-b28a-0ba83e081246",
@@ -386,5 +390,40 @@
     "62e68854-605d-4002-ba8c-1b701da3d859",
     "b5b8d836-576b-4ef0-b934-92e32e5ea79d",
     "eaedd187-7a01-40ce-bc21-33ae560744a0"
+  ],
+  "jubilee-hall-hyderabad": [
+    "4bcda270-9f26-4869-8184-4b6198034853",
+    "484e6b2d-f40c-4d8d-b414-37257b0ba661",
+    "21bd957e-981c-41cc-9c1a-9923f9cfb9bf",
+    "5aeb92d1-0a56-4b90-bc97-8cc172dd1cb5",
+    "ef5dae6c-ab25-4aeb-bce2-2a59f17f455b",
+    "cbccc031-15a4-4474-aafb-0b0441a30054",
+    "aa903605-1ce5-4100-822d-43c7969ae74b",
+    "b4e6e4c8-7402-4a71-95cf-cba95892b7f3",
+    "2a4ee485-3ad2-471e-be34-91cde51b8fc1",
+    "0b929dad-1188-45b1-95b9-ff086b2c88cf",
+    "18df8d0d-d28e-4ea6-b2e7-f8cd6c3b6d5b",
+    "fe2ae3f2-aeb1-4609-8e8e-7b44e2829a9a",
+    "1d98da47-c70a-48a4-aefb-2978829ed990",
+    "311e1bfe-6f43-4ca8-8cf5-ccdd2e1231cf",
+    "c19e6f0f-a24a-4d9e-9b8d-314957b9c7ce",
+    "ec5f3ef1-c62c-4865-b1df-e179018dcaa9",
+    "511d48f5-6a0e-4928-85a3-b99a00ce490a",
+    "60ef249b-86c2-4ac7-8c63-020f586a10bd",
+    "2d9f5524-99fb-49e7-a45f-12ef30d68b32",
+    "6a0eaf81-b5ba-4a92-85b7-f2c94fc2d12d",
+    "b648885e-23de-465d-8581-41f9730b57a0"
+  ],
+  "yashoda-secunderabad": [
+    "fae2a7c7-e74e-4d79-9fb7-0cd747e8f011"
+  ],
+  "kims-sunshine-begumpet": [
+    "780eb366-0fb0-4002-a7e6-4a008967230d"
+  ],
+  "telangana-state-museum": [
+    "210c5663-e777-4ecf-be72-4e7a429f5bac",
+    "51dc6568-bb6e-4ebd-ad4a-10db0a668fee",
+    "0a2bcf9d-fbe3-4058-9665-018352aa2d84",
+    "fb74f44e-d5d8-466a-bddd-d50543b50670"
   ]
 }

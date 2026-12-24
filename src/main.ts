@@ -531,7 +531,7 @@ function selectPlace(place:Place,instant=false) {
   city?.focus(place,instant);
   if(!instant&&(place.fact||stationMode||nearbyStationLandmarks[place.id]?.length)){
     inspectedPlace=place.id;
-    const nearby=nearbyStationLandmarks[place.id]??nearbyDestinations(place,discoverablePlaces);
+    const nearby=place.model==='airshow'?[]:nearbyStationLandmarks[place.id]??nearbyDestinations(place,discoverablePlaces);
     showMapDetail(place.name,place.category,place.fact,nearby,place.id);
   }else if(detailDialog.open)detailDialog.close();
   closeSearch();
@@ -1048,7 +1048,8 @@ async function start() {
       }),
       import('./terrain').then(module=>module.loadTerrain()),
       load<BuildingManifest>('buildings/manifest').catch(()=>undefined),
-      load<Road[]>('road-centerlines').then<Road[]>(unpackPaths).catch(()=>undefined),
+      load<Road[]>('road-centerlines').then<Road[]>(unpackPaths).catch(()=>
+        import.meta.env.PROD?load<Road[]>('road-fallback').then<Road[]>(unpackPaths):undefined),
       load<Road[]>('road-connectors').then<Road[]>(unpackPaths).catch(()=>[]),
     ]);
     const stationIds=new Set(transit.stations.map(station=>station.id));

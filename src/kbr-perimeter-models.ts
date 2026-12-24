@@ -1,6 +1,7 @@
+import { hospitalBadge } from './hospital-signs';
 import { siteExcavator, towerCrane, workFloodlights } from './tower-crane';
 import { yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls } from './hitec-facade';
 import { ironBoundary } from './landmark-boundary-kit';
 import type { MapPoint } from './transit-data';
 import { middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -99,7 +100,7 @@ function* lithop(art:SiteArt,survey:Survey){
   roofEdge(art,tower,y+part.h+.04,'#b9b6a7',.104);
   equipment(art,podium.axis,0,.19,.87,.58,y+part.h,.19);
   const entry=nightEntry(art,podium.front,'#8e8d80',.27,.33,'#4c777e',.48);
-  lettering(podium.front,'PHOENIX',entry+.51,'#e3d9b7',.045,.46,.10);
+  lettering(podium.front,'PHOENIX',entry+.605,'#e3d9b7',.041,.46,.10);
   yield* grounds(art,survey,{...edge,plinth:.092,height:.162},.53);
   poleLight(art,-564.35,-168.55,.47);
   raisedPlanter(art,-564.06,-168.62,-.73,.45);
@@ -267,8 +268,8 @@ function* cradle(art:SiteArt,survey:Survey){
     for(const u of [.12,.43,.71,.94])face.ledge(u-.007,u+.008,grade+.36,top-.039,.091,'#c4cbbc');
   }
   front.ledge(.047,.97,grade+.387,grade+.571,.089,'#e3e2d5');
-  lettering(front,'APOLLO CRADLE',grade+.492,'#604c78',.037,.49,.097,false);
-  lettering(front,'DHARANI DEVI',grade+.414,'#4d7280',.021,.61,.097,false);
+  hospitalBadge(front,'APOLLO CRADLE',.5,grade+.877,.98,.481,.118,'#654870');
+  lettering(front,'DHARANI DEVI',grade+.491,'#4d7280',.021,.61,.097,false);
   nightEntry(art,front,'#d1d3c7',.29,.55,'#658d86',.6);
   roof(art,outer,'#b4c2b5');
   yield* grounds(art,survey,{...edge,plinth:.065,height:.166},.26);
@@ -354,8 +355,8 @@ function* omega(art:SiteArt,survey:Survey){
     front.ledge(t-.034,t+.034,grade+.29,top-.125,.080,'#8a8c83');
     front.panel(t-.024,t+.024,grade+.37,top-.17,'#a47265','solid',.084);
   }
-  front.ledge(.093,.911,top-.46,top-.282,.092,'#b7bcb7');
-  lettering(front,'OMEGA HOSPITALS',top-.362,'#5a5b55',.041,.49,.097,false);
+  front.ledge(.30,.68,top-.55,top-.13,.092,'#eeede5');
+  facadeMark(front,'OMEGA HOSPITALS',.49,top-.34,front.length*.36,.375,.107,'#5a5b55',false);
   modestEntry(art,outer,'OMEGA','#ddded0','#eeeadc',.47,.23);
   roof(art,outer,dark);
   yield* grounds(art,survey,{...edge,plinth:.089},.28);
@@ -427,7 +428,8 @@ function* deshaw(art:SiteArt,survey:Survey) {
 
   const floor=grade+.128;
   front.ledge(.075,.735,floor+.30,floor+.35,.055,'#43494c');
-  lettering(front,'D E SHAW & CO',floor+.415,'#eeeee2',.028,.78,.065);
+  front.ledge(.755,.984,floor+.231,floor+.524,.13,'#263845');
+  facadeMark(front,'D E SHAW & CO',.869,floor+.38,front.length*.20,.219,.141,'#eeeee2');
   const canopyHeight=floor+.277;
   const canopyEdge=([t,d]:[number,number])=>front.point(t,canopyHeight+(d>.10?.02:0),d);
   const reach:MapPoint[]=[[.07,.055],[.735,.055],[.716,.33],[.658,.49],[.515,.54],[.356,.51],[.199,.53],[.103,.365]];
@@ -501,8 +503,11 @@ function* ivy(art:SiteArt,survey:Survey) {
     face.ledge(.025,.975,top+.015,top+.066,.077,gutter);
     yield;
   }
-  lettering(front,'IVY',skirt+.465,'#b9d7ea',.045,.16,.036);
-  lettering(front,'D E SHAW & CO',skirt+.50,'#eee9df',.020,.74,.036);
+  // Keep both sign rails proud of the vertical copper ribs.
+  front.ledge(.032,.288,skirt+.31,skirt+.62,.075,copper);
+  front.ledge(.535,.945,skirt+.35,skirt+.65,.075,copper);
+  facadeMark(front,'IVY',.16,skirt+.465,front.length*.214,.203,.084,'#eff7fc');
+  facadeMark(front,'D E SHAW & CO',.74,skirt+.50,front.length*.38,.216,.084,'#eee9df');
   for(const fraction of [.22,.48,.74]){
     const [x,,z]=front.point(fraction,0,-.16);
     art.box(x,z,.38,.29,.12,top,'#8a8e89',-.66);

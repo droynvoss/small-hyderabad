@@ -1,4 +1,5 @@
-import { equipment, poleLight } from './hitec-facade';
+import { schoolSign } from './school-signs';
+import { facadeMark, equipment, poleLight } from './hitec-facade';
 import { frame, middle, oval, type SiteArt } from './site-model-kit';
 import { buildCinemaGrounds, buildLabsGrounds, buildTrustGrounds } from './road-two-grounds';
 import type { MapPoint } from './transit-data';
@@ -15,6 +16,7 @@ const clearGlass=['#53696a','#63878b','#6c9396','#4d737d'];
 const stone='#ddd5c3';
 
 function signboard(face:Exterior['front'],caption:string,y:number,panel:string,ink:string,size=.051){
+  if(caption==='MERIDIAN SCHOOL'&&schoolSign(face,caption,y,.06,1.92,.338))return;
   face.ledge(.14,.86,y-size*2.9,y+size*3,.055,panel);
   lettering(face,caption,y,ink,size);
 }
@@ -184,7 +186,8 @@ function* radisson(art:SiteArt,{parts}:StreetscapeSurvey){
   }
   const entry=nightEntry(art,front,'#e6e0cb',.70,.70);
   porchStrip(art,front,.08,.94,0,1.30,'#b0a490');
-  lettering(front,'RADISSON BLU',top-.115,'#f2ead8',.052,.52,.089);
+  front.ledge(.39,.61,top-.628,top-.11,.099,'#263d55');
+  facadeMark(front,'RADISSON BLU',.5,top-.37,front.length*.21,.412,.11,'#f2ead8');
   for(const t of [.13,.87]){
     const [x,,z]=front.point(t,entry,1.04);
     art.tree(x,z,.87,'#6c8d60',true);
@@ -259,7 +262,11 @@ function* hospital(art:SiteArt,{parts}:StreetscapeSurvey){
     }
     const y=nightEntry(art,front,i===0?'#a2a9a5':'#c2c2ad',i===2?.42:.65,.64);
     porchStrip(art,front,.16,.85,0,i===2?.48:.68,'#b5b2a5');
-    signboard(front,i===0?'STAR HOSPITALS':i===1?'STAR B BLOCK':'STAR C BLOCK',top-.23,i===0?'#536f79':'#e7e2d2',i===0?'#f2e5c5':'#81594b');
+    if(i===0){
+      const t=front.textDirection>0?.79:.21;
+      front.ledge(t-.116,t+.116,top-.54,top-.045,.26,'#e8e7dc');
+      facadeMark(front,'STAR HOSPITALS',t,top-.29,front.length*.21,.421,.273,'#b22a39');
+    }else signboard(front,i===1?'STAR B BLOCK':'STAR C BLOCK',top-.23,'#e7e2d2','#81594b');
     if(i===0)lettering(front,'EMERGENCY',y+.423,'#f6b48f',.043,.5,.662);
     roof(art,exterior,'#d3d5c8');
     yield;
@@ -307,7 +314,7 @@ function* mall(art:SiteArt){
   front.ledge(.035,.965,y+.37,y+.53,.093,'#5c6d6a');
   lettering(front,'LUMBINI JEWEL MALL',y+.463,'#eeede0',.039,.5,.101);
   for(const [i,t] of [.15,.32,.69,.86].entries()){
-    const colors=['#8e5243','#927e62','#526c78','#587463'];
+    const colors=['#e98011','#927e62','#526c78','#587463'];
     front.ledge(t-.075,t+.075,y+.25,y+.36,.14,colors[i]);
     front.panel(t-.066,t+.066,y+.05,y+.239,'#496661','glass',.062);
     front.panel(t-.058,t+.058,y+.062,y+.177,'#d2a979','lamp',.068);
@@ -316,7 +323,7 @@ function* mall(art:SiteArt){
     const [x,,z]=front.point(t,y,.52);
     if(i===0||i===3)raisedPlanter(art,x,z,axis.angle,.34);
   }
-  lettering(front,'Q MART',y+.302,'#fff1db',.019,.15,.148);
+  facadeMark(front,'Q MART',.15,y+.302,.097,.098,.148,'#fff1db');
   lettering(front,'JEWELS',y+.302,'#fff1db',.019,.69,.148);
   porchStrip(art,front,.06,.94,0,.48,'#bbac96');
   for(let strip=0;strip<5;strip++){

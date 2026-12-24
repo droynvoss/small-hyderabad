@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 import { apGemsPark } from './ap-gems-park-model';
 import { ashokVihar, ministersClubhouse, ministersGrounds } from './banjara-civic-models';
 import { greenValley } from './green-valley-models';
@@ -341,7 +342,7 @@ function* littleVenues(art:SiteArt,lot:Ground,coffee:boolean){
           terraceSeat(art,q,art.floor(...q)+.031,outer.axis.angle,'#b4a084');
       }
       nightEntry(art,front,coffee?'#a5815d':'#cbbdaf',.17,.38);
-      lettering(front,coffee?'ROASTERY':'SRISHTI ART',top-.084,'#fff1cd',.037,.51,.079);
+      lettering(front,coffee?'ROASTERY':'SRISHTI ART',top-(coffee?.066:.084),'#fff1cd',coffee?.018:.037,.51,coffee?.292:.079);
       porchStrip(art,front,.13,.87,0,.20,'#b6a18a');
       for(const t of [.22,.78]){
         const [x,,z]=front.point(t,grade,.39);
@@ -431,12 +432,13 @@ function* offices(art:SiteArt,lot:Ground,name:'krish'|'vimbri'|'rock'|'dse'){
     outer.front.ledge(.48,.94,grade+.38,grade+.52,.090,'#aa443c');
     lettering(front,'HONEYWELL',grade+.455,'#f6dbcd',.045,.72,.102);
     outer.front.ledge(.54,.92,grade+.61,grade+.72,.055,'#d6b749');
-    lettering(front,'UCO BANK',grade+.67,'#305466',.034,.72,.063,false);
+    lettering(front,'UCO BANK',grade+.67,'#305466',.019,.72,.063,false);
   }
   const entry=nightEntry(art,front,office?'#c9c8bd':apartments?'#cabfa9':school?'#d6bf9c':'#6d6d6b',
     school?.31:.25,.48);
-  if(!office)lettering(front,school?'DELHI SCHOOL OF EXCELLENCE':apartments?'LUMBINI ROCK CASTLE':'VIMBRI BOULEVARD',
-    entry+.56,school?'#ebd7ab':'#fff0d1',.045,.5,.078);
+  if(school)schoolSign(front,'DELHI SCHOOL OF EXCELLENCE',entry+.64,.078,1.75,.27);
+  else if(!office)lettering(front,apartments?'LUMBINI ROCK CASTLE':'VIMBRI BOULEVARD',
+    entry+.56,'#fff0d1',.045,.5,.078);
   porchStrip(art,front,.28,.74,0,.26,'#b7ab98');
   roof(art,outer,school?'#cfc0aa':'#d8d3c5',name!=='vimbri');
   if(name==='vimbri'){

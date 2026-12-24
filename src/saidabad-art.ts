@@ -72,8 +72,10 @@ export function* publicBlock(art:SiteArt,part:PublicBlock,style:Facade) {
     }
   }
   if(style.label){
-    nightEntry(art,b.front,style.frame,.30,.34);
-    word(b.front,style.label,.5,b.top-.135,Math.min(.03,b.front.length/(4.13*style.label.length)),'#dbd1af',false,.05,'lamp');
+    const entry=nightEntry(art,b.front,style.frame,.30,.34);
+    const level=Math.max(entry+.554,b.top-.135);
+    b.front.ledge(.047,.953,level-.083,level+.083,.064,style.frame);
+    word(b.front,style.label,.5,level,Math.min(.03,b.front.length/(4.13*style.label.length)),'#dbd1af',false,.076,'lamp');
   }
   return b;
 }

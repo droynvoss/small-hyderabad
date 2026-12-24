@@ -101,6 +101,7 @@ export function mapDistribution(mirror){
   const read=path=>readFileSync('public/'+path);
   const json=path=>JSON.parse(read(path));
   const region=json('data/region.json');
+  const terrainGrid='data/'+json('data/terrain.json').demUrl;
   const rail=districtRailways(region),bus=busMargins(region);
   const survey=json('data/buildings/manifest.json');
   if(survey.tileSize!==region.meta.tileSize||region.meta.tileFormat!=='gzip')throw Error('Incompatible map grids');
@@ -120,7 +121,16 @@ export function mapDistribution(mirror){
     packed[key]=emit(key+'.json.gz',mapGzip(JSON.stringify(base)));
   }
   region.meta.tiles=Object.keys(packed);
+  // The opening map already fetches this versioned R2 asset. Share the
+  // low-detail plans with expansions without shipping a second JS copy.
+  region.landmarkPlans=JSON.parse(readFileSync('src/landmark-previews.json','utf8'));
   for(const layer of [region.roads,region.water,region.rail,region.parks])layer.forEach(packPath);
+  // Only secondary airfields still use the legacy network on a normal
+  // load. Keep the other paths available for a failed centreline download.
+  const secondary=road=>road.k==='runway'||road.k==='taxiway';
+  urls['data/road-fallback.json']=emit('road-fallback.json',
+    Buffer.from(JSON.stringify(region.roads.filter(road=>!secondary(road)))));
+  region.roads=region.roads.filter(secondary);
   urls['data/region.json']=emit('region.json',Buffer.from(JSON.stringify(region)));
 
   for(const file of files('public')){
@@ -145,8 +155,13 @@ export function mapDistribution(mirror){
         for(const [fileName,source] of output)this.emitFile({type:'asset',fileName,source});
       },
       transformIndexHtml(html){
-        return html.replace(/href="([^"]*?)data\/(region|terrain|transit)\.json"/g,
-          (_,base,name)=>'href="'+(origin?origin+'/':base)+urls['data/'+name+'.json']+'"');
+        return html.replace(/<link\b[^>]*href="([^"]*?)data\/(region|terrain|transit)\.json"[^>]*>/g,
+          (tag,base,name)=>{
+            const link=path=>tag.replace(base+'data/'+name+'.json',(origin?origin+'/':base)+urls[path]);
+            const preload=link('data/'+name+'.json');
+            // Start elevation alongside its metadata with identical CORS and cache keys.
+            return name==='terrain'&&urls[terrainGrid]?preload+'\n    '+link(terrainGrid):preload;
+          });
       },
     },
   };

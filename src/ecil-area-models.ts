@@ -1,3 +1,4 @@
+import { hospitalBadge } from './hospital-signs';
 import { bus, createTerminalBuses } from './bus-models';
 import { kushaigudaBays, kushaigudaBayHeading, movingKushaigudaBays } from './bus-activity';
 import { ecilAreaFootprintIndex, type EcilAreaKey } from './ecil-area-places';
@@ -194,8 +195,9 @@ function* hospital(art:SiteArt) {
     yield;
   }
   front.ledge(.16,.83,base+.31,base+.41,.38,'#64777a');
-  front.ledge(.16,.83,base+.41,base+.60,.10,'#b74b72');
-  sign(front,'LIFELINE TULASI',base+.497,'#f5e4df',.112);
+  hospitalBadge(front,'LIFELINE TULASI',.5,base+.74,1.95,.52,.117);
+  front.panel(.26,.74,base+.418,base+.48,'#ad3566','solid',.114);
+  word(front,'TULASI',.5,base+.449,.01,'#fffaf1',false,.122,'lamp');
   for(const t of [.20,.50,.80]){
     const [x,,z]=front.point(t,0,.30);
     art.glow(x,z,base+.36,2.9,8.6);

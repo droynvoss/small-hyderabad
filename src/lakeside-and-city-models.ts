@@ -1,6 +1,7 @@
+import { amazonCourt } from './office-courts';
 import { doorOn } from './heritage-district-kit';
 import type { MapPoint } from './transit-data';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import type { LakesideAndCityKey } from './lakeside-and-city-sites';
 import { precinct, boulderClub, boulderVillas, golfEdge, infosysGachibowli, isbAcademic, lakesideSurvey } from './boulder-hills-models';
@@ -60,7 +61,13 @@ function* amazon(art:SiteArt) {
   }
   roofEdge(art,outline,top,'#bbb9ae',.092);
   const main=edgeFacing(faces,.54,.84);
-  sign(main,'AMAZON',top-.19,'#f9bc60','#38464a');
+  // HYD13 has dark channel letters on a light tiled bay between glass strips.
+  main.ledge(.305,.695,top-1.72,top-.038,.135,'#c6bbaa');
+  for(let i=1;i<9;i++){
+    const u=.305+.39*i/9;
+    main.panel(u-.0009,u+.0009,top-1.72,top-.04,'#958d82','solid',.138);
+  }
+  facadeMark(main,'AMAZON',.5,top-.494,main.length*.343,.55,.148,'#202834',false);
   main.ledge(.18,.61,base+.31,base+.39,.48,'#99998f');
   for(const t of [.21,.38,.58]){
     const [u,,v]=main.point(t,base,.39);
@@ -76,12 +83,7 @@ function* amazon(art:SiteArt) {
       art.box(a,b,.24,.57,.027,top+.12,'#4d6573',f.angle);
     }
   }
-  const [leadX,,leadZ]=main.point(.55,base,1.02);
-  art.path([[leadX,leadZ],[leadX+.6,leadZ+1.55]],.65,.039,'#b6b2a2');
-  for(let i=0;i<8;i++){
-    const [u,,v]=main.point((i+.5)/8,base,1.02+(i%2)*.19);
-    art.tree(u,v,.34+(i%3)*.10,'#6d906b',i%3===0);
-  }
+  yield* amazonCourt(art);
   art.uplight(x,z,4,7);
   yield;
 }
@@ -192,8 +194,13 @@ function* paradise(art:SiteArt) {
     face.ledge(0,1,top-.11,top-.024,.055,'#d6cfb9');
   }
   const front=edgeFacing(faces,.91,-.42);
-  sign(front,'PARADISE',top-.19,'#faf3de','#2b494e');
-  sign(front,'TAKEAWAY',base+.305,'#f6ead0','#7f593d',.67);
+  // The restaurant, bakery and pickup counters share a red fascia.
+  front.ledge(.024,.976,top-.407,top-.082,.08,'#94202a');
+  facadeMark(front,'PARADISE',.5,top-.243,front.length*.88,.296,.089,'#fff7ea');
+  front.ledge(.01,.99,base+.303,base+.449,.148,'#92202b');
+  for(const [i,label] of ['BAKERY','CAFE','TAKEAWAY'].entries()){
+    facadeMark(front,label,(i+.5)/3,base+.377,Math.min(front.length*.245,label.length*.052),.068,.156,'#fff4de');
+  }
   for(const u of [.17,.41,.65,.83])doorOn(art,front,u,base+.035,.34,.255,'#ddcdb2','#577375','round',true);
   roofEdge(art,outline,top,'#d4c9ae',.05);
   equipment(art,f,-.2,.18,.66,.31,top,.15);

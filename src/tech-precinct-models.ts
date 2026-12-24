@@ -1,5 +1,6 @@
+import { schoolSign } from './school-signs';
 import { pointInPolygon } from './geo.mjs';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, equipment, facadeMark, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { buildFrontage } from './landmark-boundaries';
 import { glazedCanopy, parkingLane, parkingPortal } from './landmark-parking';
 import { sarathParking } from './mall-parking-layout';
@@ -361,19 +362,36 @@ function* office(art:SiteArt,key:Office) {
       art.flag([x,top+.49,z],.26,.173,.15,'india');
     }
     if(i===0||label){
-      const signFace=key==='omega'?edgeFacing(faces,-.405,.914):front;
-      const signLevel=key==='hans'?y+.86:key==='omega'?y+height*.67:role==='mall'?y+1.97:
+      // The DPS entrance is a narrow recessed arch. The adjoining wing
+      // carries the name on the same street elevation.
+      const signFace=key==='omega'?edgeFacing(faces,-.405,.914):key==='dps'?
+        edgeFacing(faces,front.nx,front.nz):front;
+      const signLevel=key==='summit'?y+.825:key==='hans'?y+.86:key==='omega'?y+height*.67:role==='mall'?y+1.97:
         role==='mindspace'?y+.92:role==='school'?y+1.23:top-.285;
       const panelHeight=key==='hans'?.195:key==='omega'?.56:.29;
-      const panelDepth=(key==='omega'||door!==undefined)?.129:.097;
-      signFace.ledge(.095,.905,signLevel-panelHeight*.53,signLevel+panelHeight*.53,panelDepth,key==='omega'?'#a16550':'#3c4b53');
+      const panelDepth=key==='summit'?.105:(key==='omega'||door!==undefined)?.129:.097;
+      signFace.ledge(.095,.905,signLevel-panelHeight*.53,signLevel+panelHeight*.53,panelDepth,key==='omega'?'#dfc5ae':'#3c4b53');
       if(key==='omega'){
-        for(const [ch,c,t] of [['G','#6aa9f8',.29],['O','#d86245',.38],['O','#eab75a',.46],
-          ['G','#6aa9f8',.54],['L','#84aa71',.62],['E','#d86245',.71]] as const)sign(signFace,ch,signLevel,c,t,panelDepth+.011,.049);
-        sign(front,'DIVYASREE OMEGA',y+.805,'#e5d9ca',.50,.082,.039);
+        facadeMark(signFace,'GOOGLE',.50,signLevel,signFace.length*.61,.49,panelDepth+.011,'#fff5dc');
+        facadeMark(front,'DIVYASREE',.39,y+.805,front.length*.21,.205,.109,'#fff5dc');
+        facadeMark(front,'OMEGA',.615,y+.805,front.length*.19,.128,.109,'#e5d9ca');
+      }else if(key==='tech'){
+        facadeMark(front,'APARNA',.33,signLevel,front.length*.21,.26,panelDepth+.016,'#f2eee3');
+        facadeMark(front,'TECHNOPOLIS',.62,signLevel,front.length*.35,.128,panelDepth+.016,'#f2eee3');
+      }else if(key==='kapil'){
+        facadeMark(front,'KAPIL',.25,signLevel,.239,.25,panelDepth+.014,'#efc441');
+        facadeMark(front,'KAPIL TOWERS',.575,signLevel,front.length*.45,.16,panelDepth+.014,'#eee8d8');
+      }else if(key==='summit'){
+        facadeMark(front,'SUMMIT',.5,signLevel,Math.min(1.62,front.length*.64),.182,panelDepth+.014,'#eee8d8');
       }else{
         const ink=key==='oracle'||role==='learning'?'#d45148':'#eee8d8';
-        sign(front,label??look.sign,signLevel,ink,.50,panelDepth+.014,key==='hans'?.040:.055);
+        if(key==='dps')schoolSign(signFace,look.sign,signLevel,panelDepth+.014,signFace.length*.81,.29);
+        else sign(front,label??look.sign,signLevel,ink,.50,panelDepth+.014,key==='hans'?.040:.055);
+      }
+      if(key==='cognizant'){
+        // The tenant sign is high on 12A. Leave the building number at the entrance.
+        front.ledge(.12,.42,top-.59,top-.137,.128,'#e1e3de');
+        facadeMark(front,'COGNIZANT',.27,top-.364,front.length*.265,.364,.14,'#173950');
       }
       if(key==='cosmos'){
         const p=(t:number,h:number)=>front.point(t,signLevel+h,.116);

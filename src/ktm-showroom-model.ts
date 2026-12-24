@@ -218,20 +218,8 @@ export function* buildKtmShowroom(art:SiteArt) {
 }
 
 function ktmWordmark(art:SiteArt,u:number,v:number,y:number,width:number,height:number,place=point) {
-  const stroke=(ax:number,ay:number,bx:number,by:number)=>{
-    const a=place(u+width*(ax+ay*.094),v,y+height*ay);
-    const b=place(u+width*(bx+by*.094),v,y+height*by);
-    art.beam(a,b,height*.27,'#212323',.004);
-  };
-  stroke(.025,.12,.025,.86);
-  stroke(.051,.47,.246,.86);
-  stroke(.051,.47,.219,.12);
-  stroke(.287,.86,.882,.86);
-  stroke(.448,.12,.448,.86);
-  stroke(.626,.12,.626,.86);
-  stroke(.626,.86,.763,.48);
-  stroke(.763,.48,.909,.86);
-  stroke(.909,.86,.909,.12);
+  (art.signs??=[]).push({caption:'KTM',color:'#212323',lit:false,
+    a:place(u,v,y),b:place(u+width,v,y),c:place(u,v,y+height)});
 }
 
 function roofDetails(art:SiteArt,roof:number) {

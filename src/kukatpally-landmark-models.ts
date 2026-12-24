@@ -1,4 +1,5 @@
-import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
+import { hospitalBadge } from './hospital-signs';
+import { edgeFacing, facadeMark, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { doorOn, gable, yard } from './heritage-district-kit';
 import { roadSurfaceLift } from './map-geometry';
 import { frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -215,7 +216,8 @@ function* theatre(art:SiteArt) {
   art.prism(canopy,base+.34,.084,'#587c8a','#b9b8ae');
   roofEdge(art,canopy,base+.373,'#d2b457',.031);
   const driveway=edgeFacing(walls(art,canopy),-.2,1);
-  word(driveway,'BHARAT PETROLEUM',.49,base+.402,Math.min(.008,driveway.length*.012),'#dace8d',false,.018);
+  facadeMark(driveway,'BP',.226,base+.389,.082,.082,.036,'#fff0cd',true,'BHARAT PETROLEUM EMBLEM');
+  word(driveway,'BHARAT PETROLEUM',.54,base+.401,Math.min(.008,driveway.length*.009),'#fff6d3',false,.036);
   for(const [u,v] of [[-.73,-.27],[.30,-.27],[-.71,.33],[.32,.33]]){
     const [x,z]=s.at(u,v),ground=s.grade(u,v),h=base+.344-ground;
     s.box(u,v,.067,.062,h,ground,'#aab1ab');
@@ -370,7 +372,8 @@ function hospitalEntrance(art:SiteArt,x:number,z:number,turn:number,w:number,gla
     art.glow(x,z,y+.56,2.0,7);
   }
   const front=edgeFacing(walls(art,s.rectangle(0,.26,w,.68)),-Math.sin(turn),Math.cos(turn));
-  word(front,label,.5,y+.66,Math.min(.015,w/(label.length*4.6)),'#5a6765',false,.011);
+  if(label==='RAMDEVRAO')hospitalBadge(front,label,.5,y+.729,w*.94,.236,.026);
+  else word(front,label,.5,y+.66,Math.min(.015,w/(label.length*4.6)),'#5a6765',false,.011);
 }
 
 function* ramdev(art:SiteArt) {

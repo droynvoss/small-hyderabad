@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
-import { letters as facadeGlyphs } from './hitec-facade';
+import { installSigns, type FacadeSign } from './site-signs';
 import { pointInPolygon } from './geo.mjs';
 import type { HitecOffice, Point, Profile } from './hitec-office-data';
 export { hitecOffices } from './hitec-office-data';
@@ -39,6 +39,7 @@ function onWall(wall:Wall,t:number,y:number,offset=0):Point3 {
 }
 
 class OfficeSurfaces {
+  readonly signs:FacadeSign[]=[];
   private readonly surfaces = new Map<Finish,Surfaces>();
 
   triangle(a:Point3,b:Point3,c:Point3,finish:Finish,color:string,lighting=0) {
@@ -327,15 +328,13 @@ function tHub(draw:OfficeSurfaces, site:HitecOffice){
   }
   const signWall=walls(volumes[1].plan).reduce((a,b)=>a.normal[1]>b.normal[1]?a:b);
   const signY=site.height-.43;
-  for(const [center,tint,emissive] of [[.23,'#b85248',-.23],[.35,'#77917b',-.07]] as const){
-    const signPoint=(angle:number,radius:number)=>onWall(signWall,center+Math.cos(angle)*radius/signWall.length,
-      signY+Math.sin(angle)*radius,.045);
-    for(let i=0;i<24;i++){
-      const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
-      draw.triangle(signPoint(a,0),signPoint(a,.256),signPoint(b,.256),'glass',tint,emissive);
-    }
+  const signPoint=(angle:number,radius:number)=>onWall(signWall,.23+Math.cos(angle)*radius/signWall.length,
+    signY+Math.sin(angle)*radius,.045);
+  for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,b=(i+1)*Math.PI/12;
+    draw.triangle(signPoint(a,0),signPoint(a,.372),signPoint(b,.372),'metal','#fffaf1');
   }
-  officeLettering(draw,signWall,'T-HUB',.23,signY-.032,.024,.050);
+  officeLettering(draw,signWall,'T-HUB',.23,signY-.235,.56,.47,.054,'#793515');
   const roof=site.height;
   parapet(draw,volumes[1].plan,roof-.07,.16,'#d3d3c8');
   draw.box(-.56,-.38,2.92,5.89,roof,roof+.043,'#b9bbb0','metal');
@@ -395,7 +394,13 @@ function skyview(draw:OfficeSurfaces, site:HitecOffice){
   }
   draw.slab(site.plan,site.height-.15,site.height,'#9faead','metal');
   parapet(draw,site.plan,site.height-.11,.11,'#8ea6aa');
-  for(const z of [-5.35,-2.85,2.60,5.22])roofEquipment(draw,0,z,2.67,1.18,site.height);
+  // The north and south plant decks leave the central roof for paired panel arrays.
+  for(const z of [-5.74,-3.97,3.97,5.74])roofEquipment(draw,0,z,2.67,1.18,site.height);
+  for(const x of [-.91,.91]){
+    draw.box(x,0,1.58,5.54,site.height,site.height+.064,'#c0c5b8','metal');
+    for(let row=-6;row<=6;row++)
+      draw.box(x,row*.413,1.43,.37,site.height+.064,site.height+.105,row%3?'#405561':'#4c646d','metal');
+  }
 }
 
 function parkCube(draw:OfficeSurfaces, site:HitecOffice){
@@ -555,6 +560,7 @@ function knowledgeMagma(draw:OfficeSurfaces,site:HitecOffice) {
 function campusOffice(draw:OfficeSurfaces,site:HitecOffice){
   const stone=site.style==='stone',fins=site.style==='fins',diamond=site.style==='diamond',inset=site.style==='inset';
   const lower=site.id.startsWith('avance-')?.88:.65;
+  const atlas=site.id==='avance-atlas',rover=site.id==='avance-rover';
   const facadeWalls=walls(site.plan);
   const entrance=facadeWalls.reduce((a,b)=>a.normal[1]>b.normal[1]?a:b);
   const half=.79/entrance.length;
@@ -562,8 +568,8 @@ function campusOffice(draw:OfficeSurfaces,site:HitecOffice){
   lobby(draw,site.plan,lower,stone?'#587379':'#45616a',stone?'#c6c1ae':'#a9a89a');
   draw.slab(site.plan,lower-.065,lower+.085,stone?'#c5c1b4':'#a5afb0','metal');
   curtain(draw,site.plan,lower+.085,site.height-.21,site.floors-2,{
-    ...blueCurtain,glass:diamond?['#82908a','#aaa68b','#858d86','#929b8f']:stone?['#597984','#638996','#78999f','#5d818e']:blueCurtain.glass,
-    spandrel:fins?'#4b6578':stone?'#aba99b':'#729298',bay:fins?.43:.59,sill:stone?.27:.14,
+    ...blueCurtain,glass:atlas?['#507277','#738f90','#617e82']:rover?['#4e738c','#608ca0','#517c95']:diamond?['#82908a','#aaa68b','#858d86','#929b8f']:stone?['#597984','#638996','#78999f','#5d818e']:blueCurtain.glass,
+    spandrel:fins?'#4b6578':stone?'#aba99b':atlas?'#a7b6b0':'#729298',bay:fins?.43:atlas?.48:.59,sill:stone?.27:rover?.18:.14,
     recess,
   });
   for(const wall of facadeWalls){
@@ -622,39 +628,98 @@ const builders: Record<Profile,(draw:OfficeSurfaces, site:HitecOffice)=>void> = 
   'knowledge-magma':knowledgeMagma,'campus-office':campusOffice,
 };
 
-function officeSign(draw:OfficeSurfaces,site:HitecOffice,text:string){
-  const magma=site.profile==='knowledge-magma';
-  const wall=magma?magmaStreetWall(site.plan):walls(site.plan).reduce((a,b)=>a.length>b.length?a:b);
-  const cell=Math.min(.029,wall.length/(text.length*15));
-  const y=magma?.76:site.profile==='galaxy'?1.04:.64,start=(magma?.70:.5)-text.length*2*cell/wall.length;
-  draw.face(wall,start-.04,start+text.length*4*cell/wall.length+.04,y-.045,y+cell*5+.045,'metal','#52686c',.050);
-  officeLettering(draw,wall,text,magma?.70:.5,y,cell,.054);
-}
+// Wall indices refer to the surveyed footprint. Keep tenant signs on confirmed
+// buildings and use the campus identity for shared, multi-tenant blocks.
+type Directory = {wall:number; mark:string; label?:string; center?:number};
+const directories:Record<string,Directory>={
+  'skyview-10':{wall:2,mark:'RMZ',label:'THE SKYVIEW 10'},
+  'skyview-20':{wall:2,mark:'RMZ',label:'THE SKYVIEW 20'},
+  'knowledge-park-1':{wall:1,mark:'SATTVA',label:'KNOWLEDGE PARK 1'},
+  'knowledge-park-2':{wall:4,mark:'SATTVA',label:'KNOWLEDGE PARK 2'},
+  'knowledge-city-court':{wall:1,mark:'SATTVA',center:.24},
+  'knowledge-city-spine':{wall:5,mark:'BLUE YONDER'},
+  'knowledge-city-magma':{wall:5,mark:'SATTVA',center:.70},
+  'knowledge-city-nova':{wall:7,mark:'NOVARTIS'},
+  'knowledge-city-argus':{wall:1,mark:'SATTVA',center:.76},
+  'knowledge-city-elixir':{wall:0,mark:'SATTVA'},
+  'knowledge-city-opel':{wall:0,mark:'SATTVA',center:.28},
+  'avance-rover':{wall:2,mark:'CAPITALAND'},
+  'avance-kepler':{wall:1,mark:'CAPITALAND'},
+  'avance-astro':{wall:0,mark:'CAPITALAND'},
+  'avance-atlas':{wall:3,mark:'CAPITALAND'},
+};
 
-function officeLettering(draw:OfficeSurfaces,wall:Wall,text:string,center:number,y:number,cell:number,depth:number){
-  const start=center-text.length*2*cell/wall.length;
-  const sign=(wall.b[1]-wall.a[1])*wall.normal[0]-(wall.b[0]-wall.a[0])*wall.normal[1];
-  for(const [i,char] of [...text].entries()){
-    const letter=facadeGlyphs[char]?.join('');
-    if(!letter)continue;
-    for(let bit=0;bit<letter.length;bit++){
-      if(letter[bit]!=='1')continue;
-      const col=i*4+bit%3,index=sign<0?col:text.length*4-1-col;
-      const t=start+index*cell/wall.length,h=y+(4-Math.floor(bit/3))*cell;
-      draw.face(wall,t,t+cell/wall.length,h,h+cell,'glass','#ece8d8',depth,-.15);
+function officeSign(draw:OfficeSurfaces,site:HitecOffice){
+  const faces=walls(site.plan);
+  const top=site.height;
+  // A single fascia clears the fins, lobby piers and horizontal sunshades.
+  function mount(wall:Wall,center:number,y:number,width:number,height:number,
+    caption:string,light=false,depth=.087){
+    const half=(width/2+.064)/wall.length;
+    draw.face(wall,center-half,center+half,y-height/2-.04,y+height/2+.04,light?'glass':'metal',
+      light?'#f2efe5':'#18374b',depth,light?-.29:0);
+    officeLettering(draw,wall,caption,center,y-height/2,width,height,depth+.009,light?'#193851':'#fffbee');
+  }
+  if(site.profile==='galaxy'){
+    mount(faces[2],.14,top-.54,3.74,.37,'GALAXY TOWERS');
+    mount(faces[2],.87,top-.54,3.46,.58,'AURO REALTY');
+  }else if(site.profile==='twitza'){
+    // The two stepped mechanical floors are recessed above the main glass.
+    mount(faces[2],.79,top-1.10,1.38,.735,'MY HOME');
+    mount(faces[2],.79,top-1.75,1.38,.275,'TWITZA');
+  }else if(site.profile==='commerzone'){
+    mount(faces[2],.5,top-.42,3.50,.63,'QUALCOMM',true);
+    mount(faces[2],.5,1.52,2.12,.245,'COMMERZONE');
+  }else{
+    const directory=directories[site.id];
+    if(!directory)return;
+    const {mark,center=.5,label=site.sign}=directory;
+    const wall=faces[directory.wall];
+    if(!label)return;
+    if(mark==='NOVARTIS'||mark==='BLUE YONDER'){
+      mount(wall,.5,top-.69,3.46,.53,mark,mark==='NOVARTIS');
+      mount(wall,.5,1.22,1.34,.22,label);
+      return;
     }
+    const sky=site.profile==='skyview';
+    const width=Math.min(wall.length*.86,sky?3.86:label.length*.199+1.28);
+    const h=sky?.45:.38;
+    const y=top-(sky?.73:.62);
+    const markWidth=mark==='RMZ'?.56:mark==='CAPITALAND'?.88:.70;
+    const left=center-width/(2*wall.length);
+    const right=center+width/(2*wall.length);
+    // These clockwise plans run from the viewer's left to right.
+    draw.face(wall,left,right,y-h*.67,y+h*.67,'glass','#f0eee5',.087,-.29);
+    const x=left+(.095+markWidth)/wall.length;
+    officeLettering(draw,wall,mark,left+(.080+markWidth*.5)/wall.length,y-h/2,markWidth,h,.096,'#163754');
+    officeLettering(draw,wall,label,(x+right)*.5,y-.112,(right-x)*wall.length-.14,.224,.096,'#193851');
   }
 }
 
-/** Create one individually streamable landmark with at most four material draws. */
+function officeLettering(draw:OfficeSurfaces,wall:Wall,text:string,center:number,y:number,width:number,height:number,depth:number,color:string){
+  const sign=(wall.b[1]-wall.a[1])*wall.normal[0]-(wall.b[0]-wall.a[0])*wall.normal[1];
+  const half=(sign<0?1:-1)*width*.5/wall.length;
+  draw.signs.push({caption:text,color,lit:true,
+    a:onWall(wall,center-half,y,depth),b:onWall(wall,center+half,y,depth),
+    c:onWall(wall,center-half,y+height,depth)});
+}
+
+// The offline sign audit replays this same local geometry before upload.
+export function officeSurfaces(site:HitecOffice){
+  const surfaces=new OfficeSurfaces();
+  builders[site.profile](surfaces,site);
+  officeSign(surfaces,site);
+  return surfaces;
+}
+
+/** Each streamed office uses a single additional draw for all its signs. */
 export function createHitecOffice(site:HitecOffice,coverage?:SiteCoverage):T.Group {
   const group=new T.Group();
   group.name=site.id;
   group.position.set(site.center[0],0,site.center[1]);
   group.rotation.y=site.rotation;
-  const surfaces=new OfficeSurfaces();
-  builders[site.profile](surfaces,site);
-  if(site.sign)officeSign(surfaces,site,site.sign);
+  const surfaces=officeSurfaces(site);
   surfaces.finish(group,coverage);
+  installSigns(group,surfaces.signs,coverage);
   return group;
 }

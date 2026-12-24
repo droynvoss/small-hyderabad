@@ -16,7 +16,7 @@ export const raidurgDevelopmentSites:CitySite[]=[
   },
   {
     key:'raidurg-development:kingfisher',id:'grounded-kingfisher-atr-72',name:'Grounded Kingfisher ATR 72',
-    category:'Knowledge City Road · Easter egg',center:kingfisherCenter,span:13.8,angle:2.31,lift:.56,radius:5.5,
+    category:'Knowledge City Road · Easter egg',center:kingfisherCenter,span:13.8,angle:-.42,lift:.56,radius:5.5,
     importance:1,labelSpan:24,detailSpan:[35,68],clearTrees:[-916.1,-313.8,-908.8,-304.5],
     aliases:['Kingfisher Plane','Abandoned Plane HITEC City','Grounded Aircraft Hyderabad','Kingfisher ATR 72-500','VT-DKH'],
     fact:'This ATR 72-500 flew for Air Deccan and Kingfisher before it was withdrawn in 2012. It was recorded on this plot in 2023. Telangana Today covered an unconfirmed local claim that the plane was brought here for a restaurant.',

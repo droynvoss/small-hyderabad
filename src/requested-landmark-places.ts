@@ -39,6 +39,18 @@ const landmarks={
     span:39,angle:-.56,lift:1.8,radius:25,importance:4,clearTrees:[-11.7,-320,12.35,-281.3],aliases:['Jal Vihar','Jala Vihar','Jalavihar Sanjeevaiah Park'],
     fact:'One set of waves on Hussain Sagar’s western shore comes from a machine. Jalavihar has its own wave pool.',
   },
+  tennis:{
+    id:'telangana-state-tennis-association',name:'Telangana State Tennis Association',category:'Fateh Maidan · Tennis',
+    center:[73.37,57.14],pin:[73.04,61.51],span:24,angle:-.54,lift:1.72,radius:12,labelSpan:103,
+    aliases:['TSTA','SATS Tennis Complex','SAAP Tennis Complex','LB Stadium Tennis Courts'],
+    fact:'The tennis complex at Fateh Maidan has a sunken centre court surrounded by spectator stands, with practice courts to the north.',
+  },
+  clock:{
+    id:'fateh-maidan-clock-tower',name:'Fateh Maidan Clock Tower',category:'Basheerbagh · Heritage',
+    center:[64.265,55.035],span:13,angle:-.78,lift:2.38,radius:3,labelSpan:83,clearTrees:[63.1,54.4,65.35,56.63],
+    aliases:['LB Stadium Clock Tower','Fateh Maidan Ghanta Ghar'],
+    fact:'Nawab Zafar Jang commissioned the clock tower in 1903. A steep roof crowns the open arched gallery above its clock faces.',
+  },
   stadium:{
     id:'lal-bahadur-shastri-stadium',name:'Lal Bahadur Shastri Stadium',category:'Basheerbagh · Stadium',center:[84.0,60.6],
     span:43,angle:-.65,lift:2.5,radius:21,importance:4,clearTrees:[66.8,45.5,99.6,73.5],aliases:['LBS Stadium','LB Stadium','Fateh Maidan'],
@@ -114,7 +126,7 @@ const landmarks={
   },
   waverock:{
     id:'waverock-sez',name:'WaveRock SEZ',category:'Financial District · Office campus',center:[-1253.3,-150.3],
-    span:45,angle:-.56,lift:7.2,radius:24,importance:4,aliases:['Wave Rock','Waverock IT Park','Waverock Towers'],
+    clearTrees:[-1266,-166,-1238,-135],span:45,angle:-.56,lift:7.2,radius:24,importance:4,aliases:['Wave Rock','Waverock IT Park','Waverock Towers'],
     fact:'Apple has had offices here in Tower 2.1. The architects behind WaveRock were New York’s Pei Cobb Freed & Partners.',
   },
   google:{
@@ -152,6 +164,8 @@ export const requestedLandmarks:CitySite[]=Object.entries(landmarks).map(([name,
   const parts=requestedFootprintIndex[key];
   const footprintIds=parts.map(([id])=>id);
   if(key==='waverock')footprintIds.push(...precinctIndex.wave);
+  // Superseded roof polygon across the northern practice courts.
+  if(key==='tennis')footprintIds.push('94af99da-6222-48f1-96e8-d449f674d9f3');
   if(key==='stadium')footprintIds.push(
     '402c266c-d22e-4dad-90ce-7bd63ba9089e',
     'fbbd92fb-093c-4795-89c7-476bd9448043',

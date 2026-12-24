@@ -4,6 +4,7 @@ import { rgiaTerminalParking } from './rgia-layout';
 import { yard } from './heritage-district-kit';
 import { applyFlagWind, expandFlagBounds, flagClothGeometry } from './flag-cloth';
 import * as T from 'three';
+import { installSigns } from './site-signs';
 import { places } from './places';
 import { project, seededRandom, pointInPolygon } from './geo.mjs';
 import { applyIllustratedMaterial } from './illustrated-material';
@@ -746,7 +747,6 @@ function cyber(parent:T.Group){
   const sweep=Math.PI-cut*2;
   const lightPositions:number[]=[],lightColors:number[]=[];
   const roomColors=['#ecd4ab','#e3ca97','#d0d9c7'].map(value=>new T.Color(value));
-  const signColor=new T.Color('#8bb9ff');
   function litQuad(a:number[],b:number[],c:number[],d:number[],ink:T.Color){
     lightPositions.push(...a,...b,...c,...a,...c,...d);
     for(let i=0;i<6;i++)lightColors.push(ink.r,ink.g,ink.b);
@@ -839,23 +839,8 @@ function cyber(parent:T.Group){
     }
   }
 
-  const glyphs:Record<string,readonly string[]>={
-    C:['111','100','100','100','111'], Y:['101','101','010','010','010'],
-    B:['110','101','110','101','110'], E:['111','100','110','100','111'],
-    R:['110','101','110','101','101'], T:['111','010','010','010','010'],
-    O:['111','101','101','101','111'], W:['101','101','101','111','101'],
-    S:['111','100','111','001','111'],
-  };
-  const sign=side(parent,0,3.999);
-  [...'CYBER TOWERS'].forEach((letter,index)=>{
-    glyphs[letter]?.forEach((row,i)=>[...row].forEach((pixel,j)=>{
-      if(pixel==='1'){
-        const x=(index*4+j-23)*.030,y=3.895-i*.030;
-        box(sign,.027,.027,.016,x,y,0,'#5e706d');
-        litQuad([x-.013,y,4.009],[x-.013,y+.027,4.009],[x+.013,y+.027,4.009],[x+.013,y,4.009],signColor);
-      }
-    }));
-  });
+  installSigns(parent,[{caption:'CYBER TOWERS',color:'#365980',lit:true,
+    a:[-.705,3.775,3.985],b:[.705,3.775,3.985],c:[-.705,3.922,3.985]}]);
   for(const x of [-2.04,2.04])for(const z of [-1.42,1.42]){
     box(parent,1.35,.192,1.39,x,4.036,z,'#bbb5a8');
     box(parent,1.39,.053,1.43,x,4.229,z,trim);

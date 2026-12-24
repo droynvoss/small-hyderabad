@@ -1,3 +1,5 @@
+import { residence } from './nilayam-residence';
+import { hospitalBadge } from './hospital-signs';
 import { drawNilayamGardens } from './alwal-gardens';
 import { doorOn, flutedColumn, wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
@@ -100,10 +102,10 @@ function* officeBlocks(art:SiteArt,key:'pocharam'|'nslOne'|'nslTwo') {
     if(!part){
       nameplate(main,tall?(key==='nslOne'?'NSL ARENA I':'NSL ARENA II'):'INFOSYS',top-.22);
       entries(art,main,baseY,true);
-      for(let t=0;t<6;t++){
-        const [x,,z]=main.point((t+.5)/6,baseY,.9+(t%2)*.44);
-        art.tree(x,z,.44+(t%3)*.12,'#78936f',t%3!==1);
-        if(t%2===0)poleLight(art,x,z+.12,.58);
+      // The shared grounds own planting and lights along the drive.
+      if(tall)for(const t of [.15,.85]){
+        const w=.044/main.length;
+        main.ledge(t-w,t+w,baseY+.25,top+.07,.19,'#c3ceca');
       }
     }
   }
@@ -265,7 +267,7 @@ function* kamineni(art:SiteArt) {
     roofEdge(art,outline,top,'#bfb9a9',.064);
     if(!index){
       const front=edgeFacing(faces,-.89,.43);
-      nameplate(front,'KAMINENI',top-.16,true);
+      hospitalBadge(front,'KAMINENI',.5,top-.171,2.01,.56,.139);
       entries(art,front,baseY,true);
       if(front.length>2){
         front.panel(.09,.24,baseY+.14,baseY+.38,'#984745','solid',.12);
@@ -379,7 +381,6 @@ function* temple(art:SiteArt) {
 }
 
 function* nilayam(art:SiteArt) {
-  const x=597.8,z=-1109.8,f=yard(art,x,z,-.06),base=f.grade(0,0);
   for(const [index,part] of easternSurvey.nilayam.parts.entries()){
     if(part.kind==='main')continue;
     const h=Math.max(.39,Math.min(.80,part.h??.52));
@@ -389,41 +390,7 @@ function* nilayam(art:SiteArt) {
     for(const face of faces)windows(face,baseY,h,1,index);
     yield;
   }
-  for(const [u,v,w,d,height] of [[0,.11,7.7,3.44,.82],[-3.33,-1.38,2.06,2.37,.80],[3.33,-1.38,2.06,2.37,.80]]){
-    const ring=f.rectangle(u,v,w,d),{faces,top,baseY,outline}=shell(art,{p:ring,at:f.at(u,v)},height,'#e4d1ae','#b9836a');
-    roofRidge(art,frame(ring),top,.32,'#ad725a','#c18b72');
-    roofEdge(art,outline,top-.041,'#eee0be',.052);
-    for(const face of faces)if(face.length>.45){
-      const bays=Math.max(1,Math.round(face.length/.56));
-      for(let i=0;i<bays;i++)doorOn(art,face,(i+.5)/bays,baseY+.08,.27,.40,cream,'#827c59','round',i%4===0);
-    }
-    yield;
-  }
-  f.box(0,1.97,2.32,.83,.082,base+.61,'#e5d6b7');
-  f.box(0,2.32,2.72,.58,.082,base,'#d0bda0');
-  for(const t of [-.98,-.66,.66,.98]){
-    const [u,v]=f.at(t,2.31);
-    flutedColumn(art,u,v,base,.63,.058,'#eadcc0');
-    art.uplight(u,v,2.4,5);
-  }
-  art.path([f.at(0,2.6),f.at(0,9.6),f.at(-.10,15.9)],.65,.051,'#c8b397');
-  for(const sign of [-1,1]){
-    for(let row=0;row<4;row++){
-      const v=5.1+row*2.0;
-      art.grade(f.rectangle(sign*2.96,v,2.65,1.50),.043,row%2?'#84a27c':'#9cb583');
-      const [u,z]=f.at(sign*2.96,v);
-      art.cylinder(u,z,.35,.08,art.floor(u,z)+.045, row%2?'#978068':'#af877b',14);
-      if(row%2===0)poleLight(art,...f.at(sign*1.09,v),.49);
-    }
-    for(let j=0;j<6;j++){
-      const [u,v]=f.at(sign*(4.88+j*.07),3.89+j*2.33);
-      art.tree(u,v,.82+(j%3)*.13,'#728f6d',j%2===0);
-    }
-  }
-  const [u,v]=f.at(0,11.4),y=art.floor(u,v);
-  art.cylinder(u,v,.50,.093,y,'#cabc9d',18);
-  art.cylinder(u,v,.42,.018,y+.094,'#759da7',18);
-  art.cylinder(u,v,.040,.21,y+.08,'#a1a197',8);
+  yield* residence(art);
   yield* drawNilayamGardens(art);
 }
 

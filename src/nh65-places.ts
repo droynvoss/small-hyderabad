@@ -1,6 +1,8 @@
+import { westernFactoryPlaces } from './factory-places';
 import type { Place } from './places';
 
 export const nh65Places:Place[]=[
+  ...westernFactoryPlaces,
   {id:'bhanur',name:'Bhanur',category:'Patancheru · Village',lon:78.1787392,lat:17.4899467,
     span:105,description:'',fact:'Local roads connect Bhanur to the villages between Patancheru and the Shankarpalli road.',
     aliases:['Bhanoor']},

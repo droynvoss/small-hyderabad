@@ -292,7 +292,7 @@ export function* banquetGrounds(art:SiteArt){
       for(const v of [.18,.37,.56])art.beam(q.point(-1.66,v,base+.283),q.point(-1.47,v,base+.027),.055,'#a2d6d8');
     }
     const front=walls(art,p)[1];
-    word(front,['GRAND LAWNS','VEDIKA','GLASS HOUSE'][i],.5,base+h*.925,.022,'#69432e',false,.049);
+    word(front,['GRAND LAWNS','VEDIKA','GLASS HOUSE'][i],.5,base+h*.925,.022,'#69432e',false,.103);
     q.box(w/2+.153,0,.41,1.23,.062,base+.49,'#b89d77');
     for(const s of [-1,1]){
       q.box(w/2+.299,s*.52,.053,.053,.62,base-.11,'#d5c3a5');

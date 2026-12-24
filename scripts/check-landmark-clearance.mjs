@@ -1,0 +1,228 @@
+// Offline only. Replay the artwork without allocating its renderer or loading
+// external meshes. A surveyed footprint alone misses recessed floors and drives.
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {createServer} from 'vite';
+import {pointInPolygon} from '../src/geo.mjs';
+import {pavementWidth} from '../src/road-layout.mjs';
+
+const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
+  server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
+const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
+const stats={models:0,structures:0,signs:0,logos:0,brandedSites:0,trees:0,vehicles:0};
+const issues=[],tiles=new Map();
+function issue(site,kind,x,z,detail=''){
+  issues.push([site.id,kind,+x.toFixed(3),+z.toFixed(3),detail]);
+}
+let align;
+function lanes(x,z){
+  const key=Math.floor(x/200)+'_'+Math.floor(z/200);
+  if(!tiles.has(key)){
+    const list=[];
+    if(streets.has(key)){
+      const {roads}=JSON.parse(gunzipSync(readFileSync('public/data/tiles/'+key+'.json.gz')));
+      for(const raw of roads){
+        const road=align(raw);
+        if(!road)continue;
+        if(road.y||road.bridge||road.tunnel||!['primary','secondary','tertiary','residential','trunk','motorway'].includes(road.k))continue;
+        for(let i=1;i<road.p.length;i++){
+          const [a,b]=road.p[i-1],[c,d]=road.p[i];
+          list.push({a,b,c,d,r:pavementWidth(road)*.5,adjusted:road!==raw});
+        }
+      }
+    }
+    tiles.set(key,list);
+  }
+  return tiles.get(key);
+}
+const streets=new Set(JSON.parse(readFileSync('public/data/region.json')).meta.tiles);
+function distance(x,z,a,b,c,d){
+  const u=c-a,v=d-b;
+  const t=Math.min(1,Math.max(0,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));
+  return Math.hypot(x-a-t*u,z-b-t*v);
+}
+function inside(x,z,p,margin){
+  if(!pointInPolygon(x,z,p))return false;
+  return !p.some(([a,b],i)=>distance(x,z,a,b,...p[(i+1)%p.length])<margin);
+}
+function consume(steps){
+  if(steps)for(const _ of steps){}
+}
+function survey(art,site,rectangle){
+  const blocks=[],points=[],panels=[];
+  const skip=()=>{};
+  Object.assign(art,{
+    surface(p){
+      // Retain upright cladding and the outer faces of ledges for the sign check.
+      if(p.length===4&&Math.abs(p[0][1]-p[1][1])>.008&&
+        Math.hypot(p[0][0]-p[1][0],p[0][2]-p[1][2])<.001)panels.push(p);
+    },
+    surfaces(ps){for(const p of ps)this.surface(p);},
+    cylinder:skip,grade:skip,path:skip,beam:skip,
+    addMachine:skip,ellipsoid:skip,coloredGeometry:skip,rock:skip,glow:skip,water:skip,flag:skip,
+    prism(p,y,h,wall,roof,holes=[]){
+      if(h<.55||p.length<3)return;
+      const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);
+      const l=Math.min(...xs),r=Math.max(...xs),a=Math.min(...zs),b=Math.max(...zs);
+      if(!Number.isFinite(l+r+a+b+y+h))throw Error('Invalid structure');
+      if((r-l)*(b-a)<1.2||y>art.floor((l+r)/2,(a+b)/2)+.25)return;
+      blocks.push({p,l,r,a,b,holes,top:y+h});
+    },
+    box(x,z,w,d,h,y,color,angle=0){
+      if(w*d>1.2&&h>=.55)this.prism(rectangle(x,z,w,d,angle),y,h);
+    },
+    drawTree(x,z,h){
+      stats.trees++;
+      if(h>.35)points.push([x,z,'tree']);
+    },
+  });
+  return ()=>{
+    for(const {x,z} of art.parkedVehicles??[]){stats.vehicles++;points.push([x,z,'parking']);}
+    stats.structures+=blocks.length;
+    for(const [x,z,kind] of points){
+      if(!Number.isFinite(x+z))throw Error('Invalid '+kind);
+      for(const {p,l,r,a,b,holes,top} of blocks){
+        if(x<=l||x>=r||z<=a||z>=b||top-art.floor(x,z)<.55)continue;
+        if(inside(x,z,p,.12)&&!holes.some(h=>pointInPolygon(x,z,h))){
+          issue(site,kind+' in solid',x,z);break;
+        }
+      }
+    }
+    for(const {p,l,r,a,b,holes} of blocks){
+      const x=(l+r)/2,z=(a+b)/2;
+      for(const road of lanes(x,z)){
+        if(Math.max(road.a,road.c)<l||Math.min(road.a,road.c)>r||
+          Math.max(road.b,road.d)<a||Math.min(road.b,road.d)>b)continue;
+        const u=road.c-road.a,v=road.d-road.b;
+        const t=Math.min(1,Math.max(0,((x-road.a)*u+(z-road.b)*v)/(u*u+v*v||1)));
+        const X=road.a+u*t,Z=road.b+v*t;
+        const hit=(a,b,margin)=>inside(a,b,p,margin)&&!holes.some(h=>pointInPolygon(a,b,h));
+        // Raw survey roads sometimes just touch a corner. Require a deep
+        // intersection there. Inspect corrected lane edges much more closely.
+        if(hit(X,Z,road.r)){
+          issue(site,'road through structure',X,Z);continue;
+        }
+        if(!road.adjusted)continue;
+        const count=Math.ceil(Math.hypot(u,v)/.04)||1;
+        for(let i=0;i<=count;i++){
+          const a=road.a+u*i/count,b=road.b+v*i/count;
+          if(hit(a,b,.005)){issue(site,'corrected lane in solid',a,b);break;}
+        }
+      }
+    }
+    const marks=new Set(),rows=[];
+    for(const {caption,a,b,c} of art.signs??[]){
+      stats.signs++;
+      const coords=[...a,...b,...c];
+      if(!coords.every(Number.isFinite)||Math.hypot(...a.map((v,i)=>v-b[i]))<.001||
+        Math.hypot(...a.map((v,i)=>v-c[i]))<.001)throw Error('Invalid sign '+caption);
+      const key=coords.map(n=>n.toFixed(4)).join('/');
+      if(marks.has(key))issue(site,'duplicate sign',a[0],a[2],caption);
+      marks.add(key);
+      // Compare outward-facing horizontal captions only. Roof decals and
+      // vertical text do not use the same local axes.
+      if(Math.abs(a[1]-b[1])>.001||c[1]-a[1]<.005)continue;
+      const width=Math.hypot(b[0]-a[0],b[2]-a[2]);
+      const dx=(b[0]-a[0])/width,dz=(b[2]-a[2])/width;
+      const along=p=>(p[0]-a[0])*dx+(p[2]-a[2])*dz;
+      const depth=p=>(p[2]-a[2])*dx-(p[0]-a[0])*dz;
+      // A parallel strip from a different wall can also obscure the sign.
+      // Exclude distant buildings and trim which is behind the lettering.
+      for(const [l,h,r] of panels){
+        if(Math.max(l[1],h[1])<=a[1]+.005||Math.min(l[1],h[1])>=c[1]-.005)continue;
+        const offset=depth(l);
+        if(offset<-.0002||offset>.26||Math.abs(depth(r)-offset)>.005)continue;
+        if(Math.max(along(l),along(r))<.005||Math.min(along(l),along(r))>width-.005)continue;
+        issue(site,'facade panel over sign',a[0],a[2],caption);
+        break;
+      }
+      for(const row of rows){
+        if(row.c[1]<=a[1]+.005||row.a[1]>=c[1]-.005)continue;
+        if(Math.abs(depth(row.a))>.05||Math.abs(depth(row.b)-depth(row.a))>.003)continue;
+        const left=along(row.a),right=along(row.b);
+        if(right>left&&right>.005&&left<width-.005)
+          issue(site,'overlapping captions',a[0],a[2],caption+' / '+row.caption);
+      }
+      rows.push({a,b,c,caption});
+    }
+    stats.models++;
+  };
+}
+try{
+  const {landmarkLane}=await load('landmark-clearance');
+  const {alignJubileeVenueRoad}=await load('jubilee-venue-places');
+  align=road=>landmarkLane(alignJubileeVenueRoad(road));
+  const {facadeLogos}=await load('facade-logos');
+  const {facadeViews}=await load('facade-views');
+  const {customSites}=await load('custom-sites');
+  const {siteModules}=await load('city-site-models');
+  const {estateAdditions}=await load('estate-places');
+  const {SiteArt,rectangularPad}=await load('site-model-kit');
+  const {TerrainField}=await load('terrain');
+  const {regionalWorks}=await load('factory-west');
+  const {hitecOffices,officeSurfaces}=await load('hitec-offices');
+  function terrain(prefix='',east){
+    const meta=JSON.parse(readFileSync('public/data/'+prefix+'terrain.json'));
+    const data=gunzipSync(readFileSync('public/data/'+meta.demUrl));
+    return new TerrainField(meta,data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),8,east?48:64,east);
+  }
+  const city=terrain(),west=terrain('extensions/iit-hyderabad/',city);
+  const ids=new Set(),used=new Set();
+  // Report unmatched captions on demand. Generic shop descriptions, historic
+  // inscriptions and direction signs are expected to stay as lettering.
+  const inventory=process.argv.includes('--signs');
+  for(const site of [...customSites,...regionalWorks,...hitecOffices]){
+    const {id,key}=site;
+    const regional=regionalWorks.includes(site);
+    const art=new SiteArt(site,regional?west:city);
+    try{
+      if(ids.has(id))throw Error('Duplicate artwork id');
+      ids.add(id);
+      const check=survey(art,site,rectangularPad);
+      if(regional)consume(site.build(art));
+      else if(hitecOffices.includes(site)){
+        // Streamed office walls and sign corners use local space.
+        const cos=Math.cos(site.rotation),sin=Math.sin(site.rotation);
+        const [cx,cz]=site.center;
+        const world=([x,y,z])=>[cx+x*cos+z*sin,y,cz+z*cos-x*sin];
+        art.prism(site.plan.map(([x,z])=>[cx+x*cos+z*sin,cz+z*cos-x*sin]),art.floor(cx,cz),site.height);
+        art.signs=officeSurfaces(site).signs.map(s=>({...s,a:world(s.a),b:world(s.b),c:world(s.c)}));
+      }
+      else{
+        const [models,estate,area,,financial,campus,precinct]=await siteModules(site);
+        consume(models.builders[key](art,models.survey?.[key]??{},site,false));
+        if(estate)consume(estate.buildEstate(art,estateAdditions[key]));
+        if(area)consume(area.buildNeighbourhood(art,site));
+        if(financial)consume(financial.precinct(art,'wave'));
+        if(campus)consume(campus.campusDetails(art,site));
+        if(precinct)consume(precinct.surveyedPrecinct(art,id));
+      }
+      check();
+      // A branded building should show at least one real mark on selection.
+      // Ignore roof paintings and captions intentionally rendered as text.
+      const marks=(art.signs??[]).filter(({caption,logo=caption,a,b,c})=>
+        facadeLogos.has(logo?.trim().toUpperCase())&&(Math.abs(a[1]-b[1])>.001||Math.abs(a[1]-c[1])>.001));
+      if(hitecOffices.includes(site)&&!marks.length)issue(site,'missing office logo',...site.center);
+      stats.logos+=marks.length;
+      if(marks.length)stats.brandedSites++;
+      for(const {caption,logo=caption} of marks)used.add(facadeLogos.get(logo.trim().toUpperCase()));
+      if(inventory){
+        const captions=[...new Set((art.signs??[]).filter(s=>s.logo!==null&&!marks.includes(s)).map(s=>s.caption))];
+        console.log(JSON.stringify({id,logos:marks.length,captions}));
+      }
+      const angle=facadeViews[id]?.angle??site.angle??site.rotation+.64;
+      if(marks.length&&!marks.some(({a,b,c})=>{
+        const [ux,uy,uz]=b.map((v,i)=>v-a[i]),[vx,vy,vz]=c.map((v,i)=>v-a[i]);
+        const normal=Math.atan2(uy*vz-uz*vy,ux*vy-uy*vx);
+        return Math.cos(normal-angle)>=.5;
+      }))issue(site,'logo faces away from selection',...site.center,marks[0].caption);
+    }catch(error){
+      console.error(id,error.message,error.stack?.split('\n')[1]);
+      process.exitCode=1;
+    }finally{art.dispose();}
+  }
+  if(inventory)console.log(JSON.stringify({unused:[...facadeLogos.keys()].filter(k=>!used.has(facadeLogos.get(k)))}));
+  console.log(JSON.stringify(stats));
+  if(issues.length){console.error(JSON.stringify(issues));process.exitCode=1;}
+}finally{await server.close();}
+

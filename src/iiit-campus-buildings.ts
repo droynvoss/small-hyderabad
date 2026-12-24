@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 
 import { pointInPolygon } from './geo.mjs';
 import { wideSteps, yard } from './heritage-district-kit';
@@ -107,7 +108,10 @@ function entry(art:SiteArt,face:Wall,y:number,name:string,style:PlaceModel['kind
     }
   }
   const caption=name.toUpperCase().replace('IIIT HYDERABAD ','');
-  if(caption.length<38)word(face,caption,.5,top+.049,Math.min(.023,w/(caption.length*4.25)),'#ece7d3',false,.062,'lamp');
+  if(caption.length<38){
+    face.ledge(.5-half,.5+half,top,top+.128,canopy,paint.trim);
+    word(face,caption,.5,top+.064,Math.min(.021,w/(caption.length*4.25)),'#fff3cd',false,canopy+.009,'lamp');
+  }
   const ground=art.floor(...q.at(0,canopy+.31));
   const climb=Math.min(.26,Math.max(.035,y-ground+.018));
   wideSteps(art,q,0,canopy+.13,w*.77,climb,.30,y-climb,paving,4);
@@ -198,7 +202,7 @@ function* drawGate(art:SiteArt) {
   const sign=q.rectangle(w*.75,inward*.055,.88,.13),low=art.floor(...q.at(w*.75,inward*.055));
   art.prism(sign,low-.055,.34,granite,'#8c8777',[],'granite');
   const front=walls(art,sign)[inward>0?0:2];
-  word(front,'IIIT HYDERABAD',.50,low+.17,.015,'#e1d8bf',false,.027,'lamp');
+  schoolSign(front,'IIIT HYDERABAD',low+.135,.027,.79,.256);
   const [x,z]=grounds.roundabout,y=art.floor(x,z);
   art.cylinder(x,z,.455,.072,y+.059,'#bdbab0',24);
   art.cylinder(x,z,.372,.060,y+.106,'#7f885e',24);
@@ -256,4 +260,3 @@ export function iiitCampusBuilder(art:SiteArt,_survey:unknown,site:CitySite){
   if(id==='felicity-ground')return buildIiitFelicity(art);
   return buildingsAt(art,sites[id],site.name);
 }
-

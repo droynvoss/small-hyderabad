@@ -1,6 +1,7 @@
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {existsSync,readFileSync} from 'node:fs';
+import {readdirSync,readFileSync} from 'node:fs';
 import {landmarkId,landmarkPath,nearbyDestinations} from '../src/landmark-links.mjs';
 import {releaseIsLive,digest} from '../src/release-publication.mjs';
 import {encodeView,decodeView} from '../src/view-state.mjs';
@@ -27,7 +28,16 @@ test('nearby links select distinct destinations within walking distance',()=>{
 test('each featured landmark ships with a preview',()=>{
   const featured=JSON.parse(readFileSync('src/featured-landmarks.json'));
   assert.equal(new Set(featured).size,featured.length);
-  for(const id of featured)assert.ok(existsSync('public/place-previews/'+id+'.webp'),id);
+  const files=readdirSync('public/place-previews').filter(f=>f.endsWith('.webp'));
+  assert.deepEqual(files.sort(),featured.map(id=>id+'.webp').sort());
+  const images=new Set();
+  for(const file of files){
+    const bytes=readFileSync('public/place-previews/'+file);
+    assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
+    const hash=createHash('sha256').update(bytes).digest('hex');
+    assert.ok(!images.has(hash),'duplicate preview '+file);
+    images.add(hash);
+  }
 });
 
 test('production publication requires the exact live build and release data',async()=>{

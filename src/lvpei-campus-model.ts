@@ -1,3 +1,4 @@
+import { hospitalBadge } from './hospital-signs';
 import { addDistrictTree } from './district-tree-art';
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
 import { ironBoundary } from './landmark-boundary-kit';
@@ -50,10 +51,9 @@ export function* buildLvpeiGrounds(art:SiteArt,roofHeight:number) {
   const kiosk=entry.rectangle(0,-.215,.50,.390);
   art.prism(kiosk,y-.072,.368,'#a6a295','#aaa99b');
   const sign=edgeFacing(walls(art,kiosk),.31,.95);
-  sign.ledge(.015,.985,y+.014,y+.296,.028,'#c0bbac');
-  word(sign,'L V PRASAD EYE INSTITUTE',.50,y+.184,.0047,'#393b34',false,.038);
-  word(sign,'KALLAM ANJI REDDY CAMPUS',.50,y+.122,.0045,'#504939',false,.037);
-  word(sign,'LVPEI',.50,y+.249,.0084,'#383b34',false,.037);
+  sign.ledge(.015,.985,y+.014,y+.296,.028,'#354349');
+  hospitalBadge(sign,'L V PRASAD EYE INSTITUTE',.5,y+.181,.448,.221,.035,'#354349','LVPEI');
+  word(sign,'KALLAM ANJI REDDY CAMPUS',.50,y+.046,.0045,'#f5eddb',false,.037);
   const guard=edgeFacing(walls(art,kiosk),-.95,.31);
   guard.panel(.24,.46,y+.069,y+.246,'#536569','glass');
   guard.ledge(.19,.53,y+.239,y+.264,.025,limestone);

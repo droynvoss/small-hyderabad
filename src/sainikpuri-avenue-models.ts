@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { createCarGeometry } from './road-vehicle-art';
 import { applySiteCoverage } from './site-detail-fade';
-import { edgeFacing, poleLight, roofEdge, walls, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, poleLight, roofEdge, walls, type Wall } from './hitec-facade';
 import { buildFrontage } from './landmark-boundaries';
 import { middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, glazedLevel, lettering, raisedPlanter, roof } from './streetscape-model-kit';
@@ -149,7 +149,7 @@ function* trueBlack(art:SiteArt) {
   }
   canopy(art,front,.312,.824,y+.522,.164,'#e1e2d7',6);
   front.ledge(.403,.779,y+.633,y+.716,.099,'#ecece1');
-  lettering(front,'TRUE BLACK',y+.678,'#333936',.018,.59,.105,false);
+  facadeMark(front,'TRUE BLACK',.59,y+.675,front.length*.36,.081,.11,'#333936',false);
   front.ledge(.31,.687,y+.066,y+.099,.106,'#c3c3b6');
   stairs(front,.32,.67,y+.027,.081,.18,'#aeb0a4',4);
   forecourt(art,front,1.26,.009,.984,'#acaea5');
@@ -192,8 +192,8 @@ function* forefathers(art:SiteArt) {
   glassBay(front,.51,.94,y+.57,y+1.018,.19,'#d1b28a');
   front.ledge(.48,.97,y+.52,y+.563,.19,'#806252');
   front.ledge(.50,.955,y+.555,y+.615,.16,'#82634e');
-  lettering(front,'FOREFATHERS',y+.826,'#a57655',.031,.26,.044);
-  lettering(front,'SAINIKPURI',y+.733,'#b18c61',.011,.26,.045);
+  lettering(front,'FOREFATHERS',y+.826,'#ffdfab',.031,.26,.044);
+  lettering(front,'SAINIKPURI',y+.733,'#f8daaa',.011,.26,.045);
   for(let i=1;i<8;i++)front.panel(.024,.47,y+.57+i*.067,y+.574+i*.067,'#777d75','solid',.013);
   for(let i=0;i<8;i++){
     const [x,z]=toPoint(front,.53+i*.056,.126);
@@ -250,10 +250,9 @@ function* thirdWave(art:SiteArt) {
   glassBay(fa,.025,.24,y+.237,y+.53,.18,'#f4cead',['#759b99','#6d928f']);
   fa.ledge(.25,.985,y+.51,y+.638,.052,'#343c3d');
   fa.ledge(.023,.245,y+.515,y+.632,.055,'#7daeaa');
-  fa.panel(.035,.234,y+.549,y+.622,'#e2b6b2','solid',.059);
-  lettering(fa,'THEOBROMA',y+.585,'#fff0e5',.013,.135,.067);
-  lettering(fa,'THIRD WAVE',y+.591,'#fff0d9',.022,.70,.061);
-  lettering(fa,'COFFEE',y+.544,'#fff0d9',.012,.70,.061);
+  fa.panel(.035,.234,y+.533,y+.617,'#a37371','solid',.059);
+  facadeMark(fa,'THEOBROMA',.135,y+.575,fa.length*.189,.081,.067,'#fff0e5');
+  facadeMark(fa,'THIRD WAVE',.70,y+.575,fa.length*.49,.117,.065,'#fff0d9');
   for(const [a,b] of [[.028,.32],[.345,.642],[.667,.972]]){
     glassBay(fa,a,b,y+.657,y+.887,.21,'#b3b9b3');
     glassBay(fa,a,b,y+1.012,y+1.245,.21,'#d0cfc0');
@@ -388,8 +387,8 @@ function* blueTokai(art:SiteArt) {
   for(const low of [.63,.94,1.24])
     glassBay(front,.235,.956,y+low,y+low+.222,.23,low<.7?'#e7ca9d':'#afbcb6');
   front.ledge(.221,.958,y+.577,y+.634,.039,'#618795');
-  lettering(front,'BLUE TOKAI',y+.607,'#f1ede0',.012,.594,.046);
-  lettering(front,'COFFEE ROASTERS',y+.692,'#ebebe2',.0065,.594,.036);
+  front.ledge(.27,.918,y+.545,y+.715,.044,'#375d6b');
+  facadeMark(front,'BLUE TOKAI',.594,y+.63,front.length*.594,.149,.052,'#f1ede0');
   // Tall terracotta-clad screen and pale perforations beside the glazing.
   front.ledge(.047,.184,y+.57,top-.061,.031,'#b98363');
   front.panel(.064,.166,y+.587,top-.071,'#897154','solid',.033);
@@ -446,7 +445,7 @@ function* zudio(art:SiteArt) {
   }
   lettering(front,'ZUDIO',y+.766,'#f4f7f3',.078,.49,.062);
   front.ledge(.025,.975,y+1.332,y+1.385,.056,'#35404a');
-  lettering(front,'CULT FIT',y+1.36,'#c4d5ef',.013,.76,.067);
+  facadeMark(front,'CULT FIT',.76,y+1.359,.37,.048,.067,'#fffbed');
   canopy(art,front,.095,.925,y+.522,.257,'#596168',10);
   for(const t of [.20,.79])entryGlow(art,front,t,y+.355,.32,3.5);
   sideWindows(outer,y+.16,4,.36);
@@ -847,8 +846,7 @@ function* yummyBee(art:SiteArt) {
   railing(art,front,.05,.22,y+.24,.13,2);
   glassBay(front,.065,.94,y+.24,y+.557,.181,'#e5c48a');
   front.ledge(.036,.962,y+.556,y+.713,.055,'#e3d3b6');
-  lettering(front,'YUMMY BEE',y+.643,'#6e5137',.023,.52,.063,false);
-  lettering(front,'DESSERTS COFFEE',y+.590,'#78624b',.008,.52,.063,false);
+  facadeMark(front,'YUMMY BEE',.52,y+.634,front.length*.7,.15,.065,'#6e5137',false);
   edgeLight(art,front,.08,.94,y+.559,.058,'#f2cf9c',.011);
   glassBay(front,.276,.95,y+.735,y+1.04,.23,null,['#66818b','#546d75']);
   front.ledge(.046,.962,y+1.035,top-.041,.068,'#d4c4ab');
@@ -926,7 +924,7 @@ function* arunaArcade(art:SiteArt) {
   stairs(front,.22,.95,y+.039,.102,.226,'#858477',4);
   glassBay(front,.065,.943,y+.117,y+.464,.21,'#dec092');
   front.ledge(.056,.955,y+.45,y+.564,.054,'#665349');
-  lettering(front,'FABINDIA',y+.517,'#f0d6a7',.028,.52,.060);
+  facadeMark(front,'FABINDIA',.52,y+.507,front.length*.76,.103,.064,'#f0d6a7');
   for(const low of [.61,.94])glassBay(front,.04,.966,y+low,y+low+.255,.26,null);
   sideWindows(outer,y+.18,3,.34);
   roofEdge(art,outer.part.p,top+.021,'#a9a699',.052);
@@ -942,9 +940,8 @@ function* f3Cafe(art:SiteArt) {
   forecourt(art,front,.29,.025,.975,'#aaa18e');
   glassBay(front,.07,.94,y+.057,y+.337,.19,'#e5bd8a');
   canopy(art,front,.05,.96,y+.352,.165,'#51554a',5);
-  front.ledge(.30,.70,y+.312,y+.459,.172,'#3c463e');
-  lettering(front,'F3',y+.400,'#f8e4ae',.029,.5,.179);
-  lettering(front,'CAFE & BISTRO',y+.349,'#ecd0a3',.006,.5,.179);
+  front.ledge(.30,.70,y+.302,y+.514,.182,'#3c463e');
+  facadeMark(front,'F3',.5,y+.408,front.length*.376,.197,.193,'#f8e4ae');
   stairs(front,.50,.88,y+.036,.052,.17,'#9c8e78',3);
   const side=outer.faces.find(face=>face!==front&&face.nx>0&&face.length>.7);
   if(side)glassBay(side,.11,.85,y+.064,y+.322,.19,'#d6b17d');
@@ -962,7 +959,7 @@ function* f3Cafe(art:SiteArt) {
   canopy(art,gate,.04,.97,y+.307,.058,'#4e5347',3);
   for(const g of [.06,.93])gate.ledge(g-.03,g+.03,y+.035,y+.32,.032,'#454a43');
   const sign=edgeFacing(walls(art,awning.rect(0,.20,.22,.070)),...f.heading);
-  lettering(sign,'F3',y+.251,'#f2dbad',.022,.5,.013);
+  facadeMark(sign,'F3',.5,y+.238,.182,.115,.013,'#f2dbad');
   for(const [u,v,h] of [[-.55,.38,.70],[.45,.37,.54],[.38,-.40,.37]])
     art.tree(...f.at(u,v),h,'#647b51',true);
   entryGlow(art,front,.52,y+.246,.19,1.7);
@@ -983,7 +980,7 @@ function* creamStone(art:SiteArt) {
     front.ledge(a,b,y+.34,y+.458,.062,color);
   }
   glassBay(front,.335,.412,y+.045,y+.44,.19,null,['#4b453e']);
-  lettering(front,'CREAM STONE',y+.400,'#fff1de',.017,.81,.068);
+  facadeMark(front,'CREAM STONE',.81,y+.4,front.length*.254,.096,.074,'#fff1de');
   lettering(front,'SHOPS',y+.403,'#ece7d9',.013,.279,.067);
   for(const t of [.024,.225,.333,.417,.654,.957]){
     front.ledge(t-.011,t+.014,y+.03,y+1.39,.104,'#e4d6b8');
@@ -1017,7 +1014,7 @@ function* crossword(art:SiteArt) {
     }
   }
   front.ledge(.427,.642,y+.341,y+.457,.064,'#edcf66');
-  lettering(front,'CROSSWORD',y+.404,'#403c38',.015,.534,.070,false);
+  facadeMark(front,'CROSSWORD',.534,y+.399,front.length*.207,.111,.070,'#403c38',false);
   edgeLight(art,front,.441,.630,y+.341,.066,'#f3d79e',.006);
   entryGlow(art,front,.535,y+.24,.16,1.7);
   yield;
@@ -1093,7 +1090,7 @@ function* kfc(art:SiteArt) {
   front.ledge(.063,.942,y+.720,y+.751,.121,'#b4a993');
   railing(art,front,.065,.936,y+.752,.120,12);
   front.ledge(.087,.456,y+.956,y+1.05,.048,'#6c5545');
-  lettering(front,'LA PINOS PIZZA',y+1.002,'#f5da9b',.009,.271,.054);
+  facadeMark(front,'LA PINOS PIZZA',.271,y+1.002,front.length*.35,.076,.059,'#f5da9b');
   roofEdge(art,footprint,y+1.278,'#c6b89f',.046);
   entryGlow(art,front,.748,y+.45,.17,3.6);
   entryGlow(art,front,.255,y+.45,.17,1.9);
@@ -1218,7 +1215,8 @@ function* bharatPetroleum(art:SiteArt) {
   const fascia=walls(art,roof);
   for(const face of fascia)face.ledge(0,1,canopyY+.057,canopyY+.083,.021,'#e5be45');
   const front=edgeFacing(fascia,.42,.87);
-  lettering(front,'BHARAT PETROLEUM',canopyY+.028,'#f9e9a9',.014,.5,.027);
+  facadeMark(front,'BP',.255,canopyY+.035,.088,.082,.027,'#f9e9a9',true,'BHARAT PETROLEUM EMBLEM');
+  lettering(front,'Bharat Petroleum',canopyY+.028,'#fff7e5',.010,.54,.027);
 
   for(const u of [-.86,.43]){
     const [x,z]=f.at(u,0),base=art.floor(x,z)+.056;
@@ -1246,6 +1244,10 @@ function* bharatPetroleum(art:SiteArt) {
     art.box(x,z,.08,.08,.43,base,'#3a637e',f.angle);
     art.box(x,z,.20,.084,.16,base+.39,'#2d6394',f.angle);
     art.box(x,z,.19,.089,.038,base+.51,'#e9c648',f.angle,'lamp');
+    for(const side of [0,2]){
+      const face=walls(art,[sign.at(-.1,-.042),sign.at(.1,-.042),sign.at(.1,.042),sign.at(-.1,.042)])[side];
+      facadeMark(face,'BP',.5,base+.451,.145,.12,.007,'#ffe175',true,'BHARAT PETROLEUM EMBLEM');
+    }
     art.path([sign.at(0,0),sign.at(0,.18)],.058,.071,'#d3ba71');
   }
   yield* buildFrontage(art,[[[920.78,-866.99],[922.00,-867.97],[922.62,-868.44]],
@@ -1333,7 +1335,7 @@ function* starbucks(art:SiteArt) {
   glassBay(front,.558,.951,y+.152,y+.448,.135,'#dfc28d');
   front.ledge(.044,.516,y+.457,y+.578,.078,'#3c5250');
   front.ledge(.551,.954,y+.448,y+.554,.079,'#907653');
-  lettering(front,'STARBUCKS',y+.519,'#f7eee0',.017,.279,.086);
+  facadeMark(front,'STARBUCKS',.279,y+.511,.146,.116,.102,'#f7eee0');
   lettering(front,'MAHENDRA',y+.515,'#b8d1ae',.013,.756,.087);
   lettering(front,'MITHAIWALA',y+.479,'#f1e4bb',.009,.752,.087);
   for(const t of [.025,.535,.976])front.ledge(t-.017,t+.018,y+.04,top-.031,.098,'#c7c4b7');
@@ -1372,7 +1374,8 @@ function* ushodaya(art:SiteArt) {
   forecourt(art,front,.35,.028,.975,'#9d9d91');
   glassBay(front,.084,.932,y+.067,y+.383,.21,'#e0ce9f');
   front.ledge(.035,.972,y+.355,y+.534,.076,'#cbccbf');
-  lettering(front,'USHODAYA',y+.456,'#81b464',.026,.55,.084);
+  facadeMark(front,'U',.22,y+.446,.149,.14,.086,'#36925a',true,'USHODAYA EMBLEM');
+  lettering(front,'USHODAYA',y+.466,'#28613e',.019,.55,.084,false);
   lettering(front,'SUPER MARKET',y+.401,'#466e45',.009,.55,.087,false);
   front.ledge(.07,.94,y+.037,y+.071,.132,'#99998e');
   stairs(front,.42,.65,y+.025,.048,.20,'#a7a397',3);
@@ -1537,7 +1540,7 @@ function* pullaReddy(art:SiteArt) {
   railing(art,front,.733,.96,y+.117,.144,3);
   glassBay(front,.072,.927,y+.137,y+.398,.20,'#ead6ae',['#65716b','#79807a']);
   front.ledge(.06,.954,y+.386,y+.545,.074,'#e6c883');
-  lettering(front,'G PULLA REDDY',y+.488,'#a94742',.018,.50,.082,false);
+  facadeMark(front,'G PULLA REDDY',.5,y+.49,front.length*.72,.098,.082,'#a94742',false);
   lettering(front,'PURE GHEE SWEETS',y+.429,'#72503b',.009,.5,.082,false);
   front.ledge(.053,.957,y+.332,y+.377,.047,'#a76a61');
   glassBay(front,.119,.881,y+.574,y+.851,.18,'#d2bc9b');
@@ -1569,9 +1572,9 @@ function* urvasiHeights(art:SiteArt) {
   glassBay(front,.519,.95,y+.202,y+.487,.21,'#d8c4a3',['#62727a','#666d67']);
   front.ledge(.054,.48,y+.479,y+.596,.057,'#424749');
   front.ledge(.50,.964,y+.477,y+.599,.057,'#d1c9b8');
-  lettering(front,'APTRONIX',y+.542,'#e9e5d2',.014,.268,.066);
+  facadeMark(front,'APTRONIX',.268,y+.54,front.length*.39,.107,.066,'#e9e5d2');
   front.panel(.854,.941,y+.492,y+.583,'#d88155','solid',.064);
-  lettering(front,'MI',y+.536,'#f7e5d5',.014,.895,.071);
+  facadeMark(front,'MI',.895,y+.537,.093,.09,.071,'#f7e5d5');
   front.ledge(.024,.979,y+.615,y+1.535,.051,'#454a49');
   for(let i=0;i<11;i++){
     const t=.041+i*.088;

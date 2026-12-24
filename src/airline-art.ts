@@ -91,6 +91,80 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
   }
   ctx.save();
   switch (airline) {
+    case 'Stored Kingfisher ATR': {
+      // VT-DKH on Knowledge City Road. The bird had been stripped from
+      // the tail and engine roundels by the time it reached the plot.
+      coat('#b95550','#dedbd0');
+      shape('#b64549','M1450 0H2048V345Q1740 325 1450 314Z');
+      shape('#912f38','M0 459Q575 437 1290 459L1640 478H0Z');
+      shape('#c3b39e','M0 437Q320 455 770 439L1510 454L1540 464L0 472Z');
+      for(const [x,y,rx,ry] of [[1850,220,74,64],[588,119,37,39]]){
+        ctx.fillStyle='#d6d0bf';
+        ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+      }
+      mark('KFR',202,326,566,103,'#a12d40');
+      rect('#cd833b',1440,339,34,6);rect(white,1440,345,34,6);rect('#548067',1440,351,34,6);
+      title(1390,425,120,'bold 22px Arial',['VT-DKH','#824938']);
+      title(1622,359,70,'bold 16px Arial',['ATR 72','#834d49']);
+      // Fixed streaks under window seals, hinges and the exposed rudder seam.
+      shape('#703926','M1983 119L1948 307L1935 313L1944 304Z');
+      for(let i=0;i<85;i++){
+        const x=195+(i*227)%1450,y=i%3?440:390;
+        rect('rgba(127,70,36,.19)',x,y,1+i%4,4+i*17%29);
+      }
+      for(let i=0;i<580;i++)rect('rgba(136,110,76,.13)',(i*151)%2048,312+(i*73)%154,2+i%5,1+i%3);
+      break;
+    }
+    case 'Airbus A380': {
+      // MSN001 at India Aviation 2008. Both meshes sample one continuous
+      // projection, including the dark sweep under the horizontal stabilizer.
+      const navy='#172e61',grey='#545966';
+      coat('#f4f5f7','#f7f8fb');
+      shape(navy,'M1595 0H2048V512H1785L1555 382Q1586 352 1595 323Z');
+      shape('#295792','M1700 0H2048V164 Q1940 256 1710 205Z');
+      // The two sets of curved bands meet near the tip of the vertical fin.
+      shape('#659ad1','M1770 88 Q1920 184 1972 0H1992 Q1940 198 1770 106Z');
+      shape('#74add7','M1750 126 Q1950 232 2010 0H2030 Q1968 247 1750 144Z');
+      shape('#6999c8','M1700 160 Q1952 287 2048 7V62 Q1945 301 1700 179Z');
+      shape('#a4d8ed','M1925 0 Q1945 100 2048 108V127 Q1924 116 1904 0Z');
+      shape('#95cbe7','M1869 0 Q1905 147 2048 141V162 Q1880 159 1846 0Z');
+      shape('#83b5de','M1810 0 Q1850 184 2048 177V199 Q1830 198 1786 0Z');
+      shape(white,'M2024 207L1849 355L2048 380V207Z');
+      mark('A380',1744,238,185,46,white);
+      mark('AIRBUS',side===1?382:542,388,302,34,'#69b3d6');
+      mark('A380',side===1?698:382,391,146,27,navy);
+      if(side===1){
+        title(862,414,614,'27px Arial',['Greener. Cleaner. Quieter. Smarter.',grey]);
+      }else{
+        title(862,414,211,'27px Arial',['Bubbi Plane',grey]);
+      }
+      shape('#475463','M0 390 Q44 420 24 480 H0Z');
+      for(const [i,color] of ['#194283',white,'#cf303f'].entries())rect(color,1368+12*i,348,12,21);
+      title(1414,368,128,'bold 23px Arial',['F-WWOW',navy]);
+      break;
+    }
+    case 'Boeing 777-9': {
+      // N779XW at Wings India 2024. White crown, midnight belly, silver
+      // pinstripes and the cyan diamond pattern behind the fin numerals.
+      const navy='#102f65',blue='#2799d8';
+      coat('#f3f5f7','#fafbfc');
+      shape('#9edbf6','M0 411 Q321 334 817 396 C1220 452 1500 414 1770 320 H2048 V512 H0Z');
+      shape(navy,'M0 416 Q321 342 817 402 C1220 458 1500 420 1770 326 H2048 V512 H0Z');
+      for(let i=0;i<6;i++){
+        const y=403+i*10;
+        shape('#73bde0',`M665 ${y} Q985 ${y+55} 1490 ${y-2*i-2} Q979 ${y+61} 665 ${y}Z`);
+      }
+      shape(blue,'M1600 372 Q1690 355 1704 268 L1880 0 H2048 V300 Q1830 357 1600 372Z');
+      for(let y=70;y<330;y+=12)for(let x=1800-(y-70)*.4;x<2014;x+=14){
+        shape('#68c3ed',`M${x} ${y} l7 -4 -3 6 -7 4Z`);
+      }
+      title(1856,231,111,'bold 144px Arial',['9','#abdef4']);
+      mark('B777',1817,246,127,27,white);
+      mark('BOEING',276,394,295,51,white);
+      mark('B777',151,410,44,9,white);
+      title(1504,358,108,'bold 18px Arial',['N779XW',navy]);
+      break;
+    }
     case 'King Air':
     case 'Citation':
     case 'Executive': {

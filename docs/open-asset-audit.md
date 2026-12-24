@@ -93,6 +93,10 @@ To regenerate `src/airline-wordmarks.json`, save the original files below under 
 - [Air Arabia Logo.svg](https://commons.wikimedia.org/wiki/File:Air_Arabia_Logo.svg)
 - [Saudia wordmark logo.svg](https://commons.wikimedia.org/wiki/File:Saudia_wordmark_logo.svg)
 - [Ethiopian Airlines Logo.svg](https://commons.wikimedia.org/wiki/File:Ethiopian_Airlines_Logo.svg)
+- [Kingfisher 2011 wordmark](https://en.wikipedia.org/wiki/File:Fly_kingfisher_logo_2011.png) and [VT-DKH in storage](https://commons.wikimedia.org/wiki/File:Kingfisher_Airlines_ATR_72-500_(72-212A)_VT-DKH.jpg) for the stripped tail and weathering.
+- [Airbus 1986–2010 logo.svg](https://commons.wikimedia.org/wiki/File:Airbus_1986%E2%80%932010_logo.svg) and [F-WWOW at Begumpet](https://www.jetphotos.com/photo/6391492) as a lettering reference
+- [Boeing full logo.svg](https://commons.wikimedia.org/wiki/File:Boeing_full_logo.svg)
+- [Boeing 777 logo.svg](https://commons.wikimedia.org/wiki/File:Boeing_777_logo.svg)
 - [Star Air India logo.png](https://commons.wikimedia.org/wiki/File:Star_Air_India_logo.png)
 - [Jazeera Airways logo.svg](https://commons.wikimedia.org/wiki/File:Jazeera_Airways_logo.svg)
 - [VietJet Air logo.svg](https://commons.wikimedia.org/wiki/File:VietJet_Air_logo.svg)

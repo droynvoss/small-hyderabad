@@ -1,3 +1,4 @@
+import { schoolSign } from './school-signs';
 import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import { masonryBoundary, rectangle } from './bolarum-landscape';
 import { edgeFacing, walls, word } from './hitec-facade';
@@ -121,7 +122,7 @@ function* school(art:SiteArt){
   const caption='KENDRIYA VIDYALAYA BOLARUM';
   const header=walls(art,rectangle(x,z,len+.19,.104,gateAngle));
   const front=edgeFacing(header,-Math.sin(gateAngle),-Math.cos(gateAngle));
-  word(front,caption,.5,top+.006,Math.min(.014,len/(caption.length*4.1)),'#e4dcbd',false,.009,'lamp');
+  schoolSign(front,caption,top+.006,.009,len,.132);
   yield* masonryBoundary(art,plan.walls,'school');
   yield* trees(art,plan.trees);
 }

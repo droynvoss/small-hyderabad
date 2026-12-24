@@ -13,14 +13,59 @@ export function walls(art:SiteArt,outline:Ring,inward=false) {
     const length=Math.hypot(u-x,v-z);
     const nx=(v-z)/length*sign,nz=(x-u)/length*sign;
     const point=(t:number,y:number,offset=0):Point3=>[x+(u-x)*t+nx*offset,y,z+(v-z)*t+nz*offset];
+    // Keep track of shallow trim on this wall only. A neighbouring wing or a
+    // deep canopy must never pull lettering off its mounting surface.
+    let relief:number[]|undefined;
+    let captions:Point3[][]|undefined;
+    // Keep stacked captions inside their fascia. Work on the same vertices
+    // as mount() so subsequent trim still moves both rows out with the wall.
+    const reserve=(row:Point3[])=>{
+      const [a,b,c]=row;
+      const along=(p:Point3)=>((p[0]-a[0])*(u-x)+(p[2]-a[2])*(v-z))/length*(-sign);
+      for(const other of captions??[]){
+        const [l,r,h]=other;
+        if(a[1]>=h[1]||l[1]>=c[1]||along(r)<=0||along(l)>=along(b))continue;
+        const dx=(along(l)+along(r)-along(b))*.5,dy=(l[1]+h[1]-a[1]-c[1])*.5;
+        if(Math.abs(dy)*along(b)>=Math.abs(dx)*(c[1]-a[1])&&Math.abs(dy)>.005){
+          const [bottom,top]=dy>0?[row,other]:[other,row];
+          const seam=(bottom[2][1]+top[0][1])*.5;
+          if(seam-bottom[0][1]<.018||top[2][1]-seam<.018)continue;
+          bottom[2][1]=seam-.004;
+          top[0][1]=top[1][1]=seam+.004;
+        }else if(Math.abs(dx)>.005){
+          const [left,right]=dx>0?[row,other]:[other,row];
+          const trim=(along(left[1])-along(right[0]))*.5+.006;
+          if(trim>=Math.min(along(left[1])-along(left[0]),along(right[1])-along(right[0]))*.8)continue;
+          for(const p of [left[1],right[0],right[2]]){
+            const delta=(p===left[1]?sign:-sign)*trim/length;
+            p[0]+=(u-x)*delta;
+            p[2]+=(v-z)*delta;
+          }
+        }
+      }
+      (captions??=[]).push(row);
+    };
+    let mounts:((a:number,b:number,low:number,high:number,depth:number)=>void)[]|undefined;
+    const project=(a:number,b:number,low:number,high:number,depth:number)=>{
+      if(depth<.018||depth>.26)return;
+      (relief??=[]).push(a,b,low,high,depth);
+      if(mounts)for(const update of mounts)update(a,b,low,high,depth);
+    };
+    const mount=(update:(a:number,b:number,low:number,high:number,depth:number)=>void)=>{
+      if(relief)for(let j=0;j<relief.length;j+=5)
+        update(relief[j],relief[j+1],relief[j+2],relief[j+3],relief[j+4]);
+      (mounts??=[]).push(update);
+    };
     const panel=(start:number,end:number,low:number,high:number,color:string,
-      finish:'solid'|'glass'|'metal'|'lamp'|'window-light'='solid',depth=.012)=>{
+      finish:'solid'|'glass'|'metal'|'lamp'|'floodlit'|'window-light'='solid',depth=.012)=>{
       if(end<=start||high<=low)return;
+      project(start,end,low,high,depth);
       const face=[point(start,low,depth),point(start,high,depth),point(end,high,depth),point(end,low,depth)];
       art.surface(sign>0?face:face.reverse(),color,finish);
     };
     const ledge=(start:number,end:number,low:number,high:number,depth:number,color:string)=>{
       if(end<=start||high<=low)return;
+      project(start,end,low,high,depth);
       const a=point(start,low),b=point(start,high),c=point(end,high),d=point(end,low);
       const outerA=point(start,low,depth),outerB=point(start,high,depth);
       const outerC=point(end,high,depth),outerD=point(end,low,depth);
@@ -30,7 +75,7 @@ export function walls(art:SiteArt,outline:Ring,inward=false) {
         [a,outerA,outerB,b],[d,c,outerC,outerD],
       ],color);
     };
-    return {length,nx,nz,textDirection:-sign,point,panel,ledge};
+    return {art,length,nx,nz,textDirection:-sign,point,panel,ledge,mount,reserve};
   }).filter(face=>face.length>.035);
 }
 
@@ -41,40 +86,52 @@ export function edgeFacing(faces:Wall[],dx:number,dz:number) {
   });
 }
 
-export const letters:Record<string,string[]>={
-  B:['110','101','110','101','110'], F:['111','100','110','100','100'],
-  G:['011','100','101','101','011'], J:['011','001','001','101','010'],
-  M:['101','111','111','101','101'], U:['101','101','101','101','111'],
-  X:['101','101','010','101','101'], Y:['101','101','010','010','010'],
-  Z:['111','001','010','100','111'], '5':['111','100','110','001','110'],
-  A:['010','101','111','101','101'], C:['011','100','100','100','011'],
-  D:['110','101','101','101','110'], E:['111','100','110','100','111'],
-  H:['101','101','111','101','101'], I:['111','010','010','010','111'],
-  K:['101','110','100','110','101'], L:['100','100','100','100','111'],
-  N:['101','111','111','111','101'], O:['010','101','101','101','010'],
-  P:['110','101','110','100','100'], Q:['010','101','101','111','011'], R:['110','101','110','101','101'],
-  S:['011','100','010','001','110'], T:['111','010','010','010','010'],
-  V:['101','101','101','101','010'], W:['101','101','111','111','101'],
-  '0':['111','101','101','101','111'],
-  '1':['010','110','010','010','111'], '7':['111','001','010','010','010'],
-  '2':['110','001','010','100','111'], '3':['110','001','010','001','110'],
-  '4':['101','101','111','001','001'],
-  '8':['111','101','111','101','111'], '9':['111','101','111','001','111'],
-  '-':['000','000','111','000','000'], '&':['010','101','010','101','011'], '!':['010','010','010','000','010'], ' ':['000','000','000','000','000'],
-};
-
 export function word(face:Wall,caption:string,t:number,y:number,cell:number,color:string,vertical=false,depth=.024,finish:'solid'|'lamp'='solid') {
-  const count=caption.length*4-1;
-  for(const [i,ch] of [...caption].entries()){
-    for(const [row,line] of (letters[ch]??letters[' ']).entries())for(const [col,pixel] of [...line].entries()){
-      if(pixel==='0')continue;
-      const along=i*4+col-(count-1)/2;
-      const center=t+(vertical?row-2:along)*face.textDirection*cell/face.length;
-      const height=y+(vertical?along:2-row)*cell;
-      const half=cell*.50;
-      face.panel(center-half/face.length,center+half/face.length,height-half,height+half,color,finish,depth);
+  placeSign(face,caption,t,y,(caption.length*4-1)*cell,5*cell,color,vertical,depth,finish);
+}
+
+// A building sign is sized to the available cladding or pediment, independently
+// of the number of letters in its fallback caption.
+export function facadeMark(face:Wall,caption:string,t:number,y:number,width:number,height:number,
+  depth:number,color:string,lit=true,logo?:string|null){
+  placeSign(face,caption,t,y,width,height,color,false,depth,lit?'lamp':'solid',logo);
+}
+
+// Keep a property or branch name beside its emblem. Use one wall interval
+// for both so the order stays readable even on reversed footprints.
+export function namedMark(face:Wall,mark:string,name:string,t:number,y:number,width:number,height:number,
+  depth:number,ink:string,aspect=1){
+  const span=Math.min(width,2*Math.min(t,1-t)*face.length);
+  if(span<=0)return;
+  const w=Math.min(height*aspect,span*.35),gap=Math.min(height*.20,span*.055);
+  const dir=face.textDirection/face.length;
+  facadeMark(face,mark,t-(span-w)*dir/2,y,w,height,depth,ink);
+  facadeMark(face,name,t+(w+gap)*dir/2,y,span-w-gap,Math.min(height*.72,(span-w-gap)*1.42/name.length),depth,ink,true,null);
+}
+
+function placeSign(face:Wall,caption:string,t:number,y:number,width:number,height:number,color:string,
+  vertical:boolean,depth:number,finish:'solid'|'lamp',logo?:string|null){
+  if(!caption.trim()||width<=0||height<=0)return;
+  const room=face.length*Math.min(t,1-t);
+  if(room<=0)return;
+  const halfWidth=Math.min(width*.5,vertical?Infinity:room);
+  const halfHeight=Math.min(height*.5,vertical?room:Infinity);
+  const at=(u:number,v:number)=>face.point(t+(vertical?-v:u)*face.textDirection/face.length,y+(vertical?u:v),depth);
+  const corners=[at(-halfWidth,-halfHeight),at(halfWidth,-halfHeight),at(-halfWidth,halfHeight)];
+  const across=(vertical?halfHeight:halfWidth)/face.length,rise=vertical?halfWidth:halfHeight;
+  let offset=depth;
+  face.mount((a,b,low,high,projection)=>{
+    if(projection<offset-.002||projection>depth+.15||a>=t+across||b<=t-across||low>=y+rise||high<=y-rise)return;
+    const next=projection+.008;
+    for(const p of corners){
+      p[0]+=face.nx*(next-offset);
+      p[2]+=face.nz*(next-offset);
     }
-  }
+    offset=next;
+  });
+  if(!vertical)face.reserve(corners);
+  (face.art.signs??=[]).push({caption,logo,color,lit:finish==='lamp',
+    a:corners[0],b:corners[1],c:corners[2]});
 }
 
 export function roofEdge(art:SiteArt,outline:Ring,top:number,color:string,width=.075) {

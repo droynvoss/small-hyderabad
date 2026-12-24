@@ -1,3 +1,4 @@
+import { estateAdditions } from './estate-places';
 import {aocElephant} from './marredpally-places';
 import {installParkedFleet} from './parked-fleet';
 import { campusInfill, campusSupplements } from './campus-infill-places';
@@ -255,6 +256,7 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('sainikpuri-avenue:')||key.startsWith('sainikpuri-block:'))return sainikpuriAvenueModels??=import('./sainikpuri-avenue-models')
     .then<SiteModels>(({sainikpuriAvenueBuilders,sainikpuriBlockBuilders})=>({builders:{...sainikpuriAvenueBuilders,...sainikpuriBlockBuilders},batchSize:14}))
     .catch(error=>{sainikpuriAvenueModels=undefined;throw error;});
+  if(key.startsWith('fuel:'))return import('./fuel-models').then<SiteModels>(({fuelBuilders})=>({builders:fuelBuilders}));
   if(key.startsWith('marredpally:'))return marredpallyModels??=import('./marredpally-models')
     .then<SiteModels>(({marredpallyBuilders,forecourtActivity})=>({builders:marredpallyBuilders,createActivity:forecourtActivity,batchSize:16}))
     .catch(error=>{marredpallyModels=undefined;throw error;});
@@ -357,6 +359,10 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('hitex-approach:'))return hitexApproachModels??=import('./hitex-approach-models')
     .then<SiteModels>(({hitexApproachBuilders})=>({builders:hitexApproachBuilders}))
     .catch(error=>{hitexApproachModels=undefined;throw error;});
+  if(key.startsWith('factory:'))return import('./factory-models')
+    .then<SiteModels>(({factoryBuilders})=>({builders:factoryBuilders}));
+  if(key.startsWith('estate:'))return import('./estate-models')
+    .then<SiteModels>(({estateBuilders})=>({builders:estateBuilders}));
   if(key.startsWith('west-landscape:'))return westLandscapeModels??=import('./west-landscape-models')
     .then<SiteModels>(({westLandscapeBuilders})=>({builders:westLandscapeBuilders}))
     .catch(error=>{westLandscapeModels=undefined;throw error;});
@@ -654,11 +660,12 @@ function modelsFor(key:CitySiteKey) {
 
 // Most landmarks need more than one module. Start those requests together
 // so the main building no longer waits for a chain of later round trips.
-function siteModules(site:CitySite){
+export function siteModules(site:CitySite){
   const {id,key}=site;
   const supplemental=!key.startsWith('city-life:')&&(key==='banjara-landmark:hotel'||Object.hasOwn(cityLifeFootprints,id));
   return Promise.all([
     modelsFor(key),
+    Object.hasOwn(estateAdditions,key)?import('./estate-models'):undefined,
     supplemental?import('./city-life-models'):undefined,
     supplemental&&!key.startsWith('lower-tank-bund:')?import('./city-life-activity'):undefined,
     key==='requested-landmark:waverock'?import('./financial-precinct-models'):undefined,
@@ -667,6 +674,9 @@ function siteModules(site:CitySite){
     key.startsWith('alwal:')||key==='nilayam'||key==='sainikpuri-education:indus'?import('./alwal-walks'):undefined,
     key==='waterfront:peoplesPlaza'||key==='kbr'||key==='west-discovery:kbr-gate'||key==='sanjeevaiah-park'||key==='durgam-waterfront'
       ?import('./park-walkers'):undefined,
+    // The aircraft landmark must not depend on the live flights layer.
+    key==='raidurg-development:kingfisher'&&typeof document!=='undefined'
+      ?import('./airframe-mesh').then(m=>m.loadAirframeMeshes()):undefined,
   ]);
 }
 
@@ -679,7 +689,7 @@ export async function prefetchCitySite(site:CitySite){
 export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1},waterTime={value:0},
   waitForDetail?:()=>Promise<void>|undefined) {
   if(signal.aborted)return;
-  const [models,neighbourhood,streetActivity,financial,campus,precincts,pedestrianModule,parkWalk]=await siteModules(site);
+  const [models,estate,neighbourhood,streetActivity,financial,campus,precincts,pedestrianModule,parkWalk]=await siteModules(site);
   if(signal.aborted)return;
   const afterImport=waitForDetail?.();
   if(afterImport)await afterImport;
@@ -710,6 +720,12 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     for(const _ of build(art,survey,site,Boolean(sculpture))){
       if(performance.now()>=deadline)await resumeDetail();
       if(signal.aborted)return;
+    }
+    if(estate){
+      for(const _ of estate.buildEstate(art,estateAdditions[site.key as keyof typeof estateAdditions])){
+        if(performance.now()>=deadline)await resumeDetail();
+        if(signal.aborted)return;
+      }
     }
     if(neighbourhood){
       for(const _ of neighbourhood.buildNeighbourhood(art,site)){

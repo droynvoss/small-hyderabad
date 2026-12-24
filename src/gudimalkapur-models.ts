@@ -1,4 +1,4 @@
-import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { buildFrontage } from './landmark-boundaries';
 import { exterior, frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { GudimalkapurKey } from './gudimalkapur-places';
@@ -101,8 +101,8 @@ function* niloufer(art:SiteArt) {
     }
   }
   lowerDoor(front,.31,.66,y+.051,y+.455,'#343e3e');
-  title(front,'CAFE',.485,y+.619,.015,'#ffcc66',.132);
-  title(front,'NILOUFER',.485,y+.535,.024,'#ffbd42',.132);
+  front.ledge(.27,.70,y+.493,y+.715,.126,'#423931');
+  facadeMark(front,'CAFE NILOUFER',.485,y+.602,front.length*.415,.204,.135,'#ffbd42');
   approachSteps(art,front,.485,front.length*.31,y+.055,.26);
   const forecourt:Ring=[[-371.79,190.57],[-371.39,190.64],[-371.4,193.37],
     [-370.36,194.87],[-368.74,196.22],[-369.07,196.61],[-370.82,195.42],[-371.89,193.58]];
@@ -351,7 +351,7 @@ function* palace(art:SiteArt) {
     art.arch(x,z,y+.746,.61,.117,Math.atan2(front.nx,front.nz),limestone,false);
     pavilion(art,front,t,top+.046,.081,.24);
   }
-  title(front,'KINGS PALACE',.50,top-.061,.021,'#f0d2a0',.252);
+  title(front,'KINGS PALACE',.50,top-.061,.021,'#f0d2a0',.27);
   approachSteps(art,front,.50,1.24,y+.073,.46);
   const area:Ring=[[-356.36,201.25],[-351.61,204.74],[-356.13,210.34],[-360.43,206.93]];
   court(art,area,[[[-356.14,201.70],[-352.05,204.75],[-354.26,207.71],[-358.34,204.78]]],
@@ -382,7 +382,7 @@ function* green(art:SiteArt) {
   for(const t of [.21,.50,.79])pillaredPorch(art,front,t,y+.04,.39,.254,.45);
   railing(art,front,.035,.965,top,.074,.12);
   approachSteps(art,front,.50,.65,y+.068,.29);
-  title(front,'GREEN HOUSE',.5,top-.048,.019,'#eae3c7',.253);
+  title(front,'GREEN HOUSE',.5,top-.048,.019,'#eae3c7',.289);
   const area:Ring=[[-335.75,261.04],[-331.89,261.21],[-330.38,262.38],[-330.93,265.64],[-336.13,265.18]];
   court(art,area,[[[-335.51,261.83],[-331.46,262.08],[-330.87,262.64],[-331.22,265.38],[-335.86,265.02]]],
     [[[-335.77,261.28],[-333.65,261.85],[-333.66,265.37]]]);
@@ -403,7 +403,7 @@ function* ratna(art:SiteArt) {
   arcade(art,front,y+.059,6,.45,'scalloped');
   pillaredPorch(art,front,.5,y+.045,.80,.31,.49);
   approachSteps(art,front,.5,.88,y+.064,.36);
-  title(front,'RATNA MAHAL',.50,top-.056,.021,'#e7cd9d',.249);
+  title(front,'RATNA MAHAL',.50,top-.056,.021,'#e7cd9d',.353);
   for(const t of [.075,.925])pavilion(art,front,t,top+.028,.038,.126);
   const area:Ring=[[-340.54,259.12],[-337.44,259.44],[-337.24,262.13],[-340.34,261.79],[-340.82,261.72]];
   court(art,area,[[[-340.49,259.36],[-337.65,259.64],[-337.55,261.85],[-340.71,261.53]]],

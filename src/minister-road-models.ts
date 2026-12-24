@@ -1,7 +1,7 @@
 import type { CitySite } from './city-site-places';
 import type { SiteArt, Ring } from './site-model-kit';
 import { yard, type Yard } from './heritage-district-kit';
-import { walls, word } from './hitec-facade';
+import { facadeMark, walls, word } from './hitec-facade';
 import { createPedestrians } from './site-pedestrians';
 import type { SiteCoverage } from './site-detail-fade';
 
@@ -88,7 +88,8 @@ function* hospital(art:SiteArt){
   const front=walls(art,lobby)[0];
   for(let j=1;j<15;j++)front.ledge(j/15-.004,j/15+.004,y,y+3.01,.036,cream);
   front.ledge(.02,.98,y+2.36,y+2.83,.07,blue);
-  word(front,'SINDHU HOSPITALS',.5,y+2.61,.048,cream,false,.076,'lamp');
+  front.ledge(.435,.565,y+2.287,y+2.922,.081,'#efece7');
+  facadeMark(front,'SINDHU HOSPITALS',.5,y+2.61,.58,.57,.096,cream);
   q.box(0,.08,1.95,1.68,.18,y+3.02,'#7da9b8','roof-glazing');
   for(let u=-.9;u<=.91;u+=.3)q.box(u,.08,.031,1.7,.032,y+3.20,cream);
   for(const s of [-1,1]){

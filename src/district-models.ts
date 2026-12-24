@@ -1,7 +1,9 @@
+import { hospitalBadge } from './hospital-signs';
+import { hospitalGrounds } from './hospital-grounds';
 import { yard } from './heritage-district-kit';
 import { osmaniaHospital } from './afzal-gunj-details';
-import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { photoHospital } from './district-hospital-exteriors';
+import { edgeFacing, facadeMark, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { hospitalSign, photoHospital, rainbowSign } from './district-hospital-exteriors';
 import { buildShilparamam } from './shilparamam-model';
 import { exterior, frame, type SiteArt, type Ring } from './site-model-kit';
 import { pointInPolygon } from './geo.mjs';
@@ -90,7 +92,13 @@ function* clinic(art:SiteArt,profile:ModelProfile) {
     }
     if(index===0){
       passage(art,front,y,accent,trim,largeCivil||h>3);
-      lettering(front,sign,Math.min(top-.13,y+(largeCivil?h*.80:Math.min(h*.68,.69))),isPost?'#9d493a':accent);
+      if(sign.startsWith('KIMS'))hospitalSign(front,sign,top-.45,top);
+      else if(sign==='RAINBOW')rainbowSign(front,top-.42,.5,.57);
+      else if(isEye){
+        const size=Math.min(.54,h*.42,front.length*.40);
+        hospitalBadge(front,sign,.5,y+.51+size*.5,size*2.04,size,.14,'#354349');
+      }
+      else lettering(front,sign,Math.min(top-.13,y+(largeCivil?h*.80:Math.min(h*.68,.69))),isPost?'#9d493a':accent);
       if(profile.site.id.startsWith('rainbow')&&front.length>1.55){
         const colors=['#9b626c','#bb805f','#c3a65a','#76926d','#7199a9','#7a769a'];
         for(const [i,color] of colors.entries())front.panel(.36+i*.048,.407+i*.048,y+.74,y+.79,color,'solid',.126);
@@ -139,8 +147,12 @@ function* cafes(art:SiteArt,profile:ModelProfile) {
       }
       if(face===front||premium)face.ledge(.045,.955,y+Math.min(.47,h*.71),y+Math.min(.50,h*.77),classic?.136:.24,classic?'#a66a5d':accent);
     }
-    const signY=y+Math.min(.62,h*.86);
-    lettering(front,profile.sign,signY,accent,classic?.96:.79);
+    // One sign at the public entrance, never on a neighbouring annex.
+    if(part===profile.data.parts[0]){
+      const low=y+.515,high=Math.min(top-.019,y+(premium?.915:.797));
+      front.ledge(.04,.96,low,high,.103,classic?'#673b2c':'#343735');
+      facadeMark(front,'CAFE NILOUFER',.5,(low+high)/2,front.length*.85,high-low-.012,.112,'#ffc247');
+    }
     passage(art,front,y,accent,trim,premium);
     if(front.length>1.1)for(const t of [.19,.81]){
       const [x,,z]=front.point(t,y,.53);
@@ -177,10 +189,9 @@ function* orbitCafe(art:SiteArt) {
   for(const t of [.012,.975])front.ledge(t,t+.014,y+.035,top+.004,.166,gold);
   front.ledge(.005,.995,top-.051,top+.015,.14,gold);
   const cell=Math.min(.116,front.length*.53/31);
-  front.panel(.08,.92,top-cell*9.87,top-.020,'#414741','glass',.118);
-  word(front,'CAFE',.5,top-cell*1.13,cell*.40,'#efbd57',false,.159,'lamp');
-  word(front,'NILOUFER',.5,top-cell*4.9,cell,'#efb746',false,.158,'lamp');
-  word(front,'SINCE 1978',.5,top-cell*8.75,cell*.35,'#f0ddad',false,.157,'lamp');
+  front.panel(.08,.92,top-cell*12.5,top-.053,'#323e40','solid',.14);
+  facadeMark(front,'CAFE NILOUFER',.5,top-cell*5.7,front.length*.78,cell*9.15,.159,'#efbd57');
+  word(front,'SINCE 1978',.5,top-cell*11.18,cell*.33,'#f0ddad',false,.157,'lamp');
   for(const side of walls(art,storefront).filter(face=>face.nx>.51)){
     for(let row=0;row<7;row++){
       const bottom=y+.075+row*.291;
@@ -282,6 +293,7 @@ function* pearl(art:SiteArt,profile:ModelProfile) {
   art.prism(tower,y,h+.20,'#c4c2ab','#a6a597');
   const towerFace=edgeFacing(walls(art,tower),-.45,.89);
   towerFace.ledge(.064,.97,y+.05,roofY+.19,.072,'#2f546a');
+  towerFace.panel(.09,.95,roofY-.313,roofY+.09,'#edeae0','solid',.085);
   word(towerFace,'NCL',.52,roofY-.11,.073,'#f0ece2',false,.094,'lamp');
   word(towerFace,'PEARL',.52,roofY-.49,.052,'#f0ece2',false,.094,'lamp');
   const [sx,,sz]=towerFace.point(.50,roofY,.051);
@@ -332,9 +344,8 @@ function* cityMall(art:SiteArt,profile:ModelProfile) {
   }
   const billWidth=Math.min(.29,2.05/front.length);
   front.ledge(.50-billWidth,.50+billWidth,y+1.05,top-.08,.24,'#605855');
-  front.panel(.50-billWidth*.86,.50+billWidth*.86,y+1.13,top-.17,'#bfb1a0','solid',.251);
-  word(front,'CITY',.5,y+2.32,Math.min(.092,front.length*.10/4),'#895e54',false,.270);
-  word(front,'CENTER',.5,y+2.02,Math.min(.068,front.length*.19/6),'#895e54',false,.270);
+  front.panel(.50-billWidth*.91,.50+billWidth*.91,y+1.13,top-.17,'#a92c24','solid',.251);
+  facadeMark(front,'CITY CENTER',.5,y+2.02,front.length*billWidth*1.60,1.49,.270,'#fff6dc');
   passage(art,front,y,'#5c7472','#a78367',true);
   for(const t of [.15,.35,.67,.88]){
     const [x,,z]=front.point(t,y,.33);
@@ -357,5 +368,8 @@ export const districtBuilders=Object.fromEntries(districtProfiles.map(profile=>{
   const build=profile.finish==='village'?((art:SiteArt,entry:ModelProfile)=>buildShilparamam(art,entry.data)):profile.finish==='heritage'?heritageHospital
     :profile.finish==='shopfront'?orbitCafe:profile.finish==='mall'?cityMall:profile.site.id==='ncl-pearl'?pearl
     :profile.finish==='cafe'?cafes:clinic;
-  return [profile.site.key,(art:SiteArt)=>build(art,{...profile,data:districtSurvey[profile.site.id]})];
+  return [profile.site.key,function*(art:SiteArt){
+    yield* build(art,{...profile,data:districtSurvey[profile.site.id]});
+    yield* hospitalGrounds(art,profile.site.id);
+  }];
 }));

@@ -7,7 +7,13 @@ type Base={refs:[string,number][]};
 type Entry=Base & {existing?:false;title:string;area:string;alias:string;center:MapPoint;angle:number;
   radius:number;span:number;style:string;major:boolean;sport?:boolean;clear?:[number,number,number,number]};
 type Supplement=Base & {existing:true};
-const directory=index as unknown as Record<string,Entry|Supplement>;
+const directory:Record<string,Entry|Supplement>={
+  ...index as unknown as Record<string,Entry|Supplement>,
+  'yoo-hyderabad':{title:'YOO Hyderabad',area:'Financial District',alias:'Myscape YOO',center:[-1338.24,-86.02],
+    angle:2.92,span:36,radius:7,major:true,style:'yoo',refs:[['7939717a-6087-4320-a9bd-130098689b52',19.83]]},
+  'district-one-myscape-road':{title:'District One',area:'Financial District',alias:'District One Myscape Road',center:[-1378.6,-86.44],
+    angle:-2.86,span:22,radius:33,major:true,style:'district',refs:[['2fb28c83-bf82-4690-936f-f6dc9e4c1554',5.07]]},
+};
 export const campusSupplements=new Map<string,Supplement>();
 export const campusInfill:CitySite[]=[];
 
@@ -17,6 +23,8 @@ const district:Record<string,[string,string]>={
   'prestige-skytech':['Offices','The two long office blocks of Sky One and Sky Two run alongside Prestige High Fields.'],
   'rajapushpa-eterna':['Apartments','Three residential towers share a landscaped drive, clubhouse and pool in the Financial District.'],
   'vajras-jasmine-county':['Apartments','Five residential blocks share a planted courtyard across the road from Rajapushpa Eterna.'],
+  'yoo-hyderabad':['Apartments','Myscape’s 52-storey YOO Hyderabad has two residential blocks, a shared atrium and a lounge at level 31.'],
+  'district-one-myscape-road':['Commercial building','District One occupies a tapering site beside Medicover on Myscape Road.'],
   'northstar-district-1':['Apartments','The apartment building faces the main road south of Prestige Skytech.'],
   'myscape-weave':['Offices','Myscape Weave sits on the office corridor south of Prestige High Fields.'],
 };

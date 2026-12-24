@@ -43,6 +43,7 @@ function shop(art:SiteArt,p:Ring,i:number,area:'lal'|'karkhana') {
   const signs=east?['TVS','DTDC','MEDICAL HALL','A TO Z BAZAR']:['UNIFORMS','TAILORS','FLOWERS','PRODUCE'];
   if(face.length>.47&&(east?i%3!==0:i%4===2)){
     const sign=signs[i%signs.length];
+    if(sign==='DTDC')face.ledge(.21,.79,y+.349,y+.446,.031,'#f1eee4');
     word(face,sign,.5,y+.397,Math.min(.011,face.length/(sign.length*5.5)),'#f3e7ce',false,.039);
   }
   if(i%4===0&&f.w>.58)equipment(art,f,0,0,.21,.17,y+h,.10);

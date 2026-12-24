@@ -1,10 +1,13 @@
+import { schoolSign } from './school-signs';
+import { hospitalBadge } from './hospital-signs';
 import { commercialBlock } from './metro-commercial';
 import { stationContextBuilders } from './station-context-models';
 import { doorOn, flutedColumn, gable, yard } from './heritage-district-kit';
-import { equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { equipment, poleLight, roofEdge, facadeMark, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { ContextSpec, MetroNearbyKey } from './metro-nearby-places';
 import survey from './metro-nearby-survey.json';
+import { genpactCampus } from './uppal-grounds';
 
 const metroNearbySurveys=survey as unknown as ContextSpec[];
 
@@ -32,6 +35,7 @@ const profiles:Partial<Record<ContextSpec['style'],Profile>>={
 };
 
 function frontWall(art:SiteArt,p:Ring,spec:ContextSpec,faces=walls(art,p),shape=frame(p)) {
+  if(spec.id==='hari-hara-kala-bhavan')return faces[0];
   if(spec.front){
     const dx=spec.front[0]-shape.x,dz=spec.front[1]-shape.z;
     return faces.reduce((best,face)=>face.nx*dx+face.nz*dz+face.length*.052>
@@ -61,12 +65,47 @@ function facadeWall(face:Wall,index:number,base:number,height:number,profile:Pro
 
 function lettering(art:SiteArt,front:Wall,spec:ContextSpec,y:number,height:number,profile:Profile){
   const sign=spec.style==='dps'?'DELHI PUBLIC SCHOOL':spec.style==='gandhi'?'GANDHI HOSPITAL':
-    spec.style==='esi'?'ESIC MEDICAL COLLEGE':spec.style==='mehfil'?'MEHFIL':
+    spec.style==='esi'?'ESIC MEDICAL COLLEGE':
     spec.id==='nift-hyderabad'?'NIFT':spec.id==='musarambagh-tv-tower'?'DOORDARSHAN':
     spec.name.split(',')[0].replace(/[^ A-Za-z0-9]/g,'').toUpperCase();
+  if(spec.style==='mehfil'){
+    // The red entrance fascia carries the whole crest and wordmark below.
+    return;
+  }
+  if(spec.id==='next-galleria-musarambagh'){
+    const middle=y+height*.76,rise=Math.min(.71,height*.3),width=rise*1.68;
+    const half=Math.min(.42,(width+.12)/front.length*.5);
+    front.ledge(.5-half,.5+half,middle-rise*.56,middle+rise*.56,.096,'#303451');
+    facadeMark(front,'NEXT GALLERIA',.5,middle,width,rise,.114,'#fff8eb');
+    return;
+  }
+  if(spec.id==='dmart-lb-nagar'||sign==='CHENNAI SHOPPING MALL'){
+    const grocery=spec.id==='dmart-lb-nagar',middle=y+height*.775;
+    const width=Math.min(front.length*.74,grocery?1.84:2.19);
+    const rise=Math.min(height*.26,width*(grocery?.32:.36));
+    const half=(width+.10)/front.length*.5;
+    front.ledge(.5-half,.5+half,middle-rise*.54,middle+rise*.54,.096,grocery?'#f3f2de':'#ecd39a');
+    facadeMark(front,sign,.5,middle,width,rise,.114,grocery?'#17723b':'#a52624');
+    return;
+  }
+  if(spec.id==='lifestyle-begumpet'){
+    // My Home Tycoon has a low retail fascia and a second sign on the
+    // right-hand cornice. The upper office floors do not carry the shop name.
+    const right=front.textDirection>0?.85:.15;
+    for(const [t,h] of [[.5,height*.36],[right,height*.92]]){
+      front.ledge(t-.117,t+.117,y+h-.19,y+h+.19,.098,'#ede9df');
+      facadeMark(front,'LIFESTYLE',t,y+h,front.length*.216,.326,.113,'#29272a');
+    }
+    return;
+  }
   const top=Math.min(height-.06,Math.max(.30,height*.76));
   front.ledge(.08,.92,y+top-.14,y+top+.064,.036,profile.trim);
-  word(front,sign,.50,y+top-.039,Math.min(.063,front.length*.77/(sign.length*5.7)),'#eee0bd',false,.044,'lamp');
+  if(spec.style==='esi'){
+    hospitalBadge(front,'ESIC',.5,y+top-.55,.86,.531,.127);
+  }
+  if(spec.id==='indo-us-hospital-malakpet')hospitalBadge(front,sign,.5,y+top-.10,1.62,.585,.119);
+  else if(spec.style==='dps')schoolSign(front,sign,y+top-.039,.045,front.length*.84,.32);
+  else word(front,sign,.50,y+top-.039,Math.min(.063,front.length*.77/(sign.length*5.7)),'#eee0bd',false,.044,'lamp');
   for(const t of [.20,.78]){
     const [x,,z]=front.point(t,0,.26);
     art.uplight(x,z,Math.min(4.6,front.length),4.1);
@@ -149,7 +188,10 @@ function streetFront(art:SiteArt,id:string,front:Wall,y:number,h:number,profile:
     if(rest)front.ledge(.39,.61,y+.47,top-.20,.12,'#585d60');
   }
   front.ledge(.05,.95,fascia-.078,fascia+.071,.11,edge);
-  word(front,sign,.5,fascia,Math.min(.021,width*.84/(sign.length*4)),ivory,false,.119,'lamp');
+  if(hospital){
+    hospitalBadge(front,sign,.5,top-.31,width*.8,Math.min(.54,width*.209),.149);
+    word(front,'EMERGENCY',.5,fascia,.021,ivory,false,.119,'lamp');
+  }else word(front,sign,.5,fascia,Math.min(.021,width*.84/(sign.length*4)),ivory,false,.119,'lamp');
   // Recesses on the station frontage leave little room for projecting awnings.
   const reach=arcade?.23:hotel?.28:rest?.46:hospital?.54:.15;
   front.ledge(.357,.643,y+.437,y+.485,reach,edge);
@@ -237,13 +279,14 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
   const custom=index===0?fronts[spec.id]:undefined;
   const faces=walls(art,p),front=custom?faces[custom[0]]:frontWall(art,p,spec,faces,f);
   const base=y-.042,height=Math.max(.36,h);
+  const hall=spec.id==='hari-hara-kala-bhavan'&&index===0;
   const bawarchi=spec.id==='bawarchi-rtc-cross-roads';
   const profile={...profiles[spec.style]??profiles.civic!};
   if(spec.palette&&(!bawarchi||index===0)){[profile.wall,profile.trim]=spec.palette;}
   art.prism(p,base,height,profile.wall,profile.roof);
   roofEdge(art,p,base+height,profile.trim,.063);
   for(const [side,face] of faces.entries()){
-    if((custom||bawarchi&&index===0)&&face===front)continue;
+    if((custom||hall||bawarchi&&index===0)&&face===front)continue;
     if(spec.id==='amsri-central-court'&&face.length>1){
       for(let floor=0;floor<8;floor++){
         const low=base+.09+floor*.353;
@@ -258,7 +301,27 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
       }
     }else facadeWall(face,side,base,height,profile,spec.style);
   }
-  if(custom){
+  if(hall){
+    // The auditorium opens onto the long northern edge facing the main road.
+    const cream='#edd7a1',bronze='#8a5338';
+    front.panel(0,1,base,base+height,cream);
+    front.panel(.19,.81,y+.03,y+.52,'#304654','glass',.022);
+    front.panel(.14,.86,y+.61,y+1.13,'#465c60','glass',.026);
+    for(let i=0;i<=18;i++){
+      const t=.14+.04*i;
+      front.ledge(t-.002,t+.002,y+.6,y+1.15,.064,cream);
+      if(i>=2&&i<=16&&i%2===0)front.ledge(t-.006,t+.006,y,y+.53,.136,cream);
+    }
+    for(const t of [.02,.88]){
+      front.ledge(t,t+.10,y+.05,y+1.39,.092,bronze);
+      for(let j=1;j<6;j++)front.ledge(t+.017*j,t+.017*j+.005,y+.08,y+1.36,.116,'#ca9062');
+    }
+    front.ledge(.13,.87,y+.914,y+.942,.061,cream);
+    front.ledge(.115,.885,y+1.14,y+1.44,.114,bronze);
+    word(front,'HARI HARA KALA BHAVAN',.50,y+1.291,.041,'#fff1cd',false,.127);
+    front.ledge(.145,.855,y+.516,y+.594,.378,cream);
+    front.ledge(.194,.806,y-.037,y+.034,.31,'#bca88e');
+  }else if(custom){
     streetFront(art,spec.id,front,y,height,profile);
     stationRoof(art,spec.id,front,base+height);
     stationGardens(art,spec.id);
@@ -282,8 +345,9 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
   }
   if(spec.style==='mehfil'&&index===0){
     front.panel(.084,.914,y+.15,y+.53,'#533d36','glass',.021);
-    front.ledge(.045,.955,y+.535,y+.69,.078,profile.trim);
-    word(front,'MEHFIL',.5,y+.617,Math.min(.060,front.length*.13/5),'#edcf85',false,.090,'lamp');
+    const height=Math.min(.36,front.length*.209);
+    front.ledge(.045,.955,y+.535,y+.585+height,.112,'#8b3034');
+    facadeMark(front,'MEHFIL',.5,y+.56+height/2,front.length*.84,height,.125,'#fffbf4');
     for(const t of [.16,.31,.70,.85])front.panel(t-.048,t+.067,y+.18,y+.36,'#d0ad7c','lamp',.034);
   }
   if(spec.style==='gandhi'&&index>0){
@@ -466,6 +530,7 @@ function* cityOne(art:SiteArt,spec:ContextSpec) {
 }
 
 function* render(art:SiteArt,spec:ContextSpec) {
+  if(spec.id==='genpact-uppal'){yield* genpactCampus(art,spec.parts);return;}
   if(spec.id==='sita-city-one'){yield* cityOne(art,spec);return;}
   if(spec.style==='tower'){tower(art,spec);return;}
   if(spec.style==='arena'){arena(art,spec);return;}

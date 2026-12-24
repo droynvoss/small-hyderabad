@@ -1,5 +1,5 @@
 import { buildKbrMainGate, buildKbrVisitorLot } from './kbr-visitor-models';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { WestDiscoveryKey } from './west-discovery-places';
 import survey from './west-discovery-survey.json';
@@ -95,7 +95,7 @@ function* galleria(art:SiteArt) {
     yield;
   }
   front.panel(.035,.975,top-.70,top-.17,'#464f55','metal',.045);
-  word(front,'NEXT GALLERIA',.50,top-.43,Math.min(.064,front.length*.014),'#ece7da',false,.07,'lamp');
+  facadeMark(front,'NEXT GALLERIA',.50,top-.43,front.length*.74,.475,.118,'#ece7da');
   word(entrance,'PVR',.59,top-.37,.075,'#d9ba76',false,.065,'lamp');
   const [entryX,,entryZ]=front.point(.57,base,.44);
   for(const offset of [-.22,.20]){

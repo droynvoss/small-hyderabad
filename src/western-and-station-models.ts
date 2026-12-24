@@ -1,3 +1,5 @@
+import { aquila } from './aquila';
+import { roadTwo, roadTwoGrounds } from './road-two';
 import { doorOn } from './heritage-district-kit';
 import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, type Ring, type SiteArt } from './site-model-kit';
@@ -37,6 +39,10 @@ function softenedOutline(points:Ring,trim:number):Ring {
 }
 
 function* office(art:SiteArt,profile:Profile) {
+  if(profile.key==='aquilaA'||profile.key==='aquilaB'){
+    yield* roadTwoGrounds(art,profile.key);
+    return yield* aquila(art,profile.key==='aquilaA',profile.heights[0],profile.floors[0]);
+  }
   const colors=[0,8,-5,13,-9].map(change=>minorVariation(profile.glass,change));
   for(const [part,record] of westernSurvey[profile.key].entries()){
     const outline=profile.key==='h10'&&part<2?softenedOutline(record.p,.31):exterior(record.p);
@@ -226,5 +232,8 @@ function* haj(art:SiteArt) {
 
 export const westernAndStationBuilders={
   ...Object.fromEntries(westernProfiles.map(profile=>[profile.key,(art:SiteArt)=>office(art,profile)])),
+  continental:(art:SiteArt)=>roadTwo(art,'continental'),
+  paradigm:(art:SiteArt)=>roadTwo(art,'paradigm'),
+  cyientIT:(art:SiteArt)=>roadTwo(art,'cyientIT'),
   maitri,dsl,haj,
 } as Record<Exclude<WesternAndStationKey,'alfa'>,(art:SiteArt)=>Generator>;

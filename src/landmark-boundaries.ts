@@ -3,6 +3,8 @@ import type { Ring, SiteArt } from './site-model-kit';
 
 type Frontage = { masonry:string; cap:string; iron:string;base:number; rail:number; pitch:number; picketSpacing?:number; ornament?:string };
 
+export const copingWidth=.071;
+
 // Runs follow the compound line. Breaks between adjacent runs are intentional openings.
 export function* buildFrontage(art:SiteArt,runs:Ring[],finish:Frontage) {
   let built=0;
@@ -24,7 +26,7 @@ export function* buildFrontage(art:SiteArt,runs:Ring[],finish:Frontage) {
         ];
         art.surface(side>0?face:face.reverse(),finish.masonry);
       }
-      art.beam([u,y+top,v],[p,h+top,q],.071,finish.cap);
+      art.beam([u,y+top,v],[p,h+top,q],copingWidth,finish.cap);
       if(finish.rail){
         for(const lift of [top+.045,top+finish.rail])art.beam([u,y+lift,v],[p,h+lift,q],.014,finish.iron);
         const picks=Math.max(1,Math.round(length/panels/(finish.picketSpacing??.034)));

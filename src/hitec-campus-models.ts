@@ -1,7 +1,10 @@
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { hitecWorksites, type HitecCampusKey } from './hitec-campus-places';
+import { garden, parking, promenade } from './campus-landscape';
+import { bench } from './southeast-art';
 import { knowledgeCourtyards } from './knowledge-city-grounds';
+import { avanceGrounds, mindspaceGrounds, parkGardens, twitzaPlaza } from './business-park-grounds';
 import { raidurgNeighborBuilders } from './raidurg-neighbor-models';
 import { parkingLane } from './landmark-parking';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
@@ -114,7 +117,10 @@ function* worksite(art:SiteArt,site:Worksite) {
     word(entrance,'MINDSPACE',.49,base+.81,.037,'#e3e0ce');
   }else{
     deckLight(art,...f.at(-f.w*.19,f.d*.19),roof+.04,f.angle);
-    towerCrane(art,-903.75,-396.6,site.height+1.71,.43,'#c6a168',5);
+    // The east work strip fits the entire footing between glazing and fence.
+    // Set the jib from roof level so the lowered hook clears the plant room.
+    const x=-895,z=-391.38;
+    towerCrane(art,x,z,roof+1.83-art.floor(x,z),2.52,'#c6a168',5);
   }
   yield;
 }
@@ -259,6 +265,39 @@ function* skyviewGrounds(art:SiteArt){
     planter(art,x,z,.86,.42,.14);
     poleLight(art,x+.24,z-.41,.50);
   }
+  // The landscaped court runs between both east lobbies and the boundary walk.
+  const court=yard(art,-946.1,-298,-.14);
+  art.grade(court.rectangle(0,0,3.17,31.8),.032,'#b8b6a0');
+  promenade(art,[court.at(.21,-15.61),court.at(.21,-1.4),court.at(.21,15.38)]);
+  for(const end of [-1,1]){
+    for(const v of [3.18,8.13,13.06]){
+      garden(art,...court.at(-.45,end*v),1.431,3.65,.65,4);
+      garden(art,...court.at(.93,end*v),1.431,3.94,.57,4);
+      bench(art,...court.at(-.145,end*(v+.47)),1.431);
+      poleLight(art,...court.at(.67,end*(v-.66)),.43);
+    }
+    for(const v of [1,5.71,10.65,15.48]){
+      const row=end*v;
+      tread(art,[court.at(-1.28,row),court.at(1.34,row)],.39);
+    }
+    yield;
+  }
+  // Alternating stone and shallow reflecting pools frame the central plaza.
+  for(const v of [-.38,.38]){
+    const pool=court.rectangle(-.91,v,1.27,.46);
+    art.grade(pool,.068,'#ddd3ba');
+    art.grade(court.rectangle(-.91,v,1.13,.32),.083,'#508287');
+    for(const u of [-1.23,-.91,-.59])art.cylinder(...court.at(u,v),.039,.056,court.grade(u,v)+.083,'#d4e4dc',7);
+  }
+  promenade(art,[[-954.58,-299.89],[-952.74,-298.21],[-951.45,-298.22],[-948.69,-298.66],court.at(.21,0)]);
+  for(const [x,z] of [[-954.12,-308.64],[-953.42,-303.83]])
+    garden(art,x,z,1.43,3.92,.65,4);
+  parking(art,-954.91,-308.52,1.43,10);
+  parking(art,-954.31,-303.78,1.43,13,true);
+  yield;
+  parkingLane(art,[[-956.37,-312.34],[-955.95,-312.39],[-955.62,-308.45],[-954.65,-300.86],[-954.75,-299.88]],.4,1);
+  garden(art,-953.48,-293.62,1.435,3.77,.53,4);
+  garden(art,-952.49,-286.98,1.435,4.79,.53,5);
   const y=art.floor(...center)+.03;
   for(const dx of [-.35,.35])art.box(center[0]+dx,center[1],.044,.045,.35,y,'#9fa9a1',.14);
   art.box(center[0],center[1],.89,.53,.061,y+.35,'#82918d',.14,'metal');
@@ -270,6 +309,50 @@ function* knowledgeGrounds(art:SiteArt) {
   yield* magmaStreetGrounds(art);
   yield* knowledgeWestGrounds(art);
   yield* knowledgeParkingApproaches(art);
+  // Parallel drives to Nova and Octave. Keep turning space clear at each end.
+  const corridor=yard(art,-885,-326,-.884);
+  // Garden court between the Nova and Opel terraces, with an open crosswalk
+  // to the Octave side and a clear service strip along the eastern edge.
+  const court:Ring=[[-5.16,-3.06],[-5.16,-9.81],[-4.6,-10.46],[-.82,-10.46],
+    [-.82,-7.92],[-1.06,-7.57],[-1.06,-3.06],[-5.16,-3.06]];
+  promenade(art,court.map(([u,v])=>corridor.at(u,v)));
+  for(const v of [-8.12,-5.31]){
+    garden(art,...corridor.at(-4.4,v),corridor.turn+Math.PI/2,2.29,.79,3);
+    bench(art,...corridor.at(-3.75,v),corridor.turn+Math.PI/2);
+    poleLight(art,...corridor.at(-3.76,v+.88),.42);
+  }
+  garden(art,...corridor.at(-3.22,-11.45),corridor.turn,4.98,1.11,5);
+  garden(art,...corridor.at(-2.92,-3.63),corridor.turn,2.12,.58,3);
+  garden(art,...corridor.at(-1.39,-9.21),corridor.turn+Math.PI/2,1.63,.63,2);
+  for(const u of [-4.61,-2.32]){
+    tread(art,[corridor.at(u,-10.42),corridor.at(u,-9.48)],.26);
+  }
+  tread(art,[corridor.at(-5.3,-5.92),corridor.at(-6.13,-5.84)],.29);
+  tread(art,[corridor.at(-2.88,-5.93),corridor.at(-2.88,-4.03)],.28);
+  yield;
+  promenade(art,[corridor.at(-8.24,.49),corridor.at(1.32,.49),corridor.at(11.7,.49)]);
+  for(const u of [-6.58,-2.54,1.61,5.82,9.79]){
+    garden(art,...corridor.at(u,1.09),corridor.turn,3.1,.55,4);
+    bench(art,...corridor.at(u,.84),corridor.turn);
+    poleLight(art,...corridor.at(u-1.66,1.12),.49);
+  }
+  garden(art,...corridor.at(5.45,-1.56),corridor.turn,10.12,.78,10);
+  parking(art,...corridor.at(2.64,-2.32),corridor.turn,11);
+  parking(art,...corridor.at(7.98,-2.32),corridor.turn,12);
+  parking(art,...corridor.at(5.28,-.81),corridor.turn,13,true);
+  for(const u of [4.64,10.27]){
+    for(let i=0;i<5;i++)art.grade(corridor.rectangle(u+i*.103,-.18,.05,.34),.09,'#f0e9d8');
+  }
+  garden(art,...corridor.at(-12.46,-6.13),.686,6.24,.54,6);
+  garden(art,...corridor.at(-13.74,-7.43),.686,8.16,.68,8);
+  garden(art,...corridor.at(-6,-1.76),corridor.turn,4.04,.85,4);
+  garden(art,...corridor.at(-2.1,-1.76),corridor.turn,2.33,.85,3);
+  garden(art,...corridor.at(-11.94,8.22),.686,8.4,.87,8);
+  promenade(art,[corridor.at(-11.29,3.29),corridor.at(-11.29,13.38)]);
+  for(const u of [-23.19,-19.39,-15.62]){
+    garden(art,...corridor.at(u,-1.1),corridor.turn,2.91,.63,3);
+  }
+  yield;
 }
 
 function parkingSign(art:SiteArt,x:number,z:number,turn:number,text='PARKING') {
@@ -432,6 +515,8 @@ function* knowledgeWestGrounds(art:SiteArt) {
     art.box(x,z,.19,.197,.057,y,'#7d8176',novaEntry.angle);
     art.glow(x,z,novaSoffit-.032,1.28,1.9);
   }
+  const novaFace=edgeFacing(walls(art,novaRoof),.64,-.77);
+  word(novaFace,'NOVARTIS',.5,novaSoffit+.044,.015,'#f0f2f6',false,.012,'lamp');
   novaEntry.box(0,0,1.55,.032,.017,novaSoffit-.01,'#d5c59b','lamp');
   yield;
 
@@ -455,6 +540,7 @@ function* knowledgeWestGrounds(art:SiteArt) {
     booth.box(0,0,.383,.384,.041,y+.279,'#c6c8b8');
   }
   const street=walls(art,roof)[0];
+  word(street,'SATTVA',.5,deck+.058,.021,'#f8f7e6',false,.019,'lamp');
   street.panel(.87,.982,deck+.018,deck+.099,'#5c765c','solid',.012);
   word(street,'GATE 10',.925,deck+.033,.009,'#e4e6d7',false,.023);
   for(const t of [.22,.67]){
@@ -519,7 +605,7 @@ function* knowledgeParking(art:SiteArt) {
       const a=at(i/stalls,side*.228),b=at(i/stalls,side*.67),c=at((i+.5)/stalls,side*.445);
       if(![a,b,c].every(p=>pointInPolygon(...p,lot)))continue;
       art.path([a,b],.011,.050,'#c9c9b7');
-      if((index*5+i*7+side)%13===2)parkedCar(art,...c,Math.atan2(nz,nx)+(side<0?Math.PI:0),colors[(i+index)%colors.length]);
+      if((index*5+i*7+side)%5<3&&i<stalls-1)parkedCar(art,...c,Math.atan2(nz,nx)+(side<0?Math.PI:0),colors[(i+index)%colors.length]);
     }
     yield;
   }
@@ -552,8 +638,10 @@ export const hitecCampusBuilders:Record<HitecCampusKey,ArtBuilder>={
   'hitec-campus:tworks-ev':raidurgNeighborBuilders.tWorksEv,
   'hitec-campus:orbit-grounds':raidurgNeighborBuilders.orbitGrounds,
   'hitec-campus:galaxy-grounds':raidurgNeighborBuilders.galaxyGrounds,
-  'hitec-campus:twitza-grounds':raidurgNeighborBuilders.twitzaGrounds,
-  'hitec-campus:knowledge-park-grounds':raidurgNeighborBuilders.knowledgeParkEdges,
+  'hitec-campus:mindspace-grounds':mindspaceGrounds,
+  'hitec-campus:avance-grounds':avanceGrounds,
+  'hitec-campus:twitza-grounds':function*(art){yield* raidurgNeighborBuilders.twitzaGrounds(art);yield* twitzaPlaza(art);},
+  'hitec-campus:knowledge-park-grounds':function*(art){yield* raidurgNeighborBuilders.knowledgeParkEdges(art);yield* parkGardens(art);},
   'hitec-campus:knowledge':knowledgeGrounds,
   'hitec-campus:knowledge-parking':knowledgeParking,
   'hitec-campus:commerzone':function*(art){yield* commerzoneGrounds(art); yield* raidurgNeighborBuilders.commerzoneEdges(art);},

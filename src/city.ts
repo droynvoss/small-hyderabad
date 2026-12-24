@@ -1,3 +1,4 @@
+import { customSites } from './custom-sites';
 import { compoundContext, compoundTreeClearance } from './compound-context';
 import {indexStreetEdges,streetMargins} from './street-margins.mjs';
 import { fetchMap, mapAsset } from './map-assets.ts';
@@ -8,6 +9,7 @@ import { racecourseRoadCut } from './heritage-ground-layout';
 import { alignHpsCampusRoad } from './hps-campus-roads';
 import { replacesSailingApproach } from './sailing-annexe-layout';
 import { banjaraPerimeterArtefacts, banjaraRoadsideAccess, broadwayMassing } from './banjara-roadside-places';
+import { landmarkLane } from './landmark-clearance';
 import { alignJubileeVenueRoad, jubileeRockGardenTrees, jubileeVenueArtefacts, jubileeVenueMassing } from './jubilee-venue-places';
 import { hotelFootprintRefinements, hotelServiceRoad, hotelTreeClearance, replacedHotelArtefacts } from './hotel-district-places';
 import { retiredHpsFootprints } from './civic-and-school-places';
@@ -24,13 +26,11 @@ import { SiteNightField } from './site-night-field';
 import { SolarPaint, type SolarLighting } from './solar-paint';
 import { setPigmentDaylight } from './illustrated-material';
 import { appendSolarShadow, buildSolarShadowGeometry, createSolarShadowMaterial, type SolarShadowBatch } from './solar-shadow';
-import { retiredYapralFootprints, yapralContext } from './yapral-places';
-import { neredmetStreets } from './neredmet-places';
+import { retiredYapralFootprints } from './yapral-places';
 import { districtAt, districtWeight, districtsTouching, regionalPigment, type PaintDistrict } from './district-art-palette';
 import { addDistrictRoofDetails, districtRoofColor } from './district-roofs';
 import { districtWaterProfiles,paintWaterColor,waterProfileFor, type WaterProfile } from './district-water-palettes';
 import { createDistrictWater } from './district-water';
-import { districtArtSites } from './district-art-places';
 import { fitCanopiesNearRoads } from './map-road-canopies';
 import { regionalTrees } from './regional-trees';
 import braouCanopy from './braou-canopy.json';
@@ -46,35 +46,28 @@ import { hitexApproachMassing, supersededHitexApproachFootprints } from './hitex
 import westLandscapeSurvey from './west-landscape-survey.json';
 import { clearsAdditionalCivicWalks } from './additional-civic-layout';
 import { clearsIndiraWalks } from './lower-tank-bund-paths';
-import { clearsToyRail, joinHealthwaySpur, replacesHealthway, healthwayContext, alignStepwellLane, lakefrontEdges, ntrPavilionIsland, replacesNtrPondPavement, stepwellOpening } from './infrastructure-places';
+import { clearsToyRail, joinHealthwaySpur, replacesHealthway, alignStepwellLane, lakefrontEdges, ntrPavilionIsland, replacesNtrPondPavement, stepwellOpening } from './infrastructure-places';
 import { correctFoxSagarShoreline, replacesRacegroundPavement, saidaniStepwellOpening } from './heritage-addition-places';
 import { landmarkGroundOpenings, retiredNewLandmarkFootprints } from './new-landmark-places';
 import { qutbBaolis } from './qutb-baolis';
 import { qutbAccessContains } from './qutb-access-survey';
 import type { InfrastructureActivity } from './infrastructure-activity';
 import { retiredIndustrialFootprints } from './industrial-landmark-places';
-import { bhelWorksContext } from './workyard-places';
-import { kukatpallyBlocks, kukatpallyMassing, supersededKukatpallyFootprints } from './kukatpally-places';
+import { kukatpallyMassing, supersededKukatpallyFootprints } from './kukatpally-places';
 import { mahindraEntranceClearances, mahindraPavementCut } from './mahindra-campus-roads';
 import mahindraBoundaryFootprints from './mahindra-boundary-footprints.json';
 import bitsCampusFootprints from './bits-campus-footprints.json';
 import osmaniaFootprints from './osmania-expansion-footprints.json';
 import { kmitPavementCut } from './kmit-grounds';
-import { mahindraSurroundSites } from './mahindra-surrounds-places';
-import { nizampetVillas } from './nizampet-places';
-import { nampallyContext } from './nampally-places';
-import { lakdikapulContext } from './lakdikapul-places';
-import { eastCorridorContext, retiredLakeshoreFootprints } from './east-corridor-places';
+import { retiredLakeshoreFootprints } from './east-corridor-places';
 import { auditoriumPavementCut, clearsLakdikapulWalks, lakdikapulRoadLift, mmtsFootbridgePavementCut } from './lakdikapul-layout';
-import { alignRaidurgPond, clearsRaidurgWalks, raidurgWalkContext } from './raidurg-walk-layout';
+import { alignRaidurgPond, clearsRaidurgWalks } from './raidurg-walk-layout';
 import { alignThammidikuntaAccess, restoreThammidikuntaShoreline, replacesDecemberLandmarkRoad, thammidikuntaCompound } from './december-landmark-layout';
 import { decemberGroundOpenings } from './december-landmark-places';
 import thammidikuntaRetiredFootprints from './thammidikunta-retired-footprints.json';
 import { restoreSunnamShoreline, sunnamObsoleteRoad, sunnamOldFootprints } from './sunnam-cheruvu-layout';
 import { raidurgSkywalkFootprints } from './raidurg-skywalk-layout';
 import { clearsNampallyWalks } from './nampally-layout';
-import { kotiAbidsContext } from './koti-abids-places';
-import { musiContext } from './musi-places';
 import { musiRoadDeck } from './musi-bridges';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -84,18 +77,15 @@ import { createStreetLights } from './street-lights';
 import { appendAwning, neighbourhoodStyle, streetFace } from './neighbourhood-facades';
 import { TrafficSignals } from './traffic-signals';
 import { secunderabadOverview } from './secunderabad-sites';
-import { secunderabadBlocks } from './secunderabad-blocks';
-import { secunderabadAdditions } from './secunderabad-additions';
 import secunderabadCorrections from './secunderabad-footprint-corrections.json';
 import { devdiForecourtFootprints, oldCityOverview } from './old-city-places';
-import { oldCityBlocks } from './old-city-blocks';
 import kamanInfill from './old-city-kaman-infill.json';
 import { createMarketOverview } from './charminar-market-overview';
 import laadFrontages from './laad-bazaar-frontages.json';
 import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
+import { LandmarkPreviews } from './landmark-preview';
 import { wonderlaOverview } from './wonderla-overview';
 import { jalaviharPark, wonderlaCenter, wonderlaPark, wonderlaParking } from './wonderla-layout';
-import { ecilStreets } from './ecil-area-places';
 import { hitecCampusLabels, hitecCampusMassing, hitecConstructionFootprints, supersededHitecCampusFootprints } from './hitec-campus-places';
 import { hitecOffices } from './hitec-office-data';
 import { createStationModels, stationPlatforms } from './station-models';
@@ -118,7 +108,7 @@ import { clampMapPolar, ISOMETRIC_POLAR, MAX_MAP_POLAR, MIN_MAP_POLAR } from './
 import { busMassing } from './bus-places';
 import { heritageContextHeights, heritageMassing, supersededHeritageFootprints } from './heritage-district-places';
 import { districtMassing } from './district-places';
-import { hitexGrounds, supersededVenueFootprints, venueMassing } from './venue-places';
+import { supersededVenueFootprints, venueMassing } from './venue-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { landmarkDeck } from './surprise.mjs';
 import { focusedDetailSpans, framedSiteSpan, labelOrder, officeDetailSpans, overviewLandmarks, placeLeftView, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from './site-prominence.mjs';
@@ -126,6 +116,7 @@ import { setModelNight, setSiteNight, SiteArt, type Ring, type SiteLightAnchor }
 import { retiredIsbFootprints } from './eastern-and-isb-sites';
 import { retiredZooAviaryFootprints } from './zoo-layout';
 import { accessWalkPoints, stationAccessIdFor, type StationAccessGeometry, type StationAccessId } from './station-access-points';
+import { facadeViews } from './facade-views';
 import { airportLightAnchors, createApronService, requestApronFleet, setAirportNight, type createCargoTrucks } from './airport-service';
 import { addAircraftDisplay, RgiaApronActivity } from './airport-activity';
 import type { ApronGate } from './airport-taxi';
@@ -136,11 +127,12 @@ import { airportPavementClearance, airportRoadClearance, falseRgiaWater, insideR
   aeroTowerAnnex, rgiaCampusBlock, surveyedRgiaAirport } from './rgia-airfield';
 import { buildAirportBlock } from './rgia-campus';
 import { supersededAerocityFootprints, supersededMaxQFootprints } from './requested-landmark-places';
-import { insideKartainment, kartainmentCenter, rgiaDisplayStands, rgiaFreightSurfaces, rgiaReplacesBuilding, rgiaTerminalParking } from './rgia-layout';
+import { freightPreviews, insideKartainment, kartainmentCenter, rgiaDisplayStands, rgiaFreightSurfaces, rgiaReplacesBuilding, rgiaTerminalParking } from './rgia-layout';
 import { aircraftGroundRadius } from './observed-aircraft';
 import { loadAirframeMeshes } from './airframe-mesh';
+import { flybySeconds, flybyStart, flybyEnd } from './begumpet-flyby';
 import { begumpetCoversBuilding, parking as begumpetParking } from './begumpet-layout';
-import { parkedBegumpetAircraft } from './begumpet-detail';
+import { airshowMotion, parkedBegumpetAircraft } from './begumpet-detail';
 import { begumpetFlightField, begumpetServiceField, buildBegumpetPavement, buildBegumpetTerminal } from './begumpet-airport';
 import { createDurgamBridge, createSanjeevaiahFlag } from './civic-structures';
 import { MapControls } from 'three/addons/controls/MapControls.js';
@@ -215,6 +207,7 @@ import type { Airport, MapPoint, Route, Station, TransitData, TransitKind, Trans
 export type TimeMode='day'|'sunset'|'night';
 export type { TransportFocus } from './transit-data';
 type MapTarget={box:T.Box3;place:Place;visible:()=>boolean;mesh?:T.Object3D};
+const airshowPickSpan=55;
 const overviewLabelOffsets=[
   [0,-24],[-34,-16],[34,-16],[0,-42],[-63,-10],[63,-10],[-35,-38],[35,-38],
   [-75,-30],[75,-30],[0,-63],[-97,-3],[97,-3],[-125,30],[125,30],[0,44],[-45,44],[45,44],[0,68],[-147,-16],[147,-16],
@@ -229,7 +222,7 @@ const stationLabelOffsets=[
   [-78,-27],[78,-27],[-78,0],[78,0],[-78,27],[78,27],[-27,-81],[27,-81],[-27,81],[27,81],
   [-55,-56],[55,-56],[-55,70],[55,70],[-104,-18],[104,-18],[-102,22],[102,22],
 ];
-type Label={element:HTMLElement;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;strictMax?:boolean;campus?:{switchSpan:number;kind:'campus'|'building'}};
+type Label={element:HTMLElement;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;campus?:{switchSpan:number;kind:'campus'|'building'}};
 type SiteDetail={site:CitySite;near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3;loading?:boolean;retryAt?:number;lastSeen?:number};
 type CloseArtwork={span:number;load?:()=>Promise<T.Group>;group?:T.Group};
 type MetroDetail={station:Station;coverage:SiteCoverage;model?:T.Group};
@@ -258,10 +251,58 @@ const cutsBitsCourtPath=(road:Road)=>{
   return (x:number,z:number)=>bitsCampusFootprints.courts.some(ring=>pointInPolygon(x,z,ring));
 };
 const oldCityFootprintCorrections={...palaceNeighbourFootprints,...devdiForecourtFootprints,...precinctEdges};
-const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagalapalle'&&!site.artworkSiteId),...secunderabadBlocks,...secunderabadAdditions,...oldCityBlocks,...musiContext,...kotiAbidsContext,...nampallyContext,...lakdikapulContext,...raidurgWalkContext,...eastCorridorContext,...nizampetVillas,...mahindraSurroundSites,...kukatpallyBlocks,...bhelWorksContext,hitexGrounds,...healthwayContext,ecilStreets,...yapralContext,...neredmetStreets,...districtArtSites];
 const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=secunderabadCorrections;
 // Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
-const replacedFootprints=new Set([...Object.values(surveyedRetiredFootprints).flat(),...banjaraPerimeterArtefacts,...jubileeVenueArtefacts,...replacedHotelArtefacts,...retiredHpsFootprints,...retiredHaveliFootprints,...falaknumaMapCorrections.retired,...manuuMapCorrections.retired,...osmaniaFootprints.retired,...sunnamOldFootprints,...thammidikuntaRetiredFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
+const replacedFootprints=new Set([
+  // Old sheds under the two new blocks and the Myscape Road plots.
+  '646d29a8-3e5f-4d35-bfc4-5bafde2c3753',
+  '7df68cba-4f7f-4610-b761-7bbdbb154591',
+  '0dcefffd-ab9a-4255-87bc-d02fd7b03377',
+  '3a2faf45-b74f-45dd-9c40-d19019ec2961',
+  '91e140a0-e5e9-4020-a5d9-3cdfa88a6759',
+  'b2886a31-62af-4de6-babb-02e193110396',
+  'b75f5c9d-dab3-4d9e-a6a3-c84eaaf6c18a',
+  '31e90e94-61be-4888-8506-0f9650c6ce79',
+  '94827331-52da-403e-b6c2-2bc3d0ae4056',
+  'f80afb6b-5005-4ffe-a732-9423ac7e3946',
+  '8598aa67-12a6-4698-a280-8962d5fe817b',
+  'bf467820-7367-450a-8ec8-be7269039938',
+  '42300ee2-05fd-471b-86d2-708e2ea57ec6',
+  '9416d675-3886-4525-8e31-658b02316d58',
+  '51493a44-0b67-4223-b477-2f776caafc69',
+  'e0f7d2fe-0eea-417d-bca8-e120a48ad08a',
+  '75b1abfe-6fdb-46b9-b698-f8f5e2b46d6d',
+  '4ae97dc2-45d9-4866-bdf5-3049bb06d9b0',
+  'e1315c92-ac32-4e4f-b65f-f8bb2c6bfc49',
+  '1f52d32e-08a8-4a1b-ac65-fa56e2858dc3',
+  '804d0273-be50-4707-8006-427ee913f971',
+  '15858536-3eaa-4b85-8ef3-1749a527962e',
+  'cc001b32-33f8-4501-9044-a2aaa20249be',
+  'a5a13a17-34d7-4eb8-ae9d-6f0ddeb9c16d',
+  '419e3a64-da96-431c-8a17-280fa6e18ddf',
+  '297ec2a1-f27d-4ae3-a37f-142ed0310a29',
+  // Superseded by the Road No. 2 compounds and their arrival courts.
+  'c5327f25-18f3-4402-97cc-6e6af00b8cbf','7586f437-0de8-4df3-91f2-7a843a95a27c',
+  '060281a5-dd8d-489f-9bda-4f934877d08f','bb9c25fa-0a9f-4f6a-876f-96489336a841',
+  'fd3b90d7-ce17-4954-822f-0c57307ccf29','43d190bf-2d7e-4ec1-baaf-7b8fb807932f',
+  '857f54bc-2356-45cf-86d9-c485578b2404','0a3674d9-5fe9-41a4-8c21-5c06535c3d17',
+  '92f805c3-c5e9-4269-8b92-746abc9129fe','dcb693a8-3eee-44f9-89e9-da829ac39c38',
+  '04f28ea3-4150-415f-8533-3292448b5895','609d86e3-7608-4709-bba0-8f338e9f53e8',
+  // Replaced by the Aquila gatehouses, podiums and shared landscaped forecourt.
+  '95845458-0009-4471-8a33-d47f7b2ec872','82bf4fee-220a-4223-82c1-8ac0a726da61',
+  '3aacd331-ccdc-4012-9089-f9fb42dba6e0','b5033aa4-420e-430e-9dd6-03ff621cf1fa',
+  '5d250608-0aae-4cf4-bd78-6c2e9f555e20','20ea0eba-494d-49fc-a0fd-ca3b5fd05021',
+  '97414ad9-bd58-448c-bfb4-b9d8508cd87f','5d987314-f317-498e-a2f2-afc7ed2c4a34',
+  '407e52a4-c8b5-48a5-a674-83eaa0794f2b','56bf0a2f-72b6-4db3-8ec2-18469dc2163b',
+  'c5bd5e54-16b6-4faf-bc3f-f15a80d15f1a','5b2132a0-0475-43a5-831a-c926ea0756b0',
+  '7b6ca1d8-56f2-4ebf-94c4-8422a99f642f','99befd08-8249-4696-a8de-845d114176f6',
+  '29f9d973-a779-428e-b21f-5cffc86993e8',
+  // The residence and formal lawns replace the old Nilayam infill.
+  '85b04ec1-a89b-4e3a-8bc5-15e4a5d4dc85','75f644f5-f73d-4f98-ada7-d690ae34d656',
+  // The League's pitch-side sheds and ticket booth now belong to the compound.
+  '39574987-0f62-4677-9cf8-fe8d0a812b10','28b26bb5-0e51-48ed-b045-9044ce1e1d28',
+  '4a672bc3-004a-40bf-99c8-c4f6deef2832','bd77f5dd-75c1-43c4-87fa-2255569116c1',
+  'df203887-75a7-49d3-9bfd-fbed2f0ce41e',...Object.values(surveyedRetiredFootprints).flat(),...banjaraPerimeterArtefacts,...jubileeVenueArtefacts,...replacedHotelArtefacts,...retiredHpsFootprints,...retiredHaveliFootprints,...falaknumaMapCorrections.retired,...manuuMapCorrections.retired,...osmaniaFootprints.retired,...sunnamOldFootprints,...thammidikuntaRetiredFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
   ...retiredBundBuildings,...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,...supersededHitecCampusFootprints,
   ...retiredIsbFootprints,...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...retiredWaterfrontFootprints,...retiredTerminalFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
   // The RGIA canopy spans a working bus lane. Retire its solid collision box too.
@@ -372,8 +413,16 @@ export class City {
   private detailedWater=new T.Group();
   private bridge:ReturnType<typeof createDurgamBridge>;
   private readonly roadGradeAt:ReturnType<typeof createRoadGrades>;
-  private readonly streetEdges:Map<string,Road[]>;
-  private readonly roadMarkings:Map<string, Road[]>;
+  // Tile-level indexes are unused at overview zoom. Retain the same road
+  // objects as the renderer, and build each index only on its first lookup.
+  private streetEdgeIndex?:Map<string,Road[]>;
+  private markingIndex?:Map<string,Road[]>;
+  private get streetEdges(){
+    return this.streetEdgeIndex??=indexStreetEdges(this.overheadRoads,this.data.meta.tileSize);
+  }
+  private get roadMarkings(){
+    return this.markingIndex??=indexRoadMarkings(this.overheadRoads,this.data.meta.tileSize);
+  }
   private readonly roadWidth:ReturnType<typeof fitParallelRoads>;
   private flag:ReturnType<typeof createSanjeevaiahFlag>;
   private readonly elevationAt=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
@@ -491,6 +540,8 @@ export class City {
   private officeRequest?:Promise<void>;
   private officeRetryAt=0;
   private siteModels=new T.Group();
+  private readonly freightCoverage={value:0};
+  private readonly landmarkPreviews:LandmarkPreviews;
   private readonly siteDetails:SiteDetail[]=customSites.map(site=>{
     const [near,far]=siteDetailSpans(site);
     return {site,near,far,loadSpan:far+Math.min(50,far*.30),coverage:{value:0}};
@@ -553,9 +604,12 @@ export class City {
   private readonly cutsRgiaPavement:ReturnType<typeof airportRoadClearance>;
   private readonly begumpetBounds:T.Box3;
   private begumpetParked?:T.Group;
+  private flyby?:ReturnType<typeof airshowMotion>;
+  private readonly circuitBounds=new T.Box3(new T.Vector3(-370,-60,-800),new T.Vector3(900,140,-460));
+  private readonly airshowDisplays=new Map<T.Object3D,boolean>();
   private begumpetService?:ReturnType<typeof createApronService>;
   private mapTargets:MapTarget[]=[];
-  private activePlace?:{id:string;anchor:T.Vector3;initialSpan:number;labelSpan?:number;accessView?:{anchor:T.Vector3;span:number}};
+  private activePlace?:{id:string;exhibit?:boolean;anchor:T.Vector3;initialSpan:number;labelSpan?:number;accessView?:{anchor:T.Vector3;span:number}};
   private stationAccessOverlay?:T.Group;
   onPlaceSelect:(place:Place)=>void=()=>{};
   onPlaceClear:()=>void=()=>{};
@@ -669,8 +723,6 @@ export class City {
     const openRoads=drivable.filter(road=>!replacesPalaceServiceRoad(road)&&keepRgiaRoad(road)&&!replacesRacegroundPavement(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road)).flatMap(alignThammidikuntaAccess).map(alignStepwellLane).map(alignBitsPoolRoad).map(alignJubileeVenueRoad).map(rgiaDepartureRoad);
     drivable=splitRoadJunctions(alignLakefrontRoads(alignHyderabadFlyovers(openRoads)));
     this.overheadRoads=drivable;
-    this.streetEdges=indexStreetEdges(drivable,data.meta.tileSize);
-    this.roadMarkings=indexRoadMarkings(drivable,data.meta.tileSize);
     this.roadGradeAt=createRoadGrades(drivable);
     this.roadWidth=fitParallelRoads(drivable);
     this.airport=surveyedRgiaAirport(transit.airport);
@@ -710,6 +762,10 @@ export class City {
       this.needsRender=true;this.labelsDirty=true;this.constrain();this.onView();
     });
     this.bridge=createDurgamBridge(this.elevationAt);
+    this.landmarkPreviews=new LandmarkPreviews(this.root,terrain,this.nightDetail,data.landmarkPlans);
+    for(const {site,coverage} of [...this.siteDetails,...this.officeDetails])
+      this.landmarkPreviews.register(site,coverage);
+    for(const site of freightPreviews)this.landmarkPreviews.register(site,this.freightCoverage);
     // Anonymous infill shares the parent LOD fade. Explicit landmark ownership wins.
     for(const detail of this.siteDetails){
       const plot=compoundContext(detail.site.id,detail.site.key);
@@ -746,6 +802,8 @@ export class City {
       Math.hypot(p[0]-cx,p[1]-cz)<initialView.span+25);
     if(transitStart&&initialView.layers?.stations!==false)this.stationModels=this.buildStationModels();
     this.prelinkArtwork(this.root);
+    const preview=this.landmarkPreviews.prime(cx,cz,initialView?.span??0);
+    if(preview)this.prelinkPrograms(preview);
     this.root.add(ground);
     this.buildGroundSurfaces({...data,water},drivable);
     const northRailEdge=data.meta.bounds[1]+160;
@@ -761,10 +819,15 @@ export class City {
     this.clouds=createCloudBank(data.boundary,terrain.bounds,expansions.map(area=>({outline:area.opening,feather:area.feather})),this.sunPaint.solar);
     this.root.add(this.clouds.mesh);
     this.prelinkArtwork(this.clouds.mesh);
-    this.buildLandmarks();
-    this.prelinkArtwork(this.landmarks);
-    this.buildTransit(transit);
-    this.prelinkArtwork(this.tracks);
+    // Keep route extents immediately available to mode selection, even
+    // when the metro deck is still out of range.
+    const point=new T.Vector2();
+    for(const route of transit.routes)if(route.kind!=='metro'){
+      const {bounds}=this.transitHighlights[route.kind];
+      for(const [x,z] of route.p)bounds.expandByPoint(point.set(x,z));
+    }
+    this.root.add(this.landmarks);
+    this.prepareCloseGeometry(initialView?.span??0);
     this.liveFlights=new LiveFlights({
       elevationAt:this.elevationAt,elevationMetres:(x,z)=>terrain.elevationMetres(x,z),
       airfields:[this.airport,begumpetFlightField],labelRoot:this.flightLabels,
@@ -1065,6 +1128,7 @@ export class City {
     model.updateWorldMatrix(true,false);
     const box=new T.Box3().setFromObject(model);
     if(!box.isEmpty())this.mapTargets.push({box:box.expandByScalar(.12),place,visible,mesh:precise?model:undefined});
+    return box;
   }
   private airfieldBounds(field:Pick<Airport,'runways'|'taxiways'|'aprons'>) {
     const [low,high]=this.terrain.elevationRange;
@@ -1160,11 +1224,13 @@ export class City {
     }
     if(this.rgiaField){
       this.rgiaField.group.visible=rgiaVisible;
-      this.rgiaField.details.visible=span<465;
-      if(this.rgiaField.signs)this.rgiaField.signs.visible=span<270;
-      if(rgiaVisible)setAirportPavementLighting(this.rgiaField,this.mode,span);
+      if(rgiaVisible&&this.rgiaField.update(this.mode,span))this.siteNightField.attach(this.rgiaField.group);
     }
-    if(!this.airportGround&&(near||airportDetailVisible||this.liveFlights.needsAirportModel||this.liveFlights.hasApproachNear(x,z))&&this.prepareAirframeAssets()){
+    // An inbound track can request an entire hidden terminal before the
+    // first city frame. Give visible gates priority and prepare offscreen
+    // arrivals on the next frame, before any aircraft can reach the apron.
+    const inbound=this.lastRender>0&&(this.liveFlights.needsAirportModel||this.liveFlights.hasApproachNear(x,z));
+    if(!this.airportGround&&(near||airportDetailVisible||inbound)&&this.prepareAirframeAssets()){
       this.airportGround=createAirportTerminals(this.airport.terminals,this.airport.aprons,this.terrain,this.airport.taxiways);
       const stands=this.airportGround.userData.airportStands as MapPoint[];
       const parked=new T.Group();
@@ -1186,7 +1252,6 @@ export class City {
     if(this.airportGround)this.airportGround.visible=near;
     if(this.liveFlights.apron)this.liveFlights.apron.group.visible=near&&span<390;
     if(airportDetailVisible&&!this.airportDetailRequest&&!this.rgiaScenery&&this.airportGround&&performance.now()>=this.retryAirportDetailsAt){
-      const airport=this.airportGround;
       this.airportDetailRequest=Promise.all([import('./airport-landside'),import('./rgia-scenery')])
         .then(async ([landside,airside])=>{
           if(this.disposed)return;
@@ -1204,7 +1269,6 @@ export class City {
           cargo.setNight(this.mode==='night');
           this.airportLandside.visible=false;
           this.rgiaScenery.visible=false;
-          airport.userData.airportLights.push(...this.airportLandside.userData.nightLights,...this.rgiaScenery.userData.nightLights);
           this.siteNightField.attach(this.airportLandside);
           this.siteNightField.attach(this.rgiaScenery);
           this.root.add(this.airportLandside,this.rgiaScenery);
@@ -1240,12 +1304,28 @@ export class City {
     if(this.begumpetTerminal)this.begumpetTerminal.visible=aroundBegumpet;
     const showStands=aroundBegumpet&&span<390;
     if(airportDetailVisible||showStands||(near&&span<390))requestApronFleet();
-    if(showStands&&!this.begumpetParked&&this.prepareAirframeAssets()){
-      this.begumpetParked=parkedBegumpetAircraft(this.terrain);
+    const now=Date.now(),seconds=flybySeconds(now);
+    const flying=!this.paused&&seconds>flybyStart&&seconds<flybyEnd&&span<1200&&this.viewFrustum.intersectsBox(this.circuitBounds);
+    if((showStands||flying)&&!this.begumpetParked&&this.prepareAirframeAssets()){
+      this.begumpetParked=parkedBegumpetAircraft(this.terrain,(plane,place)=>{
+        this.airshowDisplays.set(plane,true);
+        const box=this.addTarget(plane,place,()=>plane.parent?.visible===true&&plane.visible&&this.getSpan()<airshowPickSpan,true);
+        const position=plane.position.clone();
+        position.y=box.max.y+.25;
+        if(place.id==='begumpet-a380')this.flyby=airshowMotion(plane,place,position,box,this.terrain);
+        this.labels.push({element:this.placeButton(place,place.name,undefined,this.labelRoot),
+          position,priority:true,id:place.id,max:airshowPickSpan,strictMax:true,regionRank:5,
+          exhibit:plane,w:place.name.length*7+24});
+        this.labelsDirty=true;
+      });
       this.root.add(this.begumpetParked);
       this.needsRender=true;
     }
     if(this.begumpetParked)this.begumpetParked.visible=showStands;
+    if(this.begumpetParked&&this.flyby?.(flying?seconds:undefined,now,this.mode,this.begumpetParked,this.root)){
+      if(span<airshowPickSpan)this.labelsDirty=true;
+      this.needsRender=true;
+    }
     if(showStands&&!this.begumpetService){
       this.begumpetService=createApronService(begumpetServiceField,this.elevationAt,begumpetParking.map(p=>p.at));
       this.begumpetService.setNight(night);
@@ -1779,9 +1859,38 @@ export class City {
     });
   }
 
-  private buildLandmarks() {
+  // The metro deck and the five central monuments are invisible at city
+  // scale. Build one section per turn after first paint, finishing a group
+  // immediately if a jump or zoom needs it before the background pass ends.
+  private deckSections?:Generator<void>=this.buildTransit();
+  private monumentSections?:Generator<void>=this.buildLandmarks();
+  private geometryTimer?:number;
+  private prepareCloseGeometry(span:number){
+    if(span<1850&&this.deckSections){
+      while(!this.deckSections.next().done){}
+      this.deckSections=undefined;
+    }
+    if(span<1250&&this.monumentSections){
+      while(!this.monumentSections.next().done){}
+      this.monumentSections=undefined;
+    }
+  }
+  private warmCloseGeometry=()=>{
+    if(this.disposed)return;
+    if(!this.cameraMotionActive){
+      if(this.deckSections){
+        if(this.deckSections.next().done)this.deckSections=undefined;
+      }else if(this.monumentSections?.next().done)this.monumentSections=undefined;
+    }
+    if(this.deckSections||this.monumentSections)this.geometryTimer=window.setTimeout(this.warmCloseGeometry,48);
+  };
+  private *buildLandmarks() {
     const sites=landmarkSiteData();
-    this.landmarks=createLandmarks(new Set(['charminar','secretariat','buddha','cyber','masjid']));
+    for(const key of ['charminar','secretariat','buddha','cyber','masjid']){
+      const batch=createLandmarks(new Set([key]));
+      for(const model of batch.children.slice())this.landmarks.add(model);
+      yield;
+    }
     this.replaceBuildings=sites.flatMap(site=>{
       if(!site.model||site.id!=='buddha'||!this.landmarks.getObjectByName(site.id))return [];
       const [x,z]=project(site.lon,site.lat);
@@ -1818,7 +1927,14 @@ export class City {
     const court=new SiteArt({id:'mecca-masjid-courtyard',center:[91,496]},this.terrain);
     for(const step of buildMeccaPrecinct(court))void step;
     this.landmarks.add(court.finish({value:1}));
-    this.root.add(this.landmarks);
+    // A city-wide launch registers buttons before the close meshes exist.
+    for(const model of this.landmarks.children){
+      const label=this.labels.find(l=>l.id===model.name);
+      const place=label&&places.find(p=>p.id===model.name);
+      if(label&&place)label.position.copy(this.registerPlaceModel(place,model));
+    }
+    this.labelsDirty=true;
+    this.prelinkArtwork(this.landmarks);
     setSiteNight(this.landmarks,this.mode==='night');
   }
   private *buildTile(tile:Tile,key:string,group:T.Group,detail:boolean):Generator<void> {
@@ -1969,7 +2085,8 @@ export class City {
     const localRoads=alignedRoads.filter(road=>!isMainRoad(road)&&road.k!=='runway'&&road.k!=='taxiway'&&
       !replacesHealthway(road)&&!replacesNtrPondPavement(road)&&(key!=='1_-2'||!replacesSailingApproach(road))&&keepRgiaRoad(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road))
       .flatMap(road=>{
-        const aligned=banjaraRoadsideAccess(key,alignJubileeVenueRoad(road));
+        const lane=landmarkLane(alignJubileeVenueRoad(road));
+        const aligned=lane&&banjaraRoadsideAccess(key,lane);
         const service=aligned&&hotelServiceRoad(key,aligned);
         return service?alignThammidikuntaAccess(service):[];
       });
@@ -2063,6 +2180,7 @@ export class City {
       if(building.id&&this.landmarkFootprints.has(building.id))continue;
       if(building.id&&replacedFootprints.has(building.id))continue;
       const detail=building.id?this.siteFootprints.get(building.id):undefined;
+      if(detail&&this.landmarkPreviews.replaces(detail.coverage))continue;
       if(!detail){
         let west=Infinity,north=Infinity,east=-Infinity,south=-Infinity;
         for(const [x,z] of building.p){west=Math.min(west,x);north=Math.min(north,z);east=Math.max(east,x);south=Math.max(south,z);}
@@ -2549,16 +2667,12 @@ export class City {
     kbr.closeTrees!.visible=trees;
     if(reveal>0&&reveal<1&&span<102)this.needsRender=true;
   }
-  private buildTransit(transit:TransitData) {
+  private *buildTransit() {
+    const transit=this.transitData;
     const base:number[]=[],rail:number[]=[],piers:number[]=[],steel:number[]=[],frames:number[]=[];
     const lineColors=new Map<string,number[]>();
-    const point=new T.Vector2();
     for(const route of transit.routes) {
-      if(route.kind!=='metro'){
-        const {bounds}=this.transitHighlights[route.kind];
-        for(const [x,z] of route.p)bounds.expandByPoint(point.set(x,z));
-        continue;
-      }
+      if(route.kind!=='metro')continue;
       const profile={maxSegment:2,elevationAt:(x:number,z:number)=>this.guidewayGrade(route.id,x,z)};
       if(!lineColors.has(route.color))lineColors.set(route.color,[]);
       strip(base,route.p,1.48,METRO_TRAIN_HEIGHT-.07,profile);
@@ -2605,6 +2719,7 @@ export class City {
         }
         travelled+=distance;
       }
+      yield;
     }
     this.tracks.add(flatMesh(base,'#a5a9ab'),flatMesh(rail,'#666d70'));
     for(const [color,mesh] of lineColors)this.tracks.add(flatMesh(mesh,color));
@@ -2637,6 +2752,7 @@ export class City {
     }
     heads.name=columns.name='transit-detail';
     this.tracks.add(columns,heads);
+    this.prelinkArtwork(this.tracks);
   }
   private buildTransitHighlights(kind:TransitKind) {
     const highlight=this.transitHighlights[kind];
@@ -2689,6 +2805,10 @@ export class City {
     element.append(dot,text);root.append(element);
     return element;
   }
+  private registerPlaceModel(p:Place,model:T.Object3D){
+    this.addTarget(model,p,()=>this.getSpan()<400&&model.visible);
+    return new T.Vector3(model.position.x,new T.Box3().setFromObject(model).max.y+(p.id==='buddha'?.42:1.1),model.position.z);
+  }
   private addPlaceLabel(p:Place,terrain=this.terrain,models?:Map<string,T.Object3D>,root:ParentNode=this.labelRoot) {
       const site=citySiteById.get(p.id);
       const campus=site?.campusLabel??hitecCampusLabels.get(p.id);
@@ -2696,9 +2816,8 @@ export class City {
       const station=p.id==='nagalapalle-railway-station'?'rail':undefined;
       const [x,z]=site?.pin??project(p.lon,p.lat);
       const model=models?models.get(p.id):this.root.getObjectByName(p.id);
-      if(model)this.addTarget(model,p,()=>this.getSpan()<400&&model.visible);
       const pin=model
-        ? new T.Vector3(model.position.x,new T.Box3().setFromObject(model).max.y+(p.id==='buddha'?.42:1.1),model.position.z)
+        ? this.registerPlaceModel(p,model)
         : new T.Vector3(x,terrain.sample(x,z)+(site?.lift??p.lift??this.officeById.get(p.id)?.height??1.5)+1,z);
       const zoo=p.category==='Nehru Zoo';
       const office=this.officeById.get(p.id);
@@ -2784,7 +2903,7 @@ export class City {
       const regional=span>=1900||expansionAt(x,z)?.extendsTerrain||x<this.terrain.bounds[0];
       const scope=regional?'regional':'city',bounds=regional?this.regionalBounds:this.data.meta.bounds;
       this.overviewMap.draw(scope,bounds,x,z,this.controls.getAzimuthalAngle(),span,()=>[
-        {...this.data,water:[...this.data.water,westLandscapeSurvey.ruknLake]},
+        {roads:this.overheadRoads,parks:this.data.parks,water:[...this.data.water,westLandscapeSurvey.ruknLake]},
         ...[...this.expansionScenes.values()].filter(scene=>regional||!scene.area.extendsTerrain).map(scene=>scene.miniFeatures),
       ]);
     });
@@ -2858,10 +2977,14 @@ export class City {
         if(l.requiredSite.site.labelRequiresModel&&l.overview===undefined)show=false;
         else if(!selected&&!station&&!interchange&&span<l.requiredSite.near)show=false;
       }
+      if(l.exhibit&&(!l.exhibit.visible||!l.exhibit.parent?.visible))continue;
       if(l.strictMax&&!networkPin&&max!==undefined&&span>=max&&!(l.campus&&selected))show=false;
       if(station?!this.layerState.stations:!this.layerState.labels)show=false;
       if(!show)continue;
-      const p=this.projectedLabel.copy(l.position).project(this.camera),x=(p.x*.5+.5)*width,y=(-p.y*.5+.5)*height;
+      const p=this.projectedLabel.copy(l.position).project(this.camera),x=(p.x*.5+.5)*width;
+      // A tall nose-on view projects the wings and tail above the fuselage.
+      const liftPx=l.exhibit?4.4*Math.cos(this.controls.getPolarAngle())*height/span:0;
+      const y=(-p.y*.5+.5)*height-liftPx;
       if(p.z<=-1||p.z>=1)continue;
       if(metroPin?(x<0||x>width||y<0||y>height):(x<=24||x>=width-25||y<=75||y>=height-90))continue;
       let compact=Boolean(station&&span>(railPin?490:245)&&!selected);
@@ -2879,6 +3002,10 @@ export class City {
       const baseX=tight?18+27*Math.round((x-18)/27):x;
       const baseY=tight?78+27*Math.round((y-78)/27):y;
       let u=baseX,v=baseY;
+      // Keep the selected pin clear of rooftop lettering, including on
+      // narrow screens where the pin can be wider than the entire tower.
+      const lift=selected&&l.id?facadeViews[l.id]?.labelLift:undefined;
+      if(lift&&fits(u,v-lift))v-=lift;
       if(networkPin&&!selected&&!compact&&!fits(u,v)){
         compact=true;
         w=24;
@@ -2931,6 +3058,7 @@ export class City {
     if(scale)scale.textContent=metres>1000?`${(metres/1000).toFixed(1)} km`:`${Math.max(10,Math.round(metres/10)*10)} m`;
   }
   private updateDetail(span:number,delta:number,time:number) {
+    this.prepareCloseGeometry(span);
     this.tracks.visible=this.transportFocus==='metro'?span<105:span<1850;
     this.groundRail.visible=span<2400;
     this.railDetail.visible=span<178;
@@ -3032,6 +3160,8 @@ export class City {
     if(this.rollingStock)this.rollingStock.visible=showStock;
     this.updateLandmarkLighting(span);
     this.updateOfficeModels(span,delta);
+    this.freightCoverage.value=this.rgiaScenery?.visible?1:0;
+    this.landmarkPreviews.update(this.viewFrustum,trees);
     for(const child of this.tracks.children)if(child.name==='transit-detail')child.visible=span<420;
   }
   private updateLandmarkLighting(span:number) {
@@ -3063,7 +3193,9 @@ export class City {
       }
     }
     const airport=1-T.MathUtils.smoothstep(span,350,510);
-    for(const model of [this.airportGround,this.begumpetTerminal]){
+    // At close range the terminal is culled independently of cargo and
+    // landside buildings. Keep each set of lamps with its own visible group.
+    for(const model of [this.airportGround,this.airportLandside,this.rgiaScenery,this.begumpetTerminal]){
       if(!model?.visible)continue;
       field.include(airportLightAnchors(model),airport);
     }
@@ -3211,7 +3343,7 @@ export class City {
     const active=this.activePlace;
     const preview=active?.accessView;
     if(active&&!this.animation&&this.labelsDirty&&
-      placeLeftView(span,preview?.span??active.initialSpan,active.labelSpan,this.projectedLabel.copy(preview?.anchor??active.anchor).project(this.camera))){
+      ((active.exhibit&&span>=airshowPickSpan)||placeLeftView(span,preview?.span??active.initialSpan,active.labelSpan,this.projectedLabel.copy(preview?.anchor??active.anchor).project(this.camera)))){
       this.clearPlaceSelection();
     }
     // A pointer-down can cancel a flight without moving the camera again.
@@ -3240,7 +3372,13 @@ export class City {
       }
     }
     this.liveFlights.update(delta,span,this.camera,this.paused);
-    if(this.begumpetParked?.visible)this.liveFlights.clearOccupiedStands(this.begumpetParked);
+    if(this.begumpetParked?.visible){
+      this.liveFlights.clearOccupiedStands(this.begumpetParked);
+      for(const [display,shown] of this.airshowDisplays)if(shown!==display.visible){
+        this.airshowDisplays.set(display,display.visible);
+        this.labelsDirty=true;
+      }
+    }
     if(this.awaitingAircraft){
       const bounds=this.liveFlights.airspaceBounds();
       if(bounds)this.frameAircraft(bounds);
@@ -3428,7 +3566,10 @@ export class City {
     this.renderer.render(this.scene,this.camera);
     this.needsRender=addedPlane||regionalWaterChanged||districtWaterFading||expansionFading;
     // Leave the first map reveal to paint before indexing traffic routes.
-    if(this.roadTrafficAfter===Infinity)this.roadTrafficAfter=time+600;
+    if(this.roadTrafficAfter===Infinity){
+      this.roadTrafficAfter=time+600;
+      if(this.deckSections||this.monumentSections)this.geometryTimer=window.setTimeout(this.warmCloseGeometry,250);
+    }
     if(this.terrainPaint){
       this.terrainPaint=undefined;
       if(this.terrainCutaway)void this.prepareArtwork(this.terrainCutaway);
@@ -3486,6 +3627,7 @@ export class City {
       }
       this.expansionRequests.set(area.id,Infinity);
       void import('./expansion-scene').then(({buildExpansion})=>buildExpansion(area,this.terrain,{
+        landmarkPlans:this.data.landmarkPlans,
         siteCoverage:id=>this.detailById.get(id)?.coverage,
         changed:()=>{this.needsRender=true;},
         prepare:group=>this.prepareArtwork(group,this.waitForSiteDetail),
@@ -3814,10 +3956,12 @@ export class City {
     const detailed=railStationById.get(place.id);
     const metro=this.metroDetails.get(place.id)?.station;
     const metroAngle=metro?.platforms?.[0]?.heading;
-    const angle=orient?(site?.angle??place.angle??detailed?.angle??orientations[place.id]
+    const facade=facadeViews[place.id];
+    const angle=orient?(facade?.angle??site?.angle??place.angle??detailed?.angle??orientations[place.id]
       ??(metroAngle!==undefined?metroAngle+.88:office?office.rotation+.64:undefined)):undefined;
     const exteriorLake=reservoirSpan(place.id,aspect,angle??this.controls.getAzimuthalAngle(),ISOMETRIC_POLAR);
-    const span=lakeView?Math.max(place.span,380/aspect):exteriorLake?Math.max(place.span,exteriorLake)
+    const exhibit=place.model==='airshow';
+    const span=exhibit?Math.max(place.span,11/aspect):lakeView?Math.max(place.span,380/aspect):exteriorLake?Math.max(place.span,exteriorLake)
       :place.id==='begumpet-airport'?Math.max(place.span,350/aspect)
       :place.id==='central-secunderabad'?Math.max(place.span,175/aspect)
       :place.id==='charminar-precinct'?Math.max(place.span,120/aspect)
@@ -3828,13 +3972,12 @@ export class City {
       :area?Math.max(place.span,place.span*.76/aspect):place.span;
     const label=this.labels.find(entry=>entry.id===place.id);
     const anchor=lakeView?undefined:label?.position;
-    this.activePlace={id:place.id,anchor:anchor??new T.Vector3(x,this.groundHeight(x,z),z),initialSpan:span,labelSpan:label?.max};
+    this.activePlace={id:place.id,exhibit,anchor:anchor??new T.Vector3(x,this.groundHeight(x,z),z),initialSpan:span,labelSpan:label?.max};
     this.nextTransitStatusAt=0;
-    // Look under the flyover on desktop as well as on touch devices.
-    const polar=site?.key==='local:arena'||matchMedia('(pointer: coarse)').matches
-      ? site?.polar??place.polar??detailed?.polar??ISOMETRIC_POLAR
-      : ISOMETRIC_POLAR;
-    this.flyTo(x,z,span,instant,angle,undefined,orient?polar:undefined);
+    // Only the display aircraft and the arena under the flyover need a lower sightline.
+    const polar=exhibit?place.polar:site?.key==='local:arena'?site.polar??ISOMETRIC_POLAR:ISOMETRIC_POLAR;
+    const display=label?.exhibit;
+    this.flyTo(x,z,span,instant,angle,display?.position.y,orient?polar:undefined);
     this.requestArtwork(site?.artworkSiteId??site?.id,span);
   }
 
@@ -4421,7 +4564,7 @@ export class City {
   getView() {
     const [lon,lat]=unproject(this.controls.target.x,this.controls.target.z);
     const focus=this.transportFocus==='city'?undefined:this.transportFocus;
-    const stable=this.beforeAircraft??{lon,lat,span:this.getSpan(),...this.getOrientation(),place:this.selected};
+    const stable=this.beforeAircraft??{lon,lat,span:this.getSpan(),...this.getOrientation(),place:this.activePlace?.exhibit?'overview':this.selected};
     return{...stable,focus,time:this.mode,layers:{...this.layerState}};
   }
   restore(view:{lon:number;lat:number;span:number;angle?:number;polar?:number;place?:string}) {
@@ -4445,6 +4588,7 @@ export class City {
     if(this.roadTrafficTimer!==undefined)window.clearTimeout(this.roadTrafficTimer);
     this.detailWait?.resume();
     this.mapInputAbort.abort();
+    window.clearTimeout(this.geometryTimer);
     window.clearTimeout(this.begumpetArtworkTimer);
     this.begumpetArtwork?.return(undefined);
     this.regionalRoadPreparation?.dispose();

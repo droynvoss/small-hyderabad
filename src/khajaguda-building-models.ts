@@ -1,5 +1,6 @@
+import { schoolSign } from './school-signs';
 import { compoundGrounds } from './compound-grounds';
-import { poleLight, walls } from './hitec-facade';
+import { namedMark, poleLight, walls } from './hitec-facade';
 import { flutedColumn, wideSteps, yard, type Yard } from './heritage-district-kit';
 import { middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import { litWalk, walk } from './southeast-art';
@@ -224,7 +225,7 @@ function *oakridge(art:SiteArt) {
     }
     q.box(0,.42,1.78,.52,.067,grade+.49,'#ded2be');
     for(const u of [-.59,.59])q.box(u,.52,.038,.039,.51,grade-.014,'#c8bcaa');
-    lettering(front,'OAKRIDGE',top-.24,'#596f81',.036,.40,.034,false);
+    schoolSign(front,'OAKRIDGE',top-.24,.052,1.612,.298,'OAKRIDGE GACHIBOWLI');
     art.glow(...q.at(0,.54),grade+.46,3.2,5.5);
     yield;
   }
@@ -308,7 +309,8 @@ function *zenon(art:SiteArt) {
       yield* curtain(club,part.floors,{band:'curtain',pitch:.50,colors:['#748b83','#59787b','#687f84'],frame:'#b4b3a6'});
       roof(art,club,'#d7cabb');
       const grade=nightEntry(art,club.front,'#d1c1ac');
-      lettering(club.front,'APARNA ZENON',grade+.59,'#f0e8d8',.031);
+      club.front.ledge(.29,.71,grade+.48,grade+.70,.076,'#394955');
+      namedMark(club.front,'APARNA','ZENON',.5,grade+.59,club.front.length*.39,.178,.086,'#f0e8d8',1.55);
     }else yield* residence(art,part,palettes.zenon,i,.35);
     yield;
   }

@@ -1,3 +1,4 @@
+import { stadiumGrounds } from './uppal-grounds';
 import { compoundGrounds } from './compound-grounds';
 import { sangeethShelters } from './street-margins.mjs';
 import { buildFrontage } from './landmark-boundaries';
@@ -308,6 +309,7 @@ function *iskcon(art:SiteArt,geo:SiteSurvey) {
 }
 
 function *stadium(art:SiteArt,geo:SiteSurvey) {
+  yield* stadiumGrounds(art);
   const ring=exterior(geo.shapes![0]);
   const {x,z,rx,rz,ground,footing,pitchY}=measureUppalGround(ring,art.floor);
   const base=oval(x,z,rx,rz,72);
@@ -341,7 +343,7 @@ function *stadium(art:SiteArt,geo:SiteSurvey) {
     const a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2,mid=(a+b)*.5;
     const end=Math.abs(Math.sin(mid));
     const height=ground+2.03+end**6*.92;
-    const wallBottom=ground+.08;
+    const wallBottom=ground+.01;
     const sliceGap=i%10===0;
     for(let tier=0;tier<8;tier++){
       const r=.703+tier*.0305,s=r+.0305;
@@ -355,6 +357,18 @@ function *stadium(art:SiteArt,geo:SiteSurvey) {
       i%4===1?'#a99f91':'#b7ad9b');
     art.surface([point(a,.982,height-.73),point(b,.982,height-.73),point(b,.982,height-.45),point(a,.982,height-.45)],
       i%4===0?'#626e69':'#665f59','glass');
+    if(end>.86){
+      // Glazed hospitality galleries at the two pavilion ends.
+      const y=height-1.26;
+      art.surface([point(a,.983,y),point(b,.983,y),point(b,.983,y+.37),point(a,.983,y+.37)],'#3f606b','glass');
+      art.beam(point(a,.988,y),point(b,.988,y),.074,'#e1d6c3');
+      art.beam(point(a,.987,y),point(a,.987,y+.37),.035,'#ebddc6');
+    }
+    if(i%5===2){
+      const l=a+.012,r=b-.012;
+      art.surface([point(l,.984,wallBottom),point(r,.984,wallBottom),point(r,.984,ground+.56),point(l,.984,ground+.56)],'#384449');
+      art.beam(point(l,.99,ground+.57),point(r,.99,ground+.57),.094,'#c76b3e');
+    }
     if(i%2===0){
       const p=point(mid,.982,wallBottom),q=point(mid,.982,height+.18);
       art.beam(p,q,.11,'#879590');
@@ -364,7 +378,7 @@ function *stadium(art:SiteArt,geo:SiteSurvey) {
   const sails=36;
   for(let k=0;k<sails;k++){
     const previous=2*Math.PI*k/sails,next=2*Math.PI*(k+1)/sails,mid=(previous+next)*.5;
-    if(k===0||k===18)continue;
+    if(k===14||k===3||k===29)continue;
     const y=ground+2.23+Math.abs(Math.sin(mid))**6*.97;
     const ridgeSections=6;
     for(let j=0;j<ridgeSections;j++){

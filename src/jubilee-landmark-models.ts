@@ -1,3 +1,5 @@
+import { schoolSign } from './school-signs';
+import { apolloBoard } from './hospital-signs';
 import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { pointInPolygon } from './geo.mjs';
 import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
@@ -293,8 +295,7 @@ function apollo(art:SiteArt,part:Part,i:number) {
     const front=edgeFacing(block.faces,-.10,-1);
     const base=accessGrade(art,front,block.base);
     curvedDropOff(art,front,base);
-    front.ledge(.20,.77,base+.64,base+.88,.075,'#ede9db');
-    sign(front,'APOLLO HOSPITALS',base+.755,'#ae8343',.082,true,.051,.48);
+    apolloBoard(front,.485,base+.827,front.length*.57,.378,.082);
     front.ledge(.77,.99,base+.37,base+.54,.15,'#963b3f');
     sign(front,'EMERGENCY',base+.455,'#fff1da',.159,true,.029,.88);
     for(const t of [.15,.84]){
@@ -421,7 +422,8 @@ function academic(art:SiteArt,part:Part,i:number,palette:Palette,title:string,fa
   const front=edgeFacing(block.faces,...facing);
   const base=accessGrade(art,front,block.base);
   const y=entry(art,front,base,2.6,.54,palette[2]);
-  sign(front,title,y,palette===cream?'#6b5145':'#4d4d4b',.049);
+  if(!schoolSign(front,title,y,.065,Math.min(3.72,front.length*.79),.28))
+    sign(front,title,y,palette===cream?'#6b5145':'#4d4d4b',.049);
   walkUp(art,front,.5,base,1.65,5);
   for(const t of [.21,.79]){
     const [x,,z]=front.point(t,y,.8);

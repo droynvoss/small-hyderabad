@@ -1,3 +1,5 @@
+import { schoolSign } from './school-signs';
+import { apolloBoard } from './hospital-signs';
 import survey from './kanchanbagh-survey.json';
 import { yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
@@ -50,8 +52,7 @@ export function* apolloDrdo(art:SiteArt){
   lettering(f,'HOSPITAL',top+.132,'#b65c5a',.025,signMid,-.044);
   const entry=.73;
   const portico=nightEntry(art,f,sky,.65,.35,'#769299',entry);
-  f.ledge(entry-.15,entry+.15,portico+.433,portico+.532,.664,'#a9c7c4');
-  lettering(f,'APOLLO HOSPITALS',portico+.481,'#edf0df',.019,entry,.674);
+  apolloBoard(f,entry,portico+.544,f.length*.30,.222,.664);
   yield;
 
   for(const [i,p] of annexes.entries()){
@@ -98,7 +99,7 @@ export function* kvKanchanbagh(art:SiteArt){
     }
     if(i===0){
       const f=b.front,y=nightEntry(art,f,'#ddd1bb',.27,.32,'#687b7f');
-      lettering(f,'KV KANCHANBAGH',y+.43,'#e9debf',.019,.50,.282);
+      schoolSign(f,'KV KANCHANBAGH',y+.43,.282,1.62,.219);
       for(const t of [.34,.61]){
         const [x,,z]=f.point(t,0,.29),a=yard(art,x,z);
         art.rock(x,z,.11,.14,a.grade(0,0)+.12,'#788153',t);

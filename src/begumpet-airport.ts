@@ -3,7 +3,9 @@ import { buildAirportPavement } from './airport-pavement';
 import { edgeFacing, equipment, walls, word } from './hitec-facade';
 import { frame, SiteArt, type Ring } from './site-model-kit';
 import type { TerrainField } from './terrain';
-import { airfield, papi, begumpetTaxiwaySigns } from './begumpet-layout';
+import { aircraftGroundRadius } from './observed-aircraft';
+import { standReturn } from './begumpet-flyby';
+import { airfield, parking, papi, begumpetTaxiwaySigns } from './begumpet-layout';
 import { begumpetFacilities } from './begumpet-detail';
 
 export const begumpetFlightField={
@@ -14,12 +16,13 @@ export const begumpetFlightField={
 export const begumpetServiceField={
   ...begumpetFlightField,name:'Begumpet Airport',terminals:[...airfield.terminals,...airfield.hangars],
   stands:airfield.stands,vehicleLimit:3,
+  displayClearance:parking.filter(p=>p.type==='A388'||p.type==='B779').map(p=>({at:p.at,radius:aircraftGroundRadius(p.type)})),
   serviceLanes:[[[50,-513.1],[67,-513.1]]] as Ring[],
 };
 export function buildBegumpetPavement(terrain:TerrainField,group:Group) {
   return buildAirportPavement({name:'Begumpet Airport',runways:[{
     ends:airfield.runway,thresholds:airfield.thresholds,papi,width:4.5,names:['09','27'],
-  }],aprons:airfield.aprons,taxiways:airfield.taxiways,stands:airfield.stands,taxiCentreLights:false,signs:begumpetTaxiwaySigns},terrain,group);
+  }],aprons:airfield.aprons,taxiways:airfield.taxiways,stands:[...airfield.stands,standReturn],taxiCentreLights:false,signs:begumpetTaxiwaySigns},terrain,group);
 }
 
 export function* buildBegumpetTerminal(terrain:TerrainField,group:Group) {

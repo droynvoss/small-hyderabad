@@ -6,7 +6,7 @@ import { type Ring, type SiteArt } from './site-model-kit';
 import { yard } from './heritage-district-kit';
 import { buildFrontage } from './landmark-boundaries';
 import { block, curtain, lettering, nightEntry } from './streetscape-model-kit';
-import { poleLight, roofEdge } from './hitec-facade';
+import { facadeMark, poleLight, roofEdge } from './hitec-facade';
 import { space, terrace, type Space } from './precinct-grounds';
 import { createPedestrians } from './site-pedestrians';
 import { createCarGeometry } from './road-vehicle-art';
@@ -93,11 +93,28 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building){
         art.beam(face.point(t,entry+.495,.09),face.point(t,entry+.495,.59),.031,'#734636');
       }
     }
-    if(title){
+    if(title==='MRS MAGE'){
+      face.ledge(.205,.795,entry+.39,entry+.581,.408,'#735444');
+      lettering(face,'MRS. MAGE',entry+.485,'#fff1cc',Math.min(.031,face.length*.013),.5,.42);
+    }else if(title==='CAPGEMINI'){
+      // Keep the illuminated wordmark in front of the vertical sunshades.
+      face.panel(.08,.92,top-.753,top-.119,'#f3f2ea','floodlit',.129);
+      facadeMark(face,title,.5,top-.434,face.length*.78,.523,.142,'#00699a');
+      face.ledge(.08,.92,top-.798,top-.76,.145,'#377f9c');
+      for(const t of [.16,.84]){
+        const [a,,b]=face.point(t,0,.36);
+        art.glow(a,b,entry+.38,1.86,2.65);
+      }
+    }else if(title){
       const y=key==='hyatt'?entry+.483:top-.255;
       face.panel(.244,.756,y-.15,y+.154,shade,'metal',.147);
+      if(key==='sattva'){
+        // Preserve the SAR block number next to the developer mark.
+        lettering(face,'SATTVA',y,'#fff1cc',Math.min(.042,face.length*.21/24),.5-face.textDirection*.121,.155);
+      }
       lettering(face,title,y,title==='HONEYWELL'||title==='HITACHI'?'#ff7254':'#fff1cc',
-        Math.min(.048,face.length*.46/(4*title.length)),.5,.155);
+        Math.min(.048,face.length*(key==='sattva'?.20:.46)/(4*title.length)),
+        key==='sattva'?.5+face.textDirection*.116:.5,.155);
       const [u,,v]=face.point(.5,0,.5);
       art.glow(u,v,entry+.27,1.62,.84);
     }
@@ -108,7 +125,19 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building){
   }
   const q=yard(art,x,z,-axis.angle);
   const size=Math.min(1.8,r*1.37);
-  if(title==='SHERATON'){
+  if(key==='capgemini'&&r>1.41){
+    // Narrow PV rows stop inside the surveyed rooftop service radius.
+    const rows=Math.floor(r/.4);
+    for(let i=0;i<rows;i++){
+      const v=(i-(rows-1)/2)*.352;
+      for(const side of [-1,1])q.box(side*r*.366,v,r*.66,.269,.052,top+.058,'#324956','glass');
+    }
+    for(const side of [-1,1]){
+      const v=r*.66*side;
+      q.box(0,v,r*.79,.29,.132,top+.01,trim);
+      for(let i=-1;i<=1;i++)art.cylinder(...q.at(i*r*.24,v),.116,.036,top+.143,'#465758',9);
+    }
+  }else if(title==='SHERATON'){
     // The terracotta piers break at a light-coloured projecting roof cornice.
     face.ledge(0,1,top-.094,top+.035,.154,'#ebe3d7');
     face.ledge(.036,.127,grade+.49,top+.109,.183,'#c9b8a1');

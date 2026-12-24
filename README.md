@@ -20,6 +20,10 @@ npm run dev
 
 The intro replays on each development reload. Use `npm test` for the checks and `npm run build` followed by `npm run preview` to inspect the production bundle.
 
+After editing a landmark covered by `scripts/landmark-previews.mjs`, run `node scripts/landmark-previews.mjs` to refresh its zoomed-out model. Production delivers these models in the region file on R2. Featured search images are separate WebP renders in `public/place-previews/`, listed in `src/featured-landmarks.json`.
+
+Run `npm run check:clearance` to check district building trims and replay detailed landmark geometry locally. It flags deeply embedded trees and parked vehicles, street centrelines through solid structures, and duplicate sign placements. It skips external meshes and moving objects, so check close views in the browser too.
+
 With the development server running and Chrome, Chromium or Edge installed, run `npm run test:map` before pushing map changes. It checks fixed street routes, water and terrain across zoom levels, and a mobile detail card. Use `npm run test:map -- --list` to list cases, `--case hitec-ramp` to run one browser scene, or `--mobile` to replay all scenes in a touch viewport. A failed scene prints a replay link and saves a screenshot in `.cache/map-regressions`. Set `MAP_TEST_URL` for a different local dev URL or `MAP_TEST_CHROME` to point to a browser executable.
 
 ## Convex and discovery

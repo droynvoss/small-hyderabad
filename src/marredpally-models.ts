@@ -7,7 +7,7 @@ import {parkedCar} from './saidabad-art';
 import type {MapPoint} from './transit-data';
 import {aocElephant,type MarredpallyKey} from './marredpally-places';
 import {frame,oval,type Ring,type SiteArt,type Point3} from './site-model-kit';
-import {edgeFacing,poleLight,roofEdge,walls} from './hitec-facade';
+import {edgeFacing,facadeMark,poleLight,roofEdge,walls} from './hitec-facade';
 import {block,glazedLevel,lettering,roof} from './streetscape-model-kit';
 
 const chalk='#e7e4cb';
@@ -532,7 +532,7 @@ function* sangeetBays(art:SiteArt,y:number,f:ReturnType<typeof frame>){
   sign.box(0,0,.52,.13,.058,base+1.163,gold,'lamp');
   const fascia=edgeFacing(walls(art,sign.rectangle(0,0,.50,.115)),-.16,1);
   fascia.panel(.04,.96,base+.777,base+1.15,gold,'lamp',.012);
-  lettering(fascia,'BP',base+.966,blue,.051,.5,.023,false);
+  facadeMark(fascia,'BP',.5,base+.966,.344,.352,.023,blue,false,'BHARAT PETROLEUM EMBLEM');
   for(const [i,name] of ['PETROL','DIESEL','SPEED'].entries()){
     const h=base+.644-i*.166;
     lettering(fascia,name,h,i===2?gold:white,.016,.50,.019);
@@ -593,7 +593,7 @@ function* fuel(art:SiteArt,location:keyof typeof stations) {
     sign.box(0,0,.38,.13,.061,foot+.86,'#f0bd37');
     for(let i=0;i<3;i++)sign.box(0,.068,.247,.022,.038,foot+.29+i*.096,i===2?'#ffe264':'#ecebdd','lamp');
     const logo=walls(art,sign.rectangle(0,0,.36,.122))[2];
-    lettering(logo,'BP',foot+.713,'#ffe175',.038,.5,.027,true);
+    facadeMark(logo,'BP',.5,foot+.713,.275,.272,.027,'#ffe175',true,'BHARAT PETROLEUM EMBLEM');
     for(const s of [-1,1]){
       const [x,z]=q.at(s*.899,-.62);
       art.glow(x,z,y+.437,1.62,2.85);
@@ -616,9 +616,10 @@ function* fuel(art:SiteArt,location:keyof typeof stations) {
   if(location==='sangeet'){
     for(const face of faces)face.ledge(.0,1,y+.476,y+.5,.036,'#fae1a3');
     const side=edgeFacing(faces,1,.16);
-    lettering(side,'BHARAT',y+.533,'#fff9d6',.017,.5,.018,true);
+    facadeMark(side,'BHARAT',.5,y+.533,.18,.112,.045,'#fff9d6',true,'BHARAT PETROLEUM EMBLEM');
   }
-  lettering(front,'BHARAT PETROLEUM',y+.533,'#fff9d6',.021,.5,.018,true);
+  facadeMark(front,'BP',.225,y+.533,.12,.102,.045,'#fff9d6',true,'BHARAT PETROLEUM EMBLEM');
+  lettering(front,'Bharat Petroleum',y+.533,'#fff9d6',.015,.56,.045,true);
   for(const u of [-.29,.29]){
     const [px,pz]=f.at(u*f.w,0),ground=art.floor(px,pz)+.073;
     art.box(px,pz,.17,.69,.039,ground,'#d1c2a1',f.angle);

@@ -1,5 +1,36 @@
 [
   {
+    "slug": "2026-12-24-campus-walks-and-airshows",
+    "date": "2026-12-24",
+    "order": 1,
+    "title": "Campus walks and two airshow visitors",
+    "paragraphs": [
+      "Explore 34 more places, from the tennis courts beside LB Stadium to the offices along Road No. 2. Look for new signs, gardens and entrances at hospitals, schools, shops and campuses across Hyderabad.",
+      "Open search for 13 more featured places with pictures of their map models. Buildings now keep their distinctive shapes as you zoom out or wait for details to load.",
+      "Two visitors have returned to Begumpet. Find the Airbus A380 from India Aviation 2008 and the Boeing 777-9 from Wings India 2024. Zoom in and select either plane to learn about its visit. The A380 flies past the runway daily at 3:14 am Hyderabad time. Turn the map to see what’s painted on the other side."
+    ]
+  },
+  {
+    "slug": "2026-12-23-publishing-map-updates",
+    "date": "2026-12-23",
+    "order": 2,
+    "title": "How map updates reach you",
+    "paragraphs": [
+      "Each release now sends new and changed map files to Cloudflare R2 automatically. The build checks that the files are available before the update goes live.",
+      "Older versions stay available so you can keep exploring a map you already have open."
+    ]
+  },
+  {
+    "slug": "2026-12-23-platforms-and-lakeside-paths",
+    "date": "2026-12-23",
+    "order": 1,
+    "title": "Platforms and lakeside paths",
+    "paragraphs": [
+      "Watch passengers at 32 more MMTS stations, visit the temple and play areas at Safilguda Lake or spot 20 new landmarks along the metro and city streets. Look for new compound walls and gardens at 185 sites.",
+      "After dark, follow the taxiway lights at Begumpet and RGIA and look out for new cargo liveries. Smaller map files now load from Cloudflare R2 as you explore."
+    ]
+  },
+  {
     "slug": "2026-12-21-from-the-stands-to-the-runway",
     "date": "2026-12-21",
     "order": 1,

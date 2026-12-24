@@ -1,3 +1,4 @@
+import { apolloBoard } from './hospital-signs';
 import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { yard } from './heritage-district-kit';
 import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
@@ -68,7 +69,7 @@ function* apollo(art:SiteArt) {
   face.panel(.07,.93,y+.12,y+.51,'#497276','glass',.031);
   face.panel(.44,.56,y+.13,y+.46,'#c0a782','lamp',.043);
   face.ledge(.04,.96,y+.45,y+.51,.30,'#b3c8c3');
-  nameplate(face,'APOLLO HOSPITALS',y+.622,'#347a81','#e8e5cd');
+  apolloBoard(face,.5,y+.626,face.length*.78,.221,.067);
   const [x,,z]=face.point(.51,y,.18);
   art.uplight(x,z,3.1,8.4);
 }

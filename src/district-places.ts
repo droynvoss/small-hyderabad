@@ -72,7 +72,7 @@ const entries:Entry[] = [
   ['medicover-secretariat','Saifabad','Sarovar Complex, Secretariat Road','SAROVAR',5,'bands',limestone,
     'Sarovar Complex has been listed as the Secretariat Road location of MaxCure, later Medicover. The building stands on the Saifabad side of the Secretariat.',['Medicover Secretariat','MaxCure Secretariat','Sarovar Complex']],
   ['medicover-financial-district','Nanakramguda','Medicover Hospitals, Financial District','MEDICOVER',24,'glass',deepBlue,
-    'This 24-storey hospital opened in March 2026 on Myscape Road next to District One. Medicover’s directory also lists it under Kokapet.',['Medicover Kokapet','Medicover Nanakramguda']],
+    'This 24-storey hospital opened in March 2026 on Myscape Road next to District One. Medicover’s directory also lists it under Kokapet.',['Medicover Kokapet','Medicover Nanakramguda'],2.754,32],
   ['rainbow-banjara-hills','Banjara Hills','Rainbow Children’s Hospital, Banjara Hills','RAINBOW',7,'frames',rainbow,
     'Rainbow opened its first children’s hospital in 1999 on Banjara Hills Road No. 2. It remains the group’s flagship Hyderabad campus.',['Rainbow Road No 2','Rainbow Flagship'],-.17],
   ['rainbow-heart-institute','Banjara Hills','Rainbow Children’s Heart Institute','RAINBOW',7,'bands',pearl,

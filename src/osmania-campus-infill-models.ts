@@ -64,7 +64,7 @@ function plaque(art:SiteArt,q:Yard,title:string,y:number,w:number,blue=false,off
   q.box(0,offset,w,.04,.095,y,blue?'#537381':'#8f8371');
   const faces=walls(art,q.rectangle(0,offset,w,.04));
   const [a,b]=q.at(0,0),[x,z]=q.at(0,1);
-  word(edgeFacing(faces,x-a,z-b),title,.5,y+.031,Math.min(.017,w/(title.length*5.1)),'#ede4ce');
+  word(edgeFacing(faces,x-a,z-b),title,.5,y+.047,Math.min(.016,w/(title.length*6.1)),'#ede4ce');
 }
 
 function* entrance(art:SiteArt,block:CampusBlock,type:string,label:string,style:Style) {

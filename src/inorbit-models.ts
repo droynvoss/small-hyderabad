@@ -1,4 +1,5 @@
-import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, equipment, roofEdge, facadeMark, walls, word, type Wall } from './hitec-facade';
+import { ascendasGardens } from './business-park-grounds';
 import { earthworks, workHoarding } from './hitec-campus-models';
 import { ascendasAnnexHeight, ascendasAnnexOutline, type InorbitKey } from './inorbit-places';
 import footprints from './inorbit-footprint-index.json';
@@ -115,12 +116,11 @@ function* mall(art:SiteArt) {
     face.panel(0,1,base+.07,base+.48,'#777b71','solid',.025);
     if(billboardWing){
       face.panel(0,1,base+.47,top-.16,'#d4cbb9','solid',.035);
-      const shops=x<-837.25?['SHOPPERS','STOP']:['PVR','LIFESTYLE'];
+      const shop=x<-837.9?'SHOPPERS STOP':x<-837.25?'H M':index%2?'LIFESTYLE':'PVR';
       if(face.length>.56){
         face.panel(.10,.90,base+1.22,top-.82,x<-836?'#8d8a74':'#8a978d','solid',.058);
-        face.panel(.10,.90,top-.82,top-.38,'#535a53','metal',.061);
-        const cell=Math.min(.050,face.length*.023);
-        word(face,shops[index%shops.length],.5,top-.59,cell,'#eadbbc',false,.071,'lamp');
+        face.panel(.10,.90,top-.82,top-.38,shop==='LIFESTYLE'||shop==='H M'?'#eeeade':'#323235','metal',.061);
+        facadeMark(face,shop,.5,top-.59,face.length*.74,.335,.071,'#fff4df');
         for(let panel=0;panel<3;panel++){
           const u=.11+panel*.263;
           face.panel(u,u+.245,base+1.27,top-.89,['#a77b6d','#8c9c95','#a9a28a'][(panel+index)%3],'solid',.067);
@@ -320,6 +320,10 @@ function* west(art:SiteArt) {
     const height=footprints.campus[index].height;
     if(index===4)itphParkingDeck(art,building.p as Ring,height,building.floors);
     else office(art,building,height);
+    if(index<3){
+      const f=frame(building.p as Ring),[x,z]=middle(building.p as Ring);
+      for(const s of [-1,1])equipment(art,f,s*.91,.12,.54,.44,art.floor(x,z)-.20+height,.22);
+    }
     const label=names[index];
     if(label){
       const ring=building.p as Ring,faces=walls(art,ring),front=edgeFacing(faces,1,1);
@@ -329,9 +333,8 @@ function* west(art:SiteArt) {
     }
     yield;
   }
-  const walk:Ring=[[-846.4,-343.95],[-843.4,-341.27],[-840.5,-340.21],[-837.75,-338.75]];
-  art.path(walk,.48,.044,'#bdb6a3');
-  for(const [x,z] of [[-846.5,-343.49],[-843.45,-340.99],[-837.8,-338.45]]){
+  yield* ascendasGardens(art);
+  for(const [x,z] of [[-846.64,-343.02],[-843.52,-341.08],[-837.8,-338.45]]){
     lightPole(art,x,z,art.floor(x,z));
   }
   // Keep the fence, fill and equipment in the parcel on the campus side of Inorbit Mall Road.

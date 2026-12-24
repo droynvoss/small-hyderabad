@@ -1,6 +1,6 @@
 import type { Arcade } from './city-life-models';
 import { yard } from './heritage-district-kit';
-import { poleLight, walls, word } from './hitec-facade';
+import { facadeMark, poleLight, walls, word } from './hitec-facade';
 import type { SiteArt } from './site-model-kit';
 import { parkedCar } from './saidabad-art';
 
@@ -154,9 +154,9 @@ function bakery(art:SiteArt){
     q.box(s*.181,1.42,.021,.025,.34,y,creamRoof);
   }
   q.box(0,1.406,1.52,.135,.171,y+.371,'#504847');
-  word(walls(art,q.rectangle(0,1.406,1.52,.135))[2],'KARACHI BAKERY',.56,y+.459,.021,'#fff1d7',false,.018,'lamp');
-  const logo=q.at(-.62,1.487);
-  art.ellipsoid(...logo,y+.456,.024,.074,.074,'#ce4469');
+  const fascia=walls(art,q.rectangle(0,1.406,1.52,.135))[2];
+  word(fascia,'KARACHI BAKERY',.58,y+.459,.021,'#fff1d7',false,.018,'lamp');
+  facadeMark(fascia,'KB',.099,y+.456,.244,.153,.018,'#f883ad',true,'KARACHI EMBLEM');
   for(let j=0;j<10;j++)q.box(-.68+j*.15,1.45,.038,.026,.018,y+.357,'#ffe3ad','lamp');
   art.grade(q.rectangle(0,1.638,1.69,.513),.087,'#c0ab92');
   art.uplight(...q.at(0,1.59),1.82,5.3);

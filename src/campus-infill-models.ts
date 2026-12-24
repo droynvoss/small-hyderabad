@@ -1,7 +1,10 @@
+import { myscapeFrontage, yooResidence } from './myscape-road-models';
+import { schoolSign } from './school-signs';
+import { skytechCourt } from './office-courts';
 import { compoundGrounds } from './compound-grounds';
 import type { CitySite } from './city-site-places';
 import { buildFrontage } from './landmark-boundaries';
-import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { parkedCar } from './saidabad-art';
 import { yard } from './heritage-district-kit';
 import { frame, oval, type SiteArt, type Ring } from './site-model-kit';
@@ -26,6 +29,8 @@ const schools=[['#dfd0ad','#97715a','#5a5b63'],['#e2d9c5','#536e88','#375573'],
   ['#d8be98','#994e40','#5c493b'],['#e2d3c0','#65837a','#375f56']];
 function sign(plate:Wall,text:string,y:number,depth:number,paint:string){
   if(!text||plate.length<.54)return;
+  if(schoolSign(plate,text,y,depth,Math.min(plate.length*.92,3.58),.275))return;
+  text=text.slice(0,29);
   const cell=Math.min(text==='NVIDIA'?.056:.032,plate.length*.82/(4*text.length)),h=Math.max(.068,cell*3.7);
   plate.ledge(.04,.96,y-h,y+h,depth,paint);
   word(plate,text,.5,y,cell,gold,false,depth+.006,'lamp');
@@ -162,7 +167,14 @@ function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,captio
         if(side.length>6){
           side.ledge(.466,.534,base,roof+.049,.079,'#afb9b9');
           for(let k=1;k<levels;k++)side.ledge(.395,.605,base+k*pitch-.018,base+k*pitch+.032,.14,pale);
-          sign(side,levels===25?'SKY ONE':'SKY TWO',roof-.213,.149,band);
+          if(side.nx<0){
+            // The eagle and full name stand above the long parapet.
+            const text=.5+.21*side.textDirection;
+            side.ledge(.475,.525,roof+.015,roof+.51,.045,'#344754');
+            side.ledge(text-.18,text+.18,roof+.015,roof+.423,.041,'#344754');
+            facadeMark(side,'PRESTIGE',.5,roof+.263,side.length*.046,.444,.06,gold);
+            facadeMark(side,'PRESTIGE SKYTECH',text,roof+.22,side.length*.34,.298,.058,'#f5f3ea');
+          }
         }
         for(const t of [.08,.9])side.ledge(t,t+.022,base,roof+.075,.077,pale);
         for(let j=5;j<levels;j+=5)side.ledge(0,1,base+j*pitch-.025,base+j*pitch+.074,.06,trim);
@@ -176,7 +188,10 @@ function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,captio
     entry.panel(.5-w,.5+w,base+.285,base+.303,gold,'lamp',.148);
     const [a,,b]=entry.point(.5,base,.18);
     art.glow(a,b,base+.3,1.82,3.7);
-    if(caption&&style!=='sky'&&style!=='nvidia')sign(entry,caption,levels>1?roof-.103:base+.39,.067,band);
+    if(caption&&style==='weave'){
+      entry.ledge(.10,.46,base+.088,base+.306,.181,band);
+      facadeMark(entry,'WEAVE',.28,base+.195,entry.length*.31,.155,.192,pale);
+    }else if(caption&&style!=='sky'&&style!=='nvidia')sign(entry,caption,levels>1?roof-.103:base+.39,.183,band);
     if(style==='nvidia'&&caption){
       const north=edgeFacing(sides,.46,-.89);
       sign(north,'NVIDIA',roof-.195,.078,band);
@@ -249,11 +264,13 @@ function athletic(art:SiteArt,[type,x,z,w,d,degrees]:Court) {
 }
 
 export function* campusDetails(art:SiteArt,site:CitySite){
+  if(site.id==='yoo-hyderabad')return yield* yooResidence(art);
+  if(site.id==='district-one-myscape-road')return yield* myscapeFrontage(art);
   const plan=plans[site.id];
   const {style}=plan;
   if(plan.blocks)yield* compoundGrounds(art,site.id);
   const paint=colours[style]??schools[Math.abs(Math.round(site.center[0]))%schools.length];
-  const title=style==='nvidia'?'NVIDIA':(site.labelText||site.name).toUpperCase().replace(/[^A-Z0-9 -]/g,'').slice(0,29);
+  const title=style==='nvidia'?'NVIDIA':(site.labelText||site.name).toUpperCase().replace(/[^A-Z0-9 -]/g,'').trim();
   for(const [ring,holes] of plan.lawns??[])if(ring.length>=3)art.grade(ring,.031,style==='kv'||style==='dps'?'#9eae74':'#899f67',holes);
   for(const path of plan.walks??[])art.path(path,.147,.057,'#cfbfa4');
   for(const [ring,holes] of plan.beds??[])if(ring.length>=3)art.grade(ring,.049,'#809960',holes);
@@ -273,9 +290,14 @@ export function* campusDetails(art:SiteArt,site:CitySite){
     }
     q.box(0,0,w+.12,.098,.105,y,paint[2]);
     q.box(0,0,w-.12,.055,.013,y-.015,gold,'lamp');
-    const legend=site.id==='the-secunderabad-public-school'?'SPS':style==='kv'?'K V':style==='dps'?'DPS':title.split(' ').slice(0,2).join(' ');
-    for(const f of walls(art,q.rectangle(0,0,w+.12,.102)).filter(s=>s.length>.46)){
-      if(legend)word(f,legend,.5,y+.052,Math.min(.015,w*.89/(4*legend.length)),gold,false,.008,'lamp');
+    const legend=site.id==='prestige-high-fields'?'PRESTIGE HIGH FIELDS':site.id==='the-secunderabad-public-school'?'SPS':title.split(' ').slice(0,2).join(' ');
+    // Put the name on the street side of the gate, clear of the campus blocks.
+    const gateFaces=walls(art,q.rectangle(0,0,w+.12,.102)).filter(s=>s.length>.46);
+    if(gateFaces.length){
+      const f=edgeFacing(gateFaces,(x+a)/2-site.center[0],(z+b)/2-site.center[1]);
+      if(style==='kv'||style==='dps'){
+        schoolSign(f,style==='kv'?'KENDRIYA VIDYALAYA':'DELHI PUBLIC SCHOOL',y+.052,.009,w+.12,.124);
+      }else if(legend)word(f,legend,.5,y+.052,Math.min(.015,w*.89/(4*legend.length)),gold,false,.008,'lamp');
     }
     art.glow((x+a)/2,(z+b)/2,y,1.48,3.5);
   }
@@ -283,6 +305,7 @@ export function* campusDetails(art:SiteArt,site:CitySite){
     const caption=!site.key.startsWith('campus-infill:')?'':i===0&&!['high','etern','jasmine'].includes(style)?title:'';
     yield* facade(art,part,plan,caption,paint);
   }
+  if(style==='sky')yield* skytechCourt(art);
   if(style==='nvidia')nvidiaCourt(art);
   for(const surface of plan.courts??[])athletic(art,surface);
   const planting=plan.blocks&&!plan.walls?[]:plan.trees??[];

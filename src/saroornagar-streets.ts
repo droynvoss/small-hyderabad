@@ -1,5 +1,5 @@
 import { yard } from './heritage-district-kit';
-import { poleLight, walls } from './hitec-facade';
+import { facadeMark, poleLight, walls } from './hitec-facade';
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import type { Ring, SiteArt } from './site-model-kit';
@@ -57,7 +57,10 @@ export function* buildSaroornagarStreet(art:SiteArt,_survey:unknown,site:CitySit
     }
     const signY=Math.min(top-.040,grade+head+.055);
     front.ledge(.035,.965,grade+head*.89,signY+.036,.047,awning);
-    lettering(front,shop.name,signY+.015,'#f2e6cb',.022,.5,.054);
+    if(shop.name.toUpperCase()==='MEDPLUS'){
+      front.ledge(.035,.965,signY-.103,signY+.068,.059,'#bd2027');
+      facadeMark(front,'MEDPLUS',.50,signY-.018,front.length*.88,.165,.07,'#fff4e0');
+    }else lettering(front,shop.name,signY+.015,'#f2e6cb',.022,.5,.054);
     const [x,,z]=front.point(.52,0,.081);
     art.glow(x,z,signY,1.4,1.6);
     yield;

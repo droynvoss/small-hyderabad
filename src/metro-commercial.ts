@@ -1,5 +1,5 @@
 import { pointInPolygon } from './geo.mjs';
-import { equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { facadeMark, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import type { StreetElevation } from './metro-nearby-places';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 
@@ -65,6 +65,11 @@ export function commercialBlock(art:SiteArt,lot:Ring,height:number,s:StreetEleva
   const storefront=s.design&&(s.kind==='store'||s.design==='gumidelli'||s.design==='mpm');
   const belt=s.design==='white'||s.design==='gumidelli'||s.design==='surya';
   const identity=(face:Wall,caption:string)=>{
+    if(caption==='PANTALOONS'){
+      face.ledge(.04,.96,top-.22,top+.032,.092,'#00898f');
+      facadeMark(face,caption,.5,top-.094,face.length*.83,.187,.105,'#fffbef');
+      return;
+    }
     face.ledge(.04,.96,top-.175,top+.025,.046,s.trim);
     word(face,caption,.5,top-.074,Math.min(.029,face.length*.86/(caption.length*4)),'#ffefcd',false,.051,'lamp');
   };
@@ -137,6 +142,14 @@ function streetDetail(art:SiteArt,street:Wall,front:Wall,faces:Wall[],base:numbe
   const cream='#f5ebd3',steel='#495459',y=base+.082;
   const sign=(face:Wall,a:number,b:number,caption:string,bottom:number,h:number,bg:string,ink=cream,depth=.107)=>{
     face.ledge(a,b,bottom,bottom+h,depth,bg);
+    if(caption==='KARACHI BAKERY'){
+      const middle=(a+b)*.5,span=b-a;
+      facadeMark(face,'KB',middle-face.textDirection*span*.41,bottom+h*.5,
+        face.length*span*.161,h*.83,depth+.01,'#f883ad',true,'KARACHI EMBLEM');
+      facadeMark(face,caption,middle+face.textDirection*span*.085,bottom+h*.5,
+        face.length*span*.766,h*.57,depth+.01,ink);
+      return;
+    }
     const cell=Math.min(h*.144,face.length*(b-a)*.91/(4*caption.length));
     word(face,caption,(a+b)/2,bottom+h*.50,cell,ink,false,depth+.007,'lamp');
   };
@@ -239,7 +252,7 @@ function streetDetail(art:SiteArt,street:Wall,front:Wall,faces:Wall[],base:numbe
   const n=Math.max(2,Math.floor(front.length/.43));
   for(let j=0;j<n;j++){
     const t=(j+.5)/n;
-    if(Math.abs(t-.5)*front.length<.295)continue;
+    if((Math.abs(t-.5)-.44/n)*front.length<.12)continue;
     const half=.44/n;
     front.panel(t-half,t+half,y+.018,displayTop-.024,design==='gold'?'#f3c577':'#a1b6b7','window-light',.032);
     front.ledge(t-half,t+half,y+.013,y+.05,.079,steel);
@@ -257,6 +270,17 @@ function streetDetail(art:SiteArt,street:Wall,front:Wall,faces:Wall[],base:numbe
     }
     front.ledge(t-half,t-half+.009,y,displayTop,.076,steel);
   }
+  // Reserve the central bay for a glazed double door, away from the cases.
+  const leaf=Math.min(.105,.115/front.length);
+  for(const t of [.5-leaf,.5,.5+leaf]){
+    front.panel(t-.017*leaf,t+.017*leaf,y+.006,displayTop,cream,'metal',.041);
+  }
+  for(const side of [-1,1]){
+    const t=.5+side*leaf*.19;
+    front.panel(t-.036*leaf,t+.036*leaf,y+.073,y+.157,cream,'metal',.045);
+  }
+  front.panel(.5-leaf,.5+leaf,y+.212,y+.222,steel,'metal',.045);
+  front.ledge(.5-leaf,.5+leaf,y-.012,y+.01,.093,steel);
   front.ledge(.006,.994,displayTop,displayTop+.036,.18,trim);
   front.panel(.01,.99,displayTop+.009,displayTop+.019,'#ffe2ad','lamp',.182);
   if(design==='gumidelli'){

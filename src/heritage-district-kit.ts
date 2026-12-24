@@ -138,3 +138,15 @@ export function openArch(art:SiteArt,s:Yard,width:number,opening:number,bottom:n
   }
   s.box(0,0,width+.11,depth+.13,.065,bottom+top,trim);
 }
+
+export function motorbike(art:SiteArt,at:MapPoint,turn:number,body:string,offset=.106) {
+  const q=yard(art,...at,turn),y=q.grade(0,0)+offset;
+  for(const d of [-.076,.079]){
+    art.taperedRod(q.point(-.009,d,y+.026),q.point(.009,d,y+.026),.026,.026,'#303736',8);
+  }
+  q.box(0,0,.054,.12,.037,y+.031,body);
+  q.box(0,-.027,.051,.065,.015,y+.063,'#3f4440');
+  q.box(0,.062,.018,.018,.048,y+.04,'#666c69');
+  q.box(0,.074,.028,.015,.019,y+.072,'#e9dab6');
+  q.box(0,.061,.074,.018,.016,y+.081,'#84908a');
+}

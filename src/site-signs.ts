@@ -1,0 +1,143 @@
+import * as T from 'three';
+import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
+
+type Corner=readonly [number,number,number];
+export type FacadeSign={
+  caption:string; logo?:string|null; color:string; lit:boolean;
+  // The bottom-left, bottom-right and top-left corners as seen from outside.
+  a:Corner; b:Corner; c:Corner;
+};
+
+function distance(a:Corner,b:Corner){
+  return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+}
+
+// One local atlas per detailed site. Repeat signs on gates, towers and pylons
+// share rows. The first frame and unavailable logos use typeset captions.
+export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCoverage,origin:Corner=[0,0,0]){
+  if(typeof document==='undefined'||!signs.length)return;
+  const rows=new Map<string,number>();
+  const labels:{caption:string;logo:string|null;color:string;ratio:number}[]=[];
+  const slots=signs.map(({caption,logo=caption,color,a,b,c})=>{
+    const ratio=distance(a,b)/distance(a,c);
+    const key=logo+'|'+caption+'|'+color+'|'+ratio.toFixed(2);
+    if(!rows.has(key)){
+      rows.set(key,labels.length);
+      labels.push({caption,logo,color,ratio});
+    }
+    return rows.get(key)!;
+  });
+  const canvas=document.createElement('canvas');
+  const pitch=Math.min(80,Math.max(16,Math.floor(2048/rows.size)));
+  const height=pitch-8;
+  const width=Math.min(640,Math.ceil(height*Math.max(1,...labels.map(l=>l.ratio))));
+  canvas.width=width+8;
+  canvas.height=rows.size*pitch;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  const map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;
+  map.anisotropy=4;
+  const positions:number[]=[],uv:number[]=[],indices:number[]=[];
+  for(const [i,{a,b,c}] of signs.entries()){
+    const row=slots[i],v=1-(row*pitch+4)/canvas.height,h=height/canvas.height;
+    const u=4/canvas.width;
+    uv.push(u,v-h,1-u,v-h,u,v,1-u,v);
+    const d:Corner=[b[0]+c[0]-a[0],b[1]+c[1]-a[1],b[2]+c[2]-a[2]];
+    for(const p of [a,b,c,d])positions.push(p[0]-origin[0],p[1]-origin[1],p[2]-origin[2]);
+    const n=i*4;
+    indices.push(n,n+1,n+2,n+2,n+1,n+3);
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  // Keep lit letters and painted boards in one atlas and one draw call.
+  const lighting=new Uint8Array(signs.length*4);
+  signs.forEach(({lit},i)=>lighting.fill(lit?255:16,i*4,i*4+4));
+  geometry.setAttribute('signLight',new T.BufferAttribute(lighting,1,true));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const material=new T.MeshLambertMaterial({
+    map,transparent:true,depthWrite:false,emissiveMap:map,emissive:'#fff9ee',emissiveIntensity:.16,
+  });
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>','#include <common>\nattribute float signLight; varying float vSignLight;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvSignLight = signLight;');
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>','#include <common>\nvarying float vSignLight;')
+      .replace('#include <emissivemap_fragment>','totalEmissiveRadiance *= vSignLight;\n#include <emissivemap_fragment>');
+  };
+  material.customProgramCacheKey=()=> 'lit-facade-letters';
+  if(coverage)applySiteCoverage(material,coverage,true);
+  const mesh=new T.Mesh(geometry,material);
+  mesh.name='facade-signs';
+  group.add(mesh);
+  let disposed=false;
+  material.addEventListener('dispose',()=>{disposed=true;map.dispose();});
+
+  function paint(i:number,image?:HTMLImageElement){
+    const {caption,color,ratio,logo}=labels[i];
+    const g=ctx!;
+    g.save();
+    g.translate(4,i*pitch+4);
+    g.scale(width/ratio,height);
+    g.clearRect(0,0,ratio,1);
+    if(image){
+      // Preserve the original aspect ratio and let the actual wall, fins or
+      // fascia show through the transparent space between channel letters.
+      const aspect=image.naturalWidth/image.naturalHeight;
+      const w=Math.min(aspect,ratio),h=w/aspect;
+      g.imageSmoothingQuality='high';
+      g.drawImage(image,(ratio-w)/2,(1-h)/2,w,h);
+      // Fine serif strokes disappear in the smaller mip levels. Widen
+      // their ink in atlas space without changing the sign or its panel.
+      if(logo==='D E SHAW & CO'){
+        for(const dx of [-.012,.012])g.drawImage(image,(ratio-w)/2+dx,(1-h)/2,w,h);
+      }
+      // Channel letters on dark fascia use the illuminated variant. Clip
+      // compositing to this row so neighbouring brands retain their colour.
+      if(['WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
+        'HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3'].includes(logo?.trim().toUpperCase()??'')){
+        g.beginPath();
+        g.rect(0,0,ratio,1);
+        g.clip();
+        g.globalCompositeOperation='source-in';
+        g.fillStyle='#fff9ed';
+        g.fillRect(0,0,ratio,1);
+      }
+    }else{
+      g.font='bold 96px Arial, sans-serif';
+      g.fillStyle=color;
+      const metrics=g.measureText(caption);
+      const h=metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent;
+      g.translate(0,.5);
+      g.scale(ratio/Math.max(1,metrics.width),.93/Math.max(1,h));
+      g.fillText(caption,0,(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2);
+    }
+    g.restore();
+    map.needsUpdate=true;
+  }
+  labels.forEach((_,i)=>paint(i));
+  // A painted inscription must survive even a matching brand name.
+  if(labels.every(label=>label.logo===null))return;
+  // Preview generation and distant placeholders never load the logo registry.
+  void import('./facade-logos').then(({facadeLogos})=>{
+    if(disposed)return;
+    const byURL=new Map<string,number[]>();
+    for(const [i,{logo}] of labels.entries()){
+      if(logo===null)continue;
+      const url=facadeLogos.get(logo.trim().toUpperCase());
+      if(!url)continue;
+      if(!byURL.has(url))byURL.set(url,[]);
+      byURL.get(url)!.push(i);
+    }
+    for(const [url,indices] of byURL){
+      const image=new Image();
+      image.onload=()=>{
+        if(!disposed&&image.naturalHeight&&image.naturalWidth)for(const i of indices)paint(i,image);
+      };
+      image.src=url;
+    }
+  }).catch(()=>{/* Keep the caption when the registry is offline. */});
+}

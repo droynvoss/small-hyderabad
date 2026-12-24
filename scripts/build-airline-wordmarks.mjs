@@ -14,7 +14,9 @@ function simplify(p,eps){
  return k?[...simplify(p.slice(0,k+1),eps).slice(0,-1),...simplify(p.slice(k),eps)]:[a,z];
 }
 async function trace(label,file,select){
- let data=readFileSync('.cache/wordmarks/'+file),pic=await loadImage(data);
+ let data=readFileSync('.cache/wordmarks/'+file);
+ if(file.includes('1986'))data=Buffer.from(data.toString().replace('<svg ','<svg width="862" height="783" '));
+ let pic=await loadImage(data);
  let w=1800,h=Math.round(w*pic.height/pic.width);
  if(file.endsWith('.svg')){
   let xml=data.toString().replace(/<svg[^>]*>/,m=>m.replace('<svg',m.includes('viewBox')?'<svg':'<svg viewBox="0 0 '+pic.width+' '+pic.height+'"').replace(/\s(?:width|height)="[^"]*"/g,'').replace('<svg','<svg width="'+w+'" height="'+h+'"'));
@@ -86,6 +88,16 @@ await trace('VJC','VietJet Air logo.svg',x=>x<.97);
 await trace('FAD','Flyadeal Logo.svg',(x,y)=>x>.24&&y>.40);
 await trace('BOX','Logo AeroLogic.svg',all);
 await trace('KLM','KLM logo.svg',all);
+await trace('KFR','Fly_kingfisher_logo_2011.png',(x,y,r,g,b)=>x>.38&&r>g+43&&r>b+33);
+await trace('AIRBUS','Airbus 1986–2010 logo.svg',(_x,y)=>y>.76);
+// Heavy display lettering on MSN001 before the Airbus rebrand.
+marks.A380=[136,'M0 136L50 0H99L148 136H106L99 112H49L41 136ZM58 83H90L74 33Z'
+ +'M154 42Q155 0 213 0Q270 0 270 37Q270 56 249 64Q274 69 274 95Q274 136 211 136Q152 136 151 90H190Q192 107 212 107Q233 107 233 93Q233 79 211 79H199V53H212Q230 53 230 41Q230 29 212 29Q195 29 194 42Z'
+ +'M305 64Q287 57 287 36Q287 0 345 0Q403 0 403 36Q403 57 385 64Q408 72 408 94Q408 136 345 136Q282 136 282 94Q282 72 305 64Z'
+ +'M326 41C326 22 364 22 364 41S326 60 326 41ZM323 92C323 70 367 70 367 92S323 114 323 92Z'
+ +'M418 68Q418 0 486 0Q555 0 555 68Q555 136 486 136Q418 136 418 68ZM460 68C460 17 513 17 513 68S460 119 460 68Z'];
+await trace('BOEING','Boeing full logo.svg',all);
+await trace('B777','Boeing 777 logo.svg',x=>x>.67);
 
 // The fuselage has a capital S where the web artwork uses a lowercase s.
 const initial=/M47 21[^Z]*Z/;

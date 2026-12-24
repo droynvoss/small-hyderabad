@@ -48,14 +48,6 @@ function entry(art:SiteArt,face:Wall,y:number,trim:string,position=.5) {
   }
 }
 
-function logo(face:Wall,t:number,y:number) {
-  const x=.065/face.length,gap=.012/face.length;
-  ['#e36042','#79a74b','#64a5c5','#e3b454'].forEach((color,i)=>{
-    const left=t+(i%2)*(x+gap),low=y-Math.floor(i/2)*.077;
-    face.panel(left,left+x,low,low+.065,color,'solid',.107);
-  });
-}
-
 function* office(art:SiteArt,key:keyof typeof skins) {
   const part=parts(key)[0],skin=skins[key];
   yield* compoundGrounds(art,key);
@@ -103,10 +95,7 @@ function* office(art:SiteArt,key:keyof typeof skins) {
   entry(art,front,y,skin.trim);
   if(skin.detail==='frames'&&front.length>9)entry(art,front,y,skin.trim,.19);
   sign(front,skin.sign,y+(skin.detail==='podium'?2.27:height-.22));
-  if(skin.tenant){
-    sign(front,'MICROSOFT',top-.80,'#e4e0d6',.68,.11);
-    logo(front,.49,top-.78);
-  }
+  if(skin.tenant)sign(front,'MICROSOFT',top-.80,'#e4e0d6',.61,.11);
   for(const t of [.18,.82]){
     poleLight(art,...point(front,t,.50),.65);
   }
@@ -185,7 +174,7 @@ function* acropolis(art:SiteArt) {
   art.box(-1208.85,-194.47,1.30,.72,.073,sky-.06,'#ded6c6');
   art.box(-1208.85,-194.86,.96,.018,.055,sky+.075,'#d6bd86',0,'lamp');
   entry(art,north,y,'#c5b6a2');
-  sign(north,'ACROPOLIS',y+.64);
+  sign(north,'ACROPOLIS',y+.79,'#eee3c7',.52,.128);
   poleLight(art,...point(north,.23,.57),.58);
   poleLight(art,...point(north,.77,.57),.58);
 }

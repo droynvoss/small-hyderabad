@@ -113,7 +113,7 @@ function campusSign(art:SiteArt,x:number,z:number,turn:number,title:string,width
   q.box(0,0,width,.096,.315,grade+.045,'#455450');
   q.box(0,0,width+.07,.143,.025,grade+.347,finish.cap);
   const f=edgeFacing(walls(art,q.rectangle(0,0,width,.096)),Math.sin(turn),-Math.cos(turn));
-  lettering(f,title,grade+(secondary?.246:.198),'#e1d9c4',secondary?.037:.032,.5,.011);
+  lettering(f,title,grade+(secondary?.246:.198),'#e1d9c4',.032,.5,.021);
   if(secondary)lettering(f,secondary,grade+.103,'#d9cdb0',.013,.5,.012,false);
   for(const side of [-1,1]){
     const [sx,sz]=q.at(side*width*.33,-.14);
@@ -199,7 +199,7 @@ export function* manoranjanTheatre(art:SiteArt){
   const frontage=nightEntry(art,b.front,'#c7b091',.30,.27,'#687b75');
   b.front.ledge(.03,.97,y+.272,y+.312,.057,brick);
   b.front.ledge(.18,.52,y+.431,y+.665,.05,'#b09a80');
-  lettering(b.front,'MANORANJAN',y+.483,'#964f48',.025,.35,.064,true);
+  lettering(b.front,'MANORANJAN',y+.563,'#743936',.025,.35,.064,true);
   for(const t of [.247,.449]){
     b.front.panel(t-.036,t+.036,y+.521,y+.645,'#637476','glass',.059);
     b.front.ledge(t-.046,t+.046,y+.510,y+.533,.075,'#cab597');

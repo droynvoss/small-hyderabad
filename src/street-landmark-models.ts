@@ -2,7 +2,7 @@ import { boundaryPier, gardenIron, ironBoundary } from './landmark-boundary-kit'
 import { clock, flutedColumn, yard } from './heritage-district-kit';
 import { edgeFacing, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
-import { errumApproach, errumDrives, errumEnclosure, errumOffice, errumOfficeHeight, errumOutline, healthMuseumFootprints, healthPath,
+import { errumApproach, errumDrives, errumEnclosure, errumOffice, errumOfficeHeight, errumOutline, healthMuseumFootprints, healthPaths,
   shalibandaAdjoining, shalibandaGate } from './street-landmark-layout';
 import type { MapPoint } from './transit-data';
 
@@ -221,7 +221,7 @@ export function* healthMuseum(art:SiteArt) {
     art.beam(front.point(.50+side*.058,crestY+.001,.078),front.point(.50+side*.060,crestY+.044,.079),.023,'#d1ae65');
     art.beam(front.point(.50+side*.109,crestY-.015,.078),front.point(.50+side*.137,crestY+.032,.079),.012,'#ae8f4e');
   }
-  art.path(healthPath,.30,.123,'#c1b3a0');
+  for(const path of healthPaths)art.path(path,.30,.066,'#c1b3a0');
   const gate=yard(art,42.19,62.58,.016);
   for(let i=0;i<4;i++){
     const level=floor+.08-i*.031;

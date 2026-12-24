@@ -13,7 +13,8 @@ function useAtlas(material:MeshLambertMaterial,airline:string){
   if(!atlas){
     const canvas=document.createElement('canvas');
     const compact=['Executive','Citation','King Air','Legacy'].includes(airline);
-    canvas.width=compact?512:1024;
+    const exhibit=airline==='Airbus A380'||airline==='Boeing 777-9';
+    canvas.width=compact?512:exhibit?2048:1024;
     canvas.height=canvas.width/2;
     const ctx=canvas.getContext('2d');
     if(!ctx)return false;
@@ -96,11 +97,12 @@ export function applyReferenceLivery(geometry:BufferGeometry,material:MeshLamber
       }
       // The A320 donor includes the narrow exhaust in the engine section.
       // Keep all lettering forward of it on the outer cowling.
+      const doubleDeck=geometry.userData.source==='A380'&&(part==='body'||(part==='fin'&&airline==='Airbus A380'));
       const chord=Math.max(.0001,front-back)*(geometry.userData.source==='A320'?.52:1);
       for(let i=start;i<start+count;i++){
         const y=p.getY(i),z=p.getZ(i);
         // The A380's upper cabin windows must stay below the wordmark.
-        const deck=geometry.userData.source==='A380'&&part==='body'&&z>0?Math.min(1,z/half*8)*28:0;
+        const deck=doubleDeck?(airline==='Airbus A380'?28:Math.max(0,Math.min(1,z/half*8))*28):0;
         const u=part==='engine'?420+410*Math.min(1,(front-z)/chord):Math.max(2,Math.min(2046,1024*(1-z/half)));
         const v=part==='engine'?44+156*(top-y)/Math.max(.0001,top-bottom):Math.max(4,Math.min(508,390+deck-80*(y-center)/radius));
         colors.setXYZ(i,1,1,1);

@@ -37,9 +37,20 @@ export const begumpetTaxiwaySigns:TaxiSign[]=holdingPoints.map(([id,x,z,yaw,widt
   return [id,x+offset*Math.cos(yaw),z-offset*Math.sin(yaw),yaw,offset,'09-27',width];
 });
 
-// Display aircraft only. The four south-facing apron fingers are parking
-// spurs, not through routes. Keep the main terminal's eastern stand free.
-type Parking={type:'C172'|'C152'|'DA42'|'E35L'; at:MapPoint; heading:number};
+// Centre each visitor on the straight leg of a surveyed lead-in. Orient
+// the noses towards the terminal and leave the parallel taxi lane clear.
+function displayStand(index:number) {
+  const path=airfield.stands[index];
+  let a=path[0],b=path[1];
+  for(let i=1;i<path.length;i++){
+    const [p,q]=[path[i-1],path[i]];
+    if(Math.abs(p[1]-q[1])>Math.abs(a[1]-b[1])){a=p;b=q;}
+  }
+  if(a[1]<b[1])[a,b]=[b,a];
+  const heading=Math.atan2(a[0]-b[0],a[1]-b[1]);
+  return {at:[(a[0]+b[0])/2,(a[1]+b[1])/2] as MapPoint,heading};
+}
+type Parking={type:'C172'|'C152'|'DA42'|'E35L'|'A388'|'B779'; at:MapPoint; heading:number};
 export const parking:Parking[]=[
   {type:'C152',at:[-40.79,-557.85],heading:2.57},
   {type:'C172',at:[-37.96,-555.6],heading:2.59},
@@ -47,7 +58,9 @@ export const parking:Parking[]=[
   {type:'C172',at:[-31.87,-551.31],heading:2.53},
   {type:'C172',at:[-39.41,-567.73],heading:-.59},
   {type:'DA42',at:[-37.38,-568.16],heading:-.59},
-  {type:'E35L',at:[51.96,-507.2],heading:.01},
+  {type:'E35L',at:[69.32,-507.2],heading:.012},
+  {type:'A388',...displayStand(2)},
+  {type:'B779',...displayStand(1)},
   {type:'C172',at:[82.1,-501.47],heading:Math.PI},
   {type:'C152',at:[84.14,-501.48],heading:Math.PI},
 ];

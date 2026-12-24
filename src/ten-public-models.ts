@@ -1,3 +1,4 @@
+import { hospitalBadge } from './hospital-signs';
 import { addDistrictTree } from './district-tree-art';
 import { buildFrontage } from './landmark-boundaries';
 import { parkedCar } from './saidabad-art';
@@ -99,8 +100,7 @@ function nimsGateway(art:SiteArt,x:number,z:number,angle:number){
       const [a,b]=at(0,-.5);
       const pole=at(0,0);
       const signfront=edgeFacing(walls(art,sign),a-pole[0],b-pole[1]);
-      lettering(signfront,'NIZAMS INSTITUTE',top+.233,'#454945',.023,.5,.022,false);
-      lettering(signfront,'MEDICAL SCIENCES',top+.105,'#454945',.023,.5,.022,false);
+      hospitalBadge(signfront,'NIZAMS INSTITUTE OF MEDICAL SCIENCES',.5,top+.18,signfront.length*.96,.303,.028,'#fffcf4','NIMS');
     }
     const [a,b]=at(u,-.50);
     art.uplight(a,b,2.1,6);

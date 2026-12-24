@@ -1,6 +1,7 @@
+import { hospitalBadge } from './hospital-signs';
 import { buildFrontage } from './landmark-boundaries';
 import { buildFlowerMarket } from './gudimalkapur-market-model';
-import { edgeFacing, equipment, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, walls, word, type Wall } from './hitec-facade';
 import { frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import { banjaraFootprintIndex, type BanjaraLandmarkKey } from './banjara-landmark-places';
 import geometry from './banjara-landmark-footprints.json';
@@ -114,7 +115,7 @@ function* jvr(art:SiteArt){
   const {y,top,faces}=shell(art,part,'#ad9b7d','#8d7257');
   const front=edgeFacing(faces,1,.65);
   front.panel(.13,.88,y+.08,top-.10,'#665c4b','glass');
-  sign(front,'JVR PARK',top-.10,'#e9d7ad',.031,.031,true);
+  sign(front,'JVR PARK',top-.018,'#fff2c4',.018,.301,true);
   canopy(art,front,top-.07,1.34,.29,'#8d7257');
   for(const [x,z] of [[-176.56,-193.51],[-175.36,-192.54],[-171.50,-191.90],[-169.87,-193.25]]){
     art.tree(x,z,.87,'#788a57',true);
@@ -261,7 +262,8 @@ function hospitalWing(art:SiteArt,part:Part,levelCount:number,cladding:string,tr
   const front=edgeFacing(faces,...towards);
   if(caption){
     front.ledge(.06,.94,top-.26,top-.049,.069,'#f1e1c4');
-    sign(front,caption,top-.155,'#535b57',.039,.078);
+    if(caption==='BASAVATARAKAM')hospitalBadge(front,caption,.5,top-.215,front.length*.81,.402,.096);
+    else sign(front,caption,top-.155,'#535b57',.039,.078);
   }
   equipment(art,axis,0,0,.33,.24,top);
   return {front,y,top,axis};
@@ -275,7 +277,7 @@ function* basava(art:SiteArt){
     if(i===0){
       front.panel(.03,.97,y+.12,y+.46,'#594b41','glass',.027);
       front.ledge(.08,.69,y+.47,y+.57,.08,'#a76e86');
-      sign(front,'OUTPATIENT',y+.521,'#f0ddcc',.016,.088,true);
+      sign(front,'OUTPATIENT',y+.592,'#fff6e5',.016,.302,true);
       canopy(art,front,y+.54,1.60,.29,'#9c7e65');
     }else if(i===2){
       const [x,,z]=front.point(.65,0,.19),ring=oval(x,z,.30,.27,12);
@@ -407,10 +409,10 @@ function* care(art:SiteArt){
     }else windows(face,y+.55,8,.36,'#70878d');
     face.panel(.10,.92,y+.08,y+.47,'#567079','glass',.021);
   }
-  main.ledge(.10,.90,top-.81,top-.24,.077,'#eef0e7');
-  sign(main,'CARE',top-.42,'#943c58',.072,.092,true);
-  sign(main,'HOSPITALS',top-.63,'#436275',.027,.093);
-  sign(main,'EMERGENCY',y+.55,'#9a4551',.020,.044,true);
+  const width=Math.min(main.length*.78,1.33);
+  main.ledge(.5-width/main.length/2,.5+width/main.length/2,top-1.17,top-.065,.077,'#553c76');
+  facadeMark(main,'CARE HOSPITALS',.5,top-.625,width,1.08,.094,'#fafafa',true,'CARE');
+  sign(main,'EMERGENCY',y+.65,'#9a4551',.020,.086,true);
   canopy(art,main,y+.49,1.02,.19,'#9da9a6');
   const [x,,z]=main.point(.52,y,.08);
   art.glow(x,z,y+.35,2.1,9);
@@ -442,7 +444,7 @@ function* virinchi(art:SiteArt){
   art.surface([a,b,c],'#cfb182');
   art.beam(a,c,.070,'#e4c89d');
   art.beam(b,c,.070,'#e4c89d');
-  sign(main,'VIRINCHI',top-.322,'#684e42',.043,.180);
+  hospitalBadge(main,'VIRINCHI',.5,top-.49,1.17,.531,.204);
   const [gx,,gz]=main.point(.50,y,.098);
   art.arch(gx,gz,y+.07,.79,.48,Math.atan2(main.nx,main.nz),'#586b6e',false,'glass');
   canopy(art,main,y+.50,1.55,.24,'#a3977f');

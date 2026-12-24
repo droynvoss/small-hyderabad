@@ -139,24 +139,55 @@ function taxiwayLights(light:AddLight,path:MapPoint[],width:number,center:boolea
   }
 }
 
-function createAirportPavement(field:Field,terrain:TerrainField) {
-  const steps=buildAirportPavement(field,terrain,new T.Group());
+type Completed<G> = G extends Generator<void,infer T> ? T : never;
+
+function finish<T>(steps:Generator<void,T>) {
   let step=steps.next();
   while(!step.done)step=steps.next();
   return step.value;
 }
 
-export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.Group) {
+// Runway and taxiway surfaces show at city scale. Paint, signs and lighting
+// all need a much closer view and can reuse the same smoothed centerlines.
+function* buildSurface(field:Field,terrain:TerrainField,group:T.Group){
   group.name=field.name+' pavement';
+  const apron:number[]=[],taxi:number[]=[],runwayPavement:number[]=[];
+  const paths:MapPoint[][]=[];
+  for(const ring of field.aprons){polygon(apron,ring,.038);yield;}
+  for(const [width,points] of field.taxiways){
+    const path=taxiCentreline(points);
+    paths.push(path);
+    strip(taxi,path,width,taxiLevel,{maxSegment:2});
+    yield;
+  }
+  for(const runway of field.runways)strip(runwayPavement,runway.ends,runway.width,runwayLevel,{maxSegment:2.6});
+  const grid={bounds:terrain.bounds,segments:terrain.surfaceSegments};
+  const elevationAt=terrain.sampleSurface.bind(terrain);
+  const mesh=function*(entries:number[],color:string){
+    return flatMesh(yield* conformSurfaceBatches(entries,elevationAt,grid),color);
+  };
+  for(const [entries,color] of [[apron,'#a2a5a0'],[taxi,'#767d7c'],[runwayPavement,'#5c6467']] as const){
+    group.add(yield* mesh(entries,color));
+    yield;
+  }
+  return {paths,mesh,elevationAt};
+}
+
+export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.Group) {
+  const surface=yield* buildSurface(field,terrain,group);
+  return yield* buildGuidance(field,group,surface);
+}
+
+function* buildGuidance(field:Field,group:T.Group,{paths,mesh,elevationAt}:Completed<ReturnType<typeof buildSurface>>) {
   const details=new T.Group();
   details.name='runway and apron markings';
-  const apron:number[]=[],taxi:number[]=[],runwayPavement:number[]=[],white:number[]=[],yellow:number[]=[];
+  const white:number[]=[],yellow:number[]=[];
   const positions:number[]=[],colors:number[]=[],sizes:number[]=[],seen=new Set<string>();
   const addLight:AddLight=([x,z],color,size)=>{
     const key=`${Math.round(x*2)}:${Math.round(z*2)}:${color}`;
     if(seen.has(key))return;
     seen.add(key);
-    positions.push(x,terrain.sampleSurface(x,z)+.164,z);
+    positions.push(x,elevationAt(x,z)+.164,z);
     colors.push(...new T.Color(color).toArray());
     sizes.push(size);
   };
@@ -166,32 +197,20 @@ export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.G
     const line=axes[index],along=line.along(point);
     return along>=-1&&along<=line.length+1&&Math.abs(line.across(point))<width*.56+.12;
   });
-  for(const ring of field.aprons){polygon(apron,ring,.038);yield;}
   // Concrete is continuous across each apron. Let it cover the asphalt
   // fingers, leaving only their yellow guidance lines visible on the ramp.
   const hiddenEdge=(p:MapPoint)=>insideRunway(p)||field.aprons.some(r=>pointInPolygon(...p,r));
-  for(const [width,points] of field.taxiways){
-    const path=taxiCentreline(points);
-    strip(taxi,path,width,taxiLevel,{maxSegment:2});
+  for(const [i,path] of paths.entries()){
+    const [width]=field.taxiways[i];
     strip(yellow,path,.041,taxiPaint,{maxSegment:2});
     if(width>=.95)taxiwayLights(addLight,path,width,field.taxiCentreLights,hiddenEdge);
     yield;
   }
   for(const stand of field.stands??[])strip(yellow,taxiCentreline(stand),.041,taxiPaint,{maxSegment:1.2});
   for(const [index,runway] of field.runways.entries()){
-    strip(runwayPavement,runway.ends,runway.width,runwayLevel,{maxSegment:2.6});
     const line=axes[index];
     paintRunway(white,runway,line);
     lightRunway(addLight,runway,line,papis);
-    yield;
-  }
-  const grid={bounds:terrain.bounds,segments:terrain.surfaceSegments};
-  const elevationAt=terrain.sampleSurface.bind(terrain);
-  const mesh=function*(entries:number[],color:string){
-    return flatMesh(yield* conformSurfaceBatches(entries,elevationAt,grid),color);
-  };
-  for(const [entries,color] of [[apron,'#a2a5a0'],[taxi,'#767d7c'],[runwayPavement,'#5c6467']] as const){
-    group.add(yield* mesh(entries,color));
     yield;
   }
   group.add(details);
@@ -245,9 +264,10 @@ export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.G
   return {group,details,edges,signs};
 }
 
-export function setAirportPavementLighting(field:ReturnType<typeof createAirportPavement>,mode:string,span:number) {
+const lightRange=540;
+export function setAirportPavementLighting(field:Completed<ReturnType<typeof buildGuidance>>,mode:string,span:number) {
   const night=mode==='night', sunset=mode==='sunset';
-  const reach=540;
+  const reach=lightRange;
   const fade=T.MathUtils.smoothstep(reach-span,0,90);
   field.edges.visible=fade>0;
   field.signs.visible=span<270;
@@ -268,6 +288,17 @@ export function createRgiaPavement(airport:Airport,terrain:TerrainField) {
     const ends:[MapPoint,MapPoint]=secondary?[line.at(-31),line.at(line.length+34.3)]:thresholds;
     return [{ends,thresholds,width,names:secondary?['09L','27R']:['09R','27L'],centreLights:!secondary}];
   });
-  return createAirportPavement({name:airport.name,runways,aprons:airport.aprons,
-    taxiways:airport.taxiways.map(path=>[1.9,path]),taxiCentreLights:true,signs:rgiaTaxiwaySigns},terrain);
+  const field:Field={name:airport.name,runways,aprons:airport.aprons,
+    taxiways:airport.taxiways.map(path=>[1.9,path]),taxiCentreLights:true,signs:rgiaTaxiwaySigns};
+  const group=new T.Group();
+  const pending=buildGuidance(field,group,finish(buildSurface(field,terrain,group)));
+  let guidance:Completed<ReturnType<typeof buildGuidance>>|undefined;
+  return {group,update(mode:string,span:number){
+    if(!guidance&&span>=lightRange)return false;
+    const added=!guidance;
+    guidance??=finish(pending);
+    guidance.details.visible=span<465;
+    setAirportPavementLighting(guidance,mode,span);
+    return added;
+  }};
 }

@@ -16,10 +16,10 @@ const ikea:Ring=[
   [-957.04,-384.94],[-957.57,-385.53],[-954.40,-388.48],[-952.62,-386.73],
 ];
 const deloitteWest:Ring=[
-  [-1016.26,-417.55],[-1013.91,-416.10],[-1012.94,-415.32],[-1017.03,-409.11],
-  [-1021.99,-400.67],[-1022.58,-400.18],[-1025.32,-401.86],[-1025.59,-402.43],
+  [-1016.26,-417.55],[-1013.91,-416.10],[-1013.09,-415.37],[-1017.03,-409.11],
+  [-1021.99,-400.67],[-1022.58,-400.38],[-1025.32,-401.86],[-1025.59,-402.43],
 ];
-const deloitteEast:Ring=[[-1012.10,-397.57],[-1002.33,-413.41],[-1005.64,-415.45],[-1015.41,-399.61]];
+const deloitteEast:Ring=[[-1012.10,-397.57],[-1002.54,-413.43],[-1005.64,-415.45],[-1015.41,-399.61]];
 const deccan:Ring=[
   [-925.04,-433.01],[-923.78,-432.93],[-922.27,-433.14],[-921.18,-433.81],[-920.34,-434.61],
   [-919.67,-435.62],[-919.21,-436.59],[-918.91,-437.68],[-918.95,-438.94],[-919.29,-440.03],
@@ -102,7 +102,13 @@ export const hitecBuildingSites = {
     fact:'Two glass office towers stand on either side of a landscaped forecourt. A glazed skywalk links their upper levels.',
     parts:[{outline:deloitteWest,height:7.48,floors:17},{outline:deloitteEast,height:7.88,floors:17}],
     superseded:['be59ab15-ff7b-4752-8148-3d61634981d2','82bf822a-4ae4-4cae-a1f4-d14019312e4c',
-      '5e0ea680-a759-4381-908e-1c04fb3b7c37','4b864420-4d40-4f2a-870b-3a851da95425'],
+      '5e0ea680-a759-4381-908e-1c04fb3b7c37','4b864420-4d40-4f2a-870b-3a851da95425',
+      // Superseded gatehouse and infill inside the double drive.
+      '4581f699-4546-498c-b90b-2f143a27649b','bd9bed1c-5818-4815-9e8f-ef030d973b1b',
+      '1a42d275-daac-4df3-88cc-04613ff1e961','f5068741-10e2-4a1c-a6ee-d65ab4865a40',
+      '2f48c5c9-3571-4f6c-86d1-f15e20fa379b','33d05fbe-46b6-4976-9eed-e0c20d2fe372',
+      'bc8c3dab-5aa2-41b3-8787-c58ca94ce4e5',
+      '369a2135-339d-417b-8ad7-deac6580f41b','4da95c5a-3fbd-4f2b-91fe-50b94f934b18'],
   },
   deccan:{
     key:'deccan',id:'tcs-deccan-park',name:'TCS Deccan Park',category:'Madhapur · Architecture',
@@ -110,7 +116,7 @@ export const hitecBuildingSites = {
     aliases:['Tata Consultancy Services Deccan Park','TCS Decann','Deccan Park','Mario Botta TCS'],color:'#a5644e',
     fact:'Mario Botta’s 2003 office is clad in red Agra stone. A triangular cut opens the circular building to the surrounding granite landscape.',
     parts:[{outline:deccan,height:3.65,floors:9}],
-    superseded:['471de128-c08e-46e5-8059-de07680f9679'],
+    superseded:['471de128-c08e-46e5-8059-de07680f9679','1f216caa-5169-4a9a-a6e1-7fcd8afec885'],
   },
   shilpa:{
     key:'shilpa',id:'shilpakala-vedika',name:'Shilpakala Vedika',category:'Shilparamam · Auditorium',
@@ -166,7 +172,7 @@ export const hitecBuildingSites = {
   },
   tworks:{
     key:'tworks',id:'t-works',name:'T-Works',category:'Raidurg · Prototyping',
-    center:[-919.85,-338.05],angle:-.66,polar:.83,span:21,lift:2.08,radius:7,
+    center:[-919.85,-338.05],pin:[-918.88,-339.28],angle:-.66,polar:.83,span:21,lift:2.62,radius:7,
     importance:3,labelSpan:275,detailSpan:[97,174],
     aliases:['T Works','T-Works Foundation','Telangana T-Works','T Works Hyderabad'],
     color:'#465b63',roofColor:'#d8d5c5',fact:'At T-Works, makers can turn a sketch into a working prototype using machines that cut wood, plastic and metal.',
@@ -181,7 +187,16 @@ const profileId=(key:HitecFillKey,i:number)=>key+'-massing-'+i;
 export const hitecFillSites:CitySite[]=sites.map(({parts,superseded:_,color:__,grounds:___,roofColor:____,...site})=>({
   ...site,footprintIds:parts.map((_,i)=>profileId(site.key,i)),
 }));
-export const supersededHitecFootprints=new Set(sites.flatMap(site=>site.superseded));
+export const supersededHitecFootprints=new Set([
+  ...sites.flatMap(site=>site.superseded),
+  // HYD13 gate and service huts replaced by the planted arrival court.
+  'd33485e9-edb3-4117-9154-15a53ae870f8','b40833dc-10de-4932-ab6a-4cbd65b3d3a9',
+  'd7c1078d-c6af-4cf7-aaa0-12470b2ea4de',
+  '4581f9ff-e4e9-4e6b-ad88-6d33b0283cbb','d38cf492-92d5-450f-b00b-af3f88b1122e',
+  'a687d662-5613-4e55-91d5-c68361b30264',
+  // ICICI frontage islands.
+  'cfc86248-6a7f-4b47-b38c-393946c1ee9d','8b184441-6fc0-4eb8-aa25-e93ca1bd2970',
+]);
 
 export const hitecFillFootprints:{tilePoint:MapPoint;building:Building}[]=sites.flatMap(site=>
   site.parts.map(({outline,height,floors},i)=>({

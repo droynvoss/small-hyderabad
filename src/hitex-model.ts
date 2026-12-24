@@ -1,6 +1,6 @@
 import type { MapPoint } from './transit-data';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { yard, type Yard } from './heritage-district-kit';
 import data from './venue-survey.json';
 
@@ -184,7 +184,7 @@ function* hitex(art:SiteArt) {
   }
   gate.box(0,0,4.35,.48,.42,y+1.27,'#aab1a8');
   const sign=walls(art,gate.rectangle(0,0,4.35,.48))[2];
-  word(sign,'HITEX',.5,y+1.48,.051,'#9c534a',false,.027);
+  facadeMark(sign,'HITEX',.5,y+1.48,1.42,.355,.027,'#9c534a');
   for(const x of [-4.15,-2.85,2.86,4.13]){
     const [a,b]=gate.at(x,-1.64),y=art.floor(a,b);
     art.cylinder(a,b,.028,1.39,y,'#787e78',7);

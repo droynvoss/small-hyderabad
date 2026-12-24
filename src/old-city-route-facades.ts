@@ -104,7 +104,7 @@ export function drawRouteFront(art: SiteArt, paint: OldCityPaint, face: Wall, bo
     const sign = index%4 === 0 ? (bazaar?'BANGLES':'PEARLS') : '';
     face.panel(a,b,fascia-.008,fascia+.037,color.shadow,'solid',.041);
     if (sign && face.length*w > .28) {
-      word(face,sign,mid,fascia+.014,Math.min(.007,face.length*w/(sign.length*5)),color.trim,false,.044);
+      word(face,sign,mid,fascia+.014,Math.min(.0063,face.length*w/(sign.length*5.6)),color.trim,false,.044);
     } else {
       face.panel(a+w*.16,b-w*.20,fascia+.011,fascia+.018,color.trim,'solid',.043);
     }

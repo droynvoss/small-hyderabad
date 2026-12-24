@@ -1,6 +1,6 @@
 import { buildFrontage } from './landmark-boundaries';
 import { yard } from './heritage-district-kit';
-import { walls, word } from './hitec-facade';
+import { facadeMark, namedMark, walls, word } from './hitec-facade';
 import { oval, type Ring, type SiteArt } from './site-model-kit';
 import grounds from './compound-grounds.json';
 
@@ -31,10 +31,16 @@ export function* compoundGrounds(art:SiteArt,id:string,caption?:string){
       q.box(u,0,.17,.19,.04,h,cap);
       art.lamp(...q.at(u,0),h+.044);
     }
-    q.box(0,0,w+.1,.116,.097,h-.073,'#475752');
+    q.box(0,0,w+.1,.116,.097,h-.073,caption==='NPCI'?'#f1efe5':'#475752');
     if(caption){
       for(const face of walls(art,q.rectangle(0,0,w+.1,.116))){
-        if(face.length>w)word(face,caption,.5,h-.024,Math.min(.012,w/(caption.length*5.5)),cap,false,.009,'lamp');
+        if(face.length<=w)continue;
+        if(caption==='NPCI')facadeMark(face,caption,.5,h-.024,w*.9,.084,.01,'#24477a');
+        else if((id==='bhooja'||id.startsWith('my-home-'))&&caption.startsWith('MY HOME '))
+          namedMark(face,'MY HOME',caption.slice(8),.5,h-.024,w*.85,.082,.01,'#fff7de',1.9);
+        else if(id.startsWith('aparna-sarovar'))
+          namedMark(face,'APARNA',caption.replace(/^APARNA /,''),.5,h-.024,w*.94,.083,.01,'#fff7de',1.55);
+        else word(face,caption,.5,h-.024,Math.min(.012,w/(caption.length*5.5)),cap,false,.009,'lamp');
       }
     }
   }

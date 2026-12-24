@@ -1,6 +1,7 @@
+import { league } from './league-grounds';
 import type { MapPoint } from './transit-data';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { doorOn, flutedColumn, gable, yard, type Yard } from './heritage-district-kit';
 import index from './saved-place-index.json';
 import data from './saved-place-survey.json';
@@ -319,7 +320,7 @@ function* avasa(art:SiteArt) {
   const front=edgeFacing(walls(art,q.rectangle(0,0,w*.94,d*.89)),...(street??[0,1]));
   fascia(front,'AVASA',.72,base+3.81,.30,.93,'#656c68');
   front.ledge(.28,.73,base+.37,base+.56,.30,shell);
-  fascia(front,'MEKONG',.505,base+.492,.28,.73,'#e5d4b3');
+  word(front,'MEKONG',.505,base+.465,.030,'#e5d4b3',false,.31);
   for(const t of [.36,.64]){
     const [x,,z]=front.point(t,base,.42);
     art.glow(x,z,base+.53,3.6,8.3);
@@ -328,46 +329,6 @@ function* avasa(art:SiteArt) {
 }
 function warmedGlazing(level:number) {
   return ['#7a9296','#88a2a3','#68828a'][level%3];
-}
-
-function courtAt(art:SiteArt,x:number,z:number,turn:number) {
-  const q=yard(art,x,z,turn),width=2.8,length=1.8;
-  art.grade(q.rectangle(0,0,width+.17,length+.16),.025,'#797b73');
-  art.grade(q.rectangle(0,0,width,length),.034,'#658d9b');
-  for(const s of [-1,1]){
-    art.grade(q.rectangle(s*.99,0,.68,1.22),.041,'#9f685f');
-    art.path([q.at(s*.99,-length*.45),q.at(s*.99,length*.45)],.020,.048,cream);
-  }
-  art.path([q.at(-width*.47,0),q.at(width*.47,0)],.022,.048,cream);
-  for(const s of [-1,1])for(const t of [-1,1]){
-    const u=s*width/2,v=t*length/2;
-    q.box(u,v,.04,.05,.48,q.grade(u,v),'#555e58');
-  }
-  for(const s of [-1,1]){
-    const y=q.grade(s*1.23,0);
-    q.box(s*1.23,0,.032,.032,.42,y,'#666c66');
-    q.box(s*1.17,0,.024,.18,.11,y+.29,'#c2beb2');
-  }
-  return q;
-}
-
-function* league(art:SiteArt) {
-  const part=survey.league.parts[0];
-  const f=frame(part.p),y=art.floor(f.x,f.z);
-  art.prism(part.p,y-.25,part.h+.25,'#736e63','#aa9480');
-  const front=edgeFacing(walls(art,part.p),-1,-1);
-  front.ledge(.05,.95,y+.47,y+.57,.29,'#625d58');
-  fascia(front,'THE LEAGUE',.5,y+.53,.08,.92,cream);
-  shopWindows(front,.06,.94,y+.04,.43,3,'#786957');
-  const q=courtAt(art,-1359.19,-117.55,-.435);
-  for(const s of [-1,1]){
-    const [x,z]=q.at(s*1.52,-1.01);
-    poleLight(art,x,z,.76);
-  }
-  for(const [i,color] of ['#a65b59','#5f8694','#d5b584','#7f8274'].entries()){
-    front.panel(.06+i*.22,.28+i*.22,y+.57,y+.66,color,'solid',.019);
-  }
-  yield;
 }
 
 function* raymond(art:SiteArt) {

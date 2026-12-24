@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build && node scripts/build-landmark-pages.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
+    "check:clearance": "node scripts/check-district-clearance.mjs && node scripts/check-landmark-clearance.mjs",
     "test:map": "node --test tests/map-regressions.test.mjs && node scripts/check-map-regressions.mjs",
     "data:transit": "node scripts/fetch-transit.mjs --refresh",
     "build:banner": "node scripts/build-readme-banner.mjs",
