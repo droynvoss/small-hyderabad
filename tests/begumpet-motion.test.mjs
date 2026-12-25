@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { unproject } from '../src/geo.mjs';
-import field from '../src/begumpet-airfield.json' with {type:'json'};
+import { pointInPolygon, unproject } from '../src/geo.mjs';
+import {airfield as field,terminalBays,holdingPoints} from '../src/begumpet-layout.ts';
 import { flightTrackArea, observeFlight, flightPose, flightPoseBetween } from '../src/flight-motion.ts';
-import { begumpetArrival, begumpetPose } from '../src/begumpet-motion.ts';
+import { begumpetArrival, begumpetTaxi, begumpetPose } from '../src/begumpet-motion.ts';
 
 const areas=[flightTrackArea({runways:[{p:field.runway,width:4.5}],
-  taxiways:field.taxiways.map(([,p])=>p),aprons:field.aprons})];
+  taxiways:[...field.taxiways.map(([,p])=>p),...terminalBays],aprons:field.aprons})];
 const [[x,z],[endX,endZ]]=field.thresholds;
 const slope=(endZ-z)/(endX-x);
 function fix(direction,advance,options={}){
@@ -41,7 +41,12 @@ for(const direction of [1,-1]){
       assert.equal(sample(55).phase,'Taxiing');
       const taxi=sample(55);
       assert.ok(taxi.z-z-(taxi.x-x)*slope>2.25,'turned south beyond the runway edge');
-      assert.deepEqual(sample(55),sample(100));
+      assert.ok(sample(55).moving&&sample(100).time>sample(55).time);
+      const parked=sample(400);
+      assert.equal(parked.phase,'Parked');
+      assert.equal(parked.speedKnots,0);
+      assert.ok(Math.hypot(parked.x-plan.stand[0],parked.z-plan.stand[1])<.001);
+      assert.deepEqual(parked,sample(450));
     });
   }
 
@@ -103,6 +108,51 @@ test('Begumpet finishes a descending approach even when reception stops more tha
     assert.ok(sample(60).moving&&sample(60).agl>0);
     assert.equal(sample(plan.approach+.01).phase,'Landing roll');
     assert.equal(sample(plan.approach+plan.roll+1).phase,'Taxiing');
-    assert.equal(sample(180).held,true);
+    assert.ok(sample(180).moving||sample(180).phase==='Parked');
+    assert.equal(sample(450).phase,'Parked');
   }
+});
+
+test('Begumpet taxi reports resume toward the apron on their side or stop short outbound',()=>{
+  for(const [x,z,heading,north] of [[-54,-545.3,316,true],[-45.3,-544,359,true],[-20,-544.6,307,true],
+    [-102.91,-521,180,false],[-31,-521,136,false],[35.4,-524.8,180,false],[80.32,-526,180,false]]){
+    const [lon,lat]=unproject(x,z);
+    const track=h=>observeFlight(fix(1,0,{ground:true,lon,lat,heading:h,aircraftType:'C56X',speedKnots:16}),undefined,areas,530);
+    const plan=begumpetTaxi(track(heading));
+    assert.ok(plan?.stand);
+    const parked=begumpetPose(plan,400000);
+    assert.equal(parked.phase,'Parked');
+    assert.equal(parked.z<-535,north);
+    assert.ok(field.aprons.some(r=>pointInPolygon(parked.x,parked.z,r)));
+    const outbound=begumpetTaxi(track((heading+180)%360));
+    assert.ok(outbound&&!outbound.stand);
+    const stop=begumpetPose(outbound,400000);
+    assert.ok(stop.ground&&stop.held&&stop.speedKnots===0&&holdingPoints.some(([,x,z])=>Math.hypot(stop.x-x,stop.z-z)<.3));
+  }
+});
+test('Begumpet reserves an alternate lead-in and never parks on an occupied stand',()=>{
+  const track=observeFlight(fix(1,-26),undefined,areas,530);
+  const a=begumpetArrival(track),b=begumpetArrival(track,p=>p!==a.stand);
+  assert.ok(b&&a.stand!==b.stand);
+  assert.equal(begumpetArrival(track,()=>false),undefined);
+  for(const plan of [a,b]){
+    for(let s=0;s<plan.stop;s+=.5){
+      const {x,z}=begumpetPose(plan,1000*(1+plan.approach+plan.roll+s));
+      assert.ok(!field.hangars.some(r=>pointInPolygon(x,z,r)));
+      assert.ok(field.aprons.some(r=>pointInPolygon(x,z,r))||
+        field.taxiways.some(([width,path])=>path.slice(1).some(([u,v],i)=>{
+          const [a,b]=path[i],dx=u-a,dz=v-b;
+          const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
+          return Math.hypot(x-a-t*dx,z-b-t*dz)<=width/2;
+        }))||Math.abs(z+535+.019*x)<2.3);
+    }
+  }
+});
+test('a confirmed accelerating departure roll is bounded and cannot fabricate rotation',()=>{
+  const prior=fix(-1,15,{ground:true,speedKnots:35});
+  const track=observeFlight(fix(-1,35,{ground:true,speedKnots:63,observedAt:9000}),prior,areas,530);
+  assert.ok(flightPose(track,22000).moving);
+  const stop=flightPose(track,40000);
+  assert.ok(stop.held&&stop.ground&&stop.agl===0);
+  assert.equal(begumpetArrival(track),undefined);
 });

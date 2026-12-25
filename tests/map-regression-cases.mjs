@@ -773,7 +773,7 @@ export const mapRegressionCases = [
     id:'public-gardens-court',name:'Garden gazebo, museum sculpture court and pond paths',kind:'site',route:'nampally-corridor',
     at:[48.6,77.7],spans:[99,61,42],angle:.47,polar:.93,time:'night',
     place:'public-gardens',model:'public-gardens',nightLights:true,
-    ground:[[46.8,85.62],[46.28,73.05],[52.66,68.89]],clearEntrance:[[46.03,85.73]],
+    ground:[[46.8,85.865],[46.28,73.05],[52.66,68.89]],clearEntrance:[[46.03,85.73]],
   },
   {
     id:'durgam-cheruvu', name:'Durgam Cheruvu bridge', kind:'road',

@@ -622,6 +622,9 @@ async function run() {
                 sample.point.join(', ')+' intersects the new scenery at '+sample.above);
             }
           }
+          // Entrances and enclosures can straddle tiles. Wait for each sampled tile.
+          for(const point of fixture.clearEntrance??fixture.buildingProbes??[])
+            await until(()=>tab.call('ready',point),fixture.name+' adjacent buildings at '+point.join(', '));
           if(fixture.clearEntrance){
             await until(async()=>{
               const samples=await tab.call('aviaryMetrics',fixture.clearEntrance);

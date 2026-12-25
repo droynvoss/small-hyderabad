@@ -3,13 +3,13 @@ import {test} from 'node:test';
 import {createCanvas,loadImage} from '@napi-rs/canvas';
 import {fileURLToPath} from 'node:url';
 import {Vector3} from 'three';
-import {createServer} from 'vite';
+import {loadSource as load} from './load-source.mjs';
 
 test('channel letters and crests leave the underlying wall visible',async()=>{
   for(const asset of ['rainbow-hospitals.webp','mehfil.webp','care-hospitals.webp','medicover.svg','yashoda.webp','kims-sunshine.webp','arete.webp','amazon.svg','deloitte.svg','icici.webp','ltm.svg','mu.webp','mu-wall.webp','tata-mark.svg','tcs.webp',
     'bmw.webp','vw.webp','benz.webp','toyota.webp','ktm.webp','cinepolis.webp','novotel.webp','westin.webp','lifestyle.webp','leela.webp','lemon.webp','nexa.webp','styleunion.webp','bigwing.webp','maxfashion.webp','marriott.webp','courtyard.webp','theobroma.webp',
     'prestige.webp','sutherland.webp','inox.webp','divyasree.webp','kapil.webp',
-    'blue-tokai.webp','third-wave.webp','cream-stone.webp','fabindia.webp','leons.webp','yummy-bee.webp',
+    'c-gusta.svg','coffee-cup.svg','blue-tokai.webp','third-wave.webp','cream-stone.webp','fabindia.webp','leons.webp','yummy-bee.webp',
     'microsoft.svg','nvidia.svg','deshaw.webp','radisson-blu.webp','hyatt-place.webp','ibis.webp','star-hospitals.webp','sindhu.webp','omega-hospitals.webp','aparna.webp']){
     const url=new URL('../src/logos/'+asset,import.meta.url);
     const image=await loadImage(fileURLToPath(url));
@@ -35,18 +35,15 @@ test('channel letters and crests leave the underlying wall visible',async()=>{
 });
 
 test('facade signs face outward and fit the original wall for either winding',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const {walls,word,facadeMark}=await server.ssrLoadModule('/src/hitec-facade.ts');
-  const {facadeLogos}=await server.ssrLoadModule('/src/facade-logos.ts');
+  const {walls,word,facadeMark}=await load('hitec-facade');
+  const {facadeLogos}=await load('facade-logos');
   for(const key of ['MEHFIL','RAINBOW','MEDICOVER','CARE','KIMS','KIMS SUNSHINE','ARETE','YASHODA','IKEA','NCL','TCS','MU WALL','MAHINDRA UNIVERSITY','TATA','DELOITTE','ICICI BANK','LTM','AMAZON'])assert.match(facadeLogos.get(key),/\.(svg|png|webp)(\?|$)/);
   for(const key of ['TRUE BLACK','F3','BLUE TOKAI','THIRD WAVE','YUMMY BEE','CULT FIT','FABINDIA','USHODAYA EMBLEM',
     'THEOBROMA','CREAM STONE','CROSSWORD','LA PINOS PIZZA','G PULLA REDDY','APTRONIX','MI','LEONS',
-    'BHARAT PETROLEUM EMBLEM','SHELL','HP','INDIAN OIL','PARADISE','CAFE NILOUFER'])assert.ok(facadeLogos.has(key),key);
-  const {citySites}=await server.ssrLoadModule('/src/city-site-places.ts');
-  const {SiteArt}=await server.ssrLoadModule('/src/site-model-kit.ts');
-  const {buildTWorks}=await server.ssrLoadModule('/src/hitec-fill-civic.ts');
+    'BHARAT PETROLEUM EMBLEM','SHELL','HP','INDIAN OIL','PARADISE','CAFE NILOUFER','THE COFFEE CUP','C! GUSTA'])assert.ok(facadeLogos.has(key),key);
+  const {citySites}=await load('city-site-places');
+  const {SiteArt}=await load('site-model-kit');
+  const {buildTWorks}=await load('hitec-fill-civic');
   const art=new SiteArt(citySites.find(s=>s.id==='t-works'),{sampleSurface:()=>0,surfaceGrids:[]});
   for(const _ of buildTWorks(art)){}
   const signs=art.signs.filter(s=>s.caption==='T-WORKS');
@@ -80,14 +77,11 @@ test('facade signs face outward and fit the original wall for either winding',as
 });
 
 test('Deloitte and Deccan Park open on the signed elevation and the skylight stays on the roof',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const {hitecFillBuilders}=await server.ssrLoadModule('/src/hitec-fill-models.ts');
-  const {hitecBuildingSites:sites}=await server.ssrLoadModule('/src/hitec-fill-places.ts');
-  const {facadeViews}=await server.ssrLoadModule('/src/facade-views.ts');
-  const {SiteArt}=await server.ssrLoadModule('/src/site-model-kit.ts');
-  const {pointInPolygon}=await server.ssrLoadModule('/src/geo.mjs');
+  const {hitecFillBuilders}=await load('hitec-fill-models');
+  const {hitecBuildingSites:sites}=await load('hitec-fill-places');
+  const {facadeViews}=await load('facade-views');
+  const {SiteArt}=await load('site-model-kit');
+  const {pointInPolygon}=await load('geo.mjs');
   for(const [key,caption] of [['deloitte','DELOITTE'],['deccan','TATA']]){
     const site=sites[key],{outline,height}=site.parts[0];
     const art=new SiteArt(site,{sampleSurface:()=>0,surfaceGrids:[]});
@@ -110,10 +104,6 @@ test('Deloitte and Deccan Park open on the signed elevation and the skylight sta
 });
 
 test('all KIMS and Yashoda entrances use artwork on the selected elevation',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   const {districtProfiles}=await load('district-places');
   const {districtBuilders}=await load('district-models');
   const {SiteArt}=await load('site-model-kit');
@@ -140,11 +130,8 @@ test('all KIMS and Yashoda entrances use artwork on the selected elevation',asyn
   }
 });
 
-test('shallow cladding clears lettering regardless of construction order',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const {walls,facadeMark}=await server.ssrLoadModule('/src/hitec-facade.ts');
+test('shallow cladding clears lettering regardless of construction order',async()=>{
+  const {walls,facadeMark}=await load('hitec-facade');
   const art={surfaces(){}},face=walls(art,[[0,0],[4,0],[4,2],[0,2]])[0];
   face.ledge(.35,.4,1,2,.10,'#aaa');
   facadeMark(face,'KIMS',.5,1.5,2,.6,.06,'#555');
@@ -157,11 +144,7 @@ test('shallow cladding clears lettering regardless of construction order',async 
   for(const p of [mark.a,mark.b,mark.c])assert.ok(depth(p)>.176&&depth(p)<.19);
 });
 
-test('the two halls open on their signed entrance elevations',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
+test('the two halls open on their signed entrance elevations',async()=>{
   const {metroNearbyBuilders}=await load('metro-nearby-models');
   const {civicAndSchoolBuilders}=await load('civic-and-school-models');
   const {citySites}=await load('city-site-places');
@@ -185,11 +168,7 @@ test('the two halls open on their signed entrance elevations',async t=>{
   }
 });
 
-test('Public Gardens leaves the Jubilee Hall portico, service loop and rear walk open',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
+test('Public Gardens leaves the Jubilee Hall portico, service loop and rear walk open',async()=>{
   const {publicGardens}=await load('public-gardens-model');
   const {citySites}=await load('city-site-places');
   const {SiteArt}=await load('site-model-kit');
@@ -208,11 +187,7 @@ test('Public Gardens leaves the Jubilee Hall portico, service loop and rear walk
   art.dispose();
 });
 
-test('landmark builders put the correct branch identity on a vertical sign',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
+test('landmark builders put the correct branch identity on a vertical sign',async()=>{
   const {customSites}=await load('custom-sites');
   const {siteModules}=await load('city-site-models');
   const {SiteArt}=await load('site-model-kit');
@@ -242,10 +217,6 @@ test('landmark builders put the correct branch identity on a vertical sign',asyn
 });
 
 test('The League keeps its pitches, club and parking inside the fence and the service gate open',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   const {league}=await load('league-grounds');
   const {copingWidth}=await load('landmark-boundaries');
   const {customSites}=await load('custom-sites');
@@ -278,4 +249,37 @@ test('The League keeps its pitches, club and parking inside the fence and the se
   }
   // Sample the mapped parking spur through the gap between the two end posts.
   for(let i=0;i<=60;i++)assert.ok(clearance([-1355.17-5.14*i/60,-111.37-1.93*i/60])>.32);
+});
+
+test('selected storefronts frame the signed wall in portrait and landscape',async t=>{
+  const {customSites}=await load('custom-sites');
+  const {siteModules}=await load('city-site-models');
+  const {SiteArt}=await load('site-model-kit');
+  const {facadeViews}=await load('facade-views');
+  for(const [id,caption] of [
+    ['coffee-cup-sainikpuri','THE COFFEE CUP'],['coffee-cup-kompally','THE COFFEE CUP'],
+    ['coffee-cup-secunderabad','THE COFFEE CUP'],['c-gusta-sainikpuri','C! GUSTA'],
+    ['chennai-shopping-mall-kphb','CHENNAI SHOPPING MALL'],['mehfil-nizampet','MEHFIL'],
+    ['aditya-trade-centre','ADITYA TRADE CENTRE'],['mindspace-building-5a','MINDSPACE 5A'],
+  ]){
+    const site=customSites.find(s=>s.id===id);
+    const art=new SiteArt(site,{sampleSurface:()=>0,surfaceGrids:[]});
+    t.after(()=>art.dispose());
+    const [models]=await siteModules(site);
+    for(const _ of models.builders[site.key](art,models.survey?.[site.key]??{},site,false)){}
+    const signs=art.signs.filter(s=>s.caption===caption);
+    assert.equal(signs.length,1,id);
+    const [{a,b,c}]=signs;
+    const {angle,frontage:[x,z,span,width]}=facadeViews[id];
+    assert.ok(Math.cos(angle-Math.atan2(a[2]-b[2],b[0]-a[0]))>.7,id);
+    for(const aspect of [.48,1.55]){
+      const frame=Math.max(span,width/aspect);
+      for(const [u,y,v] of [a,b,c]){
+        const right=(u-x)*Math.cos(angle)-(v-z)*Math.sin(angle);
+        const depth=(u-x)*Math.sin(angle)+(v-z)*Math.cos(angle);
+        const up=y*Math.sin(.955)-depth*Math.cos(.955);
+        assert.ok(Math.abs(right)<frame*aspect*.46&&Math.abs(up)<frame*.36,id);
+      }
+    }
+  }
 });

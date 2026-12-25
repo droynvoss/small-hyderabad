@@ -53,3 +53,22 @@ test('compound trees leave room for crowns, footpaths and entrances',()=>{
     }
   }
 });
+
+test('club and temple grounds clear the detailed walls, including recessed corners',()=>{
+  const club='jubilee-hills-international-centre';
+  const temples=load('metro-nearby-survey').filter(s=>sites[s.id]&&(s.style==='temple'||s.style==='church'));
+  const outlines=[[club,load('west-discovery-survey').jubilee],...temples.map(s=>[s.id,s.parts[0].p])];
+  for(const [id,outline] of outlines){
+    const {trees,walk,entry,small}=sites[id];
+    const ring=outline.at(-1).every((v,i)=>v===outline[0][i])?outline:[...outline,outline[0]];
+    for(const [x,z] of trees){
+      assert.ok(!pointInPolygon(x,z,outline),id+' tree inside building');
+      assert.ok(distance([x,z],ring)>(small?.23:.415),id+' crown touches wall');
+    }
+    for(const run of [...walk,...entry])for(let i=1;i<run.length;i++){
+      const [a,b]=run[i-1],dx=run[i][0]-a,dz=run[i][1]-b;
+      const n=Math.ceil(Math.hypot(dx,dz)/.025);
+      for(let j=0;j<=n;j++)assert.ok(!pointInPolygon(a+dx*j/n,b+dz*j/n,outline),id+' path inside building');
+    }
+  }
+});

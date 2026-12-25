@@ -86,3 +86,64 @@ test('street props stay bounded and never displace vehicles or passengers at a c
   assert.ok(positions.length<count);
   assert.equal(positions.some(([a,,b])=>a===u&&b===v),false);
 });
+
+test('verge walkers turn back on the same side, clear obstructions and respect the mobile budget',()=>{
+  const {camera,tile,mass}=scene(),life=new StreetLife();
+  mass.userData.shopEdges=[];
+  const roads=Array.from({length:15},(_,i)=>({k:'residential',p:[[-1.42,i*2-14],[1.42,i*2-14]]}));
+  tile.userData.sidewalks={edges:[],localRoads:roads,width:()=>.54,cut:()=>false,
+    distanceToRoad:()=>1,exclusions:()=>()=>false};
+  tile.userData.roadClearance.nearbyDistance=()=>1;
+  life.prepare([tile],camera,()=>0,[],true);
+  const positions=t=>{
+    const list=[];
+    life.animate({pedestrian:(x,y,z)=>list.push([x,z])},t,()=>0,()=>1);
+    return list;
+  };
+  const first=positions(0);
+  assert.equal(first.length,12);
+  assert.ok(positions(2).some(([x],i)=>Math.abs(x-first[i][0])>.18));
+  for(let t=0;t<70;t+=.25)for(const [x,z] of positions(t)){
+    assert.ok(Math.abs(x)<=.851);
+    assert.ok(Math.abs(z-Math.round(z/2)*2)>.55);
+  }
+  life.prepare([tile],camera,()=>0,[],false);
+  assert.equal(positions(0).length,15);
+  const street=new BusSpace();
+  for(const [x,z] of positions(0))street.add(x,0,z,1,0,.3,.15);
+  life.animate({pedestrian:()=>assert.fail('walked into traffic')},0,()=>0,()=>1,street);
+});
+
+test('the whole walk must clear buildings, side roads, water, trees, lamps, stops and steep grades',()=>{
+  for(const obstacle of ['building','road','water','tree','lamp','shelter','grade','bridge','cut']){
+    const {camera,tile,mass}=scene(),life=new StreetLife();
+    mass.userData.shopEdges=[];
+    tile.userData.kerb=()=>undefined; // Isolate walkers from independent vendor pitches.
+    const hit=x=>Math.abs(x-.8)<.08;
+    const road={k:'secondary',p:[[-2,0],[2,0]],y:obstacle==='bridge'?1:0};
+    tile.userData.sidewalks={edges:[road],localRoads:[],width:()=>.54,cut:()=>obstacle==='cut',
+      distanceToRoad:x=>obstacle==='road'&&hit(x)?0:1,exclusions:()=>x=>obstacle==='water'&&hit(x)};
+    tile.userData.roadClearance.nearbyDistance=x=>obstacle==='building'&&hit(x)?0:1;
+    const stops=new InstancedMesh(new BoxGeometry(),new MeshBasicMaterial(),2);
+    stops.visible=obstacle==='shelter';
+    for(const [i,z] of [-.56,.56].entries()){
+      if(obstacle==='tree')tile.userData.style.trees.userData.trunks.push({x:.8,z});
+      if(obstacle==='lamp')tile.userData.style.lights.userData.poles.push({x:.8,z});
+      stops.setMatrixAt(i,new Matrix4().makeTranslation(.8,0,z));
+    }
+    const ground=x=>obstacle==='grade'&&hit(x)?1:0;
+    life.prepare([tile],camera,ground,[],false,stops);
+    life.animate({pedestrian:()=>assert.fail(obstacle)},0,ground,()=>1);
+  }
+});
+
+test('custom grounds and water veto roadside pitches as well as walks',()=>{
+  const {camera,tile,mass}=scene(),life=new StreetLife(),autos=[];
+  mass.userData.shopEdges=[{x:0,z:0,dx:1,dz:0,seed:1,area:'abids'}];
+  tile.userData.sidewalks={edges:[{k:'secondary',p:[[-2,0],[2,0]]}],localRoads:[],
+    width:()=>.54,cut:()=>false,distanceToRoad:()=>1,exclusions:()=>()=>true};
+  life.prepare([tile],camera,()=>0,autos,false);
+  assert.deepEqual(autos,[]);
+  assert.equal(life.group.children.length,0);
+  life.animate({pedestrian:()=>assert.fail('entered a managed site')},0,()=>0,()=>1);
+});

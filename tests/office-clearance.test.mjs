@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {createServer} from 'vite';
+import {loadSource as load} from './load-source.mjs';
 import {pavementWidth} from '../src/road-layout.mjs';
 import {pointInPolygon} from '../src/geo.mjs';
 
@@ -81,10 +81,6 @@ function surroundings([x,z],radius,replaced,allRoads=false){
 }
 
 test('office arrivals and selected facade views stay clear',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   const {citySites}=await load('city-site-places');
   const {siteModules}=await load('city-site-models');
   const {SiteArt}=await load('site-model-kit');

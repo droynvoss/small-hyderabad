@@ -1,3 +1,4 @@
+import {loadSource} from './load-source.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -158,22 +159,18 @@ test('Srikara links resolve to RTC Cross Roads and the old station frontage has 
   }
 });
 
-test('metro street frontages own their footprints and open towards the selected facade',async t=>{
+test('metro street frontages own their footprints and open towards the selected facade',async()=>{
   const sites=await load('src/metro-nearby-index.json');
   const models=await load('src/metro-nearby-survey.json');
-  const {createServer}=await import('vite');
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const {SiteArt}=await server.ssrLoadModule('/src/site-model-kit.ts');
-  const {metroNearbyBuilders}=await server.ssrLoadModule('/src/metro-nearby-models.ts');
-  const {citySites}=await server.ssrLoadModule('/src/city-site-places.ts');
+  const {SiteArt}=await loadSource('site-model-kit');
+  const {metroNearbyBuilders}=await loadSource('metro-nearby-models');
+  const {citySites}=await loadSource('city-site-places');
   const {pointInPolygon}=await import('../src/geo.mjs');
   const blocks=models.filter(m=>m.parts.some(p=>p.street));
   // Keep both anonymous frontages as scenery, outside the map's place catalog.
   const scenery='prakash-nagar-sp-road';
-  const {places}=await server.ssrLoadModule('/src/places.ts');
-  const {metroNearbyLinks}=await server.ssrLoadModule('/src/metro-nearby-places.ts');
+  const {places}=await loadSource('places');
+  const {metroNearbyLinks}=await loadSource('metro-nearby-places');
   assert.equal(blocks.find(m=>m.id===scenery)?.parts.length,2);
   assert.ok(!places.some(p=>p.id===scenery));
   assert.ok(!metroNearbyLinks['prakash-nagar'].includes(scenery));

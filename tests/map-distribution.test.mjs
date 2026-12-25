@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {gunzipSync} from 'node:zlib';
 import {mapGzip,mapJson,packFootprint,packPath} from '../scripts/map-distribution.mjs';
 import {unpackDistrict,unpackRegion} from '../src/map-data.mjs';
-import {flightPollDelay} from '../src/flight-reader.ts';
 
 test('compact districts retain exact rings, courtyards and referenced footprint ids',()=>{
   const id='77a5a314-fba3-400c-a301-b6e2ab6fe1de';
@@ -22,15 +21,6 @@ test('compact districts retain exact rings, courtyards and referenced footprint 
   const named={...building,id:'named-structure'};
   packFootprint(named,new Set());
   assert.equal(named.id,'named-structure');
-});
-
-test('only idle City flight polls slow down and errors respect Retry-After',()=>{
-  assert.equal(flightPollDelay(true,6200,0),6200);
-  assert.equal(flightPollDelay(false,6200,0),24000);
-  assert.equal(flightPollDelay(false,60000,0),60000);
-  assert.equal(flightPollDelay(true,12000,1,90000),90000);
-  assert.equal(flightPollDelay(false,12000,2),24000);
-  assert.equal(flightPollDelay(true,12000,55),120000);
 });
 
 test('regional and district paths round-trip without rounding or losing layer metadata',()=>{

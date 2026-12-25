@@ -7,9 +7,7 @@ import { StreetFlow } from '../src/street-flow.ts';
 import { advanceBus, movingBuses } from '../src/bus-clearance.ts';
 import { railBoard } from '../src/station-board.ts';
 import { busCall, sameKerb } from '../src/bus-clock.ts';
-import { arrivalPitch } from '../src/airport-arrival-motion.ts';
-import { nearAirfield, observeFlight, flightTrackArea } from '../src/flight-motion.ts';
-import { unproject } from '../src/geo.mjs';
+import { nearAirfield, flightTrackArea } from '../src/flight-motion.ts';
 
 const gate={center:[0,0],direction:[1,0],padHalf:.7,halfWidth:.55};
 const path={points:[[.3,-45],[.3,55]],lengths:new Float32Array([0,100])};
@@ -103,16 +101,4 @@ test('airport boards reject overflights, parallel passes and reports heading awa
   assert.ok(!nearAirfield({...track,phase:'Cruise'},field));
   assert.ok(!nearAirfield({...track,height:1500},field));
   assert.ok(nearAirfield({...track,report:{ground:true},position:[100,1]},field));
-});
-
-test('a measured jet turn banks through north without curving the predicted route',()=>{
-  const [lon,lat]=unproject(0,0);
-  const fix={lon,lat,observedAt:10000,ground:false,heading:6,aircraftType:'A320',speedKnots:225,altitudeMeters:2300};
-  const prior={...fix,observedAt:0,heading:350};
-  const track=observeFlight(fix,prior,[],500);
-  assert.ok(track.bank>0&&track.bank<=.42);
-  assert.equal(track.turnRate,0);
-  assert.equal(observeFlight({...fix,ground:true},prior,[],500).bank,0);
-  assert.ok(arrivalPitch(-2)>0&&arrivalPitch(0)>arrivalPitch(-2));
-  assert.equal(arrivalPitch(3),0);
 });

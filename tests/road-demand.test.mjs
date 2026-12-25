@@ -4,6 +4,8 @@ import {StreetFlow} from '../src/street-flow.ts';
 import {advanceBus,movingBuses,terminalBuses,parkedBuses,reserveDriver} from '../src/bus-clearance.ts';
 import test from 'node:test';
 import {additionalTraffic,createRoadPace,observedLightVehicle,onReportedCorridor,roadDensityWeight,roadPaceAt,typicalRoadSpeeds} from '../src/road-demand.mjs';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {prepareRoadModel} from '../src/road-showroom.ts';
 import {createBusGeometry,createCarGeometry} from '../src/road-vehicle-art.ts';
 
 test('historic road pace uses Hyderabad local time and the published commute anchors',()=>{
@@ -71,6 +73,33 @@ test('close road vehicle meshes preserve wheel contact and their base silhouette
   }
 });
 
+test('showroom traffic uses grounded Indian vehicles, forward lamps and selective paint',async()=>{
+  const loader=new GLTFLoader();
+  for(const model of ['baleno','scorpio','thar','enfield']){
+    const name='showroom-'+model;
+    const data=readFileSync(new URL('../public/models/painted/'+name+'.glb',import.meta.url));
+    const {scene}=await loader.parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
+    const source=scene.children[0];
+    const g=prepareRoadModel(name,source.geometry,source.material);
+    const {min,max}=g.boundingBox;
+    const bike=model==='enfield';
+    assert.ok(Math.abs(min.y)<.00001&&Math.abs(max.z+min.z)<.00001);
+    assert.ok(max.z<.23&&max.z>(bike?.10:.19)&&max.x<(bike?.07:.118));
+    const {roadFinish,position}=g.attributes;
+    assert.equal(roadFinish.count,position.count);
+    let paint=0,head=0,tail=0;
+    for(let i=0;i<position.count;i++){
+      paint+=roadFinish.getX(i);
+      const light=roadFinish.getY(i);
+      if(light)assert.ok(light*position.getZ(i)>0);
+      if(light>0)head++;
+      if(light<0)tail++;
+    }
+    assert.ok(paint>0&&paint<position.count&&head>0&&(bike||tail>0),name);
+    g.dispose();source.material.dispose();
+  }
+});
+
 test('both shared fleet bodies fit the marked bays and low MGBS roof',()=>{
   const data=readFileSync(new URL('../public/models/painted/bus-close.glb',import.meta.url));
   const glb=JSON.parse(data.toString('utf8',20,20+data.readUInt32LE(12)));
@@ -129,6 +158,11 @@ test('demand adds traffic on major approaches without filling residential circui
   assert.ok(additionalTraffic(path,6,peak)>additionalTraffic(path,6,night));
   assert.equal(additionalTraffic({...path,roads:[{...road,k:'residential'}]},6,peak),0);
   assert.equal(additionalTraffic(path,15,peak),0);
+  for(const k of ['motorway','trunk','primary','secondary']){
+    const route={...path,roads:[{k,p:[[1500,900],[1590,900]]}]};
+    assert.ok(additionalTraffic(route,1,peak)>0);
+    for(let n=1;n<=15;n++)assert.ok(n+additionalTraffic(route,n,peak)<=15);
+  }
 });
 
 test('a faster bus follows a slower car without displacing it',()=>{

@@ -1,12 +1,23 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createServer} from 'vite';
+import {loadSource} from './load-source.mjs';
 import {gunzipSync} from 'node:zlib';
 import {pointInPolygon} from '../src/geo.mjs';
 
 const load=file=>JSON.parse(readFileSync(new URL('../src/campus-infill-'+file+'.json',import.meta.url),'utf8'));
 const index=load('index'),plans=load('layouts');
+
+function checkModel(art,site){
+  const model=art.finish({value:1});
+  assert.ok(model.children.length,site.id);
+  model.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    assert.ok(Number.isFinite(mesh.geometry.boundingSphere?.radius),site.id);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+}
 
 test('campus detail has one layout per site and unique base building ownership',()=>{
   assert.deepEqual(Object.keys(index).sort(),Object.keys(plans).sort());
@@ -72,32 +83,27 @@ test('club paths use the gates and avoid buildings, courts and pools',()=>{
 });
 
 test('each mapped building belongs to one place and shared artwork resolves',async t=>{
-  const server=await createServer({
-    configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null},
-  });
-  t.after(()=>server.close());
-  const {citySites,citySiteById}=await server.ssrLoadModule('/src/city-site-places.ts');
+  const {citySites,citySiteById}=await loadSource('city-site-places');
   assert.equal(citySiteById.size,citySites.length);
   await t.test('Club Emporio resolves the former café link and builds its full shopfront',async()=>{
     const mall=citySiteById.get('coffee-cup-secunderabad');
     assert.equal(mall.name,'Club Emporio Mall');
     assert.ok(mall.aliases.includes('Club Emporio'));
-    const {diningBuilders}=await server.ssrLoadModule('/src/dining-models.ts');
-    const {SiteArt}=await server.ssrLoadModule('/src/site-model-kit.ts');
+    const {diningBuilders}=await loadSource('dining-models');
+    const {SiteArt}=await loadSource('site-model-kit');
     const art=new SiteArt(mall,{sampleSurface:()=>0,surfaceGrids:[]});
     try{assert.ok([...diningBuilders[mall.key](art)].length);}
     finally{art.dispose();}
   });
   await t.test('outer campuses, venues and lake shores build with clear approaches',async()=>{
-    const {fringeSites}=await server.ssrLoadModule('/src/fringe-places.ts');
-    const {fringeBuilders}=await server.ssrLoadModule('/src/fringe-models.ts');
-    const {lakeBuilders}=await server.ssrLoadModule('/src/fringe-lakes.ts');
-    const {SiteArt}=await server.ssrLoadModule('/src/site-model-kit.ts');
-    const {neighbourhoodSites}=await server.ssrLoadModule('/src/neighbourhood-places.ts');
-    const {neighbourhoodBuilders,neighbourhoodActivity}=await server.ssrLoadModule('/src/neighbourhood-models.ts');
-    const {additionalCivicBuilders}=await server.ssrLoadModule('/src/additional-civic-models.ts');
-    const {trimulgherryJail}=await server.ssrLoadModule('/src/cantonment-heritage.ts');
+    const {fringeSites}=await loadSource('fringe-places');
+    const {fringeBuilders}=await loadSource('fringe-models');
+    const {lakeBuilders}=await loadSource('fringe-lakes');
+    const {SiteArt}=await loadSource('site-model-kit');
+    const {neighbourhoodSites}=await loadSource('neighbourhood-places');
+    const {neighbourhoodBuilders,neighbourhoodActivity}=await loadSource('neighbourhood-models');
+    const {additionalCivicBuilders}=await loadSource('additional-civic-models');
+    const {trimulgherryJail}=await loadSource('cantonment-heritage');
     const builders={...fringeBuilders,...lakeBuilders,...neighbourhoodBuilders,...additionalCivicBuilders,'cantonment:jail':trimulgherryJail};
     const vehicles={
       'sudha-cars-museum':['showroom-vw-beetle','showroom-baleno','cab'],
@@ -167,23 +173,16 @@ test('each mapped building belongs to one place and shared artwork resolves',asy
         const parked=art.parkedVehicles??[];
         for(const kind of vehicles[site.id]??[])assert.ok(parked.some(p=>p.kind===kind),site.id+' missing '+kind);
         for(const p of parked)assert.ok([p.x,p.y,p.z,p.turn,p.length].every(Number.isFinite)&&p.length>0,site.id);
-        const model=art.finish({value:1});
-        assert.ok(model.children.length,site.id);
-        model.traverse(mesh=>{
-          if(!mesh.isMesh)return;
-          assert.ok(Number.isFinite(mesh.geometry.boundingSphere?.radius),site.id);
-          mesh.geometry.dispose();
-          mesh.material.dispose();
-        });
+        checkModel(art,site);
       }finally{art.dispose();}
     }
   });
   await t.test('outer landmarks leave their entrances open and render alongside Healthway',async()=>{
-    const {SiteArt}=await server.ssrLoadModule('/src/site-model-kit.ts');
-    const {outerBuilders}=await server.ssrLoadModule('/src/outer-landmark-models.ts');
-    const {infrastructureBuilders}=await server.ssrLoadModule('/src/infrastructure-models.ts');
-    const {cycleFrame}=await server.ssrLoadModule('/src/healthway-bike.ts');
-    const {inExpansion}=await server.ssrLoadModule('/src/map-expansions.ts');
+    const {SiteArt}=await loadSource('site-model-kit');
+    const {outerBuilders}=await loadSource('outer-landmark-models');
+    const {infrastructureBuilders}=await loadSource('infrastructure-models');
+    const {cycleFrame}=await loadSource('healthway-bike');
+    const {inExpansion}=await loadSource('map-expansions');
     const survey=JSON.parse(readFileSync(new URL('../src/outer-landmark-survey.json',import.meta.url),'utf8'));
     const check=(site,build,wall)=>{
       const art=new SiteArt(site,{sampleSurface:()=>0,surfaceGrids:[]},16,true);
@@ -194,14 +193,7 @@ test('each mapped building belongs to one place and shared artwork resolves',asy
       };
       try{
         assert.ok([...build(art,undefined,site)].length);
-        const model=art.finish({value:1});
-        assert.ok(model.children.length,site.id);
-        model.traverse(mesh=>{
-          if(!mesh.isMesh)return;
-          assert.ok(Number.isFinite(mesh.geometry.boundingSphere?.radius),site.id);
-          mesh.geometry.dispose();
-          mesh.material.dispose();
-        });
+        checkModel(art,site);
       }finally{art.dispose();}
     };
     for(const {id,origin:[x,z],turn,wall} of survey){
@@ -212,7 +204,7 @@ test('each mapped building belongs to one place and shared artwork resolves',asy
       assert.ok(pointInPolygon(...site.pin,ring),id);
       if(site.key==='outer:escape'){
         assert.ok(ring.every(p=>inExpansion(...p)),id);
-        const {fortGrandRoads}=await server.ssrLoadModule('/src/fort-grand-roads.ts');
+        const {fortGrandRoads}=await loadSource('fort-grand-roads');
         assert.ok(fortGrandRoads.every(road=>!intersects(road.p,ring)),id);
       }
       check(site,outerBuilders[site.key],ring);
@@ -224,7 +216,7 @@ test('each mapped building belongs to one place and shared artwork resolves',asy
     assert.deepEqual(frame.getAttribute('position').array,before,'dock transforms must leave rider geometry intact');
   });
   await t.test('Wonderla has a single terrain-fitted preview independent of ride loading',async()=>{
-    const {wonderlaOverview}=await server.ssrLoadModule('/src/wonderla-overview.ts');
+    const {wonderlaOverview}=await loadSource('wonderla-overview');
     const sampleSurface=(x,z)=>Math.max(0,1-Math.abs(x-680)*.25);
     const mesh=wonderlaOverview({bounds:[640,2060,704,2124],surfaceSegments:16,sampleSurface});
     try{
@@ -246,8 +238,8 @@ test('each mapped building belongs to one place and shared artwork resolves',asy
     }finally{mesh.geometry.dispose();mesh.material.dispose();}
   });
   await t.test('Escape keeps a continuous reservoir, bridge approaches and independent site previews',async()=>{
-    const {joinFortGrandInlet,fortGrandPoint,fortGrandLanes,isInletApproach}=await server.ssrLoadModule('/src/fort-grand-roads.ts');
-    const {fortGrandOverview,inletVerge}=await server.ssrLoadModule('/src/fort-grand-overview.ts');
+    const {joinFortGrandInlet,fortGrandPoint,fortGrandLanes,isInletApproach}=await loadSource('fort-grand-roads');
+    const {fortGrandOverview,inletVerge}=await loadSource('fort-grand-overview');
     const read=name=>JSON.parse(gunzipSync(readFileSync(new URL('../public/data/extensions/reservoirs/'+name+'.json.gz',import.meta.url))));
     const {water}=read('manifest');
     const edges=joinFortGrandInlet(water);
@@ -275,9 +267,9 @@ test('each mapped building belongs to one place and shared artwork resolves',asy
   });
   await t.test('Escape has a regional pin, connected approaches and bounded pool activity',async()=>{
     const site=citySiteById.get('escape-water-park');
-    const {overviewLandmarks,siteDetailSpans}=await server.ssrLoadModule('/src/site-prominence.mjs');
-    const {fortGrandRoads}=await server.ssrLoadModule('/src/fort-grand-roads.ts');
-    const {escapeActivity}=await server.ssrLoadModule('/src/escape-activity.ts');
+    const {overviewLandmarks,siteDetailSpans}=await loadSource('site-prominence.mjs');
+    const {fortGrandRoads}=await loadSource('fort-grand-roads');
+    const {escapeActivity}=await loadSource('escape-activity');
     assert.ok(overviewLandmarks.get(site.id)>1000);
     assert.ok(siteDetailSpans(site)[0]>200);
     const {roads}=JSON.parse(gunzipSync(readFileSync(new URL('../public/data/extensions/reservoirs/manifest.json.gz',import.meta.url))));

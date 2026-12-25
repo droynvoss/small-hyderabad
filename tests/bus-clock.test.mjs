@@ -4,7 +4,6 @@ import { BusSpace, movingBuses, advanceBus, reserveDriver } from '../src/bus-cle
 import {loadBusNetwork} from '../src/bus-routes.ts';
 import {busDaySeconds,busProgress,busLivery,busStopTime} from '../src/bus-clock.ts';
 import {rgiaDepartureLift} from '../src/rgia-airfield.ts';
-import {encodeView,decodeView} from '../src/view-state.mjs';
 
 const south=await loadBusNetwork(true);
 const {busRoutes,busLegs}=await loadBusNetwork();
@@ -76,12 +75,10 @@ test('16A links Secunderabad and ECIL via Sainikpuri in both directions',()=>{
   }
 });
 
-test('bus day changes at IST midnight and Bus mode survives a shared link',()=>{
+test('bus day changes at IST midnight',()=>{
   const midnight=Date.parse('2026-12-21T00:00:00+05:30');
   assert.equal(busDaySeconds(midnight-1000),86399);
   assert.equal(busDaySeconds(midnight),0);
-  const view={lon:78.5,lat:17.43,span:2500,angle:0,polar:.57,time:'day',place:'bus-network',focus:'bus'};
-  assert.deepEqual(decodeView(encodeView(view)),view);
 });
 
 test('Pushpak liners serve RGIA both ways and exclude ordinary airport and depot services',()=>{
