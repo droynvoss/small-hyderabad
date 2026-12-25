@@ -90,7 +90,7 @@ export function* buildSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainFi
 }
 
 export function createSolarShadowMaterial(uniforms:SolarShadowUniforms) {
-  const shade=new T.MeshBasicMaterial({color:'#344047',transparent:true,depthWrite:false,toneMapped:false});
+  const shade=new T.MeshBasicMaterial({color:'#263055',transparent:true,depthWrite:false,toneMapped:false});
   shade.customProgramCacheKey=()=> 'solar-cast-shadow';
   shade.onBeforeCompile=shader=>{
     shader.uniforms.shadowOffset=uniforms.offset;
@@ -112,7 +112,9 @@ export function createSolarShadowMaterial(uniforms:SolarShadowUniforms) {
       uniform float shadowStrength;
       varying float solarShadowOpacity;`)
       .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-        diffuseColor.a *= shadowStrength * solarShadowOpacity;
+        // Concentrate shade at the wall and let the projected tip soften.
+        float contact = smoothstep(.88,1.0,solarShadowOpacity);
+        diffuseColor.a *= shadowStrength * (solarShadowOpacity + .31 * contact);
         if (diffuseColor.a <= .001) discard;`);
   };
   return shade;

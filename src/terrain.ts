@@ -1,7 +1,7 @@
 import { fetchMap, mapAsset } from './map-assets.ts';
 import * as T from 'three';
 import { elevationSamples, unpackGzip } from './map-data.mjs';
-import { paintPlate } from './illustrated-material';
+import { gradeMapColor, paintPlate } from './illustrated-material';
 import { pahadiTerrain } from './pahadi-terrain';
 import { gudimalkapurTerrain } from './gudimalkapur-terrain';
 
@@ -29,6 +29,7 @@ const PATCH_SEGMENTS=64;
 const dataUrl=(name:string)=>mapAsset('data/'+name.replace(/^\/?(?:data\/)?/,''));
 
 function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']>[0]) {
+  gradeMapColor(shader);
   shader.uniforms.terrainPigment={value:paintPlate()};
   shader.vertexShader=shader.vertexShader
     .replace('#include <common>',`#include <common>
@@ -46,7 +47,8 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
       vec2 fiber = mat2(.86,-.51,.51,.86) * terrainXZ;
       vec2 wash = texture2D(terrainPigment, fiber * vec2(.013,.029)).ga - .5;
       vec3 tooth = texture2D(terrainPigment, fiber * vec2(.37,.88)).rgb - .5;
-      float medium = 1.0 - smoothstep(.24,.65,length(fwidth(fiber * vec2(.37,.88))));
+      float grainWidth = length(fwidth(fiber * vec2(.37,.88)));
+      float medium = 1.0 - smoothstep(.24,.65,grainWidth);
       float groundWash = wash.x*.24 + wash.y*.15 + medium*(tooth.x*.12 + tooth.z*.11);
       float slope = smoothstep(.006,.13,contourHeightSlope.y);
       float height = contourHeightSlope.x;
@@ -80,6 +82,11 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
         graniteShade = rockCoverage*(layers.y*.22 + tooth.x*.11 - seam*.09);
       }
       float contourStrength = 1.0-.76*rockCoverage;
+      // Paint dry tips and deeper green clumps only on the land-cover greens.
+      // Reuse the ground's filtered grain so the tufts fade before they alias.
+      float cover = vegetation * (1.0-rockCoverage) * (1.0-smoothstep(.04,.19,grainWidth));
+      float clump = smoothstep(-.24,.21,tooth.y + tooth.x*.44 + wash.x*.52) - .5;
+      diffuseColor.rgb *= 1.0 + cover * (clump*vec3(.38,.21,.11) + tooth.z*.15);
       diffuseColor.rgb *= rockWash * (1.0 + groundWash*.63 + graniteShade
         - max(visibleLine*.16,visibleIndex*.24)*contourStrength);`);
 }
@@ -203,11 +210,15 @@ export class TerrainField {
         }
       }
     }
+    // On the mainland every surface vertex coincides with a DEM sample.
+    // Keep interpolating on unaligned grids and at extension seams.
+    const stepX=(this.columns-1)/surfaceSegments,stepZ=(this.rows-1)/surfaceSegments;
+    const aligned=!this.eastTerrain&&Number.isInteger(stepX)&&Number.isInteger(stepZ);
     for(let row=0;row<this.surfaceSize;row++){
       const z=T.MathUtils.lerp(north,south,row/surfaceSegments);
       for(let col=0;col<this.surfaceSize;col++){
         const x=T.MathUtils.lerp(west,east,col/surfaceSegments);
-        this.surfaceElevations[row*this.surfaceSize+col]=this.sample(x,z);
+        this.surfaceElevations[row*this.surfaceSize+col]=aligned?this.elevations[row*stepZ*this.columns+col*stepX]:this.sampleGrid(x,z);
       }
     }
     if(west===-2640&&north===-2520&&east===2640&&south===2520&&surfaceSegments===512){
@@ -307,6 +318,12 @@ export class TerrainField {
     const material=new T.MeshStandardMaterial({map:painting,vertexColors:true,roughness:1});
     material.onBeforeCompile=paintGround;
     material.customProgramCacheKey=()=> 'terrain-pigment-contours';
+    // Centered differences on aligned terrain vary along one axis at a
+    // time. Reuse the offsets for the 5-unit probes across the entire grid.
+    const stepX=(this.columns-1)/(grid*divisions),stepZ=(this.rows-1)/(grid*divisions);
+    const aligned=this.hasData&&!this.eastTerrain&&Number.isInteger(stepX)&&Number.isInteger(stepZ);
+    const dx=5*(this.columns-1)/(east-west),dz=5*(this.rows-1)/(south-north);
+    const ix0=Math.floor(dx),iz0=Math.floor(dz),samples=this.elevations;
     const cuts=openings.map(groundOpeningStrips);
     const patchCuts=Array.from({length:divisions*divisions},(_,patch)=>{
       const x=west+(patch%divisions+.5)*width,z=north+(Math.floor(patch/divisions)+.5)*depth;
@@ -340,7 +357,14 @@ export class TerrainField {
           uv[vertex*2]=(x-west)/(east-west);
           uv[vertex*2+1]=v;
           if(refined)normal.set(this.sample(x-5,z)-this.sample(x+5,z),10,this.sample(x,z-5)-this.sample(x,z+5));
-          else normal.set(this.sampleGrid(x-5,z)-this.sampleGrid(x+5,z),10,this.sampleGrid(x,z-5)-this.sampleGrid(x,z+5));
+          else if(aligned&&x-west>5&&east-x>5&&z-north>5&&south-z>5){
+            const at=(row*grid+iz)*stepZ*this.columns+(col*grid+ix)*stepX;
+            const l=at-ix0,r=at+ix0,t=at-iz0*this.columns,b=at+iz0*this.columns;
+            normal.set(
+              T.MathUtils.lerp(samples[l],samples[l-1],dx-ix0)-T.MathUtils.lerp(samples[r],samples[r+1],dx-ix0),
+              10,
+              T.MathUtils.lerp(samples[t],samples[t-this.columns],dz-iz0)-T.MathUtils.lerp(samples[b],samples[b+this.columns],dz-iz0));
+          }else normal.set(this.sampleGrid(x-5,z)-this.sampleGrid(x+5,z),10,this.sampleGrid(x,z-5)-this.sampleGrid(x,z+5));
           normal.normalize();
           normal.toArray(normals,position);
           shade.copy(paper).lerp(granite,T.MathUtils.smoothstep(1-normal.y,.006,.14)*.64);

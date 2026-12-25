@@ -32,7 +32,7 @@ export class SiteNightField {
   }
 
   private attachMaterial(material:T.Material){
-    if(this.materials.has(material)||
+    if(material.userData.siteWash===false||this.materials.has(material)||
       !(material instanceof T.MeshStandardMaterial||material instanceof T.MeshLambertMaterial||material instanceof T.MeshPhongMaterial))return;
     const hook=material.onBeforeCompile,key=material.customProgramCacheKey,program=material.customProgramCacheKey();
     const release=()=>{
@@ -43,6 +43,7 @@ export class SiteNightField {
     };
     material.onBeforeCompile=(shader,renderer)=>{
       hook.call(material,shader,renderer);
+      shader.uniforms.siteWash={value:material.userData.siteWash??[1,.68,.37]};
       shader.uniforms.siteNightTexture={value:this.texture};
       shader.uniforms.siteNightOrigin=this.origin;
       shader.uniforms.siteNightStrength=this.strength;
@@ -64,6 +65,7 @@ export class SiteNightField {
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <common>',`#include <common>
           varying vec3 siteNightPosition;
+          uniform vec3 siteWash;
           uniform sampler2D siteNightTexture;
           uniform vec2 siteNightOrigin;
           uniform float siteNightStrength;
@@ -80,7 +82,7 @@ export class SiteNightField {
               // Upward-facing surfaces receive much less spill from fixtures below them.
               float top = max(0.0, dot(normal, viewMatrix[1].xyz));
               falloff *= 1.0 - 0.88 * top * smoothstep(0.14, 0.70, rise);
-              totalEmissiveRadiance += vec3(1.0, 0.68, 0.37) * (diffuseColor.rgb * 0.80 + 0.024)
+              totalEmissiveRadiance += siteWash * (diffuseColor.rgb * 0.80 + 0.024)
                 * (falloff * field.r * siteNightStrength);
             }
           }

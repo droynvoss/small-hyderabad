@@ -66,10 +66,10 @@ const turn=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
 const canopyTints=['#6e895b','#7b9160','#87986d','#648355'];
 const reserveTints=['#506e49','#648155','#698653','#5c7850'];
 const terrainInk:Record<string,string>={
-  scrub:'#a6b38d',wood:'#829b77',forest:'#7a9770',garden:'#9eaf86',park:'#9eb28b',pitch:'#98ad7d',
-  playground:'#b7aa8b',grass:'#aabd94',meadow:'#b1be94',farmland:'#b8bd96',orchard:'#99aa7d',
+  scrub:'#a6b38d',wood:'#629059',forest:'#598650',garden:'#669457',park:'#66965e',nature_reserve:'#578852',pitch:'#7ba47b',
+  playground:'#b7aa8b',grass:'#78a572',meadow:'#b1be94',farmland:'#b8bd96',orchard:'#99aa7d',
   bare_rock:'#b3ae9b',residential:'#c1b9a8',commercial:'#b8b7af',industrial:'#b4b3a5',parking:'#a6a9a4',
-  recreation_ground:'#a1ad82',construction:'#b8ab8c',wetland:'#929e77',
+  recreation_ground:'#7da475',construction:'#b8ab8c',wetland:'#929e77',
 };
 const waters={
   day:{deep:'#477ba1',shelf:'#7599b0',silt:'#8e9b9d',ripple:'#c8dcd4'},
@@ -271,7 +271,7 @@ export class ExpansionScene {
     this.roadWidth=fitParallelRoads(manifest.roads);
     this.gradeAt=createRoadGrades(manifest.roads);
     this.landBatchData=regionalRoadBatches(manifest.roads,terrain.elevationRange);
-    this.motion=new CityMotion({roads:manifest.roads});
+    this.motion=new CityMotion({roads:manifest.roads,elevationRange:terrain.elevationRange});
     this.motion.setElevationSampler(this.elevation);
     this.motion.setRoadSamplers(this.roadY,(x,z,y,range)=>{
       const tile=this.tiles.at(x,z)?.object;
@@ -310,7 +310,9 @@ export class ExpansionScene {
   }
 
   async buildSurfaces() {
-    const budget=matchMedia('(pointer: coarse)').matches?4:7;
+    // Wide overviews can assemble multiple districts alongside the main
+    // road batches. Leave time for input and rendering between batches.
+    const budget=matchMedia('(pointer: coarse)').matches?2:3;
     let deadline=performance.now()+budget;
     for(const _ of this.surfaceSteps()){
       if(this.signal.aborted)return;

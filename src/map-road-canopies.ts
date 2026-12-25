@@ -1,6 +1,42 @@
 import { smoothRoad } from './road-layout.mjs';
 import type { Road } from './region';
 
+// Sample local residential shoulders, more frequently in the garden suburbs.
+// Keep the whole crown inside the tile whose building and road indices are
+// about to vet it. Stagger candidates without changing the park RNG sequence.
+export function gardenVerges(roads:Road[],west:number,north:number,size:number) {
+  const plots:{x:number;z:number;s:number;kind:string;angle:number}[]=[];
+  const limit=west<1190&&west+size>810&&north<-704&&north+size>-1090?2180:1880;
+  // Spread the budget across the whole tile, independent of road density.
+  let seen=0;
+  for(const road of roads){
+    if(road.y||!['residential','tertiary','secondary','living_street'].includes(road.k))continue;
+    const arterial=road.k==='tertiary'||road.k==='secondary';
+    for(let i=1;i<road.p.length;i++){
+      const [a,b]=road.p[i-1],dx=road.p[i][0]-a,dz=road.p[i][1]-b;
+      const length=Math.sqrt(dx*dx+dz*dz);
+      if(length<2.4)continue;
+      const suburb=a>=810&&a<=1190&&b>=-1090&&b<=-704;
+      let seed=Math.imul(Math.round(a*100),73856093)^Math.imul(Math.round(b*100),19349663);
+      for(let d=1.1+(seed&7)*.21;d<length-.85;d+=suburb?1.35:1.82){
+        seed=Math.imul(seed,1664525)+1013904223;
+        // Alternate planted kerbs and deeper courtyard groups. Both are
+        // fitted against the actual road width, buildings and open ground.
+        const yard=(seed&768)!==0;
+        const offset=(seed&32?1:-1)*((arterial?1.46:1.04)+(seed&15)*(yard?.19:.027));
+        const x=a+(dx*d+dz*offset)/length,z=b+(dz*d-dx*offset)/length;
+        if(x<west+1||z<north+1||x>west+size-1||z>north+size-1)continue;
+        const slot=seen<limit?seen:((Math.imul(seed,2654435761)>>>0)%(seen+1));
+        seen++;
+        if(slot>=limit)continue;
+        plots[slot]={x,z,s:Math.min(Math.abs(offset)-.37,.56+((seed>>10)&15)*.032),kind:yard?'courtyard':'verge',
+          angle:Math.atan2(-dz,dx)+(offset<0?Math.PI:0)};
+      }
+    }
+  }
+  return plots;
+}
+
 export function fitCanopiesNearRoads(roads:Road[],widthOf:(road:Road)=>number) {
   const cellSize=8;
   type Edge={a:number;b:number;dx:number;dz:number;squared:number;buffer:number};

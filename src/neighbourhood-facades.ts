@@ -3,6 +3,7 @@ import { pavementWidth, smoothRoad } from './road-layout.mjs';
 import { shelterOverlaps } from './street-margins.mjs';
 import type { RoadClearance } from './road-clearance';
 import type { Building, Road } from './region';
+import type { Facade } from './building-art';
 
 // Centre and half-extents in map coordinates, ground-floor shop mix, limewash and roof tones.
 // Signage evokes the trade of the street, without assigning names to unsurveyed businesses.
@@ -58,7 +59,7 @@ function index(roads:Road[]){
   return cells;
 }
 
-type Style={id:District[0];roadX:number;roadZ:number;face:number[];profile:number;awning:boolean};
+type Style={id:District[0]|'street';roadX:number;roadZ:number;face:number[];profile:number;awning:boolean};
 // Loaded only when a tile actually contains decorated walls. The material
 // stays valid while the plate is in flight or if a slow connection fails.
 export const streetPlate={value:null as Texture|null};
@@ -71,19 +72,78 @@ function requestPlate(){
 }
 
 const homes=/^(apartments|residential|house|detached|bungalow)$/;
-const trades=/^(retail|commercial|shop|supermarket|mall|office|warehouse)$/;
+const trades=/^(retail|commercial|shop|supermarket|mall)$/;
+const plaster=[0xe7c795,0xc9dcd1,0xeddfbe,0xcedce2,0xe1b9ab,0xd4cfb5].map(c=>new Color(c));
+const millRoof=[0x6d96b2,0xb5b9b6,0x809599,0xc98d72].map(c=>new Color(c));
+
+// An appearance hint only. Never change the footprint, mapped use or number of
+// floors. Finish codes 5–7 use the remaining slots in the existing wall attribute.
+function dressBlock(b:Building,x:number,z:number,h:number,seed:number,wall:Color,roof:Color,f:Facade){
+  const kind=b.k??'yes',unknown=kind==='yes'||kind==='building';
+  if(b.facadeColor||b.facadeMaterial||(!unknown&&!homes.test(kind)&&kind!=='office'&&f.profile!==4))return;
+  const west=x< -690&&x> -1510&&z> -610&&z< -35; // Madhapur through Gachibowli
+  const works=x> -560&&x< -146&&z> -1260&&z< -520; // Jeedimetla / Balanagar
+  const gardens=x>670&&x<1220&&z> -1130&&z< -585; // Sainikpuri through ECIL
+  let area=0;
+  if(unknown&&((works&&h<=1.4)||(west&&h>=1.8))){
+    // Centred signed area avoids treating long, narrow outbuildings as factories.
+    const ring=b.p;
+    for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const a=ring[j],c=ring[i];
+      area+=(a[0]-x)*(c[1]-z)-(a[1]-z)*(c[0]-x);
+    }
+    area=Math.abs(area)*.5;
+  }
+  // Small shifts shared by a block keep neighbouring terraces related.
+  // Taper the tints across districts, leaving mapped finishes untouched.
+  if(gardens||works||west){
+    const block=(Math.floor(x/11)*7+Math.floor(z/11)*13)&3;
+    const edge=gardens?Math.min(x-670,1220-x,z+1130,-585-z):
+      works?Math.min(x+560,-146-x,z+1260,-520-z):Math.min(x+1510,-690-x,z+610,-35-z);
+    const weight=Math.min(1,edge/63);
+    const tint=gardens?plaster[block]:millRoof[west?block%3:block];
+    wall.lerp(tint,weight*(gardens?.32:west?.25:.16));
+    if(!b.roofColor&&!b.roofMaterial)roof.lerp(tint,weight*(gardens?.14:.24));
+  }
+  if(f.profile===4||(works&&area>7.5&&h<=1.4&&!b.levels)){
+    f.profile=4;
+    f.bayWidth=.56;
+    if(!b.roofColor&&!b.roofMaterial)roof.lerp(millRoof[seed%4],.7);
+    return;
+  }
+  if(kind==='office'||(west&&area>11&&h>=1.8&&seed%5<3)){
+    f.profile=2;
+    f.bayWidth=.35;
+    f.finish=7;
+  }else{
+    const apartment=kind==='apartments'||(f.floors>=4&&kind!=='bungalow'&&kind!=='detached');
+    f.bayWidth=apartment?.34:.29+(seed%4)*.021;
+    f.finish=apartment?6:5;
+    wall.lerp(plaster[seed%6],gardens?.54:apartment?.21:.33);
+  }
+  f.materialKey=f.floors*8+f.finish+(f.materialKey%1);
+}
 
 export function neighbourhoodStyle(building:Building,x:number,z:number,height:number,seed:number,
-    wall:Color,roof:Color,roads?:Road[]):Style|undefined {
+    wall:Color,roof:Color,roads?:Road[],facade?:Facade):Style|undefined {
+  if(height<.31||building.holes?.length||z>414&&z<467&&x>58&&x<147)return;
+  if(facade)dressBlock(building,x,z,height,seed,wall,roof,facade);
+  if(facade?.profile===4||facade?.finish===7)return;
   const district=neighbourhoodAt(x,z);
-  if(district<0||height<.31||building.holes?.length)return;
   const kind=building.k??'yes',residential=homes.test(kind),commercial=trades.test(kind);
   if(!residential&&!commercial&&kind!=='yes'&&kind!=='building')return;
-  const [id,cx,cz,rx,rz,retail]=districts[district];
-  const weight=Math.min(1,4*(1-((x-cx)/rx)**2-((z-cz)/rz)**2));
-  if(!building.facadeColor&&!building.facadeMaterial)wall.lerp(paints[district][0],weight*(.32+(seed%5)*.068));
-  if(!building.roofColor&&!building.roofMaterial)roof.lerp(paints[district][1],weight*(.24+(seed%4)*.072));
-  if(!roads?.length||seed%101>=100*weight)return;
+  const id=district<0?'street':districts[district][0];
+  let retail=46;
+  if(district>=0){
+    const [,cx,cz,rx,rz,mix]=districts[district];
+    retail=mix;
+    const weight=Math.min(1,4*(1-((x-cx)/rx)**2-((z-cz)/rz)**2));
+    if(!building.facadeColor&&!building.facadeMaterial)wall.lerp(paints[district][0],weight*(.32+(seed%5)*.068));
+    if(!building.roofColor&&!building.roofMaterial)roof.lerp(paints[district][1],weight*(.24+(seed%4)*.072));
+    if(seed%101>=100*weight)return;
+  }else if(!facade||residential||building.facadeColor||building.facadeMaterial||
+      (!commercial&&(seed%100>=retail||height>2.1)))return;
+  if(!roads?.length)return;
   const edges=(roadCells.get(roads)??index(roads)).get(key(cell(x),cell(z)));
   const villa=id==='banjara'||id==='jubilee';
   const localHome=!commercial&&(villa||id==='kphb'||id==='old')&&height<3.5;
@@ -117,6 +177,9 @@ export function neighbourhoodStyle(building:Building,x:number,z:number,height:nu
     score=toward;face=a;end=b;margin=gap;
   }
   if(!face)return;
+  // Unsurveyed corridors use anonymous glazed/shuttered bays. No projecting
+  // geometry, business names, extra textures or per-shop draw calls.
+  if(district<0)return {id,roadX,roadZ,face,profile:3,awning:false};
   requestPlate();
   const home=id==='old'?4:id==='kphb'||height>1.55?3:id==='banjara'?2:seed%2;
   const profile=shop?10+district*3+(seed%3):5+home;

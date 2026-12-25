@@ -148,7 +148,10 @@ function* cafes(art:SiteArt,profile:ModelProfile) {
       if(face===front||premium)face.ledge(.045,.955,y+Math.min(.47,h*.71),y+Math.min(.50,h*.77),classic?.136:.24,classic?'#a66a5d':accent);
     }
     // One sign at the public entrance, never on a neighbouring annex.
-    if(part===profile.data.parts[0]){
+    // A second shop bay abuts the first at Red Hills. The outer bay
+    // faces the street, the party wall cannot host a sign or a portico.
+    if(profile.site.id==='niloufer-red-hills'&&part===profile.data.parts[0])continue;
+    if(part===profile.data.parts[0]||profile.site.id==='niloufer-red-hills'){
       const low=y+.515,high=Math.min(top-.019,y+(premium?.915:.797));
       front.ledge(.04,.96,low,high,.103,classic?'#673b2c':'#343735');
       facadeMark(front,'CAFE NILOUFER',.5,(low+high)/2,front.length*.85,high-low-.012,.112,'#ffc247');
