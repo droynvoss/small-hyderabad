@@ -1,3 +1,4 @@
+import { corridorKey, type Corridors, establishedFinal, finalProfile, onFinal } from './flight-profile.ts';
 import { taxiTrace, followTaxiLine, type TaxiPosition } from './taxi-centreline.ts';
 import { isHelicopter } from './aircraft-kind.ts';
 import { pointInPolygon, project } from './geo.mjs';
@@ -13,19 +14,28 @@ export type Flight = {
   route?:FlightRoute; history?:FlightFix[]; source?:FlightSource;
 };
 export type FlightPhase = 'Cruise'|'Climbing'|'Descending'|'Final approach'|'Landing roll'|'Taking off'|'Runway movement'|'Taxiing'|'Parked'|'On the ground';
-export type FlightAirfield = {runways:{p:MapPoint[];width:number}[];taxiways:MapPoint[][];aprons:MapPoint[][]};
+export type FlightAirfield = {corridors?:Corridors;runways:{p:MapPoint[];width:number}[];taxiways:MapPoint[][];aprons:MapPoint[][]};
 export const WORLD_SPEED_PER_KNOT=.0514444;
 const M_PER_FOOT=.3048;
-const AIRPORT_REACH=1150;
+const AIRPORT_REACH=1852; // 10 NM
 const TAU=Math.PI*2;
 const MAX_GAP=75;
 export const FLIGHT_LAST_KNOWN_MS=210_000;
 export const FLIGHT_FRESH_MS=42_000;
 
+// Keep roughly one provider interval of fixes in reserve. With no history,
+// start moving at the first fix and build the buffer without stopping or
+// rewinding. Freshness, status and expiry always use the real report time.
+export const PLAYBACK_DELAY_MS=14_000;
+export function flightPlaybackTime(now:number,started:number,firstFix:number){
+  const initialDelay=clamp(started-firstFix,0,PLAYBACK_DELAY_MS);
+  return now-Math.min(PLAYBACK_DELAY_MS,initialDelay+Math.max(0,now-started)*.25);
+}
+
 type SurfaceSegment={origin:MapPoint;dx:number;dz:number;length:number};
 type Runway=SurfaceSegment&{halfWidth:number};
 type TaxiLeg=SurfaceSegment & {trace:ReturnType<typeof taxiTrace>;start:number};
-type TrackArea={runways:Runway[];taxiways:TaxiLeg[];aprons:MapPoint[][]};
+type TrackArea={corridors?:Corridors;runways:Runway[];taxiways:TaxiLeg[];aprons:MapPoint[][]};
 
 export function flightTrackArea(field:FlightAirfield):TrackArea {
   function segment(a:MapPoint,b:MapPoint):SurfaceSegment|undefined {
@@ -40,7 +50,7 @@ export function flightTrackArea(field:FlightAirfield):TrackArea {
     const trace=taxiTrace(path);
     return trace.legs.map(leg=>({...leg,trace}));
   });
-  return {runways,taxiways,aprons:field.aprons};
+  return {runways,taxiways,aprons:field.aprons,corridors:field.corridors};
 }
 
 function relative(point:MapPoint,s:SurfaceSegment) {
@@ -75,6 +85,10 @@ function onRunway(position:MapPoint,axis:Runway) {
 }
 
 export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackArea[],terrainMeters:number) {
+  // A reused transponder or a changed flight identity is not a second
+  // observation. Reject it before deriving course, bank or vertical speed.
+  if(prior&&(prior.id!==report.id||prior.observedAt>=report.observedAt||
+      (prior.callsign&&report.callsign&&prior.callsign!==report.callsign)))prior=undefined;
   const position=project(report.lon,report.lat) as MapPoint;
   const previous=prior&&project(prior.lon,prior.lat) as MapPoint|undefined;
   const interval=prior?(report.observedAt-prior.observedAt)/1000:0;
@@ -89,8 +103,16 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
     :(report.heading/360)*TAU;
   const direction=heading===undefined?undefined:[Math.sin(heading),-Math.cos(heading)];
   const height=report.ground?0:Math.max(0,(report.altitudeMeters??terrainMeters)-terrainMeters);
-  const vertical=report.verticalRateFpm??(prior?.altitudeMeters!=null&&report.altitudeMeters!=null&&
-    interval>=3&&interval<=MAX_GAP?(report.altitudeMeters-prior.altitudeMeters)*60/(interval*M_PER_FOOT):0);
+  const measuredRate=prior?.altitudeMeters!=null&&report.altitudeMeters!=null&&
+    interval>=3&&interval<=MAX_GAP?(report.altitudeMeters-prior.altitudeMeters)*60/(interval*M_PER_FOOT):0;
+  const cells=fields[0]?.corridors?.cells;
+  const hint=(rate:number)=>cells&&!report.ground&&!helicopter&&report.heading!=null&&report.altitudeMeters!=null
+    ?cells[corridorKey(position[0],position[1],report.heading,report.altitudeMeters,rate)]:undefined;
+  // Some feeds quantize a descending report to zero. Only recover the
+  // measured descent in a corroborated straight corridor, never on a climb.
+  const vertical=report.verticalRateFpm===0&&measuredRate<-300&&measuredRate>-1500&&
+    prior&&!prior.ground&&prior.verticalRateFpm!=null&&prior.verticalRateFpm<-250&&
+    hint(measuredRate)?.[0]===0?measuredRate:report.verticalRateFpm??measuredRate;
   const runways=fields.flatMap(field=>field.runways);
   const runway=helicopter?undefined:runways.find(axis=>onRunway(position,axis));
   // Training aircraft can be well below 65 kt over the threshold. When
@@ -103,7 +125,7 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
     const advance=headingAlong>0?along:axis.length-along;
     return Math.abs(headingAlong)>.985&&across<axis.halfWidth+height*.06&&advance>axis.length*.15&&advance<axis.length+165;
   });
-  const onApproach=!helicopter&&!report.ground&&direction&&height<740&&vertical<-90&&speed>=38&&runways.some(axis=>{
+  const onApproach=!helicopter&&!report.ground&&direction&&height<1100&&vertical<-90&&speed>=38&&runways.some(axis=>{
     const {along,across}=relative(position,axis);
     const headingAlong=direction[0]*axis.dx+direction[1]*axis.dz;
     return across<Math.max(16,height*.085)&&(
@@ -155,8 +177,7 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
     const limit=9.81*Math.tan(25*TAU/360)/(speed*WORLD_SPEED_PER_KNOT*10);
     if(Math.abs(angle)>.035&&Math.abs(angle)<1.75)turnRate=clamp(angle/interval,-limit,limit);
   }
-  // Render measured turns on larger aircraft without extending the
-  // extrapolation arc used for training circuits to jet traffic.
+  // Bank from the measured heading change, independently of prediction.
   let bank=0;
   if(!report.ground&&!helicopter&&height>120&&speed>65&&prior&&!prior.ground&&
     prior.heading!=null&&report.heading!=null&&interval>=2&&interval<=25&&phase!=='Final approach'){
@@ -164,7 +185,116 @@ export function observeFlight(report:Flight,prior:Flight|undefined,fields:TrackA
     if(Math.abs(delta)>.035&&Math.abs(delta)<1.4)
       bank=clamp(Math.atan(speed*WORLD_SPEED_PER_KNOT*10*delta/(interval*9.81)),-.42,.42);
   }
-  return {report,position,course,phase,horizon,height,speed,vertical,turnRate,bank,taxi};
+  const change=prior?.heading==null||report.heading==null?undefined:
+    ((report.heading-prior.heading+540)%360-180)*TAU/360;
+  // Trust measured track over a route hint. A cached duplicate or an
+  // old sighting with the same transponder is not independent evidence.
+  const consistent=Boolean(prior&&!prior.ground&&!report.ground&&interval>=4&&interval<=MAX_GAP&&
+    course!==undefined&&speed>0&&measured>speed*.72&&measured<speed*1.32&&
+    (dx*Math.sin(course)-dz*Math.cos(course))>Math.hypot(dx,dz)*.993&&
+    (change==null||Math.abs(change)<.105));
+  const steady=consistent&&Math.abs(change??0)<.036&&
+    (prior?.speedKnots==null||Math.abs(prior.speedKnots-speed)<12);
+  const local=/^(HYD|BPM|VOHS|VOHY)$/.test(report.route?.destination?.code??'');
+  let duration=horizon;
+  if(horizon&&!report.ground){
+    if(helicopter||turnRate||speed<80)duration=Math.min(duration,helicopter?15:20);
+    else if(phase==='Taking off'&&vertical>120)duration=consistent?90:60;
+    else if(phase==='Cruise'&&height>4600&&speed>=270&&Math.abs(vertical)<280&&!local&&steady)
+      duration=height>=7600&&Math.abs(vertical)<120?240:120;
+    else if(change!=null&&Math.abs(change)>.105)duration=Math.min(duration,28);
+    else if(consistent&&height>700&&(phase==='Climbing'||phase==='Descending'))
+      duration=phase==='Climbing'?90:Math.min(75,Math.max(20,(height-280)/(-vertical*M_PER_FOOT/60)));
+    else if(consistent&&height>1600)duration=65;
+  }
+  // On the RGIA initial climb, hold the observed heading through the
+  // straight leg. AAI LURGI 7/5 (09/27) supply conservative visual gates
+  // only. Never force a particular SID or turn without observed evidence.
+  const initialClimb=vertical>120&&direction&&report.altitudeMeters!=null&&
+    report.altitudeMeters<(direction[0]>0?3600:3000)*M_PER_FOOT&&
+    fields[0]?.runways.some(axis=>{
+      if(axis.length<350)return false;
+      const {along,across}=relative(position,axis);
+      const dot=direction[0]*axis.dx+direction[1]*axis.dz;
+      const advance=dot<0?axis.length-along:along;
+      return Math.abs(dot)>.995&&advance>=0&&advance<axis.length+600&&across<12;
+    });
+  const turning=!initialClimb&&change!=null&&interval>=4&&interval<=45&&Math.abs(change)>.045&&
+    measured>speed*.65&&measured<speed*1.35&&course!==undefined&&
+    dx*Math.sin(course)-dz*Math.cos(course)>.65*Math.hypot(dx,dz)&&
+    Math.abs(change)<1.4&&height>140&&phase!=='Final approach'&&!report.ground&&!helicopter&&speed>=100;
+  if(turning){
+    const limit=9.81*.42/(speed*.514444);
+    turnRate=clamp(change/interval,-limit,limit);
+    duration=Math.min(duration,38);
+  }
+  // A corridor is a weak prior. Never start a turn from historical data
+  // alone or infer rotation from a fast ground roll.
+  const template=hint(vertical);
+  const turnSeconds=turning&&template&&template[0]*turnRate>0&&
+    Math.abs(template[0]*TAU/360000-turnRate)<.006?16:8;
+  const departing=(takeoff||phase==='Climbing'&&height<1200)&&vertical>200&&!helicopter&&speed>=105&&speed<245;
+  const acceleration=departing&&prior?.speedKnots!=null&&!prior.ground&&consistent?
+    clamp((speed-prior.speedKnots)/interval,0,1.8):0;
+  let gain=departing&&template&&template[1]>0&&Math.abs(template[1]/1000-acceleration)<.7?
+    .75*acceleration+.25*template[1]/1000:acceleration;
+  let accelerationTime=gain>0?Math.min(18,(250-speed)/gain):0;
+
+  // Extrapolation is a fallback for missing data. It must not defer the next
+  // scheduled fix. Require independent velocity and displacement evidence.
+  const pollHorizon=duration;
+  // A confirmed accelerating roll can continue on the strip through a short
+  // outage. Never rotate on speed alone or run past the pavement.
+  if(phase==='Runway movement'&&runway&&prior?.ground&&prior.speedKnots!=null&&
+    interval>=2&&interval<25&&speed>prior.speedKnots+4&&speed>=35&&
+    measured>speed*.45&&measured<speed*1.2&&course!==undefined&&direction&&
+    Math.abs(direction[0]*runway.dx+direction[1]*runway.dz)>.99&&
+    dx*Math.sin(course)-dz*Math.cos(course)>.98*Math.hypot(dx,dz)){
+    duration=Math.min(18,distanceToEnd/(speed*WORLD_SPEED_PER_KNOT));
+  }
+  let verticalTrend=vertical;
+  let northScale=1;
+  if(consistent&&!helicopter&&!turnRate&&speed>=130&&interval>=6&&change!=null&&
+    Math.abs(change)<.035&&prior?.speedKnots!=null&&report.speedKnots!=null&&
+    Math.abs(measured-speed)<speed*.15&&direction&&
+    dx*direction[0]+dz*direction[1]>Math.hypot(dx,dz)*.9994){
+    // A level segment can be the intercept before final. Hold its track only
+    // short of the threshold, without inferring descent or a landing.
+    if(phase==='Cruise'&&steady&&height>300&&height<2400){
+      let bestOffset=Infinity;
+      for(const axis of runways){
+        const {along,across}=relative(position,axis);
+        const dot=direction[0]*axis.dx+direction[1]*axis.dz;
+        const ahead=dot>0?-along:along-axis.length;
+        if(Math.abs(dot)>.999&&ahead>0&&across<6+ahead*.03&&across<bestOffset){
+          bestOffset=across;
+          const limit=vertical<0?(height-150)/(-vertical*M_PER_FOOT/60):185;
+          duration=Math.max(pollHorizon,Math.min(185,limit,(ahead-45)/(speed*WORLD_SPEED_PER_KNOT)));
+        }
+      }
+    }
+    if(phase==='Cruise'&&steady&&height>=2400&&!local&&speed>=220)
+      duration=Math.max(duration,height>4600?190:120);
+    if((phase==='Climbing'&&height>950&&measuredRate>150&&vertical<5500)||
+       (phase==='Descending'&&height>2400&&measuredRate<-150&&vertical>-4500)){
+      const climb=vertical>0;
+      if(Math.abs(measuredRate-vertical)<1600)verticalTrend=vertical*.65+measuredRate*.35;
+      const room=climb?13500-(report.altitudeMeters??height):height-1200;
+      duration=Math.max(duration,Math.min(190,room/(Math.abs(verticalTrend)*M_PER_FOOT/60)));
+      // Ground speed typically changes through the climb/descent. Carry a
+      // damped trend briefly, then hold speed rather than accelerating forever.
+      const trend=(speed-prior.speedKnots)/interval;
+      if(speed>=245&&speed<455&&Math.abs(trend)<1.5){
+        gain=climb?clamp(trend*.55,0,.48):clamp(trend*.55,-.4,0);
+        accelerationTime=gain?Math.min(90,Math.abs(((climb?465:215)-speed)/gain)):0;
+      }
+    }
+    // A knot measures distance on Earth. The map's north-south axis uses
+    // 111320 metres/degree (locally about 110670 on the ellipsoid).
+    if(duration>=120&&speed>=250)northScale=111320/110670;
+  }
+  return {report,position,course,phase,horizon:duration,pollHorizon,height,speed,northScale,vertical,verticalTrend,turnRate,turnSeconds,
+    gain,accelerationTime,bank,taxi,onStrip:Boolean(runway),consistent,steady};
 }
 
 export type FlightTrack=ReturnType<typeof observeFlight>;
@@ -173,28 +303,48 @@ export function flightPose(track:FlightTrack,at:number) {
   const {report,position,course,horizon,height,phase}=track;
   const seconds=Math.max(0,(at-report.observedAt)/1000);
   const elapsed=clamp(seconds,0,horizon);
-  const speed=track.speed*WORLD_SPEED_PER_KNOT;
+  const accelerating=Math.min(elapsed,track.accelerationTime);
+  const speedKnots=track.speed+track.gain*accelerating;
+  const speed=speedKnots*WORLD_SPEED_PER_KNOT;
+  const travel=speed*elapsed-.5*track.gain*accelerating*accelerating*WORLD_SPEED_PER_KNOT;
   const yaw=course??0;
   let dx=Math.sin(yaw),dz=-Math.cos(yaw);
-  let x=position[0]+dx*elapsed*speed,z=position[1]+dz*elapsed*speed;
+  let x=position[0]+dx*travel,z=position[1]+dz*travel*track.northScale;
   if(track.taxi)({x,z,dx,dz}=followTaxiLine(track.taxi,elapsed*speed));
-  if(track.turnRate){
+  if(track.turnRate&&elapsed>0){
     // Limit extrapolation to a short arc. Never manufacture another orbit.
-    const duration=Math.min(elapsed,8,.60/Math.abs(track.turnRate));
-    const angle=yaw+duration*track.turnRate,radius=speed/track.turnRate;
+    const duration=Math.min(elapsed,track.turnSeconds,.60/Math.abs(track.turnRate));
+    const gainTime=Math.min(duration,track.accelerationTime);
+    const arc=(duration*track.speed+gainTime*(duration-gainTime*.5)*track.gain)*WORLD_SPEED_PER_KNOT;
+    const angle=yaw+duration*track.turnRate,radius=arc/(duration*track.turnRate);
     dx=Math.sin(angle);dz=-Math.cos(angle);
-    x=position[0]+radius*(Math.cos(yaw)+dz)+dx*(elapsed-duration)*speed;
-    z=position[1]+radius*(Math.sin(yaw)-dx)+dz*(elapsed-duration)*speed;
+    x=position[0]+radius*(Math.cos(yaw)+dz)+dx*(travel-arc);
+    z=position[1]+radius*(Math.sin(yaw)-dx)+dz*(travel-arc);
   }
-  const vertical=track.vertical*M_PER_FOOT/60;
+  const vertical=track.verticalTrend*M_PER_FOOT/60;
   const agl=report.ground?0:Math.max(Math.min(height,3),height+vertical*elapsed);
   const pitch=report.ground||speed===0?0:clamp(Math.atan2(vertical,speed*10),-.14,.16);
-  return {x,z,agl,dx,dz,pitch,phase,
+  return {x,z,agl,dx,dz,pitch,speedKnots,phase:phase==='Taking off'&&agl>230?'Climbing' as const:phase,
     ground:report.ground,moving:horizon>0&&elapsed<horizon,estimated:elapsed>.35,interpolated:false,
     held:seconds>Math.max(8,horizon)&&(!report.ground||horizon>0),time:report.observedAt+elapsed*1000};
 }
 
+// A fix after a reception gap starts a new segment. Keep older points for
+// the trail, but never spend the playback buffer displaying a frozen pose.
+export function flightBufferStart(fixes:readonly FlightTrack[]){
+  let i=fixes.length-1;
+  const threshold=fixes[i].report.observedAt-PLAYBACK_DELAY_MS;
+  while(i>0&&fixes[i].report.observedAt>threshold){
+    const a=fixes[i-1],b=fixes[i];
+    if(!flightPoseBetween(a,b,a.report.observedAt))break;
+    i--;
+  }
+  return fixes[i].report.observedAt;
+}
+
 export function flightPoseBetween(previous:FlightTrack,current:FlightTrack,at:number) {
+  if(previous.report.id!==current.report.id||
+    (previous.report.callsign&&current.report.callsign&&previous.report.callsign!==current.report.callsign))return;
   const start=previous.report.observedAt,end=current.report.observedAt;
   const interval=(end-start)/1000;
   const {x,z}=previous.taxi?followTaxiLine(previous.taxi):{x:previous.position[0],z:previous.position[1]};
@@ -207,6 +357,7 @@ export function flightPoseBetween(previous:FlightTrack,current:FlightTrack,at:nu
   const changingSurface=previous.report.ground!==current.report.ground;
   const rise=previous.report.ground?t*t:1-(1-t)**2;
   const heightMix=changingSurface?rise:t;
+  const speedKnots=previous.speed+(current.speed-previous.speed)*t;
   const agl=previous.height+(current.height-previous.height)*heightMix;
   const yaw=current.course??previous.course??0;
   const dx=distance>.04?vx/distance:Math.sin(yaw);
@@ -215,9 +366,28 @@ export function flightPoseBetween(previous:FlightTrack,current:FlightTrack,at:nu
   const phase=changingSurface&&current.report.ground?previous.phase:current.phase;
   const delta=previous.taxi&&current.taxi&&previous.taxi.trace===current.taxi.trace
     ?(current.taxi.along-previous.taxi.along)*previous.taxi.direction:-1;
+  // On a coherent airborne leg, match tangent velocity at the two fixes.
+  // Keep the straight segment for doubtful headings, long gaps and ground
+  // transitions. In particular never round a corner across the taxiway.
+  if(!previous.report.ground&&!current.report.ground&&interval<=60&&distance>1&&
+     previous.course!==undefined&&current.course!==undefined){
+    const scale=interval*WORLD_SPEED_PER_KNOT/distance;
+    const from=previous.speed*scale,to=current.speed*scale;
+    const ux=Math.sin(previous.course),uz=-Math.cos(previous.course);
+    const wx=Math.sin(current.course),wz=-Math.cos(current.course);
+    if(from>.65&&from<1.35&&to>.65&&to<1.35&&ux*dx+uz*dz>.85&&wx*dx+wz*dz>.85){
+      const a=t*(1-t)*(1-t),b=t*t*(t-1);
+      const da=(1-t)*(1-3*t),db=t*(3*t-2);
+      const ax=ux*from-dx,az=uz*from-dz,bx=wx*to-dx,bz=wz*to-dz;
+      const tx=dx+da*ax+db*bx,tz=dz+da*az+db*bz,norm=Math.hypot(tx,tz);
+      return {x:x+vx*t+distance*(a*ax+b*bx),z:z+vz*t+distance*(a*az+b*bz),
+        dx:tx/norm,dz:tz/norm,agl,speedKnots,pitch,phase,ground:false,moving:true,
+        estimated:true,interpolated:true,held:false,time:at};
+    }
+  }
   const pose=previous.taxi&&delta>=0&&delta<=distance*1.9+.2
     ?followTaxiLine(previous.taxi,delta*t):{x:x+vx*t,z:z+vz*t,dx,dz};
-  return {...pose,agl,pitch,phase,ground:groundOnly,
+  return {...pose,agl,speedKnots,pitch,phase,ground:groundOnly,
     moving:distance>.04||Math.abs(current.height-previous.height)>.10,
     estimated:true,interpolated:true,held:false,time:at};
 }
@@ -228,7 +398,7 @@ export function runwayFinal(track:FlightTrack,area:TrackArea) {
   const {course,speed,height,position,report,phase}=track;
   const destination=report.route?.destination.code.toUpperCase();
   if(phase!=='Final approach'||course===undefined||report.altitudeMeters==null||
-     height>340||speed<38||speed>210||(destination&&destination!=='HYD'&&destination!=='VOHS'))return;
+     height>1100||speed<38||speed>210||(destination&&destination!=='HYD'&&destination!=='VOHS'))return;
   let best;
   for(const axis of area.runways){
     const dot=Math.sin(course)*axis.dx-Math.cos(course)*axis.dz;
@@ -236,12 +406,16 @@ export function runwayFinal(track:FlightTrack,area:TrackArea) {
     const {along,across}=relative(position,axis);
     const sign=dot<0?-1:1,start=sign>0?along:axis.length-along;
     const forward=Math.max(5,axis.length*.11-start),pace=speed*WORLD_SPEED_PER_KNOT;
-    if(start>axis.length*.23||forward>500||forward/pace>90||height>forward*.96+32||
+    const extended=height>340||forward>500||forward/pace>90;
+    if(extended&&(forward>1900||forward/pace>240||
+      !establishedFinal(height,forward,speed,track.vertical,Math.abs(dot),across,track.consistent)))continue;
+    if(start>axis.length*.23||height>forward*.96+32||
        across>Math.min(14,axis.halfWidth+forward*.065)||best&&best.across<=across)continue;
     const dx=axis.dx*sign,dz=axis.dz*sign;
     const x=axis.origin[0]+axis.dx*along+dx*forward,z=axis.origin[1]+axis.dz*along+dz*forward;
-    const distance=Math.min(axis.length-start-forward-9,Math.max(42,pace*pace/.47));
-    best={x,z,dx,dz,across,pace,approach:forward/pace,roll:2*distance/pace,track};
+    const profile=finalProfile(position,[x,z],dx,dz,pace);
+    const distance=Math.min(axis.length-start-forward-9,Math.max(42,profile.landing**2/.47));
+    best={x,z,dx,dz,across,pace:profile.landing,profile,approach:profile.duration,roll:2*distance/profile.landing,track};
   }
   return best;
 }
@@ -251,19 +425,21 @@ export function runwayFinal(track:FlightTrack,area:TrackArea) {
 export function runwayPose(plan:NonNullable<ReturnType<typeof runwayFinal>>,at:number){
   const {x,z,dx,dz,pace,approach,roll,track}=plan;
   const t=Math.max(0,(at-track.report.observedAt)/1000);
-  const u=Math.min(1,t/approach),v=clamp((t-approach)/roll,0,1);
+  const v=clamp((t-approach)/roll,0,1);
+  const final=t<approach?onFinal(track.position,track.height,plan.profile,t):undefined;
   const offset=pace*roll*v*(1-v*.5);
-  const phase:FlightPhase=u<1?'Final approach':'Landing roll';
+  const phase:FlightPhase=final?'Final approach':'Landing roll';
   const pitch=.05*clamp((t-approach+4)/4,0,1)*clamp(1-(t-approach)/3,0,1);
-  return {x:x+(track.position[0]-x)*(1-u)+dx*offset,z:z+(track.position[1]-z)*(1-u)+dz*offset,
-    dx,dz,phase,pitch,agl:track.height*(1-u)**1.3,speedKnots:track.speed*(1-v),ground:u===1,
+  return {x:final?.x??x+dx*offset,z:final?.z??z+dz*offset,
+    dx:final?.dx??dx,dz:final?.dz??dz,phase,pitch,agl:final?.agl??0,
+    speedKnots:(final?.pace??pace*(1-v))/WORLD_SPEED_PER_KNOT,ground:!final,
     moving:v<1,held:v===1,estimated:true,interpolated:false,time:Math.min(at,track.report.observedAt+(approach+roll)*1000)};
 }
 
 export function flightOpacity(track:FlightTrack,at:number,retainLastKnown=false) {
   const age=Math.max(0,(at-track.report.observedAt)/1000);
   const stationaryGround=track.report.ground&&track.speed<2.5;
-  const until=stationaryGround?78:60;
+  const until=stationaryGround?78:Math.max(60,track.horizon+PLAYBACK_DELAY_MS/1000);
   const t=clamp((until-age)/7,0,1);
   const recent=t*t*(3-2*t);
   const reserve=retainLastKnown ? .40*clamp((FLIGHT_LAST_KNOWN_MS/1000-age)/22,0,1) : 0;

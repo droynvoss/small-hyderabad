@@ -148,12 +148,26 @@ export function surveyedRgiaAirport(source:Airport):Airport {
   const surveyed=source.taxiways.flatMap(line=>{
     if(plannedRgiaApron(line))return [];
     if(line.some(([x,z])=>x>-451&&x<-430&&z<1800))return trimNorth(line,1867.67);
+    // The eastern stub on the future extension stops beyond the last
+    // usable turn. Keep the curve back to the cargo apron, omit the stub.
     if(line.some(([x,z])=>x>-301&&x<-288&&z<1863.3))
-      return trimNorth(line,line.every(([x])=>x>-292)?1865.3:1863.3);
+      return line.every(([x])=>x>-292)?[]:trimNorth(line,1863.3);
+    // Carry the isolated bay's straight lead over the lip to the stop bar.
+    if(line[0]?.[0]===-155.42&&line[0][1]===1926.44)
+      return [[[-155.49,1923.55] as MapPoint,...line]];
     return [line];
   });
+  // The west return continues around the north side of the contact slab.
+  // Align its stop with the last swept lead instead of leaving a blind gap.
+  surveyed.push([[-436.4,1867.67],[-434.22,1866.77],[-426.88,1866.69],
+    [-424.89,1867.14],[-421.85,1869.86],[-416.16,1872.42]]);
   const taxiways=uniqueRoadEdges(surveyed.map(p=>({p,k:'taxiway'}))).map(({p})=>p) as MapPoint[][];
-  return {...source,taxiways,aprons:source.aprons.filter(ring=>!plannedRgiaApron(ring))};
+  // Include the paved strip up to the east through-lane above the tunnel.
+  // Guidance and taxi routing both require the lead to be inside the apron.
+  const aprons=source.aprons.filter(ring=>!plannedRgiaApron(ring)).map(ring=>
+    ring.map(([x,z]):MapPoint=>x===-310.26&&z===1888.48?[-306.12,z]:
+      x===-310.1&&z===1874.84?[-306.32,z]:[x,z]));
+  return {...source,taxiways,aprons};
 }
 
 // The paved rings follow mapped centerlines. These are the inner kerbs traced from the orthophoto.
@@ -191,8 +205,29 @@ export function falseRgiaWater(area:MapPolygon) {
   return !area.n&&area.p.length>3&&area.p.every(([x,z])=>x>-413&&x<-345&&z>1828&&z<1839);
 }
 
+// The service loop reaches the apron beside the terminal, then crosses
+// the eastern taxi lanes as paint. The individual parking aisles are
+// superseded by the marked stands. Keep the perimeter access roads.
+export const rgiaServiceCrossings:MapPoint[][]=[
+  [[-309.12,1889.55],[-309.22,1878.51],[-287.92,1871.76],
+    [-226.75,1871.15],[-224.08,1872.5],[-223.76,1898.81],[-225.83,1899.83],[-269.1,1900.15],[-286.65,1900.99],
+    [-291.76,1903.76],[-295.05,1904.03],[-309.25,1897.32],[-309.12,1889.55]],
+  [[-309.25,1897.32],[-338.53,1897.64],[-341.23,1897.34],[-341.21,1894.39]],
+  [[-359.52,1886.34],[-348.34,1886.31],[-345.8,1886.1],[-327.19,1878.24],[-323.22,1878.53],[-309.22,1878.51]],
+  // Fire station, western apron and hangar perimeter crossings.
+  [[-460.98,1921.10],[-460.95,1923.54]],
+  [[-459.6,1894.9],[-431.05,1894.27],[-423.66,1896.35],[-417.22,1896.35],
+    [-408.8,1895.85],[-398.62,1895.53],[-352.24,1894.78],[-331.65,1894.29],[-320.65,1890.42]],
+  [[-169.0,1906.76],[-166.4,1906.72]],
+];
+
 export function keepRgiaRoad(road:Road) {
   const {k,p,y}=road;
+  if(k==='service'&&!y){
+    if((p[0][0]===-456.79&&p[0][1]===1894.93)||(p[0][0]===-400&&p[0][1]===1896.74))return false;
+    if(p.every(([x,z])=>x>=-310.32&&x<=-223.7&&z>=1871&&z<=1915.1))return false;
+    if(p.some(([x,z])=>x===-309.22&&z===1878.51))return false;
+  }
   // Replace the rough parking aisles with marked bays, bus kerb and
   // pedestrian spine. Keep the perimeter drives and the through service road.
   if(k==='service'&&!y&&p[0][0]>-412&&p[0][0]<-346&&p[0][1]>1839&&p[0][1]<1868){

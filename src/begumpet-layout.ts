@@ -9,6 +9,13 @@ export const airfield=raw as {
   aprons:Path[]; terminals:Path[]; hangars:Path[]; stands:Path[];
 };
 
+// Leave the three display aircraft on their original lead-ins. The two
+// additional terminal bays use free space on the same apron.
+export const terminalBays:Path[]=[
+  [airfield.taxiways[0][1][5],[61.08,-508]],
+  [airfield.taxiways[0][1][14],[43.32,-508]],
+];
+
 // Map units are 10 m. Positions estimated from AAI VOHY AD 2.1-101
 // (02 Oct 2025), aligned to the mapped 09/27 centreline and taxiways.
 const [west,east]=airfield.runway;

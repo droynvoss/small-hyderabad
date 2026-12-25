@@ -3,17 +3,17 @@ import type { RgiaApronActivity } from './airport-activity';
 import { arrivalPitch, sampleArrival, type ArrivalMotion } from './airport-arrival-motion';
 import { fallbackDeparture, fallbackRunwaySlots } from './airport-fallback-motion';
 import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
-import { airlineLivery, isFreighter, paintAircraft } from './aircraft-livery';
+import { airlineLivery } from './aircraft-livery';
 import { planAirportTaxi, roundedGroundPath, type ApronGate } from './airport-taxi';
 import { flightTrackArea, type FlightPhase } from './flight-motion';
-import { aircraftExtent, aircraftTypeName, createObservedAircraft } from './observed-aircraft';
+import { aircraftExtent, aircraftTypeName, createPaintedAircraft } from './observed-aircraft';
 import type { Airport, MapPoint } from './transit-data';
 
 type DisplayPlane = {
   id:string; type:string; airline:string; carrier:string; role:'arrival'|'departure'|'overflight'; slot:number;
-  model:ReturnType<typeof createObservedAircraft>;
-  air:ReturnType<typeof createObservedAircraft>;
-  gear?:ReturnType<typeof createObservedAircraft>;
+  model:ReturnType<typeof createPaintedAircraft>;
+  air:ReturnType<typeof createPaintedAircraft>;
+  gear?:ReturnType<typeof createPaintedAircraft>;
   label:HTMLButtonElement; phase:FlightPhase; ground:boolean;
 };
 type Runway=ReturnType<typeof flightTrackArea>['runways'][number];
@@ -40,8 +40,7 @@ export class AirportFlightDemo {
     ] as const;
     this.planes=fleet.map(([role,slot,type,airline],i)=>{
       const prepare=(gear:boolean)=>{
-        const model=createObservedAircraft(type,gear,isFreighter(airline));
-        paintAircraft(model.geometry,airline,model.material);
+        const model=createPaintedAircraft(type,gear,airline);
         model.material.alphaHash=true;
         model.renderOrder=12;
         model.visible=false;

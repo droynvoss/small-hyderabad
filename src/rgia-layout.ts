@@ -1,4 +1,5 @@
 import { project } from './geo.mjs';
+import type { ApronGate } from './airport-taxi';
 import type { MapPoint } from './transit-data';
 
 export const rgiaLandmarkLabelSpan=160;
@@ -75,38 +76,94 @@ export function rgiaReplacesBuilding(x:number,z:number) {
     Math.abs(x-b.x)<b.width*.5+.24&&Math.abs(z-b.z)<b.depth*.5+.24);
 }
 
+// Contact stands follow the continuous slabs on either side of the
+// terminal in World Imagery. Leave the service belt beneath the bridges.
+export const rgiaContactPads:MapPoint[][]=[
+  [[-440.85,1870.43],[-427.99,1870.18],[-412.41,1877.06],[-414.46,1881.86],
+    [-424.15,1879.42],[-429.05,1879.56],[-431.44,1881.78],[-431.32,1893.86],
+    [-427.76,1897.46],[-310.11,1895.94],[-310.02,1904.57],[-440.33,1906.57]],
+  [[-352.54,1879.81],[-346.67,1879.64],[-330.94,1872.33],[-310.24,1872.10],
+    [-310.17,1877.90],[-325.16,1878.01],[-329.08,1877.92],[-343.54,1884.21],[-352.56,1885.35]],
+  [[-486.3,1896.47],[-468.64,1896.16],[-468.52,1909.33],[-486.18,1909.64]],
+  [[-165.21,1893.65],[-135.27,1893.19],[-135.19,1901.85],[-165.14,1902.29]],
+];
+
+export const rgiaParkingPads=[
+  [-285.46,-229.36,1877.05,1892.35],
+  [-288.28,-272.89,1900.76,1914.93],[-269.1,-246.98,1900.76,1914.93],
+  [-243.14,-228.61,1900.76,1914.93],[-321.56,-310.61,1880.27,1887.95],
+] as const;
+
+export const rgiaPadPoint=(x:number,z:number):MapPoint=>[x,z-(x+285)*.012];
+
+// The visible ramps line up with the east pier and the gap between the
+// two rows of remote stands. The buried alignment is interpolated.
+export const rgiaBusRamps=[
+  {x:-311.14,z:1889.72,sign:-1,end:-320.67},
+  {x:-285.16,z:1884.94,sign:1,end:-229.62},
+] as const;
+
+export function airsideBusRoute(){
+  const [west,east]=rgiaBusRamps;
+  const points:MapPoint[]=[];
+  for(const {x,z,sign,end} of [east,west]){
+    const lane=.34*sign;
+    points.push([x-3*sign,z-lane],[x+3*sign,z-lane],[end-2.4*sign,z-lane],
+      [end-.83*sign,z-.82*sign],[end,z-.82*sign],[end+.85*sign,z-.49*sign],
+      [end+.85*sign,z+.49*sign],[end,z+.82*sign],[end-.83*sign,z+.82*sign],
+      [end-2.4*sign,z+lane],[x+3*sign,z+lane],[x-3*sign,z+lane]);
+    // Use the surveyed service link below the three taxiways in both directions.
+    points.push([-299.09,1887.73+lane]);
+  }
+  points.push(points[0]);
+  return points;
+}
+
 type DisplayStand={label:string;p:MapPoint;heading:number;aircraft?:readonly [string,string]};
+// The paint and routing share the same apron stand centres and nose directions.
+export const rgiaRemoteStands=[
+  {label:'remote-east',p:[-264.9,1903.9],heading:Math.PI/2},
+  {label:'remote-south',p:[-264.8,1910.6],heading:Math.PI/2},
+  {label:'remote-west',p:[-251.8,1910.96],heading:-Math.PI/2},
+  {label:'remote-north',p:[-234.3,1879.94],heading:0},
+  {label:'remote-inner',p:[-264.5,1880.23],heading:0},
+  {label:'87',p:[-234.65,1906.1],heading:-Math.PI/2},
+] satisfies DisplayStand[];
+export const rgiaRemoteGates:ApronGate[]=rgiaRemoteStands.map(({p,heading,label})=>({
+  stand:p,outward:[-Math.sin(heading),-Math.cos(heading)],remote:true,wide:label==='87',besideBusLane:heading===0,
+}));
+
 // Aircraft here are a sample fleet. Stand centres are adjusted from nose-wheel points to model origins.
 export const rgiaDisplayStands:readonly DisplayStand[]=[
   // One wide-body bay replaces two overlapping narrow-body positions.
-  {label:'204',p:[-485,1905.35],heading:Math.PI,aircraft:['B738','FQA']},
+  {label:'204',p:[-484.34,1905.35],heading:Math.PI,aircraft:['B738','FQA']},
   {label:'203',p:[-478.5,1905.35],heading:Math.PI,aircraft:['B77L','GEC']},
   {label:'201',p:[-472,1905.35],heading:Math.PI,aircraft:['B752','BDA']},
-  {label:'15',p:[-282.55,1880.05],heading:Math.PI,aircraft:['B738','AXB']},
-  {label:'17',p:[-274.25,1880.15],heading:Math.PI,aircraft:['A20N','AIC']},
-  {label:'19',p:[-269.75,1880.01],heading:Math.PI,aircraft:['AT76','IGO']},
-  {label:'21',p:[-254.0,1880.2],heading:Math.PI,aircraft:['B38M','AKJ']},
-  {label:'23',p:[-246.0,1880.0],heading:Math.PI,aircraft:['B77L','BOX']},
-  {label:'37',p:[-277.8,1888.65],heading:0,aircraft:['E145','SDG']},
-  {label:'35',p:[-272.8,1889.0],heading:0,aircraft:['A20N','IGO']},
-  {label:'33',p:[-259.0,1888.2],heading:0,aircraft:['A21N','AIC']},
-  {label:'31',p:[-249.7,1888.38],heading:0,aircraft:['A320','IGO']},
+  {label:'15',p:[-282.55,1880.45],heading:0,aircraft:['B738','AXB']},
+  {label:'17',p:[-274.25,1880.15],heading:0,aircraft:['A20N','AIC']},
+  {label:'19',p:[-269.75,1880.01],heading:0,aircraft:['AT76','IGO']},
+  {label:'21',p:[-254.0,1880.2],heading:0,aircraft:['B38M','AKJ']},
+  {label:'23',p:[-246.0,1880.0],heading:0,aircraft:['B738','SEJ']},
+  {label:'37',p:[-277.8,1888.65],heading:Math.PI,aircraft:['E145','SDG']},
+  {label:'35',p:[-272.8,1889.0],heading:Math.PI,aircraft:['A20N','IGO']},
+  {label:'33',p:[-259.0,1888.31],heading:Math.PI,aircraft:['A21N','AIC']},
+  {label:'31',p:[-249.7,1888.38],heading:Math.PI,aircraft:['A320','IGO']},
   {label:'70',p:[-284.2,1904.0],heading:Math.PI/2,aircraft:['B738','AXB']},
-  {label:'75',p:[-275.9,1903.9],heading:Math.PI/2,aircraft:['B38M','AKJ']},
-  {label:'81',p:[-251.0,1902.7],heading:-Math.PI/2,aircraft:['B738','SEJ']},
-  {label:'87',p:[-233.0,1902.55],heading:-Math.PI/2},
-  {label:'MRO',p:[-161.2,1900.3],heading:Math.PI,aircraft:['A320','IAC']},
-  {label:'MRO',p:[-154.1,1899.8],heading:Math.PI,aircraft:['B738','JAI']},
-  {label:'MRO',p:[-146.8,1899.7],heading:Math.PI,aircraft:['B789','AIC']},
-  {label:'MRO',p:[-139.2,1899.3],heading:Math.PI,aircraft:['AT76','KFR']},
+  {label:'75',p:[-276.8,1903.9],heading:-Math.PI/2,aircraft:['B38M','AKJ']},
+  {label:'81',p:[-252.3,1904.32],heading:-Math.PI/2,aircraft:['B77L','BOX']},
+  ...rgiaRemoteStands,
+  {label:'MRO',p:[-161.2,1897.85],heading:0},
+  {label:'MRO',p:[-154.1,1897.85],heading:0},
+  {label:'MRO',p:[-146.8,1897.85],heading:0,aircraft:['B789','AIC']},
+  {label:'MRO',p:[-139.2,1897.85],heading:0},
 ];
 
 // Aircraft silhouettes traced from the terminal apron mosaic. Aircraft types
 // and liveries are representative because the image does not identify the fleet.
 export const rgiaTerminalParking:readonly {p:MapPoint;heading:number;type:string;airline:string}[]=[
   {p:[-426.95,1873.64],heading:.40,type:'A20N',airline:'IGO'},
-  {p:[-418.108,1876.650],heading:-.38263,type:'B38M',airline:'AKJ'},
-  {p:[-436.3,1880.54],heading:Math.PI/2,type:'A20N',airline:'IGO'},
+  {p:[-418.108,1877.12],heading:-.38263,type:'B38M',airline:'AKJ'},
+  {p:[-436.3,1882.38],heading:Math.PI/2,type:'A20N',airline:'IGO'},
   {p:[-434.41,1891.81],heading:Math.PI/2,type:'B738',airline:'AXB'},
   {p:[-427.71,1903.08],heading:Math.PI,type:'A359',airline:'SIA'},
   {p:[-408.49,1902.15],heading:Math.PI,type:'B77W',airline:'UAE'},
@@ -114,12 +171,49 @@ export const rgiaTerminalParking:readonly {p:MapPoint;heading:number;type:string
   {p:[-353.91,1901.75],heading:Math.PI,type:'E145',airline:'SDG'},
   {p:[-350.04,1901.88],heading:Math.PI,type:'B38M',airline:'AXB'},
   {p:[-332.51,1901.49],heading:Math.PI,type:'A21N',airline:'AIC'},
-  {p:[-323.91,1901.62],heading:Math.PI,type:'B789',airline:'QTR'},
-  {p:[-341.936,1878.100],heading:.42172,type:'A20N',airline:'IGO'},
-  {p:[-334.246,1874.650],heading:.42172,type:'B38M',airline:'AKJ'},
+  {p:[-323.91,1900.66],heading:Math.PI,type:'B789',airline:'QTR'},
+  {p:[-341.18,1879.79],heading:.42172,type:'A20N',airline:'IGO'},
+  {p:[-333.49,1876.34],heading:.42172,type:'B38M',airline:'AKJ'},
   {p:[-324.42,1875.10],heading:.22,type:'AT76',airline:'IGO'},
   {p:[-312.78,1885.44],heading:-Math.PI/2,type:'A320',airline:'ETD'},
 ];
+
+// Empty contact positions on the long south concourse and the northeast
+// return. Use the same aircraft origins for parking, dispatch and paint.
+export const rgiaContactStands:{p:MapPoint;heading:number;type?:string}[]=[
+  {p:[-371.58,1899.72],heading:Math.PI},
+  {p:[-382.23,1899.80],heading:Math.PI},
+  {p:[-338.65,1899.39],heading:Math.PI},
+  {p:[-392.38,1901.83],heading:Math.PI},
+  {p:[-400.24,1901.98],heading:Math.PI},
+  {p:[-419.44,1902.55],heading:Math.PI},
+  {p:[-365.16,1901.80],heading:Math.PI},
+  {p:[-349.75,1879.87],heading:.019},
+  ...rgiaTerminalParking.filter(s=>s.type!=='AT76'),
+];
+
+// Project each L1-side bridge back to the nearest wall. A concourse is
+// split into two source polygons and the short faces also carry gates.
+export function contactPiers(footprints:number[][][]){
+  return rgiaContactStands.flatMap(({p,heading,type})=>{
+    const dx=-Math.sin(heading),dz=-Math.cos(heading);
+    const x=p[0]-.82*dz,z=p[1]+.82*dx;
+    let depth=14;
+    for(const outline of footprints)for(const [i,a] of outline.entries()){
+      const b=outline[(i+1)%outline.length],u=b[0]-a[0],v=b[1]-a[1];
+      const det=u*dz-v*dx;
+      if(Math.abs(det)<.0001)continue;
+      const t=((x-a[0])*dz-(z-a[1])*dx)/det;
+      if(t<0||t>1)continue;
+      const d=(x-a[0]-u*t)*dx+(z-a[1]-v*t)*dz;
+      if(d>0&&d<depth)depth=d;
+    }
+    if(depth===14)return [];
+    const wall:MapPoint=[x-depth*dx,z-depth*dz];
+    const outward:MapPoint=[dx,dz];
+    return [{stand:p,wall,outward,depth,type}];
+  });
+}
 
 // Scale and siting for scenery only, derived from the chart's localizer and glide-path symbols.
 export const rgiaNavigationEquipment=([

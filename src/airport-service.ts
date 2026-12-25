@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import * as T from 'three';
 import { unpackGzip } from './map-data.mjs';
 import { clearsTaxiwaySigns } from './rgia-airfield';
@@ -36,6 +37,7 @@ let fleetModels:Fleet|undefined;
 let loadingFleet=false,retryAfter=0;
 const waitingForFleet=new Map<T.Group,(fleet:Fleet)=>void>();
 const finish=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.74,side:T.DoubleSide});
+applyIllustratedMaterial(finish,.65,'model');
 const lights=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
 const shuttleBandGeometry=new T.BoxGeometry(.286,.025,1.15);
 const truckBandGeometry=new T.BoxGeometry(.26,.051,.65);
@@ -213,7 +215,7 @@ function servicePaths(field:ServiceField,parkedAircraft:readonly MapPoint[]):Veh
       let clear=true;
       for(let i=0;i<steps;i++){
         const p=loop.getPoint(i/steps);
-        if(!clearOfDisplays([p.x,p.y])||!clearsTaxiwaySigns([p.x,p.y])){clear=false;break;}
+        if(!free([p.x,p.y])||!clearsTaxiwaySigns([p.x,p.y])){clear=false;break;}
       }
       if(!clear)continue;
       paths.push({loop,parking,heading:Math.atan2(dx,dz),length:loop.getLength(),terminalSide});

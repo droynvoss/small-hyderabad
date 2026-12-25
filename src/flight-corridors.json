@@ -1,0 +1,18 @@
+{
+  "source": "FlyItalyADSB https://flyitalyadsb.com/",
+  "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "cells": {
+    "-2/4/0/6/in": [
+      0,
+      0
+    ],
+    "-3/4/0/6/in": [
+      0,
+      0
+    ],
+    "0/4/0/6/out": [
+      84,
+      1463
+    ]
+  }
+}

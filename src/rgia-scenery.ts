@@ -1,11 +1,11 @@
 import { standDimensions } from './observed-aircraft';
 import tender from './airport-tender.json' with {type:'json'};
-import { createCargoTrucks } from './airport-service';
-import { roundedGroundPath } from './airport-taxi';
+import { createAirportShuttles, createCargoTrucks } from './airport-service';
+import { roundedGroundPath, standGuidance } from './airport-taxi';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
 import { facadeMark, poleLight, roofEdge, walls, word } from './hitec-facade';
-import { freightAngle as turn, rgiaCargoBuildings, rgiaCargoDrives, rgiaDisplayStands, rgiaFreightSurfaces, rgiaNavigationEquipment, rgiaTower } from './rgia-layout';
+import { airsideBusRoute, rgiaBusRamps, rgiaParkingPads, rgiaPadPoint as atPad, freightAngle as turn, rgiaCargoBuildings, rgiaCargoDrives, rgiaDisplayStands, rgiaRemoteGates, rgiaFreightSurfaces, rgiaNavigationEquipment, rgiaTower } from './rgia-layout';
 import { SiteArt } from './site-model-kit';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
@@ -156,6 +156,7 @@ function rescueFleet(art:SiteArt) {
   const main=yard(art,-202.23,1900,turn),cargo=yard(art,-462.8,1907.7,turn);
   const parking=[...[-2.40,-.48,.48,2.40].map(u=>main.at(u,1.32)),...[-.42,1.71].map(u=>cargo.at(u,5.99))];
   const fleet=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),parking.length);
+  applyIllustratedMaterial(fleet.material,.68,'model');
   fleet.name='RGIA airport rescue vehicles';
   parking.forEach(([x,z],i)=>fleet.setMatrixAt(i,new T.Matrix4().makeRotationY(-turn).setPosition(x,art.floor(x,z)+.062,z)));
   return fleet;
@@ -210,20 +211,36 @@ function airfieldLandscape(art:SiteArt,airport:Airport) {
   const runway=airport.runways[0],a=runway.p[0],b=runway.p.at(-1)!;
   const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
   const q=yard(art,...a,Math.atan2(b[1]-a[1],b[0]-a[0]));
-  const grass=['#a6a18a','#a9a58d','#a8a78e','#a0a289'];
-  for(const [offset,width] of [[-12.2,15.3],[8.5,9.1],[-31.5,5.3]]){
+  const grass=['#6e7659','#727958','#747959','#6b7656'];
+  // Carry the shoulder around each runway end. Both perimeter drives
+  // meet a maintenance turning head outside the threshold lights.
+  for(const sign of [1,-1]){
+    const at=(u:number,v:number)=>q.at(sign===1?u:length-u,v);
+    const entry:MapPoint=sign===1?[-560.94,1959.27]:[-122.9,1952.97];
+    art.grade([at(10,-38.45),at(-4,-38.45),at(-10,-35),at(-12,-26),
+      at(-12,4),at(-9,10.5),at(-4,15),at(4,16.3),at(10,16.3)],.012,'#757d5e');
+    art.grade([at(2,-20),at(-5.5,-20),at(-7,-17),at(-7,1.5),
+      at(-5,4.2),at(2,4.2)],.018,'#817d63');
+    art.grade([at(.01,-2.99),at(-4.9,-9.7),at(-5.12,-9.7),at(-5.12,2.2),
+      at(-4.24,3),at(.01,3)],.025,'#87837a');
+    art.path([entry,at(-5.55,-4.76),at(-4.15,-4.76)],.52,.032,'#676e6d');
+  }
+  // Infield between the through taxilane and the south apron. Keep all
+  // ground patterns below the asphalt, including the diagonal exits.
+  art.grade([q.at(96,-41),q.at(331,-41),q.at(331,-37),q.at(96,-37)],.015,'#747958');
+  for(const [offset,width] of [[-11.9,18.3],[9.6,13.4],[-31.5,13.9]]){
     const margin=width*.5;
-    for(let start=3;start<length-4;start+=13){
-      const end=Math.min(start+13,length-4),soft=margin*(.88+random()*.12);
-      art.grade([q.at(start,offset-margin),q.at(end,offset-margin),q.at(end,offset+soft),q.at(start,offset+soft)],.015,
+    for(let start=-2;start<length+2;start+=13){
+      const end=Math.min(start+13,length+2);
+      art.grade([q.at(start,offset-margin),q.at(end,offset-margin),q.at(end,offset+margin),q.at(start,offset+margin)],.015,
         grass[Math.floor(random()*grass.length)]);
-      if(start%39===3)for(let j=0;j<4;j++){
-        const u=start+random()*13,v=offset+(random()-.5)*width*.8;
-        art.grade(q.rectangle(u,v,.38+random()*.7,.18+random()*.35),.027,'#ada793');
+      if((start+2)%39===0)for(let j=0;j<4;j++){
+        const u=start+random()*(end-start),v=offset+(random()-.5)*width*.8;
+        art.grade(q.rectangle(u,v,.38+random()*.7,.18+random()*.35),.023,'#958d71');
       }
     }
-    art.path([q.at(2,offset-.46),q.at(length-5,offset-.46)],.22,.038,'#818c82');
-    art.path([q.at(2,offset-.46),q.at(length-5,offset-.46)],.082,.046,'#64746f');
+    art.path([q.at(2,offset-.46),q.at(length-5,offset-.46)],.22,.026,'#777963');
+    art.path([q.at(2,offset-.46),q.at(length-5,offset-.46)],.082,.031,'#626554');
   }
 
 }
@@ -270,7 +287,7 @@ function* addAirportWoodland(art:SiteArt,group:T.Group) {
   const pick=(colors:string[])=>colors[Math.floor(random()*colors.length)];
   const trunk=new T.CylinderGeometry(1,1,1,6),crown=new T.IcosahedronGeometry(1,0);
   const material=new T.MeshStandardMaterial({roughness:1});
-  applyIllustratedMaterial(material);
+  applyIllustratedMaterial(material,.96,'foliage');
   const pose=new T.Object3D(),tint=new T.Color();
   for(const {outline,spacing,scale} of rgiaWoods){
     const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
@@ -312,6 +329,89 @@ function* addAirportWoodland(art:SiteArt,group:T.Group) {
   }
 }
 
+function transferBuses(art:SiteArt){
+  const route=roundedGroundPath(airsideBusRoute(),1.52),length=route.getLength();
+  const {buses,paint}=createAirportShuttles(3);
+  const floor=art.floor;
+  paint.color.set('#287e8b');
+  const p=new T.Vector2(),d=new T.Vector2();
+  const [west,east]=rgiaBusRamps;
+  function update(time:number){
+    for(const [i,bus] of buses.entries()){
+      const u=(time*1.03/length+i/buses.length)%1;
+      route.getPoint(u,p);
+      const cover=Math.min(p.x-west.x,east.x-p.x);
+      // The hidden part of the trip consumes time. Both transitions are
+      // under the portal roof, clear of the aircraft travelling above.
+      bus.visible=cover<1.2;
+      if(!bus.visible)continue;
+      route.getTangent(u,d);
+      const sink=T.MathUtils.smoothstep(cover,-.19,1.2);
+      bus.position.set(p.x,floor(p.x,p.y)+.155-sink*.63,p.y);
+      bus.rotation.y=Math.atan2(d.x,d.y);
+    }
+  }
+  update(0);
+  return {buses,update};
+}
+
+function airsideTransfer(art:SiteArt){
+  for(const {x,z,sign,end} of rgiaBusRamps){
+    const q=yard(art,x,z,sign<0?Math.PI:0),length=Math.abs(end-x);
+    // A flared turning head at each end of the two-lane road.
+    const bulb:MapPoint[]=[q.at(0,-.73),q.at(length-2.55,-.73)];
+    for(let i=-6;i<=6;i++)bulb.push(q.at(length+1.27*Math.cos(i*Math.PI/12),1.25*Math.sin(i*Math.PI/12)));
+    bulb.push(q.at(length-2.55,.73),q.at(0,.73));
+    art.grade(bulb,.14,'#777773');
+    for(const [i,color] of ['#393c3c','#454745','#53544f','#61615a','#6e6c66'].entries()){
+      art.grade(q.rectangle(.36+i*.72,0,.72,1.43),.144,color);
+    }
+    for(const side of [-1,1]){
+      art.path([q.at(0,side*.66),q.at(length-2.55,side*.66),q.at(length-.25,side*1.15)],.032,.147,'#e5dfcb');
+      // Low retaining walls with a sloping top, capped at the portal.
+      for(let i=0;i<8;i++){
+        const u=(i+.5)*.72,h=.48-.054*i,v=side*.78,y=q.grade(u,v)+.123;
+        q.box(u,v,.73,.128,h,y,'#afa797');
+        q.box(u,v,.73,.14,.025,y+h,'#d9d4c4');
+      }
+      for(let i=0;i<4;i++)q.box(.16+i*1.44,side*.70,.14,.045,.055,q.grade(.16+i*1.44,0)+.19,'#ffd083','lamp');
+    }
+    for(let u=.75;u<length-2.55;u+=.83)art.path([q.at(u,0),q.at(u+.46,0)],.032,.148,'#ede4cb');
+    const y=q.grade(0,0);
+    q.box(-.32,0,1.24,1.81,.11,y+.61,'#c6c1af');
+    q.box(.31,0,.04,1.79,.073,y+.6,'#564f42');
+    for(let v=-.76;v<.86;v+=.22)q.box(.335,v,.022,.11,.058,y+.605,'#efc362');
+    for(const v of [-.78,.78])q.box(-.43,v,1.15,.14,.54,y+.075,'#878578');
+    q.box(-.87,0,.08,1.48,.52,y+.09,'#272f34');
+    q.box(.16,0,.065,1.33,.026,y+.588,'#ffdc9d','lamp');
+    art.glow(...q.at(.48,0),y+.51,1.45,1.9);
+  }
+}
+
+function eastApron(art:SiteArt){
+  // Grass islands between the parallel taxilanes and their swept turns.
+  for(const [x,z,w,d] of [[-302.54,1889.02,5.14,18.84],[-302.42,1904.71,4.85,5.79],
+    [-294.23,1885.24,4.69,13.52],[-287.74,1885.18,2.78,13.22],[-294.1,1901.0,4.35,2.48]]){
+    const q=yard(art,x,z,-.012);
+    for(const inset of [0,.16]){
+      const ring:MapPoint[]=[];
+      const r=Math.min(w*.47,d*.34,1.68);
+      for(let side=0;side<4;side++)for(let i=0;i<=4;i++){
+        const a=(side+i/4)*Math.PI*.5;
+        ring.push(q.at((side===0||side===3?1:-1)*(w/2-r)+(r-inset)*Math.cos(a),
+          (side<2?1:-1)*(d/2-r)+(r-inset)*Math.sin(a)));
+      }
+      art.grade(ring,inset?.067:.06,inset?'#597654':'#b3ac96');
+    }
+  }
+  // Fine slab joints read as one pad, not a grid of stand-sized patches.
+  for(const [a,b,n,s] of rgiaParkingPads){
+    for(let x=a+2.2;x<b;x+=2.2)art.path([atPad(x,n),atPad(x,s)],.024,.048,'#9c948b');
+    for(let z=n+2.17;z<s;z+=2.17)art.path([atPad(a,z),atPad(b,z)],.024,.048,'#9c948b');
+  }
+  airsideTransfer(art);
+}
+
 export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary:MapPoint[]) {
   const art=new SiteArt({id:'rgia-airside',center:[0,0]},terrain,34);
   airfieldLandscape(art,airport);
@@ -345,17 +445,41 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
     }
     if(leg.length>1)art.path(leg,.88,.085,'#747f7c');
   }
+  eastApron(art);
+  yield;
+  const guidance=standGuidance(airport.aprons,airport.taxiways);
   for(const stand of rgiaDisplayStands){
     const q=yard(art,...stand.p,-stand.heading);
-    const {half:length,wing,noseWheel}=standDimensions(stand.aircraft?.[0]??'A320');
-    const half=wing+.29;
-    art.grade(q.rectangle(0,0,half*2,7.75),.058,stand.label==='MRO'?'#a4aba5':'#b0b2a8');
+    const gate=rgiaRemoteGates.find(g=>g.stand===stand.p);
+    const wide=gate?.remote&&gate.wide;
+    const {half:length,wing,noseWheel}=standDimensions(stand.aircraft?.[0]??(wide?'B77W':'A320'));
+    const half=wing+.29,depth=wide?4.42:gate?3.05:Math.max(3.55,length+.36);
+    const eastRow=stand.p[0]>-286&&stand.p[0]<-228&&stand.p[1]<1893;
+    const forward=eastRow?Math.min(depth,Math.abs(stand.p[1]-rgiaBusRamps[1].z)-.86):depth;
+    // Keep the apron continuous beneath the bay markings.
     for(const u of [-half+.06,half-.06]){
-      art.path([q.at(u,-3.55),q.at(u,3.55)],.039,.079,'#d7d9c8');
+      art.path([q.at(u,-depth),q.at(u,forward)],.038,.079,'#ded8c7');
     }
-    art.path([q.at(0,-3.83),q.at(0,noseWheel)],.054,.081,paint);
+    // Connect tail-in clearance to the nearest through line only when it
+    // lies behind this stand. Facing rows share a short pushback area.
+    const outward:MapPoint=[-Math.sin(stand.heading),-Math.cos(stand.heading)];
+    const leads=guidance(gate??{stand:stand.p,outward}).filter(path=>{
+      if(gate)return true;
+      const [x,z]=path[0];
+      const dx=x-stand.p[0],dz=z-stand.p[1];
+      return dx*outward[0]+dz*outward[1]>4&&Math.abs(dx*outward[1]-dz*outward[0])<3.3;
+    });
+    for(const path of leads)art.path(path,.054,.081,paint);
+    const tail=leads.length?0:-depth;
+    art.path([q.at(0,tail),q.at(0,noseWheel)],.054,.081,paint);
+    if(!leads.length)art.path([q.at(-.34,tail),q.at(.34,tail)],.05,.081,paint);
     art.path([q.at(-.48,noseWheel),q.at(.48,noseWheel)],.06,.082,paint);
-    if(length<3.15)art.grade(q.rectangle(0,length+.34,.63,.26),.08,'#7e8988');
+    if(stand.label!=='MRO'){
+      const hold=-depth+.05;
+      q.box(0,hold,.91,.36,.009,q.grade(0,hold)+.085,'#c9ac5b');
+      for(const u of [-.25,0,.25])q.box(u,hold,.085,.20,.006,q.grade(0,hold)+.097,'#534c3c');
+    }
+    if(!gate&&length<3.15&&length+.53<forward)art.grade(q.rectangle(0,length+.34,.63,.26),.08,'#7e8988');
     if(stand.aircraft&&stand.label!=='MRO'){
       const y=q.grade(half-.26,-2.72)+.09;
       q.box(half-.26,-2.72,.38,.55,.087,y,steel);
@@ -367,6 +491,8 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
   group.add(rescueFleet(art));
   yield* addAirportWoodland(art,group);
   const cargo=createCargoTrucks(freight,art.floor);
+  const transfer=transferBuses(art);
+  cargo.group.add(...transfer.buses);
   group.add(cargo.group);
-  return {group,cargo};
+  return {group,cargo:{...cargo,update(time:number){cargo.update(time);transfer.update(time);}}};
 }

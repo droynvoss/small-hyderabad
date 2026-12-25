@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import * as T from 'three';
 import { airlineLivery } from './aircraft-livery';
 import { cancelApronVehicle, createAirportShuttles, createAirStairs } from './airport-service';
@@ -11,6 +12,7 @@ const smooth=(t:number)=>T.MathUtils.smoothstep(t,0,1);
 const forward=new T.Vector3(0,0,1);
 const block=new T.BoxGeometry();
 const shell=new T.MeshStandardMaterial({roughness:.68});
+applyIllustratedMaterial(shell,.65,'model');
 type Part=[number,number,number,number,number,number,string];
 function assembly(parts:Part[]){
   const mesh=new T.InstancedMesh(block,shell,parts.length);
@@ -56,7 +58,7 @@ export class GateService {
   private readonly tangent=new T.Vector2();
   private readonly fleet:ReturnType<typeof createAirportShuttles>;
   private readonly stairs?:T.Group;
-  private readonly aft:number;
+  private readonly stairDoor:number;
   private readonly dockU:number;
   private readonly door:number;
   private readonly side:number;
@@ -70,13 +72,13 @@ export class GateService {
 
   constructor(private gate:ApronGate,model:ObservedAircraft,callsign:string|null,private floor:Floor,
       private route?:Circuit){
-    const {stand:[x,z],bridge:[bx,bz],outward:[dx,dz],height}=gate;
+    const {stand:[x,z],outward:[dx,dz]}=gate;
     const {half,radius,center,code}=model.geometry.userData.airframe;
-    this.aft=half*(code==='A21N'||code==='A321'?.656:code.startsWith('B')?.565:.601);
+    this.stairDoor=gate.remote?-half*.715:half*(code==='A21N'||code==='A321'?.656:code.startsWith('B')?.565:.601);
     // The ramp vehicle's upper deck ends at local +Z .396. Park on
     // the aircraft's left, between the swept wing and tailplane.
     this.dockU=-radius*.945-.396;
-    if(/^(A31[89]|A32[01]|A19N|A2[01]N|B73[789]|B3[89]M)$/.test(code)){
+    if(gate.remote||/^(A31[89]|A32[01]|A19N|A2[01]N|B73[789]|B3[89]M)$/.test(code)){
       this.stairs=createAirStairs();
       this.stairs.rotation.y=Math.atan2(dz,-dx);
       this.group.add(this.stairs);
@@ -84,11 +86,14 @@ export class GateService {
     this.door=-half*.715;
     this.side=-radius-.45;
     this.sill=floor(x,z)+.04-(model.geometry.boundingBox?.min.y??-.24)+center;
-    this.start.set(bx,height,bz);
-    this.group.name='Boarding bridge and apron transfer';
-    this.fleet=createAirportShuttles(route?3:0);
+    if(!gate.remote){
+      this.start.set(gate.bridge[0],gate.height,gate.bridge[1]);
+      this.group.add(this.arm,this.head,this.gear,this.base);
+    }
+    this.group.name=gate.remote?'Remote stand stairs and transfer':'Boarding bridge and apron transfer';
+    this.fleet=createAirportShuttles(route?(gate.remote?1:3):0);
     this.fleet.paint.color.set(airlineLivery(callsign)?.tail??'#638985');
-    this.group.add(this.arm,this.head,this.gear,this.base,...this.fleet.buses);
+    for(const bus of this.fleet.buses)this.group.add(bus);
     this.head.rotation.y=this.base.rotation.y=Math.atan2(dx,dz);
     this.cycle=(route?.getLength()??0)/.52+10;
     this.baySide=1;
@@ -114,7 +119,8 @@ export class GateService {
   update(seconds:number,duration:number,clock=seconds){
     const {stand:[x,z],outward:[dx,dz]}=this.gate;
     const t=smooth((seconds-1)/8)*smooth((duration-seconds-1)/8);
-    if(t!==this.extension){
+    if(this.gate.remote)this.group.visible=seconds>=0;
+    if(!this.gate.remote&&t!==this.extension){
       this.extension=t;
       const u=this.side-.46*(1-t),v=this.door;
       this.end.set(x+dz*u+dx*v,this.sill,z-dx*u+dz*v).lerp(this.start,(1-t)*.75);
@@ -134,7 +140,7 @@ export class GateService {
       // the local pavement under the truck, not the terminal floor.
       const progress=smooth((seconds-2)/7)*smooth((duration-seconds-2)/7);
       const u=T.MathUtils.lerp(-2.44,this.dockU,progress);
-      const sx=x+dz*u+dx*this.aft,sz=z-dx*u+dz*this.aft;
+      const sx=x+dz*u+dx*this.stairDoor,sz=z-dx*u+dz*this.stairDoor;
       const base=this.floor(sx,sz)+.052;
       this.stairs.position.set(sx,base,sz);
       this.stairs.scale.y=T.MathUtils.lerp(.68,(this.sill-.078-base)/.425,progress);
@@ -157,6 +163,31 @@ export class GateService {
   }
 
   passengers(people:PassengerActivity){
+    if(!this.group.visible)return;
+    if(this.gate.remote&&this.route&&this.stairs?.children.length){
+      // Walk from the forward door down the stairs and round the nose to
+      // the aircraft-facing side of the shuttle during its five-second stop.
+      if(this.boarded<=0)return;
+      const {stand:[x,z],outward:[dx,dz]}=this.gate;
+      const bus=this.route.getPoint(0,this.position);
+      const pickup=(bus.x-x)*dx+(bus.y-z)*dz+.26;
+      const turn=this.dockU-.52,walk=this.stairDoor-pickup;
+      const distance=.92+walk-turn;
+      for(let i=0;i<5;i++){
+        const wait=T.MathUtils.euclideanModulo(this.cycle+1+i*.74-this.clock,this.cycle);
+        const run=distance-wait*.15;
+        if(run<0||this.clock-run/.15<10)continue;
+        const step=.396-Math.min(run,.92);
+        const u=run<=.92?this.dockU+step:turn+Math.max(0,run-.92-walk);
+        const v=this.stairDoor-Math.min(walk,Math.max(0,run-.92));
+        const px=x+dz*u+dx*v,pz=z-dx*u+dz*v;
+        const rise=step>.174?.425:step>-.253?.106+.319*(step+.253)/.427:.106*smooth((step+.4)/.147);
+        const y=this.floor(px,pz)+.052+rise*this.stairs.scale.y;
+        const yaw=run<.92?Math.atan2(-dz,dx):run<.92+walk?Math.atan2(-dx,-dz):Math.atan2(dz,-dx);
+        people.airportPassenger(px,y,pz,yaw,Math.sin(this.clock*9+i),smooth(Math.min(run,wait*.15,this.boarded*.15)/.10),90+i);
+      }
+      return;
+    }
     if(this.boarded>0&&this.stairs&&this.stairs.children.length){
       const {position,scale}=this.stairs;
       const [dx,dz]=this.gate.outward;
@@ -173,7 +204,7 @@ export class GateService {
       }
     }
     if(!this.route)return;
-    for(let i=0;i<3;i++){
+    for(let i=0;i<this.fleet.buses.length;i++){
       const stop=T.MathUtils.euclideanModulo(this.clock+i*this.cycle/3,this.cycle);
       if(stop>5)continue;
       const p=this.route.getPoint(0,this.position),d=this.route.getTangent(0,this.tangent);
