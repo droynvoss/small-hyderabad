@@ -1,14 +1,82 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cityJunctions, signalCycle } from './road-signals.mjs';
 import { movingBuses, parkedBuses, terminalBuses, type BusSpace } from './bus-clearance.ts';
 import type { PassengerActivity } from './passenger-activity';
+import type { Road } from './region';
 import type { Kerb } from './bus-shelters';
 
 type Ground=(x:number,z:number)=>number;
 type Edge={x:number;z:number;dx:number;dz:number;seed:number;area:string;y?:number};
 type Stand=Omit<Edge,'seed'|'area'>&{y:number};
 type Pitch=Stand&{seed:number;cart:boolean};
+
+type Walk={x:number;z:number;dx:number;dz:number;half:number;seed:number;valid?:boolean;y?:number};
+type GroundTest=(x:number,z:number)=>boolean;
+type Sidewalks={
+  edges:Road[];localRoads:Road[];width:(road:Road)=>number;
+  cut:(road:Road)=>unknown;exclusions:()=>GroundTest;
+  distanceToRoad:(x:number,z:number,r:number)=>number;
+};
+
+function nearWalk(w:Walk,x:number,z:number,r:number){
+  const a=x-w.x,b=z-w.z;
+  return Math.abs(a*w.dz-b*w.dx)<r&&Math.abs(a*w.dx+b*w.dz)<w.half+r;
+}
+
+// A walk is a clear stretch of one verge, never a shortcut between roads.
+// Derive these lazily for close-up tiles only. Keep starts and turns back
+// from junctions and from tile seams where adjacent objects can be missing.
+function vergeWalks({edges,localRoads,width,cut}:Sidewalks,bounds:number[],pitches:Edge[]){
+  const walks:Walk[]=[];
+  for(const roads of [edges,localRoads])for(const road of roads){
+    if(road.y||!/^(primary|secondary|tertiary|residential|unclassified)$/.test(road.k)||cut(road))continue;
+    const offset=width(road)*.5+.29;
+    for(let i=1;i<road.p.length;i++){
+      const [a,b]=road.p[i-1],u=road.p[i][0]-a,v=road.p[i][1]-b;
+      const length=Math.hypot(u,v);
+      if(length<2.8)continue;
+      const dx=u/length,dz=v/length,n=Math.ceil(length/6),half=Math.min(1.9,length/(2*n)-.57);
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n,cx=a+u*t,cz=b+v*t;
+        if(cx<bounds[0]+3||cx>bounds[2]-3||cz<bounds[1]+3||cz>bounds[3]-3)continue;
+        const seed=Math.abs(Math.round(cx*853+cz*317));
+        // A few fruit sellers and waiting autos also serve through roads
+        // without tagged shopfronts. Fit them with the same kerb checks.
+        if(roads===edges&&seed%7===0&&/^(primary|secondary|tertiary)$/.test(road.k)){
+          const sign=seed%2?1:-1;
+          pitches.push({x:cx,z:cz,dx:sign*dx,dz:sign*dz,seed,area:'roadside'});
+        }
+        for(const side of [-1,1]){
+          const x=cx+side*offset*dz,z=cz-side*offset*dx;
+          walks.push({x,z,dx,dz,half,seed:seed+(side+1)*137});
+        }
+      }
+    }
+  }
+  return walks;
+}
+
+function clearWalk(w:Walk,tile:T.Object3D,ground:Ground,excluded:GroundTest){
+  const {style,roadClearance,sidewalks}=tile.userData;
+  const {x,z,dx,dz,half}=w;
+  for(const p of style.lights.userData.poles)if(nearWalk(w,p.x,p.z,.15))return false;
+  for(const trees of [style.trees.userData.trunks,style.kbr?.trees])
+    if(trees)for(const p of trees)if(nearWalk(w,p.x,p.z,.29))return false;
+  for(const j of cityJunctions)for(const a of j.approaches)
+    if(nearWalk(w,a.x,a.z,a.halfWidth+.36))return false;
+  const steps=Math.ceil(half*2/.14);
+  let last=ground(x-dx*half,z-dz*half);
+  for(let i=0;i<=steps;i++){
+    const f=half*(2*i/steps-1),u=x+dx*f,v=z+dz*f;
+    if(sidewalks.distanceToRoad(u,v,.12)<.12||roadClearance.nearbyDistance(u,v,-Infinity,.16)<.16||excluded(u,v))return false;
+    const y=ground(u,v);
+    if(Math.abs(y-last)>.024)return false;
+    last=y;
+  }
+  return true;
+}
 
 // Local x runs along the kerb. A striped canopy, crates and stacked stock
 // share one vertex-coloured draw across all the markets in the viewport.
@@ -48,6 +116,8 @@ export function crossingStep(seconds:number,lane:number){
 export class StreetLife {
   readonly group=new T.Group();
   private readonly cache=new WeakMap<Edge,Pitch|null>();
+  private readonly verges=new WeakMap<T.Object3D,{paths:Walk[];excluded:GroundTest}>();
+  private readonly walks:Walk[]=[];
   private readonly accepted:Pitch[]=[];
   private readonly stamp=new T.Object3D();
   private readonly view=new T.Matrix4();
@@ -71,12 +141,36 @@ export class StreetLife {
     const stop=(kerb as Kerb)(x,z,dx/len,dz/len);
     if(!stop)return null;
     const u=stop.x,v=stop.z,y=ground(u,v);
-    if(roadClearance.nearbyDistance(u,v,-Infinity,.39)<.39)return null;
+    if(roadClearance.nearbyDistance(u,v,-Infinity,.39)<.39||this.verges.get(tile)?.excluded(u,v))return null;
     for(const pole of style.lights.userData.poles)if((pole.x-u)**2+(pole.z-v)**2<.19)return null;
     for(const {x:a,z:b} of style.trees.userData.trunks??[])if((a-u)**2+(b-v)**2<.34)return null;
     for(const s of [-1,1])if(Math.abs(ground(u+s*.29*stop.dx,v+s*.29*stop.dz)-y)>.025)return null;
     const cart=area!=='stand'&&area!=='jubilee'&&area!=='banjara'&&seed%5<3;
     return {...stop,y:y+.012,seed,cart};
+  }
+
+  private prepareWalks(tiles:T.Object3D[],ground:Ground,budget:number,shelters?:T.InstancedMesh){
+    this.walks.length=0;
+    for(const tile of tiles){
+      if(!tile.visible)continue;
+      const cached=this.verges.get(tile);
+      if(!cached)continue;
+      next:for(const w of cached.paths){
+        // The camera is orthographic, so elevations don't affect screen x.
+        const m=this.view.elements;
+        if(w.valid===false||Math.abs(w.x*m[0]+w.z*m[8]+m[12])>1.08||
+           !this.visible(w.x,w.y??=ground(w.x,w.z),w.z))continue;
+        if(!(w.valid??=clearWalk(w,tile,ground,cached.excluded)))continue;
+        for(const p of this.accepted)if(nearWalk(w,p.x,p.z,.52))continue next;
+        for(const p of this.walks)if((p.x-w.x)**2+(p.z-w.z)**2<(p.half+w.half+.24)**2)continue next;
+        if(shelters?.visible){
+          const m=shelters.instanceMatrix.array;
+          for(let i=0;i<shelters.count*16;i+=16)if(nearWalk(w,m[i+12],m[i+14],.95))continue next;
+        }
+        this.walks.push(w);
+        if(this.walks.length>=budget)return;
+      }
+    }
   }
 
   prepare(tiles:T.Object3D[],camera:T.Camera,ground:Ground,autos:Stand[],mobile:boolean,shelters?:T.InstancedMesh){
@@ -99,6 +193,11 @@ export class StreetLife {
       if(!this.rankTiles.has(tile)){
         this.rankTiles.add(tile);
         const bounds=tile.userData.streetBounds;
+        const source:Sidewalks|undefined=tile.userData.sidewalks;
+        if(source){
+          const pitches:Edge[]=tile.userData.style.mass.userData.shopEdges??=[];
+          this.verges.set(tile,{paths:vergeWalks(source,bounds,pitches),excluded:source.exclusions()});
+        }
         // Rank space around interchange approaches ahead of shopfronts.
         for(const junction of cityJunctions)for(const a of junction.approaches){
           const x=a.x+a.dx*3.25,z=a.z+a.dz*3.25;
@@ -132,6 +231,7 @@ export class StreetLife {
           if(!spot.cart){autos.push(spot);continue;}
           if(!this.carts){
             this.carts=new T.InstancedMesh(pushcart(),new T.MeshLambertMaterial({vertexColors:true}),16);
+            applyIllustratedMaterial(this.carts.material as T.MeshLambertMaterial,.58,'model');
             this.carts.name='Market book and produce carts';
             this.carts.frustumCulled=false;
             this.group.add(this.carts);
@@ -143,6 +243,7 @@ export class StreetLife {
         }
       }
     }
+    this.prepareWalks(tiles,ground,mobile?12:24,shelters);
     if(this.carts){
       this.carts.count=used;
       if(used)this.carts.instanceMatrix.needsUpdate=true;
@@ -191,11 +292,23 @@ export class StreetLife {
     }
     if(visible)this.stripes??=this.paint(ground);
     if(this.stripes)this.stripes.visible=visible;
+    for(const {x,z,dx,dz,seed,half} of this.walks){
+      const speed=.115+.008*(seed%6),travel=2*half/speed,leg=travel+1.6;
+      const cycle=(seconds+seed)%(leg*2),returning=cycle>=leg,t=cycle%leg;
+      const f=(Math.min(t,travel)*speed-half)*(returning?-1:1);
+      const u=x+dx*f,v=z+dz*f,y=ground(u,v)+.01;
+      if(clearance(u,v,y,.085)<.085||street?.blocked(u,y,v,dx,dz,.07,.07)||
+        movingBuses.blocked(u,y,v,dx,dz,.07,.07)||terminalBuses.blocked(u,y,v,dx,dz,.07,.07)||
+        parkedBuses.blocked(u,y,v,dx,dz,.07,.07))continue;
+      const turn=T.MathUtils.smoothstep(t,travel+.3,travel+1.3);
+      const heading=Math.atan2(dx,dz)+Math.PI*(returning?1-turn:turn);
+      people.pedestrian(u,y,v,heading,t<travel?Math.sin(seconds*speed*67+seed):0,seed);
+    }
     for(const {x,z,y,dx,dz,seed,cart} of this.accepted){
       for(const sign of cart?[-1,1]:[1]){
-        const f=sign*(cart?.19:.25)+.035*Math.sin(seconds*1.1+seed);
+        const f=sign*(cart?.235:.32)+.022*Math.sin(seconds*1.1+seed);
         const u=x+dx*f,v=z+dz*f;
-        if(!street?.blocked(u,y,v,dx,dz,.06,.06))
+        if(!movingBuses.blocked(u,y,v,dx,dz,.06,.06)&&!street?.blocked(u,y,v,dx,dz,.06,.06))
           people.pedestrian(u,ground(u,v)+.01,v,Math.atan2(dx,dz)+(sign>0?Math.PI:0),0,seed+sign);
       }
     }

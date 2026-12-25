@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {applyIllustratedMaterial} from './illustrated-material';
 import {applySiteCoverage,type SiteCoverage} from './site-detail-fade';
 
 export type BusBay={
@@ -54,6 +55,7 @@ export function installParkedFleet(model:T.Group,bays:BusBay[],coverage?:SiteCov
         }
       }
       if(typeof variant!=='number')fleetPaint(asset.material,variant==='coach');
+      applyIllustratedMaterial(asset.material,.68,'model');
       if(coverage)applySiteCoverage(asset.material,coverage,true);
       // Site eviction disposes materials but their local samplers are ours.
       asset.material.addEventListener('dispose',()=>asset.material.map?.dispose());

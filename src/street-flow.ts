@@ -1,7 +1,55 @@
 import {BusSpace, movingBuses, parkedBuses, terminalBuses, type Clearance} from './bus-clearance.ts';
 
 type Slot=ReturnType<BusSpace['add']>;
-export type StreetDriver={slot?:Slot; frame?:number; speed:number; shift:number; delay:number; limit?:number; filtering?:boolean};
+export type StreetDriver={
+  slot?:Slot; frame?:number; speed:number; shift:number; delay:number; limit?:number; filtering?:boolean;
+  lead?:Slot; passing?:boolean; desired?:number; straight?:number; cruise?:number; turning?:boolean;
+};
+
+type StreetPath={
+  points:readonly (readonly number[])[]; lengths:Float32Array;
+  roads:readonly {k?:string}[];
+};
+
+// Positive offsets are left of travel, including on reverse one-ways.
+// Scan only the current block. Treat every edge boundary as a possible
+// merge and include the first bend across the loop seam for turn placement.
+export function planLane(d:StreetDriver,path:StreetPath,index:number,distance:number,
+                         oneWay:boolean,width:number,lane:number,halfWidth:number){
+  const road=path.roads[index-1];
+  const divided=oneWay&&width>=.84&&/^(motorway|trunk|primary|secondary)$/.test(road.k??'');
+  d.desired=divided?.17:0;
+  d.straight=0;
+  d.turning=false;
+  const {points,lengths}=path;
+  const a=points[index-1],b=points[index];
+  const dx=b[0]-a[0],dz=b[1]-a[1],norm=dx*dx+dz*dz;
+  let straight=divided;
+  // Finish clearing an upstream intersection before attempting a pass.
+  for(let j=index-1;straight&&j>=0&&distance-lengths[j]<1.5;j--){
+    if(path.roads[j-1]!==road)straight=false;
+  }
+  for(let j=index;j<lengths.length&&j<index+24;j++){
+    const remaining=lengths[j]-distance;
+    if(straight)d.straight=remaining;
+    if(remaining>(straight?10:3.6))break;
+    const p=points[j],q=points[j+1]??points[1];
+    const ux=q[0]-p[0],uz=q[1]-p[1],dot=dx*ux+dz*uz,n=norm*(ux*ux+uz*uz);
+    if(dot<=0||dot*dot<.974*n)straight=false;
+    if(remaining<3.6&&(dot<=0||dot*dot<.69*n)){
+      d.turning=true;
+      if(!divided&&lane===0)break;
+      const right=dx*uz-dz*ux>0;
+      // Stage right turns by the median, left turns by the kerb. Keep
+      // both wheels and the body on this side of a two-way centre line.
+      const target=divided?(right?-.17:.19):right?-Math.min(.06,Math.max(0,lane-halfWidth-.015)):.038;
+      const t=Math.min(1,(3.6-remaining)/1.9);
+      d.desired+=(target-d.desired)*t*t*(3-2*t);
+      break;
+    }
+    if(path.roads[j]!==road)break;
+  }
+}
 
 // Two alternating occupancy grids let an approaching vehicle see a leader
 // even if the leader's mesh batch hasn't been updated yet. Only the visible
@@ -12,6 +60,7 @@ export class StreetFlow {
   private prior=new BusSpace();
   private current=new BusSpace();
   private frame=0;
+  private grids=[movingBuses,terminalBuses,parkedBuses,this.current,this.prior];
 
   get occupied(){return this.current;}
 
@@ -38,18 +87,41 @@ export class StreetFlow {
       d.speed=1;
       d.limit=1;
       d.filtering=false;
+      d.passing=false;
+      d.lead=undefined;
       return step;
     }
     const {x,y,z,dx,dz,l,w}=d.slot;
     d.slot.active=false;
-    const lead=this.obstacle(x+dx*.51,y,z+dz*.51,dx,dz,l+.50,w);
-    const projected=lead?(lead.x-x)*dx+(lead.z-z)*dz:0;
-    const gap=lead&&projected>0?projected-l
-      -lead.l*Math.abs(lead.dx*dx+lead.dz*dz)-lead.w*Math.abs(lead.dx*dz-lead.dz*dx):Infinity;
-    const line=this.signals?.distance(x,z,dx,dz,l,y)??Infinity;
+    let gap=Infinity;
+    d.lead=undefined;
+    for(const grid of this.grids){
+      const lead=grid.first(x+dx*.66,y,z+dz*.66,dx,dz,l+.65,w,0,true);
+      if(!lead)continue;
+      const projected=(lead.x-x)*dx+(lead.z-z)*dz;
+      if(projected<=0)continue;
+      const space=projected-l-lead.l*Math.abs(lead.dx*dx+lead.dz*dz)-lead.w*Math.abs(lead.dx*dz-lead.dz*dx);
+      if(space<gap){gap=space;d.lead=lead;}
+    }
+    let line=this.signals?.distance(x,z,dx,dz,l,y)??Infinity;
+    // Don't enter a green junction if a stationary queue occupies the
+    // far side. A turning vehicle has a different exit and a driver who's
+    // already crossed the stripes must be allowed to finish crossing.
+    if(this.signals&&line===Infinity&&!d.turning){
+      const stop=this.signals.approach(x,z,dx,dz,y);
+      if(stop?.slot===2){
+        const remaining=(x-stop.x)*stop.dx+(z-stop.z)*stop.dz-l-.32;
+        const exit=(stop.cx-x)*dx+(stop.cz-z)*dz+.68+l;
+        if(remaining>=0&&remaining<1.6&&exit>remaining+l){
+          const queue=this.obstacle(x+dx*exit,y,z+dz*exit,dx,dz,l+.3,w);
+          if(queue&&queue.velocity<.09&&queue.dx*dx+queue.dz*dz>.8)line=remaining;
+        }
+      }
+    }
     // Separate the stop line from headway. Drivers behind the leader can
     // only start accelerating as clearance opens up in front of them.
-    const target=Math.max(0,Math.min(d.limit??1,(gap-.06)*1.7,(line-.04)*1.9));
+    const headway=.58+.19*Math.max(0,(d.cruise??1)-1);
+    const target=Math.max(0,Math.min(d.limit??1,(gap-.07)/headway,(line-.04)*1.9));
     d.speed=Math.min(target,d.speed+dt*(d.filtering?1.45:1.06));
     const move=Math.min(.13,step*d.speed);
     d.delay+=step-move;
@@ -62,15 +134,30 @@ export class StreetFlow {
     const margin=Math.max(0,width*.5-w-.012);
     const outside=Math.max(0,margin-lane);
     const inside=lane>0?Math.max(0,lane-w):margin;
-    const look=this.obstacle(x+dx*.33,y,z+dz*.33,dx,dz,l+.32,w);
+    const look=d.lead;
     const oncoming=look&&look.dx*dx+look.dz*dz<-.4;
     // Bikes can move up the outside of a queue only where there is room
     // for both widths on this carriageway. Don't weave around each bumper.
     if(d.filtering&&(outside<.16||d.speed>=.95))d.filtering=false;
     if(w<.096&&look&&look.dx*dx+look.dz*dz>.85&&d.speed<.75&&outside>w+look.w+.022)d.filtering=true;
-    const target=oncoming?outside:d.filtering?Math.min(outside,.29):0;
-    const delta=(d.filtering?.26:.42)*dt;
-    let shift=Math.max(-inside,Math.min(outside,d.shift+Math.max(-delta,Math.min(delta,target-d.shift))));
+    // Pass a moving, slower vehicle on the right only. Reject queues,
+    // short blocks and bends. Reserve clearance behind as well as ahead
+    // before entering the other lane or merging back into the left lane.
+    const desired=d.desired??0;
+    if(d.passing){
+      if((d.straight??0)<2.4||d.shift<=-.16&&
+        !this.obstacle(x+dz*desired,y,z-dx*desired,dx,dz,l+.83,w+.025))d.passing=false;
+    }else if(look&&w>=.096&&l<=.32&&look.w+w+.02<=.34&&desired>0&&d.shift>.12&&(d.straight??0)>=10&&
+      look.dx*dx+look.dz*dz>.98&&look.velocity>.32&&look.velocity<(d.cruise??0)*.88&&
+      !this.signals?.approach(x,z,dx,dz,y)&&!this.signals?.approach(x+dx*4,z+dz*4,dx,dz,y)&&
+      !this.signals?.approach(x+dx*8,z+dz*8,dx,dz,y)&&!this.hold?.(x+dx*2,z+dz*2,dx,dz,l,true,y)&&
+      !this.obstacle(x-dz*.17,y,z+dx*.17,dx,dz,l+.96,w+.02)){
+      d.passing=true;
+    }
+    const target=oncoming?outside:d.filtering?Math.min(outside,.29):d.passing?-.17:desired;
+    const delta=(d.filtering?.26:d.passing?.31:.36)*Math.min(dt,.15);
+    const next=d.slot?d.shift+Math.max(-delta,Math.min(delta,target-d.shift)):target;
+    let shift=Math.max(-inside,Math.min(outside,next));
     // Keep the entire body clear of façades, including the overhang on bends.
     // Prefer the original lane and only steer within the painted carriageway.
     const tip=Math.max(0,l-w*.5);
@@ -90,7 +177,8 @@ export class StreetFlow {
          clearance(u-dx*tip,v-dz*tip,y,w)<w))continue;
       d.shift=shift;
       d.frame=this.frame;
-      d.slot=this.current.add(u,y,v,dx,dz,l,w);
+      const velocity=d.slot&&dt>0?((u-d.slot.x)*dx+(v-d.slot.z)*dz)/dt:0;
+      d.slot=this.current.add(u,y,v,dx,dz,l,w,velocity);
       return true;
     }
     return false;

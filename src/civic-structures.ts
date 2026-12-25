@@ -1,5 +1,8 @@
+import { applyIllustratedMaterial } from './illustrated-material';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { districtAt, districtWeight } from './district-art-palette';
+import { applyRoadFinish } from './road-finish';
 import { project } from './geo.mjs';
 import type { SiteLightAnchor } from './site-model-kit';
 
@@ -14,7 +17,7 @@ const HALF_LENGTH = 435 / (2 * WORLD_METRES);
 const HALF_WIDTH = 25.8 / (2 * WORLD_METRES);
 const HALF_MAIN_SPAN = 233.85 / (2 * WORLD_METRES);
 const DECK_AT_APPROACH = .65;
-const PYLON_HEIGHT = 2.8 * 1.3;
+const PYLON_HEIGHT = 3.64;
 export const SANJEEVAIAH_FLAG = {lon:78.4731065,lat:17.4294913};
 
 function box(length: number, height: number, width: number, x: number, y: number, z: number, color: string): Part {
@@ -53,6 +56,7 @@ function solid(parts: Part[], luminous=false) {
   geometry.computeBoundingSphere();
   const material=luminous?new T.MeshBasicMaterial({vertexColors:true,toneMapped:false}):
     new T.MeshStandardMaterial({vertexColors:true,roughness:.89});
+  if(material instanceof T.MeshStandardMaterial)applyIllustratedMaterial(material,.87);
   return new T.Mesh(geometry,material);
 }
 
@@ -94,15 +98,19 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
     const along=alongAt(x,z);
     const over=Math.abs(along)-HALF_LENGTH;
     const across=Math.abs((z-centerZ)*dx-(x-centerX)*dz);
-    if(over<-.12||over>=8.5||across>3.4)return;
+    // The west flyover turns sharply away from the bridge axis. Blend
+    // laterally as well so the outside edge never drops a whole grade.
+    if(over<-.12||over>=8.5||across>=8.5)return;
     const end=Math.sign(along)*HALF_LENGTH;
     return {
       height:centerY+localDeck(end)+.012,
-      mix:1-T.MathUtils.smoothstep(over,0,8.5),
+      mix:(1-T.MathUtils.smoothstep(over,0,8.5))*(1-T.MathUtils.smoothstep(across,2,8.5)),
     };
   };
 
   const sections = Array.from({length:55},(_,i) => 2 * HALF_LENGTH * i / 54 - HALF_LENGTH);
+  for(const x of [-HALF_MAIN_SPAN,HALF_MAIN_SPAN])sections.push(x-.45,x+.45);
+  sections.sort((a,b)=>a-b);
   const concrete = '#d8dedc', light = '#e8ece9', trim = '#527c95';
   const parts: Part[] = [deckSurface(sections,x => {
     const y = localDeck(x);
@@ -110,27 +118,69 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
     const depth = .25 + .34 * Math.exp(-((Math.abs(Math.abs(x) - HALF_MAIN_SPAN) / 4.8) ** 2));
     return [[x,y,-HALF_WIDTH],[x,y,HALF_WIDTH],[x,y-.14,HALF_WIDTH],[x,y-.23,.84],
       [x,y-depth,.52],[x,y-depth,-.52],[x,y-.23,-.84],[x,y-.14,-HALF_WIDTH],[x,y,-HALF_WIDTH]];
-  },concrete),deckSurface(sections,x => [[x,localDeck(x)+.012,-1.08],[x,localDeck(x)+.012,1.08]],'#717a80')];
+  },concrete)];
+  // The mapped carriageway centres are 13.6 m apart at the join. Open
+  // the central reservation gradually and carry both running strips to
+  // their actual width instead of stopping a full-width painted slab.
+  const flare=(x:number)=>T.MathUtils.smoothstep(Math.abs(x),HALF_LENGTH-4.4,HALF_LENGTH);
+  const median=(x:number)=>.07+.175*flare(x)
+    +.22*(1-T.MathUtils.smoothstep(Math.abs(Math.abs(x)-HALF_MAIN_SPAN),.45,2.6));
+  const outside=(x:number)=>1.06+.055*flare(x);
+  const asphalt=new T.Color('#717a80'),district=districtAt(centerX,centerZ);
+  if(district)asphalt.lerp(district.roads.main,districtWeight(district,centerX,centerZ));
+  const surface:number[]=[],indices:number[]=[];
+  for(const side of [-1,1]){
+    for(const [i,x] of sections.entries()){
+      const a=surface.length/3;
+      const y=localDeck(x)+.012;
+      surface.push(x,y,side*median(x),x,y,side*outside(x));
+      if(i)indices.push(a-2,a-1,a,a,a-1,a+1);
+    }
+    parts.push(deckSurface(sections,x=>{
+      const y=localDeck(x),z=side*median(x);
+      const profile:Point3[]=[[x,y+.013,z],[x,y+.107,z],[x,y+.107,0],[x,y+.013,0]];
+      return side<0?profile:profile.reverse();
+    },'#b1b8b6'));
+  }
+  const pavement=new T.BufferGeometry();
+  pavement.setAttribute('position',new T.Float32BufferAttribute(surface,3));
+  pavement.setIndex(indices);pavement.computeVertexNormals();
+  const tar=new T.MeshStandardMaterial({color:asphalt,side:T.DoubleSide,roughness:1});
+  // Match the adjoining roads, which use their own night lighting.
+  // Otherwise lamps below the span also illuminate its asphalt right up
+  // to the joint, creating a sharp rectangular edge.
+  tar.userData.siteWash=false;
+  applyRoadFinish(tar,true,true);
+  const roadway=new T.Mesh(pavement,tar);
+  roadway.name='Durgam carriageways';
+  group.add(roadway);
 
   const lighting:Part[]=[],lights:SiteLightAnchor[]=[],glowPositions:number[]=[],glowColors:number[]=[];
   const glowColor=new T.Color('#ffd9a3');
+  const vertex=(along:number,across:number,strength:number)=>{
+    glowPositions.push(along,localDeck(along)+.019,across);
+    glowColors.push(glowColor.r,glowColor.g,glowColor.b,strength*(1-flare(along)));
+  };
+  // Fade warm spill over the same 44 metres as the lane taper. Reuse
+  // the lamp mesh and the exact crown profile of the two carriageways.
+  for(const index of indices){
+    const i=index*3;
+    vertex(surface[i],surface[i+2],.135);
+  }
   const paintLamp=(x:number,side:number)=>{
-    const z=side*.70;
-    const vertex=(along:number,across:number,strength:number)=>{
-      glowPositions.push(along,localDeck(along)+.019,across);
-      glowColors.push(glowColor.r,glowColor.g,glowColor.b,strength);
-    };
+    const z=side*(.60+.08*flare(x));
     for(let i=0;i<12;i++){
       const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
-      vertex(x,z,.23);
-      vertex(x+Math.cos(a)*1.16,z+Math.sin(a)*.53,0);
-      vertex(x+Math.cos(b)*1.16,z+Math.sin(b)*.53,0);
+      vertex(x,z,.16);
+      vertex(x+Math.cos(a)*1.16,z+Math.sin(a)*.41,0);
+      vertex(x+Math.cos(b)*1.16,z+Math.sin(b)*.41,0);
     }
   };
   const lampAnchor=(x:number,z:number,y:number)=>lights.push({
-    position:[centerX+dx*x-dz*z,centerY+y,centerZ+dz*x+dx*z],range:4.1,power:6.1,
+    position:[centerX+dx*x-dz*z,centerY+y,centerZ+dz*x+dx*z],range:3.6,power:4.2,
   });
-  for(let x=-HALF_LENGTH+.96;x<HALF_LENGTH;x+=2.65){
+  for(let i=0;i<17;i++){
+    const x=(i-8)*2.56;
     const y=localDeck(x);
     for(const side of [-1,1]){
       const z=side*1.23,head=side*.98;
@@ -139,7 +189,7 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
       parts.push(box(.14,.047,.083,x,y+.767,head,'#90a0a5'));
       lighting.push(box(.112,.016,.071,x,y+.743,head,'#ffe5b3'));
       paintLamp(x,side);
-      if(side===1)lampAnchor(x,0,y+.73);
+      if(side===1&&Math.abs(x)<HALF_LENGTH-3)lampAnchor(x,0,y+.73);
     }
   }
 
@@ -147,8 +197,7 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
     rod([a,localDeck(a)+y,z],[b,localDeck(b)+y,z],radius,color);
   for (const side of [-1,1]) {
     const edge = side * (HALF_WIDTH - .025);
-    const inner = side * 1.06;
-    parts.push(deckSurface(sections,x => [[x,localDeck(x)+.047,Math.min(edge,inner)],[x,localDeck(x)+.047,Math.max(edge,inner)]],'#bbc4c7'));
+    parts.push(deckSurface(sections,x => [[x,localDeck(x)+.047,Math.min(edge,side*outside(x))],[x,localDeck(x)+.047,Math.max(edge,side*outside(x))]],'#bbc4c7'));
     for (let i=0;i<sections.length-1;i++) {
       parts.push(longitudinal(sections[i],sections[i+1],.26,edge,.028,trim));
       parts.push(longitudinal(sections[i],sections[i+1],.13,edge,.012,'#a9bec5'));
@@ -158,40 +207,74 @@ export function createDurgamBridge(elevationAt: ElevationAt) {
       parts.push(box(.047,.27,.053,x,localDeck(x)+.139,edge,trim));
     }
     for (let x=-HALF_LENGTH+.5;x<HALF_LENGTH-.5;x+=1.5) {
-      parts.push(box(.57,.014,.041,x,localDeck(x)+.022,side*.61,'#dde6e5'));
+      const a=median(x),width=outside(x)-a;
+      // Two stripes separate the three lanes per direction, merging to
+      // the single centre dash used by the paired approach carriageways.
+      const transition=flare(x);
+      for(const lane of (transition>.78?[.5]:[1/3,2/3])){
+        const z=side*(a+width*T.MathUtils.lerp(lane,.5,transition));
+        parts.push(box(.57,.008,.026,x,localDeck(x)+.021,z,'#dde6e5'));
+      }
     }
   }
-  for (let i=0;i<sections.length-1;i++) parts.push(longitudinal(sections[i],sections[i+1],.09,0,.065,light));
+
   for (const support of [-1,1]) {
     const x = support * HALF_MAIN_SPAN;
     const y = localDeck(x);
     const foot = Math.min(groundAt(x) - centerY - .32,y-1.45);
     parts.push(box(1.36,.24,1.76,x,foot+.12,0,'#99a9aa'));
     parts.push(box(.96,y-foot-.16,1.26,x,(foot+y-.16)/2,0,concrete));
-    // The twin single-plane pylons taper up from a reinforced concrete median.
-    const shaft = new T.CylinderGeometry(.26,.49,PYLON_HEIGHT,4).rotateY(Math.PI/4).scale(1,.99,.8)
-      .translate(x,y+PYLON_HEIGHT/2,0);
-    parts.push({geometry:shaft,color:light});
-    const wash=shaft.clone().translate(-x,-y-PYLON_HEIGHT/2,0).scale(1.012,1,1.014)
-      .translate(x,y+PYLON_HEIGHT/2,0);
-    lighting.push({geometry:wash,color:support<0?'#b393d0':'#a5c8e5'});
-    lighting.push(box(.25,.05,.24,x,y+PYLON_HEIGHT+.305,0,'#e9d4f0'));
-    parts.push(box(.94,.32,.76,x,y+.14,0,concrete));
-    parts.push(box(.33,.24,.31,x,y+PYLON_HEIGHT+.09,0,trim));
-    parts.push(box(.24,.11,.23,x,y+PYLON_HEIGHT+.235,0,'#b5ccd4'));
-    for (const side of [-1,1]) {
-      parts.push(box(.13,.91,.025,x,y+PYLON_HEIGHT*.71,side*.199,trim));
-      for (let i=0;i<13;i++) {
-        const t = i / 12;
-        const anchorX = x + side * (1.52 + 7.9 * t);
-        const anchorY = localDeck(anchorX) + .17;
-        const topY = y + PYLON_HEIGHT * (.63 + .32 * t);
-        const top:Point3=[x+side*.16,topY,0],anchor:Point3=[anchorX,anchorY,0];
-        parts.push(rod(top,anchor,.0195,i%2 ? '#dbe7e9' : '#a9c2cd'));
+    // Side elevation of the fork, with a pointed, panelled crown seated
+    // between the two cable anchor arms. Extrude across the median.
+    const H=PYLON_HEIGHT;
+    const shell=(outline:number[][],depth:number,color:string)=>{
+      const shape=new T.Shape(outline.map(([u,v])=>new T.Vector2(u,v)));
+      const geometry=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,steps:1})
+        .translate(x,y,-depth/2);
+      parts.push({geometry,color});
+    };
+    shell([[-.29,0],[.29,0],[.25,1.43],[.60,2.34],[.60,2.54],[.42,2.49],
+      [0,1.58],[-.42,2.49],[-.60,2.54],[-.60,2.34],[-.25,1.43]],.42,light);
+    shell([[0,1.58],[.42,2.49],[.42,2.78],[0,H],[-.42,2.78],[-.42,2.49]],.34,'#839bac');
+    parts.push(box(.76,.21,.56,x,y+.105,0,concrete));
+    for(const side of [-1,1]){
+      const tint=support<0?'#b796db':'#91c5de';
+      const face=side*.176;
+      for(let j=1;j<=11;j++){
+        const h=1.58+j*.174;
+        const width=.84*Math.min(1,(h-1.58)/.91,(H-h)/(H-2.78));
+        parts.push(box(width,.014,.012,x,y+h,face,'#526f8a'));
+        lighting.push(box(width,.018,.009,x,y+h,face+side*.011,tint));
+      }
+      for(const sign of [-1,1]){
+        lighting.push(rod([x+sign*.225,y+.2,side*.22],[x+sign*.21,y+1.42,side*.22],.015,tint));
+        lighting.push(rod([x+sign*.21,y+1.42,side*.22],[x+sign*.52,y+2.39,side*.22],.017,tint));
+        lighting.push(rod([x+sign*.42,y+2.78,face],[x,y+H,face],.013,tint));
+      }
+      for(let i=0;i<13;i++){
+        const t=i/12;
+        const anchorX=x+side*(2.15+7.38*t);
+        const anchorY=localDeck(anchorX)+.17;
+        const topY=y+1.32+1.01*t;
+        const reach=.25+Math.max(0,topY-y-1.43)*.385;
+        const top:Point3=[x+side*reach,topY,0],anchor:Point3=[anchorX,anchorY,0];
+        const socket:Point3=[top[0]+side*.125,topY+(anchorY-topY)*.125/Math.abs(anchorX-top[0]),0];
+        parts.push(rod(top,socket,.033,'#526575'));
+        parts.push(rod(socket,anchor,.016,'#d5e3eb'));
         const colors=side<0?['#b08feb','#778ee0','#71b9e1']:['#729fda','#79d1df','#92cfb6'];
-        lighting.push(rod(top,anchor,.0225,colors[Math.floor(i/4.5)]));
+        lighting.push(rod(socket,anchor,.0185,colors[Math.floor(i/4.5)]));
         parts.push(box(.13,.14,.13,anchorX,anchorY-.045,0,trim));
       }
+    }
+  }
+  // Close the thin deck ends and return the footway rail to the
+  // concrete approach barrier where it leaves the straight span.
+  for(const side of [-1,1]){
+    const x=side*HALF_LENGTH,y=localDeck(x);
+    parts.push(box(.02,.22,HALF_WIDTH*2,x,y-.113,0,concrete));
+    parts.push(box(.025,.105,.49,x,y+.056,0,'#919c9a'));
+    for(const sign of [-1,1]){
+      parts.push(rod([x,y+.26,sign*(HALF_WIDTH-.025)],[x+side*.12,y+.09,sign*1.115],.032,trim));
     }
   }
   const model = solid(parts);
@@ -273,6 +356,7 @@ export function createSanjeevaiahFlag(elevationAt: ElevationAt) {
     map:tricolour(),side:T.DoubleSide,roughness:.98,emissive:'#21343d',emissiveIntensity:.18,
   }));
   cloth.position.set(width/2+.056,mast-height/2-.06,0);
+  applyIllustratedMaterial(cloth.material,.5,'model');
   cloth.name = 'Indian national tricolour';
   group.add(stand,cloth);
   let previous = NaN;

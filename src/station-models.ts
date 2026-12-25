@@ -1,3 +1,5 @@
+import { architecturalEdges } from './illustrated-material';
+import { inkBuffer, inkBox, illustrateLandmark } from './landmark-ink';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { METRO_TRAIN_HEIGHT, RAIL_TRAIN_HEIGHT } from './motion';
@@ -26,10 +28,12 @@ function paint(geometry: T.BufferGeometry, color: string) {
 
 function modelGeometry(metro: boolean, trim: string) {
   const pieces: T.BufferGeometry[] = [];
+  const boxes=new Set<T.BufferGeometry>();
   const box = (width: number, height: number, length: number, x: number, y: number, z: number, color: string) => {
     const volume = new T.BoxGeometry(width, height, length);
     const geometry = volume.toNonIndexed().translate(x, y, z);
     volume.dispose();
+    boxes.add(geometry);
     geometry.deleteAttribute('uv');
     pieces.push(paint(geometry, color));
   };
@@ -78,6 +82,14 @@ function modelGeometry(metro: boolean, trim: string) {
     }
   }
   const model = mergeGeometries(pieces)!;
+  if(architecturalEdges){
+    const ink=inkBuffer(model);
+    let offset=0;
+    for(const piece of pieces){
+      if(boxes.has(piece))inkBox(ink,offset,false);
+      offset+=piece.attributes.position.count;
+    }
+  }
   for (const piece of pieces) piece.dispose();
   model.computeBoundingSphere();
   return model;
@@ -112,6 +124,7 @@ export function createStationModels(transit: TransitData, elevationAt: Elevation
   const geometry = new Map<string, T.BufferGeometry>();
   const routes = new Map(transit.routes.map(route => [route.id,route]));
   const material = new T.MeshStandardMaterial({vertexColors:true, roughness:.86, side:T.DoubleSide});
+  illustrateLandmark(material,.89);
   for (const station of transit.stations) {
     const metro = station.kind === 'metro';
     const surveyed = stationPlatforms(station,routes);
@@ -119,7 +132,10 @@ export function createStationModels(transit: TransitData, elevationAt: Elevation
     const platforms = metro ? surveyed : surveyed.slice(0,1);
     const coverage=coverages.get(station.id);
     const appearance=coverage?material.clone():material;
-    if(coverage)applySiteCoverage(appearance,coverage,false);
+    if(coverage){
+      illustrateLandmark(appearance,.89);
+      applySiteCoverage(appearance,coverage,false);
+    }
     for (const platform of platforms) {
       const trim = metro ? routes.get(platform.line)?.color ?? '#638494' : '#966c69';
       const key = `${station.kind}:${trim}`;

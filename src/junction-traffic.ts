@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { applyIllustratedMaterial } from './illustrated-material';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPedestrians, type PedestrianRoute } from './site-pedestrians';
 import { roadVehicleGeometry } from './motion';
@@ -24,6 +25,7 @@ type Point=[number,number];
 type Stop=[number,number,number];
 type Route={curve:T.CatmullRomCurve3;period:number;count:number};
 const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.72});
+applyIllustratedMaterial(paint,.62,'model');
 const pose=new T.Object3D(),tangent=new T.Vector3();
 
 // Scheduled routes now supply the moving fleet. Keep only the two

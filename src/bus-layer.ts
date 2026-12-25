@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import { createShelters, type Kerb } from './bus-shelters';
 import * as T from 'three';
 import { enableServiceFade,serviceMatrix } from './service-fade';
@@ -132,6 +133,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     }
     const {body,trim}=index>=2?createAirportBusGeometry(index===3):createBusGeometry(index,true);
     const mesh=new T.InstancedMesh(mergeGeometries([body,trim])!,new T.MeshStandardMaterial({vertexColors:true}),capacity);
+    applyIllustratedMaterial(mesh.material,.65,'model');
     enableServiceFade(mesh);
     body.dispose();trim.dispose();
     mesh.count=0;
@@ -153,6 +155,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       if(disposed){assets.forEach(disposePaintedAsset);return;}
       const pendingFleet=new T.Group();
       const ready=assets.map(({geometry,material},i)=>{
+        applyIllustratedMaterial(material,.68,'model');
         const mesh=new T.InstancedMesh(geometry,material,meshes[i].instanceMatrix.count);
         mesh.name=['City Ordinary','Express','Pushpak','Green Metro Express'][i];
         mesh.count=0;

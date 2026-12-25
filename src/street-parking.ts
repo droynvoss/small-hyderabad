@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material';
 import * as T from 'three';
 import { applySiteCoverage,type SiteCoverage } from './site-detail-fade';
 import { createCarGeometry } from './road-vehicle-art';
@@ -27,6 +28,7 @@ export function installParking(group:T.Group,spots:ParkedVehicle[],coverage:Site
       if(tint)mesh.setColorAt(i,new T.Color(spot.paint??'#f7f1e9'));
       if(spot.kind==='scooter')mesh.setColorAt(i,new T.Color(['#ffffff','#7e8895','#c6e0ff','#9c8381'][i%4]));
     }
+    applyIllustratedMaterial(material,.6,'model');
     applySiteCoverage(material,coverage,true);
     if(material.map)material.addEventListener('dispose',()=>material.map?.dispose());
     group.add(mesh);

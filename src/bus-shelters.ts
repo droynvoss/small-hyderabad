@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import {sangeethShelters} from './street-margins.mjs';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -43,6 +44,7 @@ export function createShelters(legs:BusNetwork['busLegs'],kerb:Kerb,ground:(x:nu
     if(list)list.push(leg);else cells.set(id,[leg]);
   }
   const mesh=new T.InstancedMesh(shelter(),new T.MeshStandardMaterial({vertexColors:true}),64);
+  applyIllustratedMaterial(mesh.material,.65,'model');
   mesh.name='Kerbside bus shelters';
   mesh.frustumCulled=false;
   mesh.count=0;

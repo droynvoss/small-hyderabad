@@ -51,7 +51,7 @@ export function createStreetLights(roads: Road[], bounds: Bounds, elevation: Ele
     depthWrite: false,
     transparent: true,
     blending: T.AdditiveBlending,
-    uniforms: { lightColor: { value: new T.Color('#ffc96c') } },
+    uniforms: { lightColor: { value: new T.Color('#ffd18b') } },
     vertexShader: `
       varying vec2 spot;
       void main(){
@@ -62,10 +62,12 @@ export function createStreetLights(roads: Road[], bounds: Bounds, elevation: Ele
       uniform vec3 lightColor;
       varying vec2 spot;
       void main(){
-        float r=length(spot);
-        float falloff=pow(max(0.0,1.0-r),1.95);
+        float edge=max(0.0,1.0-dot(spot,spot));
+        float falloff=edge*edge*edge;
         if(falloff<.004)discard;
-        gl_FragColor=vec4(lightColor,falloff*.57);
+        // A warm halo and a smaller, paler reflection share the terrain-aligned pool.
+        float core=falloff*falloff;
+        gl_FragColor=vec4(mix(lightColor,vec3(1.,.89,.69),core*.48),falloff*(.36+.13*core));
         #include <colorspace_fragment>
       }`,
   });
@@ -78,7 +80,7 @@ export function createStreetLights(roads: Road[], bounds: Bounds, elevation: Ele
   );
   const heads = new T.InstancedMesh(
     new T.BoxGeometry(.16,.055,.075),
-    new T.MeshBasicMaterial({color:'#ffda8f'}), positions.length,
+    new T.MeshBasicMaterial({color:'#ffe6b2'}), positions.length,
   );
   const stamp = new T.Object3D();
   const normal = new T.Vector3();

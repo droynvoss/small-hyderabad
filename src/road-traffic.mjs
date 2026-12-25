@@ -66,7 +66,7 @@ function turnScore(from, to) {
   return cosine + (sameName ? .35 : 0) + (a === b ? .19 : 0) - difference*.20;
 }
 
-function streetCircuit(path) {
+function streetCircuit(path,span) {
   const visited = new Set();
   let west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
   for (const { start, end, extent } of path) {
@@ -77,11 +77,11 @@ function streetCircuit(path) {
     east = Math.max(east, extent[2]);
     south = Math.max(south, extent[3]);
   }
-  return Math.max(east - west, south - north) >= minimumCircuitSpan;
+  return Math.max(east - west, south - north) >= span;
 }
 
 /** Index directed centerlines and resolve bounded, legal street trips on demand. */
-export function* createRoadTrafficGraph(roads) {
+export function* createRoadTrafficGraph(roads,span=minimumCircuitSpan) {
   const entries = new Map(), outgoing = new Map(), turns = new WeakMap();
   for (const [i,road] of roads.entries()) {
     if (i && i%192 === 0) yield;
@@ -120,6 +120,9 @@ export function* createRoadTrafficGraph(roads) {
     // Shared XY alone never joins an ambiguous deck to a surface street.
     const choices = candidates.filter(({to})=>level(to.road)===level(edge.road) ||
       (edge.road.profile && edge.road.profile===to.road.profile) ||
+      // Road 45 splits into the Durgam deck and a surface slip road.
+      // The through lane rises here even though the slip stays at grade.
+      (edge.end==='-619.53,-243.05'&&to.end==='-622.07,-245.16'&&edge.road.k==='secondary') ||
       (!sameLevel.length && gradeChanges.length===1)).map(({to})=>to);
     turns.set(edge,choices);
     return choices;
@@ -132,7 +135,7 @@ export function* createRoadTrafficGraph(roads) {
     const forced = via && next(first).find(edge=>edge.road===via);
     const start = first.reverse ? first.road.p.at(-1) : first.road.p[0];
     const leavesJunction = ({extent:[west,north,east,south]}) =>
-      Math.max(start[0]-west,start[1]-north,east-start[0],south-start[1]) >= minimumCircuitSpan;
+      Math.max(start[0]-west,start[1]-north,east-start[0],south-start[1]) >= span;
     const head = { edge:first, parent:null, throughStreets:leavesJunction(first) };
     const anchor = forced
       ? { edge:forced, parent:head, throughStreets:head.throughStreets || leavesJunction(forced) }
@@ -149,7 +152,7 @@ export function* createRoadTrafficGraph(roads) {
           if (!item.throughStreets) continue;
           const path=[];
           for (let leg=item;leg;leg=leg.parent)path.push(leg.edge);
-          if (!streetCircuit(path)) continue;
+          if (!streetCircuit(path,span)) continue;
           const result={ edges:path.reverse(), closed:true };
           if (!via) cache.set(first,result);
           return result;
