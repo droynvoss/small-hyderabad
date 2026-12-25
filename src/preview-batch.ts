@@ -1,3 +1,5 @@
+import {illustrateLandmark,inkBox,inkBuffer} from './landmark-ink';
+import {architecturalEdges} from './illustrated-material';
 import * as T from 'three';
 import { buffer, conformSurface, polygon } from './map-geometry';
 
@@ -9,6 +11,7 @@ export function previewBatch(elevation:(x:number,z:number)=>number,at:LocalPoint
   const cube=new T.BoxGeometry().toNonIndexed(),crown=new T.OctahedronGeometry();
   const rotation=new T.Matrix4().makeRotationY(-turn);
   let positions:number[]=[],colors:number[]=[];
+  const boxes:number[]=[];
   const shape=(u:number,v:number,w:number,d:number,h:number,base:number,tint:string,tree=false)=>{
     const [x,z]=at(u,v),y=elevation(x,z)+base+h*.5;
     const matrix=new T.Matrix4().makeScale(w,h,d).premultiply(rotation);
@@ -16,6 +19,7 @@ export function previewBatch(elevation:(x:number,z:number)=>number,at:LocalPoint
     stamp(tree?crown:cube,matrix.setPosition(x,y,z),tint);
   };
   function stamp(geometry:T.BufferGeometry,matrix:T.Matrix4,tint:string){
+    if(geometry===cube)boxes.push(positions.length/3);
     const color=new T.Color(tint),vertex=new T.Vector3();
     const attribute=geometry.getAttribute('position');
     for(let i=0;i<attribute.count;i++){
@@ -30,6 +34,12 @@ export function previewBatch(elevation:(x:number,z:number)=>number,at:LocalPoint
   };
   const finish=(id:string)=>{
     const mesh=new T.Mesh(buffer(positions,colors),new T.MeshLambertMaterial({vertexColors:true}));
+    illustrateLandmark(mesh.material,.9);
+    if(architecturalEdges){
+      const ink=inkBuffer(mesh.geometry);
+      for(const offset of boxes)inkBox(ink,offset,false);
+    }
+    boxes.length=0;
     mesh.name=id;
     positions=[];colors=[];
     return mesh;

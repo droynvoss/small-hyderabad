@@ -1,3 +1,4 @@
+import {districtTraffic} from './district-traffic.mjs';
 import {districtBusPaths,districtRailways,visibleDistrict} from './district-clearance.mjs';
 import {mapOrigin} from '../src/map-delivery.mjs';
 import {createHash} from 'node:crypto';
@@ -116,6 +117,7 @@ export function mapDistribution(mirror){
     base.buildings=visibleDistrict(base.buildings,base.roads,rail.get(key),references,undefined,bus.get(key));
     if(metroEdges[key])base.metroEdges=metroEdges[key];
     packBuildings(base.buildings,references);
+    base.traffic=districtTraffic(base.roads,key,region.meta.tileSize);
     base.roads.forEach(packPath);
     base.parks.forEach(packPath);
     packed[key]=emit(key+'.json.gz',mapGzip(JSON.stringify(base)));
@@ -137,7 +139,12 @@ export function mapDistribution(mirror){
     const path=file.slice('public/'.length);
     if(path==='data/region.json'||/^data\/(?:tiles|buildings)\/-?\d+_-?\d+\.json\.gz$/.test(path))continue;
     const bytes=read(path);
-    if(path==='data/road-centerlines.json'||path==='data/road-connectors.json'){
+    if(path==='data/transit.json'){
+      // Reuse the content-addressed transit payload. No extra startup request.
+      const transit=JSON.parse(bytes);
+      transit.airport.corridors=JSON.parse(readFileSync('src/flight-corridors.json','utf8'));
+      urls[path]=emit(path,Buffer.from(JSON.stringify(transit)));
+    }else if(path==='data/road-centerlines.json'||path==='data/road-connectors.json'){
       const roads=JSON.parse(bytes);
       roads.forEach(packPath);
       urls[path]=emit(path,Buffer.from(JSON.stringify(roads)));
@@ -179,6 +186,14 @@ export function surveyDevPlugin(){
       const rail=districtRailways(region),bus=busMargins(region);
       const streets=new Set(region.meta.tiles);
       const tiles=new Set(JSON.parse(readFileSync('public/data/buildings/manifest.json')).tiles);
+      server.middlewares.use('/data/tiles',(req,res,next)=>{
+        const key=/^\/(-?\d+_-?\d+)\.json\.gz(?:\?|$)/.exec(req.url??'')?.[1];
+        if(req.method!=='GET'||!streets.has(key))return next();
+        const base=tile('tiles',key);
+        base.traffic=districtTraffic(base.roads,key,region.meta.tileSize);
+        res.setHeader('Content-Type','application/gzip');
+        res.end(gzipSync(JSON.stringify(base),{level:1}));
+      });
       server.middlewares.use('/data/buildings',(req,res,next)=>{
         const match=/^\/(-?\d+_-?\d+)\.json\.gz(?:\?|$)/.exec(req.url??'');
         if(req.method!=='GET'||!match||!tiles.has(match[1]))return next();

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import type { MapPoint } from './transit-data';
 import type { Ring, SiteArt } from './site-model-kit';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade.ts';
@@ -44,6 +45,7 @@ function sampleRoute({points,distances}:ReturnType<typeof prepareRoute>,distance
 // Both site walkers and transit passengers share the same articulated figure.
 export function createPedestrianFigures(count:number,coverage?:SiteCoverage){
   const material=new T.MeshStandardMaterial({roughness:.89,flatShading:true});
+  applyIllustratedMaterial(material,.36,'model');
   if(coverage)applySiteCoverage(material,coverage,true);
   const bodies=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,count*8);
   const heads=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,count*2);

@@ -94,10 +94,15 @@ export function* ccplRamachandra(art:SiteArt) {
     face.ledge(0,1,y+1.47,y+1.55,.073,'#c2b7a7');
     yield;
   }
-  word(corner,'RAMACHANDRA',.53,y+.783,.022,'#343d42',false,.126);
+  // Malkajgiri Road. The lower storefront is independent of the cinema box.
+  corner.ledge(.28,.976,y+.545,y+.937,.139,'#df6227');
+  facadeMark(corner,"spencer's",.527,y+.743,1.29,.253,.154,'#fffdfa');
+  corner.ledge(.055,.277,y+.545,y+.937,.134,'#562d22');
+  facadeMark(corner,'KRITUNGA',.166,y+.756,.759,.119,.15,'#fff7db');
   const cinema:Ring=[f.at(-3.17,.04),f.at(3.14,.04),f.at(3.14,1.82),f.at(-3.17,1.82)];
   art.prism(cinema,y+1.54,.78,'#665c63','#777274');
-  const cinemaFaces=walls(art,cinema);
+  // Run the short end from the viewer’s left to right.
+  const cinemaFaces=walls(art,cinema.slice().reverse());
   const cinemaFront=edgeFacing(cinemaFaces,front.nx,front.nz);
   cinemaFront.ledge(.012,.988,y+1.555,y+2.285,.095,'#74646b');
   for(const [a,b,h,c] of [[.025,.15,.35,'#b9a18f'],[.17,.36,.19,'#aa704f'],[.43,.63,.11,'#a08b71'],
@@ -106,9 +111,23 @@ export function* ccplRamachandra(art:SiteArt) {
   }
   // The cinema entrance and its signs face Malkajgiri Road at the short end.
   const cinemaStreet=edgeFacing(cinemaFaces,corner.nx,corner.nz);
-  cinemaStreet.ledge(.05,.95,y+1.83,y+2.226,.125,'#4f4752');
-  word(cinemaStreet,'CINEPOLIS',.50,y+2.075,.036,'#f0dce0',false,.140,'lamp');
-  word(cinemaStreet,'CCPL',.50,y+1.922,.018,'#dfc2a2',false,.140);
+  cinemaStreet.ledge(.01,.99,y+1.56,y+2.30,.10,'#a46442');
+  for(let i=0;i<4;i++)cinemaStreet.panel(.024,.98,y+2.054+i*.058,y+2.099+i*.058,
+    ['#775448','#af8267','#705044','#ce8c5c'][i],'solid',.11);
+  cinemaStreet.ledge(.015,.702,y+1.601,y+2.035,.128,'#e6d8bf');
+  cinemaStreet.panel(.036,.683,y+1.643,y+1.993,'#232537','solid',.141);
+  facadeMark(cinemaStreet,'CINEPOLIS',.417,y+1.812,.878,.204,.157,'#fffaf0');
+  // Five golden blades of the legacy cinema emblem to the left of the letters.
+  for(let i=0;i<5;i++){
+    const blade=(a:number,r:number)=>{
+      const theta=i*2*Math.PI/5+a;
+      return cinemaStreet.point(.11+Math.sin(theta)*r/cinemaStreet.length,y+1.817+Math.cos(theta)*r,.158);
+    };
+    art.surface([blade(0,.026),blade(-.28,.12),blade(.29,.112),blade(.48,.049)],'#ffbf27','lamp');
+  }
+  cinemaStreet.ledge(.703,.984,y+1.601,y+2.035,.128,'#efe8db');
+  facadeMark(cinemaStreet,'RAMACHANDRA',.844,y+1.891,.462,.072,.145,'#282930');
+  facadeMark(cinemaStreet,'CCPL',.844,y+1.738,.298,.098,.145,'#185a90');
   for(let i=0;i<3;i++){
     const t=.13+i*.046;
     front.ledge(t-.018,t+.018,y+.13,y+.62,.073,'#bfb7ac');

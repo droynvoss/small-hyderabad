@@ -3,6 +3,8 @@ import toshiba from './logos/toshiba.svg?no-inline';
 import msnLabs from './logos/msn-labs.png?no-inline';
 import asianPaints from './logos/asian-paints.png?no-inline';
 import aragen from './logos/aragen.svg?no-inline';
+import dominos from './logos/dominos.png?no-inline';
+import jubilant from './logos/jubilant.png?no-inline';
 import cocaCola from './logos/coca-cola.svg?no-inline';
 import hetero from './logos/hetero.webp?no-inline';
 import vimta from './logos/vimta.svg?no-inline';
@@ -31,6 +33,10 @@ export const factoryLogos:Record<string,string>={
   'ARAGEN':aragen,
   // https://upload.wikimedia.org/wikipedia/commons/c/ce/Coca-Cola_logo.svg
   'COCA COLA':cocaCola,
+  // https://www.jubilantfoodworks.com/corpimages/dominos-logo.png
+  'DOMINOS PIZZA':dominos,
+  // https://www.jubilantfoodworks.com/assets/hashtagcms/fe/modern/img/logo.png
+  'JUBILANT FOODWORKS':jubilant,
   // https://www.hetero.com/images/Logo.png
   'HETERO':hetero,
   // https://vimta.com/wp-content/uploads/2026/04/vimta-logo-primary.svg

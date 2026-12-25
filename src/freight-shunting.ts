@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import * as T from 'three';
 import type { MapPoint } from './transit-data';
 import type { TerrainField } from './terrain';
@@ -80,6 +81,7 @@ export function freightShunting(key:'fci'|'icd',terrain:TerrainField){
   // One batch for the entire rake and one for reversible marker lamps.
   const geometry=new T.BoxGeometry(1,1,1);
   const body=new T.InstancedMesh(geometry,new T.MeshStandardMaterial({roughness:.83}),parts.length);
+  applyIllustratedMaterial(body.material,.58,'model');
   const markers=new T.InstancedMesh(geometry,new T.MeshBasicMaterial(),4);
   body.instanceMatrix.setUsage(T.DynamicDrawUsage);
   markers.instanceMatrix.setUsage(T.DynamicDrawUsage);

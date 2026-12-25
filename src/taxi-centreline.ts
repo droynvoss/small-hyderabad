@@ -26,6 +26,40 @@ export function taxiCentreline(points:MapPoint[],radius=2.4) {
   return line;
 }
 
+// Surveyed turns often end partway along another line. Match their tips to
+// the *rounded* lines and keep edge lights out of the adjoining pavement.
+export function taxiJunctions(paths:MapPoint[][],widths:number[]){
+  type Segment={i:number;a:MapPoint;dx:number;dz:number;length2:number;radius:number};
+  const cells=new Map<number,Segment[]>();
+  const key=(x:number,z:number)=>x+z*65536;
+  paths.forEach((line,i)=>{
+    const radius=widths[i]*.5+.08;
+    for(let n=1;n<line.length;n++){
+      const a=line[n-1],b=line[n],dx=b[0]-a[0],dz=b[1]-a[1],length2=dx*dx+dz*dz;
+      if(!length2)continue;
+      const segment={i,a,dx,dz,length2,radius};
+      for(let x=Math.floor((Math.min(a[0],b[0])-radius)/6);x<=(Math.max(a[0],b[0])+radius)/6;x++)
+        for(let z=Math.floor((Math.min(a[1],b[1])-radius)/6);z<=(Math.max(a[1],b[1])+radius)/6;z++){
+          const id=key(x,z);
+          if(!cells.has(id))cells.set(id,[]);
+          cells.get(id)!.push(segment);
+        }
+    }
+  });
+  function nearby([x,z]:MapPoint,own:number,edge=false){
+    let best=.32**2,join:MapPoint|undefined;
+    for(const {i,a,dx,dz,length2,radius} of cells.get(key(Math.floor(x/6),Math.floor(z/6)))??[]){
+      if(i===own)continue;
+      const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/length2));
+      const u=a[0]+t*dx,v=a[1]+t*dz,gap=(x-u)**2+(z-v)**2;
+      if(edge){if(gap<radius*radius)return [u,v] as MapPoint;}
+      else if(gap<best){best=gap;join=[u,v];}
+    }
+    return join;
+  }
+  return nearby;
+}
+
 export function taxiTrace(points:MapPoint[]){
   const line=taxiCentreline(points);
   let distance=0;

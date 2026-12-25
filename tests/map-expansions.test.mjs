@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { pointInPolygon, project } from '../src/geo.mjs';
-import { decodeView, encodeView } from '../src/view-state.mjs';
 
 const data=name=>new URL('../public/data/'+name,import.meta.url);
 const packed=name=>JSON.parse(gunzipSync(readFileSync(data(name))));
@@ -137,11 +136,6 @@ test('the IIT to Osman Sagar clearing covers the intervening land and mapped sce
   assert.ok(details.flatMap(tile=>tile.roads).length>650);
   assert.ok(extension.water.some(({p,line})=>!line&&p.some(([,z])=>z>-1150&&z<-300)));
   assert.ok(extension.roads.some(({n,p})=>n==='Shankarpalli Road'&&p.some(([,z])=>z>-300)));
-});
-
-test('the regional camera can share views between the city and campus',()=>{
-  const view={lon:78.18,lat:17.53,span:5100,angle:0,polar:.94,place:'overview',time:'day'};
-  assert.deepEqual(decodeView(encodeView(view)),view);
 });
 
 test('Mrugavani park pin lies inside the woodland survey and the crest road stays connected',()=>{

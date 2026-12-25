@@ -16,6 +16,7 @@ export function walls(art:SiteArt,outline:Ring,inward=false) {
     // Keep track of shallow trim on this wall only. A neighbouring wing or a
     // deep canopy must never pull lettering off its mounting surface.
     let relief:number[]|undefined;
+    let finishes:string[]|undefined;
     let captions:Point3[][]|undefined;
     // Keep stacked captions inside their fascia. Work on the same vertices
     // as mount() so subsequent trim still moves both rows out with the wall.
@@ -45,27 +46,29 @@ export function walls(art:SiteArt,outline:Ring,inward=false) {
       }
       (captions??=[]).push(row);
     };
-    let mounts:((a:number,b:number,low:number,high:number,depth:number)=>void)[]|undefined;
-    const project=(a:number,b:number,low:number,high:number,depth:number)=>{
+    type Mount=(a:number,b:number,low:number,high:number,depth:number,color:string)=>void;
+    let mounts:Mount[]|undefined;
+    const project=(a:number,b:number,low:number,high:number,depth:number,color:string)=>{
       if(depth<.018||depth>.26)return;
       (relief??=[]).push(a,b,low,high,depth);
-      if(mounts)for(const update of mounts)update(a,b,low,high,depth);
+      (finishes??=[]).push(color);
+      if(mounts)for(const update of mounts)update(a,b,low,high,depth,color);
     };
-    const mount=(update:(a:number,b:number,low:number,high:number,depth:number)=>void)=>{
+    const mount=(update:Mount)=>{
       if(relief)for(let j=0;j<relief.length;j+=5)
-        update(relief[j],relief[j+1],relief[j+2],relief[j+3],relief[j+4]);
+        update(relief[j],relief[j+1],relief[j+2],relief[j+3],relief[j+4],finishes![j/5]);
       (mounts??=[]).push(update);
     };
     const panel=(start:number,end:number,low:number,high:number,color:string,
       finish:'solid'|'glass'|'metal'|'lamp'|'floodlit'|'window-light'='solid',depth=.012)=>{
       if(end<=start||high<=low)return;
-      project(start,end,low,high,depth);
+      project(start,end,low,high,depth,color);
       const face=[point(start,low,depth),point(start,high,depth),point(end,high,depth),point(end,low,depth)];
       art.surface(sign>0?face:face.reverse(),color,finish);
     };
     const ledge=(start:number,end:number,low:number,high:number,depth:number,color:string)=>{
       if(end<=start||high<=low)return;
-      project(start,end,low,high,depth);
+      project(start,end,low,high,depth,color);
       const a=point(start,low),b=point(start,high),c=point(end,high),d=point(end,low);
       const outerA=point(start,low,depth),outerB=point(start,high,depth);
       const outerC=point(end,high,depth),outerD=point(end,low,depth);
@@ -119,8 +122,16 @@ function placeSign(face:Wall,caption:string,t:number,y:number,width:number,heigh
   const at=(u:number,v:number)=>face.point(t+(vertical?-v:u)*face.textDirection/face.length,y+(vertical?u:v),depth);
   const corners=[at(-halfWidth,-halfHeight),at(halfWidth,-halfHeight),at(-halfWidth,halfHeight)];
   const across=(vertical?halfHeight:halfWidth)/face.length,rise=vertical?halfWidth:halfHeight;
-  let offset=depth;
-  face.mount((a,b,low,high,projection)=>{
+  const sign={caption,logo,color,lit:finish==='lamp',backing:undefined as string|undefined,
+    a:corners[0],b:corners[1],c:corners[2]};
+  let offset=depth,back=0;
+  face.mount((a,b,low,high,projection,paint)=>{
+    // Use the broad fascia under the letters, never an individual mullion.
+    if(projection>=back&&projection<=depth+.15&&a<=t-across*.55&&b>=t+across*.55&&
+        low<=y-rise*.55&&high>=y+rise*.55){
+      sign.backing=paint;
+      back=projection;
+    }
     if(projection<offset-.002||projection>depth+.15||a>=t+across||b<=t-across||low>=y+rise||high<=y-rise)return;
     const next=projection+.008;
     for(const p of corners){
@@ -130,8 +141,7 @@ function placeSign(face:Wall,caption:string,t:number,y:number,width:number,heigh
     offset=next;
   });
   if(!vertical)face.reserve(corners);
-  (face.art.signs??=[]).push({caption,logo,color,lit:finish==='lamp',
-    a:corners[0],b:corners[1],c:corners[2]});
+  (face.art.signs??=[]).push(sign);
 }
 
 export function roofEdge(art:SiteArt,outline:Ring,top:number,color:string,width=.075) {

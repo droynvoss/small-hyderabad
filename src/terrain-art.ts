@@ -22,35 +22,35 @@ type LandPaint = { colors: string[]; order: number; opacity?: number };
 const landPaint: Record<string, LandPaint> = {
   aerodrome: { colors: ['#abb7a6'], order: 0, opacity: .7 },
   military: { colors: ['#afb6a8'], order: 1, opacity: .65 },
-  residential: { colors: ['#bdbfb8', '#c0c0b9', '#b9beb7'], order: 2, opacity: .54 },
-  commercial: { colors: ['#b8bdb7', '#bcbdb6'], order: 3, opacity: .66 },
-  industrial: { colors: ['#b1b9b5', '#b3bbb8'], order: 3, opacity: .7 },
+  residential: { colors: ['#d3c9b9', '#d6d0c6', '#b6c8b7'], order: 2, opacity: .54 },
+  commercial: { colors: ['#c3c7ca', '#cfcbc1'], order: 3, opacity: .66 },
+  industrial: { colors: ['#b5bfc2', '#bec2c2'], order: 3, opacity: .7 },
   apron: { colors: ['#adb1ae'], order: 4 },
   farmland: { colors: ['#b2ba8c', '#b7bb8a', '#acbb8d', '#c7c298'], order: 5 },
   orchard: { colors: ['#a2b18b', '#94aa83', '#a2b68b'], order: 5 },
   meadow: { colors: ['#b6c6a3', '#b8c8a9'], order: 5 },
   scrub: { colors: ['#aead95', '#a5ad94', '#afb19b'], order: 5, opacity: .57 },
   bare_rock: { colors: ['#b2a99d', '#b1a99a'], order: 5, opacity: .68 },
-  grass: { colors: ['#aebf9c', '#b1c4a5'], order: 6 },
-  recreation_ground: { colors: ['#a9bd9a', '#adbea0'], order: 6 },
+  grass: { colors: ['#78a572', '#81ac7e'], order: 6 },
+  recreation_ground: { colors: ['#7da475', '#85a97d'], order: 6 },
   cemetery: { colors: ['#acb9a1', '#a7b3a0'], order: 6 },
-  golf_course: { colors: ['#a0b98f', '#a9c497'], order: 6 },
-  garden: { colors: ['#668452', '#78915c'], order: 7 },
-  park: { colors: ['#618353', '#6e8b5f', '#799363'], order: 7 },
-  nature_reserve: { colors: ['#587d59', '#688955'], order: 7 },
-  forest: { colors: ['#416f48', '#537e52', '#47764c'], order: 8 },
-  wood: { colors: ['#557e58', '#5a8962', '#547a55'], order: 8 },
-  pitch: { colors: ['#93b093', '#a7ba9c'], order: 9 },
+  golf_course: { colors: ['#74a269', '#81ae78'], order: 6 },
+  garden: { colors: ['#5d884f', '#69955a'], order: 7 },
+  park: { colors: ['#598952', '#62905a', '#699459'], order: 7 },
+  nature_reserve: { colors: ['#518353', '#5e8a50'], order: 7 },
+  forest: { colors: ['#467848', '#51824e', '#487d4b'], order: 8 },
+  wood: { colors: ['#508453', '#58885a', '#4d7d4e'], order: 8 },
+  pitch: { colors: ['#7ba47b', '#85aa7f'], order: 9 },
   stadium: { colors: ['#a7b4a4'], order: 9 },
   neredmet_reed: { colors: ['#758b67', '#79926e'], order: 6, opacity: .85 },
   neredmet_silt: { colors: ['#aea180', '#b1a68b'], order: 6, opacity: .82 },
-  corridor_wood: { colors: ['#80936e', '#798f6c', '#82976e'], order: 1, opacity: .9 },
+  corridor_wood: { colors: ['#6a905f', '#648958', '#6a935b'], order: 1, opacity: .9 },
   corridor_scrub: { colors: ['#a1ad82', '#98a67f'], order: 2, opacity: .85 },
   corridor_dry: { colors: ['#ada393', '#b0a795'], order: 3, opacity: .78 },
   corridor_verge: { colors: ['#a3af8d', '#9fac88'], order: 2, opacity: .68 },
   cantonment_woodland: { colors: ['#819773', '#879c76', '#78916a'], order: 1 },
   cantonment_dry: { colors: ['#aba48f', '#b0a793'], order: 2, opacity: .75 },
-  cantonment_grass: { colors: ['#9baf79', '#a2b180'], order: 2, opacity: .77 },
+  cantonment_grass: { colors: ['#759d63', '#7da46e'], order: 2, opacity: .77 },
 };
 
 function makeCanvas(width: number, height: number) {
@@ -88,10 +88,14 @@ function paintUrbanDensity(context: CanvasRenderingContext2D, data: Region, boun
     const row = z - firstZ;
     if (column < 0 || column >= columns || row < 0 || row >= rows) continue;
     const index = 4 * (row * columns + column);
-    pixels.data[index] = 192;
-    pixels.data[index + 1] = 194;
-    pixels.data[index + 2] = 189;
-    pixels.data[index + 3] = Math.min(160, weight * 30);
+    // Neighbouring blocks share a wash. Let garden suburbs lean sage
+    // and built-up blocks lean towards warm stone in the existing atlas.
+    const stone = Math.min(1,weight/10);
+    const grain = ((Math.imul(x,73856093)^Math.imul(z,19349663))&15)-7;
+    pixels.data[index] = 179+stone*31+grain;
+    pixels.data[index+1] = 197+stone*6+grain*.6;
+    pixels.data[index+2] = 173+stone*21+grain*.85;
+    pixels.data[index+3] = Math.min(197,weight*42);
   }
   density.context.putImageData(pixels, 0, 0);
   context.save();
@@ -196,7 +200,7 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
   const xScale = atlasSize / (east - west);
   const zScale = atlasSize / (south - north);
 
-  context.fillStyle = '#bfc1b8';
+  context.fillStyle = '#c5c6b7';
   context.fillRect(0, 0, atlasSize, atlasSize);
   context.save();
   context.setTransform(xScale, 0, 0, zScale, -west * xScale, -north * zScale);
@@ -223,7 +227,7 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
   paintHeritageGround(context,bounds);
   context.globalCompositeOperation = 'soft-light';
   addPigment(context, 44, 23, 705);
-  addPigment(context, 384, 14, 3029);
+  addPigment(context, 384, 19, 3029);
 
   const texture = new T.CanvasTexture(canvas);
   texture.name = 'Painted Hyderabad land cover';
@@ -268,6 +272,7 @@ export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSigna
     context.globalCompositeOperation='soft-light';
     context.globalAlpha=.56;
     addPigment(context,44,23,705);
+    addPigment(context,384,19,3029);
   }else if(universityWash){
     paintGroundWash(context,bounds,universityWashBounds,universityWash,.64);
   }

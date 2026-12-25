@@ -58,7 +58,7 @@ export const westDiscoverySites = [
   },
   {
     key:'west-discovery:jubilee',id:'jubilee-hills-international-centre',name:'Jubilee Hills International Centre',category:'Jubilee Hills · Sports and social club',
-    center:[-531.7,-272.2],span:43,angle:.84,lift:2.1,radius:18,importance:4,labelSpan:370,
+    clearTrees:[-543.5,-282.1,-521.8,-258.55],center:[-531.7,-272.2],span:43,angle:.84,lift:2.1,radius:18,importance:4,labelSpan:370,
     aliases:['JHIC','Jubilee Hills International Center','Jubilee Hills International Club'],
     fact:'The club opened in 1987. Its grounds include tennis courts, a swimming pool, gardens and a clubhouse with banquet rooms.',
     footprintIds:['515a257c-15ea-4bdb-a57b-7fc60ae1906b','c6dfcbae-ab04-4a70-957b-571d906bd5d9'],

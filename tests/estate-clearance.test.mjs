@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {createServer} from 'vite';
+import {loadSource as load} from './load-source.mjs';
 import {tile} from '../scripts/map-distribution.mjs';
 import {pointInPolygon} from '../src/geo.mjs';
 
@@ -17,10 +17,6 @@ function sample(line,check){
 }
 
 test('campus and shore geometry clears the local map and uses one owner per footprint',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   const {SiteArt}=await load('site-model-kit');
   const {citySites}=await load('city-site-places');
   const {estateAdditions,estateSites}=await load('estate-places');

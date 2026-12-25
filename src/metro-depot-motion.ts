@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import * as T from 'three';
 import { metroCar, metroPitch, metroPivot } from './metro-car';
 import type { CitySite } from './city-site-places';
@@ -10,6 +11,7 @@ export function metroDepotDispatch(site:CitySite,art:SiteArt,coverage:SiteCovera
   group.name='site-activity';
   const fade={value:0};
   const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.18});
+  applyIllustratedMaterial(paint,.62,'model');
   applySiteCoverage(paint,fade,true);
   const cars=([1,0,-1] as const).map(face=>{
     const car=new T.Mesh(metroCar(face),paint);

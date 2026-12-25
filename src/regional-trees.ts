@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { applySiteCoverage } from './site-detail-fade';
 import { buildCanopyBatches } from './kbr-canopy';
 
 type Tree={x:number;z:number;s:number;kind:string;h?:number};
@@ -8,19 +9,34 @@ export function* regionalTrees(points:Tree[],floor:(x:number,z:number)=>number,d
   group.name='Regional tree canopies';
   const trees=points.map(point=>{
     if(point.kind==='understory')return {...point,h:point.s*1.10};
+    if(point.kind==='grove'){
+      const seed=Math.abs(Math.round(point.x*83+point.z*29));
+      return {...point,h:point.s*(1.06+(seed%19)*.034)};
+    }
     const wood=point.kind==='wood'||point.kind==='forest'||point.kind==='orchard';
     const dry=point.kind==='scrub'||point.kind==='cemetery';
-    return {...point,h:point.h??point.s*(wood?2.98:dry?1.82:2.48),kind:dry?'scrub':point.kind};
+    return {...point,h:point.h??point.s*(wood?1.78:dry?1.52:point.kind==='verge'?2.48:1.87),kind:dry?'scrub':point.kind};
   });
   const distance=new T.Group();
-  yield* buildCanopyBatches(distance,trees,floor,undefined,false);
+  const farMaterial=yield* buildCanopyBatches(distance,trees,floor,undefined,false);
   group.add(distance);
-  if(detail&&trees.length){
+  if(detail&&farMaterial){
     const near=new T.Group();
     near.visible=false;
-    yield* buildCanopyBatches(near,trees,floor,undefined,true);
+    const nearMaterial=yield* buildCanopyBatches(near,trees,floor,undefined,true);
     group.add(near);
-    group.userData.setTreeDetail=(close:boolean)=>{near.visible=close;distance.visible=!close;};
+    // Complementary screen-door masks share the depth buffer. Only submit
+    // both levels inside the transition, and ease whole tiles in on arrival.
+    const blend={value:0},visible={value:1};
+    if(!nearMaterial)return group;
+    applySiteCoverage(farMaterial,blend,false,visible);
+    applySiteCoverage(nearMaterial,blend,true);
+    group.userData.setTreeDetail=(span:number,loaded:number)=>{
+      visible.value=loaded*(1-T.MathUtils.smoothstep(span,585,750));
+      blend.value=visible.value*(1-T.MathUtils.smoothstep(span,48,73));
+      near.visible=blend.value>0;
+      distance.visible=visible.value>blend.value;
+    };
   }
   return group;
 }

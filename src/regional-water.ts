@@ -4,7 +4,7 @@ import { waterProfileByName, type WaterProfile } from './district-water-palettes
 import type { MapPolygon } from './region';
 
 const colors:WaterProfile['colors']={
-  day:{deep:'#467da7',shelf:'#759db8',silt:'#909b9c',ripple:'#afc8bb'},
+  day:{deep:'#3b86ac',shelf:'#57bdc0',silt:'#8ec9b8',ripple:'#bfdfe1'},
   sunset:{deep:'#627f9b',shelf:'#8199ae',silt:'#9e9d9a',ripple:'#d1b991'},
   night:{deep:'#244652',shelf:'#41586e',silt:'#566878',ripple:'#648895'},
 };

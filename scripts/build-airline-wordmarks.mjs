@@ -99,6 +99,46 @@ marks.A380=[136,'M0 136L50 0H99L148 136H106L99 112H49L41 136ZM58 83H90L74 33Z'
 await trace('BOEING','Boeing full logo.svg',all);
 await trace('B777','Boeing 777 logo.svg',x=>x>.67);
 
+// The descender on the y extends below the main baseline.
+await trace('MAS','Malaysia_Airlines_Logo.svg',(x,y)=>x<.75&&(x<.481||y<.755));
+await trace('MAS_SUB','Malaysia_Airlines_Logo.svg',(x,y)=>x>=.481&&x<.75&&y>=.755);
+await trace('MAS_WAU','Malaysia_Airlines_Logo.svg',x=>x>=.75);
+
+await trace('LLR','Alliance_Air_logo_2017.png',(x,y,r,g)=>x>.30&&y>.51&&y<.72&&g<145);
+await trace('LLRhi','Alliance_Air_logo_2017.png',(x,y,r,g)=>x>.32&&y<.49&&g<145);
+await trace('LLRfin','Alliance_Air_logo_2017.png',(x,y,r,g)=>x<(y<.50?.32:.30)&&g<145);
+await trace('KAC','Kuwait_Airways_logo.svg',(x,y)=>x>.51&&y>.60);
+await trace('KACar','Kuwait_Airways_logo.svg',(x,y)=>x>.51&&y<.58);
+await trace('OMS','Salam_Air_Logo.svg',x=>x>.14);
+await trace('ALK','SriLankan_Airlines_Logo.svg',(x,y)=>x>.26&&y>.27&&y<.79);
+await trace('NOK','Nok_Air_logo.svg',x=>x>.32);
+await trace('MFX','Centrum_Air_Logo.svg',(x,y)=>y<.32);
+await trace('MFXfin','Centrum_Air_Logo.svg',(x,y)=>y>.34);
+await trace('HVN','Vietnam_Airlines_logo_2015.svg',x=>x>.204);
+await trace('HVNfin','Vietnam_Airlines_logo_2015.svg',x=>x<.204);
+await trace('OMA','Oman_Air_logo.svg',(x,y)=>x<.69&&y>.65);
+await trace('OMAar','Oman_Air_logo.svg',(x,y)=>x<.69&&y<.65);
+await trace('OMAfin','Oman_Air_logo.svg',x=>x>.70);
+await trace('THY','Turkish_Airlines_logo_2019_compact.svg',(x,y)=>x>.30&&y<.5);
+await trace('THYsub','Turkish_Airlines_logo_2019_compact.svg',(x,y)=>x>.30&&y>.5);
+await trace('THYfin','Turkish_Airlines_logo_2019_compact.svg',(x,y,r,g)=>x<.30&&g<80);
+await trace('FQA','Quikjet_Airlines_logo.svg',(x,y)=>y<.70);
+await trace('BDA','Blue_Dart_logo_transparent.png',all);
+
+await trace('AXMscript','AirAsia_Logo.svg',(x,y,r,g)=>g>130);
+
+await trace('UAEar','Emirates logo.svg',(x,y)=>y<.718);
+await trace('AKJfin','Akasa Air logo.svg',x=>x<.23);
+await trace('QTRfin','Qatar_Airways_Logo.svg',(x,y,r,g)=>x>.706&&g<60);
+await trace('QTRar','Qatar_Airways_Logo.svg',(x,y,r,g)=>x>.45&&x<.70&&y>.755&&g<60);
+await trace('SIAfin','Singapore_Airlines_Logo_2.svg',x=>x>.715);
+await trace('DLHfin','Lufthansa_Logo_2018.svg',x=>x<.20);
+await trace('GFA','Gulf_Air_Logo_2018.svg',(x,y)=>x>.315&&y>.625);
+await trace('GFAfin','Gulf_Air_Logo_2018.svg',x=>x<.315);
+await trace('GFAar','Gulf_Air_Logo_2018.svg',(x,y)=>y<.615&&x>.345);
+await trace('SVAfin','Logo_of_Saudia.svg',(x,y)=>y<.58);
+await trace('THAfin','Thai Airways logo.svg',x=>x<.33);
+
 // The fuselage has a capital S where the web artwork uses a lowercase s.
 const initial=/M47 21[^Z]*Z/;
 if(!initial.test(marks.SEJ[1]))throw new Error('Check the SpiceJet source before adjusting the initial');

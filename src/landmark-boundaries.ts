@@ -7,6 +7,7 @@ export const copingWidth=.071;
 
 // Runs follow the compound line. Breaks between adjacent runs are intentional openings.
 export function* buildFrontage(art:SiteArt,runs:Ring[],finish:Frontage) {
+  art.audit?.boundaries.push(...runs);
   let built=0;
   for(const points of runs)for(let edge=1;edge<points.length;edge++){
     const [x,z]=points[edge-1],[a,b]=points[edge];

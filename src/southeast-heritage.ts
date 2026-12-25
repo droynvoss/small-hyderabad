@@ -116,8 +116,10 @@ function* hayatBakshi(art:SiteArt){
   const south:Ring=[[1433.86,880.08],[1433.45,884.20],[1426.45,883.20],[1418.81,882.21],[1419.60,875.39]];
   // The measured bands are low masonry rooms. Their gallery faces the open enclosure.
   for(const line of [outer,south]){
-    art.path(line,.83,.083,'#9b8e74');
-    const inside:Ring=line.map(([x,z])=>[x+(1426-x)*.016,z+(879-z)*.04]);
+    // Keep the north gallery on the courtyard side of the row of rooms.
+    const gallery:Ring=line===outer?[[1419.68,873.77],[1426.69,874.68],...line.slice(2)]:line;
+    art.path(gallery,.83,.083,'#9b8e74');
+    const inside:Ring=gallery.map(([x,z])=>[x+(1426-x)*.016,z+(879-z)*.04]);
     archArcade(art,inside,.51,.43,'#b3a48a');
     yield;
   }

@@ -10,6 +10,7 @@ import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
 import { medianPiers } from './flyover-furniture';
 import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
 import { applyIllustratedMaterial } from './illustrated-material';
+import { applyRoadFinish } from './road-finish';
 import { applyWaterWash } from './district-water';
 import { uppugudaChannel } from './lane-heritage-places';
 import { hussainSagarDaySurface,waterProfileByName,waterProfileFor } from './district-water-palettes';
@@ -37,7 +38,7 @@ function convexQuad(out:number[],[a,b,c,d]:number[][],y:number) {
 export function polygon(out:number[],p:number[][],y:number,holes:number[][][]=[]){
   const noHoles=!holes.length;
   const rawQuad=noHoles&&(p.length===4||(p.length===5&&p[4][0]===p[0][0]&&p[4][1]===p[0][1]));
-  if(rawQuad&&convexQuad(out,p,y))return;
+  if(rawQuad&&convexQuad(out,p,y))return true;
   const clean=(ring:number[][])=>ring.filter((a,i)=>!i||((a[0]!==ring[i-1][0]||a[1]!==ring[i-1][1])&&(i!==ring.length-1||a[0]!==ring[0][0]||a[1]!==ring[0][1])));
   const outer=clean(p);
   if(outer.length<3)return;
@@ -209,8 +210,8 @@ export function landStyle(feature:MapPolygon):[string,number] {
     case 'residential':return ['#a4a9a5',.013];
     case 'industrial':case 'commercial':return ['#9c9d99',.016];
     case 'farmland':case 'orchard':return [farmTones[variant],.014];
-    case 'forest':case 'wood':return ['#617b63',.023];
-    case 'park':case 'garden':case 'nature_reserve':return ['#7f9476',.025];
+    case 'forest':case 'wood':return ['#4f8054',.023];
+    case 'park':case 'garden':case 'nature_reserve':return ['#63905c',.025];
     case 'golf_course':case 'pitch':return ['#74936e',.026];
     case 'aerodrome':return ['#8b9b82',.018];
     case 'apron':return ['#8f9294',.035];
@@ -468,7 +469,11 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const vertexColors=geometry.hasAttribute('color');
     const paint={color:vertexColors?'#ffffff':color,vertexColors,side:T.DoubleSide};
     const material=districtOverview?new T.MeshLambertMaterial(paint):new T.MeshStandardMaterial({...paint,roughness:1});
-    if(!districtOverview&&(kind||name==='pavement'||name==='flyover fascia'))applyIllustratedMaterial(material,kind==='path'?.66:.46);
+    if(!districtOverview){
+      const main=name==='pavement'||kind==='main';
+      if(main||kind||name==='unclassified')applyRoadFinish(material,kind!=='path'&&kind!=='shoulder',main);
+      else if(name==='flyover fascia')applyIllustratedMaterial(material,.46);
+    }
     if(coverage)applySiteCoverage(material,coverage,true);
     const mesh=new T.Mesh(geometry,material);
     mesh.name=`Road ${name}`;

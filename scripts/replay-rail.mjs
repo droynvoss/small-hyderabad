@@ -7,7 +7,7 @@ import { lallagudaChord } from '../src/express-time.ts';
 
 const read=name=>JSON.parse(readFileSync('public/data/'+name+'.json','utf8'));
 const {outputFiles}=await build({entryPoints:['src/motion.ts'],bundle:true,platform:'node',format:'esm',
-  write:false,define:{'import.meta.env.BASE_URL':'"/"'},logLevel:'silent'});
+  write:false,define:{'import.meta.env':JSON.stringify({BASE_URL:'/',MAP_ORIGIN:'',MAP_ASSETS:{}})},logLevel:'silent'});
 const {CityMotion}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'));
 const motion=new CityMotion({roads:[],routes:read('transit').routes,
   railTracks:continuousRailways([...read('region').rail,lallagudaChord])});

@@ -83,6 +83,18 @@ export class SignalStops {
     }
   }
 
+  // Green approaches are still junctions. Keep passing traffic in lane
+  // before the signal changes and ignore a street under a flyover.
+  approach(x,z,dx,dz,y){
+    const nearby=this.cells.get(cell(x,z));
+    if(!nearby)return;
+    for(const stop of nearby){
+      if(dx*stop.dx+dz*stop.dz>-.78||Math.abs(y-stop.y-.12)>.24)continue;
+      const ax=x-stop.x,az=z-stop.z,along=ax*stop.dx+az*stop.dz;
+      if(along>=-1&&along<=3.5&&Math.abs(ax*stop.dz-az*stop.dx)<stop.halfWidth+.1)return stop;
+    }
+  }
+
   distance(x,z,dx,dz,half,y,newcomer=false,tolerance=0){
     const nearby=this.cells.get(cell(x,z));
     if(!nearby)return Infinity;

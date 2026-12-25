@@ -1,6 +1,6 @@
 import { compoundGrounds } from './compound-grounds';
 import { pointInPolygon } from './geo.mjs';
-import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, type Wall } from './hitec-facade';
 import { yard } from './heritage-district-kit';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import { retiredBlock, type KukatpallyBlock, type KukatpallyKey } from './kukatpally-places';
@@ -103,8 +103,8 @@ function mallGlass(face:Wall,y:number,h:number,t=.5,fraction=.62) {
 
 function crest(face:Wall,caption:string,mid:number,y:number,width:number,plate:string,ink='#ece1d4') {
   const a=width/(face.length*2);
-  face.ledge(mid-a,mid+a,y-.162,y+.157,.081,plate);
-  word(face,caption,mid,y,Math.min(.052,width/(caption.length*4.5)),ink,false,.095,'lamp');
+  face.ledge(mid-a,mid+a,y-.162,y+.157,.146,plate);
+  facadeMark(face,caption,mid,y,width*.91,.224,.158,ink);
 }
 
 function nexus(art:SiteArt,b:BuildingPlan,y:number) {
@@ -131,6 +131,14 @@ function nexus(art:SiteArt,b:BuildingPlan,y:number) {
   primary.ledge(.005,.995,y+b.h-.19,y+b.h-.045,.069,'#732974');
   primary.ledge(left-.115,left+.115,y+.045,y+b.h-.018,.083,'#672168');
   facadeMark(primary,'NEXUS HYDERABAD',left,y+b.h-.415,primary.length*.19,.53,.096,'#fffbee');
+  // The patterned screen is clear. Both shop windows flank the recessed doors.
+  const shopLeft=.56-.188*primary.textDirection,shopRight=.56+.17*primary.textDirection;
+  primary.panel(shopLeft-.059,shopLeft+.059,y+.586,y+.876,'#214687','solid',.166);
+  facadeMark(primary,'R&B',shopLeft,y+.734,.59,.166,.18,'#fffbee');
+  primary.panel(shopRight-.071,shopRight+.071,y+.124,y+.444,'#25342e','solid',.166);
+  facadeMark(primary,'STARBUCKS',shopRight,y+.282,.251,.25,.18,'#fffbee');
+  primary.panel(.467,.653,y+.50,y+.748,'#66246d','solid',.166);
+  facadeMark(primary,'NEXUS HYDERABAD',.56,y+.625,1.05,.204,.181,'#fffbee');
   roofEdge(art,b.p,y+b.h+.044,'#e0d2c9',.08);
   roofPlant(art,b,y+b.h,'#b9b0a0');
   const [x,,z]=primary.point(.57,y,.54);
@@ -149,24 +157,39 @@ function lulu(art:SiteArt,b:BuildingPlan,y:number) {
     }
     side.ledge(.012,.988,eve,eve+.052,.084,'#a48f7b');
   }
-  const glassOutline='#b3bcb4';
-  for(const [a,e] of [[.10,.26],[.34,.70],[.76,.91]]){
-    f.ledge(a-.012,e+.012,y+.86,eve-.062,.069,glassOutline);
-    f.panel(a,e,y+.936,eve-.133,'#6c8e92','glass',.078);
-    for(let i=1;i<5;i++){
-      const t=a+(e-a)*i/5;
-      f.panel(t-.005,t+.005,y+.958,eve-.141,'#a4a9a0','metal',.085);
-    }
-    f.ledge(a,e,y+1.41,y+1.443,.089,'#a3a89e');
+  // The tall folded glass entrance is on the left of the KPHB elevation.
+  // The middle retail wall and right cinema bay step down from the mall crest.
+  const at=(x:number)=>.5+(x-.5)*f.textDirection;
+  function bay(left:number,right:number,lo:number,hi:number,depth:number,color:string){
+    const a=at(left),b=at(right);
+    f.ledge(Math.min(a,b),Math.max(a,b),y+lo,y+hi,depth,color);
   }
-  mallGlass(f,y,b.h,.52,.66);
-  f.ledge(.28,.76,y+1.048,y+1.117,.24,'#7c9b9b');
-  f.ledge(.25,.78,y+1.12,y+1.158,.26,'#9ca9a1');
-  f.ledge(.27,.95,y+b.h-.15,y+b.h+.44,.081,'#f3efe5');
-  facadeMark(f,'LULU MALL',.61,y+b.h+.145,f.length*.63,.535,.095,'#12599a');
-  f.ledge(.035,.35,y+1.57,y+1.85,.081,'#f4efdb');
-  facadeMark(f,'LULU HYPERMARKET',.19,y+1.71,f.length*.295,.25,.095,'#247954');
-  crest(f,'CINEPOLIS',.85,y+1.74,Math.min(1.12,f.length*.20),'#60666b','#e6ded3');
+  const cream='#eddbb4';
+  mallGlass(f,y,b.h,at(.222),.234);
+  bay(.09,.354,.687,.757,.32,'#ccb991');
+  bay(.145,.300,.77,2.26,.134,'#40596a');
+  for(let i=0;i<4;i++){
+    const t=at(.15+i*.037);
+    f.panel(t-.015,t+.015,y+.794,y+2.23,'#6996ab','glass',.144);
+  }
+  facadeMark(f,'LULU MALL',at(.222),y+.881,1.32,.22,.158,'#114f94');
+  bay(.45,.844,2.295,2.773,.11,cream);
+  facadeMark(f,'LULU MALL',at(.647),y+2.54,2.97,.431,.125,'#12599a');
+  bay(.459,.983,1.89,2.28,.109,cream);
+  facadeMark(f,'LULU HYPERMARKET',at(.625),y+2.085,1.27,.308,.126,'#127955');
+  facadeMark(f,'HYPERMARKET',at(.846),y+2.085,1.97,.149,.126,'#12683e');
+  bay(.331,.731,.18,1.56,.116,cream);
+  bay(.741,.98,.18,1.88,.116,cream);
+  for(const [x,name] of [[.398,'FUNTURA'],[.531,'LULU CONNECT'],[.664,'LULU FASHION STORE']] as const){
+    facadeMark(f,name,at(x),y+1.319,.951,.361,.13,'#19456e');
+  }
+  bay(.753,.804,1.465,1.839,.128,'#25332d');
+  facadeMark(f,'STARBUCKS',at(.779),y+1.652,.337,.337,.144,'#fffbee');
+  facadeMark(f,'CINEPOLIS',at(.891),y+1.662,1.17,.266,.133,'#203773');
+  for(const [i,x] of [.398,.531,.664,.805,.917].entries()){
+    bay(x-.049,x+.049,.52,1.055,.137,'#bc9b6d');
+    bay(x-.044,x+.044,.56,1.014,.148,['#4395ab','#a34338','#376599','#ba584f','#d39842'][i]);
+  }
   roofPlant(art,b,y+b.h,'#bcb0a0');
   const [x,,z]=f.point(.5,y,.49);
   art.glow(x,z,y+1.02,3.8,12);

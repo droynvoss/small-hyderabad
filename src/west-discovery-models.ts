@@ -1,3 +1,4 @@
+import { compoundGrounds } from './compound-grounds';
 import { buildKbrMainGate, buildKbrVisitorLot } from './kbr-visitor-models';
 import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
@@ -194,54 +195,70 @@ function* observatory(art:SiteArt) {
   yield;
 }
 
-function court(art:SiteArt,x:number,z:number,angle:number,color:string) {
-  const ring=pad(x,z,1.54,2.8,angle);
-  art.grade(ring,.046,color);
-  art.path([...ring,ring[0]],.023,.056,'#e2ddd0');
-  const cross:Ring=[[(ring[0][0]+ring[3][0])*.5,(ring[0][1]+ring[3][1])*.5],
-    [(ring[1][0]+ring[2][0])*.5,(ring[1][1]+ring[2][1])*.5]];
-  art.path(cross,.023,.056,'#e2ddd0');
-  const y=art.floor(x,z)+.07;
-  art.beam([cross[0][0],y+.10,cross[0][1]],[cross[1][0],y+.10,cross[1][1]],.018,'#cec8b6');
+function court(art:SiteArt,x:number,z:number) {
+  const surface=pad(x,z,1.59,3.41);
+  art.grade(surface,.066,'#508692');
+  const lines=pad(x,z,1.10,2.378);
+  art.path([...lines,lines[0]],.018,.079,'#f1efe3');
+  for(const u of [-.411,0,.411]){
+    const d=u===0?.64:1.189;
+    art.path([[x+u,z-d],[x+u,z+d]],.014,.079,'#f1efe3');
+  }
+  for(const v of [-.64,.64])art.path([[x-.411,z+v],[x+.411,z+v]],.015,.079,'#f1efe3');
+  for(const u of [-.65,.65])art.cylinder(x+u,z,.014,.119,art.floor(x+u,z)+.065,'#384e51',6);
+  for(const h of [.095,.126,.163])art.beam([x-.65,art.floor(x-.65,z)+h,z],[x+.65,art.floor(x+.65,z)+h,z],
+    h>.15?.018:.011,h>.15?'#f1eee3':'#344552');
+  for(const v of [-1.68,1.68]){
+    for(const u of [-.75,0,.75])art.cylinder(x+u,z+v,.012,.34,art.floor(x+u,z+v)+.06,'#405b55',6);
+    for(const h of [.18,.39])art.beam([x-.75,art.floor(x-.75,z+v)+h,z+v],[x+.75,art.floor(x+.75,z+v)+h,z+v],.012,'#405b55');
+  }
 }
 
 function* jubilee(art:SiteArt) {
+  yield* compoundGrounds(art,'jubilee-hills-international-centre','JHIC');
   const outline=clubOutline,base=art.floor(-532,-277)-.14,top=base+2.05;
   art.prism(outline,base,2.05,'#cec4ac','#b9b8a9');
   roofEdge(art,outline,top+.085,'#a8a598');
   for(const edge of walls(art,outline)){
     if(edge.length>.45)curtainWall(edge,base+.21,3,.53,.06,.94,'#819191');
   }
-  const club=frame(outline);
-  for(const u of [-1.43,-.55,.33,1.21]){
-    art.box(...club.at(u,-.18),.60,1.42,.045,top+.075,'#5a7380',club.angle,'glass');
+  for(let row=0;row<4;row++)for(let bay=0;bay<2;bay++){
+    art.box(-534.27+bay*1.09-row*.042,-280.56+row*.916,1.01,.712,.051,top+.064,'#496875',-.049,'glass');
   }
+  for(let i=0;i<4;i++)art.box(-531.94+i*1.01,-277.55+i*.36,.83,1.37,.055,top+.063,'#557584',-.32,'glass');
   const pool=survey.clubPool as Ring;
   art.grade(pool,.065,'#71a9af');
   art.path([...pool,pool[0]],.18,.078,'#cfb88e');
-  for(const [index,[x,z]] of survey.clubCourts.entries())court(art,x,z,-.14,index<3?'#668494':'#b49b79');
-  art.path([[-527.3,-272.9],[-529.4,-272.2],[-532.8,-271.7],[-534.2,-273.8],[-532.4,-275.3]],.67,.045,'#a8a598');
+  for(const [x,z] of survey.clubCourts)court(art,x,z);
   const plaza=oval(-532.1,-272.8,.92,.60,24,.28);
-  art.grade(plaza,.065,'#a8a69a');
-  art.grade(oval(-532.1,-272.8,.41,.25,16,.28),.079,'#718e89');
+  art.grade(plaza,.094,'#a8a69a');
+  art.grade(oval(-532.1,-272.8,.41,.25,16,.28),.104,'#718e89');
   art.cylinder(-532.1,-272.8,.11,.31,art.floor(-532.1,-272.8)+.065,'#acac9d',12);
   const canopy=oval(-530.5,-274.1,1.10,.57,20,.13);
   const portico=art.floor(-530.5,-274.1)+.68;
   art.prism(canopy,portico,.065,'#b4b1a4','#d9d2bc');
   for(const x of [-531.13,-530.04])art.cylinder(x,-273.84,.085,.68,art.floor(x,-273.84),'#b3a896',9);
-  const gate=pad(-527.84,-273.7,1.47,.15,.48),ground=art.floor(-527.84,-273.7);
-  art.prism(gate,ground,.47,'#a7a393');
-  word(edgeFacing(walls(art,gate),.2,1),'JUBILEE HILLS',.5,ground+.26,.024,'#e5dcc4');
-  const beds=[
-    [-537.0,-270.2],[-536.3,-273.0],[-537.8,-274.4],[-538.4,-275.2],[-535.9,-276.0],
-    [-530.7,-275.5],[-527.4,-275.6],[-525.4,-273.7],[-526.7,-272.9],[-529.1,-272.5],
-    [-533.2,-272.5],[-531.2,-272.4],[-527.8,-270.6],[-524.9,-270.0],[-523.5,-268.7],
-    [-528.5,-267.2],[-530.3,-266.4],[-527.1,-264.4],[-525.1,-263.5],[-521.6,-264.5],
-  ];
-  for(const [i,[x,z]] of beds.entries()){
-    art.grade(oval(x,z,.32,.23,12,-.27),.045,i%3===0?'#83936b':'#708760');
-    art.tree(x,z,.61+(i%4)*.14,i%4===2?'#708657':'#6e875e',i%6===0);
+  // The event lawn is west of the drop-off. The diagonal parking
+  // court runs south of the clubhouse, clear of the pool terrace.
+  art.grade(pad(-534.75,-272.54,2.55,2.62),.061,'#579054');
+  art.grade(pad(-537.95,-279.94,1.87,2.16),.068,'#af795b');
+  art.grade(pad(-531.95,-266.21,2.38,3.46,.63),.067,'#96978d');
+  const lot=(u:number,v:number):[number,number]=>[-531.95+u*Math.cos(.63)-v*Math.sin(.63),
+    -266.21+v*Math.cos(.63)+u*Math.sin(.63)];
+  for(let k=-4;k<=4;k++){
+    for(const sign of [-1,1]){
+      art.path([lot(sign*.54,k*.364),lot(sign*1.12,k*.364)],.017,.078,'#e5dfca');
+      if(k===4||(k+sign*2)%3===0)continue;
+      art.parkVehicle('car',...lot(sign*.84,(k+.5)*.364),Math.PI/2-.63,.408,.08,
+        ['#e0e6de','#526579','#d7c4aa','#8a4742'][k+4&3]);
+    }
   }
+  for(let lane=1;lane<=3;lane++){
+    const t=lane/4;
+    const lerp=(a:number,b:number):[number,number]=>[pool[a][0]*(1-t)+pool[b][0]*t,pool[a][1]*(1-t)+pool[b][1]*t];
+    art.path([lerp(0,1),lerp(3,2)],.014,.074,'#b5e3dc');
+  }
+  yield;
   for(const [x,z] of [[-532.25,-271.91],[-529.57,-272.98],[-526.66,-264.04]]){
     const y=art.floor(x,z);
     art.box(x,z,.29,.11,.038,y+.081,'#998765',-.4);

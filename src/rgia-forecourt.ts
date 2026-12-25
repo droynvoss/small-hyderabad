@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { roundedGroundPath } from './airport-taxi';
@@ -119,6 +120,7 @@ export function addKartainment(art:SiteArt) {
   group.name='Kartainment daytime karts';
   group.visible=false;
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.74});
+  applyIllustratedMaterial(material,.61,'model');
   const shapes=['#d37243','#e3bc55','#536c98','#b34f53','#62856f'].map((paint,index)=>{
     const parts:T.BufferGeometry[]=[];
     const place=(shape:T.BufferGeometry,color:string,x:number,y:number,z:number)=>{

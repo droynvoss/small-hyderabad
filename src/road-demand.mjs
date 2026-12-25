@@ -121,20 +121,19 @@ function corridorAt(road) {
 
 // Reuse proven circuits instead of doing extra graph searches. Long routes
 // get the extra traffic only if most of their length is on major roads.
-export function additionalTraffic(path,count,now) {
+export function additionalTraffic(path,count,now,peak=clamp((25-typicalRoadSpeeds(now).city)/10,0,1)) {
   if(path.length<42||!count)return 0;
   let major=0,busy=0;
   for(let i=0;i<path.roads.length;i++){
     const road=path.roads[i];
-    if(!arterial.test(road.k))continue;
+    if(!arterial.test(road.k)&&road.k!=='motorway')continue;
     const length=path.lengths[i+1]-path.lengths[i];
     major+=length;
     if(onReportedCorridor(road))busy+=length;
   }
   if(major<path.length*.58)return 0;
-  const peak=clamp((25-typicalRoadSpeeds(now).city)/10,0,1);
-  const increase=(busy/major>.16 ? 1.45 : .45)*(.45+.55*peak);
-  return Math.max(0,Math.min(Math.round(count*increase),Math.floor(path.length/6)-count,10));
+  const increase=(busy/major>.16 ? 2.05 : 1.04)*(.45+.55*peak);
+  return Math.max(0,Math.min(Math.round(count*increase),Math.floor(path.length/6)-count,14));
 }
 
 export function onReportedCorridor(road) {
@@ -152,8 +151,8 @@ export function observedLightVehicle(road,roll) {
   return sample<two ? 'two-wheel' : sample<two+three ? 'rickshaw' : 'car';
 }
 
-// Profile changes are illustrative. Weight traffic once during seeding,
-// leaving the viewport simulation independent of the city's road count.
+// Profile changes are illustrative. The peak fleet is seeded once. Its
+// active share follows the same Hyderabad clock as the driving speeds.
 const freightAreas=[
   [-1875,-938,170],[-143,-1125,180],[1471,-758,190],[-333,1124,140],
 ];
@@ -164,14 +163,14 @@ export function junctionDemand(now){
 }
 
 export function localVehicle(road,index,fast){
-  if(road.k==='residential'||road.k==='unclassified')return [3,0,1,4,0,3][index%6];
+  if(road.k==='residential'||road.k==='unclassified')return [3,0,1,4,0,3,1,4][index%8];
   if(fast||arterial.test(road.k)){
     const [x,z]=road.p[road.p.length>>1];
     for(const [u,v,r] of freightAreas)if((x-u)**2+(z-v)**2<r*r){
       return (fast?[0,5,0,0,5,0]:[0,5,1,0,3,5,0,4])[index%(fast?6:8)];
     }
   }
-  return fast?(index%7===2?5:0):index%5===1?3:index%7===3?4:index%7===0?1:0;
+  return fast?(index%7===2?5:0):[1,3,0,4,0,3,1,0,4,0,3,0][index%12];
 }
 
 // Only evaluate the next corner for a visible driver. Distances are in
@@ -210,16 +209,21 @@ export function createRoadPace(lengths, roads) {
   return {pacing,highwayShare:highwayDistance/lengths.at(-1)};
 }
 
-/** Interpolate between geometric distance and the accumulated equivalent travel distance. */
-export function roadPaceAt(value,source,target) {
-  if(value<=0)return 0;
+// Both distance tables share the same road segments. Reuse this lookup for
+// visibility, lane choice and speed limits instead of searching each table.
+export function roadPaceSegment(value,source) {
   let lo=1,hi=source.length-1;
-  if(value>=source[hi])return target[hi];
   while(lo<hi){
     const mid=(lo+hi)>>>1;
     if(source[mid]<value)lo=mid+1;
     else hi=mid;
   }
+  return lo;
+}
+
+export function roadPaceAt(value,source,target,lo=roadPaceSegment(value,source)) {
+  if(value<=0)return 0;
+  if(value>=source[source.length-1])return target[target.length-1];
   const t=(value-source[lo-1])/(source[lo]-source[lo-1]);
   return target[lo-1]+(target[lo]-target[lo-1])*t;
 }

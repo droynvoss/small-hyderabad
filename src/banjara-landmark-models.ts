@@ -346,7 +346,7 @@ function* gallery(art:SiteArt){
 
 function* studios(art:SiteArt){
   const stageParts=footprints('studios');
-  const drive:Ring=[[-430.08,-256.68],[-433.84,-258.63],[-434.76,-261.92],[-436.95,-264.02],[-439.47,-263.14]];
+  const drive:Ring=[[-430.08,-256.68],[-430.76,-259.79],[-431.37,-260.39],[-432.43,-260.72],[-434.76,-261.92],[-436.95,-263.14],[-438.71,-263.14]];
   art.path(drive,.69,.014,'#9c9d91');
   for(const [i,part] of stageParts.entries()){
     const stage=i===1||i===3;

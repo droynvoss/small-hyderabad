@@ -282,55 +282,6 @@ function novotelApproach(art:SiteArt,q:Yard) {
   }
 }
 
-function* airportConventionCentre(art:SiteArt) {
-  const q=yard(art,-115.985,1796.895,-.491),y=q.grade(0,0);
-  const hall=q.rectangle(-.69,0,8.76,6.71),roof=y+1.12;
-  const frontage=q.rectangle(4.38,0,1.39,6.71),frontTop=y+.98;
-  const cladding='#d0d4cb',parapet='#e1e1d5';
-  art.prism(hall,y-.06,1.18,cladding,'#a8b4b2');
-  roofEdge(art,hall,roof+.042,parapet,.11);
-  for(const face of walls(art,hall)){
-    const bays=Math.ceil(face.length/.47);
-    for(let j=1;j<bays;j++)face.panel(j/bays-.017/bays,j/bays+.017/bays,y+.035,roof-.08,'#abb4ab','metal',.015);
-  }
-  art.prism(frontage,y-.05,1.03,cladding,'#b9c3be');
-  roofEdge(art,frontage,frontTop+.035,parapet,.065);
-  const face=walls(art,frontage)[1];
-  face.panel(.14,.86,y+.08,y+.59,'#3e565d','glass',.027);
-  face.panel(.15,.85,y+.67,y+.87,'#486169','glass',.027);
-  for(let i=0;i<14;i++){
-    const t=.15+i*.7/13;
-    face.panel(t-.002,t+.002,y+.084,y+.875,'#a9b5b0','metal',.039);
-    if(i%4===1)face.panel(t+.006,t+.038,y+.16,y+.57,'#d3b786','window-light',.028);
-  }
-  q.box(5.18,0,.87,4.97,.091,y+.582,parapet);
-  for(const v of [-2.26,-.80,.76,2.25]){
-    const bottom=q.grade(5.49,v);
-    q.box(5.49,v,.071,.073,Math.max(.07,y+.582-bottom),bottom,'#7d8e8d');
-    art.uplight(...q.at(5.52,v),1.3,4.2);
-  }
-  walk(art,q,[[5.49,-3.18],[5.50,3.28]],.48,'#aaa99c');
-  yield;
-
-  // Parallel PV runs and the north plant strip are visible in the 2026 image.
-  for(let row=0;row<6;row++){
-    const v=-1.87+row*.854;
-    const rail=q.grade(0,0)+1.165;
-    for(let column=0;column<25;column++){
-      if(column===11||column===19)continue;
-      const u=-4.63+column*.325;
-      q.box(u,v,.309,.717,.028,rail,(row+column)%6===0?'#415c61':'#365057','metal');
-      q.box(u,v-.348,.309,.016,.011,rail+.027,'#82928e');
-      q.box(u-.153,v,.013,.703,.010,rail+.027,'#7b918c');
-    }
-  }
-  for(let i=0;i<9;i++)roofPlant(art,q,-4.52+i*.92,-2.72,.43,.42,roof+.023);
-  const canopy=yard(art,-114.365,1801.005,-.474),canopyBase=canopy.grade(0,0);
-  art.prism(canopy.rectangle(0,0,5.52,1.72),canopyBase-.035,.43,'#a6b3ad','#b8bab0');
-  const south=walls(art,canopy.rectangle(0,0,5.52,1.72))[2];
-  south.panel(.10,.92,canopyBase+.12,canopyBase+.28,'#78918b','glass',.020);
-}
-
 export function* novotelAirport(art:SiteArt) {
   const q=yard(art,-110.65,1809.85,-.414),y=q.grade(0,0);
   art.grade(q.rectangle(.08,.49,12.14,9.56),.070,path);
@@ -408,7 +359,7 @@ export function* novotelAirport(art:SiteArt) {
     if(i%3!==1)art.tree(...q.at(u,v),1.00+.23*Math.cos(i*7),'#4c7043',i%4===0,'canopy');
   }
   for(const u of [-3.5,-.40,2.17,4.21])poleLight(art,...q.at(u,4.37),.62);
-  yield* airportConventionCentre(art);
+  // The adjacent convention hall and its foyer belong to the GMR Arena model.
 }
 
 function factory(art:SiteArt,q:Yard,w:number,d:number,h:number,finish:string,seam:string) {

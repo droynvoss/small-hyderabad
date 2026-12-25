@@ -5,7 +5,7 @@ import { unpackGzip, unpackDistrict } from './map-data.mjs';
 export type MapPolygon = {p:number[][]; holes?:number[][][]; n?:string; k?:string; line?:boolean; y?:number};
 export type Road = MapPolygon & {k:string;oneway?:number;pavement?:number;profile?:string;mergeAt?:[number,number];centerline?:Road};
 export type Building = MapPolygon & {h:number; estimatedHeight?:number; levels?:number; id?:string; s?:number; facadeColor?:string; roofColor?:string; facadeMaterial?:string; roofMaterial?:string; roofShape?:string};
-export type Tile = {roads:Road[]; parks:MapPolygon[]; buildings:Building[]; metroEdges?:Record<string,number[][]|null>};
+export type Tile = {traffic?:[number[],number[]][]; roads:Road[]; parks:MapPolygon[]; buildings:Building[]; metroEdges?:Record<string,number[][]|null>};
 export type Region = Tile & {
   landmarkPlans?:import('./landmark-preview').LandmarkPlans;
   meta: {source:string; license:string; fetched:string; tileSize:number; tiles:string[]; tileFormat?:'gzip'; packedTiles?:Record<string,string>; bounds:[number,number,number,number]; buildingCount:number; detailBuildingCount?:number; streetSegments:number};
@@ -20,7 +20,9 @@ const CACHE_SIZE=24;
 export type BuildingManifest={release:string; tileSize:number; tiles:string[]; footprints:number; withHeight:number; withLevels?:number; withEstimatedHeight?:number; sources:string[]; sourceCounts:Record<string,number>};
 type TileEntry={key:string; x:number; z:number; object?:T.Group; detail?:T.Group; data?:Tile;
   attempts?:number; retryAt?:number; used:number};
-type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void>; detail:boolean};
+// A generator can publish a finished close-up cell while the rest is still
+// being built. Keep its parent tile's data until the final batch completes.
+type TileWork={entry:TileEntry; group:T.Group; steps:Generator<void|T.Group>; detail:boolean; cell?:T.Group};
 type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistance?:number;cacheSize?:number;
   geometryBudget?:()=>number;
   allowBuild?:()=>boolean;
@@ -34,7 +36,7 @@ export class RegionTiles {
   private cache:TileEntry[];
   private readonly rows=new Map<number,Map<number,TileEntry>>();
   private wanted=new Set<TileEntry>();
-  private work?:TileWork;
+  private readonly pending=new Map<TileEntry,TileWork>();
   private preparing=false;
   private readonly active=new Map<TileEntry,AbortController>();
   private stamp=0;
@@ -71,7 +73,7 @@ export class RegionTiles {
   private detailed=false;
   private readonly legacyTiles:Set<string>;
   private readonly surveyTiles:Set<string>;
-  constructor(private region:Pick<Region,'meta'>,private build:(data:Tile,key:string,group:T.Group,detail:boolean)=>Generator<void>,
+  constructor(private region:Pick<Region,'meta'>,private build:(data:Tile,key:string,group:T.Group,detail:boolean)=>Generator<void|T.Group>,
     private changed:()=>void,manifest?:BuildingManifest,private options:TileOptions={}) {
     this.legacyTiles=new Set(region.meta.tiles);
     this.surveyTiles=new Set(manifest?.tileSize===region.meta.tileSize?manifest.tiles:[]);
@@ -113,14 +115,21 @@ export class RegionTiles {
     this.shape=q;this.stamp++;
     this.cameraFrustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const pad=24;
+    const inView=new Set<TileEntry>();
     const nearby=this.cache.filter(entry=>{
       const extent=this.options.tileBounds?.[entry.key];
       this.bounds.min.set((extent?.[0]??entry.x)-pad,-26,(extent?.[1]??entry.z)-pad);
       this.bounds.max.set((extent?.[2]??entry.x+size)+pad,60,(extent?.[3]??entry.z+size)+pad);
-      return this.cameraFrustum.intersectsBox(this.bounds);
-    }).sort((a,b)=>distance(a,target,size)-distance(b,target,size)).slice(0,44);
+      if(!this.cameraFrustum.intersectsBox(this.bounds))return false;
+      // Keep the prefetch margin, but service visible blocks before the halo.
+      this.bounds.min.set((extent?.[0]??entry.x),-5,(extent?.[1]??entry.z));
+      this.bounds.max.set((extent?.[2]??entry.x+size),14,(extent?.[3]??entry.z+size));
+      if(this.cameraFrustum.intersectsBox(this.bounds))inView.add(entry);
+      return true;
+    }).sort((a,b)=>Number(inView.has(b))-Number(inView.has(a))||distance(a,target,size)-distance(b,target,size)).slice(0,44);
     this.wanted=new Set(nearby);
-    if(this.destination&&this.wanted.has(this.destination))this.destination=undefined;
+    if(!flight||(!passingThrough&&this.destination&&this.wanted.has(this.destination)))this.destination=undefined;
+    this.cancelStaleWork();
     this.queue=nearby.filter(entry=>!entry.object&&!entry.data&&!this.active.has(entry)&&(!entry.retryAt||entry.retryAt<Date.now()));
     for(const entry of this.cache) {
       if(!entry.object)continue;
@@ -136,6 +145,7 @@ export class RegionTiles {
     this.root.visible=false;
     if(!this.shape)return;
     this.wanted.clear();this.queue=[];this.shape='';
+    this.cancelStaleWork();
     this.root.clear();
   }
   resumeGeometry() {
@@ -143,7 +153,17 @@ export class RegionTiles {
     this.scheduleMount();
   }
   private startFetches() {
-    if(this.closed||this.passingThrough||(this.root.children.length&&this.options.allowFetch?.()===false))return;
+    if(this.closed||this.passingThrough||!this.queue.length)return;
+    if(this.options.allowFetch?.()===false&&(this.focus||this.root.children.length)){
+      // During a direct pan, start only the district actually under the
+      // target. Keep all neighbours and geometry on the existing idle gate.
+      const focus=this.focus;
+      if(focus&&this.active.size<5&&!focus.data&&!focus.object&&!this.active.has(focus)){
+        const index=this.queue.indexOf(focus);
+        if(index>=0){this.queue.splice(index,1);this.request(focus,true);}
+      }
+      return;
+    }
     while(this.active.size<5&&this.queue.length) {
       const entry=this.queue.shift()!;
       if(this.active.has(entry)||entry.data||entry.object||!this.wanted.has(entry))continue;
@@ -182,7 +202,9 @@ export class RegionTiles {
     if(packed){
       const response=await fetchMap(import.meta.env.BASE_URL+packed,{signal,priority:priority?'high':'low'});
       if(!response.ok)throw new Error(`Map tile ${key}: ${response.status}`);
-      return unpackDistrict(await (await unpackGzip(response)).json());
+      const tile=await (await unpackGzip(response)).json();
+      signal.throwIfAborted();
+      return unpackDistrict(tile);
     }
     const fetchTile=async <R>(name:string,gzip:boolean)=>{
       const response=await fetch(`${import.meta.env.BASE_URL}data/${name}/${key}.json${gzip?'.gz':''}${this.options.query??''}`,{signal,priority:priority?'high':'low'});
@@ -207,51 +229,70 @@ export class RegionTiles {
       for(const entry of this.wanted)if(entry.data&&!entry.detail)return {entry,detail:true};
     return undefined;
   }
-  private stopWork() {
-    if(!this.work)return;
-    this.work.steps.return(undefined);
-    disposeTile(this.work.group);
-    this.work=undefined;
+  private cancelStaleWork() {
+    for(const [entry,request] of this.active){
+      if(this.wanted.has(entry)||entry===this.destination)continue;
+      request.abort();
+      this.active.delete(entry);
+    }
+    for(const [entry,work] of this.pending){
+      // A short zoom reversal can resume a partially visible close-up cell.
+      if(this.wanted.has(entry)&&(!work.detail||this.detailed||work.cell))continue;
+      this.pending.delete(entry);
+      work.steps.return(undefined);
+      disposeTile(work.group);
+      if(work.cell){
+        work.cell.removeFromParent();
+        disposeTile(work.cell);
+      }
+    }
   }
   private scheduleMount() {
-    if(this.mountTimer!==undefined||this.closed||this.preparing||this.options.allowBuild?.()===false
-      ||(!this.work&&!this.nextWork()))return;
+    if(this.mountTimer!==undefined||this.closed||this.passingThrough||this.preparing||this.options.allowBuild?.()===false
+      ||!this.nextWork())return;
     // Geometry can advance between draws on slow GPUs. Keep the tasks short
     // enough that input and animation still get regular main-thread time.
     this.mountTimer=window.setTimeout(()=>{
       this.mountTimer=undefined;
-      if(this.options.allowBuild?.()===false)return;
+      if(this.closed||this.passingThrough||this.options.allowBuild?.()===false)return;
       const end=performance.now()+(this.options.geometryBudget?.()??GEOMETRY_TIME_MS);
       do {
-        if(this.work&&(!this.wanted.has(this.work.entry)||(this.work.detail&&!this.detailed)))this.stopWork();
-        if(!this.work){
-          const next=this.nextWork();
-          if(!next)break;
-          const {entry,detail}=next;
+        // Re-evaluate at each time slice. A late centre response preempts
+        // the neighbour without losing its already generated geometry.
+        const next=this.nextWork();
+        if(!next)break;
+        const {entry,detail}=next;
+        let work=this.pending.get(entry);
+        if(!work){
           const group=new T.Group();
-          this.work={entry,detail,group,steps:this.build(entry.data!,entry.key,group,detail)};
+          work={entry,detail,group,steps:this.build(entry.data!,entry.key,group,detail)};
+          this.pending.set(entry,work);
         }
-        const work=this.work;
-        if(!work.steps.next().done)continue;
-        this.work=undefined;
-        const prepared=this.options.prepare?.(work.group);
+        let step=work.steps.next();
+        while(!step.done&&!step.value&&performance.now()<end)step=work.steps.next();
+        if(!step.done&&!step.value)break;
+        const cell=step.value;
+        if(step.done)this.pending.delete(entry);
+        const prepared=this.options.prepare?.(cell||work.group);
         if(prepared){
           this.preparing=true;
           const finish=()=>{
             this.preparing=false;
-            this.mount(work);
+            this.mount(work,cell);
             this.scheduleMount();
           };
           void prepared.then(finish,finish);
           break;
         }
-        this.mount(work);
+        this.mount(work,cell);
       }while(performance.now()<end);
       this.scheduleMount();
     },this.options.geometryBudget&&this.options.geometryBudget()<=1?8:0);
   }
-  private mount({entry,detail,group}:TileWork){
-    if(this.closed||(detail?!entry.object:!this.wanted.has(entry))){
+  private mount(work:TileWork,cell:void|T.Group){
+    const {entry,detail}=work;
+    const group=cell||work.group;
+    if(this.closed||(cell&&this.pending.get(entry)!==work)||(detail?!entry.object:!this.wanted.has(entry))){
       disposeTile(group);
       return;
     }
@@ -262,10 +303,13 @@ export class RegionTiles {
     });
     entry.used=this.stamp;
     if(detail){
-      entry.detail=group;
       group.visible=false;
       entry.object!.add(group);
-      entry.data=undefined;
+      if(cell)work.cell=cell;
+      else{
+        entry.detail=group;
+        entry.data=undefined;
+      }
     }else{
       entry.object=group;
       if(entry.data)this.options.onMountBase?.(entry.data);
@@ -292,7 +336,8 @@ export class RegionTiles {
     this.closed=true;window.clearTimeout(this.mountTimer);this.queue=[];
     for(const request of this.active.values())request.abort();
     this.active.clear();
-    this.stopWork();
+    this.wanted.clear();
+    this.cancelStaleWork();
     for(const entry of this.cache)if(entry.object)disposeTile(entry.object);
     this.root.clear();
   }

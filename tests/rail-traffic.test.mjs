@@ -6,9 +6,12 @@ import { getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.t
 import { continuousRailways } from '../src/rail-centrelines.mjs';
 import { alignTrainTrack, indexRailTracks, RailTraffic } from '../src/rail-traffic.mjs';
 
+const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
+const {rail}=read('../public/data/region.json');
+const {routes}=read('../public/data/transit.json');
+const timetable=read('../public/data/mmts-timetable.json');
+
 test('Secunderabad MMTS stays on the surveyed rail through both ends of the platforms',()=>{
-  const {routes}=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url),'utf8'));
-  const {rail}=JSON.parse(readFileSync(new URL('../public/data/region.json',import.meta.url),'utf8'));
   const route=routes.find(({id})=>id==='mmts-ramachandrapuram');
   const track=rail.find(({p})=>p.some(([x,z])=>x===367.22&&z===-306.97));
   assert.ok(route&&track);
@@ -63,9 +66,7 @@ test('closely mapped parallel rails give two train bodies clearance',()=>{
 });
 
 test('the mapped HITEC City main line gives opposite services room to pass',()=>{
-  const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
   const {through}=read('../src/express-rail-corridors.json');
-  const {rail}=read('../public/data/region.json');
   const source=line(through.p),tracks=indexRailTracks(rail);
   const paths=[alignTrainTrack(source,tracks,1),alignTrainTrack(source,tracks,-1)];
   const station=paths[0].lengths.findIndex(value=>value>=through.at['hitec-city']);
@@ -75,7 +76,6 @@ test('the mapped HITEC City main line gives opposite services room to pass',()=>
 });
 
 test('the Devagiri Express pair passes on the Bolarum–Medchal double track',()=>{
-  const {rail}=JSON.parse(readFileSync(new URL('../public/data/region.json',import.meta.url),'utf8'));
   const tracks=indexRailTracks(continuousRailways(rail));
   const start=Date.parse('2026-12-08T13:51:30+05:30');
   const trains=['17057','17058'].map(key=>{
@@ -115,10 +115,7 @@ test('a pair of through rails stays separate alongside sidings and turnouts',()=
 });
 
 test('Fatehnagar keeps the Falaknuma MMTS and Vijayapura express on separate running rails',()=>{
-  const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
-  const {rail}=read('../public/data/region.json');
   const index=indexRailTracks(continuousRailways([...rail,lallagudaChord]));
-  const {routes}=read('../public/data/transit.json');
   const route=routes.find(({id})=>id==='mmts-ramachandrapuram');
   const express=expressRuns.find(({service})=>service.number==='17030');
   const east=alignTrainTrack(line(route.p),index,-1,route.id);
@@ -160,9 +157,7 @@ test('a follower matches the pace of a slower train on the same eastern running 
 });
 
 test('through services at Necklace Road follow the same westbound rail at the branch',()=>{
-  const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
-  const {rail}=read('../public/data/region.json');
-  const {paths}=read('../public/data/mmts-timetable.json');
+  const {paths}=timetable;
   const index=indexRailTracks(continuousRailways([...rail,lallagudaChord]));
   const local=paths.find(({id})=>id==='mmts-through-medchal');
   const express=expressRuns.find(({service})=>service.number==='17208');
@@ -215,9 +210,7 @@ test('an existing junction signal survives a missing approach forecast',()=>{
 });
 
 test('Charlapalli’s west approach keeps MMTS and express trains on separate running lines',()=>{
-  const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
-  const {rail}=read('../public/data/region.json');
-  const {paths}=read('../public/data/mmts-timetable.json');
+  const {paths}=timetable;
   const index=indexRailTracks(continuousRailways([...rail,lallagudaChord]));
   const route=paths.find(({id})=>id==='mmts-through-ghatkesar');
   const express=expressRuns.find(({service})=>service.number==='12806');
@@ -238,7 +231,6 @@ test('Charlapalli’s west approach keeps MMTS and express trains on separate ru
 });
 
 test('opposing express trains keep moving on the western and eastern main lines',()=>{
-  const {rail}=JSON.parse(readFileSync(new URL('../public/data/region.json',import.meta.url),'utf8'));
   const tracks=indexRailTracks(continuousRailways(rail));
   for(const [first,second,localTime] of [
     ['17009','17647','09:22:00'],
@@ -263,10 +255,6 @@ test('opposing express trains keep moving on the western and eastern main lines'
 });
 
 test('MMTS trains pass on the separate rails at Budvel and north of Gowdavalli',()=>{
-  const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
-  const {rail}=read('../public/data/region.json');
-  const {routes}=read('../public/data/transit.json');
-  const timetable=read('../public/data/mmts-timetable.json');
   const tracks=indexRailTracks(continuousRailways(rail));
   for(const [routeId,time,numbers] of [
     ['mmts-umdanagar','17:54:12',['47164','47210']],

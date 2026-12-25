@@ -120,7 +120,9 @@ Leave both cache variables unset on Preview unless you need to test the cache. F
 
 For an optional local cache test, use the local `VITE_CONVEX_SITE_URL` from `.env.local` as the value of `FLIGHT_CACHE_CONVEX_SITE_URL` in the same file. Set a third, local-only `FLIGHT_CACHE_SECRET` in the file and on the local Convex deployment. Restart Vite after editing the file. Keep flight secrets server-side and outside Git.
 
-The map combines recent aircraft reports by identity and estimates motion for short gaps. Last-known aircraft are labelled while the feed reconnects. Airport surface movement depends on receiver coverage. Select an aircraft to see its recent track and any available route.
+The map combines reports by aircraft identity and estimates turns, climbs and runway movements between updates. The flight card shows the age of the last report. Estimated taxi routes and stands at RGIA and Begumpet are for display only. The aircraft mesh uses the same versioned map assets and same-origin fallback as the terrain.
+
+To compare tracking against another checkout, run `node scripts/replay-flight-gaps.mjs recording.ndjson ../other-checkout/src` with one saved `/api/live-flights` response per line. The replay runs offline. Keep recordings out of Git.
 
 | Optional server environment variable | What it enables |
 | --- | --- |
@@ -155,7 +157,7 @@ Express and MMTS trains move on published schedules in Hyderabad time. The expre
 
 ## Showroom display vehicles
 
-These display vehicles use the models credited below under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The meshes were simplified, grounded, scaled to metres, and converted to baked vertex colors for the close-up showroom views.
+These display vehicles use the models credited below under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The meshes were simplified, grounded, scaled to metres, and converted to baked vertex colors for the close-up showroom views. Street traffic reuses the Baleno, Thar, Scorpio and Classic 350 with road-scale transforms, varied paint and working lights. The Classic 350 also has a helmeted rider.
 
 | Model | Creator | Source |
 | --- | --- | --- |

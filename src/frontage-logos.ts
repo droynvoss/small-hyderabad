@@ -1,3 +1,5 @@
+import cgusta from './logos/c-gusta.svg?no-inline';
+import coffeeCup from './logos/coffee-cup.svg?no-inline';
 import continental from './logos/continental.webp?no-inline';
 import cyient from './logos/cyient.webp?no-inline';
 import rajapushpa from './logos/rajapushpa.png?no-inline';
@@ -19,6 +21,8 @@ import trident from './logos/trident.webp?no-inline';
 import bsnl from './logos/bsnl.webp?no-inline';
 
 export const frontageLogos={
+  'C! GUSTA':cgusta,
+  'THE COFFEE CUP':coffeeCup,
   'CONTINENTAL HOSPITALS':continental,
   'CYIENT':cyient,
   'RAJAPUSHPA':rajapushpa,

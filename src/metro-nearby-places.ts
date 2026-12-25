@@ -44,6 +44,7 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
   return {
     key:`metro-nearby:${site.id}`,id:site.id,name,category:styleName,center:at,pin,span,angle,polar:.88,
     lift:tall*.49+.24,radius:radius+4,
+    ...(site.id==='peddamma-temple'&&{angle:1.29,clearTrees:[-643.2,-288.2,-634,-282.6] as [number,number,number,number]}),
     ...(site.id==='white-house-begumpet'&&{center:[-85.42,-342.38] as MapPoint,angle:-1.86,polar:.61,span:17}),
     ...(site.id==='gagan-vihar'&&{angle:-.97}),
     ...(site.id==='jala-soudha'&&{angle:1.92}),
@@ -52,6 +53,10 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
     ...(site.id==='amsri-central-court'&&{angle:-2.48}),
     importance:important?4:2,detailSpan:important?[66,146]:[36,104],labelSpan:important?190:107,
     clearTrees:site.id==='begumpet-hockey-stadium'?[136.65,-448.25,151.20,-430.30]:undefined,
+    ...(site.style==='esi'&&{
+      span:42,detailSpan:[80,161] as [number,number],
+      clearTrees:[-281.6,-489.45,-249.98,-461.08] as [number,number,number,number],
+    }),
     ...(site.id==='genpact-uppal'&&{
       span:39,radius:20,angle:.34,polar:.69,detailSpan:[64,124] as [number,number],
       clearTrees:[873,-76.8,895.3,-56.7] as [number,number,number,number],
@@ -109,8 +114,8 @@ export const metroNearbyLinks:Record<string,string[]>={
   'balanagar':['idl-lake','chennai-shopping-mall-balanagar'],
   'moosapet':['tnr-plaza-moosapet'],
   'bharat-nagar':['rail-bharath-nagar'],
-  'erragadda':['gokul-theatre'],
-  'esi-hospital':['esic-sanathnagar'],
+  'erragadda':['gokul-theatre','state-mental-health-centre-erragadda'],
+  'esi-hospital':['esic-sanathnagar','dr-mcr-tims-sanathnagar','nriumsd-erragadda'],
   's-r-nagar':['sr-nagar-police-station','esic-sanathnagar'],
   'ameerpet':['vasavi-mpm-grand','swarna-jayanti-complex','huda-maitrivanam','aditya-trade-centre'],
   'panjagutta':['next-galleria-mall-punjagutta','mpm-timesquare-punjagutta','nizamia-observatory','hyderabad-central-panjagutta','yashoda-somajiguda'],

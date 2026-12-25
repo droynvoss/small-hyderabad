@@ -68,7 +68,10 @@ export function roadJunctions(roads) {
 
 /** Leave a visible median where the source has two long, closely spaced carriageways. */
 export function fitParallelRoads(roads) {
-  const index=new Map(),segments=new Map(),cellSize=3;
+  // Each segment extends at most two units from its midpoint. Bucket only
+  // its centre, then query the surrounding cells rather than copying every
+  // edge to all the cells touched by its padded bounds.
+  const index=new Map(),segments=new Map(),cellSize=4;
   for(const road of roads){
     if(!/^(motorway|trunk|primary|secondary)$/.test(road.k))continue;
     const list=[];
@@ -79,37 +82,42 @@ export function fitParallelRoads(roads) {
       if(length<.06)continue;
       const count=Math.ceil(length/4),dx=(u-x)/length,dz=(v-z)/length,step=length/count;
       for(let j=0;j<count;j++){
-        const ax=x+j*step*dx,az=z+j*step*dz,bx=ax+step*dx,bz=az+step*dz;
+        const ax=x+j*step*dx,az=z+j*step*dz;
         const edge={road,x:ax,z:az,dx,dz,length:step};
         list.push(edge);
-        const west=Math.floor((Math.min(ax,bx)-1.5)/cellSize),east=Math.floor((Math.max(ax,bx)+1.5)/cellSize);
-        const north=Math.floor((Math.min(az,bz)-1.5)/cellSize),south=Math.floor((Math.max(az,bz)+1.5)/cellSize);
-        for(let a=west;a<=east;a++){
-          let column=index.get(a);
-          if(!column)index.set(a,column=new Map());
-          for(let b=north;b<=south;b++){
-            const bucket=column.get(b);
-            if(bucket)bucket.push(edge);else column.set(b,[edge]);
-          }
-        }
+        const a=Math.floor((ax+dx*step*.5)/cellSize),b=Math.floor((az+dz*step*.5)/cellSize);
+        let column=index.get(a);
+        if(!column)index.set(a,column=new Map());
+        const bucket=column.get(b);
+        if(bucket)bucket.push(edge);else column.set(b,[edge]);
       }
     }
   }
   const widths=new WeakMap();
   for(const [road,list] of segments){
     const width=pavementWidth(road),level=grade(road);
+    const reach=Math.sqrt(4+width*width);
     let matched=0,total=0,spacing=0;
     for(const edge of list){
       total+=edge.length;
       const x=edge.x+edge.dx*edge.length*.5,z=edge.z+edge.dz*edge.length*.5;
       let closest=width;
-      for(const other of index.get(Math.floor(x/cellSize))?.get(Math.floor(z/cellSize))??[]){
-        if(other.road===road||other.road.k!==road.k||grade(other.road)!==level)continue;
-        if(Math.abs(edge.dx*other.dx+edge.dz*other.dz)<.992)continue;
-        const ox=x-other.x,oz=z-other.z,along=ox*other.dx+oz*other.dz;
-        if(along<0||along>other.length)continue;
-        const distance=Math.abs(ox*other.dz-oz*other.dx);
-        if(distance>.24&&distance<closest)closest=distance;
+      const east=Math.floor((x+reach)/cellSize),south=Math.floor((z+reach)/cellSize);
+      for(let a=Math.floor((x-reach)/cellSize);a<=east;a++){
+        const column=index.get(a);
+        if(!column)continue;
+        for(let b=Math.floor((z-reach)/cellSize);b<=south;b++){
+          const bucket=column.get(b);
+          if(!bucket)continue;
+          for(const other of bucket){
+            if(other.road===road||other.road.k!==road.k||grade(other.road)!==level)continue;
+            if(Math.abs(edge.dx*other.dx+edge.dz*other.dz)<.992)continue;
+            const ox=x-other.x,oz=z-other.z,along=ox*other.dx+oz*other.dz;
+            if(along<0||along>other.length)continue;
+            const distance=Math.abs(ox*other.dz-oz*other.dx);
+            if(distance>.24&&distance<closest)closest=distance;
+          }
+        }
       }
       if(closest<width){matched+=edge.length;spacing+=closest*edge.length;}
     }

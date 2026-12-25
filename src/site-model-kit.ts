@@ -1,3 +1,4 @@
+import { siteTree } from './tree-crown';
 import * as T from 'three';
 import { retiredAnchor } from './landmark-clearance';
 import { installSigns, type FacadeSign } from './site-signs';
@@ -8,7 +9,8 @@ import type { MapPolygon } from './region';
 import type { MapPoint } from './transit-data';
 import type { CitySite } from './city-site-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
-import { applyHeritageSurface, applyIllustratedMaterial } from './illustrated-material';
+import { FaceInk, illustrateLandmark, inkBox, inkCylinder, inkBuffer } from './landmark-ink';
+import { applyHeritageSurface, applyIllustratedMaterial, gradeLawnTint, architecturalEdges, illustrateProps } from './illustrated-material';
 import { oldCityPaintAtlas } from './old-city-painted-surfaces';
 import { applyFlagWind, expandFlagBounds, flagClothGeometry, type FlagPattern } from './flag-cloth';
 
@@ -40,6 +42,8 @@ const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   'accent-lamp':new T.MeshStandardMaterial({vertexColors:true,roughness:.51,side:T.DoubleSide,emissive:'#7678c4',emissiveIntensity:.018}),
 };
 const up=new T.Vector3(0,1,0);
+const beamTemplate=new T.BoxGeometry().toNonIndexed();
+const beamRotation=new T.Matrix4(),beamNormalMatrix=new T.Matrix3(),beamNormal=new T.Vector3();
 
 export function setSiteNight(models:T.Group,night:boolean) {
   for(const group of models.children)setModelNight(group,night);
@@ -112,12 +116,31 @@ function appendSurface(positions:number[],vertices:readonly Point3[]) {
   for(let n=2;n<vertices.length;n++)positions.push(...vertices[0],...vertices[n-1],...vertices[n]);
 }
 
-type SiteBatch={finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[];rooms?:number[]}};
+function outlined(finish:Finish){
+  return finish==='solid'||finish==='architectural'||finish==='glass'||finish==='metal'||finish==='lime-plaster'||finish==='granite';
+}
+
+type SiteBatch={finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[];rooms?:number[];ink?:FaceInk}};
 
 // One value per pane, shared by both triangles. Adjacent bays borrow
 // their occupancy from a wider room, with a separate dimmer per window.
 // The result is stable across batch boundaries and terrain/detail reloads.
-function roomLevel(points:number[]){
+// Colour temperature and occupied rooms are independent of draw distance.
+// Pigments on illuminated signs keep their original colour.
+function lightingFor(category:string){
+  if(/hospital|medical centre|clinic/i.test(category))
+    return {glass:'#dfedff',wash:[.72,.87,1],dark:116,entrance:true};
+  if(/stadium|cricket|arena|sports complex/i.test(category))
+    return {glass:'#dae9fc',wash:[.89,.95,1],dark:152,entrance:false};
+  if(/monument|heritage|palace|museum|fortress|tomb/i.test(category))
+    return {glass:'#ffc98b',wash:[1.19,.74,.36],dark:188,entrance:false};
+  if(/office|technology park|tech park|business park|corporate|IT campus/i.test(category))
+    return {glass:'#c2d9f0',wash:[.86,.86,.92],dark:185,entrance:true};
+  if(/restaurant|café|coffee|shop|store|mall|retail|bakery|cinema|function hall|event venue/i.test(category))
+    return {glass:'#ffcd98',wash:[1,.71,.47],dark:107,entrance:true};
+}
+
+function roomLevel(points:number[],dark:number){
   if(points.length!==18)return 18;
   const x=(points[0]+points[6])*.5,z=(points[2]+points[8])*.5;
   const height=Math.abs(points[1]-points[7]);
@@ -125,12 +148,15 @@ function roomLevel(points:number[]){
   const seed=Math.imul(Math.floor(x*.91),73856093)^Math.imul(Math.floor(z*.91),19349663)
     ^Math.imul(Math.floor((points[1]+points[7])*1.25),83492791);
   const room=Math.imul(seed^(seed>>>16),0x45d9f3b)>>>24;
-  return room<178?10+room%19:78+(room%82)+Math.abs(Math.floor((x+z)*19)%31);
+  return room<dark?10+room%19:78+(room%82)+Math.abs(Math.floor((x+z)*19)%31);
 }
 
 export class SiteArt {
+  private readonly lighting;
   private readonly batches=new Map<string,SiteBatch>();
   private readonly waterAreas:SiteWater[]=[];
+  // Populated only by the offline geometry replay.
+  declare audit?:{boundaries:Ring[];drives:Ring[]};
   private readonly nightLights:SiteLightAnchor[]=[];
   private machines?:MachineBuilder[];
   private paintedMeshes?:T.Mesh[];
@@ -182,7 +208,8 @@ export class SiteArt {
   private readonly batchOffset:number;
   private readonly tint=new T.Color();
 
-  constructor(private site:Pick<CitySite,'id'|'center'>,private terrain:TerrainField,private batchSize=0,centerBatches=false) {
+  constructor(private site:Pick<CitySite,'id'|'center'>&{category?:string},private terrain:TerrainField,private batchSize=0,centerBatches=false) {
+    this.lighting=lightingFor(site.category??'');
     this.origin=[site.center[0],0,site.center[1]];
     this.surfaceGrids=terrain.surfaceGrids;
     this.batchOffset=centerBatches?.5:0;
@@ -207,6 +234,9 @@ export class SiteArt {
   private add(geometry:T.BufferGeometry,color:string|null,finish:Finish='solid') {
     const piece=!this.batchSize&&geometry.index?geometry.toNonIndexed():geometry;
     if(geometry!==piece)geometry.dispose();
+    if(geometry instanceof T.BoxGeometry)piece.userData.inkBox=true;
+    if(piece!==geometry&&architecturalEdges&&outlined(finish)&&geometry instanceof T.CylinderGeometry&&geometry.parameters.radialSegments>=8)
+      piece.userData.inkCylinder=geometry;
     if(finish!=='old-city-paint')piece.deleteAttribute('uv');
     const pos=piece.getAttribute('position'),count=pos.count;
     if(color!==null){
@@ -257,6 +287,7 @@ export class SiteArt {
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    if(batch.faces.ink)geometry.userData.ink=batch.faces.ink;
     if(batch.faces.rooms)geometry.setAttribute('roomLight',new T.Uint8BufferAttribute(batch.faces.rooms,1,true));
     geometry.computeVertexNormals();
     if(this.batchSize)this.indexFaces(geometry,positions.length/3);
@@ -264,7 +295,7 @@ export class SiteArt {
     batch.faces=undefined;
   }
 
-  private triangles(points:number[],color:string,finish:Finish='solid') {
+  private triangles(points:number[],color:string,finish:Finish='solid',perimeter?:'quads'|Ring[]) {
     if(!points.length)return;
     const [ox,,oz]=this.origin;
     let left=Infinity,right=-Infinity,back=Infinity,front=-Infinity;
@@ -274,11 +305,17 @@ export class SiteArt {
     }
     const batch=this.batch(finish,left+right-2*ox,back+front-2*oz);
     const {positions,colors}=batch.faces??={positions:[],colors:[]};
+    if(perimeter&&architecturalEdges&&outlined(finish)){
+      const ink=batch.faces.ink??=new FaceInk();
+      if(perimeter==='quads')ink.panels(positions.length/3,points.length/18);
+      else ink.roof(points,perimeter,positions.length/3);
+    }
     if(finish==='glass'){
-      const rooms=batch.faces.rooms??=[],level=roomLevel(points);
+      const rooms=batch.faces.rooms??=[],level=roomLevel(points,this.lighting?.dark??178);
       for(let i=0;i<points.length;i+=3)rooms.push(level);
     }
     const tint=this.tint.set(color);
+    if(finish==='ground')gradeLawnTint(tint);
     for(let i=0;i<points.length;i+=3){
       // Match the world-space Float32 grid of adjoining road and terrain
       // vertices before rebasing. Otherwise shared path ends can split.
@@ -291,13 +328,13 @@ export class SiteArt {
   surface(vertices:Point3[],color:string,finish:Finish='solid') {
     const positions:number[]=[];
     appendSurface(positions,vertices);
-    this.triangles(positions,color,finish);
+    this.triangles(positions,color,finish,vertices.length===4?'quads':undefined);
   }
 
   surfaces(faces:readonly Point3[][],color:string,finish:Finish='solid') {
     const positions:number[]=[];
     for(const face of faces)appendSurface(positions,face);
-    this.triangles(positions,color,finish);
+    this.triangles(positions,color,finish,faces.every(face=>face.length===4)?'quads':undefined);
   }
 
   box(x:number,z:number,w:number,d:number,height:number,y:number,color:string,angle=0,finish:Finish='solid'){
@@ -312,8 +349,33 @@ export class SiteArt {
     const length=axis.length();
     if(length<.001)return;
     const direction=new T.Quaternion().setFromUnitVectors(up,axis.divideScalar(length));
-    this.add(new T.BoxGeometry(width,length,depth).applyQuaternion(direction)
-      .translate((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),color);
+    const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,z=(a[2]+b[2])/2;
+    if(this.batchSize){
+      this.add(new T.BoxGeometry(width,length,depth).applyQuaternion(direction).translate(x,y,z),color);
+      return;
+    }
+    // Trench walls and railings contain thousands of short spans. Reuse the
+    // box topology and emit only the attributes consumed by the site merge.
+    const {position,normal}=beamTemplate.attributes;
+    const points=new Float32Array(position.count*3),normals=new Float32Array(points.length),colors=new Float32Array(points.length);
+    const [ox,,oz]=this.origin,tint=this.tint.set(color);
+    const m=beamRotation.makeRotationFromQuaternion(direction).elements;
+    beamNormalMatrix.getNormalMatrix(beamRotation);
+    for(let i=0;i<position.count;i++){
+      if(i%6===0)beamNormal.fromBufferAttribute(normal,i).applyNormalMatrix(beamNormalMatrix);
+      const u=Math.fround(position.getX(i)*width),v=Math.fround(position.getY(i)*length),w=Math.fround(position.getZ(i)*depth);
+      // Match BoxGeometry's Float32 rotation and world translation before rebasing.
+      points[i*3]=Math.fround(Math.fround(m[0]*u+m[4]*v+m[8]*w)+x)-ox;
+      points[i*3+1]=Math.fround(m[1]*u+m[5]*v+m[9]*w)+y;
+      points[i*3+2]=Math.fround(Math.fround(m[2]*u+m[6]*v+m[10]*w)+z)-oz;
+      beamNormal.toArray(normals,i*3);
+      tint.toArray(colors,i*3);
+    }
+    const piece=new T.BufferGeometry();
+    piece.setAttribute('position',new T.BufferAttribute(points,3));
+    piece.setAttribute('normal',new T.BufferAttribute(normals,3));
+    piece.setAttribute('color',new T.BufferAttribute(colors,3));
+    this.batch('solid',0,0).pieces.push(piece);
   }
 
   cylinder(x:number,z:number,r:number,height:number,y:number,color:string,sides=12,top=r,finish:Finish='solid') {
@@ -366,16 +428,17 @@ export class SiteArt {
   prism(points:Ring,y:number,height:number,wall:string,roof=wall,holes:Ring[]=[],finish:Finish='solid') {
     const ring=exterior(points), top=y+height;
     const triangles:number[]=[];
-    polygon(triangles,ring,top,holes.map(exterior));
-    this.triangles(triangles,roof,finish);
+    const openings=holes.map(exterior);
+    polygon(triangles,ring,top,openings);
+    this.triangles(triangles,roof,finish,[ring,...openings]);
     const sides:number[]=[];
-    for(const edge of [ring,...holes.map(exterior)]){
+    for(const edge of [ring,...openings]){
       for(let i=0;i<edge.length;i++){
         const [x,z]=edge[i], [a,b]=edge[(i+1)%edge.length];
         sides.push(x,y,z,a,y,b,a,top,b,x,y,z,a,top,b,x,top,z);
       }
     }
-    this.triangles(sides,wall,finish);
+    this.triangles(sides,wall,finish,'quads');
   }
 
   grade(points:Ring,offset:number,color:string,holes:Ring[]=[],finish:'ground'|'floodlit'='ground') {
@@ -395,6 +458,7 @@ export class SiteArt {
 
   path(points:Ring,width:number,offset:number,color:string,finish:'ground'|'floodlit'='ground') {
     const base:number[]=[];
+    if(width>=.35)this.audit?.drives.push(points);
     strip(base,points,width,offset,{maxSegment:3});
     this.triangles(this.drape(base),color,finish);
   }
@@ -414,8 +478,7 @@ export class SiteArt {
           [x+dx,y+height*.84,z+dz],[x+dx*.54+dz*.15,y+height*1.04,z+dz*.54-dx*.15]],color,finish);
       }
     }else{
-      this.cylinder(x,z,height*.076,height*.57,y,'#8b755b',6,height*.076,finish);
-      this.rock(x,z,height*.42,height*.51,y+height*.51,color,x*.24+z*.53,finish);
+      this.coloredGeometry(siteTree(x,y,z,height,this.tint.set(color)),finish);
     }
   }
 
@@ -454,6 +517,20 @@ export class SiteArt {
     group.name=this.site.id;
     if(this.passengerWalks)group.userData.passengerWalks=this.passengerWalks;
     group.position.set(...this.origin);
+    // Low fascia lights illuminate the pavement immediately outside the
+    // entrance. Skip rooftop marks, unlit paint and nearby duplicate rows.
+    if(this.lighting?.entrance&&this.signs){
+      for(const {a,b,c,lit} of this.signs){
+        const dx=b[0]-a[0],dz=b[2]-a[2],w=Math.hypot(dx,dz);
+        if(!lit||w<.45||c[1]-a[1]<.06||Math.abs(a[1]-b[1])>.01)continue;
+        const x=(a[0]+b[0])*.5-dz*.22/w,z=(a[2]+b[2])*.5+dx*.22/w;
+        const ground=this.floor(x,z);
+        if(a[1]-ground>1.35||a[1]-ground<.2)continue;
+        if(this.nightLights.some(p=>Math.abs(p.position[0]-x)<.64&&Math.abs(p.position[2]-z)<.64))continue;
+        const r=Math.min(1.85,.97+w*.36);
+        this.glow(x,z,ground+.38,r,r*r*.21);
+      }
+    }
     group.userData.nightLights=this.nightLights;
     const materials=new Map<Finish,T.MeshStandardMaterial>();
     let complete=false;
@@ -463,17 +540,39 @@ export class SiteArt {
         const {finish,pieces}=batch;
         const geometry=mergeGeometries(pieces);
         if(geometry){
+          if(architecturalEdges&&outlined(finish)){
+            const ink=inkBuffer(geometry);
+            let offset=0;
+            for(const piece of pieces){
+              if(piece.userData.inkBox)inkBox(ink,offset,!!piece.index);
+              if(piece instanceof T.CylinderGeometry)inkCylinder(ink,offset,piece,true);
+              else if(piece.userData.inkCylinder)inkCylinder(ink,offset,piece.userData.inkCylinder,false);
+              piece.userData.ink?.write(ink,offset);
+              offset+=piece.attributes.position.count;
+            }
+          }
           geometry.computeBoundingSphere();
           if(finish==='flag-cloth')expandFlagBounds(geometry);
           let material=materials.get(finish);
           if(!material){
             material=surfaceMaterials[finish].clone();
             materials.set(finish,material);
-            if(finish==='solid'||finish==='ground'||finish==='canopy')applyIllustratedMaterial(material);
-            else if(finish==='glass'||finish==='metal')applyIllustratedMaterial(material,.4);
-            else if(finish==='granite'||finish==='lime-plaster')applyHeritageSurface(material,finish);
+            if(this.lighting){
+              if(finish==='glass')material.emissive.set(this.lighting.glass);
+              if(finish==='floodlight')material.emissive.set('#e9f5ff');
+              if(finish!=='ground'&&finish!=='canopy')material.userData.siteWash=this.lighting.wash;
+            }
+            if(finish==='granite'||finish==='lime-plaster')applyHeritageSurface(material,finish);
+            if(outlined(finish))illustrateLandmark(material,finish==='glass'||finish==='metal'?.69:
+              finish==='granite'||finish==='lime-plaster'?.72:1);
+            else if(finish==='canopy')applyIllustratedMaterial(material,.98,'foliage');
+            else if(finish==='ground')applyIllustratedMaterial(material);
             if(finish==='old-city-paint')material.map=oldCityPaintAtlas();
-            if(finish==='flag-cloth')applyFlagWind(material);
+            if(finish==='flag-cloth'){
+              applyFlagWind(material);
+              applyIllustratedMaterial(material,.44,'model');
+            }
+            if(finish==='gold'||finish==='old-city-paint')applyIllustratedMaterial(material,.54);
             if(finish==='metal'&&this.site.id==='nfdb-fish-building'){
               // Cool grazing reflections across the curved aluminium scales.
               material.roughness=.41;
@@ -516,6 +615,7 @@ export class SiteArt {
                   '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;');
               };
               material.customProgramCacheKey=()=> 'floodlit-ground';
+              applyIllustratedMaterial(material,.72);
             }
             applySiteCoverage(material,coverage,true);
           }
@@ -537,6 +637,7 @@ export class SiteArt {
         }
         this.waterAreas.length=0;
       }
+      const hasProps=!!(this.machines||this.paintedMeshes);
       if(this.paintedMeshes){
         for(const mesh of this.paintedMeshes){
           for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])applySiteCoverage(material,coverage,true);
@@ -551,6 +652,7 @@ export class SiteArt {
         };
         this.machines=undefined;
       }
+      if(hasProps)illustrateProps(group);
       if(this.signs)installSigns(group,this.signs,coverage,this.origin);
       complete=true;
     }finally{

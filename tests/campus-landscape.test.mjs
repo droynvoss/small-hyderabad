@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createServer} from 'vite';
+import {loadSource as load} from './load-source.mjs';
 import {tile} from '../scripts/map-distribution.mjs';
 import {pointInPolygon} from '../src/geo.mjs';
 import {hitecOffices} from '../src/hitec-office-data.ts';
@@ -9,10 +9,6 @@ import {hitecOffices} from '../src/hitec-office-data.ts';
 const json=path=>JSON.parse(readFileSync(path,'utf8'));
 
 test('campus landscaping keeps parking, trees and pedestrian routes clear of buildings and water',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   const {copingWidth}=await load('landmark-boundaries');
   const {SiteArt}=await load('site-model-kit');
   const {stadiumGrounds,genpactCampus}=await load('uppal-grounds');

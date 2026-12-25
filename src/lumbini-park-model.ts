@@ -1,3 +1,4 @@
+import { lakeHull, type LakeCraft } from './sagar-boats';
 import { pointInPolygon, project, seededRandom } from './geo.mjs';
 import { poleLight, walls } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -152,10 +153,12 @@ function playground(art:SiteArt){
 function docks(art:SiteArt) {
   const [lakeX,lakeZ]=project(78.4756,17.4228);
   const lake=art.floor(lakeX,lakeZ)+.12;
+  // The draped water rises towards the shore above the flat lake mesh.
+  const surface=(x:number,z:number)=>Math.max(lake,art.floor(x,z)-.02);
   for(const [index,pier] of lumbiniPiers.entries()){
     for(let i=1;i<pier.length;i++){
       const [x,z]=pier[i-1],[u,v]=pier[i],w=.28,l=Math.hypot(x-u,z-v);
-      const y=i===1?art.floor(x,z)+.103:lake+.21,end=lake+.21;
+      const y=i===1?art.floor(x,z)+.103:surface(x,z)+.13,end=surface(u,v)+.13;
       art.beam([x,y-.044,z],[u,end-.044,v],w,'#a7aaa0',.088);
       for(const side of [-1,1]){
         const ox=(v-z)*side*w*.46/l,oz=(x-u)*side*w*.46/l;
@@ -167,32 +170,32 @@ function docks(art:SiteArt) {
         }
       }
     }
-    const [ax,az]=pier[0],[bx,bz]=pier.at(-1)!;
-    const length=Math.hypot(bx-ax,bz-az),angle=Math.atan2(bx-ax,bz-az);
-    const hu=(bz-az)/length,hv=(ax-bx)/length;
-    const boat=(offset:number,along:number,length:number,tint:string)=>{
-      const x=ax+(bx-ax)*along+hu*offset,z=az+(bz-az)*along+hv*offset;
-      const outline=oval(x,z,.19,length*.54,14,angle);
-      art.prism(outline,lake+.008,.112,'#dad7c2','#d5c9ae');
-      art.box(x,z,.31,length*.74,.143,lake+.072,tint,angle);
-      art.box(x,z,.35,length*.79,.057,lake+.205,'#dddacf',angle);
+    const [ax,az]=pier[0],[sx,sz]=pier[1],[bx,bz]=pier.at(-1)!;
+    const length=Math.hypot(bx-sx,bz-sz),angle=Math.atan2(bx-sx,bz-sz);
+    const hu=(bz-sz)/length,hv=(sx-bx)/length;
+    const boat=(kind:LakeCraft,offset:number,along:number,scale:number)=>{
+      const x=sx+(bx-sx)*along+hu*offset,z=sz+(bz-sz)*along+hv*offset;
+      const bow=surface(x-hv*scale,z+hu*scale),stern=surface(x+hv*scale,z-hu*scale);
+      const pitch=Math.atan2(stern-bow,2*scale);
+      art.coloredGeometry(lakeHull(kind).scale(scale,scale,scale).rotateX(pitch).rotateY(angle).translate(x,(bow+stern)/2,z));
     };
-    boat(.38,.78,index===0?1.23:1.49,index===0?'#466d79':'#7b8d70');
-    boat(-.41,.89,index===0?1.55:1.26,index===0?'#a67b58':'#587f8c');
-    const y=art.floor(ax,az)+.102;
+    boat('launch',.42,.72,.49);
+    if(index===0)boat('speedboat',-.36,.54,.295);
+    else boat('cruiser',-.59,.64,.74);
+    const y=art.floor(ax,az)+.102,deck=surface(bx,bz)+.13;
     art.box(ax,az,.47,.47,.043,y,'#7d8881',angle);
     art.glow(ax,az,y+.31,2.8,5);
     for(const side of [-1,1]){
       const x=bx+hu*side*.12,z=bz+hv*side*.12;
-      art.cylinder(x,z,.032,.21,lake+.22,'#697673',8);
-      art.cylinder(x,z,.043,.030,lake+.411,'#b9a97b',8);
-      art.box(x,z,.054,.051,.027,lake+.38,'#e2c58c',angle,'lamp');
+      art.cylinder(x,z,.032,.21,deck+.01,'#697673',8);
+      art.cylinder(x,z,.043,.030,deck+.201,'#b9a97b',8);
+      art.box(x,z,.054,.051,.027,deck+.17,'#e2c58c',angle,'lamp');
     }
     for(let i=0;i<5;i++){
       const along=.12+i*.095;
-      art.box(ax+(bx-ax)/length*along,az+(bz-az)/length*along,.63,.11,.05,y+.112-i*.025,'#c6b69d',angle);
+      art.box(ax-hv*along,az+hu*along,.63,.11,.05,y+.112-i*.025,'#c6b69d',angle);
     }
-    art.glow(bx,bz,lake+.44,1.55,2.8);
+    art.glow(bx,bz,deck+.23,1.55,2.8);
   }
 }
 

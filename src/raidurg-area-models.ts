@@ -170,7 +170,12 @@ function* five(art:SiteArt,{parts}:StreetscapeSurvey){
     raisedPlanter(art,x,z,angle,.66);
     art.uplight(x,z,3.6,10);
   }
-  forecourt(art,outer,'MINDSPACE 5A','#9fa9a0',.67);
+  const entry=forecourt(art,outer,'','#34536a',.67);
+  // Keep the caption inside the canopy lip and clear of the projecting 4B wing.
+  const center=.5+front.textDirection*.33/front.length;
+  const half=.68/front.length;
+  front.panel(center-half,center+half,entry+.35,entry+.51,'#30495b','solid',.678);
+  lettering(front,'MINDSPACE 5A',entry+.43,'#ffefd0',.026,center,.688);
   roof(art,outer,'#b4bdb1');
   equipment(art,axis,axis.w*.20,axis.d*.13,Math.min(.8,axis.w*.23),Math.min(.62,axis.d*.21),top,.17);
 }
@@ -200,7 +205,11 @@ function* pearl(art:SiteArt,{parts}:StreetscapeSurvey){
       face.ledge(.025,.975,top-.143,top-.107,.116,'#a29e8c');
     }
     forecourt(art,outer,i===0?'CYBER PEARL I':'CYBER PEARL II','#a6a293',.61);
-    lettering(front,i===0?'CYBER PEARL I':'CYBER PEARL II',top-.064,'#e9e7d7',.049,.5,.176);
+    if(i===0){
+      const t=.5+.316*front.textDirection;
+      front.ledge(t-.146,t+.146,top-.35,top-.145,.123,'#eae8da');
+      facadeMark(front,'CYBER PEARL',t,top-.244,front.length*.25,.116,.138,'#13565a');
+    }
     roof(art,outer,'#c2b6a2',i===0);
     const [x,z]=axis.at(-axis.w*.29,axis.d*.31);
     poleLight(art,x,z,.51);

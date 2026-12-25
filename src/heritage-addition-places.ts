@@ -28,7 +28,7 @@ const additions:Record<HeritageAddition,Omit<CitySite,'key'|'footprintIds'|'foot
   thalli:{
     id:'telangana-thalli-statue',name:'Telangana Thalli statue',category:'Secretariat · Monument',center:[54.58,-53.62],
     clearTrees:[50.8,-60.9,64.2,-47.4],
-    span:13,angle:1.8,polar:1.01,lift:1.1,radius:7,detailSpan:[138,185],labelSpan:155,importance:7,
+    span:5.6,angle:1.72,polar:1.01,lift:1.24,radius:7,detailSpan:[138,185],labelSpan:155,importance:7,
     fact:'Unveiled on 9 December 2024, the bronze figure wears a green sari and holds crops associated with Telangana.',
     aliases:['Telangana Talli','Telangana Mother','Telangana Thalli at the Secretariat'],
   },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {createServer} from 'vite';
+import {loadSource as load} from './load-source.mjs';
 import * as T from 'three';
 import {tile} from '../scripts/map-distribution.mjs';
 import decks from '../src/rail-halt-clearance.json' with {type:'json'};
@@ -9,10 +9,6 @@ import decks from '../src/rail-halt-clearance.json' with {type:'json'};
 const transit=JSON.parse(readFileSync('public/data/transit.json'));
 
 test('MMTS platform clearance and passenger activity',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   const {localRailSites}=await load('rail-station-sites');
   const {createRailStation}=await load('rail-station-models');
   const {railHaltMargins,overRailPlatform}=await load('rail-halt-margins');

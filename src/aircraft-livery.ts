@@ -2,7 +2,7 @@ import { Color, type BufferGeometry, type MeshLambertMaterial } from 'three';
 import { applyReferenceLivery, type AirframePaintDimensions } from './branded-aircraft-paint.ts';
 import type { AirframeSection } from './airframe-mesh';
 
-type Livery = { iata?:string; airline: string; tail: string; belly: string; engine: string; accent: string; cut?: number; fin?:string };
+type Livery = { iata:string; airline: string; tail: string; belly: string; engine: string; accent: string };
 
 // Operator-level artwork. Flight numbers and ADS-B identifiers share one entry.
 function carrier(airline:string,iata:string,tail:string,accent:string,engine='#fafaf8'):Livery {
@@ -54,13 +54,9 @@ const LIVERIES: Readonly<Record<string, Livery>> = {
   HKC: carrier('Hong Kong Air Cargo','RH','#ce1938','#f7ae19'),
   BDA: carrier('Blue Dart Aviation','BZ','#153e85','#11a370', '#fafaf8'),
   FQA: carrier('Quikjet Cargo','QO','#264e72','#68c2c6'),
-  // Preserved aircraft on the maintenance apron.
-  JAI: {airline:'Jet Airways', tail:'#22335c', belly:'#e4e6dc', engine:'#f1efe4', accent:'#ddab36'},
-  IAC: {airline:'Indian Airlines', tail:'#cd6432', belly:'#dfded1', engine:'#d57139', accent:'#b42b34'},
-  KFR: {airline:'Kingfisher Airlines', tail:'#b72234', belly:'#efebe2', engine:'#c02d36', accent:'#e1ad50'},
 };
 
-const flightNumberPrefixes=new Map(Object.values(LIVERIES).filter(l=>l.iata&&l.iata!=='-').map(l=>[l.iata!,l]));
+const flightNumberPrefixes=new Map(Object.values(LIVERIES).filter(l=>l.iata!=='-').map(l=>[l.iata,l]));
 
 export function airlineLivery(callsign: string | null | undefined) {
   const key=callsign?.trim().toUpperCase().replaceAll(' ','');
@@ -94,54 +90,27 @@ export function paintAircraft(geometry: BufferGeometry, callsign: string | null 
   const shape=geometry.userData.airframe as AirframePaintDimensions|undefined;
   if(!shape||!colors)return;
   const sections=geometry.userData.sections as AirframeSection[]|undefined;
+  if(!sections)return;
   const paint=executivePaint(geometry.userData.source);
   if(paint){
-    if(sections&&material)applyReferenceLivery(geometry,material,paint,shape,sections);
+    if(material)applyReferenceLivery(geometry,material,paint,shape,sections);
     return;
   }
   const livery = airlineLivery(callsign);
   if(!livery)return;
-  if(sections&&material&&livery.iata&&applyReferenceLivery(geometry,material,livery.airline,shape,sections,
+  if(material&&applyReferenceLivery(geometry,material,livery.airline,shape,sections,
     livery.airline==='Air India'?livery.accent:livery.tail))return;
-  const {center,radius,half,span,highWing,engines}=shape;
-  const whiteGlass=new Color('#42525b');
+  const {center,radius}=shape;
   const white = new Color('#f8f8f5'), belly = new Color(livery.belly), tail = new Color(livery.tail);
-  const engine = new Color(livery.engine), accent = new Color(livery.accent), fin=new Color(livery.fin??livery.tail);
-  if(sections){
-    for(const {part,start,count} of sections){
-      if(part!=='fin'&&part!=='engine'&&part!=='body')continue;
-      for(let i=start;i<start+count;i++){
-        const y=(position.getY(i)-center)/radius;
-        const pigment=part==='fin'?tail:part==='engine'?engine:y<(livery.cut??-.64)?belly:white;
-        colors.setXYZ(i,pigment.r,pigment.g,pigment.b);
-      }
+  const engine = new Color(livery.engine);
+  // Headless geometry consumers have no Canvas2D context.
+  for(const {part,start,count} of sections){
+    if(part!=='fin'&&part!=='engine'&&part!=='body')continue;
+    for(let i=start;i<start+count;i++){
+      const y=(position.getY(i)-center)/radius;
+      const pigment=part==='fin'?tail:part==='engine'?engine:y<-.64?belly:white;
+      colors.setXYZ(i,pigment.r,pigment.g,pigment.b);
     }
-    colors.needsUpdate=true;
-    return;
   }
-  const full=livery.cut!==undefined||['Jet Airways','Indian Airlines','Kingfisher Airlines'].includes(livery.airline);
-  const actual = new Color(), painted = new Color();
-  for (let i=0;i<colors.count;i++) {
-    actual.setRGB(colors.getX(i),colors.getY(i),colors.getZ(i));
-    const x=Math.abs(position.getX(i)),y=(position.getY(i)-center)/radius,z=position.getZ(i)/half;
-    const exposedGlass=actual.r<.19&&actual.g<.25&&actual.b<.30&&y>.16&&y<.95&&z>-.82;
-    const wheel=actual.r<.1&&actual.g<.12&&actual.b<.14;
-    if(x<radius*.37&&z<-.49&&y>1.06){
-      const stripe=y+(z+.62)*1.50;
-      painted.copy(tail);
-      if(livery.fin)painted.lerp(fin,Math.max(0,Math.min(1,(-z-.72)*10)));
-      if(full)painted.lerp(accent,Math.min(1,Math.max(0,(stripe-2.38)*1.55)));
-    }
-    else if(full&&!wheel&&engines!=='single'&&x>span*.15&&x<span*(engines==='four'?.72:.47)&&z>-.38&&z<.41
-      &&(highWing?y>.09&&y<.63:y<-.65&&y>-1.96))painted.copy(engine);
-    else if(full&&x<radius*1.10&&y>-1.05&&y<1.08){
-      if(exposedGlass)painted.copy(whiteGlass);
-      else if(!wheel||y>-.70){
-        const cut=(livery.cut??-.54)+Math.max(0,-z-.62)*1.4;
-        painted.copy(white).lerp(belly,Math.max(0,Math.min(1,(cut-y)*4+.45)));
-      }else continue;
-    }else continue;
-    colors.setXYZ(i,painted.r,painted.g,painted.b);
-  }
-  colors.needsUpdate = true;
+  colors.needsUpdate=true;
 }

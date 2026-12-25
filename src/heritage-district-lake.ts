@@ -1,3 +1,4 @@
+import { memorialGardens } from './ambedkar-grounds';
 import { ambedkarMeasurements, districtHeritageSites, heritagePlans } from './heritage-district-places';
 import { doorOn, flutedColumn, yard } from './heritage-district-kit';
 import { poleLight, walls } from './hitec-facade';
@@ -198,18 +199,7 @@ export function* buildAmbedkar(art:SiteArt,_survey?:unknown,_site?:unknown,sculp
   const {figure,plinth,diameter}=ambedkarMeasurements;
   const radius=diameter/2;
   const stone='#c2b397',trim='#dbccb0',baseDark='#988a71';
-  art.grade(oval(cx,cz,3.35,3.31,64),.034,'#b0a38d');
-  art.grade(s.rectangle(0,5.45,3.95,4.55),.043,'#b9ae9c');
-  art.path([s.at(-5.43,2.76),s.at(4.35,2.76)],.66,.053,'#b2a491');
-  for(const side of [-1,1]){
-    art.grade(s.rectangle(side*1.13,5.20,.72,3.08),.055,'#838b70');
-    for(let i=0;i<6;i++){
-      art.grade(s.rectangle(side*1.76,3.6+i*.59,.32,.33),.057,i%2===0?'#a89b86':'#c2b49a');
-    }
-  }
-  for(const v of [4.47,5.30,6.21]){
-    art.grade(s.rectangle(0,v,.68,.70),.056,'#7d9996');
-  }
+  yield* memorialGardens(art,s);
 
   art.cylinder(cx,cz,radius*1.00,.11,y,baseDark,56,radius);
   for(let i=0;i<6;i++){
@@ -233,7 +223,7 @@ export function* buildAmbedkar(art:SiteArt,_survey?:unknown,_site?:unknown,sculp
   for(const [low,h,r,c] of tiers)art.cylinder(cx,cz,r*radius,h,y+low,c,56);
   for(let i=0;i<28;i++){
     const a=i/28*tau, x=cx+Math.cos(a)*radius*1.16,z=cz+Math.sin(a)*radius*1.16;
-    art.box(x,z,.19,.19,.011,art.floor(x,z)+.059,'#aa9d85',-a);
+    art.box(x,z,.19,.19,.011,art.floor(x,z)+.077,'#aa9d85',-a);
     if(i%7===0)art.glow(cx+Math.cos(a)*radius*.88,cz+Math.sin(a)*radius*.88,y+plinth+.30,4.7,10);
   }
   const [ax,az]=s.at(0,2.22);

@@ -1,4 +1,12 @@
 import cityCenter from './logos/city-center.webp?no-inline';
+import ibm from './logos/ibm.svg?no-inline';
+import modelN from './logos/model-n.webp?no-inline';
+import carrier from './logos/carrier.webp?no-inline';
+import schneider from './logos/schneider.svg?no-inline';
+import funtura from './logos/funtura.webp?no-inline';
+import connect from './logos/lulu-connect.webp?no-inline';
+import fashion from './logos/lulu-fashion.webp?no-inline';
+import spencers from './logos/spencers.webp?no-inline';
 import gvkOne from './logos/gvk-one.webp?no-inline';
 import luluMall from './logos/lulu-mall.webp?no-inline';
 import luluHyper from './logos/lulu-hyper.webp?no-inline';
@@ -24,6 +32,14 @@ import capitaland from './logos/capitaland.webp?no-inline';
 import rmz from './logos/rmz.webp?no-inline';
 
 export const retailLogos:Record<string,string>={
+  "IBM":ibm,
+  "MODEL N":modelN,
+  "CARRIER":carrier,
+  "SCHNEIDER ELECTRIC":schneider,
+  "FUNTURA":funtura,
+  "LULU CONNECT":connect,
+  "LULU FASHION STORE":fashion,
+  "SPENCER'S":spencers,
   'NEXUS HYDERABAD':nexushyderabad,
   'AURO REALTY':aurorealty,
   'BLUE YONDER':blueyonder,

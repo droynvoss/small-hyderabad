@@ -1,3 +1,4 @@
+import { facadeMark, walls } from './hitec-facade';
 import { buildAmaraDeepam, buildFishBuilding } from './civic-sculpture-models';
 import { frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { skylineTowers, type SkylineKey, type TowerKey } from './skyline-site-places';
@@ -124,6 +125,38 @@ function* curtainWall(art:SiteArt,outline:Ring,height:number,floors:number,key:T
       }
     }
     yield;
+  }
+
+  // Titus Towers has one full-height directory beside the central glass slit.
+  // The neighbouring 12C mark sits high on the return at the left corner.
+  if(key==='mind12d'||key==='mind12c'){
+    const [face]=walls(art,outline);
+    if(key==='mind12d'){
+      const start=base+level*2;
+      face.ledge(.336,.664,start,top,.138,'#e3e7e3');
+      face.panel(.51,.544,start,top,'#437388','glass',.147);
+      for(const t of [.24,.664]){
+        face.ledge(t,t+.096,start,top,.123,'#5e6869');
+        for(let i=0;i<6;i++){
+          const u=t+.016*i;
+          face.panel(u,u+.004,start,top,'#9ca197','metal',.133);
+        }
+      }
+      const t=.425;
+      for(const [name,position,w,h] of [
+        ['IBM',.762,1.12,.38],['Model N',.67,1.28,.268],['keyloop',.61,1.07,.201],
+        ['Vitech',.488,1.05,.214],['Carrier',.36,1.01,.355],['Schneider Electric',.286,.92,.245],
+        ['WIPRO',.19,1.36,.522],
+      ] as const){
+        const y=base+height*position;
+        if(name==='Schneider Electric')face.panel(t-.06,t+.06,y-.16,y+.16,'#087442','solid',.15);
+        facadeMark(face,name,t,y,w,h,.162,'#19375a');
+      }
+    }else{
+      face.ledge(.006,.345,base+level*1.65,top,.147,'#dfd9ca');
+      face.panel(.071,.28,base+level*1.65,top-.68,'#ecebe5','solid',.155);
+      facadeMark(face,'Arcesium',.178,top-.343,1.27,.228,.164,'#19568a');
+    }
   }
 
   const inner=outline.map(([u,v]):[number,number]=>[x+(u-x)*.945,z+(v-z)*.945]);

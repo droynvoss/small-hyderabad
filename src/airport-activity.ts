@@ -1,12 +1,14 @@
+import { rgiaRemoteGates } from './rgia-layout';
+import { runwayPose, WORLD_SPEED_PER_KNOT } from './flight-motion';
 import { isHelicopter } from './aircraft-kind.ts';
 import * as T from 'three';
-import { isFreighter, paintAircraft } from './aircraft-livery';
-import { arrivalPitch, gateArrivalTime, reserveArrival, reserveParked, reservationsConflict, sampleArrival,
+import { isFreighter } from './aircraft-livery';
+import { runwayRoll, arrivalPitch, gateArrivalTime, reserveArrival, reserveParked, reservationsConflict, sampleArrival,
   type AirfieldReservation, type ArrivalMotion } from './airport-arrival-motion';
 import { GateService } from './gate-service';
 import type { PassengerActivity } from './passenger-activity';
 import { planAirportTaxi, planApronShuttles, roundedGroundPath, type ApronGate } from './airport-taxi';
-import { aircraftGroundRadius, createObservedAircraft, type ObservedAircraft } from './observed-aircraft';
+import { aircraftGroundRadius, createPaintedAircraft, type ObservedAircraft } from './observed-aircraft';
 import type { FlightTrack, flightPose, runwayFinal } from './flight-motion';
 import type { Airport, MapPoint } from './transit-data';
 
@@ -22,8 +24,7 @@ function park(model:ObservedAircraft,at:MapPoint,heading:number,floor:Elevation,
 }
 
 export function addAircraftDisplay(group:T.Group,type:string,callsign:string,at:MapPoint,heading:number,floor:Elevation,surface=.04) {
-  const model=createObservedAircraft(type,true,isFreighter(callsign));
-  paintAircraft(model.geometry,callsign,model.material);
+  const model=createPaintedAircraft(type,true,callsign);
   park(model,at,heading,floor,surface);
   group.add(model);
   return model;
@@ -43,13 +44,14 @@ export class RgiaApronActivity {
 
   private service(gate:ApronGate,model:ObservedAircraft,callsign:string|null){
     const {half,span,highWing}=model.geometry.userData.airframe;
-    if(half<1.45||highWing||isFreighter(callsign))return;
+    if(half<1.45||highWing&&!gate.remote||isFreighter(callsign))return;
     const reserved=[...this.circuits.values()].flatMap(path=>path.getSpacedPoints(36));
     const [route]=planApronShuttles(this.field,gate,p=>
       this.serviceRoads.every(q=>Math.abs(p[0]-q.x)>1.45||Math.abs(p[1]-q.y)>1.45)
       &&reserved.every(q=>Math.hypot(p[0]-q.x,p[1]-q.y)>1.46)
       &&this.displayParked.every(a=>length(p,a.p)>a.radius+.8)
-      &&this.gates.every(g=>g===gate||length(p,g.stand)>3.55),span);
+      &&this.gates.every(g=>g===gate||length(p,g.stand)>3.55)
+      &&rgiaRemoteGates.every(g=>g===gate||length(p,g.stand)>3.2),span);
     if(route)this.circuits.set(gate,route);
     const service=new GateService(gate,model,callsign,this.floor,route);
     this.group.add(service.group);
@@ -148,17 +150,19 @@ export class RgiaApronActivity {
       return;
     }
     let a=this.active.get(report.id);
-    if(a&&report.observedAt>a.stamp&&!report.ground){
+    if(a&&report.observedAt>a.stamp&&report.observedAt<=now&&!report.ground){
       // The newest airborne observation supersedes an inferred landing,
       // including a change of runway or an aborted approach.
       this.finish(a.id,false);
       a=undefined;
     }
     if(!a){
-      // Never jump backwards from a runway-only roll to a gate plan.
-      if(final?now>report.observedAt+final.approach*1000:!report.ground)return;
+      if(!final&&!report.ground)return;
       const age=now-report.observedAt;
-      if(age<6000||age>105_000||now<(this.retryAt.get(report.id)??0)||this.completed.has(report.id))return;
+      // Reserve a stand only near the runway. Long finals follow the same
+      // profile without running the surface planner on each incoming fix.
+      if(final&&final.approach-age/1000>45)return;
+      if(age<(final?0:6000)||(!final&&age>105_000)||now<(this.retryAt.get(report.id)??0)||this.completed.has(report.id))return;
       a=this.assign(track,pose,now,hasApproach,final,model);
       if(!a){this.retryAt.set(report.id,now+3500);return;}
       this.retryAt.delete(report.id);
@@ -167,7 +171,7 @@ export class RgiaApronActivity {
 
     const motion=sampleArrival(a,now);
     const {x,z,agl,dx,dz,pace,phase}=motion;
-    const newFix=report.observedAt>a.stamp;
+    const newFix=report.observedAt>a.stamp&&report.observedAt<=now;
     if(newFix){
       const gap=Math.hypot(x-pose.x,z-pose.z);
       if(gap>8||phase==='Parked'&&track.speed>3){this.finish(a.id,false);return;}
@@ -178,37 +182,50 @@ export class RgiaApronActivity {
     if(this.group.visible)a.crew?.update(parkedFor,a.gateTime);
     const magnitude=Math.hypot(dx,dz)||1;
     return {...pose,x,z,dx:dx/magnitude,dz:dz/magnitude,agl,phase,ground:phase!=='Final approach',
-      pitch:arrivalPitch((now-a.time)/1000-a.finalDuration),moving:pace>.01,estimated:true,held:false,time:now,speedKnots:pace/.0514444};
+      pitch:arrivalPitch((now-a.time)/1000-a.finalDuration),moving:pace>.01,estimated:true,held:false,time:now,speedKnots:pace/WORLD_SPEED_PER_KNOT};
   }
 
   private assign(track:FlightTrack,pose:Pose,now:number,hasApproach:boolean,final:Final,model:ObservedAircraft):Arrival|undefined {
     const report=track.report,destination=report.route?.destination.code.toUpperCase();
     if(destination&&destination!=='HYD'&&destination!=='VOHS'||track.course===undefined)return;
 
-    const landed=report.ground&&(hasApproach||destination==='HYD'||destination==='VOHS');
-    if(!final&&!landed)return;
-    const start:MapPoint=final?track.position:[pose.x,pose.z];
-    const heading:MapPoint=final?[final.dx,final.dz]:[pose.dx,pose.dz];
-    const surface=final?'air':track.phase==='Taxiing'?'taxi':'runway';
-    const type=report.aircraftType??model.geometry.userData.airframe.code??'A320',radius=aircraftGroundRadius(type),reservations:AirfieldReservation[]=[];
+    const landed=report.ground&&(hasApproach||track.phase==='Landing roll'||destination==='HYD'||destination==='VOHS');
+    if(!final&&(!landed||(!track.onStrip&&(track.phase==='Parked'||track.phase==='On the ground'))))return;
+    // A late snapshot, a busy gate or streamed scenery can all put the
+    // displayed aircraft past touchdown. Continue from that exact point.
+    const rolling=final&&now>=report.observedAt+final.approach*1000?runwayPose(final,now):undefined;
+    const current=rolling??pose;
+    const inbound=rolling?undefined:final;
+    const start:MapPoint=inbound?track.position:[current.x,current.z];
+    const heading:MapPoint=inbound?[inbound.dx,inbound.dz]:[current.dx,current.dz];
+    const surface=inbound?'air':!rolling&&!track.onStrip&&track.phase==='Taxiing'?'taxi':'runway';
+    const pace=inbound?.pace??(current.held?0:current.speedKnots*WORLD_SPEED_PER_KNOT);
+    const brakingRoom=Math.max(1.2,2.6+(pace*pace-1.6)/.66);
+    const type=model.geometry.userData.airframe.code||report.aircraftType||'A321',radius=aircraftGroundRadius(type),reservations:AirfieldReservation[]=[];
     const active=[...this.active.values()],parked=[...this.completed.values()];
+    // Changing stands or taxi speed cannot resolve overlapping runway slots.
+    const entry=inbound?report.observedAt+inbound.approach*1000:now;
+    if(surface!=='taxi'&&active.some(({reservation:r})=>r.rollUntil>r.rollFrom&&
+      entry>=r.rollFrom&&entry<r.rollUntil+4000))return;
     for(const a of active)reservations.push(a.reservation);
     for(const state of parked)reservations.push(reserveParked(state.gate.stand,state.radius,now,state.until));
     for(const {p,radius} of this.displayParked)reservations.push(reserveParked(p,radius,now,now+720_000));
 
-    const gates=this.gates.filter(gate=>[...active,...parked].every(a=>length(a.gate.stand,gate.stand)>radius+a.radius+.42)
+    const occupied=[...active,...parked];
+    const gates=[...this.gates,...rgiaRemoteGates].filter(gate=>
+      (!gate.remote||radius<=(gate.wide?4.2:2.55))&&occupied.every(a=>length(a.gate.stand,gate.stand)>radius+a.radius+.42)
       &&this.displayParked.every(a=>length(a.p,gate.stand)>radius+a.radius+.42));
 
     for(const gate of gates){
-      const plan=planAirportTaxi(this.field,gate,start,heading,surface);
-      if(!plan||length(start,plan.touchdown)>501||final&&length(plan.touchdown,[final.x,final.z])>1)continue;
+      const plan=planAirportTaxi(this.field,gate,start,heading,surface,brakingRoom);
+      if(!plan||inbound&&length(plan.touchdown,[inbound.x,inbound.z])>1)continue;
       const [exit,...rest]=plan.path;
       const rollLength=length(exit,plan.touchdown);
       const rollEnd=surface==='taxi'?exit:exit.map((end,i)=>T.MathUtils.lerp(end,plan.touchdown[i],Math.min(.32,2.6/rollLength))) as MapPoint;
       const taxi=roundedGroundPath([rollEnd,exit,...rest],2.4),taxiLength=taxi.getLength();
-      const base:ArrivalMotion={time:final?report.observedAt:now,start,agl:final?track.height:0,touchdown:plan.touchdown,rollEnd,taxi,taxiLength,
-        taxiDuration:Math.max(9,taxiLength/1.15),finalDuration:final?.approach??0,
-        rollDuration:surface==='taxi'?0:T.MathUtils.clamp(length(plan.touchdown,rollEnd)/4.2,1.6,46),taxiDelay:0};
+      const base:ArrivalMotion={profile:inbound?.profile,time:inbound?report.observedAt:now,start,agl:inbound?track.height:0,touchdown:plan.touchdown,rollEnd,taxi,taxiLength,
+        taxiDuration:Math.max(9,taxiLength/1.15),finalDuration:inbound?.approach??0,
+        ...runwayRoll(length(plan.touchdown,rollEnd),pace),taxiDelay:0};
       const timings=active.length?[
         [1,0],[1.20,0],[1.48,0],...[6,12,21,33,48,66].map(delay=>[1,delay]),
       ]:[[1,0]];

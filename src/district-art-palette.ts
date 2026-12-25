@@ -3,26 +3,26 @@ import * as T from 'three';
 const palettes={
   safilguda:{
     bounds:[728,-686,793,-592],edge:8,
-    walls:['#c8bfae','#d3c7b2','#b8b3a9','#bdbdad','#c9bbb5','#b3b9b1','#ccb99c'],
-    roofs:['#9b9a90','#b7a290','#a9a899','#939f9d','#a28f82','#bbb4a2','#9b9c8a'],
+    walls:['#e4e6e5','#d3c7b2','#edefec','#bdbdad','#ddb39e','#b3b9b1','#d8dcde'],
+    roofs:['#e4e6e7','#d9c8b3','#eaecea','#b8c3c2','#d5dade','#dabda6','#dfe4e5'],
     main:'#6c7472',local:'#8c8e81',path:'#b8a990',shoulder:'#aba794',
   },
   waterfront:{
     bounds:[-110,-406,387,52],edge:26,
-    walls:['#c9c5b4','#c6c1b0','#d4c9b6','#bdbdb0','#c4b6a4','#c1c3ba','#cbbba9'],
-    roofs:['#a0a198','#c1b8a6','#a9a4a0','#aeb0a4','#b39c88','#96a39e','#a6a3a1'],
+    walls:['#edefec','#e2cdb9','#d8dcde','#abc4ac','#c4b6a4','#c1c3ba','#dfe3e3'],
+    roofs:['#eaecea','#ddd1bc','#d5dade','#c2c9c4','#dfe4e5','#ccb7a5','#e4e6e7'],
     main:'#6a7270',local:'#8e9084',path:'#b5aa95',shoulder:'#aeaa98',
   },
   oldCity:{
     bounds:[-25,307,222,588],edge:23,
-    walls:['#c9b49b','#d2bb9a','#ded0ae','#adab95','#bb9e8c','#d3c6b2','#a4ad9b'],
-    roofs:['#9a9486','#b8a18a','#c3b294','#a98573','#a5978a','#99a59e','#b3aa90'],
+    walls:['#d8dcde','#dbb88d','#dfe3e3','#a8bb9d','#c0917d','#d8c7ae','#e4e6e5'],
+    roofs:['#d5dade','#dec7ad','#dfe4e5','#c4b6ab','#e4e6e7','#cab8a5','#eaecea'],
     main:'#74716c',local:'#9b9081',path:'#b8a58c',shoulder:'#aa9c86',
   },
   raidurg:{
     bounds:[-1122,-445,-744,-28],edge:23,
-    walls:['#bac4bf','#bcc6c5','#ccccc0','#c2bdb2','#afb8b2','#c5c8c1','#c6bcad'],
-    roofs:['#a1a7a1','#a9b1a9','#bab7aa','#a7a9a3','#bbb4a5','#a4aaa6','#9da8a7'],
+    walls:['#dfe3e3','#b0cada','#e4e6e5','#dcc8b9','#99b1ba','#c3cac9','#edefec'],
+    roofs:['#dfe4e5','#d0cdc3','#e4e6e7','#bbc6c7','#eaecea','#d0bdb0','#d5dade'],
     main:'#626d71',local:'#858980',path:'#b4aa98',shoulder:'#a7a997',
   },
 } as const;
@@ -30,24 +30,24 @@ const palettes={
 // Hypothetical surfaces use four adjoining pigment families. Surveyed colours take priority.
 const broadPalettes=[
   {
-    walls:['#d2c9b8','#c0c9c4','#ccc2ae','#bbc4c2','#d6cec0','#c3b3a9','#c6c5b7'],
-    roofs:['#aaa092','#8b9c96','#a7a093','#8c9ba0','#b2aa9a','#9f928c','#a5a698'],
+    walls:['#f3f1eb','#92c4cc','#e6b297','#abcca9','#eedac6','#eff0ee','#d2dde4'],
+    roofs:['#e4e6e7','#e5dac4','#eaecea','#c8d3d3','#d5dade','#e6bfa6','#dfe4e5'],
   },
   {
-    walls:['#d4c8b5','#c2bba8','#cdbdae','#b6c4bd','#c8b6ab','#d4ccba','#b8beaa'],
-    roofs:['#aca091','#a19d8d','#a29184','#8b9c93','#a1968b','#ada494','#979f8c'],
+    walls:['#f5f2ec','#a4cbb3','#e7ad8e','#9bcbcb','#deb5ac','#d7e0e3','#e4ebef'],
+    roofs:['#eaecea','#e7dac4','#d5dade','#c8d4d2','#dfe4e5','#e7c0a7','#e4e6e7'],
   },
   {
-    walls:['#d2c5b2','#c3b9a9','#c9baac','#b8c3b8','#c5b1a5','#d7cbb9','#c0b8aa'],
-    roofs:['#aa9b8b','#a59c8c','#9d9488','#8b9b8e','#a38f82','#b2a696','#a39989'],
+    walls:['#e2e4e6','#e6c4a6','#d58e76','#90bfaa','#dfb09b','#e4e9e9','#f3f0eb'],
+    roofs:['#d5dade','#e7dac4','#dfe4e5','#c8d3d1','#e4e6e7','#e8c0a7','#eaecea'],
   },
   {
-    walls:['#d6c5b2','#d1c6b2','#cabab0','#b6c2b6','#c7b7ae','#d4c6b4','#c4b7a7'],
-    roofs:['#ac9a8b','#a89f90','#a39286','#8c9a8d','#a0948b','#b0a597','#a3988b'],
+    walls:['#e3e9e9','#e5c3a1','#e89c7c','#9fc6ae','#dba698','#e9edee','#f5f2ed'],
+    roofs:['#dfe4e5','#e8dac4','#e4e6e7','#c8d3d1','#eaecea','#e8c0a7','#d5dade'],
   },
 ].map(palette=>({walls:palette.walls.map(hex=>new T.Color(hex)),roofs:palette.roofs.map(hex=>new T.Color(hex))}));
 
-export const cityPigment={roads:{main:'#626c68',local:'#858578',path:'#c0ac8c',shoulder:'#ad9d80'}};
+export const cityPigment={roads:{main:'#46546a',local:'#636979',path:'#d4ad79',shoulder:'#ba9978'}};
 
 export function regionalPigment(target:T.Color,surface:'walls'|'roofs',seed:number,x:number,z:number){
   const east=T.MathUtils.smoothstep(x,-600,720);

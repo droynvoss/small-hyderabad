@@ -1,6 +1,6 @@
 // World units are 10 m. Index only the current viewport's moving vehicles.
 // A two-unit cell covers the combined half diagonals of any two bus bodies.
-type Slot={active:boolean;x:number;y:number;z:number;dx:number;dz:number;l:number;w:number;next?:Slot};
+type Slot={active:boolean;x:number;y:number;z:number;dx:number;dz:number;l:number;w:number;velocity:number;next?:Slot};
 
 export class BusSpace {
   private cells=new Map<number,Slot>();
@@ -12,12 +12,12 @@ export class BusSpace {
     this.count=0;
   }
 
-  add(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number){
+  add(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number,velocity=0){
     const key=Math.floor(x/2)*65536+Math.floor(z/2);
-    const slot=this.pool[this.count]??={active:true,x,y,z,dx,dz,l,w};
+    const slot=this.pool[this.count]??={active:true,x,y,z,dx,dz,l,w,velocity};
     slot.active=true;
     this.count++;
-    slot.x=x;slot.y=y;slot.z=z;slot.dx=dx;slot.dz=dz;slot.l=l;slot.w=w;
+    slot.x=x;slot.y=y;slot.z=z;slot.dx=dx;slot.dz=dz;slot.l=l;slot.w=w;slot.velocity=velocity;
     slot.next=this.cells.get(key);
     this.cells.set(key,slot);
     return slot;
@@ -27,8 +27,9 @@ export class BusSpace {
     return !!this.first(x,y,z,dx,dz,l,w);
   }
 
-  first(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number,trim=0){
+  first(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number,trim=0,nearest=false){
     if(!this.count)return;
+    let result:Slot|undefined,front=Infinity;
     const k=Math.floor(x/2)*65536+Math.floor(z/2);
     for(let i=k-65536;i<=k+65536;i+=65536)for(let j=i-1;j<=i+1;j++){
       for(let b=this.cells.get(j);b;b=b.next){
@@ -39,9 +40,16 @@ export class BusSpace {
         // side by side, while crossing turns must clear the entire body.
         const length=b.l-trim,c=Math.abs(dx*b.dx+dz*b.dz),s=Math.abs(dx*b.dz-dz*b.dx);
         if(Math.abs(u*dx+v*dz)<l+c*length+s*b.w&&Math.abs(u*dz-v*dx)<w+s*length+c*b.w&&
-           Math.abs(u*b.dx+v*b.dz)<length+c*l+s*w&&Math.abs(u*b.dz-v*b.dx)<b.w+s*l+c*w)return b;
+           Math.abs(u*b.dx+v*b.dz)<length+c*l+s*w&&Math.abs(u*b.dz-v*b.dx)<b.w+s*l+c*w){
+          if(!nearest)return b;
+          // Compare bumpers, not centres, so a long truck counts before
+          // the scooter beside its cab, independent of fleet submission order.
+          const gap=-u*dx-v*dz-c*length-s*b.w;
+          if(gap<front){front=gap;result=b;}
+        }
       }
     }
+    return result;
   }
 }
 

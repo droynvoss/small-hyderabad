@@ -3,6 +3,7 @@ import * as T from 'three';
 import { unpackGzip } from './map-data.mjs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyIllustratedMaterial } from './illustrated-material';
+export { prepareRoadModel } from './road-showroom';
 import type { Showroom } from './showroom-places';
 
 export type VandeCar='vande-cab'|'vande-coach'|'vande-pantograph';
@@ -75,6 +76,8 @@ async function decodePaintedAsset(name:PaintedAsset):Promise<PaintedMesh> {
     geometry.applyMatrix4(matrixWorld);
     if(!geometry.hasAttribute('normal'))geometry.computeVertexNormals();
     geometry.computeBoundingBox();
+    // Some of the Scorpio's bonnet and quarter panels wind inward.
+    if(name==='showroom-scorpio')material.side=T.DoubleSide;
     material.envMapIntensity=0;
     material.roughness=.98;
     if(material.map)material.map.anisotropy=4;
@@ -114,7 +117,8 @@ export async function loadPaintedAsset(name:PaintedAsset):Promise<PaintedMesh> {
     // The last waiter can take the source mesh. Earlier waiters get a mesh
     // they can deform or dispose independently. There is no resident template.
     const result=pending.consumers===1?shared:{geometry:shared.geometry.clone(),material:copyMaterial(shared.material)};
-    applyIllustratedMaterial(result.material,.88,'model');
+    const sculpture=name==='ambedkar'||name==='elephant-statue'||name==='masab-seated-buddha'||name==='hussain-sagar-buddha';
+    applyIllustratedMaterial(result.material,sculpture?1.16:.88,sculpture?'sculpture':'model');
     return result;
   }finally{
     if(--pending.consumers===0)pendingAssets.delete(name);

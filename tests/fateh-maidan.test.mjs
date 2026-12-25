@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {createServer} from 'vite';
+import {loadSource as load} from './load-source.mjs';
 import {pointInPolygon} from '../src/geo.mjs';
 
 const data=name=>JSON.parse(readFileSync(new URL('../src/'+name+'.json',import.meta.url),'utf8'));
@@ -16,11 +16,8 @@ test('the stadium, clock tower and tennis complex own separate footprints',()=>{
 });
 
 test('the stadium apron stays below all seven courts on rising ground',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const {SiteArt}=await server.ssrLoadModule('/src/site-model-kit.ts');
-  const {tennisComplex}=await server.ssrLoadModule('/src/fateh-maidan.ts');
+  const {SiteArt}=await load('site-model-kit');
+  const {tennisComplex}=await load('fateh-maidan');
   const art=new SiteArt({id:'telangana-state-tennis-association',center:[73.37,57.14]},
     {sampleSurface:x=>(x-70)*.065,surfaceGrids:[]});
   t.after(()=>art.dispose());

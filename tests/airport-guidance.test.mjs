@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createCanvas} from '@napi-rs/canvas';
-import {createServer} from 'vite';
+import {loadSource as load} from './load-source.mjs';
 import {readFileSync} from 'node:fs';
 import {airfield,begumpetTaxiwaySigns} from '../src/begumpet-layout.ts';
 import {taxiCentreline} from '../src/taxi-centreline.ts';
@@ -12,11 +12,9 @@ import {unproject} from '../src/geo.mjs';
 
 const field=surveyedRgiaAirport(JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url))).airport);
 test('RGIA builds guidance only at visible zoom and reuses it on return',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const {createRgiaPavement}=await server.ssrLoadModule('/src/airport-pavement.ts');
+  const {createRgiaPavement}=await load('airport-pavement');
   const {group,update}=createRgiaPavement(field,{bounds:[-2640,-2520,2640,2520],surfaceSegments:512,sampleSurface:()=>0});
+  assert.equal(group.children.length,3,'continuous apron and taxiways, runway and shared concrete rows');
   const lights=()=>group.getObjectByName('runway and taxiway lights');
   assert.equal(update('day',2500),false);
   assert.equal(lights(),undefined);
@@ -29,6 +27,43 @@ test('RGIA builds guidance only at visible zoom and reuses it on return',async t
   update('day',150);
   assert.ok(lines.visible&&signs.visible&&edges.visible);
   assert.equal(lines.children.length,2);
+  // The five blind spurs end with a transverse stop, including the
+  // cargo lane and the isolated stand south of the maintenance apron.
+  const paint=lines.children[1].geometry.getAttribute('position');
+  for(const [x,z] of [[-484.3,1922.6],[-155.49,1923.55],[-131.04,1891.56],[-167.8,1888.35],[-416.16,1872.42]]){
+    let left=false,right=false;
+    for(let i=0;i<paint.count;i++){
+      const dx=paint.getX(i)-x,dz=paint.getZ(i)-z;
+      if(Math.hypot(dx,dz)>.64)continue;
+      const across=x===-484.3||x===-131.04||x===-416.16?dz:dx;
+      left||=across<-.39;
+      right||=across>.39;
+    }
+    assert.ok(left&&right,'stop bar at '+[x,z]);
+  }
+  // Every designation has two distinct rows of paint and a clear gap
+  // before the first centre dash, in both landing directions.
+  const white=lines.children[0].geometry.getAttribute('position');
+  for(const {p} of field.runways)for(const [a,b] of [p,[p[1],p[0]]]){
+    const [x,z]=a,theta=Math.atan2(b[1]-z,b[0]-x),c=Math.cos(theta),s=Math.sin(theta);
+    let suffix=false,digits=false,dash=false;
+    for(let i=0;i<white.count;i++){
+      const dx=white.getX(i)-x,dz=white.getZ(i)-z;
+      const along=dx*c+dz*s,across=dz*c-dx*s;
+      if(Math.abs(across)>1.2||along<3.4||along>13)continue;
+      assert.ok(along<8.8||along>9.2,'centreline touches the digits');
+      if(along<6)suffix=true;
+      else if(along<9)digits=true;
+      else dash=true;
+    }
+    assert.ok(suffix&&digits&&dash);
+    for(let i=0;i<paint.count;i++){
+      if(paint.getY(i)<.14)continue;
+      const dx=paint.getX(i)-x,dz=paint.getZ(i)-z;
+      const along=dx*c+dz*s,across=dz*c-dx*s;
+      assert.ok(along<3.55||along>8.62||Math.abs(across)>1.06,'yellow line crosses runway name');
+    }
+  }
   update('day',2500);
   assert.ok(!lines.visible&&!signs.visible&&!edges.visible);
   assert.equal(update('night',100),false);

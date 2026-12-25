@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="978" height="354" viewBox="0 0 163 59">
+  <defs>
+    <path id="e" fill-rule="evenodd" d="M13 10C8 16 1 16 0 10C-1 6 3 1 8 1C14 1 14 6 5 9C6 12 10 12 13 9ZM5 8Q10 5 8 3Q6 2 5 8Z"/>
+    <path id="c" d="M14 9C12 13 7 16 3 14C-2 12 0 5 5 2C9 0 14 0 13 3L10 6Q9 3 7 4C4 5 5 12 9 11Q11 11 14 8Z"/>
+    <path id="f" d="M0 19L3 17C4 8 3 3 7 0Q12 1 14 5L14 6Q8 3 8 9L7 18L12 19L10 22L7 21L1 54H0L3 21Z"/>
+  </defs>
+  <g fill="#fffdfa">
+    <path d="M0 25L5 24L9 16L12 16L10 24L15 24L13 27L10 27Q6 40 14 32L14 35Q2 49 4 34L5 27H1Z"/>
+    <path d="M11 42L17 4L15 1Q21 1 24 4L17 31Q23 23 26 26L27 34Q28 38 32 31L32 34Q23 46 22 35L21 30Q17 33 16 41Z"/>
+    <use xlink:href="#e" x="29" y="25"/>
+    <use xlink:href="#c" x="47" y="26"/>
+    <path fill-rule="evenodd" d="M68 27C77 25 75 39 66 40C57 41 59 28 68 27ZM66 30C64 31 66 39 68 37C71 35 69 27 66 30Z"/>
+    <use xlink:href="#f" x="74" y="4"/><use xlink:href="#f" x="85" y="5"/>
+    <use xlink:href="#e" x="94" y="27"/><use xlink:href="#e" x="107" y="27"/>
+    <use xlink:href="#c" x="124" y="28"/>
+    <path d="M138 29L142 30Q138 46 146 30L150 31Q146 43 153 36L152 39Q144 48 145 39Q133 51 138 29Z"/>
+    <path fill-rule="evenodd" d="M151 31L155 31L155 34C163 25 167 38 154 43L150 55L148 56ZM154 41Q161 35 156 35Z"/>
+  </g>
+</svg>

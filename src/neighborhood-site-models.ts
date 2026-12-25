@@ -1,3 +1,4 @@
+import { compoundGrounds } from './compound-grounds';
 import { yard } from './heritage-district-kit';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -344,6 +345,7 @@ function *falak(art:SiteArt,geo:SiteSurvey) {
 }
 
 function *vihara(art:SiteArt,geo:SiteSurvey) {
+  yield* compoundGrounds(art,'mahabodhi-buddha-vihara');
   const ring=geo.shapes![0],f=frame(ring), y=Math.max(...ring.map(p=>art.floor(...p)))+.04;
   const low=Math.min(...ring.map(p=>art.floor(...p)))-.16;
   const cream='#cdb394', border='#dbc09c', window='#667d78';
@@ -352,7 +354,7 @@ function *vihara(art:SiteArt,geo:SiteSurvey) {
   art.grade(court,.09,'#bfb397');
   art.prism(ring,low,y-low+.14,'#b9a085','#c7b297');
   art.prism(ring,y+.13,1.03,cream,border);
-  const end=f.d*.387;
+  const end=f.d*.5;
   const roof=(u:number,v:number,h:number):Point3=>{const [x,z]=f.at(u,v);return[x,y+h,z];};
   for(let i=0;i<14;i++){
     const a=Math.PI*i/14,b=Math.PI*(i+1)/14;
@@ -371,49 +373,83 @@ function *vihara(art:SiteArt,geo:SiteSurvey) {
   art.arch(gx,gz,y+.22,f.w*.46,1.46,f.angle,window,false,'glass');
   for(const u of [-.13,.13]){
     const [a,b]=f.at(u*f.w,end+.041);
-    art.box(a,b,.034,.046,1.06,y+.245,'#a99578',f.angle);
+    art.box(a,b,.034,.046,.656,y+.245,'#a99578',f.angle);
   }
   for(const sign of [-1,1])for(let i=0;i<6;i++){
-    const [a,b]=f.at(sign*f.w*.475,(i/5-.5)*f.d*.72);
-    art.arch(a,b,y+.30,.222,.62,f.angle+Math.PI/2,window,false,'glass');
+    const [a,b]=f.at(sign*f.w*.503,(i/5-.5)*f.d*.72);
+    art.arch(a,b,y+.30,.222,.62,f.angle+sign*Math.PI/2,window,false,'glass');
   }
   yield;
-  const [sx,sz]=f.at(-f.w*.76,-f.d*.34);
-  const stupaY=art.floor(sx,sz)+.095;
+  const sx=598.28,sz=-479.60;
+  const stupaY=art.floor(sx,sz)+.095,stone='#e6dcc5',carving='#b6a68e';
   art.grade(oval(sx,sz,1.22,1.21,24),.086,'#c2ae8c');
-  art.profile(sx,sz,stupaY,[[0,0],[1.10,0],[1.10,.10],[.98,.10],[.98,.18],[.86,.18],[.86,.29],[.80,.29],[.80,.61],[.85,.61],[.85,.65],[.72,.65]],cream,28);
-  art.dome(sx,sz,.71,.62,stupaY+.64,'#d8c09d',false);
-  art.box(sx,sz,.37,.37,.12,stupaY+1.21,border,f.angle);
-  for(let i=0;i<3;i++)art.cylinder(sx,sz,.25-.06*i,.06,stupaY+1.40+i*.093,'#a68b68',16);
-  art.cylinder(sx,sz,.032,.43,stupaY+1.29,'#a28667',10,.026);
+  art.profile(sx,sz,stupaY,[[0,0],[1.10,0],[1.10,.10],[.98,.10],[.98,.18],[.86,.18],[.86,.29],[.80,.29],[.80,.61],[.85,.61],[.85,.65],[.72,.65]],stone,28);
+  art.dome(sx,sz,.73,.75,stupaY+.64,'#f5edd8',false);
+  art.box(sx,sz,.37,.37,.12,stupaY+1.35,stone,f.angle);
+  for(let i=0;i<3;i++)art.cylinder(sx,sz,.25-.06*i,.06,stupaY+1.51+i*.093,carving,16);
+  art.cylinder(sx,sz,.032,.44,stupaY+1.41,carving,10,.026);
   for(let i=0;i<28;i++){
     const a=i/28*Math.PI*2,x=sx+.87*Math.cos(a),z=sz+.87*Math.sin(a);
     art.box(x,z,.045,.046,.217,stupaY+.40,i%2===0?'#ae9578':'#b29b7d',-a);
   }
-  const [px,pz]=f.at(f.w*.67,-.14);
+  const px=604.29,pz=-483.33;
   const treeY=art.floor(px,pz);
   for(let i=0;i<3;i++)art.cylinder(px,pz,.88-i*.118,.08,treeY+i*.08,'#bda486',20);
-  art.tree(px,pz,1.54,'#78936b');
-  const stairs:Ring=[f.at(0,end+1.65),f.at(0,end+.28)];
-  stair(art,stairs,.94);
+  art.tree(px,pz,1.54,'#397447',false,'canopy');
+  // Project the entry and gallery clear of the vault's spring line.
+  art.box(...f.at(0,end+.06),.58,.09,.68,y+.154,'#654839',f.angle);
+  art.box(...f.at(0,end+.23),1.90,.45,.064,y+.91,'#ecce9e',f.angle);
+  for(const u of [-.78,-.53,.53,.78]){
+    const [a,b]=f.at(u,end+.38);
+    art.cylinder(a,b,.056,.79,y+.124,'#dfc29d',10);
+    art.box(a,b,.149,.149,.078,y+.836,border,f.angle);
+  }
+  const stairs:Ring=[f.at(0,end+1.025),f.at(0,end+.04)];
+  stair(art,stairs,.94,y+.168);
   const [lx,lz]=stairs[0], ly=art.floor(lx,lz);
   for(const u of [-.59,.59]){
-    const [ax,az]=f.at(u,end+1.65);
+    const [ax,az]=f.at(u,end+1.025);
     art.box(ax,az,.12,.15,1.16,ly,cream,f.angle);
     art.lamp(ax,az,ly+1.16);
   }
   for(let i=0;i<3;i++){
     art.box(lx,lz,1.47-.08*i,.16,.074,ly+.85+i*.163,border,f.angle);
   }
-  for(let i=0;i<5;i++){
-    const [a,b]=f.at(-f.w*.71+i*.17,-f.d*.76);
-    art.cylinder(a,b,.035,.64,art.floor(a,b),'#bf9b73',8);
+  // Raised circumambulation walk and carved rail around the lower stupa.
+  const circle=oval(sx,sz,1.13,1.13,32);
+  art.path([...circle,circle[0]],.19,.108,'#d9c5a6');
+  for(let i=0;i<26;i++){
+    const t=i*Math.PI/13;
+    if(Math.cos(t)>.94)continue;
+    const a=sx+1.26*Math.cos(t),b=sz+1.26*Math.sin(t),h=art.floor(a,b);
+    art.box(a,b,.078,.083,.35,h+.07,stone,-t);
+    art.box(a,b,.093,.313,.052,h+.401,stone,-t);
+    for(const k of [.158,.281])art.box(a,b,.042,.305,.041,h+k,stone,-t);
   }
-  for(const [i,[u,v]] of [[-1.16,-.35],[-1.02,.51],[-.58,.85],[.81,.61],[.92,-.49],[.69,-.90]].entries()){
-    const [x,z]=f.at(u*f.w,v*f.d), y=art.floor(x,z);
-    art.rock(x,z,.41+i%3*.19,.34+i%2*.18,y-.07,'#a79e8b',i*.75);
-    const [a,b]=f.at(u*f.w+.37,v*f.d+.38);
-    art.tree(a,b,.66+i%3*.25,['#7c8e65','#738762','#819267'][i%3],i%3===1);
+  // The torana faces down the path to the prayer hall. Its three
+  // stone crossbars sit on pairs of short carved supports.
+  const tx=sx+1.28;
+  for(let i=0;i<5;i++)art.box(tx+.39-i*.094,sz,.097,.535,.046+i*.036,stupaY,stone);
+  for(const sign of [-1,1]){
+    const z=sz+sign*.342;
+    art.box(tx,z,.135,.129,.89,stupaY,stone);
+    for(const h of [.11,.67,.79])art.box(tx,z,.168,.16,.061,stupaY+h,carving);
+    for(let i=0;i<4;i++)art.cylinder(tx+.078,z,.034,.019,stupaY+.226+i*.114,carving,8);
+    const x=tx+.47;
+    art.cylinder(x,z,.089,.134,stupaY,'#984e38',9,.069);
+    art.ellipsoid(x,z,stupaY+.157,.093,.093,.093,'#457044');
+  }
+  for(let i=0;i<3;i++){
+    const base=stupaY+.865+i*.212;
+    art.box(tx,sz,.152,1.32,.12,base,stone);
+    for(let j=-4;j<=4;j++)art.box(tx+.079,sz+j*.136,.013,.068,.058,base+.031,carving);
+    if(i<2)for(const j of [-2,-1,0,1,2])art.box(tx,sz+j*.19,.109,.081,.096,base+.12,stone);
+  }
+  for(const [a,b] of [[597.39,-482.55],[598.14,-483.08],[600.22,-484.41],[601.34,-485.01]]){
+    const h=art.floor(a,b);
+    art.cylinder(a,b,.14,.07,h+.045,border,10);
+    art.cylinder(a,b,.046,.43,h+.11,cream,8);
+    art.lamp(a,b,h+.56);
   }
 }
 

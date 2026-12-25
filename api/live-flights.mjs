@@ -178,6 +178,29 @@ async function acquireSource(source, interval, key) {
   return result;
 }
 
+// A hung fetch or body reader must not pin the process-wide inFlight promise.
+// Some transports only observe abort while connecting. Give the caller a
+// deadline too, and discard any result that arrives after it.
+async function readSource(url, headers) {
+  const controller = new AbortController();
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('Flight provider timed out'));
+      controller.abort();
+    }, 2300);
+  });
+  try {
+    const request = fetch(url, { headers, signal:controller.signal }).then(async response => {
+      const data = response.ok ? await response.json() : undefined;
+      return { response, data };
+    });
+    return await Promise.race([request, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchSource(source, interval, key) {
   let { url } = providers[source];
   const headers = { Accept:'application/json' };
@@ -188,7 +211,7 @@ async function fetchSource(source, interval, key) {
   } else if (key) headers['x-api-key'] = key;
   let body, status, retryAfter;
   try {
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(2300) });
+    const {response, data} = await readSource(url, headers);
     if (response.status === 429) {
       retryAfter = retrySeconds(response.headers.get('Retry-After'), Math.max(RETRY_SECONDS, interval));
       status = 429;
@@ -196,7 +219,6 @@ async function fetchSource(source, interval, key) {
     } else if (!response.ok) {
       throw Error('ADS-B unavailable');
     } else {
-      const data = await response.json();
       body = source === 'airlabs' ? parseAirLabsSnapshot(data) : parseFlightSnapshot(data,Date.now(),source);
       if (source === 'adsb.lol') interval = activeRefreshSeconds(response.headers, interval);
       else if (!body.flights.length) interval = Math.max(24,interval);
@@ -380,11 +402,14 @@ export async function GET(request) {
   };
   if (status === 200) {
     headers['X-Flight-Refresh-In'] = String(shared);
+    // The edge can expire before any upstream feed can supply another fix.
+    // Recheck at least once a minute in case another instance has newer data.
+    headers['X-Flight-Next-Check'] = String(Math.min(60, remaining));
     const { source, observedAt } = body;
     return Response.json({ source, sources:[...sources], observedAt, serverTime:now, state, flights,
       refreshSeconds:shared, sourceInterval:interval }, { status, headers });
   }
-  headers['Retry-After'] = String(Math.min(remaining,ACTIVE_REFRESH_SECONDS));
+  headers['Retry-After'] = String(remaining);
   return Response.json({ source:body.source, unavailable:status===429 ? 'rate-limit' : 'upstream' }, { status, headers });
 }
 

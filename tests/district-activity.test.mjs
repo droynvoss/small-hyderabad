@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createServer} from 'vite';
+import {loadSource as load} from './load-source.mjs';
 
 function footprint(x,z,w,d,turn){
   const c=Math.cos(turn),s=Math.sin(turn);
@@ -18,10 +18,6 @@ function overlaps(a,b){
 }
 
 test('district activity and cinema clearances',async t=>{
-  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
-    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
-  t.after(()=>server.close());
-  const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
   await t.test('airport service vehicles wait for a visible airfield and share the download',async t=>{
     const service=await load('airport-service');
     const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({

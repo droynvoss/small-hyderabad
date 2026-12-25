@@ -428,10 +428,11 @@ function* aditya(art:SiteArt) {
   q.box(0,.60,4.74,4.64,.414,base+.08,'#a89f8e');
   q.box(-2.12,1.93,2.28,.84,.09,base+.63,'#a9a9a0','metal');
   q.box(2.54,.8,5.1,.30,.064,base+.52,'#6c7d78');
-  const entrance=walls(art,q.rectangle(0,1.99,6.80,.051))[2];
-  word(entrance,'ADITYA TRADE CENTRE',.47,base+.625,.046,'#e4dcc9',false,.035,'lamp');
+  const entrance=edgeFacing(walls(art,outline),-1,-.21);
+  entrance.ledge(.27,.73,base+.48,base+.77,.115,'#3e545b');
+  word(entrance,'ADITYA TRADE CENTRE',.50,base+.625,.046,'#f8ebcf',false,.128,'lamp');
   for(const u of [-2.83,-1.2,.33,2.23]){
-    const [x,z]=q.at(u,1.995),floor=art.floor(x,z);
+    const [x,,z]=entrance.point(.50+u/entrance.length,0,.068),floor=art.floor(x,z);
     art.box(x,z,.065,.065,.42,floor+.13,'#92948b');
     art.uplight(x,z,4.1,5.1);
   }

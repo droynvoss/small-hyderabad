@@ -1,23 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { Raycaster, Vector3 } from 'three';
-import { createServer } from 'vite';
+import {loadSource as load} from './load-source.mjs';
 
-test('Charminar overview paving is grounded and stays until the detailed street replaces it', async t => {
-  const server = await createServer({
-    root: fileURLToPath(new URL('../', import.meta.url)),
-    configFile: false,
-    optimizeDeps: { noDiscovery: true },
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-  });
-  t.after(() => server.close());
-  const { createMarketOverview } = await server.ssrLoadModule('/src/charminar-market-overview.ts');
-  const { TerrainField } = await server.ssrLoadModule('/src/terrain.ts');
+test('Charminar overview paving is grounded and stays until the detailed street replaces it', async()=> {
+  const { createMarketOverview } = await load('charminar-market-overview');
+  const { TerrainField } = await load('terrain');
   const { marketLaneHeight, kamanLaneHeight, marketPlazaHeight } =
-    await server.ssrLoadModule('/src/charminar-market-layout.ts');
+    await load('charminar-market-layout');
   const data = new URL('../public/data/', import.meta.url);
   const meta = JSON.parse(await readFile(new URL('terrain.json', data), 'utf8'));
   const raw = gunzipSync(await readFile(new URL(meta.demUrl, data)));

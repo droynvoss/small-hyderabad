@@ -1,3 +1,5 @@
+import {applyIllustratedMaterial,architecturalEdges,gradeLawnTint} from './illustrated-material';
+import {applyFaceInk,FaceInk,inkBuffer} from './landmark-ink';
 import * as T from 'three';
 import { facadeMaterial, wallStrokeProfile } from './building-art';
 import { conformSurface, polygon, strip } from './map-geometry';
@@ -28,6 +30,7 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
   group.name='Preview '+site.id;
   group.position.set(cx,0,cz);
   const xyz:number[]=[],rgb:number[]=[],facades:number[]=[],tint=new T.Color();
+  const ink=architecturalEdges?new FaceInk():undefined;
   const grids=terrain.surfaceGrids;
   const floor=(x:number,z:number)=>terrain.sampleSurface(x,z);
   const decode=(ring:number[])=>{
@@ -35,9 +38,10 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
     for(let i=0;i<ring.length;i+=2)p.push([cx+ring[i]/100,cz+ring[i+1]/100]);
     return p;
   };
-  function paint(color:string){
+  function paint(color:string,isGround=false){
     while(facades.length<xyz.length/3*4)facades.push(0,0,0,0);
     tint.set(color);
+    if(isGround)gradeLawnTint(tint);
     for(let i=rgb.length;i<xyz.length;i+=3){
       xyz[i]-=cx;xyz[i+2]-=cz;
       rgb.push(tint.r,tint.g,tint.b);
@@ -48,7 +52,7 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
       const vertices=conformSurface(points,floor,grid);
       for(const value of vertices)xyz.push(value);
     }
-    paint(color);
+    paint(color,true);
   }
   for(const [rings,y,color] of plan.land){
     const [p,...holes]=rings.map(decode),base:number[]=[];
@@ -62,10 +66,13 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
   }
   for(const [rings,b,t,wall,roof,levels] of plan.blocks){
     const [p,...holes]=rings.map(decode),top=t/1000,base=b/1000;
+    const start=xyz.length;
     polygon(xyz,p,top,holes);
+    ink?.roof(xyz.slice(start),[p,...holes],start/3);
     paint(roof);
     for(const edge of [p,...holes])for(let i=0;i<edge.length;i++){
       const [x,z]=edge[i],[u,v]=edge[(i+1)%edge.length];
+      if(!levels)ink?.panels(xyz.length/3);
       xyz.push(x,base,z,u,base,v,u,top,v,x,base,z,u,top,v,x,top,z);
       if(levels){
         const floors=Math.abs(levels),bays=Math.max(1,Math.round(Math.hypot(x-u,z-v)/(levels<0?.8:.45)));
@@ -90,6 +97,11 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
     const canopy=name==='canopy';
     if(!canopy)geometry.setAttribute('facade',new T.Float32BufferAttribute(facades,4));
     const material=canopy?new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}):facadeMaterial({value:1},night);
+    if(canopy)applyIllustratedMaterial(material,.92,'foliage');
+    else if(ink){
+      ink.write(inkBuffer(geometry));
+      applyFaceInk(material);
+    }
     applySiteCoverage(material,coverage,false);
     const mesh=new T.Mesh(geometry,material);
     mesh.name=name;
@@ -98,13 +110,17 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
   }
   batch('landmark-outline');
   for(const [a,b,size,color] of plan.trees){
-    const x=cx+a/100,z=cz+b/100,h=size/1000,y=floor(x,z),r=h*.36,m=y+h*.51;
+    const x=cx+a/100,z=cz+b/100,h=size/1000,y=floor(x,z),r=h*.396,m=y+h*.49;
+    const start=rgb.length;
     const ring=[[x-r,z],[x,z+r],[x+r,z],[x,z-r]];
     for(let j=0;j<4;j++){
       const [s,t]=ring[j],[u,v]=ring[(j+1)%4];
-      xyz.push(s,m,t,u,m,v,x,y+h,z,u,m,v,s,m,t,x,y,z);
+      xyz.push(s,m,t,u,m,v,x,y+h*.89,z,u,m,v,s,m,t,x,y+h*.23,z);
     }
     paint(color);
+    for(let i=start;i<rgb.length;i+=3){
+      rgb[i]=.026+.39*rgb[i];rgb[i+1]=.076+.42*rgb[i+1];rgb[i+2]=.037+.37*rgb[i+2];
+    }
   }
   batch('canopy');
   return group;

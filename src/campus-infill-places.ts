@@ -53,7 +53,7 @@ for(const [id,row] of Object.entries(directory)){
     key:`campus-infill:${id}`,id,name,labelText:title,category:`${area} · ${kind}`,center,angle,span,radius,
     fact:description??(name?`${name} is in ${area}.${row.sport?' The playing ground is part of the school campus.':''}`:''),
     importance:office?4:major?3:1,labelSpan:office?165:major?109:large?82:51,
-    lift:Math.max(.35,...refs.map(r=>r[1])),detailSpan:office?[80,145]:large?[55,105]:[28,55],
+    lift:id==='international-school'?1.05:Math.max(.35,...refs.map(r=>r[1])),detailSpan:office?[80,145]:large?[55,105]:[28,55],
     aliases,clearTrees:row.clear,footprintIds:refs.map(r=>r[0]),footprintHeights:refs.map(r=>r[1]),
   });
 }

@@ -290,3 +290,19 @@ The road-facing order from east to west is Phoenix Aquila A, Aquila B, Continent
 | Rajapushpa Paradigm | [Developer elevations and plan](https://rajapushpa.in/projects/commercial/paradigm) and [developer logo](https://rajapushpa.in/assets/logo.svg) | Rounded blue curtain wall. The TCS tenant mark on the long face is illustrative. |
 | Cyient | [Cyient](https://www.cyient.com/), [Manikonda address](https://www.cyient.com/hubfs/2025/Quality/ISO%2013485_2016.pdf#page=2) | White corporate wordmark on the road-facing engineering block. |
 | Capgemini | [Gachibowli campus](https://www.capgemini.com/in-en/about-us/locations/) | Existing mark on the entrance wing with a light backing. |
+
+### Mall and office elevations
+
+The photos guide the choice of wall and the relative position of signs. Tenant lineups can change. Smaller captions, spacing and panel dimensions are approximations.
+
+| Frontage | Visual reference and placement |
+| --- | --- |
+| CCPL Ramachandra | [Street photo](https://upload.wikimedia.org/wikipedia/commons/3/3d/Malkajgiri_cinepolis.jpeg) shows the cinema above the retail fascia. |
+| Inorbit | [Entrance](https://assets.thehansindia.com/h-upload/2026/03/11/1635051-mall.jpg) shows separate bays along the curve. |
+| Nexus | [Front elevation](https://static.getoccupi.com/uploads/mall_photo/photo/66247/Mobile-banner-5.jpg) shows the purple pier beside the recessed entry. |
+| LuLu | [Street photo](https://img.staticmb.com/mbphoto/locality/cropped_images/2025/Oct/24/Photo_h470_w1080/166239_Commercial_Buildings_b3c89b6e-fb8_470_1080.jpeg) and [elevation](https://static.getoccupi.com/uploads/mall_photo/photo/31873/Front-facade_Lulu-Hyd-1.jpeg) show the stacked shopping and entertainment signs. |
+| Sarath City | [Corner view](https://hyderabadhome.com/wp-content/uploads/2024/05/64c35634851c5f06c39e58de_1690523188509.jpg) shows the retail panels beside the glazing. The SPAR and Croma positions are approximate. |
+| Mindspace | [Building 6](https://cf-cdn.cityinfoservices.com/public/uploads/project/images/large/2356061388ca86d11eMindspace%20Madhapur%20-%20Building%206%20%28Hyd%29.jpg), [12C](https://res.cloudinary.com/jll-global-ods/image/upload/v1734366257/prd/Focus/Property/unsn6lmeprk71hlhiqfn.jpg) and [12D](https://res.cloudinary.com/jll-global-ods/image/upload/v1738039191/prd/Focus/Property/w7fuei7vkrwmm8unqqrn.jpg) show the upper band, corner mark and vertical tenant strip respectively. |
+| Cyber Pearl | [Historical view](https://photos1.blogger.com/blogger/4415/1200/640/Hitech%20City%2004.jpg) shows the upper corner placement. |
+
+Additional marks from [Funtura](https://funtura.in/wp-content/themes/funtura/assets/images/FunturaNewLogo.svg), [LuLu Connect](https://www.luluhypermarket.in/assests/1788257844_connect-logo.webp), [LuLu Fashion Store](https://www.luluhypermarket.in/assests/1787893666_lulu-fashion-store-logo.jpg), [Spencer’s](https://www.spencersretail.com/img/logo.jpg), [IBM](https://upload.wikimedia.org/wikipedia/commons/5/51/IBM_logo.svg), [Carrier](https://brandportal.carrier.com/m/99b434eac013f6f/webimage-carrier_logo_rgb.png), [Schneider Electric](https://www.se.com/dam-assets/Xc4rnzKhHHwDzHM5xp4SXA/tFE2BmVonVU-Lnlx7tmISA/Original%20file/SE-logo-white-svg.svg) and [Model N](https://www.modeln.com/wp-content/uploads/2026/10/logo_modeln-2026_color-RGB.png).

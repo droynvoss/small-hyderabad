@@ -1,15 +1,13 @@
 import { streetPlate, streetPlateReady } from './neighbourhood-facades';
 import * as T from 'three';
-import { applyIllustratedMaterial } from './illustrated-material';
+import { applyIllustratedMaterial, architecturalEdges } from './illustrated-material';
 import type { Building } from './region';
 
-type Facade = { floors: number; bayWidth: number; profile: number; finish:number; materialKey: number };
+export type Facade = { floors: number; bayWidth: number; profile: number; finish:number; materialKey: number };
 
 const workspace = /office|commercial|public|civic|hospital|medical|school|university/;
-const shopping = /retail|supermarket|mall|entertainment/;
+const shopping = /retail|shop|supermarket|mall|entertainment/;
 const utility = /garage|shed|warehouse|industrial|hangar/;
-const styleQuery=new URLSearchParams(typeof location==='undefined'?'':location.search);
-const architecturalEdges=styleQuery.get('edges')!=='0'&&styleQuery.get('pencil')!=='0';
 export const brickBaseColor=new T.Color('#b18770');
 
 export function wallStrokeProfile(profile:number,bays:number){
@@ -60,12 +58,15 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           return coverage.x * coverage.y;
         }
         float edgeLine(float distanceToEdge, float pixel, float width) {
-          return (1.0-smoothstep(width*.25,width+pixel*.56,distanceToEdge))
-            * (1.0-smoothstep(.21,.55,pixel));
+          // A single dark keyline survives the transition to simplified walls.
+          float radius = max(width,pixel*.72);
+          return (1.0-smoothstep(radius*.31,radius+pixel*.45,distanceToEdge))
+            * (1.0-smoothstep(.32,.96,pixel));
         }
       `)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float cityWindowLight = 0.0;
+        vec3 windowTint = vec3(1.0,.59,.27);
         if (facadeDetail > 0.0 && vFacade.z < .5 && vFacade.w > .5) {
           bool tile = vFacade.w > 1.5 && vFacade.w < 2.5;
           bool metal = vFacade.w > 2.5;
@@ -92,13 +93,17 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           bool office = profile > 1.5 && profile < 2.5;
           bool shop = profile > 2.5 && profile < 3.5;
           bool shed = profile > 3.5;
+          bool verandah = finish == 5.0 || finish == 6.0;
+          bool ribbon = finish == 7.0;
+          bool arcade = shop && vFacade.y < 1.0;
 
           float bayTint = fract(floor(vFacade.x) * .711 + floor(vFacade.y) * .431 + seed);
           float shutter = step(.48, bayTint);
           vec2 windowSize = office ? vec2(.37, .29) : vec2(.25 + shutter * .045, .235);
-          if (shop && vFacade.y < 1.0) windowSize = vec2(.415, .34);
+          if (arcade) windowSize = vec2(.415, .34);
           if (shed) windowSize = vec2(.27, .15);
           if (office && floors >= 9.0) windowSize = vec2(.382,.315);
+          if (ribbon) windowSize = vec2(.47,.34);
           if (finish == 1.0) windowSize = vec2(.439,.400);
           float aperture = panel(uv, vec2(.50, .57), windowSize, edge);
           float trim = panel(uv, vec2(.50, .562), windowSize + vec2(.046,.042), edge);
@@ -128,7 +133,8 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           vec3 glaze = mix(vec3(.067,.098,.117), vec3(.226,.289,.305), uv.y*.69 + bayTint*.20);
           if (office) glaze = mix(glaze, vec3(.18,.257,.293), .53);
           if (finish == 1.0) glaze = mix(glaze,vec3(.243,.385,.413),uv.y*.54+.16);
-          if (shop && vFacade.y < 1.0) glaze *= .77;
+          if (arcade) glaze *= .77;
+          if (ribbon) glaze=mix(vec3(.045,.123,.168),vec3(.23,.403,.46),uv.y*.71+bayTint*.18);
           if (shed) glaze = mix(glaze, paint, .40);
 
           float shadow = seam*(office ? .10 : .055) + sillShade*.19;
@@ -138,20 +144,89 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           colored = mix(colored, glaze, aperture*(office ? .87 : .83));
           vec3 chalk = mix(paint*1.16, vec3(.81,.75,.65), .15);
           colored = mix(colored, chalk, clamp(sill*.74 + mullion*.48, 0.0, 1.0));
+          // Relief is shaded into the same wall. No geometry projects into roads
+          // or neighbouring plots. Fade rails and thin edges before they alias.
+          float fine = 1.0-smoothstep(.035,.15,max(edge.x,edge.y));
+          float occlusion = 0.0;
+          if (fine > .0 && frontage < 5.0 && facadeDetail > 0.0) {
+            float bay = floor(vFacade.x);
+            float course = 1.0-smoothstep(.0,.17,1.0-uv.y);
+            if (arcade || shed) {
+              // Continuous shop fascia with alternating shutter and glass bays.
+              // Workshops keep a clerestory and a single wide goods entrance.
+              float door = panel(uv,vec2(.50,.43),vec2(.415,.335),edge);
+              bool closed = shed || fract(seed*5.0+bay*.61)<.32;
+              if (!shed || (bay == 0.0 && vFacade.y < 1.0)) {
+                float slat = cos(uv.y*56.55)*(1.0-smoothstep(.024,.053,edge.y));
+                vec3 infill = closed ? mix(ink,paint,.22+slat*.14) : glaze*(.64+.44*mullion);
+                colored = mix(colored,infill,door*fine);
+                occlusion = fine*(closed?door:0.0);
+              }
+              vec3 band = seed<.33?vec3(.061,.214,.20):seed<.66?vec3(.42,.162,.096):vec3(.073,.137,.218);
+              float lintelBand = 1.0-smoothstep(.071,.071+edge.y,abs(uv.y-.862));
+              colored = mix(colored,band,fine*lintelBand*(shed?.52:.84));
+              occlusion=max(occlusion,lintelBand*fine);
+            } else if (verandah || ribbon) {
+              float bayGroup=fract(bay*(finish==6.0?.5:.33333)+seed);
+              if(verandah && bayGroup<.44 && (vFacade.y>=1.0 || floors==1.0)){
+                // Deep balcony, shadow behind the rail and a pale coping slab.
+                float recess=panel(uv,vec2(.5,.515),vec2(.465,.395),edge);
+                vec3 back = mix(paint*.58,glaze*.69,aperture);
+                back*=.97-.53*smoothstep(.58,.93,uv.y);
+                float rail=panel(uv,vec2(.5,.248),vec2(.465,.115),edge);
+                float coping=panel(uv,vec2(.5,.372),vec2(.47,.022),edge);
+                vec3 parapet = mix(paint*.83,ink,.54*step(.5,seed));
+                back=mix(back,parapet,rail);
+                back=mix(back,chalk,coping);
+                colored=mix(colored,back,recess*fine);
+                occlusion=fine*max(rail,coping);
+              } else if (verandah) {
+                // Rain tracks below projecting sills, strongest near one corner.
+                float drip = (1.0-smoothstep(.0,.11,abs(uv.x-.25-.50*shutter)))*smoothstep(.08,.27,uv.y);
+                colored*=1.0-.17*fine*drip*(1.0-smoothstep(.22,.27,uv.y));
+                // A few split AC condensers in the solid spandrel between sill
+                // and slab. Keep them out of balconies and street illustrations.
+                if (vFacade.y>=1.0 && bayTint<.23) {
+                  vec2 p=uv-vec2(.69,.176);
+                  float face=panel(p,vec2(0.0),vec2(.14,.066),edge);
+                  float shade=panel(p,vec2(.018,-.023),vec2(.15,.072),edge);
+                  vec2 fan=p+vec2(.051,0.0);
+                  float rim=1.0-smoothstep(.001,.003+edge.x*.09,dot(fan,fan));
+                  float grille=panel(p,vec2(.07,0.0),vec2(.033,.044),edge);
+                  float closeUp=1.0-smoothstep(.025,.068,max(edge.x,edge.y));
+                  colored*=1.0-.40*shade*closeUp;
+                  colored=mix(colored,chalk*(1.0-.72*rim-.28*grille),face*closeUp);
+                }
+              }
+              // Slab noses cast a short shadow on the wall one floor below.
+              colored*=1.0-fine*course*(ribbon?.42:.34);
+              float ledge = 1.0-smoothstep(.036,.036+edge.y,abs(uv.y-.068));
+              vec3 cap=mix(chalk,paint*.58,step(.66,seed));
+              colored=mix(colored,cap,ledge*fine*.84);
+            }
+          }
           diffuseColor.rgb = mix(diffuseColor.rgb, colored, facadeDetail * resolved);
-          // Group tenancy by several bays and floors so lit offices read as rooms rather than isolated sparks.
-          bool tall = floors >= 8.0;
-          float litBlock = fract(sin(dot(floor(vFacade.xy/vec2(2.7,1.7)),vec2(12.9898,78.233))+seed*44.1)*43758.5453);
-          float occupancy = shed ? .23 : (finish == 1.0 || (office && tall)) ? .76 : office ? .64 : shop ? .70 : tall ? .56 : .35;
-          float occupied = mix(.16,1.0,step(1.0-occupancy,litBlock));
-          vec2 paneCoverage = vec2(2.0)*windowSize;
-          vec2 paneEdge = abs(uv-vec2(.50,.57));
-          vec2 paneMask = 1.0-smoothstep(windowSize-edge,windowSize+edge,paneEdge);
-          vec2 paneResolution = 1.0-smoothstep(vec2(.20),vec2(.58),edge);
-          vec2 filteredPane = mix(paneCoverage,paneMask,paneResolution);
-          float pane = filteredPane.x*filteredPane.y*mix(occupancy*.52,occupied,resolved)*(1.0-.12*mullion);
-          float roofLine = smoothstep(.02,.20,vFacade.y)*(1.0-smoothstep(floors-.08,floors,vFacade.y));
-          cityWindowLight = pane*roofLine*(shed?.25:finish==1.0?.88:office?.76:.63);
+          float occupied=0.0;
+          if (nightDetail > .001) {
+            // Hash complete rooms. Fractional grouping previously split lit
+            // panes mid-window and gave the two halves different brightness.
+            vec2 room=floor(vFacade.xy/vec2(office?3.0:2.0,1.0));
+            float key=fract(dot(room,vec2(.3587,.6221))+seed);
+            float litBlock=fract(key*(key*31.7+8.4));
+            float occupancy=shed?.23:(finish==1.0||(office&&floors>=8.0))?.76:office?.64:shop?.70:floors>=8.0?.56:.35;
+            occupied=mix(.12,.82+.23*key,step(1.0-occupancy,litBlock));
+            if (office || shop) windowTint=mix(vec3(.98,.72,.44),vec3(.74,.87,1.0),seed);
+            else windowTint=mix(windowTint,vec3(.89,.81,.65),key*resolved);
+            vec2 paneMask=1.0-smoothstep(windowSize-edge,windowSize+edge,abs(uv-vec2(.50,.57)));
+            vec2 filteredPane=mix(2.0*windowSize,paneMask,1.0-smoothstep(vec2(.20),vec2(.58),edge));
+            float pane=filteredPane.x*filteredPane.y*mix(occupancy*.52,occupied,resolved)*(1.0-.24*mullion);
+            float roofLine=smoothstep(.02,.20,vFacade.y)*(1.0-smoothstep(floors-.08,floors,vFacade.y));
+            cityWindowLight=pane*roofLine*(1.0-occlusion)*(shed?.25:finish==1.0?.88:office?.76:.63);
+            if (arcade) {
+              windowTint=vec3(1.0,.67,.34);
+              cityWindowLight*=1.0+fine*(.32+.41*smoothstep(.42,.76,uv.y));
+            }
+          }
           // Reuse the existing wall triangles and their bay count. Explicit gradients
           // prevent the mip level jumping where a long shop row wraps to a new bay.
           if(frontage >= 5.0 && (!shop || vFacade.y < 1.0) && streetPlateReady > .5 && facadeDetail > .0 && edge.y < .32){
@@ -176,12 +251,16 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
             vec3 front = textureGrad(streetPlate,coord,wallDx*scale*atlas,wallDy*scale*atlas).rgb;
             float amount = facadeDetail * (1.0-smoothstep(.11,.32,edge.y));
             diffuseColor.rgb = mix(diffuseColor.rgb,front,amount);
-            float signLight = shop ? mix(.18,.72,smoothstep(.60,.77,vFacade.y)) : .08;
+            float signLight = shop ? mix(.32,.78,smoothstep(.60,.77,vFacade.y)) : .08;
             // Restrict apartment light to the dark recessed glazing behind the rail.
             float light = balcony ? occupied * .48 * (1.0-smoothstep(.11,.3,front.r)) * step(.38,uv.y)
               : dot(front,vec3(.3,.6,.1))*signLight;
             cityWindowLight = mix(cityWindowLight,light,amount);
           }
+          // Keep the wall anchored when moving cameras suppress cast shadows.
+          float footing=1.0-smoothstep(0.0,.29,vFacade.y);
+          float soffit=1.0-smoothstep(.04,.22,floors-vFacade.y);
+          diffuseColor.rgb*=1.0-resolved*(footing*.38+soffit*.16);
         }
         ${architecturalEdges?`
           if (vFacade.z > .5) {
@@ -191,13 +270,33 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
             float eave = edgeLine(floors-vFacade.y,pixel.y,.042);
             float jamb = edgeLine(min(vFacade.x,bays-vFacade.x),pixel.x,.033);
             float base = edgeLine(vFacade.y,pixel.y,.060);
-            float stroke = max(eave,max(jamb*.66,base*.48))*(1.0-nightDetail*.57);
-            diffuseColor.rgb *= 1.0 - vec3(.28,.25,.21)*stroke;
+            float stroke = max(eave,max(jamb*.94,base*.83))*(1.0-nightDetail*.57);
+            // A narrow sunlit lip inset from the outer stroke.
+            float lip=edgeLine(abs(floors-vFacade.y-.062),pixel.y,.024);
+            diffuseColor.rgb *= 1.0 - vec3(.84,.79,.67)*stroke + vec3(.42,.38,.28)*lip*facadeDetail*(1.0-nightDetail);
           }
         `:''}
       `)
+      // The illustrated material has already sampled world-space mineral
+      // grain at this point. Use it for rain staining against the coping.
+      .replace('#include <alphatest_fragment>', `
+        #include <alphatest_fragment>
+        if (vFacade.z < -.5 && facadeDetail > .0) {
+          vec2 rim = min(vFacade.xy,1.0-vFacade.xy);
+          vec2 px = max(fwidth(vFacade.xy),vec2(.0002));
+          vec2 inset = rim/px;
+          float distancePx = min(inset.x,inset.y);
+          float coverage = (1.0-smoothstep(.085,.295,max(px.x,px.y)))*(.48+.52*facadeDetail);
+          float lip = 1.0-smoothstep(.22,1.14,distancePx);
+          float reveal = 1.0-smoothstep(.98,2.28,distancePx);
+          float stain = 1.0-smoothstep(.024,.155,min(rim.x,rim.y));
+          float grime = stain*(.175+.22*pigment.b+.10*pigment.g);
+          diffuseColor.rgb *= 1.0+coverage*((reveal-lip)*.55-grime*.72);
+          diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.045,.053,.09),coverage*lip*.86);
+        }
+      `)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(.86,.57,.30)*cityWindowLight*nightDetail;
+        totalEmissiveRadiance += windowTint*cityWindowLight*nightDetail;
       `);
   };
   material.customProgramCacheKey = () => `map-clean-facades:${architecturalEdges}`;

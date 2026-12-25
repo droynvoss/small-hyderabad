@@ -1,3 +1,5 @@
+import { architecturalEdges } from './illustrated-material';
+import { FaceInk, inkBuffer, inkBox, illustrateLandmark } from './landmark-ink';
 import * as T from 'three';
 import { neredmetRailLayouts } from './neredmet-rail-models';
 import moulaBoundaries from './moula-rail-station-boundaries.json';
@@ -40,7 +42,12 @@ const crownVertices=unitCrown.getAttribute('position').array;
 const crownNormals=unitCrown.getAttribute('normal').array;
 const tints=new Map<string,T.Color>();
 
+illustrateLandmark(masonryMaterial,.9);
+illustrateLandmark(glazingMaterial,.62);
+
 class SurfaceBatch {
+  private ink=new FaceInk();
+  private boxes:number[]=[];
   private indices:number[]=[];
   private positions:number[]=[];
   private normals:number[]=[];
@@ -57,6 +64,7 @@ class SurfaceBatch {
   // Flat-shaded triangle fans, matching the original non-indexed face order.
   // Thousands of short platform-edge panels share the station buffers.
   polygon(points:Point3[],color:string) {
+    if(architecturalEdges&&points.length===4)this.ink.panels(this.positions.length/3);
     const {r,g,b}=this.tint(color);
     for(let i=2;i<points.length;i++){
       const a=points[0],p=points[i-1],q=points[i];
@@ -93,6 +101,7 @@ class SurfaceBatch {
     const {r,g,b}=this.tint(color);
     const matrix=rotation?.elements;
     const start=this.positions.length/3;
+    if(architecturalEdges)this.boxes.push(start);
     for(const index of boxIndices)this.indices.push(start+index);
     for(let i=0;i<unitVertices.length;i+=3){
       const px=unitVertices[i]*width,py=unitVertices[i+1]*height,pz=unitVertices[i+2]*length;
@@ -128,6 +137,11 @@ class SurfaceBatch {
     geometry.setAttribute('position',new T.Float32BufferAttribute(this.positions,3));
     geometry.setAttribute('normal',new T.Float32BufferAttribute(this.normals,3));
     geometry.setAttribute('color',new T.Float32BufferAttribute(this.colors,3));
+    if(architecturalEdges&&(material===masonryMaterial||material===glazingMaterial)){
+      const data=inkBuffer(geometry);
+      this.ink.write(data);
+      for(const start of this.boxes)inkBox(data,start,true);
+    }
     return new T.Mesh(geometry,material);
   }
 }

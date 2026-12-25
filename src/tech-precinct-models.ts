@@ -367,7 +367,7 @@ function* office(art:SiteArt,key:Office) {
       const signFace=key==='omega'?edgeFacing(faces,-.405,.914):key==='dps'?
         edgeFacing(faces,front.nx,front.nz):front;
       const signLevel=key==='summit'?y+.825:key==='hans'?y+.86:key==='omega'?y+height*.67:role==='mall'?y+1.97:
-        role==='mindspace'?y+.92:role==='school'?y+1.23:top-.285;
+        key==='mindspaceSix'||role==='mindspace'?y+.92:role==='school'?y+1.23:top-.285;
       const panelHeight=key==='hans'?.195:key==='omega'?.56:.29;
       const panelDepth=key==='summit'?.105:(key==='omega'||door!==undefined)?.129:.097;
       signFace.ledge(.095,.905,signLevel-panelHeight*.53,signLevel+panelHeight*.53,panelDepth,key==='omega'?'#dfc5ae':'#3c4b53');
@@ -387,6 +387,11 @@ function* office(art:SiteArt,key:Office) {
         const ink=key==='oracle'||role==='learning'?'#d45148':'#eee8d8';
         if(key==='dps')schoolSign(signFace,look.sign,signLevel,panelDepth+.014,signFace.length*.81,.29);
         else sign(front,label??look.sign,signLevel,ink,.50,panelDepth+.014,key==='hans'?.040:.055);
+      }
+      if(key==='mindspaceSix'){
+        // The white eyebrow sits above the double-height blue glazing.
+        front.ledge(.015,.985,top-.402,top-.07,.112,'#eceae0');
+        facadeMark(front,'QUALCOMM',.5,top-.236,front.length*.51,.255,.125,'#165988');
       }
       if(key==='cognizant'){
         // The tenant sign is high on 12A. Leave the building number at the entrance.
@@ -445,8 +450,8 @@ function* prestige(art:SiteArt) {
   }
   const court:Ring=[[-1013.48,-604.45],[-1011.81,-606.81],[-1011.38,-606.53],[-1013.06,-604.17]];
   art.grade(court,.038,'#9da989');
-  art.path([[-1018.12,-597.75],[-1016.26,-598.51],[-1015.39,-601.20],[-1013.92,-603.40],[-1012.41,-607.72],[-1011.05,-609.45]],.33,.055,'#c5b39a');
-  for(const [x,z] of [[-1016.26,-598.48],[-1014.85,-602.60],[-1012.71,-607.20],[-1010.45,-611.2]]){
+  art.path([[-1015.18,-599.42],[-1015.39,-601.20],[-1013.92,-603.40],[-1012.41,-607.72],[-1011.05,-609.45]],.33,.055,'#c5b39a');
+  for(const [x,z] of [[-1014.66,-600.52],[-1014.85,-602.60],[-1012.71,-607.20],[-1010.45,-611.2]]){
     art.tree(x-.20,z+.16,.46,'#5d7652',true);
     poleLight(art,x+.23,z-.11,.34);
   }
@@ -476,18 +481,25 @@ function* sarath(art:SiteArt) {
     face.ledge(0,1,y+.78,y+.867,.108,'#bfb9a7');
     face.ledge(0,1,roof-.115,roof-.021,.066,'#b9b9aa');
     if(main){
-      face.panel(.22,.76,y+1.61,y+3.81,'#46545b','glass',.050);
+      face.panel(.006,.682,y+1.61,y+3.81,'#46545b','glass',.050);
       for(const t of [.30,.39,.48,.57,.66])face.ledge(t-.002,t+.002,y+1.64,y+3.78,.062,'#85928f');
-      face.ledge(.25,.73,y+2.83,y+3.73,.079,'#495855');
-      sign(face,'SARATH CITY',y+3.41,'#f2e1bc',.49,.086,.086);
-      sign(face,'CAPITAL MALL',y+2.996,'#e4d8c6',.49,.086,.049);
-      face.ledge(.32,.66,y+1.55,y+2.30,.079,'#343a45');
-      sign(face,'AMB CINEMAS',y+1.99,'#f1ddcf',.49,.084,.061);
-      for(const [a,b,caption,color] of [[.075,.223,'SPAR','#b86d62'],[.746,.924,'CROMA','#668583']] as const){
-        face.ledge(a,b,y+1.30,y+1.69,.074,color);
-        sign(face,caption,y+1.50,'#eee1ce',(a+b)/2,.082,.047);
-      }
+      face.ledge(.71,.972,y+2.776,y+3.907,.079,'#e9e5dc');
+      facadeMark(face,'SARATH CITY',.841,y+3.535,3.45,.297,.09,'#242d39');
+      facadeMark(face,'CAPITAL MALL',.841,y+3.131,3.45,.263,.09,'#242d39');
       entry(art,face,y,face.length*.41,.47,'#aba99d');
+    }else if(e===0){
+      // AMB and The Hub sit above the grouped shop signs on the adjoining
+      // patterned wall. Keep the wraparound glass corner free of lettering.
+      face.panel(.69,.994,y+.891,y+3.94,'#577584','glass',.062);
+      for(const [name,t,paint,ink] of [['AMB',.344,'#1b2645','#ebc16d'],['the HUB',.46,'#282734','#fff7ed']] as const){
+        face.ledge(t-.044,t+.044,y+2.52,y+3.56,.083,paint);
+        facadeMark(face,name,t,y+3.11,1.025,.304,.094,ink);
+        if(name==='AMB')facadeMark(face,'CINEMAS',t,y+2.786,.952,.126,.094,ink);
+      }
+      for(const [t,brand,paint] of [[.32,'SPAR','#fffdfa'],[.466,'H M','#fffdfa'],[.611,'CROMA','#1d3938']] as const){
+        face.ledge(t-.064,t+.064,y+1.343,y+1.89,.079,paint);
+        facadeMark(face,brand,t,y+1.62,face.length*.111,.42,.092,brand==='CROMA'?'#fff9ed':'#ba2337');
+      }
     }else if(face.length>3.0)garage(face,y,.68,'#98978e');
     yield;
   }

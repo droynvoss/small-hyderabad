@@ -116,11 +116,26 @@ function* mall(art:SiteArt) {
     face.panel(0,1,base+.07,base+.48,'#777b71','solid',.025);
     if(billboardWing){
       face.panel(0,1,base+.47,top-.16,'#d4cbb9','solid',.035);
-      const shop=x<-837.9?'SHOPPERS STOP':x<-837.25?'H M':index%2?'LIFESTYLE':'PVR';
       if(face.length>.56){
-        face.panel(.10,.90,base+1.22,top-.82,x<-836?'#8d8a74':'#8a978d','solid',.058);
-        face.panel(.10,.90,top-.82,top-.38,shop==='LIFESTYLE'||shop==='H M'?'#eeeade':'#323235','metal',.061);
-        facadeMark(face,shop,.5,top-.59,face.length*.74,.335,.071,'#fff4df');
+        // From the western bend towards the doors, each panel has its own
+        // aspect and height. The last, longer bay contains both H&M and PVR.
+        face.panel(.04,.96,base+1.22,top-.82,x<-836?'#8d8a74':'#8a978d','solid',.058);
+        if(x<-837.95){
+          face.panel(.08,.92,top-.82,top-.373,'#c32230','solid',.069);
+          facadeMark(face,'SMART',.5,top-.524,.59,.133,.085,'#fff9ed');
+          facadeMark(face,'BAZAAR',.5,top-.693,.48,.106,.085,'#fff9ed');
+        }else if(x<-837.32){
+          face.panel(.03,.97,top-.82,top-.375,'#252535','solid',.069);
+          facadeMark(face,'SHOPPERS STOP',.5,top-.617,face.length*.9,.197,.085,'#fff9ed');
+        }else if(x<-836.92){
+          face.panel(.03,.97,top-.82,top-.375,'#f1efdf','solid',.069);
+          facadeMark(face,'LIFESTYLE',.5,top-.49,face.length*.89,.168,.085,'#242638');
+          facadeMark(face,'homecentre',.5,top-.699,face.length*.86,.089,.085,'#437222');
+        }else{
+          face.panel(.535,.944,top-.824,top-.228,'#20212b','solid',.068);
+          facadeMark(face,'PVR',.74,top-.526,.508,.383,.085,'#ffd054');
+          facadeMark(face,'H M',.253,top-.452,.492,.274,.08,'#be102f');
+        }
         for(let panel=0;panel<3;panel++){
           const u=.11+panel*.263;
           face.panel(u,u+.245,base+1.27,top-.89,['#a77b6d','#8c9c95','#a9a28a'][(panel+index)%3],'solid',.067);
@@ -152,13 +167,14 @@ function* mall(art:SiteArt) {
     marquee.panel(.06,.94,base+level,base+level+.045,edgeStone,'metal',.123);
   }
   marquee.ledge(.005,.995,top-.76,top-.63,.23,'#a9a492');
-  marquee.panel(.11,.89,top-.69,top-.40,'#384f67','solid',.245);
-  word(marquee,'INORBIT',.50,top-.536,Math.min(.080,marquee.length*.027),'#eed899',false,.256,'lamp');
+  marquee.panel(.068,.932,top-.68,top-.243,'#133d7c','solid',.245);
+  facadeMark(marquee,'INORBIT',.50,top-.462,marquee.length*.842,.389,.256,'#eed899');
   marquee.ledge(.026,.974,base+1.05,base+1.16,.54,'#c0b7a1');
   marquee.panel(.045,.955,base+1.065,base+1.095,'#e4cf9c','lamp',.55);
-  const eastBadge=edgeFacing(front.filter(face=>face.point(.5,0)[0]>-832.75),.25,1);
-  eastBadge.panel(.12,.88,top-1.13,top-.82,'#535b56','solid',.071);
-  word(eastBadge,'CENTRO',.50,top-.969,Math.min(.046,eastBadge.length*.018),'#e1d6bb',false,.088,'lamp');
+  const eastBadge=edgeFacing(front.filter(face=>face!==marquee&&face.point(.5,0)[0]>-832.75),.25,1);
+  eastBadge.panel(.04,.96,top-1.73,top-1.386,'#303837','solid',.10);
+  facadeMark(eastBadge,'CENTRO',.50,top-1.499,eastBadge.length*.794,.112,.115,'#fffceb');
+  facadeMark(eastBadge,'GRANDE',.50,top-1.635,eastBadge.length*.608,.066,.115,'#fffceb');
   roofEdge(art,outline,top+.076,'#aca795',.075);
   art.prism(survey.roofRibbon as Ring,top,.21,'#b1a994','#d1c3a7');
   const [drum,cupola,island]=survey.roofRotunda as Ring;

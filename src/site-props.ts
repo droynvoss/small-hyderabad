@@ -1,3 +1,4 @@
+import { applyIllustratedMaterial } from './illustrated-material.ts';
 import * as T from 'three';
 import {applySiteCoverage,type SiteCoverage} from './site-detail-fade';
 
@@ -42,6 +43,7 @@ export function sitePart(parent:T.Object3D,name:keyof typeof files,scale:number,
     const geometry=original.geometry.clone();
     if(dye)dress(geometry,dye);
     const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.76,side:T.DoubleSide});
+    applyIllustratedMaterial(material,.65,'model');
     if(coverage)applySiteCoverage(material,coverage,true);
     const mesh=new T.Mesh(geometry,material);
     mesh.scale.setScalar(scale);

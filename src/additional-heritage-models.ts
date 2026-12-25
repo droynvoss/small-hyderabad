@@ -285,7 +285,7 @@ function* yousufain(art:SiteArt) {
   pad(art,canopy,cy,'#a5a894','#b2ad9a');
   art.prism(canopy,cy,.36,'#aeb2a2','#a3ab9f');
   roofEdge(art,canopy,cy+.39,'#cccaba',.051);
-  walk(art,[[3.56,164.02],[3.55,165.18],[3.31,166.14]],.66,'#b9b7a4',.109);
+  walk(art,[[3.56,164.02],[3.55,165.18],[3.51,165.49]],.66,'#b9b7a4',.109);
   const hauz=yard(art,4.72,167.83,.13),b=hauz.grade(0,0)+.058;
   const bevel=hauz.rectangle(0,0,.65,.85),inner=hauz.rectangle(0,0,.48,.68);
   art.prism(bevel,b,.13,'#a6a99a',ivory,[inner]);

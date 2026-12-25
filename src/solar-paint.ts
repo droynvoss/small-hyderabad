@@ -5,8 +5,8 @@ import { hussainSagarDaySurface } from './district-water-palettes';
 export type SolarLighting = ReturnType<typeof solarLighting>;
 
 const pigments={
-  night:['#242d43','#cbd7f4','#a1b5d6','#747888','#52647d','#2b4955'],
-  day:['#e9edf0','#fff9ee','#edf3fa','#a6a6a1','#fafbfd',hussainSagarDaySurface],
+  night:['#242d43','#c1d6ff','#aac1e0','#868498','#52647d','#2b4955'],
+  day:['#e9edf0','#fff8ea','#f0f6ff','#d7caba','#fafbfd',hussainSagarDaySurface],
   dawn:['#e5cbd0','#ffd2a9','#e6d7e4','#8b8e9a','#f3d9cd','#8296a5'],
   dusk:['#e8c2a6','#ffb977','#ecd4ed','#98868e','#fbe1c0','#8c9da1'],
 } as const;
@@ -45,10 +45,10 @@ export class SolarPaint {
     }
     this.solar.set(east,south,daylight,warmth);
     const direct=MathUtils.smoothstep(altitude,-5,12);
-    this.power=MathUtils.lerp(.48,2.14,direct)+twilight*.24;
-    this.ambient=MathUtils.lerp(.96,1.40,daylight)+twilight*.08;
+    this.power=MathUtils.lerp(.57,2.16,direct)+twilight*.24;
+    this.ambient=MathUtils.lerp(1.12,1.8,daylight)+twilight*.08;
     // Anchor neutral stone in daylight and keep unlit masonry readable at night.
-    this.exposure=MathUtils.lerp(1.10,1.04,daylight)+twilight*.17;
+    this.exposure=MathUtils.lerp(1.18,1.145,daylight)+twilight*.17;
     this.shadow=MathUtils.smoothstep(altitude,-4,7);
     this.altitude=altitude;
     return this;

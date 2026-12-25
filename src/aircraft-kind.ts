@@ -1,3 +1,4 @@
+import airports from './flight-airports.json' with {type:'json'};
 import type { Flight } from './flight-motion';
 
 export function helicopterCode(code:string) {
@@ -8,13 +9,48 @@ export function isHelicopter(report:Flight) {
   return report.aircraftType?helicopterCode(report.aircraftType):report.category==='A7';
 }
 
+// OurAirports scheduled Indian airports and international hubs. Whole
+// degrees suffice for a silhouette, never for plotting an aircraft.
+type AirportPosition={lat:number;lon:number;indian:boolean};
+const byCode=new Map<string,AirportPosition>();
+function routeModel(route:NonNullable<Flight['route']>){
+  if(!byCode.size)for(const [iata,row] of Object.entries(airports)){
+    const [lat,lon,icao]=row as [number,number,string];
+    const point={lat:lat*Math.PI/180,lon:lon*Math.PI/180,indian:/^V[AEOI]/.test(icao)};
+    byCode.set(iata,point);
+    if(icao)byCode.set(icao,point);
+  }
+  const a=byCode.get(route.origin?.code),b=byCode.get(route.destination?.code);
+  if(!a||!b)return;
+  if(a.indian&&b.indian)return 'A321';
+  const h=Math.sin((a.lat-b.lat)/2)**2+Math.cos(a.lat)*Math.cos(b.lat)*Math.sin((a.lon-b.lon)/2)**2;
+  // Use the great-circle distance only to pick a representative model.
+  if(h>=Math.sin(4000/(2*6371))**2)return 'B77W';
+}
+
+const equipment:Record<string,string>={
+  'DH4':'DH8D','Q400':'DH8D','AT7':'AT76','AT5':'AT75','AT4':'AT42',
+  '737':'B737','738':'B738','739':'B739','73H':'B738','73G':'B737','7M8':'B38M','7M9':'B39M',
+  '318':'A318','319':'A319','31N':'A19N','320':'A320','321':'A321','32N':'A20N','32Q':'A21N','330':'A333','332':'A332','333':'A333','339':'A339',
+  '744':'B744','748':'B748','752':'B752','753':'B753','763':'B763','76W':'B763','77L':'B77L',
+  '77W':'B77W','772':'B772','773':'B773','788':'B788','789':'B789','781':'B78X','359':'A359','351':'A35K','388':'A388',
+};
+export function airframeCode(type:string){
+  const code=type.trim().toUpperCase();
+  return equipment[code]??code;
+}
+
 // An approximate silhouette is never written back to the report or card.
 // Keep it through a slow taxi or a transient speed drop on the same track.
 export function displayAirframe(report:Flight,previous?:string) {
-  if(report.aircraftType)return report.aircraftType;
+  if(report.aircraftType)return airframeCode(report.aircraftType);
   if(report.category==='A7')return 'HELI';
   if(report.category==='A1')return 'C172';
   if(report.category==='A2')return 'E35L';
+  const route=report.route&&routeModel(report.route);
+  if(route)return route;
+  if(report.category==='A5')return 'B77W';
+  if(/^(MAS|MH)(?:[A-Z]?\d|$)/i.test(report.callsign??''))return 'B738';
   if(report.category||report.route)return null;
   if(previous==='C172'||previous==='E35L')return previous;
   const nearBegumpet=Math.hypot((report.lat-17.4533)*111,(report.lon-78.463)*106)<12;

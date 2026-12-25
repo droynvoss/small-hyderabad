@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { pointInPolygon } from './geo.mjs';
-import { conformSurfaceBatches, flatMesh, polygon, strip } from './map-geometry';
-import { taxiCentreline } from './taxi-centreline';
+import { conformSurfaceBatches, flatMesh, polygon, strip, visitStrip } from './map-geometry';
+import { taxiCentreline, taxiJunctions } from './taxi-centreline';
 import { airfieldGuidance } from './airfield-guidance';
-import { rgiaTaxiwaySigns } from './rgia-airfield';
+import { rgiaContactPads, rgiaParkingPads, rgiaPadPoint } from './rgia-layout';
+import { rgiaServiceCrossings, rgiaTaxiwaySigns } from './rgia-airfield';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
 
@@ -21,20 +22,23 @@ type Field = {
   aprons: MapPoint[][];
   taxiways: [width:number,path:MapPoint[]][];
   stands?: MapPoint[][];
+  serviceCrossings?: MapPoint[][];
+  parkingPads?: MapPoint[][];
   taxiCentreLights: boolean;
   signs: typeof rgiaTaxiwaySigns;
 };
 type AddLight = (point:MapPoint,color:string,strength:number) => void;
-const runwayLevel=.134, whiteLevel=.148, taxiLevel=.029, taxiPaint=.056;
-const glyphs:Record<string,string[]>={
-  '0':['111','101','101','101','111'],'9':['111','101','111','001','111'],
-  '2':['111','001','111','100','111'],'7':['111','001','010','010','010'],
-  L:['100','100','100','100','111'],R:['110','101','110','101','101'],
-  '1':['010','110','010','010','111'],'3':['111','001','011','001','111'],
-  '4':['101','101','111','001','001'],'5':['111','100','111','001','111'],
-  '6':['111','100','111','101','111'],'8':['111','101','111','101','111'],
-  A:['010','101','111','101','101'],B:['110','101','110','101','110'],
-  E:['111','100','110','100','111'],K:['101','101','110','101','101'],M:['10101','11011','10101','10001','10001'],
+const runwayLevel=.134, whiteLevel=.148, taxiLevel=.038, taxiPaint=.056;
+// Long painted strokes in runway coordinates. The suffix sits between
+// the threshold bars and the digits, with clear pavement before the dashes.
+const zero=[[.2,0],[.8,0],[1,.09],[1,.91],[.8,1],[.2,1],[0,.91],[0,.09],[.2,0]];
+const runwayStrokes:Record<string,number[][][]>={
+  '0':[zero],
+  '9':[[[0,.1],[.18,0],[.81,0],[1,.09],[1,.91],[.8,1],[.2,1],[0,.91],[0,.58],[.2,.50],[1,.50]]],
+  '2':[[[0,.86],[.18,1],[.82,1],[1,.91],[1,.69],[0,.13],[0,0],[1,0]]],
+  '7':[[[0,1],[1,1],[.32,0]]],
+  L:[[[0,1],[0,0],[1,0]]],
+  R:[[[0,0],[0,1],[.8,1],[1,.91],[1,.62],[.8,.51],[0,.51]],[[.42,.51],[1,0]]],
 };
 
 function axis([west,east]:[MapPoint,MapPoint]) {
@@ -49,13 +53,13 @@ function axis([west,east]:[MapPoint,MapPoint]) {
 }
 
 function runwayName(out:number[],line:ReturnType<typeof axis>,at:number,dir:number,label:string,width:number) {
-  const cell=width*.056, rows=label.length===3?[label.slice(0,2),label.slice(2)]:[label];
-  for(const [row,word] of rows.entries())for(const [letter,glyph] of Array.from(word).entries()){
-    for(const [r,pixels] of glyphs[glyph].entries())for(const [c,on] of Array.from(pixels).entries()){
-      if(on==='0')continue;
-      const offset=(letter*4+c-(word.length*4-2)/2)*cell*dir;
-      const start=at+dir*((row*6+4-r)*cell*1.37);
-      strip(out,[line.at(start,offset),line.at(start+dir*cell*1.37,offset)],cell,whiteLevel);
+  const size=Math.min(1,width/4.5);
+  const rows=label.length===3?[label.slice(2),label.slice(0,2)]:[label];
+  for(const [row,word] of rows.entries())for(const [i,glyph] of Array.from(word).entries()){
+    const offset=(i-(word.length-1)/2)*1.16;
+    for(const stroke of runwayStrokes[glyph]){
+      const points=stroke.map(([u,v])=>line.at(at+dir*(row*2.75+v*2.03)*size,dir*(offset+(u-.5)*.72)*size));
+      strip(out,points,.155*size,whiteLevel);
     }
   }
 }
@@ -64,24 +68,27 @@ function paintRunway(out:number[],runway:Runway,line:ReturnType<typeof axis>) {
   const {at,length}=line,{width}=runway;
   const [first,last]=runway.thresholds.map(line.along);
   for(const edge of [-1,1])strip(out,[at(.28,edge*(width*.5-.14)),at(length-.28,edge*(width*.5-.14))],.095,whiteLevel,{maxSegment:2.6});
-  for(let n=first+8;n<last-7;n+=6.2){
-    strip(out,[at(n),at(Math.min(n+3,last-6))],.115,whiteLevel);
+  const count=Math.max(1,Math.round((last-first-19)/6));
+  for(let i=0;i<count;i++){
+    const n=first+9.5+(last-first-22)*i/Math.max(1,count-1);
+    strip(out,[at(n),at(n+3)],.093,whiteLevel);
   }
   for(const [i,direction] of [1,-1].entries()){
     const threshold=i===0?first:last;
     const name=runway.names[i];
-    runwayName(out,line,threshold+direction*3.62,direction,name,width);
+    runwayName(out,line,threshold+direction*3.76,direction,name,width);
     for(const side of [-1,1]){
       const stripes=width>=5.8?8:6;
       for(let n=0;n<stripes;n++){
-        const offset=side*(width*.061+n*width*.052);
+        const offset=side*(width*.054+n*width*.397/(stripes-1));
         strip(out,[at(threshold+.37*direction,offset),at(threshold+3.1*direction,offset)],width*.025,whiteLevel);
       }
-      const aim=width*.237*side;
-      strip(out,[at(threshold+29*direction,aim),at(threshold+33.7*direction,aim)],.39,whiteLevel);
-      for(const d of [15,44,57])for(let n=0;n<(d===15?3:d===44?2:1);n++){
-        const offset=side*(width*.244+n*width*.045);
-        strip(out,[at(threshold+d*direction,offset),at(threshold+(d+2.1)*direction,offset)],.14,whiteLevel);
+      const aim=1.22*side;
+      strip(out,[at(threshold+40*direction,aim),at(threshold+45*direction,aim)],.54,whiteLevel);
+      for(const d of [15,30,60,75,90])for(let n=0;n<(d<=30?3:d===60?2:1);n++){
+        if(d+3>=(last-first)/2)continue;
+        const offset=side*(1.04+n*.237);
+        strip(out,[at(threshold+d*direction,offset),at(threshold+(d+2.32)*direction,offset)],.115,whiteLevel);
       }
     }
     const displacement=i===0?first:length-last;
@@ -118,7 +125,7 @@ function lightRunway(light:AddLight,runway:Runway,line:ReturnType<typeof axis>,p
   if(runway.centreLights)for(let n=1.5;n<length;n+=1.5)light(at(n),'#ffeed1',.65);
 }
 
-function taxiwayLights(light:AddLight,path:MapPoint[],width:number,center:boolean,inside:(point:MapPoint)=>boolean) {
+function taxiwayLights(light:AddLight,path:MapPoint[],width:number,center:boolean,inside:(point:MapPoint)=>boolean,crossing:(point:MapPoint)=>boolean) {
   let offset=1.6, travelled=0;
   for(let i=1;i<path.length;i++){
     const [ax,az]=path[i-1], [bx,bz]=path[i];
@@ -130,7 +137,7 @@ function taxiwayLights(light:AddLight,path:MapPoint[],width:number,center:boolea
       for(const side of [-1,1]){
         const edge=(width*.5+.2)*side;
         const point:MapPoint=[x-dz/length*edge,z+dx/length*edge];
-        if(!inside(point))light(point,'#72adff',.64);
+        if(!inside(point)&&!crossing(point))light(point,'#72adff',.64);
       }
       if(center&&!inside([x,z]))light([x,z],'#63e9aa',.45);
       offset+=5.7;
@@ -151,26 +158,59 @@ function finish<T>(steps:Generator<void,T>) {
 // all need a much closer view and can reuse the same smoothed centerlines.
 function* buildSurface(field:Field,terrain:TerrainField,group:T.Group){
   group.name=field.name+' pavement';
-  const apron:number[]=[],taxi:number[]=[],runwayPavement:number[]=[];
+  const pavement:number[]=[],runwayPavement:number[]=[];
   const paths:MapPoint[][]=[];
-  for(const ring of field.aprons){polygon(apron,ring,.038);yield;}
+  const crossings=field.serviceCrossings?.map(lane=>taxiCentreline(lane,1.25))??[];
+  // The infield islands sit in asphalt between the terminal and the
+  // remote apron. Avoid exposed terrain strips between their kerbs.
+  if(field.parkingPads)polygon(pavement,[[-310.12,1874.68],[-284,1874.3],[-283.95,1906.91],
+    [-300.77,1907.22],[-307.04,1904.42],[-307.25,1896],[-310.2,1896]],taxiLevel);
+  if(field.parkingPads){
+    polygon(pavement,[[-432,1883],[-425,1879],[-412,1885],[-345,1885],[-325,1878],
+      [-319,1881],[-319,1891],[-307,1891],[-307,1898],[-432,1900]],taxiLevel);
+  }
+  for(const lane of crossings)strip(pavement,lane,.73,taxiLevel,{maxSegment:1.5});
+  for(const ring of field.aprons){polygon(pavement,ring,taxiLevel);yield;}
   for(const [width,points] of field.taxiways){
     const path=taxiCentreline(points);
     paths.push(path);
-    strip(taxi,path,width,taxiLevel,{maxSegment:2});
+    // The paved shoulder extends beyond the traffic lane and edge lights.
+    const shoulder=field.parkingPads&&points.every(([,z])=>z>1918) ? .74 : 0;
+    strip(pavement,path,width+shoulder,taxiLevel,{maxSegment:2});
     yield;
   }
   for(const runway of field.runways)strip(runwayPavement,runway.ends,runway.width,runwayLevel,{maxSegment:2.6});
+  if(field.parkingPads){
+    // The primary runway has concrete ends and swept turn-ins. Keep
+    // their joints below the white paint, even on sloping terrain.
+    for(const runway of field.runways){
+      const line=axis(runway.ends);
+      if(!runway.centreLights)continue;
+      for(const sign of [1,-1]){
+        const at=(u:number,v:number)=>line.at(sign>0?u:line.length-u,v);
+        const w=runway.width/2;
+        polygon(pavement,[at(0,-w),at(15,-w),at(15,w),at(0,w)],.139);
+        const far=sign>0?10.1:4.9;
+        polygon(pavement,[at(0,-w+.02),at(-4.9,-9.7),at(-4.9,-15.6),
+          at(far,-15.6),at(far,-7.4),at(far+1,-4.5),at(far+3,-w+.02)],.043);
+      }
+    }
+  }
   const grid={bounds:terrain.bounds,segments:terrain.surfaceSegments};
   const elevationAt=terrain.sampleSurface.bind(terrain);
   const mesh=function*(entries:number[],color:string){
     return flatMesh(yield* conformSurfaceBatches(entries,elevationAt,grid),color);
   };
-  for(const [entries,color] of [[apron,'#a2a5a0'],[taxi,'#767d7c'],[runwayPavement,'#5c6467']] as const){
+  for(const [entries,color] of [[pavement,field.parkingPads?'#827f79':'#969e9b'],[runwayPavement,'#5c6467']] as const){
     group.add(yield* mesh(entries,color));
     yield;
   }
-  return {paths,mesh,elevationAt};
+  if(field.parkingPads){
+    const concrete:number[]=[];
+    for(const ring of field.parkingPads)polygon(concrete,ring,.043);
+    group.add(yield* mesh(concrete,'#aea597'));
+  }
+  return {paths,crossings,mesh,elevationAt};
 }
 
 export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.Group) {
@@ -178,7 +218,7 @@ export function* buildAirportPavement(field:Field,terrain:TerrainField,group:T.G
   return yield* buildGuidance(field,group,surface);
 }
 
-function* buildGuidance(field:Field,group:T.Group,{paths,mesh,elevationAt}:Completed<ReturnType<typeof buildSurface>>) {
+function* buildGuidance(field:Field,group:T.Group,{paths,crossings,mesh,elevationAt}:Completed<ReturnType<typeof buildSurface>>) {
   const details=new T.Group();
   details.name='runway and apron markings';
   const white:number[]=[],yellow:number[]=[];
@@ -193,18 +233,62 @@ function* buildGuidance(field:Field,group:T.Group,{paths,mesh,elevationAt}:Compl
   };
   const papis:MapPoint[][]=[];
   const axes=field.runways.map(runway=>axis(runway.ends));
+  // Keep yellow exit curves clear of the white designation and threshold
+  // bars, including where B1 crosses the displaced 27R threshold.
+  const paintExclusions=axes.map((line,i)=>{
+    const [first,last]=field.runways[i].thresholds.map(line.along);
+    return (x:number,z:number)=>{
+      const along=line.along([x,z]),d=Math.min(along-first,last-along);
+      return d>=-.16&&(d<3.26||d<8.85&&Math.abs(line.across([x,z]))<1.16);
+    };
+  });
   const insideRunway=(point:MapPoint)=>field.runways.some(({width},index)=>{
     const line=axes[index],along=line.along(point);
     return along>=-1&&along<=line.length+1&&Math.abs(line.across(point))<width*.56+.12;
   });
-  // Concrete is continuous across each apron. Let it cover the asphalt
-  // fingers, leaving only their yellow guidance lines visible on the ramp.
+  const junction=taxiJunctions(paths,field.taxiways.map(([width])=>width));
   const hiddenEdge=(p:MapPoint)=>insideRunway(p)||field.aprons.some(r=>pointInPolygon(...p,r));
   for(const [i,path] of paths.entries()){
     const [width]=field.taxiways[i];
-    strip(yellow,path,.041,taxiPaint,{maxSegment:2});
-    if(width>=.95)taxiwayLights(addLight,path,width,field.taxiCentreLights,hiddenEdge);
+    const line=path.slice();
+    for(const end of [0,path.length-1]){
+      const p=path[end];
+      if(insideRunway(p))continue;
+      const join=junction(p,i);
+      if(join)line[end]=join;
+      else if(field.parkingPads){
+        // Stop line across the end of a blind spur, inside the pavement.
+        const leg=axis([p,path[end?end-1:1]]);
+        strip(yellow,[leg.at(.06,-.56),leg.at(.06,.56)],.085,taxiPaint);
+      }
+    }
+    strip(yellow,line,.048,taxiPaint,{maxSegment:2});
+    // A raised runway used to hide the last few metres of every exit.
+    // Carry the lead across its edge stripe, stopping short of the centre.
+    if(field.parkingPads)for(const [i,axis] of axes.entries()){
+      const half=field.runways[i].width/2;
+      for(let j=1;j<line.length;j++){
+        const a=line[j-1],b=line[j],u=axis.across(a),v=axis.across(b);
+        if(Math.abs(u-v)<.001)continue;
+        for(const side of [-1,1]){
+          const near=(side*.25-u)/(v-u),far=(side*(half-.015)-u)/(v-u);
+          const start=Math.max(0,Math.min(near,far)),end=Math.min(1,Math.max(near,far));
+          if(end<=start)continue;
+          const at=(t:number):MapPoint=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+          if([start,end].every(t=>axis.along(at(t))>=0&&axis.along(at(t))<=axis.length))
+            strip(yellow,[at(start),at(end)],.047,.144,{maxSegment:.55,omitAt:paintExclusions[i]});
+        }
+      }
+    }
+    if(width>=.95)taxiwayLights(addLight,line,width,field.taxiCentreLights,hiddenEdge,p=>!!junction(p,i,true));
     yield;
+  }
+  // Follow the service road across the concrete with two broken white
+  // edges. Keep the yellow aircraft guidance above the crossing.
+  for(const lane of crossings){
+    visitStrip(lane,.54,0,{marks:{length:.34,spacing:.57}},(a,b,c,d)=>{
+      for(const [p,q] of [[a,c],[b,d]])strip(white,[[p[0],p[2]],[q[0],q[2]]],.041,.047);
+    });
   }
   for(const stand of field.stands??[])strip(yellow,taxiCentreline(stand),.041,taxiPaint,{maxSegment:1.2});
   for(const [index,runway] of field.runways.entries()){
@@ -288,8 +372,14 @@ export function createRgiaPavement(airport:Airport,terrain:TerrainField) {
     const ends:[MapPoint,MapPoint]=secondary?[line.at(-31),line.at(line.length+34.3)]:thresholds;
     return [{ends,thresholds,width,names:secondary?['09L','27R']:['09R','27L'],centreLights:!secondary}];
   });
-  const field:Field={name:airport.name,runways,aprons:airport.aprons,
-    taxiways:airport.taxiways.map(path=>[1.9,path]),taxiCentreLights:true,signs:rgiaTaxiwaySigns};
+  // Continuous concrete rows inset from the through taxi lanes. The
+  // southern pads leave two open north-south aircraft access corridors.
+  const parkingPads=rgiaParkingPads.map(([a,b,n,s])=>[
+    rgiaPadPoint(a,n),rgiaPadPoint(b,n),rgiaPadPoint(b,s),rgiaPadPoint(a,s),
+  ]);
+  parkingPads.push(...rgiaContactPads);
+  const field:Field={name:airport.name,runways,aprons:airport.aprons,parkingPads,
+    taxiways:airport.taxiways.map(path=>[1.9,path]),taxiCentreLights:true,serviceCrossings:rgiaServiceCrossings,signs:rgiaTaxiwaySigns};
   const group=new T.Group();
   const pending=buildGuidance(field,group,finish(buildSurface(field,terrain,group)));
   let guidance:Completed<ReturnType<typeof buildGuidance>>|undefined;

@@ -11,7 +11,7 @@ import { golkondaMinar, golkondaMinarMasks, golkondaResort, golkondaResortMasks 
 import { manasaHillModels, manasaQuarryModel } from './manasa-quarry';
 import { mrugavaniModels } from './mrugavani-model';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
-import { deckLight, towerCrane } from './tower-crane';
+import { compoundCrane, openFloors } from './construction-frame';
 import type { MapPoint } from './transit-data';
 import survey from './lakes-survey.json';
 
@@ -43,33 +43,34 @@ function residentialTower(art:SiteArt,tower:Tower,finish:Finish,seed:number) {
   const f=frame(tower.p),q=yard(art,f.x,f.z,-f.angle);
   const floor=.306,y=art.floor(f.x,f.z)+.075,body=tower.floors*floor;
   const roof=y+body+.095;
-  const faders=['#6f807f','#7f8d8d','#8a9897'];
-  art.prism(tower.p,y-.16,body+.256,finish.wall,finish.roof);
+  const open=tower.exposed?Math.min(8,tower.floors):0,fitted=tower.floors-open;
+  const top=roof-open*floor;
+  art.prism(tower.p,y-.16,top-y+.161,finish.wall,finish.roof);
   const rand=seededRandom(seed);
   for(const side of walls(art,tower.p)){
     if(side.length<.39)continue;
     const bays=Math.min(14,Math.max(3,Math.round(side.length/.43)));
-    const open=tower.exposed?Math.max(0,tower.floors-8):tower.floors;
     const step=1/bays;
-    for(let i=0;i<tower.floors;i++){
+    for(let i=0;i<fitted;i++){
       const base=y+i*floor;
-      const shell=i>=open;
-      const glazing=shell?faders[i%faders.length]:finish.glass;
-      side.panel(.027,.973,base+.053,base+.237,glazing,shell?'solid':'glass',.023);
+      side.panel(.027,.973,base+.053,base+.237,finish.glass,'glass',.023);
       side.panel(.013,.987,base+.245,base+.286,finish.band,'solid',.038);
       if(i%2===0)side.ledge(.045,.955,base+.025,base+.056,.111,finish.trim);
       for(let bay=0;bay<bays;bay++){
         const a=bay*step,b=a+step;
-        if(shell&&bay%3===2)side.panel(a+.19*step,b-.17*step,base+.08,base+.235,'#555951','solid',.028);
-        if(!shell&&rand()<.135)
+        if(rand()<.135)
           side.panel(a+.24*step,b-.22*step,base+.085,base+.217,i%4===2?'#e4c895':'#dbcbaa','window-light',.034);
       }
     }
     for(let i=1;i<bays;i++){
       const a=i*step,k=.033/side.length;
-      side.panel(a-k,a+k,y+.024,roof-.05,i%3===1?finish.trim:finish.wall,'solid',.05);
-      if(i%4===0)side.ledge(a-.025,a+.025,y+.04,roof-.05,.116,finish.band);
+      side.panel(a-k,a+k,y+.024,top-.05,i%3===1?finish.trim:finish.wall,'solid',.05);
+      if(i%4===0)side.ledge(a-.025,a+.025,y+.04,top-.05,.116,finish.band);
     }
+  }
+  if(open){
+    openFloors(art,tower.p,top,roof,open,seed);
+    return roof;
   }
   roofEdge(art,tower.p,roof+.035,finish.trim,.096);
   const machines=Math.min(2,Math.max(1,Math.floor(f.d/2)));
@@ -77,13 +78,7 @@ function residentialTower(art:SiteArt,tower:Tower,finish:Finish,seed:number) {
     equipment(art,f,(i-.5)*.42,.10,.26+.08*i,.52,roof,.16);
   q.box(0,-Math.min(f.d*.20,.68),.68,.69,.42,roof-.05,finish.wall);
   q.box(0,-Math.min(f.d*.20,.68),.75,.76,.061,roof+.36,finish.trim);
-  if(tower.exposed){
-    deckLight(art,...q.at(0,-Math.min(f.d*.20,.68)),roof+.421,f.angle);
-    for(const u of [-.43,.43])for(const v of [-.61,.61]){
-      const p=q.at(u,v);
-      art.cylinder(...p,.026,.54,roof-.01,'#8e7866',5,.016);
-    }
-  }
+  return roof;
 }
 
 function officeTower(art:SiteArt,tower:Tower,finish:Finish,seed:number) {
@@ -110,21 +105,21 @@ function officeTower(art:SiteArt,tower:Tower,finish:Finish,seed:number) {
   }
   roofEdge(art,tower.p,roof+.04,finish.trim,.095);
   for(const u of [-.84,0,.84])equipment(art,f,u,.04,.63,.52,roof,.22);
+  return roof;
 }
 
 function* towerComplex(art:SiteArt,id:string,name:string,complex:Complex,style:string,grounds:typeof compoundGrounds) {
-  const paint=finishes[style],site=frame(complex.parcel);
-  const officialY=complex.towers.some(t=>t.exposed);
+  const paint=finishes[style];
+  let highest=-Infinity;
   for(const [i,tower] of complex.towers.entries()){
-    if(style==='office'&&!tower.exposed)officeTower(art,tower,paint,102+i);
-    else residentialTower(art,tower,tower.exposed?{...paint,band:'#a99f90',glass:'#9b9991',roof:'#ada79a'}:paint,985+i*111);
+    const roof=style==='office'&&!tower.exposed
+      ?officeTower(art,tower,paint,102+i)
+      :residentialTower(art,tower,tower.exposed?{...paint,band:'#a99f90',glass:'#9b9991',roof:'#ada79a'}:paint,985+i*111);
+    highest=Math.max(highest,roof);
     yield;
   }
   yield* grounds(art,id,name);
-  if(officialY){
-    const crane=site.at(site.w*.23,-site.d*.23);
-    towerCrane(art,...crane,Math.max(...complex.towers.map(t=>t.floors))*.31+1.98,site.angle+.83,'#ac8d52',Math.min(5,site.w*.31));
-  }
+  if(complex.towers.some(t=>t.exposed))compoundCrane(art,id,highest);
 }
 
 function makeModel(id:string,near:number,far:number,radius:number,build:Model['build'],masks?:Ring[]):Model {

@@ -499,7 +499,7 @@ function* streetBlock(art:SiteArt,key:KotiStreet) {
   const shops=plans[key] as Frontage[];
   const market=key==='badi-chowdi'||key==='sultan-bazaar'||key==='koti-market';
   for(const [i,shop] of shops.entries()){
-    if(key==='abids-streets'&&!retainedShop(key,i))continue;
+    if(!retainedShop(key,i))continue;
     shopfront(art,shop,i+key.length,market);
     if(i%4===3)yield;
   }

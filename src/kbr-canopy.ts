@@ -1,3 +1,4 @@
+import { groveShape } from './tree-crown';
 import * as T from 'three';
 import { seededRandom } from './geo.mjs';
 import { applyIllustratedMaterial } from './illustrated-material';
@@ -6,7 +7,7 @@ import { shadeTrunk } from './shade-tree';
 import { vegetationMesh } from './vegetation-mesh';
 
 export type CanopySample=[x:number,z:number,heightMetres:number,radiusDecimetres:number];
-export type CanopyTree={x:number;z:number;s:number;h:number;kind:string};
+export type CanopyTree={x:number;z:number;s:number;h:number;kind:string;angle?:number};
 type Shape = {positions:number[]; colors:number[]};
 type CrownShape=Shape&{normals:number[]};
 
@@ -138,16 +139,89 @@ function treeShape(variant:number,close:boolean,scanned:boolean,sandalwood=false
   return shape;
 }
 
-const greens=['#577d3e','#39734b','#96894f'];
+// A bounded, street-facing garden inside the same clearance disc as its
+// tree. The split front wall opens towards the lane. No extra scene nodes.
+function vergeShape(close:boolean,flowers:boolean){
+  const pos:number[]=[],colors:number[]=[];
+  const block=(x:number,z:number,w:number,d:number,top:number,paint:string)=>{
+    const c=new T.Color(paint);
+    const p=[[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]];
+    const emit=(i:number,h:number,t:number)=>{pos.push(p[i][0],h,p[i][1]);colors.push(c.r*t,c.g*t,c.b*t);};
+    for(const i of [0,3,2,0,2,1])emit(i,top,1);
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      emit(i,-.044,.43);emit(i,top,.82);emit(j,top,.82);
+      emit(i,-.044,.43);emit(j,top,.82);emit(j,-.044,.43);
+    }
+  };
+  block(0,0,.84,.70,.022,'#8d9951');
+  if(close){
+    block(0,-.74,.92,.045,.107,'#ecd0a0');
+    for(const side of [-1,1]){
+      block(.875*side,0,.045,.695,.101,'#ddab83');
+      block(.60*side,.74,.32,.045,.078,'#f3ce91');
+      block(.58*side,-.32,.19,.26,.135,'#719337');
+    }
+    block(0,.48,.22,.25,.027,'#dcad76');
+  }
+  const trunk=new T.Color('#70452f');
+  for(let i=0;i<5;i++){
+    const a=i*2*Math.PI/5,b=(i+1)*2*Math.PI/5;
+    for(const [t,y] of [[a,0],[a,.64],[b,.64],[b,.64],[b,0],[a,0]]){
+      pos.push(.075*Math.cos(t),y,.075*Math.sin(t));colors.push(trunk.r,trunk.g,trunk.b);
+    }
+  }
+  for(let k=0;k<(close?6:2);k++){
+    const angle=k*2.4,r=k===0?0:.38;
+    const c=new T.Color(k===0?'#437539':flowers?'#fa5629':k%2?'#91b747':'#669842');
+    for(let i=0;i<facet.length;i+=3){
+      const y=facet[i+1],t=y>.25?1.38:y<-.22?.57:1;
+      pos.push(r*Math.cos(angle)+facet[i]*(k?.49:.87), (k?.78:.64)+y*(k?.21:.33),r*Math.sin(angle)+facet[i+2]*(k?.5:.84));
+      colors.push(c.r*t,c.g*t,c.b*(t*.77+.23));
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const greens=['#527a38','#356f49','#828548'];
 const barkColors=['#746048','#79664e','#937a58'];
 
-export function sandalwoodGeometry() {return treeShape(1,true,false,true);}
-
-const closeCanopy=new Map<number,T.BufferGeometry>();
-export function closeCanopyGeometry(variant:number) {
-  let shape=closeCanopy.get(variant);
-  if(!shape){shape=treeShape(variant,true,variant===0);closeCanopy.set(variant,shape);}
+// Bake soft occlusion into the reusable tree shapes. Their local height runs
+// from roots to crown, so the shading follows the tree at every instance size.
+// Clone per tile to keep disposal and transformations local to its owner.
+const canopyPrototypes=new Map<number,T.BufferGeometry>();
+function canopyShape(type:number,close:boolean) {
+  const key=type+(close?100:0);
+  let shape=canopyPrototypes.get(key);
+  if(!shape){
+    if(type>=12){
+      shape=groveShape(close,type===13);
+      canopyPrototypes.set(key,shape);
+      return shape.clone();
+    }
+    shape=type>=10?vergeShape(close,type===11):type===9?treeShape(1,close,false,true):type>=6?vegetationMesh(type===8?'broadleaf':type===6?'tree':'shrub')
+      :treeShape(type%3,close,type>=3);
+    const p=shape.getAttribute('position'),color=shape.getAttribute('color');
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      const rim=T.MathUtils.smoothstep(x*x+z*z,.04,.68);
+      const sky=T.MathUtils.smoothstep(y,.38,.98);
+      const shade=type>=10?1:.73+.16*rim+.26*sky+.27*T.MathUtils.smoothstep(sky,.34,.94);
+      color.setXYZ(i,color.getX(i)*shade*(.94+.16*sky),color.getY(i)*shade,color.getZ(i)*shade*(1.23-.24*sky));
+    }
+    canopyPrototypes.set(key,shape);
+  }
   return shape.clone();
+}
+
+export function sandalwoodGeometry() {return canopyShape(9,true);}
+
+export function closeCanopyGeometry(variant:number) {
+  return canopyShape(variant===0?3:variant,true);
 }
 
 export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:number,z:number)=>number,coverage:SiteCoverage|undefined,close:boolean) {
@@ -157,41 +231,50 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
     const dry=tree.kind==='scrub'||tree.kind==='understory';
     const seed=Math.abs(Math.round(tree.x*97+tree.z*73));
     const kind=dry?2:(Math.abs(Math.round(tree.x*107+tree.z*77))%4===0?1:0);
-    const cell=close?24:54;
+    const grove=tree.kind==='grove';
+    const garden=!coverage&&!dry&&tree.kind!=='survey-tree'&&tree.kind!=='sandalwood'&&tree.kind!=='verge';
+    const cell=grove||garden?(close?32:54):close?24:48;
     const mature=tree.h>.67&&!dry;
     const scanned=close&&mature&&seed%11===0;
     const detailedTree=(close||tree.kind==='survey-tree')&&mature&&seed%11<2;
     const detailedShrub=dry&&(close||tree.kind==='understory')&&seed%7===0;
-    const shapeId=tree.kind==='sandalwood'?9:detailedTree?6:detailedShrub?7:close&&mature&&seed%11<5?8:kind+(scanned?3:0);
-    const id=coverage||close?[Math.floor(tree.x/cell),Math.floor(tree.z/cell),shapeId].join(':'):String(shapeId);
+    // Dense survey stands use the same stepped silhouette at both scales.
+    // Reserve the high triangle botanical specimens for individual plantings.
+    const shapeId=grove||coverage?12:garden?13:
+      tree.kind==='verge'?(seed%9===0?11:10):tree.kind==='sandalwood'?9:
+      detailedTree?6:detailedShrub?7:close&&mature&&seed%11<5?8:kind+(scanned?3:0);
+    const id=coverage||grove||garden||trees.length>120||close&&shapeId<10?[Math.floor(tree.x/cell),Math.floor(tree.z/cell),shapeId].join(':'):String(shapeId);
     const batch=cells.get(id);
     if(batch)batch.push(tree);
     else cells.set(id,[tree]);
   }
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:1});
-  applyIllustratedMaterial(material,1.05);
+  applyIllustratedMaterial(material,.98,'foliage');
   if(coverage)applySiteCoverage(material,coverage,close);
   const shapes=new Map<number,T.BufferGeometry>();
   const o=new T.Object3D(),c=new T.Color();
   for(const [key,batch] of cells){
-    const type=Number(key.at(-1));
-    const shape=shapes.get(type)??(type===9?treeShape(1,close,false,true):type>=6?vegetationMesh(type===8?'broadleaf':type===6?'tree':'shrub')
-      :treeShape(type%3,close,type>=3));
+    const type=Number(key.slice(key.lastIndexOf(':')+1));
+    const shape=shapes.get(type)??canopyShape(type,close);
     shapes.set(type,shape);
     const instances=new T.InstancedMesh(shape,material,batch.length);
     for(const [index,tree] of batch.entries()){
+      if(index&&index%384===0)yield;
       const {x,z,s,h,kind}=tree;
       const seed=Math.abs(Math.round(x*183+z*227));
       const wood=kind==='forest'||kind==='wood';
-      const tone=(wood?.79:.86)+(seed%29)*.008;
+      const tone=type>=12?.72+(seed%31)*.017:(wood?.81:.87)+(seed%29)*.007;
       o.position.set(x,terrain(x,z),z);
-      o.rotation.y=seed*2.39996;
-      o.scale.set(s,h,s*(.86+(seed%19)*.012));
+      o.rotation.y=tree.angle??seed*2.39996;
+      const radius=coverage&&kind==='scrub'?s*.74:s;
+      o.scale.set(radius,h,radius*(type>=12?.83+(seed%19)*.009:.86+(seed%19)*.012));
       o.updateMatrix();
       instances.setMatrixAt(index,o.matrix);
-      instances.setColorAt(index,c.setRGB(tone,tone*(.95+(seed%11)*.009),tone*(.95+(seed%7)*.015)));
+      const warmth=type===12?.5+.21*Math.sin(x*.18+z*.09)+.12*Math.sin(z*.25-x*.11)+(seed%13-6)*.035:(seed%13)/12;
+      instances.setColorAt(index,c.setRGB(tone*(.82+.57*warmth),tone,tone*(1.12-.43*warmth)));
     }
     group.add(instances);
     yield;
   }
+  return material;
 }

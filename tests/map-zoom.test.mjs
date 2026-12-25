@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { easedZoom,wheelZoomDelta } from '../src/map-zoom.mjs';
 
-test('equivalent wheel units zoom the same distance',()=>{
+test('wheel steps are bounded and consistent across units',()=>{
+  const step=Math.exp(wheelZoomDelta(-100,0))-1;
+  assert.ok(step>.12&&step<.15);
   assert.equal(wheelZoomDelta(-16,0),wheelZoomDelta(-1,1));
   assert.equal(wheelZoomDelta(100,0),wheelZoomDelta(1,2));
   assert.equal(wheelZoomDelta(-3,0,true),wheelZoomDelta(-30,0));

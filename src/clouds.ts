@@ -102,6 +102,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
       uniform vec3 skyColor;
       uniform vec2 groundCenter;
       uniform vec2 groundSize;
+      uniform vec2 maskShift;
       uniform vec4 holes[${FLIGHT_HOLES}];
       uniform vec4 wakes[${FLIGHT_HOLES}];
       uniform int holeCount;
@@ -136,7 +137,8 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
         float threshold=mix(.82,.26,smoothstep(.09,.83,edge));
         float alpha=smoothstep(threshold-.12,threshold+.19,body)*smoothstep(.05,.49,edge);
         alpha=max(alpha,smoothstep(.59,.95,edge));
-        vec2 groundRoom=groundSize-abs(vWorld-groundCenter);
+        // Test the same projected ground footprint as the mask, including tilt.
+        vec2 groundRoom=groundSize-abs(vWorld+maskShift-groundCenter);
         vec2 beyondGround=max(vec2(180.0)-groundRoom,vec2(0.0));
         float distanceFromGround=max(beyondGround.x,beyondGround.y);
         float distant=smoothstep(100.0,2600.0,distanceFromGround);
@@ -153,7 +155,7 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
           float along=dot(offset,axis);
           float crosswind=dot(offset,vec2(axis.y,-axis.x));
           float lengthRatio=clamp(-along/hole.w,0.0,1.0);
-          float lifetime=1.0-smoothstep(.53,1.08,lengthRatio);
+          float lifetime=1.0-smoothstep(.53,1.0,lengthRatio);
           float tailWave=sin(lengthRatio*8.0+wake.w)*lengthRatio*hole.z*.24*wake.z;
           float spread=hole.z*(.97+wake.z*.77*lengthRatio);
           float cap=max(along,-along-hole.w);
@@ -169,11 +171,15 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
           opening=max(opening,max(silhouette,pocket*(.56+.44*wake.z)));
           float edge=smoothstep(.75,1.10,contour)*(1.0-smoothstep(1.10,1.92,contour));
           float frontFade=1.0-smoothstep(.25,1.22,bow);
-          float scud=.57+.43*sin(lengthRatio*17.0-wake.w+(grain-.5)*3.4);
+          float scud=.57+.43*sin(lengthRatio*17.0-wake.w+(grain-.5)*3.4*detail);
           rollingBank=max(rollingBank,edge*frontFade*lifetime*(.34+.66*wake.z)*scud);
           innerShade=max(innerShade,smoothstep(.40,.86,contour)*(1.0-smoothstep(.89,1.13,contour))*lifetime);
         }
-        float overTerrain=smoothstep(0.0,150.0,min(groundRoom.x,groundRoom.y));
+        // The terrain sheet stops at a rectangle. Substitute a shaded cloud
+        // hollow before the wake can expose its edge. Account for elevation
+        // parallax (up to 22 world units above or below the datum).
+        vec2 safeRoom=groundRoom-abs(maskShift)*(22.0/32.0);
+        float overTerrain=smoothstep(3.0,185.0,min(safeRoom.x,safeRoom.y));
         float clearing=opening*mix(.87,.985,overTerrain);
         float highlight=mix(body,noise2(p*1.8-vec2(.26,.45)),.48)+(grain-.5)*detail*.52;
         float sunward=smoothstep(-.8,.8,dot((vWorld-groundCenter)*.00018,solar.xy));
@@ -182,9 +188,9 @@ export function createCloudBank(boundary:number[][],terrainBounds:Bounds,opening
         vec3 shade=base*(mix(.78,1.04,smoothstep(.24,.72,highlight))-innerShade*.14);
         shade=mix(shade,cloudColor*1.09,rollingBank*.43);
         float density=alpha*(1.0-clearing);
-        float hollow=clearing*distant*.30;
-        vec3 cavity=mix(skyColor,skyColor*vec3(.77,.86,.95),.73);
-        shade=mix(shade,cavity,hollow/(max(.08,density)+hollow));
+        float hollow=alpha*clearing*(1.0-overTerrain);
+        vec3 cavity=mix(litCloud*.48,skyColor*vec3(.74,.83,.94),.48+.25*distant);
+        shade=mix(shade,cavity*(.88+.20*highlight),hollow/max(.001,density+hollow));
         alpha=clamp(density+hollow+rollingBank*.10,0.0,1.0);
         if(arrival<1.0){
           vec2 offset=vWorld-groundCenter;
