@@ -199,9 +199,9 @@ function* research(art:SiteArt,key:'ccmb'|'iict') {
       art.uplight(u,v,2.5,5);
       yield;
     }
-    const [x,z]=f.at(.11,4.9);
-    art.path([[x,z],f.at(0,3.4)],.75,.04,'#c8bc9d');
-    poleLight(art,x,z,.54);
+    // Connect the south lobe to the drive, with the lamp beside the path.
+    art.path([f.at(0,4.87),[809.68,-169.21],[809.22,-169.14]],.42,.04,'#c8bc9d');
+    poleLight(art,810.24,-169.58,.54);
   }else{
     const f=yard(art,790.3,-195.4,-.58),base=f.grade(0,0);
     const block=f.rectangle(0,0,8.5,3.6);

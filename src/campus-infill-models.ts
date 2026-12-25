@@ -13,7 +13,7 @@ import layouts from './campus-infill-layouts.json';
 
 type Block=[Ring,Ring[],number,[number,number,number]];
 type Court=['cricket'|'field'|'court'|'track'|'bus'|'pool',number,number,number,number,number];
-type Plan={blocks?:Block[];face:MapPoint;walls?:Ring[];beds?:[Ring,Ring[]][];
+type Plan={blocks?:Block[];neighbours?:Block[];face:MapPoint;walls?:Ring[];beds?:[Ring,Ring[]][];
   lawns?:[Ring,Ring[]][];walks?:Ring[];courtTrees?:Ring;
   driveWidth?:number;paths?:Ring[];gate?:Ring;courts?:Court[];trees?:Ring;lights?:Ring;style:string};
 const plans=layouts as unknown as Record<string,Plan>;
@@ -304,6 +304,12 @@ export function* campusDetails(art:SiteArt,site:CitySite){
   for(const [i,part] of (plan.blocks??[]).entries()){
     const caption=!site.key.startsWith('campus-infill:')?'':i===0&&!['high','etern','jasmine'].includes(style)?title:'';
     yield* facade(art,part,plan,caption,paint);
+  }
+  // The residential blocks across the road share the Shaikpet tile,
+  // but have independent street-facing entrances and no school branding.
+  for(const [i,block] of (plan.neighbours??[]).entries()){
+    const face:MapPoint=i<2?[-671,-44]:[-671,-25];
+    yield* facade(art,block,{style:'residence',face},'',i%2?colours.residence:colours.high);
   }
   if(style==='sky')yield* skytechCourt(art);
   if(style==='nvidia')nvidiaCourt(art);

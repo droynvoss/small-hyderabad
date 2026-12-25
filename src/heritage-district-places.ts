@@ -34,6 +34,13 @@ export const heritageMassing:{tilePoint:MapPoint;building:Building}[]=pm.map(bui
 export const heritageContextHeights=[['5fe24241-fae2-4131-89f9-550da32e367c',.46]] as const;
 
 export const supersededHeritageFootprints=new Set([
+  // Former structures on the memorial lawns, service entrance and miniature tracks.
+  'ff36603f-4a37-488f-b454-748ae2a9f949','ab36c837-5cf7-444e-b37a-ec5e052b5c46','f3d7820d-2ce7-4ef0-8b12-98fde9485bcb',
+  'c485523b-d86d-4cd7-8997-763cdb1e2fd7','4736e17c-8681-4665-b09e-93a40fa75fa5','c04608d9-b9a1-4e48-92cc-8a7a00867638',
+  '69531a0e-14bd-4a9e-b874-79e57c17d94a','f85ca63c-c5fd-4d01-b2f0-96c3dab4a08e','cd22bdae-c54d-4bae-875f-e2dd513b545b',
+  '262ae29b-abdf-4500-bfa6-e75648295206','d4fcd0a8-32f5-4eb6-9426-561880429bb7','2162498d-67ac-459c-a0d2-db9b6f539196',
+  'dafb4d48-5a9c-4c13-b2a2-6df8cc429166','0b3cfa47-925b-4e66-bc2e-0e0d1ea7e284',
+  '4547a8ec-da45-42b1-babb-81a6492f7a11','fc6cecc4-7697-459c-908c-de8b76d00ba5','bff30b80-b89a-461f-82ce-94683631d5ec','7f6d4b39-4a3f-45f0-b43d-6b0f25409b01',
   'a3b1e758-d349-4261-b49b-68125ea932c6','242b2d55-ff71-4028-a1a3-5ddd67a12582','f32954b4-9d5b-4ede-a483-83c2f04f6e02',
   'dff00f32-5b08-423b-aae5-60eb52f7478d','b8609b0b-fe7d-4b37-911a-5c8de1e23cf4','d6af6ec7-659e-4b72-8d6f-84b916222bd0',
   'b65fae0b-2b0b-4098-a0af-22d8476d838f','23f45ec2-32f3-4c3e-9e47-bdced0a7af4a','940527e3-a7a7-4c6d-b932-a1c1fa4b5bcf',
@@ -129,10 +136,9 @@ export const districtHeritageSites:CitySite[]=[
   }),
   {
     key:'ambedkar',id:'ambedkar',name:'Ambedkar statue',category:'Hussain Sagar · Monument',center:statueAt,
-    angle:2.70,span:24,lift:5.47,radius:13,clearTrees:[21.5,-100.6,31.06,-88],
+    angle:2.70,span:24,lift:5.47,radius:13,clearTrees:[19.47,-101.95,37.91,-87.47],
     aliases:['BR Ambedkar Statue','B R Ambedkar statue','Dr. B. R. Ambedkar Statue','125-foot Ambedkar statue','Ambedkar monument'],
     fact:'The 125-foot bronze figure stands on a 50-foot circular pedestal inspired by the Indian Parliament. It was unveiled on 14 April 2023.',
-    footprintIds:['ambedkar-massing-base','ambedkar-massing-statue',
-      '4465dcfb-c6a3-4fac-ae4f-55bd4e09bbe3','ab36c837-5cf7-444e-b37a-ec5e052b5c46'],
+    footprintIds:['ambedkar-massing-base','ambedkar-massing-statue'],
   },
 ];

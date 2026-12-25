@@ -5,7 +5,7 @@ import { pointInPolygon, seededRandom } from './geo.mjs';
 import { wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
-import { deckLight, towerCrane } from './tower-crane';
+import { compoundCrane, openFloors } from './construction-frame';
 import { along, bench, railings, signAt, walk } from './southeast-art';
 import healthSurvey from './health-city-survey.json';
 import type { MapPoint } from './transit-data';
@@ -109,30 +109,29 @@ function lobby(face:Wall,y:number,height:number,color=glass) {
   face.panel(.51,.62,y+.1,y+height-.06,warm,'window-light',.03);
   for(const t of [.34,.50,.66])face.panel(t-.008,t+.008,y+.043,y+height+.041,paper,'metal',.035);
 }
-function towerFacades(face:Wall,base:number,floors:number,p:Finish,index:number,underway:boolean) {
+function towerFacades(face:Wall,base:number,floors:number,p:Finish,index:number,open=0) {
   const tall=floors>12;
   const bays=Math.min(tall?12:22,Math.max(2,Math.round(face.length/(tall?.45:.69))));
-  for(let level=0;level<floors;level++){
+  const fitted=floors-open;
+  for(let level=0;level<fitted;level++){
     const y=base+level*p.floor,h=p.floor;
-    const incomplete=underway&&level>=floors-(index%3+3);
-    const tint=incomplete?'#929389':p.glass;
     if(tall){
-      face.panel(.032,.968,y+h*.13,y+h*.78,tint,incomplete?'solid':'glass',.019);
-      if(level%p.bands===0)face.ledge(.013,.987,y+h*.76,y+h*.90,.064,incomplete?'#aa9d88':p.trim);
+      face.panel(.032,.968,y+h*.13,y+h*.78,p.glass,'glass',.019);
+      if(level%p.bands===0)face.ledge(.013,.987,y+h*.76,y+h*.90,.064,p.trim);
       else face.panel(0,1,y+h*.79,y+h*.89,p.trim,'solid',.027);
     }
     for(let i=0;i<bays;i++){
       const t=(i+.5)/bays,w=(tall?.29:.33)/bays;
-      if(!tall)face.panel(t-w,t+w,y+h*.26,y+h*.78,tint,'glass',.021);
-      if(!incomplete&&(i*7+level*3+index)%17<3)
+      if(!tall)face.panel(t-w,t+w,y+h*.26,y+h*.78,p.glass,'glass',.021);
+      if((i*7+level*3+index)%17<3)
         face.panel(t-w,t+w,y+h*.30,y+h*.70,p.light,'window-light',.031);
     }
     if(!tall&&level%p.bands===0)face.panel(.01,.99,y+h*.18,y+h*.24,p.trim,'solid',.034);
   }
   if(tall)for(let i=1;i<bays;i++){
     const t=i/bays,w=.023/face.length;
-    face.panel(t-w,t+w,base+.044,base+floors*p.floor-.04,p.trim,'metal',.036);
-    if(i%4===0)face.ledge(t-w*2,t+w*2,base+.04,base+floors*p.floor-.08,.079,p.wall);
+    face.panel(t-w,t+w,base+.044,base+fitted*p.floor-.04,p.trim,'metal',.036);
+    if(i%4===0)face.ledge(t-w*2,t+w*2,base+.04,base+fitted*p.floor-.08,.079,p.wall);
   }
 }
 function libraryFront(art:SiteArt,face:Wall,base:number,top:number) {
@@ -250,13 +249,19 @@ function academicGrounds(art:SiteArt,id:keyof typeof collegeGrounds) {
 function *complex(art:SiteArt,s:Survey,id:string){
   const name=captions[id],p=finishes[profiles[id]??'uoh'];
   const front=s.front??[0,1];
+  let highest=-Infinity;
   for(const [i,block] of s.blocks.entries()){
     const f=block.f,h=f*p.floor;
-    const mass=building(art,block,h,p.wall,p.roof);
+    const open=s.construction?3+i%3:0;
+    const mass=building(art,block,h-open*p.floor,p.wall,p.roof);
     const {faces,y,top}=mass;
+    if(open){
+      openFloors(art,block.p,top,y+h,open,i);
+      highest=Math.max(highest,y+h);
+    }
     for(const face of faces){
       if(face.length<.32)continue;
-      towerFacades(face,y,f,p,i,s.construction===true);
+      towerFacades(face,y,f,p,i,open);
       if(id==='uoh-library'&&face.length>1.2)arches(art,face,y,.13,'#e8e8df');
       if(id==='tifr-hyderabad'||id==='aparna-neo-mall'){
         face.panel(.06,.94,y+h*.43,top-.095,p.glass,'glass',.042);
@@ -348,12 +353,8 @@ function *complex(art:SiteArt,s:Survey,id:string){
           art.box(...park.at(u+side*.094,axle),.05,.065,.05,g+.024,'#424947',park.angle);
       }
     }
+    if(open){yield;continue;}
     roofEdge(art,block.p,top-.015,p.trim,.077);
-    if(s.construction){
-      const [x,z]=mass.f.at(-mass.f.w*.25,0);
-      if(pointInPolygon(x,z,block.p)&&!block.holes?.some(h=>pointInPolygon(x,z,h)))
-        deckLight(art,x,z,top,mass.f.angle);
-    }
     if((id==='uoh-life-sciences'||id==='uoh-library')&&i===0)lifeSciencesSolar(art,block,top);
     else {
       const w=Math.min(.72,mass.f.w*.3),d=Math.min(.60,mass.f.d*.3);
@@ -368,10 +369,7 @@ function *complex(art:SiteArt,s:Survey,id:string){
   amenities(art,s,academic||id.startsWith('malla-reddy-'));
   yield* compoundGrounds(art,id,name);
   if(academic)academicGrounds(art,id);
-  if(s.construction){
-    const first=s.blocks[0],f=frame(first.p),at=f.at(f.w*.36,0);
-    towerCrane(art,...at,first.f*p.floor+1.77,f.angle+.6,'#b0965d',Math.min(4.8,f.w*1.3));
-  }
+  if(s.construction)compoundCrane(art,id,highest);
 }
 function *office(art:SiteArt,s:Survey){
   const block=s.blocks[0],mass=building(art,block,2.33,'#8b817a','#a6a69c');
@@ -543,7 +541,7 @@ function* healthCity(art:SiteArt) {
       lobby(front,y,.28,'#72888a');
       canopy(art,front,y+.30,.48,.19,'#d1cec0');
     }else{
-      for(const face of faces)towerFacades(face,y,floors,profile,0,false);
+      for(const face of faces)towerFacades(face,y,floors,profile,0);
       const roof=yard(art,f.x,f.z,-f.angle);
       for(const u of [-.27,0,.27])roof.box(u*f.w,0,f.w*.19,f.d*.72,.035,top+.018,'#586b80');
       for(let j=1;j<12;j++)roof.box(0,(j-6)*f.d*.059,f.w*.73,.012,.008,top+.055,'#8598a0');

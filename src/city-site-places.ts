@@ -8,6 +8,8 @@ import { palaceReplacedAnnexes } from './chowmahalla-layout';
 import { khajagudaBuildingSites, type KhajagudaBuildingKey } from './khajaguda-building-places';
 import { gachibowliSportsSites, type GachibowliSportsKey } from './gachibowli-sports-places';
 import { hitexApproachSites, type HitexApproachKey } from './hitex-approach-places';
+import { anandbaghSites, type AnandbaghKey } from './anandbagh-places';
+import { kompallySites, type KompallyKey } from './kompally-places';
 import { factorySites, type FactoryKey } from './factory-places';
 import { estateSites, type EstateKey } from './estate-places';
 import { westLandscapeSites, type WestLandscapeKey } from './west-landscape-places';
@@ -117,7 +119,7 @@ import { jubileeVenues, type JubileeVenueKey } from './jubilee-venue-places';
 
 import { tradingSites, type StreetKey } from './commercial-places';
 import { frontageSites, type FrontageKey } from './minister-road-places';
-export type CitySiteKey = FuelKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
+export type CitySiteKey = FuelKey|AnandbaghKey|KompallyKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
@@ -151,6 +153,8 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  ...anandbaghSites,
+  ...kompallySites,
   ...factorySites,
   ...estateSites,
   ...frontageSites,
@@ -294,7 +298,7 @@ export const citySites: CitySite[] = [
     center:[429.75,-412.56],span:18,angle:1.16,lift:1.53,radius:11,clearTrees:[425.5,-416.4,432,-408.55],
     fact:'Sri Sri Radha Gopinath Mandir sits on St John’s Road near Sangeet Crossroads.',
     aliases:['Sri Sri Radha Gopinath Mandir','Hare Krishna Land Secunderabad','ISKCON Temple Secunderabad','Sangeeth ISKCON','Sangeeth bus stop'],
-    footprintIds:['88a4ae06-be9f-4646-8b85-ae024f416abe'],
+    footprintIds:['88a4ae06-be9f-4646-8b85-ae024f416abe','8618c462-cac8-4c0b-bee9-68d1c24fecff'],
   },
   {
     key:'stadium',id:'rajiv-gandhi-cricket-stadium',name:'Rajiv Gandhi International Cricket Stadium',category:'Uppal · Cricket',
@@ -427,7 +431,7 @@ export const citySites: CitySite[] = [
   },
   {
     key:"vihara",id:"mahabodhi-buddha-vihara",name:"Mahabodhi Buddha Vihara",category:"Mahendra Hills · Monastery",
-    center:[602.1,-483.13],pin:[602.7,-482.5],span:22,angle:1.1,lift:2.5,radius:12,
+    clearTrees:[596.3,-485.9,605.6,-477.65],center:[600.92,-481.66],pin:[602.7,-482.5],span:18,angle:.73,lift:2.5,radius:12,
     fact:"The hillside monastery has an Amaravati-inspired sandstone stupa, a vaulted shrine hall, and a Bodhi tree on a raised platform.",
     aliases:["Mahabodhi Vihara","Ananda Buddha Vihara","Anandavihara","Mahendra Hills Buddhist Temple"],
     footprintHeights:[1.39],

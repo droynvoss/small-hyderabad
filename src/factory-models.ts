@@ -1,6 +1,6 @@
 import { gate, perimeter } from './campus-arrivals';
 import { parking, promenade } from './campus-landscape';
-import { edgeFacing, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { yard } from './heritage-district-kit';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
@@ -41,6 +41,13 @@ const finishes:Record<Factory,Finish>={
 const ivory='#f6f3df';
 
 function signage(face:Wall,caption:string,top:number,accent:string){
+  if(caption==='COCA COLA'){
+    // Fit the script to the plaque at its actual 3.19:1 aspect ratio.
+    const height=Math.min(.46,face.length*.72/3.19),half=height*1.84/face.length;
+    face.ledge(.5-half,.5+half,top-height*1.18,top+height*.05,.083,accent);
+    facadeMark(face,caption,.5,top-height*.565,height*3.19,height,.095,'#fff9ed');
+    return;
+  }
   const size=Math.min(.054,face.length*.78/(caption.length*4));
   const half=size*(caption.length*2+1)/face.length;
   face.ledge(.5-half,.5+half,top-size*6.5,top+size*.5,.083,accent);

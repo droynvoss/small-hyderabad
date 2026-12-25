@@ -259,8 +259,8 @@ export function* knowledgeCourtyards(art:SiteArt) {
       face.panel(t-.009,t+.009,y+.04,y+.319,shop.trim,'metal',.017);
     }
     face.panel(.09,.91,y+.089,y+.251,shop.trim,'window-light',.016);
-    face.ledge(.02,.98,y+.339,y+.434,.061,shop.color);
-    word(face,shop.sign,.50,y+.382,Math.min(.027,shop.width/(shop.sign.length*4.5)),shop.trim,false,.068,'lamp');
+    face.ledge(.02,.98,y+.316,y+.45,.061,shop.color);
+    word(face,shop.sign,.50,y+.382,Math.min(.021,shop.width/(shop.sign.length*4.5)),shop.trim,false,.068,'lamp');
     if(shop.base){
       f.box(0,.21,shop.width+.24,.39,shop.base,ground,'#a7a59b');
       f.box(0,.43,shop.width+.19,.098,shop.base*.69,ground,'#aaa89e');

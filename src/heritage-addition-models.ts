@@ -1,3 +1,4 @@
+import { telanganaThalli } from './telangana-thalli';
 import { groundBoundary } from './heritage-ground-models';
 import { raceBoundary, raceDirt, raceGate, raceStables, raceTurf } from './heritage-ground-layout';
 import raceSurvey from './heritage-ground-survey.json';
@@ -90,7 +91,7 @@ function mosque(art:SiteArt,shape:Ring,east:boolean) {
 function* naya(art:SiteArt) {
   const approach:Ring=[[-586,121.4],[-582.4,124.2],[-577.5,127.3],[-575.2,131.1],[-575.31,134.84]];
   art.path(approach,.42,.032,'#aa9572');
-  art.path([[-575.31,134.84],[-577.3,135.15],[-578.7,135.39]],.4,.038,'#b5a07c');
+  art.path([[-575.31,134.84],[-576.76,135.14]],.4,.038,'#b5a07c');
   art.path([[-568.8,135.1],[-565.6,140],[-563,142.8],[-561.55,145.70]],.36,.036,'#ad9974');
   art.path([[-561.3,158.2],[-557.4,160.8],[-552.5,163.4],[-547,165],[-542,165.8],[-541,167.4]],.48,.035,'#af9a75');
   mosque(art,outlines.mulla,true);
@@ -256,33 +257,7 @@ function* thalli(art:SiteArt) {
   s.box(0,0,.82,.64,.039,y+.394,'#d0bda2');
   const plinth=s.rectangle(0,0,.73,.51);
   word(edgeFacing(walls(art,plinth),1,0),'TELANGANA THALLI',.50,y+.317,.0081,'#585749');
-  const base=y+.435, teal='#318176',gold='#ad8459',highlight='#bb9869';
-  const local=(u:number,v:number,h:number)=>s.point(u,v,base+h);
-  art.profile(x,z,base,[[.086,0],[.091,.041],[.073,.12],[.058,.21],[.049,.275],[.065,.32]],teal,19);
-  for(let i=0;i<9;i++){
-    const a=i*Math.PI*2/9,dx=Math.cos(a),dz=Math.sin(a);
-    art.taperedRod([x+dx*.092,base+.022,z+dz*.092],[x+dx*.054,base+.258,z+dz*.054],.009,.003,i%2?'#43887a':'#296b61',6);
-  }
-  art.ellipsoid(...s.at(0,0),base+.321,.046,.073,.076,teal,s.angle);
-  const arm=(a:Point3,b:Point3,c:Point3)=>{
-    art.taperedRod(a,b,.026,.020,gold,9);
-    art.taperedRod(b,c,.019,.014,highlight,9);
-  };
-  arm(local(-.064,0,.35),local(-.14,-.012,.326),local(-.151,.026,.42));
-  arm(local(.061,0,.349),local(.111,.005,.257),local(.157,.042,.292));
-  art.ellipsoid(...s.at(-.151,.032),base+.439,.014,.034,.022,gold,s.angle);
-  art.ellipsoid(...s.at(.151,.037),base+.294,.037,.015,.024,gold,s.angle);
-  art.taperedRod(local(0,0,.355),local(0,0,.408),.026,.022,highlight,11);
-  art.ellipsoid(...s.at(0,.008),base+.438,.034,.046,.042,gold,s.angle);
-  art.ellipsoid(...s.at(0,-.012),base+.462,.038,.032,.045,'#675342',s.angle);
-  art.ellipsoid(...s.at(0,-.049),base+.455,.025,.026,.026,'#675342',s.angle);
-  art.ellipsoid(...s.at(0,.05),base+.432,.008,.011,.010,highlight,s.angle);
-  for(const u of [-.037,.037])art.ellipsoid(...s.at(u,.015),base+.416,.010,.013,.008,'#cfaa68');
-  art.taperedRod(local(-.008,.044,.391),local(.041,.039,.328),.009,.005,'#c1a071',9);
-  for(const [i,h] of [.387,.407,.412,.382,.40].entries()){
-    art.taperedRod(local(.152,.048,.292),local(.117+i*.018,.043,h),.003,.002,'#877b47',6);
-    art.ellipsoid(...s.at(.117+i*.018,.043),base+h,.008,.022,.007,i%2?'#b59b50':'#9a8a4d');
-  }
+  telanganaThalli(art,y+.433);
   for(const px of [-.64,.64])for(const pz of [-.36,.36]){
     const [a,b]=s.at(px,pz);art.cylinder(a,b,.051,.023,y+.193,'#b0a28c',10);
     art.glow(a,b,y+.39,1.6,2.1);
@@ -461,7 +436,7 @@ function* race(art:SiteArt) {
     }
     yield;
   }
-  const standWalk:Ring=[[418.18,286.92],[426.72,291.65],[433.64,297.36],[439.36,299.41],[443.08,300.89]];
+  const standWalk:Ring=[[419.14,290.3],[421.6,290.98],[424.37,290.24],[426.72,292.2],[432.4,297.11],[433.64,297.36],[439.36,299.41],[443.08,300.89]];
   art.path(standWalk,.42,.061,'#c2b398');
   for(const [x,z,r] of [[417.8,286.4,.67],[420.2,292.14,.84],[426.34,295.64,.79],[429.46,299.25,.72],
     [436.99,302.05,.68],[440.64,303.00,.67],[443.35,307.12,.61],[451.47,309.13,.64],[458.89,313.30,.72]]){
@@ -501,7 +476,7 @@ function* sita(art:SiteArt) {
   const northYard:Ring=[[-91.60,223.05],[-84.90,222.18],[-83.03,222.14],[-82.80,225.60],[-83.20,228.47],[-82.82,232.38],[-89.12,232.78],[-91.64,231.74]];
   art.grade(northYard,.039,'#aa9d83');
   art.grade([[-90.77,228.32],[-84.43,228.20],[-83.84,231.76],[-89.2,232.05],[-90.86,231.45]],.059,'#797e51');
-  art.path([[-81.94,227.02],[-83.15,226.97],[-84.11,227.06],[-87.22,227.13],[-88.84,227.25]],.59,.069,'#c6b496');
+  art.path([[-81.94,227.02],[-83.15,226.97],[-84.11,227.06],[-86.93,227.12]],.59,.069,'#c6b496');
   art.path([[-86.18,232.77],[-86.29,230.55],[-86.69,228.21],[-86.57,225.2]],.46,.065,'#b7a689');
   const wallsAndOpenings:Ring[]=[
     [[-91.65,226.58],[-91.6,223.02],[-87.82,222.66],[-84.8,222.11],[-83.07,222.08],[-82.96,226.36]],
@@ -541,7 +516,7 @@ function* sita(art:SiteArt) {
 }
 
 function* hill(art:SiteArt) {
-  art.path([[93.25,19.62],[92.85,20.35],[92.43,21.32],[93.05,22.04],[94.61,22.65]],.39,.048,'#b1a084');
+  art.path([[92.59,20.95],[92.43,21.32],[93.05,22.04],[93.60,22.24]],.39,.048,'#b1a084');
   fence(art,[[94.04,22.07],[93.52,22.79],[95.19,23.61],[98.14,24.1],[99.51,23.82]],.28,.17,'#917d65','#b6a083');
   const s=yard(art,96.98,20.72,.423),y=s.grade(0,0);
   const core=outlines.palace;

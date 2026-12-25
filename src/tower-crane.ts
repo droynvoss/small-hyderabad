@@ -20,48 +20,64 @@ export function workFloodlights(art:SiteArt,x:number,z:number,y:number,freeStand
   art.glow(x,z,y+.98,4.48,7.2);
 }
 
-export function towerCrane(art:SiteArt,x:number,z:number,h:number,angle:number,color='#d7a456',reach=3.75,rise=0) {
+export function towerCrane(art:SiteArt,x:number,z:number,h:number,angle:number,color='#d7a456',reach=3.75,rise=0,withBeam=false) {
   const y=art.floor(x,z);
   art.box(x,z,.54,.54,.1,y,'#ac9e88');
   for(const k of [-.069,.069])for(const l of [-.069,.069])art.box(x+k,z+l,.032,.032,h,y,color);
-  for(let i=0;i<h-.21;i+=.28){
-    art.beam([x-.08,y+i,z-.087],[x+.08,y+i+.27,z-.087],.022,color);
-    art.beam([x+.08,y+i,z+.087],[x-.08,y+i+.27,z+.087],.022,color);
+  // Fold the bracing around all four faces, including the last bay.
+  const bays=Math.ceil((h-.1)/.32);
+  for(let i=0;i<bays;i++){
+    const bottom=y+.1+(h-.1)*i/bays,top=y+.1+(h-.1)*(i+1)/bays;
+    for(const sign of [-1,1]){
+      const a=.069*sign,b=i%2?a:-a;
+      art.beam([x+b,bottom,z+a],[x-b,top,z+a],.021,color);
+      art.beam([x+a,bottom,z+b],[x+a,top,z-b],.021,color);
+    }
   }
-  movingJib(art,x,z,y+h,angle,reach,color,rise);
+  art.box(x,z,.27,.27,.065,y+h-.073,'#777974');
+  movingJib(art,x,z,y+h,angle,reach,color,rise,withBeam);
 }
 
-export function movingJib(art:SiteArt,x:number,z:number,y:number,angle:number,reach:number,color:string,rise=0){
+export function movingJib(art:SiteArt,x:number,z:number,y:number,angle:number,reach:number,color:string,rise=0,withBeam=false){
   workFloodlights(art,x,z,art.floor(x,z),false);
   art.addMachine((model,coverage)=>{
     const pivot=new T.Group(),tail=-reach*.30,phase=x*.31+z*.17;
     pivot.name='tower-jib';
     pivot.position.set(x,y,z).sub(model.position);
     const steel='#626e71',members:Member[]=[
-      [[tail,0,0],[reach,rise,0],.074,color],
+      [[tail,.137,0],[reach,rise+.137,0],.037,color],
       [[0,.02,0],[0,.65,0],.064,color],
       [[0,.63,0],[tail,.115,0],.021,steel],[[0,.63,0],[reach,rise+.115,0],.021,steel],
-      [[tail,-.053,0],[tail+.30,-.053,0],.18,'#998b7b'],
-      [[.09,.046,.105],[.29,.046,.105],.168,'#527887'],
+      [[tail,-.053,0],[tail+.35,-.053,0],.19,'#998b7b'],
+      [[.09,.046,.13],[.29,.046,.13],.154,'#527887'],
+      [[.075,.137,.13],[.303,.137,.13],.041,color],
     ];
     const count=Math.ceil((reach-tail)/.245);
-    for(let i=0;i<count;i++){
-      const a=tail+(reach-tail)*i/count,b=tail+(reach-tail)*(i+1)/count;
-      const low=rise*i/count,high=rise*(i+1)/count;
-      members.push([[a,low+.122,0],[b,high+.122,0],.038,color],
-        [[a,low+(i%2?.122:0),0],[b,high+(i%2?0:.122),0],.026,color]);
+    for(const side of [-.062,.062]){
+      members.push([[tail,0,side],[reach,rise,side],.041,color]);
+      for(let i=0;i<count;i++){
+        const a=tail+(reach-tail)*i/count,b=tail+(reach-tail)*(i+1)/count;
+        members.push([[a,rise*i/count+(i%2?.137:0),i%2?0:side],
+          [b,rise*(i+1)/count+(i%2?0:.137),i%2?side:0],.022,color]);
+      }
     }
     pivot.add(assembly(members,coverage));
     const markers=warningLights(pivot,[[tail,.16,0],[0,.69,0],[reach,rise+.16,0]],coverage);
-    const lift=hoist(pivot,false,coverage);
+    const lift=hoist(pivot,withBeam,coverage);
     model.add(pivot);
-    return (seconds,night)=>{
+    // Raise the hook before carrying it across the deck. Use the city clock
+    // so a site that was culled resumes in phase, without a frame-time jump.
+    const update=(seconds:number,night:boolean)=>{
       const t=seconds*.126+phase;
-      pivot.rotation.y=angle+.41*Math.sin(t);
-      const at=reach*(.685+.20*Math.cos(t*1.51));
-      lift(at,rise*(at-tail)/(reach-tail)-.033,.61+.275*Math.sin(t*2.28));
+      const swing=Math.sin(t),travel=T.MathUtils.smoothstep(swing,-.87,.87);
+      pivot.rotation.y=angle+.41*(2*travel-1);
+      const at=reach*(.485+.4*travel);
+      const drop=.335+.55*T.MathUtils.smoothstep(Math.abs(swing),.81,1);
+      lift(at,rise*(at-tail)/(reach-tail)-.033,drop);
       markers.visible=night;
     };
+    update(0,false);
+    return update;
   });
 }
 
@@ -115,9 +131,11 @@ export function excavatorCab(x:number,y:number,z:number,angle:number,coverage?:S
       }).catch(()=>{ /* retain the lightweight working rig offline */ });
     }
     const t=seconds*.59+x*.16+z;
+    const raised=Math.sin(t)**2;
     cab.rotation.y=angle+.65*Math.cos(t);
-    arm.rotation.z=.175-.145*Math.cos(2*t);
-    boom.rotation.z=.766-.226*Math.cos(2*t);
+    // Allow for the bucket teeth below the painted boom's local origin.
+    arm.rotation.z=.112+.242*raised;
+    boom.rotation.z=.595+.397*raised;
     stick.rotation.z=-1.57+.23*Math.sin(t*2);
     bucket.rotation.z=-.10+.75*Math.sin(t+.5);
   };

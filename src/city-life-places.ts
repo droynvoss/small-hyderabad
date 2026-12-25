@@ -1,3 +1,4 @@
+import { retiredNewLandmarkFootprints } from './new-landmark-places';
 import type { CitySite } from './city-site-places';
 import footprints from './city-life-footprints.json';
 
@@ -5,7 +6,29 @@ export type CityLifeKey=`city-life:${string}`;
 export const cityLifeFootprints:Record<string,(string|number)[][]>=footprints;
 
 // Street infill and its ownership index must cede the same footprints to detailed models.
-export const replacedStreetFootprints=new Set(Object.values(footprints).flatMap(rows=>rows.map(([id])=>String(id))));
+export const replacedStreetFootprints=new Set([
+  ...retiredNewLandmarkFootprints,
+  ...Object.values(footprints).flatMap(rows=>rows.map(([id])=>String(id))),
+  // Dedicated landmarks that also replace buildings in earlier street surveys.
+  'aa209a5b-4595-4bc4-a76c-711a9984ab14', // st-anns-high-school-secunderabad
+  '65121a3c-ffe3-4f6e-87ac-c0c3fe528b6a', // keyes-high-school
+  '75cbbde7-0b8c-4d9e-97f9-4c7bb8354591', // ranjit-residency
+  'a0d2546e-1fff-44cb-8fc1-157e91e58b83', // ncl-pearl
+  'f746a1b6-e903-491b-8935-412e0954e3c1', // railway-officers-rest-house
+  'c4a2b914-8df6-42ca-9df5-632fe024d0a3', // sardar-mahal
+  'ea5b3351-2633-4c8a-b42b-280297d8c9fb', // sardar-mahal
+  '6f9c350c-1d05-4ed3-b6a6-7b6ce41ab738', // sardar-mahal
+  '45ddb5da-bf76-43d4-b954-c6f8301fdcbf', // mir-alam-mandi
+  'b1a6594b-c722-4b71-b057-1d9a400f0434', // sultan-bazaar-market
+  '19ac37f1-ecbf-4a96-99a9-68fe17c85621', // sultan-bazaar-market
+  '2ca09b37-1655-45be-acba-eb6bdc11ccec', // sultan-bazaar-market
+  '2ae4b66b-86c6-4b28-98e2-dfd8fa8e98c2', // ramkote-bike-market
+  '402f332f-7173-439a-9532-5e5cf5bb51cc', // sultan-bazaar-market
+  '68acb467-a76b-4cc9-9200-578627436e2c', // ramkote-bike-market
+  '30a18986-f2ba-42c6-b5dd-1c132ce40100', // jagdish-market
+  '5e6f4263-c72e-432e-a52f-1b99cef8a27c', // jagdish-market
+  '8618c462-cac8-4c0b-bee9-68d1c24fecff', // ISKCON Secunderabad
+]);
 
 type Listing=Omit<CitySite,'key'|'footprintIds'|'detailSpan'|'importance'>;
 const places:Listing[]=[

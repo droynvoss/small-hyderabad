@@ -9,13 +9,13 @@ import {gunzipSync} from 'node:zlib';
 const selected=new Set([
   'campus-infill:yoo-hyderabad','campus-infill:district-one-myscape-road',
   'continental','paradigm','cyientIT','financial-precinct:capgemini',
-  'aquilaA','aquilaB','nilayam','saved:league','civic:kvBegumpet','district:medicover-financial-district',
+  'aquilaA','aquilaB','nilayam','saved:league','civic:imh','civic:unani','civic:tims','civic:kvBegumpet','district:medicover-financial-district',
   'deloitte','deccan','amazon','requested-landmark:icici','requested-landmark:tennis','ikea','westin','tworks',
   'tech-precinct:kapil','tech-precinct:summit','tech-precinct:omega','tech-precinct:tech',
   'campus-infill:prestige-skytech','campus-infill:prestige-high-fields','campus-infill:myscape-weave',
   'frontage:sindhu','banjara-hills:radisson','banjara-hills:hospital','raidurg-area:ibis',
   'kbr-perimeter:ivy','kbr-perimeter:deshaw','kbr-perimeter:omega','gvk-surrounds:hyatt-place',
-  'metro-nearby:genpact-uppal','stadium','nslTwo','anurag','malla','shilpa','inorbit:west',
+  'metro-nearby:esic-sanathnagar','metro-nearby:genpact-uppal','stadium','nslTwo','anurag','malla','shilpa','inorbit:west',
   'hitec-campus:skyview','hitec-campus:knowledge','hitec-campus:mindspace-grounds',
   'hitec-campus:avance-grounds','hitec-campus:twitza-grounds','hitec-campus:knowledge-park-grounds',
   'west-landscape:talab','west-landscape:hills','west-landscape:fox',
@@ -174,7 +174,7 @@ try{
     previews[id]={blocks,land,roads,trees,faces};
   }
   for(const site of citySites){
-    if(selected.has(site.key)||Object.hasOwn(estateAdditions,site.key)||/^(factory|estate):/.test(site.key)){
+    if(selected.has(site.key)||Object.hasOwn(estateAdditions,site.key)||/^(factory|estate|anandbagh|kompally):/.test(site.key)){
       await record(site,false);
       selected.delete(site.key);
     }

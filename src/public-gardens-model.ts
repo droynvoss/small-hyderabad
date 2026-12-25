@@ -176,7 +176,7 @@ export function* publicGardens(art:SiteArt){
     [[34.305,67.65],[34.324,63.88]],
     westNorth,
   ];
-  yield* buildFrontage(art,[[...front,museumNorth[0]],museumSouth.slice(-1).concat(...lakesideRuns.slice(0,-1)),...south],
+  yield* buildFrontage(art,[[...front,museumNorth[0]],[museumSouth.at(-1)!,[59.99,84.25]],[[60.12,85.17],...lakesideRuns[0]],...south],
     {masonry:'#b7af9a',cap:'#d2c9b1',iron:'#4c5d50',base:.153,rail:.193,pitch:.76});
   // The museum uses the existing Public Gardens wall on Public Garden Road.
   // Street View shows a pale plinth, spaced masonry piers and dark vertical iron here.

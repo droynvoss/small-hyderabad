@@ -62,7 +62,7 @@ export function retainedShop(key:KotiStreet,index:number){
 }
 
 function footprints(key:KotiPart) {
-  const parts=key==='abids-streets'?owned[key].filter((_,i)=>retainedShop(key,i)):owned[key];
+  const parts=owned[key].filter(([id])=>!replacedStreetFootprints.has(id));
   return {
     footprintIds:parts.map(([id])=>id),
     footprintHeights:parts.map(([,height])=>height),

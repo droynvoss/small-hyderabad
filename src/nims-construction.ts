@@ -1,4 +1,6 @@
 import { deckLight, movingJib } from './tower-crane';
+import { scaffold } from './construction-frame';
+import { walls } from './hitec-facade';
 import type { Ring, SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 
@@ -12,7 +14,8 @@ const works:Works[]=[
   {p:[-140.56,-163.72,-128.64,-154.97],voids:[[-138.67,-161.46,-135.82,-157.82],[-133.57,-161.37,-131.36,-157.84]],floors:10,shade:'#c2bdb0'},
 ];
 const cranes:[x:number,z:number,h:number,angle:number,reach:number][]=[
-  [-145.48,-168.21,5.11,.81,5.9],[-136.91,-166.17,5.51,-2.57,6.55],[-131.46,-159.66,5.32,1.37,5.48],
+  // Each base sits inside a full-height courtyard, clear of the slab edges.
+  [-144.59,-167.42,5.11,.81,5.9],[-136.41,-167.49,5.51,-2.57,6.55],[-132.48,-159.66,5.32,1.37,5.48],
 ];
 const zinc='#9fa5a0',orange='#c68e50';
 
@@ -63,6 +66,10 @@ function shell(art:SiteArt,{p,voids,floors,shade}:Works){
     }
   }
   const roof=baseY+floors*floorHeight;
+  if(floors>=8){
+    const face=walls(art,outline(p))[s>-160?2:0];
+    scaffold(face,.13,.66,roof-3*floorHeight,floorHeight,3);
+  }
   for(const u of [x+.51,e-.51])deckLight(art,u,(z+s)/2,roof);
   for(let j=0;j<7;j++){
     const a=x+.22+(e-x-.44)*(j%4+.45)/4,b=j>3?s-.47:z+.43;

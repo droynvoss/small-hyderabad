@@ -1,3 +1,4 @@
+import { compoundGrounds } from './compound-grounds';
 import { schoolSign } from './school-signs';
 import { hospitalBadge } from './hospital-signs';
 import { commercialBlock } from './metro-commercial';
@@ -7,6 +8,7 @@ import { equipment, poleLight, roofEdge, facadeMark, walls, word, type Wall } fr
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { ContextSpec, MetroNearbyKey } from './metro-nearby-places';
 import survey from './metro-nearby-survey.json';
+import { esicGrounds, esicRoof } from './esic-grounds';
 import { genpactCampus } from './uppal-grounds';
 
 const metroNearbySurveys=survey as unknown as ContextSpec[];
@@ -30,7 +32,7 @@ const profiles:Partial<Record<ContextSpec['style'],Profile>>={
   civic:{wall:'#c1b8a4',trim:'#949e94',roof:'#b2b2a3',glass:'#5c7579',spacing:.50,floor:.35},
   club:{wall:'#b6ab94',trim:'#7d8a71',roof:'#b0ac9b',glass:'#63776e',spacing:.57,floor:.36},
   hospital:{wall:'#c1bbab',trim:'#a4ada3',roof:'#b4b8b0',glass:'#56727e',spacing:.56,floor:.35},
-  esi:{wall:'#d1d0c2',trim:'#858b95',roof:'#adafa7',glass:'#4f6a76',spacing:.56,floor:.39},
+  esi:{wall:'#f6f1e4',trim:'#a0b8c2',roof:'#e2e5df',glass:'#51869a',spacing:.56,floor:.39},
   gandhi:{wall:'#d1bc9f',trim:'#ae7758',roof:'#aeb1a4',glass:'#637a78',spacing:.71,floor:.38},
 };
 
@@ -101,7 +103,11 @@ function lettering(art:SiteArt,front:Wall,spec:ContextSpec,y:number,height:numbe
   const top=Math.min(height-.06,Math.max(.30,height*.76));
   front.ledge(.08,.92,y+top-.14,y+top+.064,.036,profile.trim);
   if(spec.style==='esi'){
-    hospitalBadge(front,'ESIC',.5,y+top-.55,.86,.531,.127);
+    const w=Math.min(front.length*.87,4.4),half=w*.5/front.length;
+    front.ledge(.5-half,.5+half,y+top-.21,y+top+.13,.104,'#175479');
+    facadeMark(front,sign,.5,y+top-.04,w*.95,.264,.122,'#fffef4');
+    hospitalBadge(front,'ESIC',.5,y+top-.57,.86,.531,.127);
+    return;
   }
   if(spec.id==='indo-us-hospital-malakpet')hospitalBadge(front,sign,.5,y+top-.10,1.62,.585,.119);
   else if(spec.style==='dps')schoolSign(front,sign,y+top-.039,.045,front.length*.84,.32);
@@ -115,7 +121,25 @@ function lettering(art:SiteArt,front:Wall,spec:ContextSpec,y:number,height:numbe
 function entrance(art:SiteArt,front:Wall,floor:number,height:number,profile:Profile,kind:ContextSpec['style']) {
   const [x,,z]=front.point(.50,0,.20);
   const q=yard(art,x,z,Math.atan2(-front.nx,front.nz));
-  const w=Math.min(front.length*.67,kind==='gandhi'||kind==='esi'?3.0:1.65);
+  if(kind==='esi'){
+    const top=floor+.49;
+    front.panel(.39,.61,floor-.13,top,'#25576e','glass',.084);
+    for(const t of [.39,.5,.61])front.ledge(t-.004,t+.004,floor-.13,top,.1,'#f8f2d9');
+    q.box(0,.14,2.68,.64,.085,top,'#276986');
+    q.box(0,.14,2.72,.66,.044,top+.085,'#fef5dc');
+    for(const u of [-1.16,1.16]){
+      const base=q.grade(u,.37);
+      q.box(u,.37,.09,.09,top-base,base,'#fef8e6');
+      art.glow(...q.at(u,.34),top-.03,1.4,2.1);
+    }
+    for(let i=0;i<5;i++){
+      const v=i*.116-.048,base=Math.min(q.grade(-.75,v),q.grade(.75,v))-.04;
+      const step=floor+(q.grade(0,.53)+.055-floor)*i/5;
+      q.box(0,v,1.81,.117,Math.max(.04,step-base),base,'#f0ddbf');
+    }
+    return;
+  }
+  const w=Math.min(front.length*.67,kind==='gandhi'?3.0:1.65);
   const y=floor+.09,h=Math.min(.39,height*.55);
   q.box(0,.17,w,.61,.086,y+h,profile.trim);
   q.box(0,.44,w*.92,.047,.029,y+h+.063,'#efddb8','lamp');
@@ -275,7 +299,11 @@ function stationGardens(art:SiteArt,id:string){
 }
 
 function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
-  const {p,h}=spec.parts[index],f=frame(p),y=art.floor(f.x,f.z);
+  const {p,h}=spec.parts[index],f=frame(p);
+  // At ESIC the grade changes by more than a storey along the long
+  // wings. Carry the foundation down without burying the front doors.
+  const ground=spec.style==='esi'?p.map(([x,z])=>art.floor(x,z)):undefined;
+  const y=ground?Math.max(...ground)+.045:art.floor(f.x,f.z);
   const custom=index===0?fronts[spec.id]:undefined;
   const faces=walls(art,p),front=custom?faces[custom[0]]:frontWall(art,p,spec,faces,f);
   const base=y-.042,height=Math.max(.36,h);
@@ -283,7 +311,8 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
   const bawarchi=spec.id==='bawarchi-rtc-cross-roads';
   const profile={...profiles[spec.style]??profiles.civic!};
   if(spec.palette&&(!bawarchi||index===0)){[profile.wall,profile.trim]=spec.palette;}
-  art.prism(p,base,height,profile.wall,profile.roof);
+  const footing=ground?Math.min(...ground)-.12:base;
+  art.prism(p,footing,height+(base-footing),profile.wall,profile.roof);
   roofEdge(art,p,base+height,profile.trim,.063);
   for(const [side,face] of faces.entries()){
     if((custom||hall||bawarchi&&index===0)&&face===front)continue;
@@ -360,6 +389,7 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
     q.box(0,0,Math.min(.68,front.length*.22),.12,.33,y+.34,'#a17d6c');
     q.box(0,.07,Math.min(.59,front.length*.19),.028,.21,y+.397,'#d0b18a','lamp');
   }
+  if(spec.style==='esi'){esicRoof(art,index,base+height);return;}
   if(f.w>1.46&&f.d>.83&&spec.style!=='heritage'&&spec.id!=='amsri-central-court'&&spec.id!=='railway-officers-rest-house'){
     equipment(art,f,f.w*.12,-f.d*.15,Math.min(1.31,f.w*.33),Math.min(.61,f.d*.37),y+height-.020,.136);
   }
@@ -392,7 +422,8 @@ function archResearch(art:SiteArt,spec:ContextSpec,index:number){
   }
 }
 
-function religious(art:SiteArt,spec:ContextSpec) {
+function* religious(art:SiteArt,spec:ContextSpec) {
+  yield* compoundGrounds(art,spec.id);
   const {p,h}=spec.parts[0],f=frame(p),y=art.floor(f.x,f.z)-.032,q=yard(art,f.x,f.z,-f.angle);
   const church=spec.style==='church',mosque=spec.style==='mosque';
   const body=church?'#b4a287':mosque?'#d2c7ac':'#c3a378';
@@ -410,6 +441,63 @@ function religious(art:SiteArt,spec:ContextSpec) {
   }
   for(const face of walls(art,p).filter(face=>face.length>.53)){
     doorOn(art,face,.50,y+.072,Math.min(face.length*.47,.52),Math.min(h*.71,.42),'#d8c5a4','#685b50',mosque?'pointed':'round',true);
+  }
+  if(church||spec.id==='ramalingeswara-swamy-kukatpally'){
+    // Narrow side gardens leave room for clipped shrubs, not full crowns.
+    const points=church?[[12.65,11.04],[12.94,11.12],[13.23,11.2],[13.52,11.28],
+      [13.81,11.36],[14.1,11.44],[14.39,11.52],[14.68,11.6],[14.97,11.68]]:
+      [[-555.86,-892.586],[-555.57,-892.59],[-555.28,-892.59],[-554.99,-892.6]];
+    for(const [x,z] of points)art.ellipsoid(x,z,art.floor(x,z)+.124,.108,.119,.105,'#3d7846');
+  }
+  if(!mosque){
+    for(const face of walls(art,p)){
+      const count=2*Math.max(1,Math.floor(face.length/1.14));
+      face.ledge(0,1,y+.072,y+.13,.044,'#ac8763');
+      face.ledge(0,1,y+h-.11,y+h-.066,.066,church?'#fbefd7':'#b06746');
+      face.ledge(0,1,y+h-.055,y+h,.089,'#f5d99b');
+      for(let i=0;i<count;i++){
+        const t=(i+.5)/count;
+        if(Math.abs(t-.5)*face.length<.38)continue;
+        const [a,,b]=face.point(t,y,.054);
+        art.cylinder(a,b,.049,h-.2,y+.121,church?'#eee1c3':'#efca88',8);
+        const d=.079/face.length;
+        face.ledge(t-d,t+d,y+h-.194,y+h-.109,.116,'#f3dbac');
+        face.ledge(t-d,t+d,y+.125,y+.209,.109,'#d5ae7b');
+        if(face.length>2.2)face.panel(t-d*.73,t+d*.73,y+.241,y+h-.22,'#825842','solid',.009);
+      }
+    }
+  }
+  if(spec.id==='peddamma-temple'){
+    // Stepped corner shrines and the painted bands of the mandapam.
+    for(const side of [-1,1])for(const v of [-.89,.89]){
+      const u=side*2.35;
+      for(let i=0;i<3;i++){
+        const a=.61-i*.125;
+        q.box(u,v,a,a,.109,y+h+i*.11,i===1?'#bb734c':'#efc081');
+      }
+      art.dome(...q.at(u,v),.176,.158,y+h+.316,'#df9a4d',false);
+      art.ellipsoid(...q.at(u,v),y+h+.506,.036,.077,.036,'#f1c460');
+    }
+    for(const side of [-1,1]){
+      q.box(0,side*1.272,5.52,.092,.103,y+h,'#cc8e56');
+      for(let i=-8;i<=8;i++)q.box(i*.315,side*1.272,.11,.108,.081,y+h+.098,'#ebca87');
+    }
+    // Freestanding east entrance. Leave the central arch open for the approach.
+    const x=-634.70,z=-285.15,base=art.floor(x,z)+.064;
+    for(const side of [-1,1]){
+      const v=z+side*.415;
+      art.box(x,v,.67,.25,.64,base,'#cf9657');
+      for(const t of [-.21,0,.21])art.cylinder(x+t,v+.12*side,.044,.55,base+.05,'#f7d688',8);
+    }
+    for(let i=0;i<7;i++){
+      const w=.91-i*.081,d=1.19-i*.096,h=base+.63+i*.145;
+      art.box(x,z,w,d,.13,h,i%2?'#e7bb73':'#f4ca8a');
+      art.box(x,z,w+.087,d+.084,.04,h+.104,'#b86b49');
+      for(const side of [-1,1])for(const t of [-.36,-.18,0,.18,.36])
+        art.ellipsoid(x+w*.505*side,z+t*d,h+.064,.04,.056,.037,t===0?'#45867e':'#ffdc93');
+    }
+    for(let i=-2;i<=2;i++)art.ellipsoid(x,z+i*.122,base+1.708,.05,.086,.048,'#c48a32');
+    art.glow(x,z,base+.54,1.7,2.4);
   }
   const front=frontWall(art,p,spec);
   for(const t of [.25,.75]){
@@ -530,12 +618,13 @@ function* cityOne(art:SiteArt,spec:ContextSpec) {
 }
 
 function* render(art:SiteArt,spec:ContextSpec) {
+  if(spec.style==='esi')yield* esicGrounds(art);
   if(spec.id==='genpact-uppal'){yield* genpactCampus(art,spec.parts);return;}
   if(spec.id==='sita-city-one'){yield* cityOne(art,spec);return;}
   if(spec.style==='tower'){tower(art,spec);return;}
   if(spec.style==='arena'){arena(art,spec);return;}
   if(spec.grounds){grounds(art,spec);yield;}
-  if(spec.style==='temple'||spec.style==='mosque'||spec.style==='church'){religious(art,spec);return;}
+  if(spec.style==='temple'||spec.style==='mosque'||spec.style==='church'){yield* religious(art,spec);return;}
   for(let i=0;i<spec.parts.length;i++){
     const part=spec.parts[i];
     if(part.street)commercialBlock(art,part.p,part.h,part.street);

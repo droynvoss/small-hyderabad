@@ -5,12 +5,15 @@ import {gunzipSync} from 'node:zlib';
 import {createServer} from 'vite';
 import {pointInPolygon} from '../src/geo.mjs';
 import {pavementWidth} from '../src/road-layout.mjs';
+import {checkIntersections} from './landmark-intersections.mjs';
 
 const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
   server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
 const stats={models:0,structures:0,signs:0,logos:0,brandedSites:0,trees:0,vehicles:0};
 const issues=[],tiles=new Map();
+// Compare neighbouring models too. Tenants and the building shell can share a wall.
+const surveys=[],frontageRows=[];
 function issue(site,kind,x,z,detail=''){
   issues.push([site.id,kind,+x.toFixed(3),+z.toFixed(3),detail]);
 }
@@ -52,13 +55,15 @@ function survey(art,site,rectangle){
   const blocks=[],points=[],panels=[];
   const skip=()=>{};
   Object.assign(art,{
+    audit:{drives:[],boundaries:[]},
     surface(p){
       // Retain upright cladding and the outer faces of ledges for the sign check.
       if(p.length===4&&Math.abs(p[0][1]-p[1][1])>.008&&
         Math.hypot(p[0][0]-p[1][0],p[0][2]-p[1][2])<.001)panels.push(p);
     },
     surfaces(ps){for(const p of ps)this.surface(p);},
-    cylinder:skip,grade:skip,path:skip,beam:skip,
+    cylinder:skip,grade:skip,beam:skip,
+    path(points,width){if(width>=.35)this.audit.drives.push(points);},
     addMachine:skip,ellipsoid:skip,coloredGeometry:skip,rock:skip,glow:skip,water:skip,flag:skip,
     prism(p,y,h,wall,roof,holes=[]){
       if(h<.55||p.length<3)return;
@@ -66,7 +71,7 @@ function survey(art,site,rectangle){
       const l=Math.min(...xs),r=Math.max(...xs),a=Math.min(...zs),b=Math.max(...zs);
       if(!Number.isFinite(l+r+a+b+y+h))throw Error('Invalid structure');
       if((r-l)*(b-a)<1.2||y>art.floor((l+r)/2,(a+b)/2)+.25)return;
-      blocks.push({p,l,r,a,b,holes,top:y+h});
+      blocks.push({p,l,r,a,b,holes,base:y,top:y+h});
     },
     box(x,z,w,d,h,y,color,angle=0){
       if(w*d>1.2&&h>=.55)this.prism(rectangle(x,z,w,d,angle),y,h);
@@ -79,6 +84,7 @@ function survey(art,site,rectangle){
   return ()=>{
     for(const {x,z} of art.parkedVehicles??[]){stats.vehicles++;points.push([x,z,'parking']);}
     stats.structures+=blocks.length;
+    surveys.push({id:site.id,center:site.center,footprintIds:site.footprintIds,blocks,points,...art.audit});
     for(const [x,z,kind] of points){
       if(!Number.isFinite(x+z))throw Error('Invalid '+kind);
       for(const {p,l,r,a,b,holes,top} of blocks){
@@ -110,7 +116,7 @@ function survey(art,site,rectangle){
         }
       }
     }
-    const marks=new Set(),rows=[];
+    const marks=new Set();
     for(const {caption,a,b,c} of art.signs??[]){
       stats.signs++;
       const coords=[...a,...b,...c];
@@ -136,14 +142,14 @@ function survey(art,site,rectangle){
         issue(site,'facade panel over sign',a[0],a[2],caption);
         break;
       }
-      for(const row of rows){
+      for(const row of frontageRows){
         if(row.c[1]<=a[1]+.005||row.a[1]>=c[1]-.005)continue;
         if(Math.abs(depth(row.a))>.05||Math.abs(depth(row.b)-depth(row.a))>.003)continue;
         const left=along(row.a),right=along(row.b);
         if(right>left&&right>.005&&left<width-.005)
           issue(site,'overlapping captions',a[0],a[2],caption+' / '+row.caption);
       }
-      rows.push({a,b,c,caption});
+      frontageRows.push({a,b,c,caption});
     }
     stats.models++;
   };
@@ -156,6 +162,17 @@ try{
   const {facadeViews}=await load('facade-views');
   const {customSites}=await load('custom-sites');
   const {siteModules}=await load('city-site-models');
+  // The stored ATR uses the live fleet's lazy mesh library. Node's fetch
+  // cannot read Vite's local file URL, so preload it before surveying sites.
+  const {loadAirframeMeshes}=await load('observed-aircraft');
+  const fetchAsset=globalThis.fetch;
+  try{
+    globalThis.fetch=async url=>{
+      if(url!=='/data/airframe-meshes.json')throw Error('Unexpected mesh URL '+url);
+      return new Response(readFileSync('public'+url));
+    };
+    await loadAirframeMeshes();
+  }finally{globalThis.fetch=fetchAsset;}
   const {estateAdditions}=await load('estate-places');
   const {SiteArt,rectangularPad}=await load('site-model-kit');
   const {TerrainField}=await load('terrain');
@@ -184,7 +201,8 @@ try{
         // Streamed office walls and sign corners use local space.
         const cos=Math.cos(site.rotation),sin=Math.sin(site.rotation);
         const [cx,cz]=site.center;
-        const world=([x,y,z])=>[cx+x*cos+z*sin,y,cz+z*cos-x*sin];
+        const base=art.floor(cx,cz)-.14;
+        const world=([x,y,z])=>[cx+x*cos+z*sin,base+y,cz+z*cos-x*sin];
         art.prism(site.plan.map(([x,z])=>[cx+x*cos+z*sin,cz+z*cos-x*sin]),art.floor(cx,cz),site.height);
         art.signs=officeSurfaces(site).signs.map(s=>({...s,a:world(s.a),b:world(s.b),c:world(s.c)}));
       }
@@ -202,7 +220,8 @@ try{
       // Ignore roof paintings and captions intentionally rendered as text.
       const marks=(art.signs??[]).filter(({caption,logo=caption,a,b,c})=>
         facadeLogos.has(logo?.trim().toUpperCase())&&(Math.abs(a[1]-b[1])>.001||Math.abs(a[1]-c[1])>.001));
-      if(hitecOffices.includes(site)&&!marks.length)issue(site,'missing office logo',...site.center);
+      // Elixir's shared elevation is signed by the separately streamed Quorum venue.
+      if(hitecOffices.includes(site)&&id!=='knowledge-city-elixir'&&!marks.length)issue(site,'missing office logo',...site.center);
       stats.logos+=marks.length;
       if(marks.length)stats.brandedSites++;
       for(const {caption,logo=caption} of marks)used.add(facadeLogos.get(logo.trim().toUpperCase()));
@@ -222,6 +241,7 @@ try{
     }finally{art.dispose();}
   }
   if(inventory)console.log(JSON.stringify({unused:[...facadeLogos.keys()].filter(k=>!used.has(facadeLogos.get(k)))}));
+  checkIntersections(surveys,inside,issue,stats,process.argv.includes('--inspect-paths'));
   console.log(JSON.stringify(stats));
   if(issues.length){console.error(JSON.stringify(issues));process.exitCode=1;}
 }finally{await server.close();}

@@ -7,6 +7,7 @@ const parking:Record<string,number[][]>={
   'gvk-one-mall':[[-171.14,-154.79]],
 };
 const tree:Record<string,number[][]>={
+  'sanjeevaiah':[[95.467,-330.647]], // Thrill City building
   'mahindra-university':[[-291.72,-1835.23]],
   'bits-hyderabad':[[1133.7,-1557.67]],
   'malla-reddy-narayana-hospital':[[-339.188,-1544.2],[-338.4,-1544.2],[-337.612,-1544.2]],
@@ -18,7 +19,6 @@ const tree:Record<string,number[][]>={
   'pjtau-rajendranagar':[[-512.15,915.72],[-510.643,916.731],[-500.241,933.821],[-499.464,933.641],[-498.394,933.406]],
   'mk-rao-memorial-hall':[[883.65,-899.94]],
   'jubilee-hills-international-centre':[[-530.7,-275.5]],
-  'prestige-ivy-league':[[-1016.46,-598.32]],
   'jvp-raidurg':[[-917.44,-381.72],[-913.5,-386.11]],
   'oracle-hyderabad-campus':[[-971.053,-507.053]],
   'divyasree-trinity':[[-968.053,-425.211]],

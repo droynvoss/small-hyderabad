@@ -141,7 +141,8 @@ export function* drawIsbAcademic(art:SiteArt,[wings,atrium,...annexes]:Building[
   }
   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){
     coveredLink(art,core.at(1.74*u,1.74*v),core.at(3.19*u,3.19*v),level+1.23);
-    const walk:Ring=[core.at(0,0),core.at(3.12*u,3.12*v)];
+    // Only pave the exposed court between the rotunda and the wings.
+    const walk:Ring=[core.at(2.5*u,2.5*v),core.at(2.98*u,(v<0?2.82:2.98)*v)];
     art.path(walk,.42,.072,pavers);
   }
   for(const u of [-1,1])for(const v of [-1,1]){

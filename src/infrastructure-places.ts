@@ -18,6 +18,16 @@ export function replacesNtrPondPavement(road:{k?:string;y?:number;p:readonly (re
   return road.k==='pedestrian'&&road.y===1&&x===19.64&&z===-79.44;
 }
 
+// Keep the garden walk in the gap between the miniature line and memorial.
+export function alignGardenWalk(road:Road):Road {
+  if(road.k!=='pedestrian'||road.p[0]?.[0]!==42.66||road.p[0][1]!==-89.06)return road;
+  const start=road.p.findIndex(([x,z])=>x===21.69&&z===-85.75);
+  const end=road.p.findIndex(([x,z])=>x===31.15&&z===-89.97);
+  if(start<0||end<=start)return road;
+  return {...road,p:[...road.p.slice(0,start+1),[23.72,-87.31],[25.21,-88.06],[26.71,-88.41],
+    [28.12,-88.82],[29.32,-89.59],...road.p.slice(end)]};
+}
+
 export const infrastructureSurvey = {
   centers: survey.centers as Record<Exclude<Location,'cycle'>,MapPoint>,
   healthway: survey.healthway as MapPoint[][],

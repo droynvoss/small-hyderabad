@@ -420,8 +420,8 @@ function airDome(art:SiteArt,[x,z,w,d]:Frame) {
 }
 
 function* gmr(art:SiteArt) {
-  const {parts,front,grounds,dome}=plans.gmr;
-  if(grounds)art.grade(grounds,.058,'#aaa9a0');
+  // RGIA pavement owns the maintenance apron and its stand markings.
+  const {parts,front,dome}=plans.gmr;
   for(const [i,part] of parts.entries()){
     const {y,front:wall}=hall(art,part,front,{metal:'#c7cdca',roof:'#b9bfbb',trim:'#d9dcd4',open:i===0});
     if(i===0){
@@ -429,7 +429,6 @@ function* gmr(art:SiteArt) {
       const apron=yard(art,-155.2,1899.51);
       for(const [n,u] of [-7.84,-2.44,3.56].entries()){
         const [x,z]=apron.at(u,0),base=art.floor(x,z)+.094;
-        art.path([apron.at(u,-1.94),apron.at(u,1.50)],.031,.139,'#c9af71');
         if(n!==0)truck(art,apron,u+1.22,1.21,'#d1ae73',false);
         art.glow(x,z,base+.59,2.14,4.1);
       }

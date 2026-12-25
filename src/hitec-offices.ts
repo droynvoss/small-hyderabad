@@ -1,3 +1,5 @@
+import { FaceInk, illustrateLandmark, inkBuffer } from './landmark-ink';
+import { architecturalEdges, applyIllustratedMaterial } from './illustrated-material';
 import * as T from 'three';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { installSigns, type FacadeSign } from './site-signs';
@@ -8,7 +10,7 @@ export { hitecOffices } from './hitec-office-data';
 type Point3 = readonly [number, number, number];
 
 type Finish = 'glass' | 'metal' | 'stone' | 'plant';
-type Surfaces = { positions:number[]; colors:number[]; lighting:number[] };
+type Surfaces = { positions:number[]; colors:number[]; lighting:number[]; ink?:FaceInk };
 type Wall = { a:Point; b:Point; normal:Point; length:number; index:number };
 
 const materials: Record<Finish,T.MeshStandardMaterial> = {
@@ -63,6 +65,10 @@ class OfficeSurfaces {
   quad(a:Point3,b:Point3,c:Point3,d:Point3,finish:Finish,color:string,lighting=0) {
     this.triangle(a,b,c,finish,color,lighting);
     this.triangle(a,c,d,finish,color,lighting);
+    if(architecturalEdges&&finish!=='plant'){
+      const bucket=this.surfaces.get(finish)!;
+      (bucket.ink??=new FaceInk()).panels(bucket.positions.length/3-6);
+    }
   }
 
   face(wall:Wall,left:number,right:number,y0:number,y1:number,finish:Finish,color:string,offset=0,lighting=0) {
@@ -80,8 +86,13 @@ class OfficeSurfaces {
 
   slab(plan:readonly Point[],base:number,top:number,color:string,finish:Finish='stone') {
     const vertices=plan.map(([x,z])=>new T.Vector2(x,z));
+    const adjacent=(a:number,b:number)=>Math.abs(a-b)===1||Math.abs(a-b)===plan.length-1;
     for(const [a,b,c] of T.ShapeUtils.triangulateShape(vertices,[])) {
       this.triangle([plan[a][0],top,plan[a][1]],[plan[b][0],top,plan[b][1]],[plan[c][0],top,plan[c][1]],finish,color);
+      if(architecturalEdges&&finish!=='plant'){
+        const bucket=this.surfaces.get(finish)!;
+        (bucket.ink??=new FaceInk()).roofTriangle(bucket.positions.length/3-3,adjacent(b,c),adjacent(c,a),adjacent(a,b));
+      }
       this.triangle([plan[c][0],base,plan[c][1]],[plan[b][0],base,plan[b][1]],[plan[a][0],base,plan[a][1]],finish,color);
     }
     for(const wall of walls(plan))this.face(wall,0,1,base,top,finish,color);
@@ -104,6 +115,14 @@ class OfficeSurfaces {
       if(finish==='glass'){
         geometry.setAttribute('officePaneLight',new T.Float32BufferAttribute(surfaces.lighting,1));
         applyOfficeLights(material,night);
+      }
+      if(finish==='plant')applyIllustratedMaterial(material);
+      else{
+        if(architecturalEdges){
+          const ink=inkBuffer(geometry);
+          surfaces.ink?.write(ink);
+        }
+        illustrateLandmark(material,finish==='stone'?1:.69);
       }
       if(coverage)applySiteCoverage(material,coverage,true);
       const mesh=new T.Mesh(geometry,material);
@@ -641,7 +660,7 @@ const directories:Record<string,Directory>={
   'knowledge-city-magma':{wall:5,mark:'SATTVA',center:.70},
   'knowledge-city-nova':{wall:7,mark:'NOVARTIS'},
   'knowledge-city-argus':{wall:1,mark:'SATTVA',center:.76},
-  'knowledge-city-elixir':{wall:0,mark:'SATTVA'},
+  // Elixir’s public wall belongs to the Quorum and District 150 elevations.
   'knowledge-city-opel':{wall:0,mark:'SATTVA',center:.28},
   'avance-rover':{wall:2,mark:'CAPITALAND'},
   'avance-kepler':{wall:1,mark:'CAPITALAND'},
@@ -699,7 +718,7 @@ function officeSign(draw:OfficeSurfaces,site:HitecOffice){
 function officeLettering(draw:OfficeSurfaces,wall:Wall,text:string,center:number,y:number,width:number,height:number,depth:number,color:string){
   const sign=(wall.b[1]-wall.a[1])*wall.normal[0]-(wall.b[0]-wall.a[0])*wall.normal[1];
   const half=(sign<0?1:-1)*width*.5/wall.length;
-  draw.signs.push({caption:text,color,lit:true,
+  draw.signs.push({caption:text,color,lit:true,backing:color==='#fffbee'?'#18374b':'#f0eee5',
     a:onWall(wall,center-half,y,depth),b:onWall(wall,center+half,y,depth),
     c:onWall(wall,center-half,y+height,depth)});
 }

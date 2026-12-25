@@ -1,3 +1,4 @@
+import { illustrateProps } from './illustrated-material';
 import { estateAdditions } from './estate-places';
 import {aocElephant} from './marredpally-places';
 import {installParkedFleet} from './parked-fleet';
@@ -359,6 +360,10 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('hitex-approach:'))return hitexApproachModels??=import('./hitex-approach-models')
     .then<SiteModels>(({hitexApproachBuilders})=>({builders:hitexApproachBuilders}))
     .catch(error=>{hitexApproachModels=undefined;throw error;});
+  if(key.startsWith('anandbagh:'))return import('./anandbagh-models')
+    .then<SiteModels>(({anandbaghBuilders})=>({builders:anandbaghBuilders}));
+  if(key.startsWith('kompally:'))return import('./kompally-models')
+    .then<SiteModels>(({kompallyBuilders})=>({builders:kompallyBuilders}));
   if(key.startsWith('factory:'))return import('./factory-models')
     .then<SiteModels>(({factoryBuilders})=>({builders:factoryBuilders}));
   if(key.startsWith('estate:'))return import('./estate-models')
@@ -676,7 +681,7 @@ export function siteModules(site:CitySite){
       ?import('./park-walkers'):undefined,
     // The aircraft landmark must not depend on the live flights layer.
     key==='raidurg-development:kingfisher'&&typeof document!=='undefined'
-      ?import('./airframe-mesh').then(m=>m.loadAirframeMeshes()):undefined,
+      ?import('./observed-aircraft').then(m=>m.loadAirframeMeshes()):undefined,
   ]);
 }
 
@@ -872,6 +877,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     }
     if(art.parkedBuses&&!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal);
     if(models.addDetails)await models.addDetails(model,art,coverage,signal,site);
+    illustrateProps(model);
     return model;
   } finally {
     if(sculpture)disposeSculpture?.(sculpture);

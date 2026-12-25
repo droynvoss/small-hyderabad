@@ -421,7 +421,9 @@ function *google(art:SiteArt) {
     if(level%2===0)yield;
   }
   const [cx,cz]=[f.x,f.z];
-  towerCrane(art,cx-6.8,cz+4.8,6.37,-.32);towerCrane(art,cx+4.4,cz-4.3,6.04,.54);
+  // The two laydown strips sit inside the hoarding, outside the floor plates.
+  towerCrane(art,-1298.15,-135.5,y+6.37-art.floor(-1298.15,-135.5),.18,'#d7a456',5.23);
+  towerCrane(art,-1280.11,-141.16,y+6.13-art.floor(-1280.11,-141.16),-2.72,'#d7a456',4.98);
   for(const part of parts.slice(1))shelter(art,part,'#8c9b90');
   for(const [x,z] of [[cx-9,cz],[cx-5.4,cz+8],[cx+3,cz+8.5]])art.uplight(x,z,5,11);
 }
@@ -444,6 +446,13 @@ function hardRockSign(art:SiteArt,x:number,z:number,y:number,angle:number,guitar
   }
   const center=guitar?.35:.10,r=guitar?.15:.22;
   const disc=(radius:number,depth:number)=>Array.from({length:20},(_,i)=>pos(Math.cos(i*Math.PI/10)*radius,center+Math.sin(i*Math.PI/10)*radius,depth));
+  if(guitar){
+    // The roadside face of the freestanding guitar carries a second badge.
+    art.surface(disc(r*1.14,.07),'#422631');
+    (art.signs??=[]).push({caption:'HARD ROCK CAFE',lit:true,color:'#ffce75',
+      a:pos(-.222,center-.146,.082),b:pos(.222,center-.146,.082),c:pos(-.222,center+.146,.082)});
+    return;
+  }
   art.surface(disc(r,.047),'#704044');
   art.surface(disc(r*.84,.051),'#e7b168','lamp');
   art.surface([pos(-r*.89,center-.034,.056),pos(r*.89,center-.034,.056),
@@ -471,11 +480,16 @@ function* hardrock(art:SiteArt) {
     front.panel(focus,focus+.004,y+.13,y+.317,'#bcc4b9','metal',.194);
   }
   front.ledge(start-.003,end+.002,y+.548,y+.673,.34,'#53483c');
-  word(front,'HARD ROCK CAFE',center,y+.601,.032,'#f0cb84',false,.353,'lamp');
+  // Raised enamel medallion spans the canopy fascia. Keep a separate
+  // typeset line to either side so the round mark can use its full height.
+  front.panel(center-.039,center+.039,y+.43,y+1.08,'#36232a','solid',.361);
+  facadeMark(front,'HARD ROCK CAFE',center,y+.752,.97,.62,.379,'#ffce75');
+  facadeMark(front,'HARD ROCK',.284,y+.61,.87,.113,.357,'#f5cc84',true,null);
+  facadeMark(front,'CAFE',.448,y+.61,.54,.113,.357,'#f5cc84',true,null);
   word(front,'ROCK SHOP',.294,y+.456,.021,'#db6954',false,.186,'lamp');
   word(front,'COLLECTIBLES',.436,y+.456,.016,'#db6954',false,.186,'lamp');
   const [x,,z]=front.point(.454,y,.72);
-  hardRockSign(art,x,z,art.floor(x,z)+.06,turn,true);
+  hardRockSign(art,x,z,art.floor(x,z)+.06,turn-.56,true);
 
   const apron=[front.point(start,y,.15),front.point(end,y,.15),front.point(end,y,1.01),front.point(start,y,1.01)]
     .map(([x,,z]):MapPoint=>[x,z]);

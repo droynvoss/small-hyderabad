@@ -16,6 +16,18 @@ type PlaceDetails={
   detailSpan?:CitySite['detailSpan'];labelSpan?:number;clearTrees?:CitySite['clearTrees'];
 };
 const civic={
+  imh:{id:'state-mental-health-centre-erragadda',name:'State Mental Health Centre',category:'Erragadda · Hospital',
+    fact:'The Institute of Mental Health occupies a wooded campus between the Mumbai Highway and AG Colony Road in Erragadda.',
+    aliases:['Institute of Mental Health','IMH Erragadda','Government Hospital for Mental Care','Erragadda Mental Hospital'],
+    span:44,angle:1.13,lift:1.56,radius:30,importance:4,detailSpan:[108,205],clearTrees:[-340,-511,-302,-491]},
+  unani:{id:'nriumsd-erragadda',name:'National Research Institute of Unani Medicine for Skin Disorders',category:'Erragadda · Research hospital',
+    fact:'The Unani research institute on AG Colony Road combines outpatient and inpatient care with research into skin disorders.',
+    aliases:['NRIUMSD','NRIUM-SD','Central Research Institute of Unani Medicine','CRIUM','Unani Hospital Erragadda'],
+    span:26,angle:2.9,lift:1.96,radius:16,importance:4,detailSpan:[92,175],clearTrees:[-325,-481,-303,-470]},
+  tims:{id:'dr-mcr-tims-sanathnagar',name:'Dr MCR Telangana Institute of Medical Sciences (TIMS)',category:'Sanathnagar · Hospital',
+    fact:'Opened in 2026 opposite ESIC Hospital, this public hospital has separate outpatient, emergency and inpatient blocks and accommodation for patients’ families.',
+    aliases:['TIMS Sanath Nagar','TIMS Sanathnagar','Dr Marri Chenna Reddy Hospital','MCR TIMS'],span:32,angle:1.24,lift:4.85,radius:23,
+    importance:4,detailSpan:[100,190],clearTrees:[-307,-464,-279,-437]},
   hps:{id:'hyderabad-public-school-begumpet',name:'The Hyderabad Public School, Begumpet',category:'Begumpet · School',
     fact:'Founded in 1923 as Jagirdars’ College, the campus includes Vincent Esch’s Shaheen building and the Jagirdars’ Block boarding house.',
     aliases:['HPS Begumpet','Jagirdars College','Shaheen Building','Hyderabad Public School'],span:46,angle:.32,lift:3.9,radius:27,importance:4,detailSpan:[107,205]},

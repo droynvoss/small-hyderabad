@@ -9,6 +9,8 @@ import { doorOn, flutedColumn, gable, wideSteps, yard, type Yard } from './herit
 import { pointInPolygon } from './geo.mjs';
 import { precinctBoundary } from './precinct-parcels';
 import index from './civic-and-school-index.json';
+import { erragaddaHealth } from './erragadda-health';
+import { timsCampus } from './tims-campus';
 import shapes from './civic-and-school-survey.json';
 
 type Key=keyof typeof index;
@@ -208,7 +210,7 @@ function* hps(art:SiteArt) {
   b.box(0,1.5,2.64,1.04,.17,cy+1.30,trim);
   for(const u of [-1.36,1.36])cupola(art,...b.at(u,1.65),cy+1.54,.25,.43,ivory);
   wideSteps(art,b,0,3.2,2.54,.38,1.3,b.grade(0,3.2),'#b3a893');
-  art.path([front.at(3.8,2.4),[-73.8,-436.8],b.at(0,3.2)],.55,.03,'#bfae92');
+  art.path([front.at(3.8,2.4),[-73.8,-436.8],[-70.68,-435.75],[-68.97,-434.74],[-67.04,-435.36],b.at(0,3.2)],.55,.03,'#bfae92');
   for(const part of school){schoolBlock(art,part,'#c9ba9e','#e1d6bf');yield;}
   yield* hpsCampusGrounds(art,survey.hps.parts.map(({p})=>p));
   poleLight(art,...b.at(-3.2,2.32));
@@ -399,7 +401,7 @@ function* assembly(art:SiteArt) {
   cupola(art,...q.at(0,.78),y+2.39,.64,.68,trim);
   const [fx,fz]=q.at(0,.78);
   art.cylinder(fx,fz,.017,.42,y+3.32,'#7a7a6c',6);
-  for(const [i,color] of ['#44694c','#f0eee2','#d28349'].entries())q.box(.13,.78,.25,.022,.055,y+3.52+i*.055,color);
+  art.flag(q.point(.014,.78,y+3.71),.33,.22,q.turn,'india');
   yield;
   const garden=yard(art,...q.at(0,3.75),q.turn);
   art.grade(garden.rectangle(0,0,6.65,2.55),.02,'#bdb29a');
@@ -483,7 +485,7 @@ function* jubilee(art:SiteArt) {
 }
 
 function* birla(art:SiteArt) {
-  const x=60.43,z=20.14,q=yard(art,x,z,.25),y=q.grade(0,0)+.20;
+  const x=60.43,z=20.14,q=yard(art,x,z,-Math.PI/2),y=q.grade(0,0)+.20;
   const marble='#e7e3d8',curb='#bbbcb0';
   const r=1.29;
   art.cylinder(x,z,r+.26,.30,y-.23,curb,32,r+.22);
@@ -500,12 +502,23 @@ function* birla(art:SiteArt) {
   for(const s of [-1,0,1])flutedColumn(art,...q.at(s*.81,1.74),y,.81,.085,marble);
   const sign=walls(art,q.rectangle(0,1.42,2.05,.91))[2];
   word(sign,'BIRLA PLANETARIUM',.5,y+.865,.018,'#6d776d');
-  wideSteps(art,q,0,2.25,2.10,.25,.67,q.grade(0,2.25),curb);
+  // The colonnade opens onto the east walk, clear of the south gallery.
+  art.grade(q.rectangle(0,2.43,2.16,.45),.108,curb);
+  wideSteps(art,q,0,2.25,2.10,.155,.67,q.grade(0,2.25)+.097,curb);
+  for(const side of [-1,1])q.box(side*.20,1.29,.365,.034,.56,y+.035,glass,'glass');
   for(const s of [-1,1])art.uplight(...q.at(s*1.37,1.53),4.4,13);
   yield;
   for(const [i,part] of survey.birla.parts.entries()){
     const f=frame(part.p),low=art.floor(f.x,f.z);
     const {faces}=schoolBlock(art,part,i===1?'#a9a498':'#d2d4cb','#e0e1d6',i===0?2:1);
+    // Glazed entries at the ends of the west court and south garden walks.
+    const door=i===0?faces[10]:i===2?faces[9]:undefined;
+    if(door){
+      const t=i===0?.73:.58;
+      door.panel(t-.18,t+.18,low+.06,low+.58,'#435860','glass',.073);
+      door.panel(t-.01,t+.01,low+.06,low+.58,marble,'solid',.082);
+      door.ledge(t-.24,t+.24,low+.58,low+.64,.28,marble);
+    }
     const face=edgeFacing(faces,1,-.4);
     face.ledge(.08,.92,low+.64,low+.73,.25,'#b8c2b4');
     if(i===0){
@@ -514,7 +527,7 @@ function* birla(art:SiteArt) {
     }
     yield;
   }
-  const foyer=yard(art,56.15,20.16,.36),base=foyer.grade(0,0);
+  const foyer=yard(art,55.18,20.98,Math.PI/2),base=foyer.grade(0,0);
   const front=walls(art,foyer.rectangle(0,0,1.64,.75))[2];
   foyer.box(0,0,1.7,.70,1.92,base,'#9e9b8f');
   for(const u of [-.84,.84]){
@@ -531,15 +544,16 @@ function* birla(art:SiteArt) {
     art.beam(foyer.point(x,-.36,base+1.96),foyer.point(x,.37,base+1.96+y),.025,'#897362');
   }
   art.uplight(...foyer.at(0,.69),4.7,10);
-  const [ox,oz]=[59.21,23.45],level=art.floor(ox,oz);
-  art.cylinder(ox,oz,.59,.39,level+.68,'#c1b5a3',20);
-  art.dome(ox,oz,.47,.37,level+1.07,'#b08a71',false);
-  art.path([[55.04,17.35],[56.94,17.8],[58.15,19.0],[59.6,20.98]],.40,.028,'#bcb9a9');
+  const [ox,oz]=[59.85,22.81],gallery=survey.birla.parts[2],centre=frame(gallery.p);
+  const level=art.floor(centre.x,centre.z)+gallery.h;
+  art.cylinder(ox,oz,.59,.39,level,'#c1b5a3',20);
+  art.dome(ox,oz,.47,.37,level+.39,'#b08a71',false);
+  art.grade(foyer.rectangle(0,.52,1.27,.37),.108,curb);
 }
 
 function* taramati(art:SiteArt) {
   yield* precinctBoundary(art,'taramati',.28,'#a6967c','#8d8879');
-  art.path([[-914.97,316.04],[-915.49,316.48],[-915.73,317.40],[-916.79,319.41],[-917.98,321.79]],.52,.046,'#b2a48b');
+  art.path([[-914.97,316.04],[-915.49,316.48],[-915.73,317.40],[-916.79,319.41],[-917.87,319.71],[-918.64,319.81],[-918.92,320.48],[-919.01,322.10]],.52,.046,'#b2a48b');
   for(const [x,z] of [[-915.67,317.48],[-917.33,319.79],[-925.54,319.47]])poleLight(art,x,z,.56);
   for(const [x,z] of [[-915.45,316.20],[-914.68,316.16]]){
     const base=art.floor(x,z);
@@ -579,7 +593,7 @@ function* taramati(art:SiteArt) {
   const outer=yard(art,...q.at(2.58,.07),q.turn-Math.PI/2);
   wideSteps(art,outer,0,.47,2.4,.43,.81,outer.grade(0,.47)-.08,'#a78d73',11);
   const axis=yard(art,...q.at(4.34,.37),q.turn-Math.PI/2);
-  art.path([q.at(2.45,.32),q.at(6.57,.61)],.68,.025,'#b8a78e');
+  art.path([q.at(2.45,.32),[-919.01,322.10],[-918.37,322.14]],.68,.025,'#b8a78e');
   for(const s of [-1,1]){
     art.grade(axis.rectangle(s*1.10,-.20,1.23,1.77),.03,'#798b62');
     for(let i=0;i<5;i++)art.rock(...axis.at(s*1.67,-.83+i*.31),.135,.15,axis.grade(s*1.67,-.83+i*.31),'#7a8a56',i);
@@ -725,6 +739,9 @@ function* ameenpur(art:SiteArt) {
 }
 
 export const civicAndSchoolBuilders={
+  'civic:imh':(art:SiteArt)=>erragaddaHealth(art,'imh'),
+  'civic:unani':(art:SiteArt)=>erragaddaHealth(art,'unani'),
+  'civic:tims':timsCampus,
   'civic:hps':hps,'civic:saints':(art:SiteArt)=>campus(art,'saints'),'civic:anns':(art:SiteArt)=>campus(art,'anns'),
   'civic:assembly':assembly,'civic:jubilee':jubilee,'civic:birla':birla,'civic:taramati':taramati,
   'civic:botanical':botanical,'civic:ameenpur':ameenpur,

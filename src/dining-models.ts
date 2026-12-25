@@ -12,6 +12,12 @@ const cream='#e4d7be',glass='#678488',warm='#c9ab7e',leaf='#6d8457';
 
 function sign(face:Wall,label:string,y:number,start:number,end:number,tone:string,text:string,depth=.061) {
   const center=(start+end)/2;
+  if(label==='THE COFFEE CUP'){
+    // The tall ascenders and long double-f tails extend past the transom.
+    face.ledge(start,end,y-.09,y+.09,depth,tone);
+    facadeMark(face,label,center,y+.038,(end-start)*face.length*.92,.32,depth+.035,text);
+    return;
+  }
   face.ledge(start,end,y-.088,y+.093,depth,tone);
   if(label==='KARACHI BAKERY'){
     const width=(end-start)*face.length;
@@ -158,7 +164,7 @@ function* otherSisters(art:SiteArt,key:OtherSisters) {
     const a=.11+.76*i/n,b=.11+.76*(i+.92)/n;
     window(front,a,b,low,low+.19,e.trim,i%2===0);
   }
-  sign(front,'7 SISTERS',y+e.at,.09,.91,e.board,cream,.087);
+  sign(front,'7 SISTERS',y+e.at,.09,.91,e.board,cream,key==='sisterRoad4'?.204:.087);
   const [x,z]=q.at(0,.17);
   art.glow(x,z,low+.13,2.4,4.4);
   if(e.deck){
@@ -298,8 +304,7 @@ function* coffeeSainikpuri(art:SiteArt) {
   art.prism(part.p,y-.12,.52,'#d5ccb3','#b2a990');
   entrance.ledge(.05,.64,y+.018,y+.342,.032,'#9b755d');
   for(const [a,b] of [[.10,.26],[.286,.442],[.467,.62]])window(entrance,a,b,y+.056,y+.297,'#bda993',true);
-  entrance.ledge(.108,.618,y+.286,y+.368,.087,'#4b595a');
-  word(entrance,'THE COFFEE CUP',.363,y+.33,.017,'#f1e5cb',false,.093,'lamp');
+  entrance.ledge(.108,.618,y+.286,y+.368,.087,'#503829');
   entrance.ledge(.662,.945,y+.034,y+.332,.075,'#c8b497');
   entrance.panel(.706,.908,y+.055,y+.300,'#4c5046','glass',.081);
   for(const t of [.13,.40,.62,.96])entrance.ledge(t-.023,t+.024,y+.024,y+.403,.106,brick);
@@ -317,7 +322,9 @@ function* coffeeSainikpuri(art:SiteArt) {
     const a=(i+.10)/8,b=(i+.91)/8;
     window(wall,a,b,deck+.065,deck+.335,'#a0a89a',i%3===1);
   }
-  sign(wall,'THE COFFEE CUP',deck+.367,.15,.84,'#505a59','#eaddc1',.080);
+  // The sloped veranda roof conceals the rear transom from above.
+  const fascia=walls(art,q.rectangle(0,.566,w+.19,.048))[2];
+  sign(fascia,'THE COFFEE CUP',deck+.367,.27,.73,'#40332e','#fffdfa',.025);
   wall.ledge(.417,.565,deck+.018,deck+.268,.068,'#e0d1b8');
   for(let i=0;i<3;i++)for(const t of [.437,.501])
     wall.panel(t,t+.047,deck+.123+i*.043,deck+.151+i*.043,'#678080','glass',.074);
@@ -441,7 +448,7 @@ function* coffeeKompally(art:SiteArt) {
     caféTable(art,q,s*w*.26,.29,y+.070);
   }
   const caption=walls(art,q.rectangle(0,.52,w,.055))[2];
-  sign(caption,'COFFEE CUP',y+.540,.13,.87,'#795b44',cream,.035);
+  sign(caption,'THE COFFEE CUP',y+.540,.13,.87,'#483024',cream,.035);
   art.glow(...q.at(0,.38),y+.41,2.05,5.3);
   q.box(0,.44,w*.91,.035,.031,y+.425,warm,'lamp');
   for(const u of [-.5,-.03,.48])plants(art,q,u*w,.65,.149);

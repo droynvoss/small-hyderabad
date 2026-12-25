@@ -807,12 +807,10 @@ function* cgusta(art:SiteArt) {
   front.ledge(.36,.59,y+.105,y+.124,.393,'#769163');
   front.ledge(.08,.92,y+.195,y+.227,.105,'#aaa99c');
   glassBay(front,.15,.84,y+.231,y+.537,.235,'#eed3a3');
-  front.ledge(.088,.93,y+.524,y+.635,.078,'#e2e1d5');
-  front.ledge(.22,.39,y+.546,y+.614,.083,'#be5535');
-  lettering(front,'C!',y+.582,'#fff3df',.014,.30,.088);
-  lettering(front,'GUSTA',y+.582,'#363730',.020,.57,.089,false);
-  edgeLight(art,front,.33,.78,y+.54,.085,'#f0c492',.007);
-  front.ledge(.09,.94,y+.647,y+.698,.075,'#9b9d8d');
+  front.ledge(.135,.88,y+.504,y+.692,.105,'#fffdf3');
+  facadeMark(front,'C! GUSTA',.507,y+.6,front.length*.65,.161,.115,'#46483f',false);
+  edgeLight(art,front,.15,.864,y+.512,.111,'#f0c492',.007);
+  front.ledge(.09,.94,y+.693,y+.708,.075,'#9b9d8d');
   glassBay(front,.145,.875,y+.715,y+1.066,.240,'#c8bd9c');
   glassBay(front,.16,.875,y+1.135,y+1.513,.23,null);
   for(const t of [.098,.918]){

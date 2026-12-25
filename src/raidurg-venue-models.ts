@@ -65,11 +65,13 @@ function* quorum(art:SiteArt) {
       face.panel(u+.004,v-.004,y+base+.04,y+base+.295,['#52656a','#697773','#4d5c60'][bay%3],'glass',.052);
       face.panel(u+.025,v-.013,y+base+.05,y+base+.166,['#b89165','#937756','#ad8362'][bay%3],'window-light',.060);
       if(bay%3===0) {
-        const [x,,z]=face.point((u+v)*.5,0,.15);
-        wash(art,x,z,y+base+.024,1.33);
+        // Recess the light under the sill. A projecting bulb hides the sign
+        // one floor below when the camera looks down at the facade.
+        const [x,,z]=face.point((u+v)*.5,0,.079);
+        art.glow(x,z,y+base-.046,1.33,3.65);
       }
     }
-    if(caption)fascia(face,.565,b,y+base+.268,caption,floor===4?'#d5c4a6':'#e5cf9d','#484942',.025);
+    if(caption)fascia(face,.565,b,y+base+.143,caption,floor===4?'#d5c4a6':'#e5cf9d','#484942',.025);
   }
   yield;
 }
@@ -344,8 +346,8 @@ function loftGroundFront(art:SiteArt,face:Wall,a:number,b:number,y:number,captio
     face.panel(l+.006,r-.006,y+.257,y+.273,wood,'metal',.056);
   }
   fascia(face,a,b,y+top-.035,caption,accent,wood,.020);
-  const [x,,z]=face.point((a+b)*.5,0,.149);
-  wash(art,x,z,y+top-.067,1.58);
+  const [x,,z]=face.point((a+b)*.5,0,.075);
+  art.glow(x,z,y+top-.035,1.58,3.65);
 }
 
 function* hosa(art:SiteArt) {
@@ -374,8 +376,8 @@ function* barback(art:SiteArt) {
   loftGroundFront(art,faces[0],.715,.901,y,'BARBACK','#d8aa62','#683c3d',.56);
   const sign=faces[0];
   for(const t of [.748,.802,.862]){
-    const [x,,z]=sign.point(t,0,.233);
-    wash(art,x,z,y+.439,1.45);
+    const [x,,z]=sign.point(t,0,.075);
+    art.glow(x,z,y+.48,1.45,3.65);
   }
   for(const u of [1.98,2.62])table(art,...f.at(u,-2.07),y+.102,f.angle);
   yield;
@@ -389,7 +391,7 @@ function* one8(art:SiteArt) {
   word(front,'ONE8 COMMUNE',.207,y+1.079,.022,'#d9b476',false,.094,'lamp');
   for(const v of [.87,1.34]){
     table(art,...f.at(-3.99,v),y+.652,f.angle);
-    wash(art,...f.at(-3.98,v),y+1.134,1.49);
+    art.glow(...f.at(-4.04,v),y+1.134,1.49,3.65);
   }
   yield;
 }

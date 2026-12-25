@@ -9,25 +9,36 @@ import { raidurgNeighborBuilders } from './raidurg-neighbor-models';
 import { parkingLane } from './landmark-parking';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import { deckLight, siteExcavator, towerCrane, workFloodlights } from './tower-crane';
+import { scaffold } from './construction-frame';
 import { parkedCar } from './saidabad-art';
 import { yard } from './heritage-district-kit';
 import type { MapPoint } from './transit-data';
 
 type Worksite=(typeof hitecWorksites)[number];
 type ArtBuilder=(art:SiteArt)=>Generator<void>;
-const concrete='#b9b4a8', hoarding='#a5aaa2', darkerHoarding='#839692', pathStone='#b7b6a7';
+const concrete='#b9b4a8', hoarding='#97aead', darkerHoarding='#557779', pathStone='#b7b6a7';
 
 export function workHoarding(art:SiteArt,parcel:Ring,gate:number) {
   for(const [i,face] of walls(art,parcel).entries()){
     const sections=Math.ceil(face.length/.57);
+    const gap=i===gate?Math.max(1,Math.round(sections*.32)):0;
+    const first=Math.floor((sections-gap)/2);
     for(let j=0;j<sections;j++){
       const a=j/sections,b=(j+1)/sections;
-      if(i===gate&&Math.abs((a+b)/2-.5)<.17)continue;
+      if(j>=first&&j<first+gap)continue;
       const p=face.point(a,0),q=face.point(b,0);
       const y=art.floor(p[0],p[2])+.02,top=art.floor(q[0],q[2])+.02;
       const color=j%4===0?darkerHoarding:hoarding;
       art.surface([[p[0],y,p[2]],[p[0],y+.29,p[2]],[q[0],top+.29,q[2]],[q[0],top,q[2]]],color,'metal');
-      art.beam([p[0],y,p[2]],[p[0],y+.31,p[2]],.025,'#7c8d85');
+      art.beam([p[0],y,p[2]],[p[0],y+.31,p[2]],.025,'#586d6a');
+      // Each run follows grade, including the reflective strip at wheel height.
+      const stripe=(t:number,h:number)=>face.point(a+(b-a)*t,y+(top-y)*t+h,.008);
+      art.surface([stripe(0,.074),stripe(0,.109),stripe(1,.109),stripe(1,.074)],j%2?'#f0e4c3':'#da9140');
+      if(gap&&(j===first-1||j===first+gap)){
+        const [x,h,z]=j<first?[q[0],top,q[2]]:[p[0],y,p[2]];
+        art.box(x,z,.053,.053,.375,h,'#d78d38');
+        art.box(x,z,.064,.064,.043,h+.375,'#ffe3ac',0,'lamp');
+      }
     }
   }
 }
@@ -47,12 +58,22 @@ export function earthworks(art:SiteArt,ring:Ring,seed:number) {
   const [lampX,lampZ]=f.at(du-.68,dv-.59);
   for(let u=-f.w*.37;u<f.w*.4;u+=1.07)for(let v=-f.d*.37;v<f.d*.4;v+=1.03){
     const [x,z]=f.at(u,v);
-    if(!pointInPolygon(x,z,inner)||Math.hypot(u-du,v-dv)<1.48)continue;
+    if(Math.hypot(u-du,v-dv)<1.56||![-.31,.31].every(dx=>[-.24,.24].every(dz=>{
+      const [a,b]=f.at(u+dx,v+dz);
+      return pointInPolygon(a,b,inner);
+    })))continue;
     const y=art.floor(x,z)+.062;
     art.box(x,z,.61,.46,.10,y,random()<.38?'#9e8b74':'#b8ab94',f.angle);
-    if(random()<.6)art.box(x,z,.21,.20,.16,y+.10,'#a19784',f.angle);
+    if(random()<.6){
+      art.box(x,z,.21,.20,.16,y+.10,'#a19784',f.angle);
+      for(const dx of [-.065,.065])art.box(...f.at(u+dx,v),.022,.023,.165,y+.26,'#81583c',f.angle);
+    }
   }
-  siteExcavator(art,...f.at(du,dv),f.angle);
+  for(const sign of [-1,1]){
+    const track=dv+sign*.148;
+    art.path([f.at(du-1.01,track),f.at(du+.36,track)],.124,.068,'#92765c');
+  }
+  siteExcavator(art,...f.at(du,dv),f.angle,.069);
   workFloodlights(art,lampX,lampZ,art.floor(lampX,lampZ)+.062);
 }
 
@@ -117,10 +138,14 @@ function* worksite(art:SiteArt,site:Worksite) {
     word(entrance,'MINDSPACE',.49,base+.81,.037,'#e3e0ce');
   }else{
     deckLight(art,...f.at(-f.w*.19,f.d*.19),roof+.04,f.angle);
+    // The two open podium elevations retain exposed slab ends between bays.
+    scaffold(faces[0],.09,.36,base+pitch*1.22,pitch,3);
+    scaffold(faces[2],.34,.88,base+pitch*1.22,pitch,3);
+    art.box(cx,cz,1.42,1.15,pitch*podium,base,'#978f81',f.angle);
     // The east work strip fits the entire footing between glazing and fence.
     // Set the jib from roof level so the lowered hook clears the plant room.
     const x=-895,z=-391.38;
-    towerCrane(art,x,z,roof+1.83-art.floor(x,z),2.52,'#c6a168',5);
+    towerCrane(art,x,z,roof+1.83-art.floor(x,z),2.52,'#c6a168',5,0,true);
   }
   yield;
 }
@@ -173,12 +198,11 @@ function* imageTower(art:SiteArt,site:Worksite) {
             face.panel(t+.022/cells,b-.027/cells,h+.085,h+pitch-.019,c,'glass',.013);
           }
         }
-        if(!highGlass&&floor===levels-3){
+        if(!highGlass&&floor===levels-3&&face!==entry){
           face.panel(.057,.94,h+.08,h+.23,'#5e9a85','metal',.102);
         }
-        if(floor>=levels-4&&face===entry){
-          face.ledge(.023,.976,h+.070,h+.11,.198,'#999d92');
-          face.panel(.035,.965,h+.218,h+.241,'#a9aba0','metal',.203);
+        if(floor===levels-4&&face===entry){
+          scaffold(face,.06,.94,h+.078,pitch,3);
         }
       }
       if(floor%3===2)yield;
@@ -229,13 +253,16 @@ function* imageTower(art:SiteArt,site:Worksite) {
     art.beam([x,crown+.73,z],[c,crown+.17,e],.055,'#859089');
   }
   const cranes:[[number,number],number,number,number][]=[
-    [[-.456,-.46],site.height+1.18,.46,5.8],
-    [[.405,-.445],site.height+2.05,1.63,6.1],
-    [[.345,.469],site.height+1.54,-.65,5.6],
+    [[-.48,-.52],site.height+1.25,-.68,5.8],
+    // Keep the combined east reaches shorter than the mast spacing.
+    [[.505,-.51],site.height+2.05,-2.25,5.10],
+    [[.345,.51],site.height+1.54,2.14,4.74],
   ];
   for(const [[u,v],height,angle,reach] of cranes){
     const [x,z]=f.at(u*w,v*d);
-    towerCrane(art,x,z,height,f.angle+angle,'#c29d61',reach);
+    // All three foundations stand outside the plinth. Set jib elevations
+    // relative to the crown, independent of local grade at each footing.
+    towerCrane(art,x,z,y+.12+height-art.floor(x,z),f.angle+angle,'#c29d61',reach);
     yield;
   }
   for(const v of [-.32,-.20,-.07,.09,.24,.35]){

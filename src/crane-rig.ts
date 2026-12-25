@@ -25,11 +25,14 @@ export function assembly(members:Member[],coverage?:SiteCoverage) {
 
 export function hoist(parent:T.Group,withBeam=false,coverage?:SiteCoverage) {
   const group=new T.Group();
+  group.name='crane-trolley';
   const cable=new T.Mesh(new T.BoxGeometry(.021,1,.021),new T.MeshStandardMaterial({color:'#545b56'}));
   if(coverage)applySiteCoverage(cable.material,coverage,true);
   const hook=new T.Group();
+  hook.name='crane-hook';
   const members:Member[][]=[
-    [[[0,.099,0],[0,.025,0],.052,'#b68649'],[[0,.028,0],[.081,-.011,0],.034,'#b68649']],
+    [[[0,.099,0],[0,.025,0],.065,'#e29c37'],[[0,.061,0],[0,.042,0],.071,'#424b50'],
+      [[0,.028,0],[.05,-.011,0],.028,'#696158'],[[.05,-.011,0],[.079,.025,0],.028,'#696158']],
     [[[-.36,-.23,0],[.36,-.23,0],.075,'#8c9892'],[[-.25,-.225,0],[0,.008,0],.018,'#77715f'],
       [[.25,-.225,0],[0,.008,0],.018,'#77715f']],
   ];

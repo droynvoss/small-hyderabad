@@ -1,3 +1,4 @@
+import { retainedBlock } from './secunderabad-blocks';
 import { estateGate, estateWall } from './estate-boundary';
 import { pointInPolygon } from './geo.mjs';
 import { clock, cross, doorOn, flutedColumn, gable, wideSteps, yard, type Yard } from './heritage-district-kit';
@@ -67,6 +68,7 @@ function* streetBlock(art:SiteArt,index:number) {
     }
   }
   for(const [i,b] of buildings.entries()){
+    if(!retainedBlock(index,i))continue;
     const f=frame(b.p), y=art.floor(f.x,f.z)-.044, h=b.h+.22, top=y+h, faces=walls(art,b.p);
     const front=edgeFacing(faces,b.f[0]-f.x,b.f[1]-f.z);
     const color=wallsColor[(i+index*3)%wallsColor.length], trim=i%4===0?'#a39b8a':'#d4cbb8';

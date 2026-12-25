@@ -3,10 +3,36 @@ import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 
 type Corner=readonly [number,number,number];
 export type FacadeSign={
-  caption:string; logo?:string|null; color:string; lit:boolean;
+  caption:string; logo?:string|null; backing?:string; color:string; lit:boolean;
   // The bottom-left, bottom-right and top-left corners as seen from outside.
   a:Corner; b:Corner; c:Corner;
 };
+
+function brightness(hex:string){
+  const rgb=parseInt(hex.slice(1),16);
+  return .213*(rgb>>16)+.715*((rgb>>8)&255)+.072*(rgb&255);
+}
+
+// Work on the small, already rasterised atlas row once at load time. Lift dark
+// letter strokes without bleaching coloured emblems or filling transparent gaps.
+function illuminate(g:CanvasRenderingContext2D,y:number,w:number,h:number){
+  const row=g.getImageData(4,y,w,h),pixels=row.data;
+  let ink=0,bright=0;
+  for(let i=0;i<pixels.length;i+=4){
+    const alpha=pixels[i+3];
+    ink+=alpha;
+    if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>185)bright+=alpha;
+  }
+  // Preserve opaque badges and reversed marks with their own light background.
+  if(ink>w*h*255*.76||bright>ink*.32)return;
+  for(let i=0;i<pixels.length;i+=4){
+    if(!pixels[i+3])continue;
+    const r=pixels[i],b=pixels[i+2],green=pixels[i+1];
+    if(Math.max(r,green,b)>145||.213*r+.715*green+.072*b>118)continue;
+    pixels[i]=255;pixels[i+1]=249;pixels[i+2]=237;
+  }
+  g.putImageData(row,4,y);
+}
 
 function distance(a:Corner,b:Corner){
   return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
@@ -17,13 +43,15 @@ function distance(a:Corner,b:Corner){
 export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCoverage,origin:Corner=[0,0,0]){
   if(typeof document==='undefined'||!signs.length)return;
   const rows=new Map<string,number>();
-  const labels:{caption:string;logo:string|null;color:string;ratio:number}[]=[];
-  const slots=signs.map(({caption,logo=caption,color,a,b,c})=>{
+  const labels:{caption:string;logo:string|null;color:string;ratio:number;dark:boolean}[]=[];
+  const slots=signs.map(({caption,logo=caption,color,backing,a,b,c})=>{
     const ratio=distance(a,b)/distance(a,c);
-    const key=logo+'|'+caption+'|'+color+'|'+ratio.toFixed(2);
+    const dark=backing?brightness(backing)<151:brightness(color)>190;
+    if(backing&&Math.abs(brightness(color)-brightness(backing))<76)color=dark?'#fff9ed':'#163350';
+    const key=logo+'|'+caption+'|'+color+'|'+dark+'|'+ratio.toFixed(2);
     if(!rows.has(key)){
       rows.set(key,labels.length);
-      labels.push({caption,logo,color,ratio});
+      labels.push({caption,logo,color,ratio,dark});
     }
     return rows.get(key)!;
   });
@@ -33,7 +61,7 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
   const width=Math.min(640,Math.ceil(height*Math.max(1,...labels.map(l=>l.ratio))));
   canvas.width=width+8;
   canvas.height=rows.size*pitch;
-  const ctx=canvas.getContext('2d');
+  const ctx=canvas.getContext('2d',{willReadFrequently:labels.some(label=>label.dark)});
   if(!ctx)return;
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
@@ -77,7 +105,7 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
   material.addEventListener('dispose',()=>{disposed=true;map.dispose();});
 
   function paint(i:number,image?:HTMLImageElement){
-    const {caption,color,ratio,logo}=labels[i];
+    const {caption,color,ratio,logo,dark}=labels[i];
     const g=ctx!;
     g.save();
     g.translate(4,i*pitch+4);
@@ -86,10 +114,17 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
     if(image){
       // Preserve the original aspect ratio and let the actual wall, fins or
       // fascia show through the transparent space between channel letters.
-      const aspect=image.naturalWidth/image.naturalHeight;
+      // The JFL wordmark file has 50 px of vertical transparent padding.
+      const inset=logo==='DOMINOS PIZZA';
+      // Only the blue Inorbit fascia appears above the doors. The bottom
+      // of the master artwork is a separate marketing tagline.
+      const marquee=logo==='INORBIT';
+      const aspect=inset?228/55:marquee?768/211:image.naturalWidth/image.naturalHeight;
       const w=Math.min(aspect,ratio),h=w/aspect;
       g.imageSmoothingQuality='high';
-      g.drawImage(image,(ratio-w)/2,(1-h)/2,w,h);
+      if(inset)g.drawImage(image,3,15,228,55,(ratio-w)/2,(1-h)/2,w,h);
+      else if(marquee)g.drawImage(image,0,0,768,211,(ratio-w)/2,(1-h)/2,w,h);
+      else g.drawImage(image,(ratio-w)/2,(1-h)/2,w,h);
       // Fine serif strokes disappear in the smaller mip levels. Widen
       // their ink in atlas space without changing the sign or its panel.
       if(logo==='D E SHAW & CO'){
@@ -97,15 +132,15 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
       }
       // Channel letters on dark fascia use the illuminated variant. Clip
       // compositing to this row so neighbouring brands retain their colour.
-      if(['WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
-        'HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3'].includes(logo?.trim().toUpperCase()??'')){
+      if(dark&&['CINEPOLIS','HARD ROCK CAFE','WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
+        'COCA COLA','HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3'].includes(logo?.trim().toUpperCase()??'')){
         g.beginPath();
         g.rect(0,0,ratio,1);
         g.clip();
         g.globalCompositeOperation='source-in';
-        g.fillStyle='#fff9ed';
+        g.fillStyle=logo==='HARD ROCK CAFE'?'#ffd171':'#fff9ed';
         g.fillRect(0,0,ratio,1);
-      }
+      }else if(dark&&!marquee)illuminate(g,i*pitch+4,width,height);
     }else{
       g.font='bold 96px Arial, sans-serif';
       g.fillStyle=color;
