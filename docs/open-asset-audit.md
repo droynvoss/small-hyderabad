@@ -69,7 +69,7 @@ The public previews with no stated license are leads for reference or permission
 
 The passenger and cargo selections are based on [Hyderabad routes](https://www.flightconnections.com/flights-from-hyderabad-hyd) and the [GMR cargo schedule](https://gmrhydcargo.in/airline-schedule.php). Each carrier shares its paint across flights. The two fuselage sides use separate lettering orientations on a single texture. The same AirAsia lettering serves Thai AirAsia, and Lufthansa Cargo uses the Lufthansa wordmark.
 
-The following Wikimedia Commons files supplied lettering outlines. See each file page for its source and copyright status. Airline marks remain the property of their respective owners. Other names and small service captions are approximations.
+The following Wikimedia files supplied lettering and emblem outlines. See each file page for its source and copyright status. Airline marks remain the property of their respective owners. Other names and small service captions are approximations.
 
 To regenerate `src/airline-wordmarks.json`, save the original files below under their displayed names in `.cache/wordmarks/` and run `node scripts/build-airline-wordmarks.mjs`. The script isolates the lettering, simplifies the outlines to map scale and adapts the initial S for SpiceJet's fuselage. No logo or font downloads occur in the map.
 
@@ -93,6 +93,7 @@ To regenerate `src/airline-wordmarks.json`, save the original files below under 
 - [Air Arabia Logo.svg](https://commons.wikimedia.org/wiki/File:Air_Arabia_Logo.svg)
 - [Saudia wordmark logo.svg](https://commons.wikimedia.org/wiki/File:Saudia_wordmark_logo.svg)
 - [Ethiopian Airlines Logo.svg](https://commons.wikimedia.org/wiki/File:Ethiopian_Airlines_Logo.svg)
+- [Malaysia Airlines lettering and wau](https://en.wikipedia.org/wiki/File:Malaysia_Airlines_Logo.svg) split into separate outlines for both sides of the aircraft.
 - [Kingfisher 2011 wordmark](https://en.wikipedia.org/wiki/File:Fly_kingfisher_logo_2011.png) and [VT-DKH in storage](https://commons.wikimedia.org/wiki/File:Kingfisher_Airlines_ATR_72-500_(72-212A)_VT-DKH.jpg) for the stripped tail and weathering.
 - [Airbus 1986–2010 logo.svg](https://commons.wikimedia.org/wiki/File:Airbus_1986%E2%80%932010_logo.svg) and [F-WWOW at Begumpet](https://www.jetphotos.com/photo/6391492) as a lettering reference
 - [Boeing full logo.svg](https://commons.wikimedia.org/wiki/File:Boeing_full_logo.svg)
@@ -102,6 +103,26 @@ To regenerate `src/airline-wordmarks.json`, save the original files below under 
 - [VietJet Air logo.svg](https://commons.wikimedia.org/wiki/File:VietJet_Air_logo.svg)
 - [Flyadeal Logo.svg](https://commons.wikimedia.org/wiki/File:Flyadeal_Logo.svg)
 - [Logo AeroLogic.svg](https://commons.wikimedia.org/wiki/File:Logo_AeroLogic.svg)
+
+- [Alliance_Air_logo_2017.png](https://en.wikipedia.org/wiki/File:Alliance_Air_logo_2017.png)
+- [Kuwait_Airways_logo.svg](https://en.wikipedia.org/wiki/File:Kuwait_Airways_logo.svg)
+- [Salam_Air_Logo.svg](https://en.wikipedia.org/wiki/File:Salam_Air_Logo.svg)
+- [SriLankan_Airlines_Logo.svg](https://en.wikipedia.org/wiki/File:SriLankan_Airlines_Logo.svg)
+- [Nok_Air_logo.svg](https://en.wikipedia.org/wiki/File:Nok_Air_logo.svg)
+- [Centrum_Air_Logo.svg](https://en.wikipedia.org/wiki/File:Centrum_Air_Logo.svg)
+- [Vietnam_Airlines_logo_2015.svg](https://en.wikipedia.org/wiki/File:Vietnam_Airlines_logo_2015.svg)
+- [Oman_Air_logo.svg](https://en.wikipedia.org/wiki/File:Oman_Air_logo.svg)
+- [Turkish_Airlines_logo_2019_compact.svg](https://en.wikipedia.org/wiki/File:Turkish_Airlines_logo_2019_compact.svg)
+- [Quikjet_Airlines_logo.svg](https://en.wikipedia.org/wiki/File:Quikjet_Airlines_logo.svg)
+- [Blue_Dart_logo_transparent.png](https://en.wikipedia.org/wiki/File:Blue_Dart_logo_transparent.png)
+- [AirAsia_Logo.svg](https://en.wikipedia.org/wiki/File:AirAsia_Logo.svg)
+- [Qatar_Airways_Logo.svg](https://en.wikipedia.org/wiki/File:Qatar_Airways_Logo.svg)
+- [Singapore_Airlines_Logo_2.svg](https://en.wikipedia.org/wiki/File:Singapore_Airlines_Logo_2.svg)
+- [Lufthansa_Logo_2018.svg](https://en.wikipedia.org/wiki/File:Lufthansa_Logo_2018.svg)
+- [Gulf_Air_Logo_2018.svg](https://en.wikipedia.org/wiki/File:Gulf_Air_Logo_2018.svg)
+- [Logo_of_Saudia.svg](https://en.wikipedia.org/wiki/File:Logo_of_Saudia.svg)
+
+Placement references include the [Alliance Air ATR 72](https://commons.wikimedia.org/wiki/File:VT-AIV.jpg), [AirAsia A320](https://cdn.plnspttrs.net/15120/9m-rav-airasia-airbus-a320-216-wl_PlanespottersNet_1764800_0099b68b6e_o.jpg) and [British Airways 787](https://commons.wikimedia.org/wiki/File:British_Airways_B787-9_Landing_at_Toronto_Pearson_Int%27l_Airport_as_BA93_from_London_Heathrow.jpg). The display uses representative schemes without an individual registration.
 
 ## Road, rail, street and zoo candidates
 
@@ -126,12 +147,14 @@ To regenerate `src/airline-wordmarks.json`, save the original files below under 
 | Airbus A320, A350 and A380, Boeing 737 and 787 | [amvlab](https://github.com/amvlab/aircraft-models/tree/91d835e8e851b2317fe79af291c9fed6153fd525), CC BY 4.0. The 737 also serves as the basis for the MAX. |
 | Airport ground vehicles | Tevy [baggage tractor](https://tevy.dev/models/baggage-tractor), [pushback tug](https://tevy.dev/models/pushback-tug), [stairs](https://tevy.dev/models/airstair-truck), [fuel truck](https://tevy.dev/models/fuel-truck), [van](https://tevy.dev/models/delivery-van) and [bus](https://tevy.dev/models/non-step-city-bus), CC0. Save each `https://tevy.dev/models/<slug>/v1/lod2.glb` as `.cache/<slug>.glb` and run `node scripts/build-apron-fleet.mjs`. Exterior colours are baked offline. The tanker chassis also carries a freight box and a catering lift. |
 | Airport fire engines | [Airport Crash Tender](https://polyfork.dev/asset/airport-crash-tender-2422ba) by Polyfork, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Run `node scripts/build-airport-tender.mjs` with the [source GLB](https://polyfork.dev/cdn/airport-crash-tender-2422ba.glb) path to flatten, weld and quantize the mesh. Scaled and instanced at both stations. |
-| Airbus A321, ATR 72, Boeing 757-200 and 777-300ER, Embraer ERJ 135 (adapted for the Legacy 600/650), ERJ 145 and E175 | [Bluebell CSL](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0), CC0. |
+| Airbus A321 and A330-300, ATR 72, Dash 8 Q400, Boeing 747-400, 757-200, 767-300 and 777-300ER, Embraer ERJ 135 (adapted for the Legacy 600/650), ERJ 145 and E175 | [Bluebell CSL](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0), CC0. |
 | Learjet 40/45/70/75, Hawker and King Air | Henry Tomkiewicz's [Bluebell GA geometry](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0/BB_GA) (CC0). Adapted LJ45, H25B and BE20 meshes with fitted glazing, separate gear and original paint. No Bluebell textures. |
 | Challenger and large business jets | [Bluebell CRJ200](https://github.com/oktal3700/bluebell/tree/71d530a6dabf6165a2a4f13455942000aa0bb2b0/BB_Jets/CRJ2) (CC0) scaled as a representative rear-engine airframe. |
 | Citation and light business jets | [1990 Cessna Citation](https://sketchfab.com/3d-models/1990-cessna-citation-texture-detailed-exterior-a78839624fe64900a8352cb23462350a) by BlenderCommunityHead via [God's Eye View](https://github.com/bilawalsidhu/gods-eye-view/blob/e7707d9a0f34d9fbffc300023c319f95caa5be30/public/models/README.md), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reduced, mirrored and repainted with new glazing and gear. |
 | Cessna 172 | e737's CC BY 4.0 model with new glazing, paint and moving propeller (scaled for the 150, 152 and 182), adapted from the [God’s Eye View archive](https://github.com/bilawalsidhu/gods-eye-view/blob/e7707d9a0f34d9fbffc300023c319f95caa5be30/public/models/README.md). |
 | Dassault Rafale | Original display geometry based on [Dassault Aviation photographs](https://www.dassault-aviation.com/en/defense/rafale/a-fully-optimized-airframe/). The shared renderer selects it on an observation with the RFAL type code. No local station assignment was verified. [Andertan's detailed CC BY candidate](https://sketchfab.com/3d-models/dassault-rafale-fabb8472bc2e413282c80406b13ff1a7) remains available from Sketchfab. |
+
+Route silhouettes use rounded coordinates from [OurAirports](https://ourairports.com/data/) for scheduled Indian airports, major international airports and selected regional and freight hubs. No per-flight identifiers are stored.
 
 The offline `scripts/build-airframes.py` pipeline clips each airliner mesh, mirrors one side, rebuilds the vertical fin and cuts recessed windows. Executive aircraft use fitted windshield and cabin patches with filtered glazing in the same paint texture. The live layer and RGIA demo share a model factory that paints representative liveries from local shapes and airline lettering at runtime.
 

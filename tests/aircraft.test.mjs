@@ -1,16 +1,28 @@
 import { drawAirlineArt } from '../src/airline-art.ts';
+import { sourceFor } from '../src/airframe-mesh.ts';
 import { displayAirframe } from '../src/aircraft-kind.ts';
 import { spinRotors } from '../src/helicopter-model.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createCanvas, Path2D } from '@napi-rs/canvas';
-import { loadAirframeMeshes } from '../src/airframe-mesh.ts';
-import { rgiaDisplayStands } from '../src/rgia-layout.ts';
+import { rgiaDisplayStands, rgiaTerminalParking } from '../src/rgia-layout.ts';
 import { airlineLivery, isFreighter, paintAircraft } from '../src/aircraft-livery.ts';
 import { parseFlightSnapshot } from '../api/live-flights.mjs';
 import { spinSkyhawkPropeller } from '../src/light-aircraft.ts';
-import { aircraftExtent, aircraftTypeName, createObservedAircraft, createStoredKingfisherGeometry, standDimensions } from '../src/observed-aircraft.ts';
+import { loadAirframeMeshes, aircraftExtent, aircraftTypeName, createObservedAircraft, createPaintedAircraft, createStoredKingfisherGeometry, standDimensions } from '../src/observed-aircraft.ts';
+
+async function loadMeshes(t){
+  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync('public'+url)));
+  await loadAirframeMeshes();
+}
+
+async function loadPaintedMeshes(t){
+  await loadMeshes(t);
+  globalThis.document={createElement:()=>createCanvas(1,1)};
+  globalThis.Path2D=Path2D;
+  t.after(()=>{delete globalThis.document;delete globalThis.Path2D;});
+}
 
 const flights=[
   ['A20N','IGO','6E','IndiGo'],['A21N','AIC','AI','Air India'],['B738','AXB','IX','Air India Express'],
@@ -20,8 +32,7 @@ const flights=[
 ];
 
 test('E-Jet reports resolve to a shared mesh with variant-specific dimensions',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
+  await loadMeshes(t);
   for(const [name,types] of [['E170',['E170','E70']],['E175',['E175','E75S','E75L','E75','E7W']],
     ['E190',['E190','E90']],['E195',['E195','E95']]]){
     for(const type of types){
@@ -37,11 +48,7 @@ test('E-Jet reports resolve to a shared mesh with variant-specific dimensions',a
 });
 
 test('RGIA fleet keeps both sets of recessed panes and one fin through repaint and gear changes',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
-  globalThis.document={createElement:()=>createCanvas(1,1)};
-  globalThis.Path2D=Path2D;
-  t.after(()=>{delete globalThis.document;delete globalThis.Path2D;});
+  await loadPaintedMeshes(t);
   for(const [type,icao,iata,name] of flights){
     assert.equal(airlineLivery(icao+'123').airline,name);
     assert.equal(airlineLivery(iata+' 123').airline,name);
@@ -130,19 +137,17 @@ test('RGIA carriers share a two-sided paint texture without adding another skin'
     ['B752','BDA','BZ','Blue Dart Aviation'],
     ['B738','FQA','QO','Quikjet Cargo'],
   ];
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
-  globalThis.document={createElement:()=>createCanvas(1,1)};
-  globalThis.Path2D=Path2D;
-  t.after(()=>{delete globalThis.document;delete globalThis.Path2D;});
+  await loadPaintedMeshes(t);
   for(const [type,icao,iata,name] of fleet){
     assert.equal(airlineLivery(icao+'123')?.airline,name);
     if(iata!=='-')assert.equal(airlineLivery(iata+' 123')?.airline,name);
-    const models=[false,true].map(ground=>createObservedAircraft(type,ground,isFreighter(icao)));
+    const models=[createPaintedAircraft(type,false,icao+'123'),createPaintedAircraft(type,true,icao)];
+    const skin=models[0].geometry.attributes.position.array;
+    assert.deepEqual(models[1].geometry.attributes.position.array.subarray(0,skin.length),skin,name);
     for(const {geometry,material} of models){
       const vertices=geometry.attributes.position.count;
-      paintAircraft(geometry,icao+'123',material);
-      assert.equal(geometry.attributes.position.count,vertices,name);
+      assert.ok(geometry.userData.source,name);
+      assert.equal(geometry.userData.source,sourceFor(type),name);
       assert.equal(geometry.attributes.uv.count,vertices,name);
       assert.ok(geometry.attributes.uv.array.every(v=>v>=0&&v<=1),name);
       assert.ok(material.map,name);
@@ -154,6 +159,43 @@ test('RGIA carriers share a two-sided paint texture without adding another skin'
     for(const strip of strips)assert.ok(strip.some(v=>v<190),name);
     assert.ok(strips[0].some((v,i)=>v!==strips[1][i]),name);
     for(const {geometry,material} of models){
+      material.dispose();
+      geometry.dispose();
+    }
+  }
+});
+
+test('every occupied RGIA stand has a current operator, a donor mesh and two-sided paint',async t=>{
+  await loadPaintedMeshes(t);
+  for(const code of ['JAI','IAC','KFR'])assert.equal(airlineLivery(code),undefined);
+  const stands=[...rgiaTerminalParking.map(({type,airline})=>[type,airline]),
+    ...rgiaDisplayStands.flatMap(({aircraft})=>aircraft?[aircraft]:[])];
+  for(const [type,operator] of stands){
+    assert.ok(airlineLivery(operator),operator);
+    const {geometry,material}=createPaintedAircraft(type,true,operator);
+    assert.ok(sourceFor(type),type);
+    assert.equal(geometry.userData.source,sourceFor(type),type);
+    assert.ok(material.map,operator);
+    assert.deepEqual(geometry.userData.sections.filter(s=>s.part==='fin').map(s=>s.side),[1,-1]);
+    material.dispose();
+    geometry.dispose();
+  }
+});
+
+test('domestic equipment fallback keeps cargo windowless and the Q400 distinct from the ATR',async t=>{
+  await loadMeshes(t);
+  for(const ground of [false,true]){
+    const flight=displayAirframe({route:{origin:{code:'HYD'},destination:{code:'DEL'}}});
+    for(const [type,operator,source,passenger] of [[flight,'BDA123','A321',false],[flight,'IGO123','A321',true],
+      ['DH4','SEJ123','DH8D',true],['Q400','SEJ','DH8D',true],['AT76','LLR','AT72',true]]){
+      const {geometry,material}=createPaintedAircraft(type,ground,operator);
+      assert.equal(geometry.userData.source,source);
+      const {position}=geometry.attributes;
+      for(const section of geometry.userData.sections.filter(s=>s.part==='glass')){
+        let cabin=false;
+        for(let i=section.start;i<section.start+section.count;i++)if(position.getZ(i)<0)cabin=true;
+        assert.equal(cabin,passenger,type);
+      }
       material.dispose();
       geometry.dispose();
     }
@@ -179,11 +221,7 @@ test('only reported aircraft types identify models, independent of registration 
 });
 
 test('Legacy has two rear engines and retractable gear, trainers retain wheels and spin their prop',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
-  globalThis.document={createElement:()=>createCanvas(1,1)};
-  globalThis.Path2D=Path2D;
-  t.after(()=>{delete globalThis.document;delete globalThis.Path2D;});
+  await loadPaintedMeshes(t);
   const jet=createObservedAircraft('E35L'),landed=createObservedAircraft('E35L',true);
   paintAircraft(jet.geometry,'PRIVATE',jet.material);
   paintAircraft(landed.geometry,'OTHER',landed.material);
@@ -260,8 +298,7 @@ test('H160 has finite geometry, retractable wheels and two independent disposabl
 });
 
 test('Learjets have variant-specific length, span and retractable landing gear',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
+  await loadMeshes(t);
   const near=(v,metres)=>assert.ok(Math.abs(v/.109-metres)<.015,metres+' m');
   for(const [type,length,span] of [['LJ40',17.18,14.58],['LJ45',17.77,14.58],['LJ70',17.18,15.56],['LJ75',17.77,15.56]]){
     const air=createObservedAircraft(type),landed=createObservedAircraft(type,true);
@@ -284,11 +321,7 @@ test('Learjets have variant-specific length, span and retractable landing gear',
 });
 
 test('executive aircraft use sourced meshes with finite paint coordinates on both sides',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
-  globalThis.document={createElement:()=>createCanvas(1,1)};
-  globalThis.Path2D=Path2D;
-  t.after(()=>{delete globalThis.document;delete globalThis.Path2D;});
+  await loadPaintedMeshes(t);
   for(const [code,source] of Object.entries({LJ40:'LJ45',H25B:'H25B',C550:'C550',C525:'C550',
     CL60:'CRJ2',GLF5:'CRJ2',BE20:'BE20',B350:'BE20',E35L:'E35L'})){
     const model=createObservedAircraft(code,true);
@@ -335,11 +368,7 @@ test('executive aircraft use sourced meshes with finite paint coordinates on bot
 });
 
 test('narrowbody paint stays continuous across the fin and each wing has one tip assembly',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
-  globalThis.document={createElement:()=>createCanvas(1,1)};
-  globalThis.Path2D=Path2D;
-  t.after(()=>{delete globalThis.document;delete globalThis.Path2D;});
+  await loadPaintedMeshes(t);
   for(const type of ['B737','B738','B38M','A321','A21N','A20N']){
     const model=createObservedAircraft(type);
     const {geometry,material}=model;
@@ -389,8 +418,7 @@ test('A330 cargo operators omit cabin rows without losing the windshield or gear
 });
 
 test('RGIA freighters retain cockpit glazing, clear nearby stands and stop at their nose wheels',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
+  await loadMeshes(t);
   const freight=rgiaDisplayStands.filter(s=>isFreighter(s.aircraft?.[1]));
   assert.deepEqual(freight.map(s=>s.aircraft[1]).sort(),['BDA','BOX','FQA','GEC']);
   for(const {aircraft:[type,operator],p} of freight){
@@ -418,8 +446,7 @@ test('RGIA freighters retain cockpit glazing, clear nearby stands and stop at th
 });
 
 test('the stored Kingfisher keeps the flying AT75 mesh and omits just its propellers',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
+  await loadMeshes(t);
   const {geometry,material}=createObservedAircraft('AT75'),stored=createStoredKingfisherGeometry();
   assert.equal(stored.userData.source,'AT72');
   assert.equal(stored.userData.source,geometry.userData.source);
@@ -447,12 +474,20 @@ test('the stored Kingfisher keeps the flying AT75 mesh and omits just its propel
     let red=0;
     for(let i=0;i<pixels.length;i+=4)if(pixels[i]>pixels[i+1]*2)red++;
     assert.ok(red>8000,'period lettering on the stored ATR');
+    for(const [x,y,r] of [[1844,213,75],[588,119,35]]){
+      const mark=ctx.getImageData(x-r,y-r,r*2,r*2).data;
+      let blue=0,orange=0;
+      for(let i=0;i<mark.length;i+=4){
+        if(mark[i+2]>mark[i]+55)blue++;
+        if(mark[i]>180&&mark[i+1]>95&&mark[i+2]<75)orange++;
+      }
+      assert.ok(blue>r*4&&orange>r*2,'blue wing and orange breast inside each roundel');
+    }
   }
 });
 
 test('Begumpet exhibits use independent artwork and the parked 777-9 folds its tips',async t=>{
-  t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync(url)));
-  await loadAirframeMeshes();
+  await loadMeshes(t);
   globalThis.Path2D=Path2D;
   t.after(()=>{delete globalThis.Path2D;});
   function legend(name,side){
@@ -486,4 +521,46 @@ test('Begumpet exhibits use independent artwork and the parked 777-9 folds its t
     geometry.dispose();
     material.dispose();
   }
+});
+
+test('missing equipment uses imported route models without changing flight metadata',async t=>{
+  await loadMeshes(t);
+  for(const [from,to,callsign,type,expected,donor] of [
+    ['HYD','DEL','IGO123',null,'A321','A321'],
+    ['VABB','VOHS','AIC42',null,'A321','A321'],
+    ['HYD','LHR','BAW34',null,'B77W','B77W'],
+    ['KJFK','VOBL','AIC16',null,'B77W','B77W'],
+    ['KUL','HYD','MAS198',null,'B738','B737'],
+    ['KUL','HYD','MH299','738','B738','B737'],
+    ['HYD','KUL','MAS221','7M8','B38M','B737'],
+    ['LHR','HYD','MAS198','A333','A333','A333'],
+    ['DEL','BLR','AIC123','B763','B763','B763'],
+    ['LHR','HYD','BAW123','B744','B744','B744']
+  ]){
+    const report={aircraftType:type,callsign,route:{origin:{code:from},destination:{code:to}}};
+    const display=displayAirframe(report);
+    assert.equal(display,expected);
+    assert.equal(report.aircraftType,type);
+    for(const parked of [false,true]){
+      const model=createObservedAircraft(display,parked);
+      const {source,sections}=model.geometry.userData;
+      assert.equal(source,donor,expected);
+      for(const part of ['glass','rim','fin'])assert.ok(sections.some(s=>s.part===part&&s.count>0),part);
+      model.geometry.dispose();model.material.dispose();
+      model.lights.geometry.dispose();model.lights.material.dispose();
+    }
+  }
+  assert.equal(createObservedAircraft(null).geometry.userData.source,'A321');
+});
+
+test('a temporary mesh download failure does not poison later loads',async t=>{
+  const library=await import('../src/airframe-mesh.ts?retry');
+  let requests=0;
+  t.mock.method(globalThis,'fetch',async url=>++requests===1?new Response(null,{status:503}):new Response(readFileSync('public'+url)));
+  await assert.rejects(library.loadAirframeMeshes(),/503/);
+  await Promise.all([library.loadAirframeMeshes(),library.loadAirframeMeshes()]);
+  assert.equal(requests,2);
+  const mesh=library.modeledAirframe('B738',39.5,35.8,0,1.88);
+  assert.equal(mesh.userData.source,'B737');
+  mesh.dispose();
 });

@@ -2,7 +2,12 @@ import { BufferAttribute, CanvasTexture, Color, SRGBColorSpace, type BufferGeome
 import { drawAirlineArt, drawGlazing } from './airline-art.ts';
 import type { AirframeSection } from './airframe-mesh';
 
-export type AirframePaintDimensions={center:number;radius:number;half:number;span:number;highWing:boolean;engines:string};
+export type AirframePaintDimensions={code?:string;center:number;radius:number;half:number;span:number;highWing:boolean;engines:string};
+
+// Portion of each engine section occupied by the outer cowling, measured
+// from the intake. The rest contains the pylon or the much narrower exhaust.
+const cowling:Readonly<Record<string,number>>={A320:.53,B737:.87,B787:.77,B77W:.47,
+  A333:.63,A350:.77,E175:.66,AT72:.84};
 
 const atlases=new Map<string,{map:CanvasTexture;uses:number}>();
 
@@ -50,7 +55,12 @@ function useAtlas(material:MeshLambertMaterial,airline:string){
 /** Only explicitly marked skin, nacelle and fin faces receive paint. The bevels,
  * intake interiors, wheels and horizontal stabilizers stay unpainted. */
 export function applyReferenceLivery(geometry:BufferGeometry,material:MeshLambertMaterial,airline:string,
-  {center,radius,half,span,engines}:AirframePaintDimensions,sections:AirframeSection[],tipColor?:string){
+  {code,center,radius,half,span,engines}:AirframePaintDimensions,sections:AirframeSection[],tipColor?:string){
+  if(airline==='IndiGo'&&geometry.userData.source==='AT72')airline='IndiGo ATR';
+  if(airline==='Malaysia Airlines'){
+    if(code==='B38M')airline='Malaysia Airlines MAX';
+    else if(geometry.userData.source!=='B737')airline='Malaysia Airlines Wide';
+  }
   if(typeof document==='undefined'||!useAtlas(material,airline))return false;
   const p=geometry.getAttribute('position'),colors=geometry.getAttribute('color');
   const uv=new BufferAttribute(new Float32Array(p.count*2),2);
@@ -95,10 +105,8 @@ export function applyReferenceLivery(geometry:BufferGeometry,material:MeshLamber
         top=Math.max(top,p.getY(i));bottom=Math.min(bottom,p.getY(i));
         front=Math.max(front,p.getZ(i));back=Math.min(back,p.getZ(i));
       }
-      // The A320 donor includes the narrow exhaust in the engine section.
-      // Keep all lettering forward of it on the outer cowling.
       const doubleDeck=geometry.userData.source==='A380'&&(part==='body'||(part==='fin'&&airline==='Airbus A380'));
-      const chord=Math.max(.0001,front-back)*(geometry.userData.source==='A320'?.52:1);
+      const chord=Math.max(.0001,front-back)*(cowling[geometry.userData.source]??1);
       for(let i=start;i<start+count;i++){
         const y=p.getY(i),z=p.getZ(i);
         // The A380's upper cabin windows must stay below the wordmark.

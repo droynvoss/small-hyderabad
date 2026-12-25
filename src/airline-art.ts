@@ -18,11 +18,12 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
   }
   // Outlines use a common 555-unit width. Flip the placement on the
   // starboard texture, leaving the individual letters legible on both sides.
-  function mark(key:keyof typeof marks,x:number,y:number,w:number,h:number,color:string,split?:[number,string]){
+  // Directional emblems face the same end of the plane on both strips.
+  function mark(key:keyof typeof marks,x:number,y:number,w:number,h:number,color:string,split?:[number,string],direction=side){
     const [height,outline]=marks[key];
     ctx.save();
-    ctx.translate(side===1?x:x+w,y);
-    ctx.scale(side*w/555,h/Number(height));
+    ctx.translate(direction===1?x:x+w,y);
+    ctx.scale(direction*w/555,h/Number(height));
     ctx.fillStyle=color;
     if(split){
       const stripe=ctx.createLinearGradient(0,0,555,0);
@@ -86,21 +87,28 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
   function sweep(color:string,start=1480){
     shape(color,`M${start} 504 Q${start+210} 359 1860 0 H2048 V512Z`);
   }
-  function name(text:string,color:string,width=510,font='bold 51px Arial'){
-    title(283,367,width,font,[text,color]);
-  }
   ctx.save();
   switch (airline) {
     case 'Stored Kingfisher ATR': {
-      // VT-DKH on Knowledge City Road. The bird had been stripped from
-      // the tail and engine roundels by the time it reached the plot.
+      // Restore the period diving kingfisher beneath the weathering. The
+      // atlas runs nose to tail on both sides, so the beak always leads.
       coat('#b95550','#dedbd0');
       shape('#b64549','M1450 0H2048V345Q1740 325 1450 314Z');
       shape('#912f38','M0 459Q575 437 1290 459L1640 478H0Z');
       shape('#c3b39e','M0 437Q320 455 770 439L1510 454L1540 464L0 472Z');
-      for(const [x,y,rx,ry] of [[1850,220,74,64],[588,119,37,39]]){
-        ctx.fillStyle='#d6d0bf';
-        ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+      for(const [x,y,s] of [[1844,213,1],[588,119,.48]]){
+        ctx.save();
+        ctx.translate(x,y);ctx.scale(s,s);
+        ctx.fillStyle='#eee2ce';
+        ctx.beginPath();ctx.ellipse(0,0,86,75,0,0,Math.PI*2);ctx.fill();
+        shape('#263144','M-91 48L-56 13Q-54-10-28-12L34-62L23-22L71-36L46-4L83 8L45 19L23 14Q-3 45-42 30Z');
+        shape('#087380','M-54 17Q-56-3-29-9L41-16L75 7L23 8L-31 14Z');
+        shape('#1073a1','M-25 1Q-5-45 39-68L31-51L41-54L30-38L39-40L26-24L33-25L10-3Z');
+        shape('#63b8c1','M-17-4L28-53L8-21L28-32L4-9ZM-48 6Q-43-8-18-6L-30 0Z');
+        shape('#e88029','M-36 16L-5 2L36 13Q7 32-16 30L-42 25Z');
+        shape('#fff1d2','M-43 17L-29 8L-16 7L-30 23Z');
+        shape('#202a38','M-93 48L-53 11L-36 15ZM-49 9Q-42 2-36 8Q-40 17-49 9Z');
+        ctx.restore();
       }
       mark('KFR',202,326,566,103,'#a12d40');
       rect('#cd833b',1440,339,34,6);rect(white,1440,345,34,6);rect('#548067',1440,351,34,6);
@@ -208,8 +216,8 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       shape(orange,'M1840 207 L2048 126 V512 H1760 L1884 250Z');
       shape('#dbada0','M1767 512 L1879 246 L2048 177 V210 L1909 267 L1808 512Z');
       shape('#b57264','M1767 512 L1879 246 L1909 267 L1808 512Z');
-      mark('AIC',290,318,286,20,red);
-      mark('AXB',290,341,439,50,orange);
+      mark('AIC',290,315,235,16,red);
+      mark('AXB',290,335,364,29,orange);
       break;
     }
     case 'Emirates': {
@@ -218,20 +226,19 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       shape(red,'M390 512 L500 449 H1430 L1550 512Z M1420 463 Q1720 346 1780 246 Q1909 316 2048 269 V365 Q1890 305 1420 463Z');
       shape('#009455','M1690 298 Q1840 87 2048 0 V118 Q1830 146 1690 298Z');
       shape('#161722','M1706 307 Q1820 178 2048 174 V247 Q1846 203 1706 307Z');
-      mark('UAE',248,317,468,58,gold);
-      title(732,365,202,'bold 50px Arial',['الإمارات',gold]);
-      title(530,126,180,'bold 57px Arial',['الإمارات',gold]);
+      mark('UAE',248,326,410,39,gold);
+      title(675,359,180,'bold 40px Arial',['الإمارات',gold]);
+      mark('UAEar',554,60,144,110,gold);
       break;
     }
     case 'Qatar Airways': {
       const burgundy='#680e39',grey='#d7d7d9';
       coat(grey,grey);
       shape(white,'M0 404 H1460 Q1800 404 2048 346 V512 H0Z');
-      shape(burgundy,'M1772 294 L1835 208 Q1861 180 1908 194 L1980 174 Q1967 198 1934 206 Q1996 242 2048 336 H1872 Q1872 277 1848 258 L1801 311Z M1845 202 Q1910 112 2048 74 Q1941 121 1869 204Z M1869 199 Q1950 138 2048 131 Q1950 158 1896 200Z');
-      shape(grey,'M1811 294 L1870 230 Q1900 228 1969 343 H1938 Q1903 262 1865 251Z');
-      dot(grey,1856,219,7,4);
-      mark('QTR',266,324,403,58,burgundy);
-      title(691,362,227,'bold 48px Arial',['القطرية','#77757a']);
+      mark('QTRfin',1836,111,166,194,burgundy,undefined,1);
+      mark('QTRfin',568,65,102,102,burgundy,undefined,1);
+      mark('QTR',266,319,398,44,burgundy);
+      mark('QTRar',686,319,200,44,'#77757a');
       break;
     }
     case 'Etihad Airways': {
@@ -243,8 +250,8 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       shape('#936132','M1570 441 L1740 327 L1840 350Z M1954 0 H2048 V128 L1923 189Z');
       shape('#c69247','M1840 350 L1923 189 L2048 270Z M1740 327 L1690 264 L1923 189Z');
       shape('#f5deb1','M1840 350 L2048 270 V395Z');
-      mark('ETD',270,327,468,39,bronze);
-      mark('ETDar',769,323,192,45,bronze);
+      mark('ETD',270,324,452,38,bronze);
+      mark('ETDar',752,320,192,42,bronze);
       break;
     }
     case 'Singapore Airlines': {
@@ -253,10 +260,11 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       shape(gold,'M0 394 L180 367 H1580 Q1750 367 1820 302 L2048 275 V326 Q1790 402 1570 402 H180Z');
       shape(navy,'M0 394 L180 374 H1580 Q1750 374 1820 310 L2048 282 V319 Q1790 395 1570 395 H180Z');
       shape(navy,'M1680 349 L1870 0 H2048 V325Z');
-      shape(gold,'M1798 270 L1844 229 H1880 L1980 103 L1932 226 Q1915 265 1865 265 H1826 L1851 248 Q1900 250 1914 217 L1940 167 L1884 239 H1848Z M1842 277 H1887 Q1926 275 1942 229 L1990 110 L1960 237 Q1949 294 1894 294 H1821Z');
+      mark('SIAfin',1834,127,136,163,gold,undefined,-1);
       mark('SIA',280,327,723,34,navy);
       break;
     }
+    case 'IndiGo ATR':
     case 'IndiGo': {
       const blue='#182f83', sky='#71bceb';
       rect(white,0,0,2048,512);
@@ -264,9 +272,10 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       title(490,107,226,'34px Arial',['goIndiGo.in',white]);
       shape(sky,'M0 508 Q440 349 1060 418 C1290 443 1490 508 1710 327 Q1860 189 2048 69 V127 Q1880 201 1724 344 C1520 518 1300 455 1060 432 Q450 362 105 512Z');
       shape(blue,'M120 512 Q485 352 1090 433 C1440 492 1515 474 1729 361 Q1900 215 2048 161 V512Z');
-      mark('IGO',270,323,303,45,blue);
+      mark('IGO',270,320,283,41,blue);
       ctx.save();
-      ctx.translate(1921,141);
+      if(airline==='IndiGo ATR')ctx.translate(1818,229);
+      else ctx.translate(1921,141);
       ctx.rotate(-.82);
       mark('IGO',-77,-17,154,35,blue);
       ctx.restore();
@@ -291,7 +300,7 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
         ctx.beginPath();ctx.arc(x,y,31,0,Math.PI*2);ctx.stroke();
       }
       ctx.restore();
-      mark('AIC',260,342,604,58,red);
+      mark('AIC',260,321,525,42,red);
       break;
     }
     case 'Akasa Air': {
@@ -300,9 +309,9 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       title(478,124,266,'bold 35px Arial',['AkasaAir.com',white]);
       shape(purple,'M1090 490 Q1530 412 1750 239 L2048 0 V512Z');
       shape(orange,'M1240 496 Q1590 423 1774 234 L1969 0 H2048 V512Z');
-      shape(purple,'M1880 137 Q1895 105 1910 105 H1942 Q1919 144 1979 219 L1972 253 Q1937 254 1880 137Z M1874 151 Q1893 220 1814 233 L1802 234Z');
+      mark('AKJfin',1810,102,164,143,purple);
       tricolour(1420,350);
-      mark('AKJ',303,342,525,59,purple);
+      mark('AKJ',285,319,448,43,purple);
       break;
     }
     case 'SpiceJet': {
@@ -313,7 +322,7 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
         const r=7+col*3.5;
         dot(row===0?'#ff8a2b':'#ffb133',1794+row*18+col*(21+col*4),212+row*32-col*(15-row*6)-col*col*(4-row*2),r*1.28,r*.92);
       }
-      mark('SEJ',240,321,548,109,red);
+      mark('SEJ',252,314,373,46,red);
       title(1170,418,164,'italic bold 24px Arial',['SpiceJet.com',red]);
       title(475,124,263,'italic bold 42px Arial',['SpiceJet.com',white]);
       tricolour(1310,349);
@@ -337,50 +346,54 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
         shape('#e85931','M0 6 Q66 -21 44 46 Q20 43 0 6Z');
         ctx.restore();
       }
-      title(300,373,400,'bold 72px Arial',['FLY','#372771'],['91','#ef7527']);
+      title(255,357,359,'bold 56px Arial',['FLY','#372771'],['91','#ef7527']);
       break;
-    case 'Alliance Air':
-      coat(white);
-      shape('#c52533','M1520 440 L1900 0 H2048 V510Z');
-      for(let i=0;i<8;i++){
-        ctx.save();ctx.translate(1815,307);ctx.rotate(i*.20);
-        shape('#ffa427','M0 0 L-15 -157 L5 -197Z');ctx.restore();
-      }
-      title(296,367,542,'italic bold 54px Arial',['Alliance Air','#c52232']);
-      tricolour(218,364);
+    case 'Alliance Air': {
+      const red='#d92138';
+      coat(red);
+      // VT-AIV. The globe sits on the white fin, inside the red rudder and fillet.
+      shape(red,'M1430 308 Q1720 334 1871 281 Q1910 258 1950 64 H2048 V345 L1930 370 Q1710 324 1430 308Z');
+      mark('LLRfin',1726,151,174,127,red,undefined,1);
+      ctx.save();ctx.translate(1942,188);ctx.rotate(-1.34);
+      mark('LLRhi',-76,-10,152,20,white);ctx.restore();
+      shape(red,'M54 473 Q287 423 682 445 Q1417 455 1672 456 V512 H54Z');
+      shape(red,'M500 403 L1518 404 V408 H500 L443 412 L480 399Z M500 411 H1518 V413 H500Z');
+      mark('LLR',237,329,384,25,red);
+      title(146,418,196,'italic bold 22px Georgia',['Connecting India','#ad1e2c']);
+      tricolour(155,373);
+      shape('#ffaf21','M450 151 Q512 204 690 96 Q529 224 450 151Z');
       break;
+    }
     case 'Gulf Air':
       coat('#c1a16a');
       sweep('#b89458',1520);
-      shape(white,'M1680 359 Q1880 296 1848 176 L1925 181 L1894 201 Q1920 223 2028 142 Q1990 242 1895 260Z');
-      shape('#142b46','M1740 374 Q1889 298 1916 255 Q1888 331 1740 374');
-      name('GULF AIR','#162c50',414,'bold 53px Georgia');
-      title(728,364,237,'bold 44px Arial',['طيران الخليج','#aa843e']);
+      mark('GFAfin',1762,98,225,219,white,undefined,1);
+      mark('GFA',277,321,402,40,'#162c50');
+      mark('GFAar',709,321,232,40,'#aa843e');
       break;
     case 'Thai Airways':
       coat('#502575');
       shape('#e9af3d','M0 439 Q1240 467 1430 337 L1800 0 H2048 V510 H1540 Q1490 419 1390 427 Q880 478 0 439Z');
       shape('#bd2169','M30 443 Q1290 464 1440 342 L1810 0 H2048 V510 H1630 Q1520 414 1400 416 Q870 467 30 443Z');
       shape('#502575','M1070 435 Q1420 404 1505 318 L1850 0 H2048 V512 H1560 Q1520 406 1350 423Z');
-      for(const [x,y] of [[1885,203],[1942,170],[1942,236]]){
-        dot('#edb846',x,y,40,32);dot('#a82463',x,y,28,20);
-      }
-      mark('THA',275,320,306,46,'#502575');
+      mark('THAfin',1837,142,143,120,'#edb846');
+      mark('THAfin',1852,155,113,94,'#b3216c');
+      mark('THAfin',1865,168,86,68,'#502575');
+      mark('THA',275,319,306,43,'#502575');
       break;
     case 'Ethiopian Airlines':
       coat();
       shape('#d92228','M1540 450 L1920 0 H2048 V334 Q1820 316 1540 450');
       shape('#ffcd18','M1550 419 L1900 0 H2048 V214 Q1810 231 1550 419');
       shape('#197a49','M1560 393 L1890 0 H2048 V106 Q1860 128 1560 393');
-      mark('ETH',276,321,505,51,'#ce2239');
+      mark('ETH',276,318,477,45,'#ce2239');
       break;
     case 'Lufthansa Cargo':
     case 'Lufthansa':
       coat();
       if(airline==='Lufthansa Cargo')freightDoors(true);
       sweep('#071d42',1610);
-      dot(white,1918,211,78,72);dot('#071d42',1918,211,71,65);
-      shape(white,'M1850 211 L1875 202 L1912 218 L1945 174 L1983 182 Q1941 177 1929 215 L1971 236 L1914 225 L1873 209Z');
+      mark('DLHfin',1850,160,126,123,white,undefined,-1);
       mark('DLH',airline==='Lufthansa Cargo'&&side===-1?509:278,319,456,43,'#071d42');
       if(airline==='Lufthansa Cargo')title(side===1?748:278,362,217,'bold 52px Arial',['Cargo','#071d42']);
       break;
@@ -395,8 +408,8 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       coat('#1944a2');
       sweep('#18429b');
       shape('#36bee9','M1260 500 Q1660 442 1956 0 H2048 Q1883 379 1260 500Z');
-      title(1864,252,128,'bold 94px Arial',['J',white]);
-      mark('JZR',275,320,406,49,'#19429c',[.62,'#39a9e5']);
+      title(1842,252,116,'bold 94px Arial',['J',white]);
+      mark('JZR',275,319,394,43,'#19429c',[.62,'#39a9e5']);
       break;
     case 'Kuwait Airways':
       coat();
@@ -404,60 +417,100 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       sweep('#175e9f',1500);
       sweep('#032e63',1650);
       shape(white,'M1740 294 Q1883 238 1842 138 L1914 198 L2022 146 L1917 244Z');
-      name('KUWAIT AIRWAYS','#032e63',550,'bold 44px Arial');
-      title(875,360,285,'bold 39px Arial',['الخطوط الجوية الكويتية','#032e63']);
+      mark('KAC',269,315,252,49,'#032e63');
+      mark('KACar',540,316,226,46,'#032e63');
       break;
     case 'AirAsia':
-    case 'Thai AirAsia':
-      coat('#e81729','#e81729');
-      shape(white,'M0 482 Q1410 495 1745 315 L1450 512 H0Z');
-      mark('AXM',279,316,708,86,white);
-      title(993,402,298,'italic bold 100px Arial',['.com',white]);
-      ctx.save();ctx.translate(1918,218);ctx.rotate(-.54);
-      mark('AXM',-95,-33,187,45,white);ctx.restore();
-      break;
-    case 'Malaysia Airlines':
+    case 'Thai AirAsia': {
+      const red='#e30618';
       coat();
-      shape('#1a4382','M0 465 Q1500 453 1610 353 L1380 502 H470Z M1772 214 Q1875 165 1855 75 L2020 222 Q1886 180 1772 214Z');
-      shape('#e32538','M1730 222 Q1851 299 1810 337 L2022 226 Q1884 252 1730 222Z M998 469 Q1390 404 1680 400 Q1550 437 998 469');
-      name('malaysia','#123971',458,'italic bold 59px Arial');
-      title(575,417,165,'italic 32px Arial',['airlines','#c92737']);
+      // 9M-RAV. White radome, red centre barrel and a white registration band.
+      shape(red,'M338 292 H1388 L1501 485 H446 Q353 364 338 292Z M1495 0 H2048 V512 H1685 L1554 309Z');
+      // The full URL crosses the windows, with the suffix aft on the port side.
+      mark('AXM',side===1?435:760,321,487,72,white);
+      title(side===1?929:449,392,311,'bold 102px Arial',['.com',white]);
+      title(1248,348,153,'bold 16px Arial',['Now Everyone Can Fly',white]);
+      ctx.save();ctx.translate(1857,216);ctx.rotate(-.81);
+      mark('AXMscript',-175,-54,350,108,white);ctx.restore();
+      dot(red,627,119,113,52);
+      mark('AXMscript',526,97,202,44,white);
       break;
+    }
+    case 'Malaysia Airlines':
+    case 'Malaysia Airlines Wide':
+    case 'Malaysia Airlines MAX': {
+      const blue='#083e80',red='#d91d37',max=airline==='Malaysia Airlines MAX';
+      coat();
+      if(max){
+        // Jalur Gemilang ribbon on the 737-8, rising behind the aft door.
+        shape(blue,'M380 472 Q1030 461 1330 389 L1470 370 L1414 478 H380Z');
+        shape('#ffcd29','M1368 406 C1288 389 1258 451 1347 443 C1280 465 1254 393 1368 406Z');
+        const rays=Array.from({length:28},(_,i)=>{
+          const a=i*Math.PI/14,r=i%2?7:16;
+          return [1362+Math.cos(a)*r*1.6,424+Math.sin(a)*r];
+        });
+        shape('#ffcd29','M'+rays.join('L')+'Z');
+        for(let i=0;i<7;i++){
+          ctx.save();ctx.translate(0,i*14);
+          shape(red,'M1410 380 Q1630 354 1780 291 V298 Q1630 361 1410 387Z');
+          ctx.restore();
+        }
+      }else{
+        shape(blue,'M70 455 C700 450 1280 467 1698 356 Q1580 430 1320 481 H160Z');
+        shape(red,'M690 450 Q1410 430 1755 338 Q1490 439 690 450Z');
+        shape(red,'M90 469 Q1120 491 1590 408 Q1430 492 800 511 H90Z');
+      }
+      // Keep both baselines out of the recessed window row.
+      mark('MAS',283,317,493,44,blue);
+      mark('MAS_SUB',side===1?593:296,398,164,21,red);
+      // The kite, unlike text, always points aft. Shear it along the rudder.
+      const [height,path]=marks.MAS_WAU;
+      ctx.save();
+      if(airline==='Malaysia Airlines Wide'){
+        ctx.translate(1895,158);
+        ctx.transform(.165,0,-.22,135/Number(height),0,0);
+      }else{
+        ctx.translate(1840,103);
+        ctx.transform(.30,0,-.235,175/Number(height),0,0);
+      }
+      const ink=ctx.createLinearGradient(0,0,0,Number(height));
+      ink.addColorStop(.49,blue);ink.addColorStop(.5,red);
+      ctx.fillStyle=ink;
+      ctx.fill(new Path2D(String(path)),'evenodd');
+      ctx.restore();
+      break;
+    }
     case 'KLM':
       coat('#059dda','#04a4e2');
       shape('#003269','M0 400 Q896 432 1580 392 L2048 237 V512 H0Z');
       shape(white,'M0 407 Q896 439 1580 399 L1840 0 H2048 V512 H0Z');
       mark('KLM',1813,149,152,104,'#049ede');
-      mark('KLM',299,314,196,64,white);
+      mark('KLM',286,315,161,48,white);
       break;
     case 'SalamAir':
       coat('#98c83d');
       sweep('#00a8c2');
       shape('#9fce3e','M1300 493 Q1780 400 1900 0 H2048 Q1740 489 1300 493');
       shape(white,'M1660 362 Q1910 273 2018 122 Q1910 324 1660 362');
-      title(264,369,516,'bold 56px Arial',['Salam','#00a8c2'],['Air','#8cbf23']);
+      mark('OMS',265,315,442,48,'#80ae29');
       break;
     case 'flyadeal':
       coat('#462465');
       sweep('#462465');
       shape('#b7d72c','M1670 323 L2024 113 L1935 221 L1985 223 L1778 302 L1887 225Z');
-      mark('FAD',285,320,476,52,'#88b615',[.32,'#462465']);
+      mark('FAD',285,316,433,46,'#88b615',[.32,'#462465']);
       break;
     case 'flynas':
       coat('#00a9aa');
       sweep('#00a9aa',1420);
       shape('#672985','M1500 501 Q1810 333 1930 0 H2048 V116 Q1820 400 1500 501');
-      title(1780,284,198,'bold 52px Arial',['ناس',white]);
-      mark('KNE',285,320,381,54,'#672985',[.38,'#00a9aa']);
+      title(1780,268,157,'bold 47px Arial',['ناس',white]);
+      mark('KNE',285,316,365,46,'#672985',[.38,'#00a9aa']);
       break;
     case 'Saudia':
       coat('#0a7145');
       sweep('#0a7145');
-      shape('#b89860','M1802 282 L1999 246 L1810 300 L1810 287 L2000 302 L1808 255 L1899 272 L1899 177 L1920 178 L1916 277Z');
-      for(let j=-2;j<=2;j++){
-        ctx.save();ctx.translate(1910,189);ctx.rotate(.67*j);
-        shape('#cba46b','M0 0 Q-16 -35 0 -69 Q18 -34 0 0');ctx.restore();
-      }
+      mark('SVAfin',1834,166,148,116,'#cba46b');
       mark('SVA',273,321,401,43,'#0a7145');
       mark('SVAar',708,320,293,45,'#0a7145');
       break;
@@ -466,74 +519,79 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       shape('#d62936','M1640 354 Q1820 290 1876 203 Q1887 137 2048 98 Q1977 189 1640 354');
       shape('#128a65','M1660 360 Q1950 241 2020 173 Q1998 275 1660 360');
       shape('#175ba5','M1610 378 L1995 259 Q1960 357 1610 378');
-      name('SriLankan','#175ba5',525,'italic bold 59px Georgia');
+      mark('ALK',267,318,420,44,'#007a9c',[.27,'#192478']);
       break;
     case 'Nok Air':
       coat('#ffcb12');
       shape('#ffcb12','M0 0 H2048 V512 H1210 Q1730 335 1460 304 H0Z M0 399 Q200 443 300 368 L207 486 H0Z');
       shape('#ee7721','M0 395 Q195 440 308 360 Q196 454 0 421Z M1320 480 Q1740 323 1650 150 Q1815 312 1320 480');
       dot(white,1907,198,82,70);dot('#31334b',1923,187,32);dot(white,1930,173,10);
-      name('nokair','#393349',355,'bold 60px Arial');
+      mark('NOK',272,322,296,39,'#272331');
       break;
     case 'flydubai':
       coat('#f58023');
       shape('#009bdd','M1600 460 Q1823 242 1750 0 H2048 V320Z');
       shape(white,'M1700 350 Q1790 265 2048 192 V228 Q1800 295 1700 350');
       shape('#ff8826','M1680 376 Q1819 294 2048 211 V335Z');
-      mark('FDB',274,318,500,54,'#ff8826',[.28,'#009bdd']);
+      mark('FDB',274,317,451,45,'#ff8826',[.28,'#009bdd']);
       break;
     case 'Air Arabia':
       coat('#db1633');
       sweep('#db1633',1610);
       shape(white,'M1724 304 Q1810 221 1898 226 Q1923 133 2048 97 Q1968 159 1916 265 Q1832 248 1724 304');
-      mark('ABY',280,323,460,43,'#db1633');
-      mark('ABYar',768,322,286,44,'#db1633');
+      mark('ABY',280,320,460,42,'#db1633');
+      mark('ABYar',768,319,286,43,'#db1633');
       break;
-    case 'British Airways':
-      coat('#122955');
-      shape('#122955','M0 408 Q1400 467 1690 358 L1900 220 L2048 316 V512 H0Z');
-      shape('#e82036','M70 368 Q200 319 287 345 L191 349Z M1660 288 Q1850 110 2048 171 V237 Q1856 175 1660 288Z M1828 87 L2048 0 V52Z');
-      shape('#122955','M1831 158 L2048 19 V141Z M1704 332 L2048 245 V302Z');
-      mark('BAW',311,326,674,36,'#122955');
+    case 'British Airways': {
+      const navy='#10224b',red='#cf1231';
+      coat(navy);
+      // Dreamliner speedmarque curls around the forward door. The name is
+      // below the cabin windows, leaving the second door and wing root clear.
+      shape(navy,'M0 436 Q215 428 652 433 L1480 435 Q1685 437 1824 460 V512 H0Z');
+      shape(red,'M163 370 C174 332 250 328 412 354 Q267 347 165 371Z');
+      shape(navy,'M163 367 Q183 359 248 386 Q155 379 163 367Z');
+      mark('BAW',277,392,275,28,navy);
+      // The waving Union Flag folds through white channels and continues
+      // onto the tail cone. Keep the tip white.
+      shape(red,'M1708 221 C1856 228 1913 75 2048 127 V196 C1930 146 1842 277 1708 221Z');
+      shape(navy,'M1780 252 C1886 279 1936 173 2037 223 L2028 315 Q1974 271 1915 274 Q1810 280 1780 252Z');
+      shape(red,'M1635 288 C1733 339 1810 264 1964 345 L2048 384 V408 C1934 406 1908 341 1780 340 Q1684 347 1635 288Z');
       break;
+    }
     case 'Centrum Air':
       coat('#253b9b');
       sweep('#253b9b',1350);
       shape('#ea2886','M1460 495 Q1720 438 2010 0 H2048 V152 Q1873 400 1460 495');
-      title(293,369,534,'bold 56px Arial',['Centrum','#253b9b'],[' Air','#ea2886']);
+      mark('MFX',277,323,507,39,'#182957');
+      mark('MFXfin',1818,189,147,69,white,undefined,-1);
       break;
     case 'Vietnam Airlines':
       coat('#00738b','#00738b');
       shape('#eab959','M0 440 Q1400 502 2048 320 L2048 344 Q1300 511 0 445');
-      for(let j=-2;j<=2;j++){
-        ctx.save();ctx.translate(1900,270);ctx.rotate(j*.56);
-        shape('#efbc4e','M0 0 Q-47 -62 0 -135 Q41 -63 0 0');ctx.restore();
-      }
-      name('Vietnam Airlines',white,635,'50px Georgia');
+      mark('HVNfin',1808,164,166,111,'#efbc4e');
+      mark('HVN',278,319,587,43,white);
       break;
     case 'VietJet Air':
       coat('#e51b28','#e51b28');
       shape('#ffce00','M0 415 Q1670 555 1970 0 H2048 Q1740 509 0 479Z');
-      mark('VJC',287,316,597,56,white);
+      mark('VJC',287,316,554,46,white);
       ctx.save();ctx.translate(1900,219);ctx.rotate(-.85);
       title(-103,13,215,'italic bold 52px Arial',['VietJet',white]);ctx.restore();
       break;
     case 'Oman Air':
       coat();
       sweep('#007880');
-      for(let i=0;i<4;i++){
-        ctx.save();ctx.translate(i*18,i*31);
-        shape('#cfa864','M1760 228 Q1840 165 2010 99 Q1948 164 1760 228');ctx.restore();
-      }
-      name('OMAN AIR','#006878',437,'bold 49px Georgia');
-      title(751,361,224,'bold 46px Arial',['الطيران العماني','#ad8b56']);
+      mark('OMAfin',1847,148,131,140,'#cfa864',undefined,1);
+      mark('OMA',267,325,396,36,'#006878');
+      mark('OMAar',690,317,288,44,'#ad8b56');
       break;
     case 'Turkish Airlines':
       coat();
       sweep('#d5132e',1680);
-      dot(white,1914,207,85,81);
-      shape('#d5132e','M1848 245 Q1895 136 1948 146 Q1925 203 1962 216 L1987 206 L1852 258 L1911 228 Q1870 200 1848 245');
-      name('TURKISH AIRLINES','#1b3456',655);
+      dot(white,1911,211,62,66);
+      mark('THYfin',1854,150,114,122,'#d5132e',undefined,-1);
+      mark('THY',side===1?274:571,325,254,36,'#1b3456');
+      mark('THYsub',side===1?544:274,325,281,36,'#1b3456');
       break;
     case 'DHL Express': {
       const red='#d40511',yellow='#ffcf00';
@@ -552,7 +610,7 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
         ctx.restore();
       }
       express(435,326,744,85);
-      express(1745,181,254,54);
+      express(1844,204,134,34);
       rect(red,1165,389,820,5);
       break;
     }
@@ -565,8 +623,8 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       sweep(red,1630);
       // Five curling bauhinia petals on the stabiliser.
       ctx.save();
-      ctx.translate(1909,201);
-      ctx.scale(.86,1);
+      ctx.translate(1906,214);
+      ctx.scale(.64,.78);
       for(let i=0;i<5;i++){
         ctx.rotate(Math.PI*2/5);
         shape(gold,'M0 0 C-66 -10 -44 -85 7 -96 Q-11 -69 7 -50 C24 -28 18 -9 0 0');
@@ -590,7 +648,7 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       // Paired arrow fins and slanted, tightly spaced capitals.
       shape(blue,'M2010 61 L1753 272 H1884 L2010 166Z');
       shape(green,'M1753 281 H1889 L2020 344 H1890Z');
-      title(476,404,748,'italic 900 98px Arial Black, Arial',['BLUE DART',blue]);
+      mark('BDA',466,332,712,70,blue,[.495,green]);
       shape(green,'M463 414 H1221 L1197 424 H466Z');
       break;
     }
@@ -600,7 +658,7 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       sweep('#264e72');
       shape('#68c2c6','M1290 490 L2048 124 V181Z');
       tricolour(1465,344);
-      title(474,389,530,'italic bold 85px Arial',['Quik','#264e72'],['jet','#35a5af']);
+      mark('FQA',471,321,483,68,'#064783');
       title(818,422,164,'bold 27px Arial',['C A R G O','#264e72']);
       break;
   }

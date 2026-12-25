@@ -1,8 +1,8 @@
 import { eJet } from './aircraft-kind.ts';
 import { BufferAttribute, BufferGeometry, Color, SRGBColorSpace } from 'three';
-const sourceUrl=new URL('./airframe-meshes.json',import.meta.url);
+import { fetchMap, mapAsset } from './map-assets.ts';
 
-type AirframeMeshes = typeof import('./airframe-meshes.json');
+type AirframeMeshes = typeof import('../public/data/airframe-meshes.json');
 type Aircraft = keyof AirframeMeshes;
 let meshes:AirframeMeshes|undefined;
 let loading:Promise<void>|undefined;
@@ -23,11 +23,12 @@ export function decodeAirframes(data:AirframeMeshes){
 export function loadAirframeMeshes() {
   return loading??=(async()=>{
     try{
-      const response=await fetch(sourceUrl,{signal:AbortSignal.timeout(8000)});
+      const response=await fetchMap(mapAsset('data/airframe-meshes.json'),{signal:AbortSignal.timeout(8000)});
       if(!response.ok)throw new Error(`Airframe mesh data: ${response.status}`);
       meshes=decodeAirframes(await response.json());
     }catch(error){
-      console.warn('Using procedural aircraft models',error);
+      loading=undefined;
+      throw error;
     }
   })();
 }
@@ -36,12 +37,16 @@ export function sourceFor(code:string):Aircraft|undefined {
   if(code==='A321'||code==='A21N')return 'A321';
   if(/^A(31[89]|320|19N|20N)$/.test(code))return 'A320';
   if(/^B(73|3[789X]M)/.test(code))return 'B737';
+  if(code.startsWith('A33'))return 'A333';
+  if(code.startsWith('B74'))return 'B744';
+  if(code.startsWith('B76'))return 'B763';
   if(code.startsWith('B75'))return 'B752';
   if(code.startsWith('B77'))return 'B77W';
   if(code.startsWith('B78'))return 'B787';
   if(code.startsWith('A35'))return 'A350';
   if(code==='A388'||code==='A380')return 'A380';
-  if(/^AT7/.test(code))return 'AT72';
+  if(/^AT[47]/.test(code))return 'AT72';
+  if(code.startsWith('DH8'))return 'DH8D';
   if(/^LJ(40|45|70|75|[36]\d)$/.test(code))return 'LJ45';
   if(/^(H25[ABC]|HA4T|G150|GALX|F2TH)$/.test(code))return 'H25B';
   if(/^(C(25[A-C]?|5(10|25|[256][0X])|6[58]0|750)|BE40|E(50P|55P|545|550)|PC24|PRM1)$/.test(code))return 'C550';
@@ -49,7 +54,7 @@ export function sourceFor(code:string):Aircraft|undefined {
   if(/^(BE20|BE9L|B350)$/.test(code))return 'BE20';
   if(code==='E35L')return 'E35L';
   if(code==='E135'||code==='E145')return 'E145';
-  if(eJet(code))return 'E175';
+  if(eJet(code)||/^E(17|19|2)/.test(code))return 'E175';
   if(code==='C172')return 'c172';
 }
 
@@ -85,7 +90,7 @@ function glazingUV(part:'glass'|'pane',projection:{slope:number;cabin:number[];s
 export function modeledAirframe(code:string,length:number,span:number,center:number,radius:number,freight=false) {
   const source=sourceFor(code);
   if(!source||!meshes)return;
-  const variant=freight&&(source==='B737'||source==='B752'||source==='B77W')?`${source}F` as const:source;
+  const variant=freight&&(source==='A321'||source==='B737'||source==='B752'||source==='B77W'||source==='A333'||source==='B744'||source==='B763')?`${source}F` as const:source;
   const donor=meshes[variant],{xyz,index}=donor;
   const aircraft=new BufferGeometry(),airliner='sections' in donor;
   const positions=new Float32Array(xyz.length*(airliner?2:1));

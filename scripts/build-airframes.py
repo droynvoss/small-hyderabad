@@ -1,4 +1,4 @@
-"""Bake open airliners into src/airframe-meshes.json (run from repo root).
+"""Bake open airliners into public/data/airframe-meshes.json (run from repo root).
 Python 3.12: pip install numpy==2.5.5 scipy==1.18.1 trimesh==5.2.5 shapely==2.2.0 fast-simplification==0.1.12 pillow
 Only needed to change geometry. Keep artwork independent of these sources.
 """
@@ -15,7 +15,7 @@ import shapely as sh
 import trimesh
 
 CACHE = Path(tempfile.gettempdir()) / 'rgia-airframes'
-OUTPUT = Path('src/airframe-meshes.json')
+OUTPUT = Path('public/data/airframe-meshes.json')
 AMV = 'https://raw.githubusercontent.com/amvlab/aircraft-models/91d835e8e851b2317fe79af291c9fed6153fd525/models/'
 BLUE = 'https://raw.githubusercontent.com/oktal3700/bluebell/71d530a6dabf6165a2a4f13455942000aa0bb2b0/'
 # X-Plane index ranges exclude moving gear, which the map deploys separately.
@@ -25,8 +25,12 @@ BLUEBELL = {
     'BE20': ('BB_GA/BE20/BE20_BGT', [(0, 5058), (7314, 8256), (8328, 8796)]),
     'CRJ2': ('BB_Jets/CRJ2/CRJ2_ACA', [(0, 5739), (6621, 6735)]),
     'A321': ('BB_Airbus/A321/A321_AAR', [(0, 6441), (8529, 8649)]),
+    'A333': ('BB_Airbus/A333/A333_AAL', [(864, 6150)]),
+    'B744': ('BB_Boeing/B744/B744_AAA', [(0, 6744)]),
+    'B763': ('BB_Boeing/B763/B763_AAL', [(0, 5316)]),
     'B752': ('BB_Boeing/B752/B752_AAL', [(0, 4920)]),
     'B77W': ('BB_Boeing/B77W/B77W_AAL', [(0, 54), (3294, 9753)]),
+    'DH8D': ('BB_Props/DH8D/DH8D_ACA', [(0, 4923), (7245, 7803), (8127, 8685)]),
     'AT72': ('BB_Props/AT72/AT72_AIZ', [(0, 5916), (8325, 8901)]),
     'E35L': ('BB_Jets/E135/E135_BMI', [(0, 6105), (7290, 7740), (7764, 7860), (7908, 7968)]),
     'E145': ('BB_Jets/E145/E145_AMX', [(0, 6069), (7254, 7572), (7728, 7824)]),
@@ -105,10 +109,14 @@ FLEET = {
     'A321': (-2.45, 1.98, 4, [1, 2], [22, 43, 51], [26], [.106, .315, .61, .838]),
     'B737': (-3.2, 1.91, 7, [1, 2], [8, 9], [], [.11, .446, .476, .813]),
     'B752': (-3.17, 1.86, 6, [1, 2], [15, 16, 17, 21, 22, 23], [], [.10, .275, .61, .81]),
+    'A333': (-3.53, 2.82, 3, [1, 2], [16, 24], [], [.095, .29, .615, .835]),
+    'B744': (-4.77, 3.25, 11, [1, 2, 3, 4, 5, 6, 7, 8], [14, 15, 16, 17], [], [.08, .28, .49, .655, .847]),
+    'B763': (-3.58, 2.52, 7, [1, 2], [8, 9], [], [.097, .304, .618, .839]),
     'B77W': (-3.79, 3.14, 14, [1, 2, 5, 6], [23, 63], [], [.095, .285, .478, .665, .836]),
     'B787': (-3.49, 2.95, 5, [3, 4], [16, 17], [], [.116, .303, .615, .806]),
     'A350': (-3.23, 3.15, 6, [1, 2], [15, 16], [], [.106, .295, .603, .823]),
     'A380': (-13.65, 8.72, 5, [1, 2, 3, 4], [6, 7, 8, 9, 20, 21], [], [.097, .28, .455, .65, .83]),
+    'DH8D': (-1.99, 1.345, 3, [], list(range(8, 20)), [20, 21, 22, 31, 32], [.147, .791]),
     'AT72': (-1.84, 1.36, 5, [3, 4], [6, 7, *range(20, 32)], [17, 19], [.199, .737]),
     'E35L': (-1.19, 1.2, 10, [1, 2], [24, 29, 40, 41], [14], [.173, .617]),
     'E145': (-1.19, 1.2, 6, [1, 2], [14, 27], [5], [.158, .499, .674]),
@@ -121,9 +129,10 @@ SOCKETS = {
     'LJ45': (-.124, -.73), 'H25B': (-.09, -.71), 'C550': (-.14, -.79),
     'CRJ2': (-.087, -.71), 'BE20': (.25, -.84),
     'A320': (-.046, -.43), 'A321': (-.017, -.52), 'B737': (-.035, -.47),
+    'B744': (-.06, -.55), 'A333': (-.045, -.52), 'B763': (-.04, -.47),
     'B752': (-.055, -.47), 'B77W': (-.035, -.47), 'B787': (-.055, -.37), 'A350': (-.055, -.59),
     'E35L': (-.105, -.94),
-    'A380': (-.055, -.59), 'AT72': (-.06, -.85), 'E145': (-.105, -.94), 'E175': (-.02, -.67),
+    'A380': (-.055, -.59), 'DH8D': (-.068, .07), 'AT72': (-.06, -.85), 'E145': (-.105, -.94), 'E175': (-.02, -.67),
 }
 
 
@@ -191,10 +200,15 @@ def executive_glazing(code, skin, length, span, r, doors):
 
 def openings(code, skin, length, r, doors):
     # The first and last stations mark the limits of the occupied cabin.
-    wide = code in ('A350', 'B787', 'B77W', 'A380')
+    wide = code in ('A333', 'B744', 'B763', 'A350', 'B787', 'B77W', 'A380')
     pitch = (.81 if wide else .775) * (2.4 if code == 'A380' else 1)
-    for row in ([-.18, .48] if code == 'A380' else [.14]):
-        for a, b in zip(doors, doors[1:]):
+    decks = [(.14, doors)]
+    if code == 'A380':
+        decks = [(-.18, doors), (.48, doors)]
+    if code == 'B744' and doors:
+        decks.append((.99, [.144, .286]))
+    for row, exits in decks:
+        for a, b in zip(exits, exits[1:]):
             count = round((b-a)*length/pitch)-1
             for j in range(1, count+1):
                 u = (a+(b-a)*j/(count+1)-.5)*length+.64*r
@@ -208,10 +222,11 @@ def openings(code, skin, length, r, doors):
     def crown(y):
         points = center[center[:, 1].argsort()]
         return -np.interp(r*y, points[:, 1], points[:, 2])+.048*r
-    # Shorter cockpit side panes on the widebodies. The A380 flight
+    # Cut the lower sill and header directly into each nose, including freighters. The A380 flight
     # deck sits between the two cabin rows, just above the main deck.
     lo, hi, width = {'A380': (.03, .202, .73),
-                     'B77W': (.195, .43, .8)}.get(code, (.16, .46, 1))
+                     'B744': (.94, 1.12, .62),
+                     'B737': (.14, .362, .79)}.get(code, (.195, .43, .8) if wide else (.19, .44, .86))
     t = width*r
     l, h = crown(lo), crown(hi)
     for pane in [[(l, lo), (l+.59*t, lo-.035), (h+.5*t, hi), (h, hi)],
@@ -331,7 +346,13 @@ def build(code, freight=False):
             body = []
             for f in half(g):
                 # Two GLBs share wing-root vertices with the fuselage.
-                (body if f[:, 0].max() < r*1.32 else parts['wing']).append(f)
+                if f[:, 0].max() < r*1.32:
+                    body.append(f)
+                elif code == 'DH8D' and np.max(np.abs(f[:, 0]-4.45)) < .86:
+                    # The Q400 nacelles share vertices with the high wing.
+                    parts['fan' if f[:, 2].mean() > 5.28 else 'engine'].append(f)
+                else:
+                    parts['wing'].append(f)
             # On the Legacy the aft station limits the glazing only.
             if freight:
                 # Keep the windscreen and crew entry, omit all cabin cutouts.
@@ -363,8 +384,11 @@ def build(code, freight=False):
                 center = f.mean(0)
                 n = np.cross(f[1]-f[0], f[2]-f[0])
                 facing = np.dot(n[:2], (center-middle)[:2])
-                depth = (center[2]-low)/(high-low)
-                part = 'fan' if facing < 0 else 'metal' if depth > .92 or depth < .14 else 'engine'
+                # Test the full panel against the intake/exhaust rings. Centroids
+                # put the two triangles of the same panel in different colours.
+                front = f[:, 2].min() >= low+.88*(high-low)
+                back = f[:, 2].max() <= low+(.51 if code == 'A320' else .18)*(high-low)
+                part = 'fan' if facing < 0 else 'metal' if front or back else 'engine'
                 if code in ('E35L', 'E145', 'E175') and facing >= 0:
                     part = 'metal' if f[:, 2].min() > low+.83*(high-low) else 'engine'
                 parts[part].append(f)
@@ -431,7 +455,7 @@ def pack(code, parts, r, length, span):
 
 if __name__ == '__main__':
     meshes = {code: build(code) for code in FLEET}
-    for code in ('B752', 'B737', 'B77W'):
+    for code in ('A321', 'B752', 'B737', 'B77W', 'A333', 'B744', 'B763'):
         meshes[code+'F'] = build(code, True)
     meshes['c172'] = json.loads(OUTPUT.read_text())['c172']
     OUTPUT.write_text(json.dumps(meshes, separators=(',', ':'))+'\n', newline='\n')

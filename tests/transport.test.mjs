@@ -15,11 +15,12 @@ import { insideKartainment, kartainmentCourse, rgiaCargoBuildings, rgiaCargoDriv
 import { reserveArrival, reservationsConflict, sampleArrival } from '../src/airport-arrival-motion.ts';
 import { fallbackDeparture, fallbackRunwaySlots } from '../src/airport-fallback-motion.ts';
 
+const transit = JSON.parse(readFileSync(new URL('../public/data/transit.json', import.meta.url), 'utf8'));
+const {airport:source}=transit;
 const metro = JSON.parse(readFileSync(new URL('../public/data/metro-timetable.json', import.meta.url), 'utf8'));
 const mmts = JSON.parse(readFileSync(new URL('../public/data/mmts-timetable.json', import.meta.url), 'utf8'));
 
 test('RGIA gate turns finish facing the terminal and three shuttles stay clear of the aircraft pavement', () => {
-  const {airport:source}=JSON.parse(readFileSync(new URL('../public/data/transit.json', import.meta.url), 'utf8'));
   const airport=surveyedRgiaAirport(source);
   const gate={stand:[-382.232585,1899.796284],bridge:[-382.670940,1894.689431],outward:[.007508,.999972],height:.88};
   const plan=planAirportTaxi(airport,gate,[-581,1964.1],[1,0]);
@@ -42,7 +43,6 @@ test('RGIA gate turns finish facing the terminal and three shuttles stay clear o
 });
 
 test('RGIA uses only the surveyed airfield and keeps a continuous departures ramp', () => {
-  const {airport:source}=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url),'utf8'));
   const {parks}=JSON.parse(readFileSync(new URL('../public/data/region.json',import.meta.url),'utf8'));
   const boundary=parks.find(p=>p.k==='aerodrome'&&p.n===source.name).p;
   const field=surveyedRgiaAirport(source);
@@ -63,7 +63,6 @@ test('RGIA uses only the surveyed airfield and keeps a continuous departures ram
 });
 
 test('RGIA reference aircraft fit on the terminal apron without occupying an adjacent stand', () => {
-  const {airport:source}=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url),'utf8'));
   const {aprons}=surveyedRgiaAirport(source);
   for(const [i,plane] of rgiaTerminalParking.entries()){
     assert.ok(aprons.some(ring=>pointInPolygon(...plane.p,ring)),'parked aircraft lies on the terminal apron');
@@ -102,7 +101,6 @@ test('RGIA pavement rejects a footprint crossing a taxiway even when its centre 
 });
 
 test('RGIA street pavement is masked at stands and rotary interiors while public access remains', () => {
-  const {airport:source}=JSON.parse(readFileSync(new URL('../public/data/transit.json', import.meta.url), 'utf8'));
   const omit=airportRoadClearance(surveyedRgiaAirport(source));
   assert.ok(rgiaTerminalParking.every(({p})=>omit(...p)));
   assert.ok(omit(-457.76,1828.86));
@@ -163,7 +161,7 @@ test('RGIA reservations separate dependent runways and catch intersecting taxi r
 });
 
 test('donor aircraft meshes contain no repeated or collapsed airliner triangles', () => {
-  const meshes=decodeAirframes(JSON.parse(readFileSync(new URL('../src/airframe-meshes.json',import.meta.url),'utf8')));
+  const meshes=decodeAirframes(JSON.parse(readFileSync(new URL('../public/data/airframe-meshes.json',import.meta.url),'utf8')));
   for(const [type,{xyz,color,index,sections,glazing}] of Object.entries(meshes)){
     if(type==='c172')assert.equal(xyz.length,color.length,type);
     else{
@@ -341,7 +339,6 @@ test('the completed MMTS links carry through services to both scheduled terminal
 });
 
 test('MMTS details identify the selected EMU and keep overnight stop times in IST', () => {
-  const transit=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url),'utf8'));
   const names=new Map(transit.stations.filter(station=>station.kind==='rail').map(station=>[station.id.slice(5),station.name]));
   const now=Date.parse('2026-12-07T00:20:00+05:30');
   const run=[...getActiveMetro(mmts,now,true).values()].flat().find(({trip})=>trip.id==='47220');
@@ -752,7 +749,7 @@ test('metro turnbacks hand off once at the same terminal and never duplicate dep
 });
 
 test('Metro departures and train cards agree at all mapped stations, including short turns',()=>{
-  const {routes,stations}=JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url)));
+  const {routes,stations}=transit;
   const names=new Map(stations.filter(s=>s.kind==='metro').map(s=>[s.id,s.name]));
   const lines=new Map(routes.filter(r=>r.kind==='metro').map(r=>[r.id,new MetroLine(r)]));
   const now=Date.parse('2026-12-16T19:00:00+05:30');
