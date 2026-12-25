@@ -23,7 +23,7 @@ import { landmarkId, landmarkPath, nearbyDestinations } from './landmark-links.m
 import { encodeView, decodeView } from './view-state.mjs';
 import { expansions, loadExpansionPlaces } from './map-expansions';
 import { mapOpening } from './opening';
-import { MapGraphicsError } from './map-graphics';
+import { createMapContext, MapGraphicsError } from './map-graphics';
 import { stationAccessIdFor, type StationAccessId } from './station-access-points';
 
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -389,14 +389,16 @@ function showFlightRoute(flight:AircraftSelection) {
     .then(async response=>{
       if(!response.ok)throw new Error('Flight route unavailable');
       const {route}=await response.json() as {route:FlightRoute|null};
-      if(!request.signal.aborted&&(route||!displayedRoute))renderFlightRoute(route??undefined);
+      if(request.signal.aborted)return;
+      if(route)city?.applySelectedRoute(flight.id,route);
+      if(route||!displayedRoute)renderFlightRoute(route??undefined);
     }).catch(()=>{
       if(!request.signal.aborted&&!displayedRoute)renderFlightRoute(undefined,'Flight route look-up unavailable.');
     });
 }
 function showAircraft(flight:AircraftSelection) {
   if(flight.simulated){
-    const title=flight.simulationRole?`Simulated ${flight.simulationRole}`:'Simulated aircraft';
+    const title=flight.simulationRole?`RGIA ${flight.simulationRole}`:'RGIA aircraft';
     const note=`${flight.phase} · Illustrative traffic while live reports are unavailable.`;
     if(inspectedFlight===flight.id&&detailDialog.open)$('map-detail-text').textContent=note;
     else {
@@ -411,9 +413,7 @@ function showAircraft(flight:AircraftSelection) {
   const motion=[flight.altitudeMeters!==undefined?`${Math.round(flight.altitudeMeters).toLocaleString('en-IN')} m MSL`:undefined,
     flight.speedKnots!==undefined?`${Math.round(flight.speedKnots)} kt`:undefined].filter(Boolean).join(' · ');
   const age=flight.ageSeconds;
-  const status=flight.lastKnown?(flight.estimated?'Last estimated position':'Last reported position'):flight.held?'Waiting for a new ADS-B report'
-    :flight.interpolated?'Between ADS-B reports':flight.estimated?'Estimated position':'ADS-B position';
-  const details=[flight.phase,motion,status,`Last report ${age<60?`${age}s`:`${Math.floor(age/60)}m`} ago`].filter(Boolean).join(' · ');
+  const details=[flight.phase,motion,`Last report ${age}s ago`].filter(Boolean).join(' · ');
   if(inspectedFlight!==flight.id||!detailDialog.open){
     showMapDetail(title,aircraft,details);
     inspectedFlight=flight.id;
@@ -1031,6 +1031,7 @@ let starting=false;
 async function start() {
   if(starting)return;starting=true;$('retry').hidden=true;$('loading-error').textContent='';
   let filesLoaded=false;
+  let graphics:ReturnType<typeof createMapContext>|undefined;
   try {
     const openingView=decodeView(location.hash);
     if(openingView?.focus==='aircraft'||(!openingView?.focus&&openingView?.layers?.flights!==false))
@@ -1040,7 +1041,7 @@ async function start() {
       if(!response.ok)throw new Error(`${name}: ${response.status}`);
       return response.json();
     };
-    const [data,transit,{City},terrain,surveys,drivable,connectors]=await Promise.all([
+    const loading=Promise.all([
       load<Region>('region').then<Region>(unpackRegion),load<TransitData>('transit'),
       import('./city').then(module=>{
         module.City.primeArtwork(openingView?.place??landmarkId(location.pathname));
@@ -1052,11 +1053,18 @@ async function start() {
         import.meta.env.PROD?load<Road[]>('road-fallback').then<Road[]>(unpackPaths):undefined),
       load<Road[]>('road-connectors').then<Road[]>(unpackPaths).catch(()=>[]),
     ]);
+    // Start the GPU while the downloads are in flight. Always observe the
+    // loading promise, including on browsers that reject WebGL creation.
+    const map=$('map');
+    const [bundle,context]=await Promise.all([loading,Promise.resolve().then(()=>
+      graphics=createMapContext(map.clientWidth,map.clientHeight))]);
+    const [data,transit,{City},terrain,surveys,drivable,connectors]=bundle;
     const stationIds=new Set(transit.stations.map(station=>station.id));
     transit.stations.push(...additionalRailStations.filter(station=>!stationIds.has(station.id)));
     filesLoaded=true;
     if(opening.active)await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-    const readyCity=new City($('map'),data,transit,terrain,surveys,undefined,saveView,[...drivable??data.roads,...connectors],openingView??undefined);
+    const readyCity=new City(map,data,transit,terrain,surveys,undefined,saveView,[...drivable??data.roads,...connectors],openingView??undefined,context);
+    graphics=undefined;
     city=readyCity;
     if(import.meta.env.DEV&&new URLSearchParams(location.search).has('map-regression')) void import('./map-regression-probe')
       .then(({installMapRegressionProbe})=>installMapRegressionProbe(readyCity,id=>{
@@ -1139,6 +1147,7 @@ async function start() {
       });
     });
   }catch(error) {
+    graphics?.context.getExtension('WEBGL_lose_context')?.loseContext();
     console.error('Small Hyderabad could not start:',error);
     opening.skip();
     city?.dispose();city=undefined;

@@ -28,10 +28,13 @@ import { setPigmentDaylight } from './illustrated-material';
 import { appendSolarShadow, buildSolarShadowGeometry, createSolarShadowMaterial, type SolarShadowBatch } from './solar-shadow';
 import { retiredYapralFootprints } from './yapral-places';
 import { districtAt, districtWeight, districtsTouching, regionalPigment, type PaintDistrict } from './district-art-palette';
+import { districtOverview, fillBlockHeights, focusBlock } from './block-context';
+import { StreetTerraces, rememberTerrace } from './street-terraces';
 import { addDistrictRoofDetails, districtRoofColor } from './district-roofs';
 import { districtWaterProfiles,paintWaterColor,waterProfileFor, type WaterProfile } from './district-water-palettes';
 import { createDistrictWater } from './district-water';
-import { fitCanopiesNearRoads } from './map-road-canopies';
+import { fitCanopiesNearRoads, gardenVerges } from './map-road-canopies';
+import { woodlandIndex, plantWoodland } from './woodland';
 import { regionalTrees } from './regional-trees';
 import braouCanopy from './braou-canopy.json';
 import { inKbrPilot,kbrCanopyTiles } from './kbr-pilot-area';
@@ -46,8 +49,8 @@ import { hitexApproachMassing, supersededHitexApproachFootprints } from './hitex
 import westLandscapeSurvey from './west-landscape-survey.json';
 import { clearsAdditionalCivicWalks } from './additional-civic-layout';
 import { clearsIndiraWalks } from './lower-tank-bund-paths';
-import { clearsToyRail, joinHealthwaySpur, replacesHealthway, alignStepwellLane, lakefrontEdges, ntrPavilionIsland, replacesNtrPondPavement, stepwellOpening } from './infrastructure-places';
-import { correctFoxSagarShoreline, replacesRacegroundPavement, saidaniStepwellOpening } from './heritage-addition-places';
+import { alignGardenWalk, clearsToyRail, joinHealthwaySpur, replacesHealthway, alignStepwellLane, lakefrontEdges, ntrPavilionIsland, replacesNtrPondPavement, stepwellOpening } from './infrastructure-places';
+import { correctFoxSagarShoreline, saidaniStepwellOpening } from './heritage-addition-places';
 import { landmarkGroundOpenings, retiredNewLandmarkFootprints } from './new-landmark-places';
 import { qutbBaolis } from './qutb-baolis';
 import { qutbAccessContains } from './qutb-access-survey';
@@ -76,8 +79,8 @@ import { ascendasAnnexMassing, retiredInorbitFootprints } from './inorbit-places
 import { createStreetLights } from './street-lights';
 import { appendAwning, neighbourhoodStyle, streetFace } from './neighbourhood-facades';
 import { TrafficSignals } from './traffic-signals';
-import { secunderabadOverview } from './secunderabad-sites';
 import secunderabadCorrections from './secunderabad-footprint-corrections.json';
+import { secunderabadOverview } from './secunderabad-sites';
 import { devdiForecourtFootprints, oldCityOverview } from './old-city-places';
 import kamanInfill from './old-city-kaman-infill.json';
 import { createMarketOverview } from './charminar-market-overview';
@@ -104,7 +107,7 @@ import { citySiteById, citySites, type CitySite } from './city-site-places';
 import { nimsConstructionTreeBounds } from './ten-public-places';
 import { skylineFootprints, supersededSkylineFootprints } from './skyline-site-places';
 import { hitecFillFootprints, supersededHitecFootprints } from './hitec-fill-places';
-import { clampMapPolar, ISOMETRIC_POLAR, MAX_MAP_POLAR, MIN_MAP_POLAR } from './map-camera.mjs';
+import { clampMapPolar, ISOMETRIC_POLAR, MAX_MAP_POLAR, MIN_MAP_POLAR, updateMapDepth } from './map-camera.mjs';
 import { busMassing } from './bus-places';
 import { heritageContextHeights, heritageMassing, supersededHeritageFootprints } from './heritage-district-places';
 import { districtMassing } from './district-places';
@@ -113,6 +116,7 @@ import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { landmarkDeck } from './surprise.mjs';
 import { focusedDetailSpans, framedSiteSpan, labelOrder, officeDetailSpans, overviewLandmarks, placeLeftView, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from './site-prominence.mjs';
 import { setModelNight, setSiteNight, SiteArt, type Ring, type SiteLightAnchor } from './site-model-kit';
+import { anandbaghRetired } from './anandbagh-places';
 import { retiredIsbFootprints } from './eastern-and-isb-sites';
 import { retiredZooAviaryFootprints } from './zoo-layout';
 import { accessWalkPoints, stationAccessIdFor, type StationAccessGeometry, type StationAccessId } from './station-access-points';
@@ -123,13 +127,12 @@ import type { ApronGate } from './airport-taxi';
 import type { addKartainment } from './rgia-forecourt';
 import { createRgiaPavement, setAirportPavementLighting } from './airport-pavement';
 import { airportPavementClearance, airportRoadClearance, falseRgiaWater, insideRgiaRotary, keepRgiaRoad, obsoleteNorthApronFootprint,
-  obsoleteRgiaBuildings, obsoleteRgiaForecourtFootprint, obsoleteRgiaRotaryFootprint, plannedRgiaApron, rgiaDepartureLift, rgiaDepartureRoad,
+  obsoleteRgiaBuildings, obsoleteRgiaForecourtFootprint, obsoleteRgiaRotaryFootprint, plannedRgiaApron, rgiaDepartureLift,
   aeroTowerAnnex, rgiaCampusBlock, surveyedRgiaAirport } from './rgia-airfield';
 import { buildAirportBlock } from './rgia-campus';
 import { supersededAerocityFootprints, supersededMaxQFootprints } from './requested-landmark-places';
-import { freightPreviews, insideKartainment, kartainmentCenter, rgiaDisplayStands, rgiaFreightSurfaces, rgiaReplacesBuilding, rgiaTerminalParking } from './rgia-layout';
-import { aircraftGroundRadius } from './observed-aircraft';
-import { loadAirframeMeshes } from './airframe-mesh';
+import { freightPreviews, insideKartainment, kartainmentCenter, rgiaDisplayStands, rgiaRemoteGates, rgiaFreightSurfaces, rgiaReplacesBuilding, rgiaTerminalParking } from './rgia-layout';
+import { aircraftGroundRadius, loadAirframeMeshes } from './observed-aircraft';
 import { flybySeconds, flybyStart, flybyEnd } from './begumpet-flyby';
 import { begumpetCoversBuilding, parking as begumpetParking } from './begumpet-layout';
 import { airshowMotion, parkedBegumpetAircraft } from './begumpet-detail';
@@ -138,8 +141,7 @@ import { createDurgamBridge, createSanjeevaiahFlag } from './civic-structures';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { bindMapTouch, type TouchFrame } from './map-touch';
 import { easedZoom, wheelZoomDelta } from './map-zoom.mjs';
-import { splitRoadJunctions } from './road-traffic.mjs';
-import { alignLakefrontRoads } from './lakefront-roads.mjs';
+import { trafficNetwork, alignBitsPoolRoad } from './traffic-network';
 import uohCampusShores from './uoh-campus-shores.json';
 import uohCampusFootprintCorrections from './uoh-campus-footprint-corrections.json';
 import iiitCampusCorrections from './iiit-campus-corrections.json';
@@ -161,7 +163,7 @@ import type { TerrainField } from './terrain';
 import { createCloudBank } from './clouds';
 import { expansionAt, expansions, inExpansion, reservoirSpan, type ExpansionId } from './map-expansions';
 import type { ExpansionScene } from './expansion-scene';
-import { maxMapSpan, regionalExtent } from './view-state.mjs';
+import { minMapSpan, maxMapSpan, regionalExtent } from './view-state.mjs';
 import { addMainlandPaint, createTerrainArt } from './terrain-art';
 import { buildMeccaPrecinct, isMeccaCompoundBuilding } from './mecca-precinct';
 import { karmanghatTankOpening } from './eastern-and-isb-sites';
@@ -180,7 +182,7 @@ import { exposedHillRock } from './rock-hill-survey';
 import pahadiClearedFootprints from './pahadi-cleared-footprints.json';
 import { retiredMusheerabadFootprints } from './neighborhood-landmark-places';
 import { gachibowliFlyoverLift, isGachibowliDeck } from './gachibowli-junction.mjs';
-import { alignHyderabadFlyovers, alwalFlyoverLift, indexRoadMarkings, rkPuramFlyoverLift } from './hyderabad-flyovers.mjs';
+import { alwalFlyoverLift, indexRoadMarkings, rkPuramFlyoverLift } from './hyderabad-flyovers.mjs';
 import { lbNagarRoadDepth } from './lb-nagar-roads.mjs';
 import { createRoadGrades, fitParallelRoads, isMainRoad } from './road-layout.mjs';
 import { RoadClearance } from './road-clearance';
@@ -199,7 +201,7 @@ import financialPrecinctRoads from './financial-precinct-roads.json';
 import pavementArtefacts from './road-obstruction-footprints.json';
 import sainikpuriFootprintCorrections from './sainikpuri-footprint-corrections.json';
 import { drawLocalLand, drawSecondaryAirfields } from './terrain-detail';
-import { airportTerminalContains, createAirportTerminals, createLandmarks, landmarkFootprintRadius, landmarkSiteData, surveyedLandmarks, rgiaForecourtFootprintId } from './landmarks';
+import { airportTerminalContains, airportTerminalSections, landmarkSections, landmarkFootprintRadius, landmarkSiteData, surveyedLandmarks, rgiaForecourtFootprintId } from './landmarks';
 import { LiveFlights, type AircraftSelection } from './live-transport';
 import type { MetroTimetable } from './transit-data';
 import type { Airport, MapPoint, Route, Station, TransitData, TransitKind, TransportFocus } from './transit-data';
@@ -243,9 +245,6 @@ const landmarkMassing=[...skylineFootprints,...hitecFillFootprints,...hitecCampu
 const retiredBitsFootprints=new Set(bitsCampusFootprints.retired);
 const bitsSportsGround=(area:MapPolygon)=>area.k==='pitch'&&area.p.length>0&&
   area.p.every(([x,z])=>x>=1150&&x<=1202&&z>=-1547&&z<=-1494);
-const alignBitsPoolRoad=(road:Road):Road=>road.k==='service'&&road.p[0]?.[0]===1179.05&&road.p[0][1]===-1502.34
-  ?{...road,p:road.p.map(([x,z]):MapPoint=>[x,x===1186.49||x===1187.88?z-.48:z])}
-  :road;
 const cutsBitsCourtPath=(road:Road)=>{
   if((road.k!=='footway'&&road.k!=='path')||!road.p.some(([x,z])=>x>1170&&x<1177&&z>-1525&&z<-1515))return;
   return (x:number,z:number)=>bitsCampusFootprints.courts.some(ring=>pointInPolygon(x,z,ring));
@@ -254,6 +253,10 @@ const oldCityFootprintCorrections={...palaceNeighbourFootprints,...devdiForecour
 const secunderabadFootprintCorrections:Record<string,number[][]|null|undefined>=secunderabadCorrections;
 // Survey footprints fully inside active carriageways with no corresponding building in aerial imagery.
 const replacedFootprints=new Set([
+  // Small shed embedded in the Mahabodhi stupa perimeter.
+  '6fe638ec-a40c-4c35-8a0d-7130197581af',
+  // Obsolete west abutment sheds, one intersecting the Durgam pier.
+  '9f1a528a-6899-4912-bb9b-aea4525db5c2','c7879981-4360-4ed3-ab2e-8784214227ed',
   // Old sheds under the two new blocks and the Myscape Road plots.
   '646d29a8-3e5f-4d35-bfc4-5bafde2c3753',
   '7df68cba-4f7f-4610-b761-7bbdbb154591',
@@ -304,7 +307,7 @@ const replacedFootprints=new Set([
   '4a672bc3-004a-40bf-99c8-c4f6deef2832','bd77f5dd-75c1-43c4-87fa-2255569116c1',
   'df203887-75a7-49d3-9bfd-fbed2f0ce41e',...Object.values(surveyedRetiredFootprints).flat(),...banjaraPerimeterArtefacts,...jubileeVenueArtefacts,...replacedHotelArtefacts,...retiredHpsFootprints,...retiredHaveliFootprints,...falaknumaMapCorrections.retired,...manuuMapCorrections.retired,...osmaniaFootprints.retired,...sunnamOldFootprints,...thammidikuntaRetiredFootprints,...pavementArtefacts,...pahadiClearedFootprints,...retiredPrecinctFootprints,...retiredMusheerabadFootprints,...retiredNewLandmarkFootprints,...retiredInorbitFootprints,...supersededSaidabadFootprints,...supersededMcemeFootprints,...supersededSkylineFootprints,...supersededHitecFootprints,...supersededHeritageFootprints,...supersededVenueFootprints,...supersededHitexApproachFootprints,...supersededGachibowliSportsFootprints,
   ...retiredBundBuildings,...khajagudaMassing.retired,...supersededKukatpallyFootprints,...retiredIndustrialFootprints,...retiredBanjaraHotelFootprints,...supersededRaidurgDetailFootprints,...supersededHitecCampusFootprints,
-  ...retiredIsbFootprints,...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...retiredWaterfrontFootprints,...retiredTerminalFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
+  ...anandbaghRetired,...retiredIsbFootprints,...retiredZooAviaryFootprints,...retiredBolarumFootprints,...retiredYapralFootprints,...retiredLakeshoreFootprints,...retiredWaterfrontFootprints,...retiredTerminalFootprints,...raidurgSkywalkFootprints,...supersededMaxQFootprints,...supersededAerocityFootprints,
   // The RGIA canopy spans a working bus lane. Retire its solid collision box too.
   rgiaForecourtFootprintId,
   // The surveyed Punjagutta Metro model puts the station above the road.
@@ -341,6 +344,9 @@ export class City {
   }
 
   readonly scene=new T.Scene();
+  private readonly haze=new T.Fog(0xefece2,25000,25001);
+  private readonly focusBands=document.createElement('div');
+  private edgeFocus=0;
   readonly camera=new T.OrthographicCamera(-400,400,300,-300,1,25000);
   readonly renderer:T.WebGLRenderer;
   readonly controls:MapControls;
@@ -511,6 +517,8 @@ export class City {
     meshes:T.Mesh<T.BufferGeometry,T.Material>[];base:T.MeshBasicMaterial;
     water?:ReturnType<typeof createDistrictWater>;retryAt:number;loadedAt:number;
   }[]=[];
+  private readonly terraces=new StreetTerraces();
+  private overviewBuildings=false;
   private facadeDetail={value:0};
   private nightDetail={value:0};
   private airport:Airport;
@@ -586,6 +594,7 @@ export class City {
   private siteBuildAbort=new AbortController();
   private officeById=new Map(hitecOffices.map(site=>[site.id,site]));
   private airportGround?:T.Group;
+  private terminalSections?:ReturnType<typeof airportTerminalSections>;
   private terminalDisplays?:T.Group;
   private nextRemoteStand=0;
   private militaryDisplay?:T.Group;
@@ -661,6 +670,7 @@ export class City {
   private lakeGeometry?:(feature:MapPolygon)=>T.BufferGeometry|undefined;
   private regionalWaterRetryAt=0;
   private regionalPaintAfter=Infinity;
+  private woodland?:ReturnType<typeof woodlandIndex>;
   private treeWaterBounds?:{feature:MapPolygon;bounds:T.Box2}[];
   private needsRender=true;
   private animation?:{from:T.Vector3;to:T.Vector3;fromZoom:number;toZoom:number;start:number;duration:number;fromAngle?:number;angleDelta?:number;fromPolar?:number;toPolar?:number;arrival?:CameraArrival};
@@ -682,7 +692,7 @@ export class City {
   private expansionWake?:number;
   mode:TimeMode='day';
   selected='hussain-sagar';
-  constructor(private container:HTMLElement,private data:Region,transit:TransitData,private terrain:TerrainField,surveys:BuildingManifest|undefined,metroTimetable:MetroTimetable|undefined,onView:()=>void,drivable:Road[]=data.roads,initialView?:{lon:number;lat:number;span:number;focus?:string;layers?:Record<string,boolean>}) {
+  constructor(private container:HTMLElement,private data:Region,transit:TransitData,private terrain:TerrainField,surveys:BuildingManifest|undefined,metroTimetable:MetroTimetable|undefined,onView:()=>void,drivable:Road[]=data.roads,initialView?:{lon:number;lat:number;span:number;focus?:string;layers?:Record<string,boolean>},graphics=createMapContext(container.clientWidth,container.clientHeight)) {
     this.onView=onView;
     this.roadSignals=new TrafficSignals(this.elevationAt);
     this.root.add(this.roadSignals.group);
@@ -697,7 +707,7 @@ export class City {
         return restoreThammidikuntaShoreline(restoreSunnamShoreline(alignRaidurgPond(alignRkPuramShoreline(alignSafilgudaShore(area)))));
       })),
       parks:data.parks.filter(area=>area.k!=='apron'||!plannedRgiaApron(area.p))};
-    this.renderer=new T.WebGLRenderer(createMapContext(container.clientWidth,container.clientHeight));
+    this.renderer=new T.WebGLRenderer(graphics);
     this.renderer.setClearColor('#efece2');
     this.renderer.debug.checkShaderErrors=import.meta.env.DEV;
     this.renderer.outputColorSpace=T.SRGBColorSpace;
@@ -706,7 +716,12 @@ export class City {
     this.renderer.domElement.setAttribute('aria-label','Interactive isometric model of Hyderabad. Use search or the camera controls to explore.');
     this.renderer.domElement.setAttribute('role','img');
     this.renderer.domElement.className='city-canvas';
-    container.prepend(this.renderer.domElement);
+    // Keep all controls and map labels above the two feathered edge strips.
+    this.focusBands.className='map-focus';
+    this.focusBands.hidden=true;
+    this.focusBands.setAttribute('aria-hidden','true');
+    container.prepend(this.renderer.domElement,this.focusBands);
+    this.scene.fog=this.haze;
     this.labelRoot=document.createElement('div');this.labelRoot.className='map-labels';container.append(this.labelRoot);
     this.flightLabels=document.createElement('div');this.flightLabels.className='map-labels';
     this.flightLabels.hidden=true;container.append(this.flightLabels);
@@ -720,8 +735,7 @@ export class City {
     // Keep the original scene order when mounting the finished terrain.
     const ground=this.buildTerrain({...data,water});
     this.prelinkArtwork(ground);
-    const openRoads=drivable.filter(road=>!replacesPalaceServiceRoad(road)&&keepRgiaRoad(road)&&!replacesRacegroundPavement(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road)).flatMap(alignThammidikuntaAccess).map(alignStepwellLane).map(alignBitsPoolRoad).map(alignJubileeVenueRoad).map(rgiaDepartureRoad);
-    drivable=splitRoadJunctions(alignLakefrontRoads(alignHyderabadFlyovers(openRoads)));
+    drivable=trafficNetwork(drivable);
     this.overheadRoads=drivable;
     this.roadGradeAt=createRoadGrades(drivable);
     this.roadWidth=fitParallelRoads(drivable);
@@ -747,11 +761,11 @@ export class City {
     }));
     this.controls=new MapControls(this.camera,this.renderer.domElement);
     this.controls.target.set(...this.targetAtLake());
-    this.controls.enableDamping=true;this.controls.dampingFactor=.12;
+    this.controls.enableDamping=true;this.controls.dampingFactor=.265;
     this.controls.screenSpacePanning=false;
     this.controls.minPolarAngle=MIN_MAP_POLAR;this.controls.maxPolarAngle=MAX_MAP_POLAR;
     this.setOrientation(Math.PI/4,ISOMETRIC_POLAR);
-    this.controls.minZoom=.04;this.controls.maxZoom=34;
+    this.controls.minZoom=.04;
     this.controls.zoomToCursor=true;
     this.controls.zoomSpeed=.9;this.controls.rotateSpeed=.55;
     this.controls.mouseButtons={LEFT:T.MOUSE.PAN,MIDDLE:T.MOUSE.DOLLY,RIGHT:T.MOUSE.ROTATE};
@@ -807,13 +821,13 @@ export class City {
     this.root.add(ground);
     this.buildGroundSurfaces({...data,water},drivable);
     const northRailEdge=data.meta.bounds[1]+160;
-    this.motion=new CityMotion({roadSignals:this.roadSignals,roads:drivable.filter(road=>!isCharminarPlazaRoad(road)),routes:transit.routes,railTracks:data.rail,
+    this.motion=new CityMotion({indexedTraffic:true,elevationRange:terrain.elevationRange,roadSignals:this.roadSignals,roads:drivable.filter(road=>!isCharminarPlazaRoad(road)),routes:transit.routes,railTracks:data.rail,
       commuterInScene:(x,z)=>z>=northRailEdge||pointInPolygon(x,z,data.boundary),
       railNames:new Map(transit.stations.map(station=>[station.id.replace(/^rail-/,''),station.name])),
       lake:this.waterOutline,metroTimetable,signal:this.siteBuildAbort.signal,
       prepareArtwork:this.prepareArtwork,onArtworkReady:()=>{this.needsRender=true;}});
     this.motion.setReducedMotion(this.paused);
-    this.motion.setElevationSampler(this.elevationAt,()=>this.lakeSurface(),this.guidewayGrade);
+    this.motion.setElevationSampler(this.elevationAt,(x,z)=>Math.max(this.lakeSurface(),this.elevationAt(x,z)-.02),this.guidewayGrade);
     this.motion.setRoadSamplers(this.roadHeightAt,this.roadClearanceAt,this.roadWidth);
     if(transitStart&&initialView.layers?.trains!==false)this.prelinkPrograms(this.motion.trainModels);
     this.clouds=createCloudBank(data.boundary,terrain.bounds,expansions.map(area=>({outline:area.opening,feather:area.feather})),this.sunPaint.solar);
@@ -848,7 +862,7 @@ export class City {
         geometryBudget:()=>this.cameraMotionActive?1:5,
         prepare:this.prepareArtwork,onMountBase:tile=>{
           // The detail tier retains its own footprint subset and clearance index.
-          tile.buildings=[];tile.roads=[];tile.parks=[];
+          tile.buildings=[];tile.roads=[];tile.parks=[];tile.traffic=undefined;
         }});
     this.root.add(this.officeModels,this.railStations,this.metroModels,this.siteModels,this.tiles.root,this.motion.root,this.tracks,this.liveFlights.group);
     for(const {near,far} of Object.values(this.transitHighlights))this.root.add(near,far);
@@ -1145,6 +1159,9 @@ export class City {
       if(this.disposed)return;
       this.airframeAssetsReady=true;
       this.needsRender=true;
+    }).catch(()=>{
+      // Avoid building a whole apron of legacy models on a transient failure.
+      setTimeout(()=>{this.airframeRequest=undefined;this.needsRender=true;},15000);
     });
     return false;
   }
@@ -1226,19 +1243,27 @@ export class City {
       this.rgiaField.group.visible=rgiaVisible;
       if(rgiaVisible&&this.rgiaField.update(this.mode,span))this.siteNightField.attach(this.rgiaField.group);
     }
-    // An inbound track can request an entire hidden terminal before the
-    // first city frame. Give visible gates priority and prepare offscreen
-    // arrivals on the next frame, before any aircraft can reach the apron.
-    const inbound=this.lastRender>0&&(this.liveFlights.needsAirportModel||this.liveFlights.hasApproachNear(x,z));
-    if(!this.airportGround&&(near||airportDetailVisible||inbound)&&this.prepareAirframeAssets()){
-      this.airportGround=createAirportTerminals(this.airport.terminals,this.airport.aprons,this.terrain,this.airport.taxiways);
+    // Keep direct airport visits incremental too. Publish the completed
+    // terminal and gate reservations together on the final slice.
+    const inbound=!this.airportGround&&this.lastRender>0&&(this.liveFlights.needsAirportModel||this.liveFlights.hasApproachNear(x,z));
+    if(!this.airportGround&&(near||airportDetailVisible||inbound||this.terminalSections)&&this.prepareAirframeAssets()){
+      this.terminalSections??=airportTerminalSections(this.airport.terminals,this.airport.aprons,this.terrain,this.airport.taxiways);
+      const deadline=performance.now()+(near||airportDetailVisible?(this.mobileViewport?5:8):3);
+      let next=this.terminalSections.next();
+      while(!next.done&&performance.now()<deadline)next=this.terminalSections.next();
+      if(next.done){
+        this.terminalSections=undefined;
+        this.airportGround=next.value;
+      }
+    }
+    if(this.airportGround&&!this.airportService){
       const stands=this.airportGround.userData.airportStands as MapPoint[];
       const parked=new T.Group();
       parked.name='RGIA reference aircraft at stands';
       this.terminalDisplays=parked;
       const displayParked=[...rgiaTerminalParking.map(({p,type})=>({p,radius:aircraftGroundRadius(type)})),
         ...rgiaDisplayStands.flatMap(({p,aircraft})=>aircraft?[{p,radius:aircraftGroundRadius(aircraft[0])}]:[])];
-      this.airportService=createApronService(this.airport,this.elevationAt,[...stands,...displayParked.map(({p})=>p)]);
+      this.airportService=createApronService(this.airport,this.elevationAt,[...stands,...rgiaRemoteGates.map(g=>g.stand),...displayParked.map(({p})=>p)]);
       this.liveFlights.apron=new RgiaApronActivity(this.airport,this.airportGround.userData.airportGates as ApronGate[],this.elevationAt,displayParked,this.airportService.reserved);
       setAirportNight(this.airportGround,night);
       this.airportService.setNight(night);
@@ -1865,6 +1890,7 @@ export class City {
   private deckSections?:Generator<void>=this.buildTransit();
   private monumentSections?:Generator<void>=this.buildLandmarks();
   private geometryTimer?:number;
+  private geometryIdle?:number;
   private prepareCloseGeometry(span:number){
     if(span<1850&&this.deckSections){
       while(!this.deckSections.next().done){}
@@ -1875,19 +1901,28 @@ export class City {
       this.monumentSections=undefined;
     }
   }
-  private warmCloseGeometry=()=>{
-    if(this.disposed)return;
-    if(!this.cameraMotionActive){
-      if(this.deckSections){
-        if(this.deckSections.next().done)this.deckSections=undefined;
-      }else if(this.monumentSections?.next().done)this.monumentSections=undefined;
+  // Warm hidden geometry in spare frame time. A direct jump still drains
+  // these exact generators synchronously before the affected layer is shown.
+  private warmCloseGeometry=(idle?:IdleDeadline)=>{
+    this.geometryIdle=undefined;
+    if(this.disposed||(!this.deckSections&&!this.monumentSections))return;
+    const spare=idle?Math.min(3,idle.timeRemaining()-2):3;
+    if(spare>0&&!this.cameraMotionActive){
+      const deadline=performance.now()+spare;
+      do{
+        if(this.deckSections){
+          if(this.deckSections.next().done)this.deckSections=undefined;
+        }else if(this.monumentSections?.next().done)this.monumentSections=undefined;
+      }while((this.deckSections||this.monumentSections)&&performance.now()<deadline);
     }
-    if(this.deckSections||this.monumentSections)this.geometryTimer=window.setTimeout(this.warmCloseGeometry,48);
+    if(!this.deckSections&&!this.monumentSections)return;
+    if(typeof window.requestIdleCallback==='function')this.geometryIdle=window.requestIdleCallback(this.warmCloseGeometry);
+    else this.geometryTimer=window.setTimeout(this.warmCloseGeometry,48);
   };
   private *buildLandmarks() {
     const sites=landmarkSiteData();
     for(const key of ['charminar','secretariat','buddha','cyber','masjid']){
-      const batch=createLandmarks(new Set([key]));
+      const batch=yield* landmarkSections(new Set([key]));
       for(const model of batch.children.slice())this.landmarks.add(model);
       yield;
     }
@@ -1937,7 +1972,7 @@ export class City {
     this.prelinkArtwork(this.landmarks);
     setSiteNight(this.landmarks,this.mode==='night');
   }
-  private *buildTile(tile:Tile,key:string,group:T.Group,detail:boolean):Generator<void> {
+  private *buildTile(tile:Tile,key:string,group:T.Group,detail:boolean):Generator<void|T.Group> {
     if(key==='-5_-3'&&tile.buildings.some(building=>building.id===thammidikuntaCompound.id)){
       // Keep the key used by buildingTiers stable between base and close passes.
       tile.buildings=tile.buildings.map(building=>building.id===thammidikuntaCompound.id
@@ -1951,8 +1986,28 @@ export class City {
       group.userData.roadClearance=this.tiles.at((tileX+.5)*size,(tileZ+.5)*size)?.object?.userData.roadClearance;
       const coverage:SiteCoverage={value:0};
       group.userData.coverage=coverage;
-      yield* this.buildBuildingBatch(this.buildingTiers.get(tile)??[],group,undefined,undefined,coverage,paint,
-        [(tileX+.5)*size,(tileZ+.5)*size]);
+      const center:MapPoint=[(tileX+.5)*size,(tileZ+.5)*size];
+      let buildings=this.buildingTiers.get(tile)??[];
+      const target=this.controls.target,span=this.getSpan();
+      if(buildings.length>320&&span<100&&this.tiles.at(target.x,target.z)?.data===tile){
+        const {first,rest}=yield* focusBlock(buildings,target.x,target.z,Math.max(22,span*1.25));
+        if(first.length&&rest.length>150){
+          const cell=new T.Group();
+          cell.name=group.name;
+          cell.userData.roadClearance=group.userData.roadClearance;
+          const mask=cell.userData.coverage={value:0};
+          let ready=false;
+          try{
+            yield* this.buildBuildingBatch(first,cell,undefined,undefined,mask,paint,center);
+            ready=true;
+            yield cell;
+          }finally{
+            if(!ready)disposeTile(cell);
+          }
+          buildings=rest;
+        }
+      }
+      yield* this.buildBuildingBatch(buildings,group,undefined,undefined,coverage,paint,center);
       this.buildingTiers.delete(tile);
       group.userData.start=performance.now();
       return;
@@ -2017,6 +2072,12 @@ export class City {
       let keep=owned?building:trim(building);
       if(keep&&halt&&!owned)keep=halt.building(keep);
       if(keep)buildings.push(keep);
+    }
+    // Infer after road and platform correction, before clearance and both detail levels.
+    // Authored campuses and airport blocks keep their surveyed silhouettes.
+    if(!(tileZ>=8&&tileX>=-4&&tileX<=0)){
+      yield* fillBlockHeights(buildings,id=>this.siteFootprints.has(id)||this.landmarkFootprints.has(id)
+        ||!!metroFrontages[id]||hitecConstructionFootprints.has(id));
     }
     for(const {building} of massing)buildings.push(building);
     buildings.push(...additions);
@@ -2085,12 +2146,33 @@ export class City {
     const localRoads=alignedRoads.filter(road=>!isMainRoad(road)&&road.k!=='runway'&&road.k!=='taxiway'&&
       !replacesHealthway(road)&&!replacesNtrPondPavement(road)&&(key!=='1_-2'||!replacesSailingApproach(road))&&keepRgiaRoad(road)&&!sunnamObsoleteRoad(road)&&!replacesDecemberLandmarkRoad(road))
       .flatMap(road=>{
-        const lane=landmarkLane(alignJubileeVenueRoad(road));
+        const lane=landmarkLane(alignJubileeVenueRoad(key==='0_-1'?alignGardenWalk(road):road));
         const aligned=lane&&banjaraRoadsideAccess(key,lane);
         const service=aligned&&hotelServiceRoad(key,aligned);
         return service?alignThammidikuntaAccess(service):[];
       });
     const cut=halt?(road:Road)=>halt.pathCut(road)??this.roadCut(road):this.roadCut;
+    if(tile.traffic){
+      const retained=new Set(localRoads);
+      const loops:number[][]=[];
+      let probes=0;
+      for(const [ids,points] of tile.traffic){
+        if(!ids.every(id=>retained.has(tile.roads[id])&&!cut(tile.roads[id])))continue;
+        // Check the swept lane, including long simplified segments between vertices.
+        let clear=true;
+        for(let i=0;i<points.length&&clear;i+=2){
+          const j=(i+2)%points.length,x=points[i]/100,z=points[i+1]/100;
+          const dx=points[j]/100-x,dz=points[j+1]/100-z,steps=Math.ceil(Math.hypot(dx,dz)/.4);
+          for(let k=0;k<steps;k++){
+            // Keep long circuits within the same incremental tile budget as roads.
+            if(++probes===1024){probes=0;yield;}
+            if(clearance.nearbyDistance(x+dx*k/steps,z+dz*k/steps,-Infinity,.33)<.33){clear=false;break;}
+          }
+        }
+        if(clear)loops.push(points);
+      }
+      this.motion.attachDistrictTraffic(group,loops);
+    }
     yield* drawRoads([...localRoads,...markings],streets,roads,this.elevationAt,cut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade);
     const streetOverview=this.mobileViewport?new T.Group():undefined;
     if(streetOverview){
@@ -2117,6 +2199,10 @@ export class City {
     group.add(lights);
     yield;
     const {trees,fallback,fit}=yield* this.buildTrees(tile,tileX,tileZ,clearance,distanceToRoad,Boolean(facades));
+    // Street activity is loaded only at walking zoom. Share the same
+    // fitted road margins that exclude trees and lights from the pavement.
+    group.userData.sidewalks={edges,localRoads,width:this.roadWidth,cut,distanceToRoad,
+      exclusions:()=>this.streetExclusions(tileX*size,tileZ*size,(tileX+1)*size,(tileZ+1)*size)};
     group.add(trees);
     let kbr:KbrTile|undefined;
     if(facades&&fallback&&fit){
@@ -2238,7 +2324,7 @@ export class City {
     metroArt?:SiteArt,coverage?:SiteCoverage,paint:PaintDistrict[]=[],split?:MapPoint,pilotFacades?:KbrFacade[],
     overviews?:{positions:number[];colors:number[]}[]):Generator<void> {
     if(!buildings.length)return;
-    const divisions=split?(this.mobileViewport&&group.name==='close-buildings'?4:2):1;
+    const divisions=!split?1:buildings.length>2400?8:buildings.length>550?4:2;
     const size=this.data.meta.tileSize,cell=size/divisions;
     const batches=Array.from({length:divisions**2},()=>({
       positions:[] as number[],colors:[] as number[],facades:[] as number[],
@@ -2247,7 +2333,6 @@ export class City {
     const shadowDivisions=Math.min(2,divisions),shadowStride=divisions/shadowDivisions;
     const shadowBatches=Array.from({length:shadowDivisions**2},():SolarShadowBatch=>({positions:[],projection:[]}));
     const concrete=palette.map(c=>new T.Color(c));
-    let roofBudget=paint.some(area=>area.id==='safilguda')?150:paint.length?88:52;
     const wall=new T.Color(),roof=new T.Color(),regionalTone=new T.Color();
     let index=0;
     let campus:SiteArt|undefined;
@@ -2315,7 +2400,7 @@ export class City {
         roof.set(marketPaint.roofColor);
       }
       const style=!detail&&!marketPaint&&!frontage&&!unfinished&&!(pilotFacades&&inKbrPilot(x,z))
-        ?neighbourhoodStyle(building,x,z,height,toneSeed,wall,roof,streetRoads):undefined;
+        ?neighbourhoodStyle(building,x,z,height,toneSeed,wall,roof,streetRoads,facade):undefined;
       if(metroArt&&frontage){
         const [station,style,name]=frontage;
         const stop=this.metroDetails.get('metro-'+station)?.station;
@@ -2327,10 +2412,14 @@ export class City {
       const {positions,colors,facades}=batches[batchIndex];
       const overview=overviews&&(overviews[batchIndex]??={positions:[],colors:[]});
       const start=positions.length;
-      polygon(positions,points,top,building.holes);
+      const quad=polygon(positions,points,top,building.holes);
       const roofProfile=/tile|slate/.test(building.roofMaterial??'')?2:
         /metal|steel/.test(building.roofMaterial??'')?3:toneSeed%5===0?1:0;
       let ridgeX=1,ridgeZ=0,longest=0;
+      // Only the convex fast path uses a known diagonal. Retain surveyed
+      // materials, complex outlines and authored rooftops as drawn.
+      const flat=quad&&!roofProfile&&!detail&&!marketPaint&&!frontage&&!unfinished&&!surveyColor&&
+        (!building.roofShape||building.roofShape==='flat')&&!building.roofMaterial&&!building.roofColor;
       if(roofProfile)for(const [i,[px,pz]] of points.entries()){
         const [ex,ez]=points[(i+1)%points.length],dx=ex-px,dz=ez-pz;
         const squared=dx*dx+dz*dz;
@@ -2343,19 +2432,28 @@ export class City {
       for(let i=start;i<positions.length;i+=3){
         const u=positions[i]-x,v=positions[i+2]-z;
         colors.push(roof.r,roof.g,roof.b);
-        facades.push(u*ridgeX+v*ridgeZ,v*ridgeX-u*ridgeZ,0,roofProfile);
+        if(flat){
+          // Map both copies of a diagonal endpoint identically, for either winding.
+          const px=positions[i],pz=positions[i+2];
+          const a=px===points[0][0]&&pz===points[0][1],c=px===points[2][0]&&pz===points[2][1];
+          const b=px===points[1][0]&&pz===points[1][1];
+          facades.push(b||c?1:0,a||b?0:1,-1,0);
+        }else facades.push(u*ridgeX+v*ridgeZ,v*ridgeX-u*ridgeZ,0,roofProfile);
       }
       if(overview)for(let j=start;j<positions.length;j+=3){
         overview.positions.push(positions[j],positions[j+1],positions[j+2]);
         overview.colors.push(roof.r,roof.g,roof.b);
       }
-      const roofDetail=district
-        ?pilotWeight>.56&&(district.id==='safilguda'||toneSeed%5<2||surveyColor)
-        :toneSeed%7>=2&&toneSeed%7<=4&&(!building.roofShape||building.roofShape==='flat')&&!building.roofMaterial;
-      if(!detail&&roofBudget>0&&roofDetail){
-        const start=positions.length;
-        addDistrictRoofDetails(positions,colors,facades,points as Ring,building.holes?.length??0,top,roof,toneSeed,surveyColor);
-        if(positions.length!==start)roofBudget--;
+      if(!detail&&!unfinished&&!frontage&&!marketPaint&&!(pilotFacades&&inKbrPilot(x,z))){
+        if(surveyColor){
+          addDistrictRoofDetails(positions,colors,facades,points as Ring,building.holes?.length??0,top,roof,toneSeed,
+            surveyColor,building,height,facade.profile);
+        }else{
+          // Decorrelate regular lot grids from the wall colour and window pattern.
+          const plotSeed=(Math.imul(Math.round(x*100),73856093)^Math.imul(Math.round(z*100),19349663))>>>0;
+          if(plotSeed%8!==0)rememberTerrace(group,building,points as Ring,x,z,top,height,roof,plotSeed,facade.profile,
+            style&&(style.profile===3||style.profile>=10)?style.face:undefined);
+        }
       }
       const floorAt=([u,v]:number[])=>Math.min(top-.03,this.terrain.sample(u,v)-.05);
       if(pilotFacades&&height>=.60&&!frontage&&inKbrPilot(x,z)){
@@ -2383,7 +2481,7 @@ export class City {
             appendAwning(style,strokeProfile,a,b,y1,y2,top,floors,positions,colors,facades,group.userData.roadClearance);
             // Candidate only. The fitted kerb and small-building clearance
             // are available once both parts of the tile have arrived.
-            if(toneSeed%3===0)(group.userData.shopEdges??=[]).push({
+            if(toneSeed%3!==2)(group.userData.shopEdges??=[]).push({
               x:style.roadX,z:style.roadZ,dx:b[0]-a[0],dz:b[1]-a[1],seed:toneSeed,area:style.id,
             });
           }
@@ -2442,6 +2540,29 @@ export class City {
       }
     }
   }
+  // Custom grounds supply their own street furniture and people. They
+  // don't all have ordinary building footprints in the road index.
+  private streetExclusions(west:number,north:number,east:number,south:number) {
+    const water=this.tileWaterTest(west,north,east,south);
+    const compound=compoundTreeClearance(west,north,east,south);
+    const hotel=hotelTreeClearance(west,north,east,south);
+    const sites=this.treesClearOf.filter(({min,max})=>min.x<east&&max.x>west&&min.z<south&&max.z>north);
+    const fields=this.airfields.filter(f=>f.minX<east&&f.maxX>west&&f.minZ<south&&f.maxZ>north);
+    return (x:number,z:number)=>water(x,z)||compound?.(x,z)||hotel?.(x,z)||
+      sites.some(({min,max})=>x>min.x-.16&&x<max.x+.16&&z>min.z-.16&&z<max.z+.16)||
+      fields.some(field=>pointInPolygon(x,z,field.outline));
+  }
+  private tileWaterTest(west:number,north:number,east:number,south:number) {
+    this.treeWaterBounds??=this.data.water.filter(feature=>!feature.line).map(feature=>{
+      const bounds=new T.Box2(),point=new T.Vector2();
+      for(const [x,z] of feature.p)bounds.expandByPoint(point.set(x,z));
+      return {feature,bounds};
+    });
+    const water=this.treeWaterBounds.filter(({bounds:{min,max}})=>min.x<east&&max.x>west&&min.y<south&&max.y>north);
+    return (x:number,z:number)=>water.some(({feature,bounds:{min,max}})=>x>=min.x&&x<=max.x&&z>=min.y&&z<=max.y&&pointInPolygon(x,z,feature.p)&&
+        !feature.holes?.some(hole=>pointInPolygon(x,z,hole)));
+  }
+
   private *buildTrees(data:Tile,tileX:number,tileZ:number,buildings:RoadClearance,distanceToRoad:ReturnType<typeof fitCanopiesNearRoads>,pilot:boolean) {
     const points:(RegionalTree&{h?:number})[]=[];
     const size=this.data.meta.tileSize,west=tileX*size,north=tileZ*size,east=west+size,south=north+size;
@@ -2454,10 +2575,15 @@ export class City {
     const random=seededRandom(16021991^Math.imul(tileX,73856093)^Math.imul(tileZ,19349663));
     const lake=project(78.475,17.424);
     const course=this.data.parks.find(feature=>feature.n==='Boulder Hills')?.p;
+    this.woodland??=woodlandIndex(this.data.parks,size);
+    const stands=this.woodland.get(tileX+'_'+tileZ);
+    if(stands)yield* plantWoodland(stands,west,north,size,points);
     const wooded=new Set(['wood','forest','orchard']);
     const gardens=new Set(['garden','grass','park','cemetery','nature_reserve','scrub','meadow','recreation_ground']);
     for(const p of data.parks){
       const kind=p.k??'',forest=wooded.has(kind);
+      // Local-only surveys still use the normal garden sampler.
+      if(stands&&forest&&stands.some(({area})=>area.k===kind&&area.p[0][0]===p.p[0]?.[0]&&area.p[0][1]===p.p[0]?.[1]))continue;
       if((!forest&&!gardens.has(kind))||p.line||p.p.length<4||
         p.n==='Safilguda Park'||p.n==='Sanjeevaiah Park'||openSiteGrounds.has(p.n??'')||
         (kind==='grass'&&(pointInPolygon(...uppalIslandCenter,p.p)
@@ -2468,7 +2594,7 @@ export class City {
       minZ=Math.max(north,minZ);maxZ=Math.min(south,maxZ);
       if(minX>=maxX||minZ>=maxZ)continue;
       const openGreen=kind==='meadow'||kind==='grass';
-      const spacing=forest?2.9:kind==='scrub'?18:openGreen?22:5.6;
+      const spacing=forest?2.9:kind==='scrub'?15:openGreen?22:4.1;
       const attempts=Math.min(forest?510:440,(maxX-minX)*(maxZ-minZ)/spacing);
       for(let i=0;i<attempts;i++){
         const x=minX+random()*(maxX-minX),z=minZ+random()*(maxZ-minZ);
@@ -2511,13 +2637,17 @@ export class City {
         }
       }
     }
+    // These suggestions are last so mapped vegetation always wins.
+    if(data.roads.length){
+      const protectedGround=data.parks.filter(p=>!p.line&&/^(parking|playground|industrial|construction|military|aerodrome|apron|cemetery|retail)$/.test(p.k??''));
+      for(const tree of gardenVerges(data.roads,west,north,size)){
+        if(pilot&&inKbrPilot(tree.x,tree.z))continue;
+        if(protectedGround.some(p=>pointInPolygon(tree.x,tree.z,p.p)))continue;
+        points.push(tree);
+      }
+    }
     if(!points.length&&!pilot)return {trees:new T.Group()};
-    this.treeWaterBounds??=this.data.water.filter(feature=>!feature.line).map(feature=>{
-      const bounds=new T.Box2(),point=new T.Vector2();
-      for(const [x,z] of feature.p)bounds.expandByPoint(point.set(x,z));
-      return {feature,bounds};
-    });
-    const water=this.treeWaterBounds.filter(({bounds:{min,max}})=>min.x<east&&max.x>west&&min.y<south&&max.y>north);
+    const inWater=this.tileWaterTest(west,north,east,south);
     const open=data.parks.filter(area=>area.k==='pitch'||area.k==='golf_course'||area.k==='sand');
     const iiitClearings=tileX===-7&&tileZ===-3?iiitCampusCorrections.treeClearings:[];
     const manuuClearings=tileX===-6&&(tileZ===-2||tileZ===-1)?manuuMapCorrections.clearings:[];
@@ -2546,20 +2676,39 @@ export class City {
         (nearbyManuuClearings.length&&x>-1126&&x<-1051&&z>-383&&z<-270&&nearbyManuuClearings.some(ring=>pointInPolygon(x,z,ring)))||
         (palaceClearings.length&&x>14&&x<33&&z>802&&z<829&&palaceClearings.some(ring=>pointInPolygon(x,z,ring)))||
         open.some(area=>pointInPolygon(x,z,area.p))||clearings.some(({min,max})=>x>min.x-s&&x<max.x+s&&z>min.z-s&&z<max.z+s))return 0;
-      if(water.some(({feature,bounds:{min,max}})=>x>=min.x&&x<=max.x&&z>=min.y&&z<=max.y&&pointInPolygon(x,z,feature.p)&&
-        !feature.holes?.some(hole=>pointInPolygon(x,z,hole))))return 0;
+      if(inWater(x,z))return 0;
       if(this.airfields.some(field=>x>=field.minX&&x<=field.maxX&&z>=field.minZ&&z<=field.maxZ&&pointInPolygon(x,z,field.outline)))return 0;
       return s;
     };
-    const accepted:typeof points=[],temporary:typeof points=[],used=new Set<string>();
+    const accepted:typeof points=[],temporary:typeof points=[];
+    // Index only occupied cells. Avoid scanning an entire park per garden.
+    const occupied=new Map<number,RegionalTree>();
+    const cellAt=(x:number,z:number)=>Math.floor(x/1.6)*65536+Math.floor(z/1.6);
+    const overlapsTree=(x:number,z:number,s:number)=>{
+      const range=Math.ceil((reach+s)/1.6),key=cellAt(x,z);
+      for(let i=-range;i<=range;i++)for(let j=-range;j<=range;j++){
+        const other=occupied.get(key+i*65536+j);
+        if(other&&(other.x-x)**2+(other.z-z)**2<(s+other.s)**2)return true;
+      }
+      return false;
+    };
     for(const [index,point] of points.entries()){
       if(index&&index%192===0)yield;
-      const {x,z}=point,key=Math.floor(x/1.6)+','+Math.floor(z/1.6);
-      if(used.has(key))continue;
+      const {x,z}=point,key=cellAt(x,z);
+      if(occupied.has(key))continue;
+      const verge=point.kind==='verge';
       const s=fit(point,.38);
+      if(point.kind==='courtyard'&&s&&overlapsTree(x,z,s))continue;
+      if(verge&&s){
+        // Rigid low walls need a level patch and space between adjacent beds.
+        const h=this.elevationAt(x,z);
+        if([[-1,0],[1,0],[0,1],[0,-1]].some(([u,v])=>Math.abs(this.elevationAt(x+s*u,z+s*v)-h)>.036*s))continue;
+        if(overlapsTree(x,z,s))continue;
+      }
       if(!s)continue;
-      (pilot&&inKbrPilot(x,z)?temporary:accepted).push({...point,s});
-      used.add(key);
+      // Reserve space for the most outlying leaf tips in both canopy LODs.
+      (pilot&&inKbrPilot(x,z)?temporary:accepted).push({...point,s:verge?s*.79:s});
+      occupied.set(key,point);
     }
     const understory:RegionalTree[]=[];
     const habitat=data.parks.filter(area=>!area.line&&(wooded.has(area.k??'')||area.k==='scrub'));
@@ -2682,6 +2831,7 @@ export class City {
           base.push(...u,...v,v[0],v[1]-.17,v[2],...u,v[0],v[1]-.17,v[2],u[0],u[1]-.17,u[2]);
         }
       });
+      yield;
       strip(rail,route.p,1.05,METRO_TRAIN_HEIGHT-.04,profile);
       strip(lineColors.get(route.color)!,route.p,.075,METRO_TRAIN_HEIGHT-.018,profile);
       // Both tracks sit 0.23 map units off centre, with 1,435 mm gauge.
@@ -2689,9 +2839,11 @@ export class City {
       for(const side of [-1,1])for(const edge of [-1,1]){
         const path=offsetMetroLine(route.p,side*.23+edge*gauge/2);
         strip(steel,path,.024,METRO_TRAIN_HEIGHT-.006,profile);
+        yield;
       }
       let travelled=0;
       for(let i=1;i<route.p.length;i++) {
+        if(i%160===0)yield;
         const a=route.p[i-1],b=route.p[i],distance=Math.hypot(b[0]-a[0],b[1]-a[1]);
         if(!distance)continue;
         for(let step=5-travelled%5;step<distance;step+=5) {
@@ -2722,6 +2874,7 @@ export class City {
       yield;
     }
     this.tracks.add(flatMesh(base,'#a5a9ab'),flatMesh(rail,'#666d70'));
+    yield;
     for(const [color,mesh] of lineColors)this.tracks.add(flatMesh(mesh,color));
     const rails=flatMesh(steel,'#c1c7c4');
     rails.name='transit-detail';
@@ -2957,7 +3110,8 @@ export class City {
         if(close!==(l.campus.kind==='building'))continue;
       }
       const featured=l.overview!==undefined&&span>=680&&this.transportFocus==='city';
-      const regional=l.id==='ramoji-film-city'&&span>=680&&this.transportFocus==='city';
+      const regionalPin=l.id==='ramoji-film-city'||l.id==='iit-hyderabad';
+      const regional=regionalPin&&span>=680&&this.transportFocus==='city';
       const offsetPin=featured||regional;
       const max=l.id==='airport'&&this.transportFocus==='city'?1500:l.max;
       // The fitted Pushpak network extends beyond the normal airport label range.
@@ -2994,7 +3148,9 @@ export class City {
       // gaps between staggered pins cannot consume a whole row of targets.
       const tight=metroPin&&compact&&this.mobileViewport&&height<=360;
       const gap=metroPin?2:7,card=this.cardBounds;
-      const fits=(u:number,v:number)=>u>w/2+5&&u<width-w/2-5&&v>=70&&
+      // Labels are bottom-anchored. Reserve the whole pill below the top controls.
+      const minBottom=networkPin?70:70+h;
+      const fits=(u:number,v:number)=>u>w/2+5&&u<width-w/2-5&&v>=minBottom&&
         (!card||u+w/2<=card.left||u-w/2>=card.right||v<=card.top||v-h>=card.bottom)&&
         (!metroPin||v>=(tight?78:82)&&v<=height-70&&!this.metroControls!.some(r=>
           u+w/2+gap>r.left&&u-w/2-gap<r.right&&v+gap>r.top&&v-h-gap<r.bottom))&&
@@ -3028,7 +3184,7 @@ export class City {
         element.classList.toggle('offset-station-pin',networkPin&&(u!==x||v!==y));
       }
       if(l.overview!==undefined)element.classList.toggle('overview-landmark',featured);
-      if(l.id==='ramoji-film-city')element.classList.toggle('regional-landmark',regional);
+      if(regionalPin)element.classList.toggle('regional-landmark',regional);
       element.style.opacity=opacity.toFixed(2);
       element.style.transform=`translate(${u}px, ${v}px) translate(-50%, -100%)`;
       if(offsetPin||networkPin&&(u!==x||v!==y)){
@@ -3069,7 +3225,9 @@ export class City {
     }
     this.landmarks.visible=span<1250;
     this.flag.group.visible=span<1050;
-    this.facadeDetail.value=1-T.MathUtils.smoothstep(span,65,154);
+    const height=this.viewportSize.y||720;
+    const detailSpan=span/T.MathUtils.clamp(height/720,.82,1.28);
+    this.facadeDetail.value=1-T.MathUtils.smoothstep(detailSpan,85,184);
     this.metroBlockCoverage.value=1-T.MathUtils.smoothstep(span,46,110);
     this.updateCitySites(span,delta);
     this.updateBuddhaFigure(span);
@@ -3091,7 +3249,8 @@ export class City {
     const overview=this.usesDistrictOverview(span);
     // At district scale, keep the surveyed roof silhouettes and taller walls.
     // The detailed meshes still take over before façades become legible.
-    const desktopBuildings=!this.mobileViewport&&this.usesDayDistrictDetail(span);
+    this.overviewBuildings=this.transportFocus==='city'&&districtOverview(span,height,this.mobileViewport,this.overviewBuildings);
+    const nearby=span<84&&this.tiles.root.visible;
     for(const tile of this.tiles.root.children){
       if(!tile.visible)continue;
       const style=tile.userData.style as TileStyle;
@@ -3106,7 +3265,7 @@ export class City {
       style.buildings.value=mass*loaded;
       style.mass.visible=style.buildings.value>0;
       if(style.buildingOverview){
-        const showOverview=(overview||desktopBuildings)&&this.mode==='day';
+        const showOverview=this.overviewBuildings&&this.mode==='day';
         const showShadows=!(overview&&showOverview);
         if(style.buildingOverview.visible!==showOverview||style.buildingOverview.userData.showShadows!==showShadows){
           style.buildingOverview.visible=showOverview;
@@ -3118,8 +3277,9 @@ export class City {
           }
         }
       }
+      if(nearby)this.terraces.consider(style.mass,this.viewFrustum,this.controls.target,time);
       style.trees.visible=trees;
-      style.trees.userData.setTreeDetail?.(trees&&span<68);
+      if(trees)style.trees.userData.setTreeDetail?.(span,loaded);
       style.lights.visible=showLights;
       if(style.kbr)this.updateKbr(tile,style.kbr,span,time,delta,trees);
       const footprints=style.siteFootprintOverview;
@@ -3135,9 +3295,11 @@ export class City {
           item.userData.coverage.value=close*opacity;
           item.visible=item.userData.coverage.value>0;
           if(item.visible&&opacity<1)this.needsRender=true;
+          if(nearby&&item.visible)this.terraces.consider(item as T.Group,this.viewFrustum,this.controls.target,time);
         }
       }
     }
+    if(this.terraces.update(time,span,this.cameraMotionActive,this.elevationAt,this.nightDetail.value))this.needsRender=true;
     this.updateAirport(span);
     const target=this.controls.target;
     const showStock=this.layerState.stations&&span<230&&
@@ -3213,7 +3375,9 @@ export class City {
         if(this.motion.roadTrafficPending)this.scheduleRoadTraffic();
         else this.needsRender=true;
       }
-    },12);
+    // Keep each slice bounded but avoid an extra frame of waiting between
+    // vehicle batches on phones. Input and camera motion still suspend work.
+    },4);
   }
   private scheduleRailDetail() {
     if(this.railDetailPreparation||this.railDetailTimer!==undefined||!this.railDetail.visible||
@@ -3563,11 +3727,20 @@ export class City {
       this.updateTransitStatus();
     }
     const addedPlane=this.addParkedAircraft();
+    const focus=updateMapDepth(this.haze,span,this.camera.position.distanceTo(this.controls.target),
+      this.controls.getPolarAngle(),this.nightDetail.value,Boolean(this.trackedFlight));
+    // Quantize only the compositor strength to avoid writing styles each frame.
+    const edge=cityMode?Math.round(focus*(this.mobileViewport?44:58)):0;
+    if(edge!==this.edgeFocus){
+      this.focusBands.hidden=!edge;
+      this.focusBands.style.setProperty('--edge-focus',String(edge/100));
+      this.edgeFocus=edge;
+    }
     this.renderer.render(this.scene,this.camera);
-    this.needsRender=addedPlane||regionalWaterChanged||districtWaterFading||expansionFading;
+    this.needsRender=!!this.terminalSections||addedPlane||regionalWaterChanged||districtWaterFading||expansionFading;
     // Leave the first map reveal to paint before indexing traffic routes.
     if(this.roadTrafficAfter===Infinity){
-      this.roadTrafficAfter=time+600;
+      this.roadTrafficAfter=time+180;
       if(this.deckSections||this.monumentSections)this.geometryTimer=window.setTimeout(this.warmCloseGeometry,250);
     }
     if(this.terrainPaint){
@@ -3766,6 +3939,7 @@ export class City {
     this.updateDrawingBuffer();
     const aspect=w/h,span=w<640?520:465;
     this.controls.minZoom=Math.min(.04,span/this.overviewFrame().span);
+    this.controls.maxZoom=span/minMapSpan;
     this.camera.left=-span*aspect/2;this.camera.right=span*aspect/2;this.camera.top=span/2;this.camera.bottom=-span/2;
     this.applyDetailViewport();
   };
@@ -3951,6 +4125,8 @@ export class City {
     const university=site?.id==='university-of-hyderabad'&&aspect<.8;
     const [x,z]=university?site.center:project(place.lon,lakeView?(aspect<.7?17.423:17.4207):place.lat);
     const area=expansionAt(x,z);
+    // Rotate horizontally to the signed elevation. Leave the camera pitch
+    // untouched for both instant and animated selections.
     const orientations:Record<string,number>={'secretariat':1.06,'charminar':.50,'mecca-masjid':.95,'birla-mandir':.65,'cyber-towers':.40,'durgam-bridge':-.44,'airport':.42,'begumpet-airport':.18,'central-secunderabad':secunderabadOverview.angle,'charminar-precinct':oldCityOverview.angle};
     const office=this.officeById.get(place.id);
     const detailed=railStationById.get(place.id);
@@ -3959,9 +4135,10 @@ export class City {
     const facade=facadeViews[place.id];
     const angle=orient?(facade?.angle??site?.angle??place.angle??detailed?.angle??orientations[place.id]
       ??(metroAngle!==undefined?metroAngle+.88:office?office.rotation+.64:undefined)):undefined;
-    const exteriorLake=reservoirSpan(place.id,aspect,angle??this.controls.getAzimuthalAngle(),ISOMETRIC_POLAR);
+    const exteriorLake=reservoirSpan(place.id,aspect,angle??this.controls.getAzimuthalAngle(),this.controls.getPolarAngle());
     const exhibit=place.model==='airshow';
-    const span=exhibit?Math.max(place.span,11/aspect):lakeView?Math.max(place.span,380/aspect):exteriorLake?Math.max(place.span,exteriorLake)
+    const frontage=orient?facade?.frontage:undefined;
+    const span=frontage?Math.max(frontage[2],frontage[3]/aspect):exhibit?Math.max(place.span,11/aspect):lakeView?Math.max(place.span,380/aspect):exteriorLake?Math.max(place.span,exteriorLake)
       :place.id==='begumpet-airport'?Math.max(place.span,350/aspect)
       :place.id==='central-secunderabad'?Math.max(place.span,175/aspect)
       :place.id==='charminar-precinct'?Math.max(place.span,120/aspect)
@@ -3971,14 +4148,17 @@ export class City {
       :detailed||metro?Math.max(place.span,place.span*.86/aspect)
       :area?Math.max(place.span,place.span*.76/aspect):place.span;
     const label=this.labels.find(entry=>entry.id===place.id);
-    const anchor=lakeView?undefined:label?.position;
+    // A close storefront selection may deliberately leave the roof pin off screen.
+    const anchor=frontage?this.frontageAnchor(frontage):lakeView?undefined:label?.position;
     this.activePlace={id:place.id,exhibit,anchor:anchor??new T.Vector3(x,this.groundHeight(x,z),z),initialSpan:span,labelSpan:label?.max};
     this.nextTransitStatusAt=0;
-    // Only the display aircraft and the arena under the flyover need a lower sightline.
-    const polar=exhibit?place.polar:site?.key==='local:arena'?site.polar??ISOMETRIC_POLAR:ISOMETRIC_POLAR;
     const display=label?.exhibit;
-    this.flyTo(x,z,span,instant,angle,display?.position.y,orient?polar:undefined);
+    this.flyTo(frontage?.[0]??x,frontage?.[1]??z,span,instant,angle,display?.position.y);
     this.requestArtwork(site?.artworkSiteId??site?.id,span);
+  }
+
+  private frontageAnchor([x,z]:readonly number[]){
+    return new T.Vector3(x,this.groundHeight(x,z),z);
   }
 
   private requestArtwork(artworkSiteId:string|undefined,span:number,frame=span) {
@@ -4129,7 +4309,7 @@ export class City {
       arrival.done();
     }
   }
-  flyTo(x:number,z:number,span:number,instant=false,angle?:number,targetY=this.groundHeight(x,z),polar?:number,duration=1300,arrival?:CameraArrival) {
+  flyTo(x:number,z:number,span:number,instant=false,angle?:number,targetY=this.groundHeight(x,z),polar?:number,duration?:number,arrival?:CameraArrival) {
     this.cancelCamera();
     this.gestureZoom=undefined;
     this.touchMoves.length=0;
@@ -4149,6 +4329,10 @@ export class City {
       const turn=angle!==undefined&&fromAngle!==undefined?angle-fromAngle:undefined;
       const angleDelta=turn===undefined?undefined:Math.atan2(Math.sin(turn),Math.cos(turn));
       const fromPolar=toPolar===undefined?undefined:this.controls.getPolarAngle();
+      // Nearby selections need little travel time. Preserve explicit timed arrivals.
+      const travel=this.controls.target.distanceTo(target)/Math.max(1,this.getSpan());
+      const zoomSteps=Math.abs(Math.log2(zoom/this.camera.zoom));
+      duration??=540+Math.min(510,travel*270+zoomSteps*100+Math.abs(angleDelta??0)*92);
       this.animation={from:this.controls.target.clone(),to:target,fromZoom:this.camera.zoom,toZoom:zoom,
         start:performance.now(),duration,fromAngle,angleDelta,fromPolar,toPolar,arrival};
     }
@@ -4187,6 +4371,10 @@ export class City {
     this.selected='overview';this.labelsDirty=true;
     this.flyTo(x,z,span,false,0,undefined,ISOMETRIC_POLAR);
   }
+  applySelectedRoute(id:string,route:import('./flight-route').FlightRoute){
+    this.liveFlights.applySelectedRoute(id,route);
+  }
+
   frameAircraft(bounds=this.liveFlights.airspaceBounds()) {
     this.awaitingAircraft=!bounds;
     if(!bounds){
@@ -4522,6 +4710,7 @@ export class City {
     if(amount===1)this.paintTransition=undefined;
     this.needsRender=true;
     (this.scene.background as T.Color).copy(paint.background);
+    this.haze.color.copy(paint.background);
     this.sun.color.copy(paint.sun);
     this.sun.position.copy(paint.direction).multiplyScalar(900);
     this.sun.intensity=paint.power;
@@ -4542,12 +4731,14 @@ export class City {
     this.clouds.sky.value.copy(paint.background);
   }
   private updateSolarShadows(delta:number) {
-    const strength=this.sunPaint.shadow*(.187+this.sunPaint.solar.w*.11);
+    const strength=this.sunPaint.shadow*(.245+this.sunPaint.solar.w*.13);
     // District-scale shadows add overdraw while their silhouettes are tiny.
     // Restore the same shadows once the camera settles.
     const districtMotion=this.cameraMotionActive&&this.transportFocus==='city'&&
       (this.sceneSpan>=540||this.denseDesktopOverview(this.sceneSpan));
-    const visible=strength>.002&&!this.mobileInputActive&&!districtMotion;
+    // At street scale the visible shadow batches are small. Keep the feet
+    // of the buildings anchored while dragging instead of flashing to flat.
+    const visible=strength>.002&&(!this.mobileInputActive||this.sceneSpan<64)&&!districtMotion;
     if(visible!==this.solarShadowsVisible){
       this.solarShadowsVisible=visible;
       for(const shade of this.solarShadowMaterials)shade.visible=visible;
@@ -4577,7 +4768,9 @@ export class City {
     const label=this.labels.find(entry=>entry.id===view.place);
     const place=label?.id&&(this.stationPlaces.get(label.id)??this.expansionPlaces.get(label.id)??places.find(entry=>entry.id===label.id));
     if(label&&place){
-      this.activePlace={id:place.id,anchor:label.position,initialSpan:Math.max(place.span,view.span),labelSpan:label.max};
+      const frontage=facadeViews[place.id]?.frontage;
+      const anchor=frontage?this.frontageAnchor(frontage):label.position;
+      this.activePlace={id:place.id,anchor,initialSpan:Math.max(place.span,view.span),labelSpan:label.max};
     }
     this.flyTo(x,z,view.span,true,view.angle,undefined,view.polar??ISOMETRIC_POLAR);
     const site=view.place?citySiteById.get(view.place):undefined;
@@ -4589,6 +4782,7 @@ export class City {
     this.detailWait?.resume();
     this.mapInputAbort.abort();
     window.clearTimeout(this.geometryTimer);
+    if(this.geometryIdle!==undefined)window.cancelIdleCallback(this.geometryIdle);
     window.clearTimeout(this.begumpetArtworkTimer);
     this.begumpetArtwork?.return(undefined);
     this.regionalRoadPreparation?.dispose();
@@ -4626,6 +4820,6 @@ export class City {
     for(const texture of textures)texture.dispose();
     for(const model of this.siteModels.children)
       for(const water of (model.userData.waterSurfaces??[]) as ReturnType<typeof createDistrictWater>[])water.dispose();
-    this.water.material.dispose();this.clouds.dispose();this.renderer.dispose();this.labelRoot.remove();this.flightLabels.remove();this.railPins.dispose();this.renderer.domElement.remove();
+    this.water.material.dispose();this.clouds.dispose();this.renderer.dispose();this.focusBands.remove();this.labelRoot.remove();this.flightLabels.remove();this.railPins.dispose();this.renderer.domElement.remove();
   }
 }

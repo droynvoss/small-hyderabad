@@ -1,6 +1,7 @@
 /** @typedef {{lon:number,lat:number,span:number,angle:number,polar:number,time:string,place:string,focus?:'aircraft'|'metro'|'rail'|'bus',layers?:Record<string,boolean>}} ViewState */
 const layersInOrder=['labels','traffic','boats','trees','trains','flights','stations'];
 const transportFocuses=new Set(['aircraft','metro','rail','bus']);
+export const minMapSpan=4.6;
 export const maxMapSpan=22000;
 export const regionalExtent=[78.092,17.19,78.722,17.626];
 /** @param {ViewState} view */
@@ -23,7 +24,7 @@ export function decodeView(hash) {
     const [lon,lat,span,angle,polar]=values.map(Number);
     if(![lon,lat,span,angle,polar].every(Number.isFinite))return null;
     const [west,south,east,north]=regionalExtent;
-    if(lon<west||lon>east||lat<south||lat>north||span<13||span>maxMapSpan||Math.abs(angle)>Math.PI+.01||polar<.24||polar>1.36)return null;
+    if(lon<west||lon>east||lat<south||lat>north||span<minMapSpan||span>maxMapSpan||Math.abs(angle)>Math.PI+.01||polar<.24||polar>1.36)return null;
     const requestedTime=params.get('t')||'day';
     const time=['auto','day','sunset','night'].includes(requestedTime)?requestedTime:'day';
     const requestedPlace=params.get('p')||'hussain-sagar';

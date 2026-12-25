@@ -1,13 +1,14 @@
 import { parkedTugs } from './airport-service';
 import { standDimensions } from './observed-aircraft';
-import { rgiaTerminalParking } from './rgia-layout';
+import { contactPiers, rgiaTerminalParking } from './rgia-layout';
 import { yard } from './heritage-district-kit';
 import { applyFlagWind, expandFlagBounds, flagClothGeometry } from './flag-cloth';
 import * as T from 'three';
 import { installSigns } from './site-signs';
 import { places } from './places';
 import { project, seededRandom, pointInPolygon } from './geo.mjs';
-import { applyIllustratedMaterial } from './illustrated-material';
+import { illustrateLandmark, inkBox, inkCylinder, inkBuffer } from './landmark-ink';
+import { applyIllustratedMaterial, architecturalEdges } from './illustrated-material';
 import { SiteArt, type Ring, type SiteLightAnchor } from './site-model-kit';
 import type { TerrainField } from './terrain';
 import { standGuidance, type ApronGate } from './airport-taxi';
@@ -54,13 +55,11 @@ export const surveyedLandmarks:Readonly<Record<string,SurveyedLandmark>> = {
 };
 
 function part(parent: T.Group, geometry: T.BufferGeometry, color: string, x: number, y: number, z: number) {
-  const clean=parent.userData.cleanFinish||parent.parent?.userData.cleanFinish;
-  const key=clean?`clean:${color}`:color;
-  let material = materials.get(key);
+  let material = materials.get(color);
   if (!material) {
     material = new T.MeshStandardMaterial({color, roughness: .94});
-    if(!clean)applyIllustratedMaterial(material,.87);
-    materials.set(key, material);
+    illustrateLandmark(material,.87);
+    materials.set(color, material);
   }
   const model = new T.Mesh(geometry, material);
   model.position.set(x,y,z);
@@ -866,6 +865,7 @@ function flag(parent:T.Group){
   expandFlagBounds(geometry);
   const cloth=new T.MeshStandardMaterial({roughness:.96,side:T.DoubleSide});
   applyFlagWind(cloth);
+  applyIllustratedMaterial(cloth,.53,'model');
   parent.add(new T.Mesh(geometry,cloth));
 }
 
@@ -937,7 +937,6 @@ function shahiMaqbara(parent:T.Group) {
 }
 
 function masjid(parent:T.Group){
-  parent.userData.cleanFinish=true;
   const granite='#aaa394', dressed='#c3b9a6', edge='#d5cbbc', inner='#68675d';
   const plan=[[-3.26,2.04],[3.26,2.04],[3.26,-2.02],[.72,-2.02],[.72,-3.06],
     [-.68,-3.06],[-.68,-2.02],[-3.26,-2.02]] as const;
@@ -1073,6 +1072,14 @@ export function landmarkSiteData(){
 
 /** Write transformed parts into their final batch without cloning each mesh. */
 function batchSite(source:T.Group) {
+  const steps=batchParts(source);
+  for(;;){
+    const next=steps.next();
+    if(next.done)return next.value;
+  }
+}
+
+function* batchParts(source:T.Group):Generator<void,T.Group> {
   const groups=new Map<T.Material,T.Mesh<T.BufferGeometry,T.Material>[]>();
   const reusable=new Set<T.BufferGeometry>([boxes,spheres,smallSpheres,flatPaneGeometry]);
   const temporary=new Set<T.BufferGeometry>();
@@ -1086,7 +1093,8 @@ function batchSite(source:T.Group) {
   });
 
   const site=new T.Group();
-  const normalMatrix=new T.Matrix3(),vertex=new T.Vector3();
+  const normalMatrix=new T.Matrix3();
+  let processed=0;
   for(const [appearance,parts] of groups){
     const attributes=Object.entries(parts[0].geometry.attributes);
     let vertexCount=0,indexCount=0;
@@ -1100,26 +1108,45 @@ function batchSite(source:T.Group) {
     for(const [name,{itemSize}] of attributes)
       merged.setAttribute(name,new T.BufferAttribute(new Float32Array(vertexCount*itemSize),itemSize));
 
+    const ink=architecturalEdges&&appearance instanceof T.MeshStandardMaterial?inkBuffer(merged):undefined;
     let base=0,offset=0;
     for(const {geometry,matrixWorld} of parts){
       const count=geometry.getAttribute('position').count;
       const index=geometry.index;
+      if(ink&&geometry===boxes)inkBox(ink,base,true);
+      if(ink&&geometry instanceof T.CylinderGeometry)inkCylinder(ink,base,geometry,!!index);
       if(index){
         for(let i=0;i<index.count;i++)indices[offset++]=base+index.getX(i);
       }else{
         for(let i=0;i<count;i++)indices[offset++]=base+i;
       }
-      normalMatrix.getNormalMatrix(matrixWorld);
+      // Object3D transforms are affine. Write directly to the final arrays
+      // so the large terminal and monument batches need no vector round trip.
+      const m=matrixWorld.elements,n=normalMatrix.getNormalMatrix(matrixWorld).elements;
       for(const [name,{itemSize}] of attributes){
         const input=geometry.getAttribute(name).array;
         const output=merged.getAttribute(name).array;
         if(name==='position'){
-          for(let i=0;i<count;i++)vertex.fromArray(input,i*3).applyMatrix4(matrixWorld).toArray(output,(base+i)*3);
+          for(let j=0,k=base*3;j<count*3;j+=3,k+=3){
+            const x=input[j],y=input[j+1],z=input[j+2];
+            output[k]=m[0]*x+m[4]*y+m[8]*z+m[12];
+            output[k+1]=m[1]*x+m[5]*y+m[9]*z+m[13];
+            output[k+2]=m[2]*x+m[6]*y+m[10]*z+m[14];
+          }
         }else if(name==='normal'){
-          for(let i=0;i<count;i++)vertex.fromArray(input,i*3).applyNormalMatrix(normalMatrix).toArray(output,(base+i)*3);
+          for(let j=0,k=base*3;j<count*3;j+=3,k+=3){
+            const x=input[j],y=input[j+1],z=input[j+2];
+            const a=n[0]*x+n[3]*y+n[6]*z,b=n[1]*x+n[4]*y+n[7]*z,c=n[2]*x+n[5]*y+n[8]*z;
+            const scale=1/(Math.sqrt(a*a+b*b+c*c)||1);
+            output[k]=a*scale;
+            output[k+1]=b*scale;
+            output[k+2]=c*scale;
+          }
         }else output.set(input,base*itemSize);
       }
       base+=count;
+      processed+=count;
+      if(processed>=8192){processed=0;yield;}
     }
     merged.setIndex(new T.BufferAttribute(indices,1));
     merged.computeBoundingSphere();
@@ -1163,7 +1190,7 @@ function siteShadow(model:string){
   return surface;
 }
 
-export function createLandmarks(models?:ReadonlySet<string>){
+export function* landmarkSections(models?:ReadonlySet<string>):Generator<void,T.Group>{
   const root=new T.Group();
   root.name='Hand-modeled Hyderabad landmarks';
   for(const place of landmarkSiteData()){
@@ -1178,10 +1205,11 @@ export function createLandmarks(models?:ReadonlySet<string>){
     figure?.removeFromParent();
     const nightArtwork=source.getObjectByName('window-light');
     nightArtwork?.removeFromParent();
-    const model=batchSite(source);
+    yield;
+    const model=yield* batchParts(source);
     if(nightArtwork)model.add(nightArtwork);
     if(figure){
-      const fallback=batchSite(figure as T.Group);
+      const fallback=yield* batchParts(figure as T.Group);
       fallback.name=figure.name;
       model.add(fallback);
     }
@@ -1223,7 +1251,7 @@ function terminalSlices(p:number[][],x:number){
   return intersections.sort((a,b)=>a-b);
 }
 
-function terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds,originX:number) {
+function* terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds,originX:number) {
   const rows=18,roofA:number[]=[],roofB:number[]=[],seams:number[]=[];
   const breaks=new Set(outline.map(point=>point[0]));
   const joints=[-429,-414.7,-397.7,-392.2,-361.5,-358.5,-332.0,-318.8].map(x=>x-originX);
@@ -1244,6 +1272,7 @@ function terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds,or
     for(const point of [p0,p3,p2,p0,p2,p1])vertices.push(point[0],point[1]+raise,point[2]);
   };
   for(let i=1;i<sorted.length;i++){
+    if(i%24===0)yield;
     const a=sorted[i-1],b=sorted[i],width=b-a;
     if(width<1e-5)continue;
     const inset=Math.min(width*.001,1e-5);
@@ -1256,10 +1285,10 @@ function terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds,or
         const target=(wing&&row%6<2)||(world>-394&&world<-364&&row>11)?roofB:roofA;
         panel(target,a,b,left,right,j,row/rows,(row+1)/rows);
       }
-      const ribLines=wing?[.10,.22,.36,.50,.64,.78,.90]:[.075,.50,.925];
+      const ribLines=wing?[.19,.32,.45,.58,.71]:[.075,.50,.925];
       const span=Math.max(1,((left[j+1]-left[j])+(right[j+1]-right[j]))*.5);
       for(const t of ribLines)
-        panel(seams,a,b,left,right,j,t-.041/span,t+.041/span,.025);
+        panel(seams,a,b,left,right,j,t-(wing?.093:.041)/span,t+(wing?.093:.041)/span,.025);
       const structural=joints.some(x=>Math.abs(a-x)<.0001);
       if(structural&&width>.025){
         const end=a+.040;
@@ -1269,7 +1298,7 @@ function terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds,or
       }
     }
   }
-  for(const [vertices,color] of [[roofA,'#bfc3b8'],[roofB,'#afb8ae'],[seams,'#89978f']] as const){
+  for(const [vertices,color] of [[roofA,'#bfc3b8'],[roofB,'#afb8ae'],[seams,'#657571']] as const){
     if(!vertices.length)continue;
     const shape=new T.BufferGeometry();
     shape.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
@@ -1286,7 +1315,7 @@ function terminalRoof(parent:T.Group,outline:number[][],bounds:TerminalBounds,or
     for(let i=0;i<intervals.length-1;i+=2){
       const w=intervals[i+1]-intervals[i];
       if(w<4)continue;
-      for(const t of [.45,.76]){
+      for(const t of [.49,.81]){
         const point=roofPoint(x,intervals[i],intervals[i+1],t);
         const depth=Math.min(w*.092,1.84);
         const cabin=box(parent,.27,.13,depth,point[0],point[1]-.062,point[2],'#9ca9a4');
@@ -1313,6 +1342,8 @@ const terminalPane=new T.MeshStandardMaterial({color:'#aeb9ab',roughness:.5,
   emissive:'#d9aa71',emissiveIntensity:.075,userData:{airportPane:true}});
 const terminalFixture=new T.MeshStandardMaterial({color:'#d7d0b5',roughness:.7,
   emissive:'#edc68b',emissiveIntensity:.08,userData:{airportFixture:true}});
+applyIllustratedMaterial(terminalPane,.62);
+applyIllustratedMaterial(terminalFixture,.75);
 export const rgiaForecourtFootprintId='9a060588-01ff-42bd-823f-c9b128e90d27';
 
 function terminalForecourt(apron:SiteArt,lights:SiteLightAnchor[]){
@@ -1386,8 +1417,7 @@ function terminalForecourt(apron:SiteArt,lights:SiteLightAnchor[]){
   return model;
 }
 
-function terminalFace(parent:T.Group,outline:number[][],aprons:number[][][],origin:number[],gates:{x:number;z:number}[],
-  lights:SiteLightAnchor[],stands:ApronGate[],baseY:number,elevation:SiteArt['floor']){
+function* terminalFace(parent:T.Group,outline:number[][],origin:number[],lights:SiteLightAnchor[],baseY:number){
   const winding=outline.reduce((sum,a,i)=>{
     const b=outline[(i+1)%outline.length];
     return sum+a[0]*b[1]-b[0]*a[1];
@@ -1407,6 +1437,7 @@ function terminalFace(parent:T.Group,outline:number[][],aprons:number[][][],orig
     const side=-winding;
     const cols=Math.max(1,Math.ceil(length/.73));
     for(let n=0;n<cols;n++){
+      if(n%32===0)yield;
       const offset=(n/cols-.5)*length;
       box(wall,.066,1.90,.15,offset,.43,0,'#bec9be');
       const u=length/cols;
@@ -1423,56 +1454,50 @@ function terminalFace(parent:T.Group,outline:number[][],aprons:number[][][],orig
       const t=n/length,x=T.MathUtils.lerp(a[0],b[0],t),z=T.MathUtils.lerp(a[1],b[1],t);
       lights.push({position:[x+origin[0]+outwardX*.53,baseY+1.38,z+origin[1]+outwardZ*.53],range:5.0,power:7.2});
     }
-    if(length<7.6||!aprons.length)continue;
-    const gateCount=Math.floor(length/7.6);
-    for(let n=0;n<gateCount;n++){
-      const t=(n+.5)/gateCount;
-      const x=T.MathUtils.lerp(a[0],b[0],t),z=T.MathUtils.lerp(a[1],b[1],t);
-      const gateX=x+outwardX*4.75,gateZ=z+outwardZ*4.75;
-      if(!airportTerminalContains(gateX+origin[0],gateZ+origin[1],aprons))continue;
-      if(gates.some(gate=>Math.hypot(gate.x-gateX,gate.z-gateZ)<6.8))continue;
-      gates.push({x:gateX,z:gateZ});
-      const pier=new T.Group();
-      pier.position.set(x,0,z);
-      pier.rotation.y=Math.atan2(outwardX,outwardZ);
-      parent.add(pier);
-      box(pier,.45,.42,1.30,0,.71,.65,'#a2b6b5');
-      for(const side of [-1,1])for(let bay=0;bay<3;bay++){
-        box(pier,.021,.236,.36,side*.229,.84,.23+bay*.41,'#8ea7a4').material=terminalPane;
-        box(pier,.029,.258,.027,side*.239,.84,.42+bay*.41,'#b3beb3');
-      }
-      box(pier,.50,.06,1.32,0,1.12,.65,'#e1ddd0');
-      // Sample each support at its own contact point. The tunnel stays level.
-      const supportY=elevation(x+origin[0]+outwardX*1.13,z+origin[1]+outwardZ*1.13)-baseY-.04;
-      disc(pier,.071,.73-supportY,0,supportY,1.13,'#a2a99d',.060,7);
-      disc(pier,.107,.095,0,supportY,1.13,'#818e85',.093,9);
-      const end=box(pier,.51,.31,.28,0,.84,1.4,'#a1b0ab');
-      const mouth=end.position.z+end.scale.z*.5;
-      box(pier,.307,.295,.012,0,end.position.y-.1475,mouth,'#596968');
-      stands.push({stand:[x+origin[0]+outwardX*6.65+outwardZ*.47,z+origin[1]+outwardZ*6.65-outwardX*.47],
-        bridge:[x+origin[0]+outwardX*mouth,z+origin[1]+outwardZ*mouth],
-        outward:[outwardX,outwardZ],height:baseY+end.position.y});
-      if(gates.length%2===1){
-        const mastY=elevation(x+origin[0]+outwardX*.62-outwardZ*1.42,z+origin[1]+outwardZ*.62+outwardX*1.42)-baseY-.04;
-        disc(pier,.074,2.02-mastY,-1.42,mastY,.62,'#85908a',.043,7);
-        box(pier,.32,.097,.23,-1.42,1.94,.65,'#d4c39e');
-        box(pier,.27,.031,.18,-1.42,1.94,.65,'#edcc96').material=terminalFixture;
-        const worldX=x+origin[0]+outwardX*.65-outwardZ*1.42;
-        const worldZ=z+origin[1]+outwardZ*.65+outwardX*1.42;
-        lights.push({position:[worldX,baseY+1.96,worldZ],range:6.8,power:10.0});
-      }
-    }
   }
 }
 
-export function createAirportTerminals(footprints:number[][][],aprons:Ring[],terrain:TerrainField,taxiways:Ring[]){
+function boardingPiers(footprints:number[][][],baseY:number,elevation:SiteArt['floor'],lights:SiteLightAnchor[]){
+  const source=new T.Group(),stands:ApronGate[]=[];
+  for(const {stand,wall:[x,z],outward,depth,type} of contactPiers(footprints)){
+    const [dx,dz]=outward;
+    const pier=new T.Group();
+    pier.position.set(x,baseY,z);
+    pier.rotation.y=Math.atan2(dx,dz);
+    source.add(pier);
+    // Keep the fixed section clear of the nose even for a wide-body.
+    const reach=Math.min(3.82,depth-(type?standDimensions(type).half:4.2)-.95);
+    const bays=Math.ceil(reach/.43),step=reach/bays;
+    box(pier,.44,.4,reach+.24,0,.71,(reach-.24)/2,'#a2b6b5');
+    box(pier,.52,.055,reach+.26,0,1.11,(reach-.24)/2,'#e1ddd0');
+    for(const side of [-1,1])for(let n=0;n<bays;n++){
+      box(pier,.021,.236,step-.042,side*.224,.84,step*(n+.5),'#86a6aa').material=terminalPane;
+    }
+    const post=reach-.18,ground=elevation(x+dx*post,z+dz*post)-baseY;
+    disc(pier,.075,.77-ground,0,ground,post,'#a2a99d',.062,8);
+    disc(pier,.113,.092,0,ground,post,'#818e85',.095,9);
+    disc(pier,.315,.45,0,.69,reach,'#9caaa9',.315,12);
+    disc(pier,.338,.054,0,1.14,reach,'#dddace',.338,12);
+    box(pier,.35,.29,.035,0,.77,reach+.3,'#425862');
+    const mouth=reach+.31;
+    stands.push({stand,bridge:[x+dx*mouth,z+dz*mouth],outward,height:baseY+.915});
+    if(stands.length%2===1){
+      const lx=x+dx*.74-dz*1.4,lz=z+dz*.74+dx*1.4,foot=elevation(lx,lz)-baseY;
+      disc(pier,.072,2.04-foot,-1.4,foot,.74,'#85908a',.043,7);
+      box(pier,.42,.097,.23,-1.4,2,.74,'#b6af99');
+      box(pier,.36,.035,.18,-1.4,1.965,.74,'#edcc96').material=terminalFixture;
+      lights.push({position:[lx,baseY+1.96,lz],range:6.8,power:10});
+    }
+  }
+  return {source,stands};
+}
+
+export function* airportTerminalSections(footprints:number[][][],aprons:Ring[],terrain:TerrainField,taxiways:Ring[]){
   const apron=new SiteArt({id:'RGIA gate markings',center:[-377,1885]},terrain);
   const elevation=apron.floor;
   const root=new T.Group();
   root.name='Rajiv Gandhi airport terminal';
-  const gates:{x:number;z:number}[]=[];
   const lights:SiteLightAnchor[]=[];
-  const stands:ApronGate[]=[];
   // Both wings meet at the same floor level. Sink the slab below the west end.
   const baseY=elevation(-377.4,1893.2)-.1;
   for(const points of footprints){
@@ -1487,36 +1512,45 @@ export function createAirportTerminals(footprints:number[][][],aprons:Ring[],ter
     part(source,base,'#b9beb1',0,bottom,0).rotation.x=-Math.PI/2;
     const ceilings=new T.ExtrudeGeometry(shape,{depth:.13,bevelEnabled:false});
     part(source,ceilings,'#c0c9bd',0,2.42,0).rotation.x=-Math.PI/2;
-    terminalRoof(source,outline,terminalBounds(outline),origin[0]);
-    const localGates=gates.map(gate=>({x:gate.x-origin[0],z:gate.z-origin[1]}));
-    const previousGateCount=localGates.length;
-    terminalFace(source,outline,aprons,origin,localGates,lights,stands,baseY,elevation);
-    for(const gate of localGates.slice(previousGateCount))gates.push({x:gate.x+origin[0],z:gate.z+origin[1]});
-    const terminal=batchSite(source);
+    yield* terminalRoof(source,outline,terminalBounds(outline),origin[0]);
+    yield* terminalFace(source,outline,origin,lights,baseY);
+    const terminal=yield* batchParts(source);
     terminal.position.set(origin[0],baseY,origin[1]);
     root.add(terminal);
   }
+  const {source,stands}=boardingPiers(footprints,baseY,elevation,lights);
+  root.add(yield* batchParts(source));
   // Keep raised landside kerbs out of the airside paint mesh and its clearance checks.
   const forecourt=new SiteArt({id:'RGIA forecourt paving',center:[-377,1885]},terrain);
+  yield;
   root.add(terminalForecourt(forecourt,lights),forecourt.finish({value:1}));
+  yield;
   // Local +v follows the aircraft nose. The concrete follows the terrain,
   // independently of the level terminal floor and boarding bridges.
   const tugs:T.Matrix4[]=[];
   const guidance=standGuidance(aprons,taxiways);
   const paint=(p:Ring[number],heading:number,type:string)=>{
     const q=yard(apron,...p,-heading);
-    const {half,noseWheel}=standDimensions(type);
+    const {half,wing,noseWheel}=standDimensions(type);
+    for(const side of [-1,1]){
+      const edge=side*(wing+.16);
+      apron.path([q.at(edge,-half-.32),q.at(edge,.3),q.at(edge*.66,half+.25)],.033,.049,'#ede4cf');
+    }
     const paths=guidance({stand:p,outward:[-Math.sin(heading),-Math.cos(heading)]});
+    // Recessed stop boards at the tail end of each contact stand.
+    apron.grade(q.rectangle(0,-half-.39,.82,.31),.055,'#d6b65b');
+    for(const u of [-.22,0,.22])apron.grade(q.rectangle(u,-half-.39,.072,.17),.06,'#604f3b');
     for(const path of paths)apron.path(path,.041,.052,'#e9bd49');
     apron.path([q.at(0,paths.length?0:-half-.52),q.at(0,noseWheel)],.041,.052,'#e9bd49');
     apron.path([q.at(-.38,noseWheel),q.at(.38,noseWheel)],.055,.053,'#e1cb87');
     const [x,z]=q.at(-1.12,half-.30);
     tugs.push(new T.Matrix4().makeRotationY(heading).setPosition(x,apron.floor(x,z)+.043,z));
   };
-  for(const {p,heading,type} of rgiaTerminalParking)paint(p,heading,type);
+  for(const {p,heading,type} of rgiaTerminalParking){paint(p,heading,type);yield;}
   for(const {stand,outward} of stands){
     if(rgiaTerminalParking.some(({p,type})=>Math.hypot(p[0]-stand[0],p[1]-stand[1])<standDimensions(type).wing+2.22))continue;
     paint(stand,Math.atan2(-outward[0],-outward[1]),'A320');
+    yield;
   }
   root.add(apron.finish({value:1}),parkedTugs(tugs));
   root.userData.airportLights=lights;

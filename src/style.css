@@ -56,6 +56,33 @@ h3 { font-size: 15px; }
 #map { touch-action: none; }
 .city-canvas { cursor: grab; }
 .city-canvas:active { cursor: grabbing; }
+.map-focus { pointer-events: none; }
+.map-focus::before,.map-focus::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 21%;
+  top: 0;
+  -webkit-backdrop-filter: blur(1.45px);
+  backdrop-filter: blur(1.45px);
+  mask-image: linear-gradient(to bottom,black,transparent);
+  opacity: var(--edge-focus);
+}
+.map-focus::after {
+  top: auto;
+  bottom: 0;
+  height: 17%;
+  mask-image: linear-gradient(to top,black,transparent);
+}
+@media (max-width: 680px), (pointer: coarse) {
+  .map-focus::before,.map-focus::after {
+    -webkit-backdrop-filter: blur(1px);
+    backdrop-filter: blur(1px);
+  }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .map-focus { display: none; }
+}
 .map-labels { pointer-events: none; overflow: hidden; }
 .search-dock { position: absolute; inset: var(--edge-top) auto auto var(--edge-start); z-index: 33; display: flex; gap: 8px; width: min(25rem, 100vw - var(--edge-start) - var(--edge-end) - 376px); }
 .search-area { flex: 1; min-width: 0; }

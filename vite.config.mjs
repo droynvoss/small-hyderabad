@@ -43,8 +43,8 @@ const campusCatalog=new Set([
 
 const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);
 const transportRenderers=new Set([
-  'motion.ts','road-signals.mjs','traffic-signals.ts','street-lights.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
-  'aircraft-kind.ts','helicopter-model.ts','begumpet-detail.ts','airport-activity.ts','gate-service.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
+  'motion.ts','civic-structures.ts','road-signals.mjs','traffic-signals.ts','street-lights.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
+  'helicopter-model.ts','begumpet-detail.ts','airport-activity.ts','gate-service.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
 ]);
 
 function westernMapRevision() {
@@ -84,6 +84,10 @@ export default defineConfig(async ({ command, mode }) => {
   }
 
   return {
+    // Ignored local builds can contain thousands of generated place pages.
+    // Only the app entry needs dependency discovery and the live file watcher.
+    optimizeDeps:{entries:['index.html']},
+    server:{watch:{ignored:['**/.cache/**']}},
     define: {
       'import.meta.env.MAP_ORIGIN': JSON.stringify(distribution?.origin??''),
       'import.meta.env.MAP_ASSETS': JSON.stringify(distribution?.urls??{}),
@@ -107,14 +111,16 @@ export default defineConfig(async ({ command, mode }) => {
             if (source<0) return;
             const file=id.slice(source+5);
             // Keep shared layouts with the catalog that references them at boot.
-            if (file==='raidurg-skywalk-layout.ts'||file==='gudimalkapur-hall-layout.ts') return 'map-west-site-catalog';
+            if (file==='raidurg-skywalk-layout.ts'||file==='raidurg-walk-layout.ts'||file==='gudimalkapur-hall-layout.ts') return 'map-west-site-catalog';
             // The western extension always requests these pairs together.
             if (file==='iit-hyderabad-places.ts'||file==='nh65-places.ts') return 'western-places';
             if (file==='iit-hyderabad-road-corrections.json'||file==='iit-hyderabad-landcover.json') return 'western-surveys';
             if (siteFootprintData.has(file)) return 'map-site-footprints';
             if (vegetationData.has(file)) return 'map-vegetation-data';
-            if (file==='airline-wordmarks.json'||file==='airline-art.ts') return 'map-liveries';
-            if (file==='neighbourhood-facades.ts'||file==='building-art.ts') return 'map-facades';
+            if (['airline-wordmarks.json','airline-art.ts','aircraft-livery.ts','branded-aircraft-paint.ts',
+              'airframe-mesh.ts','aircraft-kind.ts','flight-airports.json'].includes(file)) return 'map-liveries';
+            if (['neighbourhood-facades.ts','building-art.ts','block-context.ts','district-art-palette.ts','road-finish.ts','solar-shadow.ts',
+              'map-road-canopies.ts','street-terraces.ts','tree-crown.ts','woodland.ts','landmark-ink.ts'].includes(file)) return 'map-facades';
             if (transportRenderers.has(file)) return 'map-transport';
             if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
             if (file==='showroom-places.ts'||file==='showroom-survey.json') return 'map-west-site-catalog';
@@ -122,7 +128,7 @@ export default defineConfig(async ({ command, mode }) => {
               ['jubilee-venue-places.ts','jubilee-venue-index.json','jubilee-venue-corrections.json'].includes(file)) return 'map-west-site-catalog';
             if (campusCatalog.has(file)) return 'map-campus-catalog';
             // Shared small helpers used across the opening scene and lazy districts.
-            if (['site-props.ts','crane-rig.ts','tower-crane.ts','stadium-lighting.ts','site-pedestrians.ts',
+            if (['site-props.ts','crane-rig.ts','tower-crane.ts','construction-frame.ts','stadium-lighting.ts','site-pedestrians.ts',
               'district-tree-art.ts','parked-fleet.ts','school-signs.ts','southeast-art.ts','streetscape-model-kit.ts',
               'landmark-boundary-kit.ts','campus-arrivals.ts','campus-landscape.ts'].includes(file)) return 'map-site-props';
             if (file==='map-assets.ts'||file==='map-data.mjs'||file==='map-delivery.mjs') return 'map-resources';

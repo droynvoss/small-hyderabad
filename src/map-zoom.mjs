@@ -1,4 +1,4 @@
-const wheelSpeed=Math.log(.95)*.009;
+const wheelSpeed=Math.log(.95)*.024;
 
 export function wheelZoomDelta(delta,mode,control=false) {
   const pixels=delta*(mode===1?16:mode===2?100:1);
@@ -10,5 +10,5 @@ export function wheelZoomDelta(delta,mode,control=false) {
 export function easedZoom(current,target,seconds,instant=false) {
   const remaining=Math.log(target/current);
   if(instant||Math.abs(remaining)<.0015)return target;
-  return current*Math.exp(remaining*-Math.expm1(-36*seconds));
+  return current*Math.exp(remaining*-Math.expm1(-46*seconds));
 }
