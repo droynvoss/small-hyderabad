@@ -82,6 +82,7 @@ export const eastDistrict = {
   sridevi: {
     id:"vls-sridevi-chilakalguda",name:"VLS Sridevi Cinema",category:"Chilakalguda · Cinema",
     center:[509.716,-293.248],span:9.01,angle:0.944,lift:1.72,radius:3.92,importance:3,labelSpan:118,
+    clearTrees:[511.94,-292.87,514.16,-290.81],
     footprintIds:["7f92b5a0-c0c9-4e94-bf25-e33335c5b98c"],footprintHeights:[1.54],aliases:["Sri Devi Theatre","Sridevi Theatre","VLS Sridevi Chilakalguda"],
     fact:"This neighbourhood cinema is tucked into Railway Colony in Chilakalguda.",
   },
@@ -168,6 +169,78 @@ export const eastDistrict = {
     center:[1672.99,89.684],span:13.07,angle:-0.154,lift:1.24,radius:6.41,importance:3,labelSpan:191,
     footprintIds:["47665ff9-b496-47ba-9d98-5d8472f79808","17a0f299-038a-4080-a867-4aeb7e76378f"],footprintHeights:[1.06,1.06],aliases:["Keshav Memorial Engineering College(KMEC)","Administration Block Kmec","KMEC"],
     fact:"The white academic blocks of KMEC stand on the Kachawanisingaram campus.",
+  },
+  pmr: {
+    id:"pmr-convention-nagole",name:"PMR Convention",category:"Nagole · Convention centre",
+    center:[994.807,335.814],span:8.22,angle:-0.104,lift:1.62,radius:4.62,importance:3,labelSpan:123,
+    footprintIds:["18d2c608-8bb4-43ca-9fb0-fd28eefefb1d"],footprintHeights:[1.44],aliases:["PMR Gardens","PMR Convention Hall"],
+    fact:"This events venue stands on the Nagole to Bandlaguda road, close to the flyover.",
+  },
+  ayyappa: {
+    id:"ayyappa-swamy-temple-ecil",name:"Ayyappa Swamy Temple, ECIL",category:"Kamala Nagar · Temple",
+    center:[1067.517,-752.893],span:4.1,angle:-0.104,lift:1.5,radius:1.9,importance:3,labelSpan:65,
+    footprintIds:["bc2967f0-7beb-4bb0-9bdc-d31aaed7f309"],footprintHeights:[0.81],aliases:["Ayappa Swamy Temple","Ayyappa Swamy Temple Kamala Nagar"],
+    fact:"The temple lies near the municipal park in Kamala Nagar, a short walk from ECIL Cross Roads.",
+  },
+  ddbank: {
+    id:"sbi-dd-colony",name:"State Bank of India, DD Colony",category:"Bagh Amberpet · Bank",
+    center:[599.914,97.846],span:4.1,angle:3.157,lift:1.17,radius:1.72,importance:3,labelSpan:65,
+    footprintIds:["127cd32d-2d04-4db0-9d5f-21331dcf83ea"],footprintHeights:[0.99],aliases:["STATE BANK OF INDIA,DD COLONY","SBI DD Colony","DD Colony State Bank"],
+    fact:"This branch serves the DD Colony neighbourhood in Bagh Amberpet.",
+  },
+  dyr: {
+    id:"dyr-gardens-yapral",name:"D.Y.R. Gardens",category:"Yapral · Function hall",
+    center:[866.102,-1060.617],span:4.1,angle:1.212,lift:1.65,radius:2.3,importance:3,labelSpan:65,
+    footprintIds:["39060b89-b246-4e92-8bd8-718c6b70703c"],footprintHeights:[1.47],aliases:["D.Y.R. Gardens - Function Hall A/C","DYR Kalyana Vedika","DYR Garden"],
+    fact:"The wedding venue stands beside Shaili Gardens on High Tension Lane.",
+  },
+  gyana: {
+    id:"gyana-jyothi-college-of-pharmacy",name:"Gyana Jyothi College of Pharmacy",category:"Peerzadiguda · Pharmacy college",
+    center:[1384.127,48.5],span:4.72,angle:2.896,lift:1.87,radius:2.65,importance:3,labelSpan:74,
+    footprintIds:["d2fd6a50-2802-4568-90a2-29d9f7aa7855"],footprintHeights:[1.69],aliases:["Gyan Jyothi College of Pharmacy","GJCP"],
+    fact:"The pharmacy college is in Shankar Nagar close to Uppal bus depot.",
+  },
+  shabari: {
+    id:"shabari-gardens-parvathapur",name:"Shabari Gardens",category:"Parvathapur · Function hall",
+    center:[1517.327,160.977],span:5.28,angle:2.21,lift:1.35,radius:2.88,importance:3,labelSpan:82,
+    footprintIds:["26edede7-9585-4e0f-92b0-4119e12cb128"],footprintHeights:[1.17],aliases:["Shabheri AC Gardens","Shabari AC Gardens","Shaberi Gardens"],
+    fact:"The function hall and its lawn are on the Parvathapur side of Peerzadiguda.",
+  },
+  more: {
+    id:"more-supermarket-vanasthalipuram",name:"More Supermarket, Vanasthalipuram",category:"Vanasthalipuram · Supermarket",
+    center:[1102.325,662.383],span:4.1,angle:2.584,lift:1.1,radius:1.73,importance:3,labelSpan:65,
+    footprintIds:["a4da8418-03e3-4351-889a-5cd7004600dc"],footprintHeights:[0.92],aliases:["MORE Supermarket","More Vanasthalipuram"],
+    fact:"This neighbourhood store stands near the residential lanes of Vanasthalipuram.",
+  },
+  saibaba: {
+    id:"sai-baba-temple-defence-colony",name:"Sai Baba Temple, Defence Colony",category:"Sainikpuri · Temple",
+    center:[811.171,-949.383],span:5.54,angle:-0.15,lift:1.42,radius:3.11,importance:3,labelSpan:86,
+    footprintIds:["c2037eef-5a3e-4927-a27c-0f51872261f9"],footprintHeights:[0.73],aliases:["Saibaba Temple Defence Colony","Sainikpuri Sai Baba Temple"],
+    fact:"This temple stands by 6th Avenue near the Sainikpuri post office.",
+  },
+  pulse: {
+    id:"pulse-hospitals-padmarao-nagar",name:"Pulse Hospitals, Padmarao Nagar",category:"Padmarao Nagar · Hospital",
+    center:[502.999,-272.359],span:4.41,angle:2.74,lift:1.91,radius:2.48,importance:3,labelSpan:70,
+    footprintIds:["22680ad6-c7e2-4e2e-9924-b8a3437cac24"],footprintHeights:[1.73],aliases:["Pulse hospital","Pulse Hospital Padma Rao Nagar"],
+    fact:"The hospital occupies a narrow corner plot by Padmarao Nagar Park.",
+  },
+  jarus: {
+    id:"jarus-technologies-cherlapally",name:"Jarus Technologies",category:"Cherlapally · Office",
+    center:[1299.548,-631.416],span:6.98,angle:1.326,lift:1.6,radius:3.92,importance:3,labelSpan:106,
+    footprintIds:["31d1e132-3fb4-4788-8073-f080b2246f92"],footprintHeights:[1.42],aliases:["Jarus Technologies India","Jarus Cherlapalli"],
+    fact:"The software company has an office in Phase I of B. N. Reddy Nagar.",
+  },
+  mekala: {
+    id:"mekala-bharathi-garden-uppal",name:"Sri Mekala Bharathi Garden",category:"Uppal · Function hall",
+    center:[1009.896,99.057],span:8.04,angle:3.045,lift:1.41,radius:3.63,importance:3,labelSpan:121,
+    footprintIds:["f30b58a5-4f0a-497f-b3ee-0a7c497ec1b7"],footprintHeights:[1.23],aliases:["Mekala Bharathi Gardens","Mekala Bharati Garden"],
+    fact:"The wedding venue stands in Saraswathi Colony off the Uppal to Nagole road.",
+  },
+  pai: {
+    id:"pai-international-as-rao-nagar",name:"Pai International, A. S. Rao Nagar",category:"A. S. Rao Nagar · Electronics",
+    center:[949.632,-856.474],span:4.4,angle:-0.569,lift:1.57,radius:2.47,importance:3,labelSpan:70,
+    footprintIds:["e8dad929-b1a5-4878-8d53-942232de547f"],footprintHeights:[1.39],aliases:["Pai International electronics","Pai Electronics AS Rao Nagar","Pai International Secunderabad"],
+    fact:"The electronics showroom stands along the main shopping stretch of A. S. Rao Nagar.",
   },
 } satisfies Record<string,Omit<CitySite,'key'>>;
 

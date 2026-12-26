@@ -37,23 +37,34 @@ const front={
   swetha:[1,0.67,1],
   anr:[1,1.19,1],
   kmec:[3,0.86,2],
+  pmr:[4,0.799,1],
+  ayyappa:[1,0.67,1],
+  ddbank:[0,0.43,2],
+  dyr:[3,0.71,3],
+  gyana:[0,0.54,4],
+  shabari:[3,0.62,1],
+  more:[0,0.56,1],
+  saibaba:[6,0.42,1],
+  pulse:[3,0.45,4],
+  jarus:[0,0.81,3],
+  mekala:[3,1.08,1],
+  pai:[2,1.61,3],
 } as const;
 const cream='#faf4e4',silver='#c5cece',grey='#626569',blue='#214778',navy='#172e41',
   glass='#275369',gold='#ebb65d',wine='#922833',pink='#d97666',jade='#228382';
 const cinema={
-  venkatadri:['VENKATADRI', '#295e8a',cream],
-  indra:['CINE TOWN', '#464250', gold],
-  suresh:['SURESH', '#a5573e',cream],
-  sridevi:['VLS SRIDEVI','#525961','#ffde61'],
+  venkatadri:['#295e8a',cream],
+  indra:['#464250',gold],
+  suresh:['#a5573e',cream],
+  sridevi:['#525961','#ffde61'],
 } as const;
 const halls={
-  osmania:['OSMANIA GARDEN','#396256','#ffc683'],
-  swetha:['SWETHA GARDENS','#85483a','#ffdd9d'],
-  anr:['ANR CONVENTION','#513762','#eed489'],
-  bharath:['BHARATH', '#99304d','#f994ba'],
-  colours:['COLOURS','#613977','#fcd965'],
-  pariwaar:['PARIWAAR','#258280','#9de0bd'],
-  festival:['GRAND FESTIVAL PALACE','#853326','#ffdc90'],
+  osmania:['#40685d','#d6b98a'],
+  swetha:['#85483a','#ffdd9d'],
+  bharath:['#99304d','#f994ba'],
+  colours:['#755e83','#e3b968'],
+  pariwaar:['#418886','#b2dcc5'],
+  festival:['#904d42','#ffdc90'],
 } as const;
 
 function skandagiri(art:SiteArt,q:Yard,y:number){
@@ -111,8 +122,6 @@ function skandagiri(art:SiteArt,q:Yard,y:number){
 function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
   const w=f.length;
   const sill=(a:number,b:number,lo:number,hi:number,c:string,d=.046)=>f.ledge(a,b,y+lo,y+hi,d,c);
-  const sign=(name:string,v:number,r:number,c:string=cream,width=.885,t=.5)=>
-    facadeMark(f,name,t,y+v,width*w,r,.115,c);
   const panes=(a:number,b:number,lo:number,hi:number,n:number,c=glass)=>{
     for(let i=0;i<n;i++){
       const u=a+(b-a)*(i+.036)/n,v=a+(b-a)*(i+.964)/n;
@@ -133,23 +142,136 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
     skandagiri(art,q,y);
     return;
   }
+  if(k==='ayyappa'||k==='saibaba'){
+    const steps=k==='ayyappa'?7:3;
+    const ochre='#db9e45',rosa='#da896e',limestone='#fff3cc';
+    f.panel(.365,.635,y+.03,y+.421,navy,'glass',.016);
+    for(const s of [-1,1]){
+      const u=s*.317;
+      q.box(u,.095,.099,.177,.438,y+.02,rosa);
+      for(const a of [.036,.357,.419])q.box(u,.095,.142,.199,.038,y+a,limestone);
+      for(const v of [.579,.861]){
+        const c=v*s/w+.5;
+        f.panel(c-.041,c+.041,y+.152,y+.341,glass,'glass',.031);
+        sill(c-.051,c+.051,.342,.375,ochre,.068);
+      }
+      art.dome(...q.at(u,.098),.073,.116,y+.457,gold);
+    }
+    for(let j=0;j<steps;j++)q.box(0,.062+j*.058,.523,.064,.023*(steps-j),y+.017,ochre);
+    q.box(0,.088,.571,.127,.087,y+.414,ochre);
+    for(let i=0;i<12;i++){
+      const p=(j:number)=>q.point(.238*Math.cos(j*Math.PI/12),.148,y+.499+.188*Math.sin(j*Math.PI/12));
+      art.beam(p(i),p(i+1),.032,gold);
+    }
+    for(const hgt of [.057,.014])sill(.005,.995,h-hgt,h-hgt+.021,rosa,.061);
+    const roof=k==='ayyappa'?-.601:-.328;
+    for(let j=0;j<3;j++){
+      const side=.558-.107*j;
+      q.box(0,roof,side*1.197,side,.047,y+h+.119*j,rosa);
+      q.box(0,roof,side*1.17-.061,side-.063,.078,y+h+.119*j+.046,limestone);
+    }
+    art.dome(...q.at(0,roof),.174,.209,y+h+.358,gold);
+    art.cylinder(...q.at(0,roof),.024,.099,y+h+.557,ochre,8,.012);
+    return;
+  }
   panes(.035,.965,.017,.31,Math.max(5,Math.round(w/.239)));
   const canopy=Math.min(.274,front[k][1]*.62);
-  sill(.216,.784,.305,.356,grey,canopy);
-  for(let i=-3;i<=3;i++)q.box(i*w*.078,canopy-.012,.021,.019,.021,y+.297,'#ffda85','lamp');
+  const extent=k==='kmec'?.084:k==='anr'?.148:.284;
+  sill(.5-extent,.5+extent,.305,.356,grey,canopy);
+  for(let i=-3;i<=3;i++)q.box(i*w*extent*.27,canopy-.012,.021,.019,.021,y+.297,'#ffda85','lamp');
   for(const x of [-1,1])q.box(x*.144,.058,.017,.042,.274,y+.016,silver);
+  if(k==='pmr'){
+    for(let floor=0;floor<2;floor++){
+      const low=.373+floor*.481;
+      panes(.02,.98,low,low+.45,13,floor===0?'#856951':'#356071');
+      sill(.016,.984,low+.451,low+.472,silver,.055);
+    }
+    for(let j=0;j<=13;j++){
+      const t=.02+.96*j/13;
+      sill(t-.004,t+.004,.028,h-.037,cream,.083);
+    }
+    for(const s of [-1,1]){
+      q.box(.859*s,.213,.047,.051,.304,y+.008,'#a4896d');
+      for(let j=0;j<5;j++)q.box(s*(.211+j*.383),.034,.136,.024,.018,y+.761,'#ffcc8f','lamp');
+    }
+    return;
+  }
+  if(k==='dyr'){
+    for(let j=0;j<2;j++){
+      const v=.361+.498*j;
+      for(let i=-1;i<=1;i++){
+        const u=i*.593;
+        const l=.5+(u-.177)/w,r=.5+(u+.177)/w;
+        panes(l,r,v+.024,v+.306,2);
+        for(let n=0;n<8;n++){
+          const p=(m:number)=>q.point(u+.196*Math.cos(m*Math.PI/8),.067,y+v+.304+.11*Math.sin(m*Math.PI/8));
+          art.beam(p(n),p(n+1),.026,pink);
+        }
+      }
+      for(const u of [-.845,-.296,.296,.845])q.box(u,.063,.049,.092,.492,y+v,pink);
+      sill(.004,.996,v+.421,v+.448,'#d8a37e',.074);
+    }
+    for(let i=-4;i<=4;i++)q.box(i*.064,.223,.012,.018,.126,y+.348,grey);
+    q.box(0,.223,.529,.024,.014,y+.473,grey);
+    return;
+  }
+  if(k==='more'||k==='pai'){
+    const high=k==='pai';
+    for(let j=0;j<(high?2:1);j++){
+      const lo=.367+j*.446;
+      panes(.043,.957,lo,lo+.375,high?6:4);
+      sill(.029,.971,lo+.38,lo+.431,high?'#cf5d23':'#6b8747',.064);
+    }
+    for(const t of [.031,.97])sill(t-.019,t+.019,.017,h-.017,high?'#cc5826':'#c67846',.099);
+    for(const s of [-1,1]){
+      const u=w*.382*s;
+      q.box(u,.079,.192,.127,.111,y+.024,grey);
+      if(high){
+        q.box(u,.078,.17,.019,.108,y+.139,navy);
+        q.box(u,.089,.152,.008,.092,y+.148,'#8bcbcc');
+      }else{
+        for(let i=0;i<4;i++)art.dome(...q.at(u+.042*i-.063,.079),.024,.031,y+.137,i%2?gold:'#95b151');
+      }
+    }
+    return;
+  }
+  if(k==='shabari'||k==='mekala'){
+    panes(.019,.981,.392,h-.178,Math.ceil(w/.364),'#876956');
+    for(let i=0;i<=8;i++){
+      const t=.033+.934*i/8;
+      sill(t-.008,t+.008,.025,h-.089,cream,.123);
+      sill(t-.017,t+.017,h-.211,h-.173,gold,.131);
+    }
+    sill(.009,.991,h-.125,h-.073,'#cab18f',.151);
+    return;
+  }
+  if(k==='jarus'||k==='pulse'||k==='ddbank'){
+    const levels=front[k][2]-1;
+    const rise=(h-.44)/levels;
+    for(let j=0;j<levels;j++){
+      const low=.373+j*rise;
+      for(const [l,r] of [[.04,.41],[.59,.96]]){
+        panes(l,r,low+.042,low+rise-.073,k==='jarus'?4:3);
+        sill(l-.02,r+.02,low+rise-.052,low+rise-.029,k==='ddbank'?blue:grey,.069);
+      }
+      f.panel(.429,.571,y+low,y+low+rise,'#345664','glass',.021);
+    }
+    for(const t of [.424,.576]){
+      sill(t-.012,t+.012,.354,h-.031,k==='jarus'?'#b3876b':cream,.109);
+    }
+    if(k==='jarus')for(let j=0;j<5;j++)q.box((j-2)*.068,.079,.021,.046,h-.464,y+.384,silver);
+    return;
+  }
   if(k in cinema){
-    const [title,color,ink]=cinema[k as keyof typeof cinema];
-    const top=h-.319;
+    const [color,ink]=cinema[k as keyof typeof cinema];
+    const top=h-(k==='indra'||k==='venkatadri'?.207:.124);
     sill(.006,.994,.36,h,color,.049);
     sill(.006,.994,h-.043,h+.011,ink,.058);
-    sign(title,h-.166,.188,ink,.78);
     if(k==='indra'){
-      sill(.251,.749,top-.188,top,navy,.071);
-      sign('INDRA NAGENDRA',top-.098,.115,cream,.458);
+      panes(.268,.732,.441,.853,7,navy);
       for(let i=-11;i<=11;i++){
         const x=i*w*.042,b=.695+.18*(i%6)**2/25;
-        art.beam(q.point(x,.09,h+.01+y),q.point(x,.09,y+b),.007,'#964d38');
+        art.beam(q.point(x,.09,y+top-.018),q.point(x,.09,y+b),.007,'#964d38');
         for(let j=0;j<6;j++)q.box(x,.092,.014,.017,.021,y+b+.064*j,'#fcd476','lamp');
       }
     }
@@ -168,48 +290,99 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
     }
     return;
   }
-  if(k in halls){
-    const [title,c,trim]=halls[k as keyof typeof halls];
-    sill(.002,.998,h-.31,h,c,.077);
-    sign(title,h-.154,k==='festival'?.095:.161,cream);
-    if(k==='swetha'){
-      for(let i=-8;i<=8;i++){
-        const base=.374+Math.abs(i%4)*.045;
-        art.beam(q.point(i*w*.055,.184,y+h-.31),q.point(i*w*.055,.184,y+base),.006,grey);
-        for(let j=0;j<6;j++)q.box(i*w*.055,.186,.019,.023,.023,y+base+.069*j,'#ffd67d','lamp');
-      }
+  // The hall in Nacharam has deeply shaded bays, independent of the neighbouring SPAR store.
+  if(k==='anr'){
+    const bays=11;
+    for(let i=0;i<bays;i++){
+      const t=i/bays,u=(i+1)/bays;
+      const portico=i>=4&&i<=6;
+      panes(t+.008,u-.008,.365,portico?h-.26:h-.144,2,portico?'#9f755e':'#53707a');
+      sill(t+.006,u-.006,.38,.438,cream,.073);
+      sill(t+.006,u-.006,h-.419,h-.397,cream,.072);
+      if(i>0)sill(t-.005,t+.005,.019,h-.098,cream,.124);
+      if(!portico)for(const v of [.073,.105,.137])sill(t+.011,u-.011,h-v-.017,h-v,'#a48b73',.088);
     }
-    const span=w*.31;
-    for(let j=-1;j<=1;j++){
-      const u=j*span;
+    for(const s of [-1,1]){
+      q.box(s*.988,.149,.095,.318,h-.014,y+.013,'#ccae84');
+      q.box(s*.988,.318,.061,.037,h-.13,y+.038,cream);
+    }
+    q.box(0,.207,2.136,.391,.089,y+h-.161,'#b48e5b');
+    q.box(0,.29,2.16,.241,.046,y+h-.075,cream);
+    for(let j=-3;j<=3;j++)q.box(j*.258,.355,.024,.032,.021,y+h-.179,'#ffd689','lamp');
+    return;
+  }
+  if(k in halls){
+    const [stone,trim]=halls[k as keyof typeof halls];
+    const count=w>4?5:3;
+    const span=w*.93/count;
+    const top=h-.144;
+    const rise=Math.min(.33,span*.32);
+    // Recessed lights and curved fanlights sit inside the cornice.
+    for(let j=0;j<count;j++){
+      const u=(j-(count-1)/2)*span;
+      const cx=.5+u/w;
+      const left=cx-span*.428/w,right=cx+span*.428/w;
+      panes(left,right,.359,top-rise,3,k==='swetha'?'#956952':'#506e7b');
       for(const s of [-1,1]){
         const v=u+s*span*.443;
-        q.box(v,.091,.051,.153,h-.579,y+.309,'#d7c6a8');
-        q.box(v,.096,.088,.169,.046,y+h-.631,trim);
+        q.box(v,.091,.051,.153,top-rise-.29,y+.301,stone);
+        q.box(v,.096,.088,.169,.046,y+top-rise-.042,trim);
       }
       for(let i=0;i<10;i++){
-        const p=(m:number)=>q.point(u+span*.44*Math.cos(m*Math.PI/10),.146,y+h-.579+.207*Math.sin(m*Math.PI/10));
-        art.beam(p(i),p(i+1),.032,trim,.036);
+        const p=(m:number)=>q.point(u+span*.44*Math.cos(m*Math.PI/10),.148,y+top-rise+rise*Math.sin(m*Math.PI/10));
+        art.beam(p(i),p(i+1),.029,trim,.036);
       }
-      art.glow(...q.at(u,.152),y+h-.429,.45,1.76);
+      art.glow(...q.at(u,.152),y+top-.183,.45,1.76);
+    }
+    for(const z of [.024,.075])sill(.003,.997,h-z-.021,h-z,stone,.077);
+    if(k==='bharath'){
+      const fascia=walls(art,q.rectangle(0,.174,1.112,.109))[2];
+      q.box(0,.174,1.112,.109,.102,y+h-.136,'#69223a');
+      facadeMark(fascia,'BHARATH FUNCTION HALL',.5,y+h-.085,1.026,.068,.009,cream);
+    }
+    if(k==='swetha'||k==='bharath'){
+      for(let i=-8;i<=8;i++){
+        const base=.374+Math.abs(i%4)*.045;
+        art.beam(q.point(i*w*.055,.184,y+h-.154),q.point(i*w*.055,.184,y+base),.006,grey);
+        for(let j=0;j<6;j++)q.box(i*w*.055,.186,.019,.023,.023,y+base+.069*j,'#ffd67d','lamp');
+      }
     }
     return;
   }
   if(k==='spar'){
-    panes(.025,.975,.378,.709,19);
-    sill(.01,.99,.731,h,'#f5f2e8');
-    sign('SPAR',h-.278,.379,navy,.359);
-    for(const t of [.029,.712])sill(t,t+.258,.79,h-.062,'#348e5b',.07);
-    for(let j=0;j<19;j++)sill(.027+j*.051,.032+j*.051,.386,.718,grey,.054);
+    panes(.022,.978,.389,h-.114,18);
+    for(let j=0;j<=9;j++)sill(.012+j*.106,.027+j*.106,.321,h-.097,cream,.082);
+    for(const v of [.702,.748,h-.089])sill(.014,.986,v,v+.021,'#427765',.095);
     return;
   }
-  const school=k==='jn'||k==='mec',hospital=k==='vijaya',arch=k==='anns';
-  const accent=k==='indus'||k==='kmec'?wine:k==='vision'?jade:k==='mec'?'#f4c450':k==='jn'?pink:k==='narayana'?'#eeca4e':
+  if(k==='kmec'||k==='aurora'){
+    // White teaching blocks, with an inset portico and a small identifier.
+    const kmec=k==='kmec',rise=(h-.454)/(kmec?1:3),columns=kmec?23:11;
+    for(let row=0;row<(kmec?1:3);row++){
+      const low=.401+row*rise;
+      for(let j=0;j<columns;j++){
+        const a=(j+.168)/columns,b=(j+.832)/columns;
+        f.panel(a,b,y+low+.041,y+low+rise-.093,glass,'glass',.021);
+        for(const t of [a+.24*(b-a),a+.5*(b-a),a+.76*(b-a)])
+          f.panel(t-.007/w,t+.007/w,y+low+.042,y+low+rise-.094,silver,'metal',.029);
+        sill(a-.008,b+.008,low+rise-.09,low+rise-.067,cream,.059);
+      }
+    }
+    for(const s of [-1,1]){
+      for(const u of [.47,.697])q.box(s*u,.199,.09,.119,.302,y+.023,kmec?wine:cream);
+      if(!kmec)for(let j=0;j<3;j++)q.box(s*(1.146+j*.39),.097,.083,.207,.306,y+.018,cream);
+    }
+    if(!kmec)q.box(-1.06,-.478,.762,.511,.102,y+h,'#bd6747');
+    q.box(0,.22,1.63,.339,.096,y+.313,cream);
+    for(const u of [-.57,-.19,.19,.57])q.box(u,.388,.292,.021,.024,y+.324,'#fae7c4','lamp');
+    return;
+  }
+  const school=k==='jn'||k==='mec'||k==='gyana',hospital=k==='vijaya',arch=k==='anns';
+  const accent=k==='gyana'?'#775099':k==='indus'?wine:k==='vision'?jade:k==='mec'?'#f4c450':k==='jn'?pink:k==='narayana'?'#eeca4e':
     k==='sudhir'?wine:k==='tapasya'?grey:k==='avinash'?'#f38428':blue;
-  const base=school?accent:cream;
   const n=front[k][2]-1;
   for(let i=0;i<n;i++){
-    const rise=(h-.68)/n,v=.354+i*rise;
+    const rise=(h-.431)/n,v=.354+i*rise;
     if(school){
       f.panel(.017,.983,y+v,y+v+rise-.015,'#4f5d5f','glass',.021);
       const bays=Math.ceil(w/.526);
@@ -217,37 +390,30 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
         const t=.025+.95*j/bays;
         sill(t-.012,t+.012,v,v+rise,cream,.091);
       }
-      sill(.006,.994,v,v+.079,base,.099);
+      sill(.006,.994,v,v+.079,accent,.099);
       sill(.008,.992,v+.092,v+.109,cream,.102);
     }else{
-      panes(.026,.974,v+.01,v+rise-.039,Math.ceil(w/.325),hospital?'#226b8c':glass);
-      sill(.013,.987,v+rise-.036,v+rise-.006,accent,.066);
+      panes(.026,.974,v+.053,v+rise-.056,Math.ceil(w/.325),hospital?'#226b8c':glass);
+      sill(.013,.987,v+rise-.044,v+rise-.018,accent,.059);
+      for(const t of [.017,.983])sill(t-.012,t+.012,v,v+rise,accent,.095);
     }
   }
-  const names:Partial<Record<Key,string>>={
-    kmec:'KMEC BLOCK A',indus:'INDUS',aurora:'AURORA',vision:'VISION COLLEGE OF PHARMACY',
-    mec:'MATRUSRI ENGINEERING COLLEGE',jn:'NEHRU ACADEMIC BLOCK',vijaya:'VIJAYA HOSPITAL',sudhir:'SAI SUDHIR COLLEGES',
-    narayana:'NARAYANA JUNIOR COLLEGE',amberpet:'AMBERPET POLICE STATION',avinash:'AVINASH COLLEGE OF COMMERCE',
-    siddhartha:'SIDDHARTHA DEGREE COLLEGE',tapasya:'TAPASYA COLLEGE',
-  };
-  const white=k==='tapasya'||k==='avinash'||k==='narayana'||arch;
-  sill(.007,.993,h-.314,h,white?cream:school?'#983a2b':accent,.084);
-  if(k==='kapra'){
-    sill(.19,.27,h-.306,h-.005,cream,.092);
-    sign('GHMC',h-.153,.251,blue,.068,.23);
-    sign('KAPRA MUNICIPAL OFFICE',h-.15,.178,cream,.517,.553);
-  }else if(arch){
-    sign('ST ANNS COLLEGE',h-.156,.268,blue,.17,.139);
-    sign('ST ANNS',h-.156,.164,blue,.604,.61);
-    for(const s of [-1,1])art.cylinder(...q.at(s*.284,.17),.029,.275,y+.031,cream,9);
-  }else sign(names[k]!,h-.157,white?.208:Math.min(.193,w*.077),white?navy:k==='siddhartha'?gold:cream);
-  if(k==='kmec'){
-    for(const u of [-.72,-.49,.49,.72])q.box(u,.213,.094,.113,.299,y+.014,wine);
-    q.box(0,.237,1.76,.317,.065,y+.319,cream);
+  if(arch){
+    const board='ST ANN’S P.G. COLLEGE FOR WOMEN';
+    const len=Math.min(1.345,w*.71);
+    q.box(0,canopy-.03,len,.069,.105,y+.315,blue);
+    const fascia=walls(art,q.rectangle(0,canopy-.03,len,.069))[2];
+    facadeMark(fascia,board,.5,y+.369,len-.082,.061,.013,cream,false);
+  }
+  if(arch||k==='jn'){
+    for(const s of [-1,1]){
+      art.cylinder(...q.at(s*.284,.17),.034,.281,y+.031,arch?cream:wine,9);
+      q.box(s*.284,.17,.099,.093,.031,y+.277,cream);
+    }
+    sill(.004,.996,h-.053,h-.023,arch?'#d4c197':wine,.096);
   }
   if(hospital){
-    sill(.086,.18,.241,.334,wine,.091);
-    sill(.109,.157,.197,.366,wine,.094);
+    for(const t of [.18,.224,.776,.82])sill(t-.008,t+.008,.362,h-.036,silver,.093);
   }
 }
 
@@ -258,7 +424,29 @@ function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
   const gate=Math.min(w*.45,d>1?.84:.47);
   const fence=k==='mec'?'#a4593b':k==='skanda'?'#bc764e':'#d6cdb8';
   art.grade(q.rectangle(0,d/2,w,d),.049,k in halls?'#dacbb6':'#bfbab4');
-  art.path([q.at(0,.006),q.at(0,d)],gate-.024,.057,k==='skanda'?'#d6ba91':'#e5d7bc');
+  const axis=k==='sudhir'?-.31:0;
+  art.path([q.at(axis,.006),q.at(axis,d)],gate-.024,.057,k==='skanda'?'#d6ba91':'#e5d7bc');
+  // The approach to PMR bends east to meet the end of the access lane.
+  if(k==='pmr')art.path([q.at(0,d),[994.346,339.482],[994.554,339.39],[995.24,339.44]],.433,.056,'#e5d7bc');
+  else if(k==='anns'){
+    // At St Ann's the street bends diagonally past the gate. Splay the
+    // apron to meet the near shoulder on both sides of the entrance.
+    art.grade([q.at(-.212,d),q.at(.212,d),q.at(.212,d+1.072),q.at(-.212,d+.704)],.044,'#e5d7bc');
+  }else {
+    // Pave only the clear distance between these courts and their road shoulders.
+    const approach:Partial<Record<Key,number>>={
+      venkatadri:.55,jn:.468,mec:.799,bharath:.057,colours:.083,pariwaar:.085,vijaya:1.73,
+      skanda:.149,suresh:.17,narayana:.093,indra:.281,amberpet:.067,sridevi:.3,spar:1.19,
+      avinash:.153,festival:.24,siddhartha:2.215,tapasya:2.857,osmania:.201,
+      kapra:.698,vision:.176,indus:.479,aurora:1.049,swetha:.202,anr:1.165,kmec:.105,
+      ayyappa:.212,ddbank:.085,dyr:.175,gyana:.105,shabari:.068,more:.226,saibaba:.165,
+      pulse:.082,jarus:.217,mekala:1.799,pai:.096,
+    };
+    const run=approach[k];
+    const width=k==='siddhartha'||k==='tapasya'?.273:Math.min(.424,gate-.042);
+    if(run)art.path([q.at(0,d),q.at(0,d+run)],width,.044,'#e5d7bc');
+    if(k==='sudhir')art.path([q.at(axis,d),q.at(axis,d+1.442)],.206,.044,'#e5d7bc');
+  }
   const seed=Math.round(width*161);
   for(const s of [-1,1]){
     const x=s*(half-.026);
@@ -288,7 +476,7 @@ function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
   }
   if(d>.74){
     const car=w>1.97&&d>1.12,pitch=car?.257:.129;
-    const n=Math.floor((half-gate/2-.371)/pitch);
+    const n=Math.min(8,Math.floor((half-gate/2-.371)/pitch));
     const v=d-.15-(car?.208:.103);
     for(const s of [-1,1])for(let j=0;j<n;j++){
       const u=s*(gate/2+.046+pitch*(j+.5));
@@ -296,11 +484,21 @@ function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
       art.parkVehicle(car?'car':'scooter',...q.at(u,v),q.turn+Math.PI/2,car?.413:.174,.073,[wine,grey,cream,blue][(j+seed+s)%4]);
     }
   }
+  if(k==='mekala'){
+    const v=d-.046;
+    for(const side of [-1,1]){
+      const u=(gate*.5+.052)*side,base=q.grade(u,v);
+      q.box(u,v,.102,.103,.433,base+.041,'#c7a363');
+      q.box(u,v,.129,.139,.047,base+.459,gold);
+      art.dome(...q.at(u,v),.063,.127,base+.495,gold);
+    }
+    q.box(0,v,gate+.118,.078,.043,q.grade(0,v)+.417,cream);
+  }
   if(k==='mec'||k==='amberpet'){
     const u=gate/2+.022,v=d-.037,y=q.grade(0,v);
     for(const s of [-1,1])q.box(u*s,v,.059,.07,.221,y+.243,fence);
     q.box(0,v,.118+2*u,.074,.121,y+.459,k==='mec'?'#933428':blue);
-    facadeMark(walls(art,q.rectangle(0,v,.118+2*u,.074))[2],k==='mec'?'MATRUSRI':'AMBERPET PS',.5,y+.52,2*u,.066,.012,cream);
+    facadeMark(walls(art,q.rectangle(0,v,.118+2*u,.074))[2],k==='mec'?'MATRUSRI ENGINEERING COLLEGE':'AMBERPET POLICE STATION',.5,y+.52,2*u,.047,.012,cream,false);
   }
   art.glow(...q.at(0,.138),q.grade(0,.138)+.22,1.37,2.37);
 }
@@ -331,7 +529,7 @@ function* districtBuilding(art:SiteArt,k:Key){
   const ring=survey[k] as Ring;
   const {center,footprintHeights:[h]}=eastDistrict[k];
   const y=art.floor(...center)+.052,base=Math.min(y,...ring.map(p=>art.floor(...p)))-.08;
-  const paint=k==='mec'?'#f5cd64':k==='jn'?'#ef9985':k==='skanda'?'#e1b174':k in cinema?'#cfbfac':cream;
+  const paint=k==='gyana'?'#9469af':k==='mec'?'#f5cd64':k==='jn'?'#ef9985':k==='narayana'?'#ebcb76':k==='skanda'?'#e1b174':k in cinema?'#cfbfac':cream;
   art.prism(ring,base,h+y-base,paint,'#bcb6ab');
   roofEdge(art,ring,y+h+.028,paint,.048);
   const faces=walls(art,ring),f=faces[edge];
@@ -361,7 +559,7 @@ function* districtBuilding(art:SiteArt,k:Key){
   yield;
   const [x,,z]=f.point(.5,y);
   const q=yard(art,x,z,Math.atan2(-f.nx,f.nz));
-  if(k!=='skanda'){
+  if(k!=='skanda'&&k!=='ayyappa'&&k!=='saibaba'){
     const v=k==='festival'?-.534:Math.min(-.283,-f.length*.125);
     q.box(0,v,.354,.219,.122,y+h,grey);
     for(let j=-2;j<=2;j++)q.box(j*.062,v,.041,.199,.021,y+h+.122,silver);
