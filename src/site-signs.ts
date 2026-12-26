@@ -158,9 +158,12 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
       g.fillStyle=color;
       const metrics=g.measureText(caption);
       const h=metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent;
-      g.translate(0,.5);
-      g.scale(ratio/Math.max(1,metrics.width),.93/Math.max(1,h));
-      g.fillText(caption,0,(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2);
+      // The fascia bounds are a maximum. Fit the glyphs in wall coordinates
+      // before the atlas transform so long panels never stretch short names.
+      const scale=Math.min(ratio/Math.max(1,metrics.width),.93/Math.max(1,h));
+      g.translate(ratio/2,.5);
+      g.scale(scale,scale);
+      g.fillText(caption,-metrics.width/2,(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2);
     }
     g.restore();
     map.needsUpdate=true;
