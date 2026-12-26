@@ -637,27 +637,12 @@ The local building tiles provide footprint IDs and outlines. Coordinates link to
 
 ## District storefronts and institutions
 
-Artwork for the signs in `src/district-logos.ts` comes from the following brand and institutional sources. Sign dimensions and placement are estimates where exterior imagery was unavailable.
+Artwork for the signs in `src/district-logos.ts` comes from the following brand and institutional sources. The models use street-facing marks only where the signs could be identified. Dimensions are approximate.
 
 - [LIC](https://licindia.in/o/lic-theme/images/lic_logo.png) · `lic-india.png`
 - [AADYA HOSPITAL](https://aadyahospitals.com/wp-content/uploads/2026/03/d8262-logo.webp) · `aadya.webp`
 - [PRINCESS ESRA HOSPITAL](https://www.princessesrahospital.com/wp-content/uploads/2023/12/PEH-Logo-1.png) · `princess-esra.png`
-- [VIJAYA DIAGNOSTIC CENTRE](https://www.vijayadiagnostic.com/header/logo.png) · `vijaya-diagnostic.png`
-- [CHAI INDIA](https://chai-india.org/wp-content/uploads/2019/05/CHAI_logo.png) · `chai-india.png`
-- [MOKSH BANQUETS](https://www.mokshbanquets.com/wp-content/uploads/2026/10/moksh-banquets-logo-1.png) · `moksh-banquets.png`
-- [IIC TECHNOLOGIES](https://www.iictechnologies.com/sites/default/files/iiclogo.png) · `iic-technologies.png`
 - [AGROMECH](https://agromech.com/cdn/shop/files/Agrumech_Diya_Celebration_Logo.png?width=360) · `agromech.png`
-- [NARESH IT](https://nareshit.com/brand/nareshit-logo-on-dark.png) · `naresh-it.webp`
-- [ST ANNS COLLEGE](https://static.wixstatic.com/media/a71f15_9f40c273edb9403b9216336e67683071~mv2.jpeg) · `ed-ann.webp`
-- [TAPASYA COLLEGE](https://tapasyaedu.com/assets/img/logo/logo.svg) · `ed-tapasya.svg`
-- [AVINASH COLLEGE OF COMMERCE](https://acc-edu.s3.ap-south-1.amazonaws.com/acc-logo.png) · `ed-acc.webp`
-- [SCET](https://scet.in/wp-content/uploads/2020/09/Logo-Left-1.jpg) · `wd-shadan.jpg`
 - [BVRIT](https://bvrithyderabad.edu.in/wp-content/uploads/2023/07/bvrit-hyderabad-engineering-women-college-logo-2.jpg) · `wd-bvrit.jpg`
-- [MONGINIS](https://www.monginis.net/wp-content/uploads/2022/06/cropped-cropped-NEW-LOGO-300x66.png) · `wd-monginis.png`
 - [THE SLEEP COMPANY](https://thesleepcompany.in/cdn/shop/files/new_logo.png?v=1654687951&width=600) · `wd-sleep.png`
 - [FDDI](https://fddiindia.com/img/logo-FDDI2026.png) · `wd-fddi.png`
-- [GRIET](https://griet.ac.in/icon-192.png) · `wd-griet.png`
-- [GRCP](https://www.grcp.ac.in/apple-touch-icon.png) · `wd-grcp.png`
-- [SHUBHAKARA](https://shubhakarahospital.com/wp-content/uploads/2026/07/Shubhakara.png) · `wd-shub.png`
-- [HONDA](https://www.hondacarindia.com/assets/images/new/H-Mark_2026_BLACK.png) · `wd-honda.png`
-- [NSR IMPULSE](https://www.nsrimpulseknowledgepark.in/_next/static/media/logo.aa6941d6.png) · `wd-nsr.png`
