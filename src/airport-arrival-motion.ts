@@ -1,10 +1,11 @@
+import { taxiAt, timeTaxi, turnSpeed, type TaxiKnot } from './taxi-timing.ts';
 import { onFinal, glideHeight, type FinalProfile } from './flight-profile.ts';
 import * as T from 'three';
 import type { FlightPhase } from './flight-motion';
 import type { MapPoint } from './transit-data';
 
 export type ArrivalMotion={profile?:FinalProfile;time:number;start:MapPoint;agl:number;touchdown:MapPoint;rollEnd:MapPoint;
-  taxi:T.CurvePath<T.Vector2>;taxiLength:number;taxiDuration:number;taxiDelay:number;finalDuration:number;rollDuration:number;rollSpeed?:number};
+  taxi:T.CurvePath<T.Vector2>;taxiLength:number;taxiDuration:number;taxiDelay:number;finalDuration:number;rollDuration:number;rollSpeed?:number;exitSpeed?:number;stops?:TaxiKnot[]};
 export type ArrivalSample={x:number;z:number;agl:number;dx:number;dz:number;pace:number;phase:FlightPhase};
 type ClearancePoint={x:number;y:number;z:number};
 export type AirfieldReservation={first:number;points:ClearancePoint[];radius:number;rollFrom:number;rollUntil:number};
@@ -15,13 +16,53 @@ export function gateArrivalTime(a:ArrivalMotion) {
   return a.time+1000*(a.finalDuration+a.rollDuration+a.taxiDelay+a.taxiDuration);
 }
 
-// Join an in-progress roll at its current speed. From a stop, accelerate
-// briefly to taxi speed rather than restarting at touchdown speed.
 const taxiPace=1.15/.91;
-export function runwayRoll(distance:number,speed:number){
-  const ramp=speed<taxiPace?Math.min(6,2*distance/(speed+taxiPace)):2*distance/(speed+taxiPace);
-  const coast=Math.max(0,distance-ramp*(speed+taxiPace)*.5)/taxiPace;
-  return {rollSpeed:speed,rollDuration:ramp+coast};
+// Plan the braking once per route. Each interval has constant acceleration,
+// so the displayed jet and the half-second clearance checks use the same clock.
+export function taxiSchedule(taxi:ArrivalMotion['taxi']){
+  const stops:TaxiKnot[]=[{distance:0,speed:taxiPace,time:0}];
+  const ends=taxi.getCurveLengths();
+  for(const [i,curve] of taxi.curves.entries()){
+    const start=stops.at(-1)!,span=ends[i]-start.distance;
+    if(span<1e-6)continue;
+    let speed=taxiPace;
+    if(curve instanceof T.QuadraticBezierCurve){
+      // Equal-length tangents. The smallest radius occurs at the midpoint.
+      const a=curve.v0,b=curve.v1,c=curve.v2;
+      const chord=a.distanceTo(c),cross=Math.abs((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x));
+      if(cross>1e-8){
+        const radius=chord**3/(4*cross);
+        speed=turnSpeed(radius,taxiPace);
+      }
+    }
+    start.speed=Math.min(start.speed,speed);
+    const steps=Math.ceil(span/1.5);
+    for(let j=1;j<=steps;j++)stops.push({distance:start.distance+span*j/steps,speed,time:0});
+  }
+  const last=stops.at(-1)!;
+  last.speed=0;
+  timeTaxi(stops);
+  return {taxi,taxiLength:last.distance,taxiDuration:Math.max(9,last.time),stops};
+}
+
+function taxiProgress(a:ArrivalMotion,time:number){
+  const t=T.MathUtils.clamp(time/a.taxiDuration,0,1);
+  const stops=a.stops;
+  if(!stops||stops.length<2){
+    const braking=.82,linear=2/(1+braking),tail=Math.max(0,t-braking);
+    return {u:linear*(t-tail*tail/(2*(1-braking))),pace:a.taxiLength/a.taxiDuration*linear*(1-tail/(1-braking))};
+  }
+  const duration=stops.at(-1)!.time,seconds=t*duration;
+  const {distance,speed}=taxiAt(stops,seconds);
+  return {u:distance/a.taxiLength,pace:speed*duration/a.taxiDuration};
+}
+
+// Join an in-progress roll at its current speed. From a stop, accelerate briefly.
+export function runwayRoll(distance:number,speed:number,exitSpeed=taxiPace){
+  if(!distance)return {rollSpeed:speed,exitSpeed,rollDuration:0};
+  const ramp=speed<exitSpeed?Math.min(6,2*distance/(speed+exitSpeed)):2*distance/(speed+exitSpeed);
+  const coast=Math.max(0,distance-ramp*(speed+exitSpeed)*.5)/exitSpeed;
+  return {rollSpeed:speed,exitSpeed,rollDuration:ramp+coast};
 }
 
 // Ease the nose up during the flare and settle onto the nose gear after touchdown.
@@ -43,21 +84,22 @@ export function sampleArrival(a:ArrivalMotion,now:number,heading=true):ArrivalSa
     const distance=length(a.touchdown,a.rollEnd);
     let advance=t*(1.80-.80*t),pace=distance/a.rollDuration*(1.8-1.6*t);
     if(a.rollSpeed!==undefined){
-      const ramp=a.rollSpeed<taxiPace?Math.min(6,a.rollDuration):a.rollDuration;
+      const exitSpeed=a.exitSpeed??taxiPace;
+      const ramp=a.rollSpeed<exitSpeed?Math.min(6,a.rollDuration):a.rollDuration;
       const braking=Math.min(seconds,ramp);
-      pace=T.MathUtils.lerp(a.rollSpeed,taxiPace,braking/ramp);
-      advance=((a.rollSpeed+pace)*.5*braking+(seconds-braking)*taxiPace)/distance;
+      pace=T.MathUtils.lerp(a.rollSpeed,exitSpeed,braking/ramp);
+      advance=((a.rollSpeed+pace)*.5*braking+(seconds-braking)*exitSpeed)/distance;
     }
     return {x:T.MathUtils.lerp(a.touchdown[0],a.rollEnd[0],advance),z:T.MathUtils.lerp(a.touchdown[1],a.rollEnd[1],advance),
       dx:a.rollEnd[0]-a.touchdown[0],dz:a.rollEnd[1]-a.touchdown[1],agl:0,
       pace,phase:'Landing roll'};
   }
   const time=elapsed-a.finalDuration-a.rollDuration-a.taxiDelay;
-  const t=T.MathUtils.clamp(time/a.taxiDuration,0,1),braking=.82,linear=2/(1+braking),tail=Math.max(0,t-braking);
-  const u=T.MathUtils.clamp(linear*(t-tail*tail/(2*(1-braking))),0,1);
+  const progress=taxiProgress(a,time);
+  const u=T.MathUtils.clamp(progress.u,0,1),parked=time>=a.taxiDuration;
   const position=a.taxi.getPoint(u),direction=heading?a.taxi.getTangent(u):undefined;
-  const pace=time<0||t===1?0:a.taxiLength/a.taxiDuration*linear*(1-tail/(1-braking));
-  return {x:position.x,z:position.y,dx:direction?.x??0,dz:direction?.y??0,agl:0,pace,phase:t===1?'Parked':'Taxiing'};
+  const pace=time<0||parked?0:progress.pace;
+  return {x:position.x,z:position.y,dx:direction?.x??0,dz:direction?.y??0,agl:0,pace,phase:parked?'Parked':'Taxiing'};
 }
 
 export function reserveArrival(a:ArrivalMotion,radius:number,until:number):AirfieldReservation {

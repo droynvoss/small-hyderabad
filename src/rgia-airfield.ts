@@ -223,7 +223,13 @@ export const rgiaServiceCrossings:MapPoint[][]=[
 
 export function keepRgiaRoad(road:Road) {
   const {k,p,y}=road;
+  // The obsolete GA ramp branches inside the departures deck and ends
+  // mid-carriageway. Use the continuous east-to-west deck for cars and buses.
+  if(k==='tertiary'&&y===1&&p[0][0]===-351.5&&p[0][1]===1866.99&&
+    p.at(-1)?.[0]===-395.21&&p.at(-1)?.[1]===1871.12)return false;
   if(k==='service'&&!y){
+    // The D4 perimeter replaces this isolated piece of the former parking aisle.
+    if(p[0][0]===-359.23&&p[0][1]===1866.53&&p.at(-1)?.[0]===-362.88)return false;
     if((p[0][0]===-456.79&&p[0][1]===1894.93)||(p[0][0]===-400&&p[0][1]===1896.74))return false;
     if(p.every(([x,z])=>x>=-310.32&&x<=-223.7&&z>=1871&&z<=1915.1))return false;
     if(p.some(([x,z])=>x===-309.22&&z===1878.51))return false;

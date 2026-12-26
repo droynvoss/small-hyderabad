@@ -1205,13 +1205,14 @@ export class City {
     },12);
   }
 
+  private readonly parkedFleet=new Map<string,ReturnType<typeof addAircraftDisplay>>();
   // Reserve all stands immediately for taxi clearance, but spread the
   // geometry, livery atlases and GPU uploads across visible frames.
   private addParkedAircraft(){
     const terminal=this.terminalDisplays;
     if(terminal&&this.airportGround?.visible&&terminal.children.length<rgiaTerminalParking.length){
       const {p,heading,type,airline}=rgiaTerminalParking[terminal.children.length];
-      const display=addAircraftDisplay(terminal,type,airline,p,heading,this.elevationAt);
+      const display=addAircraftDisplay(terminal,type,airline,p,heading,this.elevationAt,.04,this.parkedFleet);
       this.liveFlights.apron?.connectDisplay(display,p,heading,airline);
       return true;
     }
@@ -1219,13 +1220,14 @@ export class City {
       while(this.nextRemoteStand<rgiaDisplayStands.length){
         const {aircraft,p,heading}=rgiaDisplayStands[this.nextRemoteStand++];
         if(!aircraft)continue;
-        addAircraftDisplay(this.rgiaScenery,...aircraft,p,heading,this.elevationAt,.061);
+        addAircraftDisplay(this.rgiaScenery,...aircraft,p,heading,this.elevationAt,.061,this.parkedFleet);
         return true;
       }
     }
     return false;
   }
 
+  private terminalPreparing=false;
   private updateAirport(span:number) {
     const [x,z]=this.airport.p;
     // Airfields replace the base map in every mode. Only aircraft activity depends on focus.
@@ -1234,8 +1236,9 @@ export class City {
     const rgiaVisible=this.viewFrustum.intersectsBox(this.rgiaBounds);
     const airportDetailVisible=rgiaVisible&&span<450;
     if(rgiaVisible&&!this.rgiaField){
-      this.rgiaField=createRgiaPavement(this.airport,this.terrain);
-      this.siteNightField.attach(this.rgiaField.group);
+      this.rgiaField=createRgiaPavement(this.airport,this.terrain,()=>{
+        requestAnimationFrame(()=>{this.needsRender=true;});
+      });
       this.root.add(this.rgiaField.group);
       this.needsRender=true;
     }
@@ -1269,12 +1272,20 @@ export class City {
       this.airportService.setNight(night);
       this.airportGround.add(parked,this.airportService.group,this.liveFlights.apron.group);
       this.siteNightField.attach(this.airportGround);
+      // Reserve gates immediately. Avoid blocking the map on the terminal's
+      // first draw while the driver is still linking its materials.
+      const ready=this.preparePrograms(this.airportGround,()=>undefined);
+      if(ready){
+        this.terminalPreparing=true;
+        const reveal=()=>{this.terminalPreparing=false;this.needsRender=true;};
+        void ready.then(reveal,reveal);
+      }
       this.root.add(this.airportGround);
       const airport=places.find(place=>place.id==='airport')!;
       this.addTarget(this.airportGround,airport,()=>this.airportGround?.visible===true);
       this.needsRender=true;
     }
-    if(this.airportGround)this.airportGround.visible=near;
+    if(this.airportGround)this.airportGround.visible=near&&!this.terminalPreparing;
     if(this.liveFlights.apron)this.liveFlights.apron.group.visible=near&&span<390;
     if(airportDetailVisible&&!this.airportDetailRequest&&!this.rgiaScenery&&this.airportGround&&performance.now()>=this.retryAirportDetailsAt){
       this.airportDetailRequest=Promise.all([import('./airport-landside'),import('./rgia-scenery')])
@@ -1283,6 +1294,8 @@ export class City {
           const signal=this.siteBuildAbort.signal;
           const {group:forecourt,karts}=await landside.buildAirportDetail(landside.createAirportLandside(this.terrain,signal),signal);
           const {group,cargo}=await landside.buildAirportDetail(airside.createRgiaScenery(this.terrain,this.airport,this.rgiaBoundary),signal);
+          if(this.disposed)return;
+          await Promise.all([this.prepareArtwork(forecourt),this.prepareArtwork(group)]);
           if(this.disposed)return;
           this.airportLandside=forecourt;
           this.airportKarts=karts;
@@ -1294,8 +1307,6 @@ export class City {
           cargo.setNight(this.mode==='night');
           this.airportLandside.visible=false;
           this.rgiaScenery.visible=false;
-          this.siteNightField.attach(this.airportLandside);
-          this.siteNightField.attach(this.rgiaScenery);
           this.root.add(this.airportLandside,this.rgiaScenery);
           this.needsRender=true;
         }).catch(error=>{
@@ -1315,7 +1326,7 @@ export class City {
       const apron=new T.PlaneGeometry(9.6,4.7,6,4).rotateX(-Math.PI/2).translate(hakimpet[0]+2.7,0,hakimpet[1]+.25);
       this.terrain.drape(apron,.012);
       this.militaryDisplay.add(new T.Mesh(apron,new T.MeshStandardMaterial({color:'#9d9d93',roughness:.96})));
-      for(let i=0;i<3;i++)addAircraftDisplay(this.militaryDisplay,'RFAL','',[hakimpet[0]+i*2.7,hakimpet[1]+i*.23],-2.92,this.elevationAt);
+      for(let i=0;i<3;i++)addAircraftDisplay(this.militaryDisplay,'RFAL','',[hakimpet[0]+i*2.7,hakimpet[1]+i*.23],-2.92,this.elevationAt,.04,this.parkedFleet);
       this.root.add(this.militaryDisplay);
     }
     if(this.militaryDisplay)this.militaryDisplay.visible=militaryVisible;

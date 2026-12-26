@@ -3,7 +3,7 @@ import { pointInPolygon } from './geo.mjs';
 import { conformSurfaceBatches, flatMesh, polygon, strip, visitStrip } from './map-geometry';
 import { taxiCentreline, taxiJunctions } from './taxi-centreline';
 import { airfieldGuidance } from './airfield-guidance';
-import { rgiaContactPads, rgiaParkingPads, rgiaPadPoint } from './rgia-layout';
+import { rgiaApronLinks, rgiaContactPads, rgiaParkingPads, rgiaPadPoint } from './rgia-layout';
 import { rgiaServiceCrossings, rgiaTaxiwaySigns } from './rgia-airfield';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
@@ -148,10 +148,11 @@ function taxiwayLights(light:AddLight,path:MapPoint[],width:number,center:boolea
 
 type Completed<G> = G extends Generator<void,infer T> ? T : never;
 
-function finish<T>(steps:Generator<void,T>) {
-  let step=steps.next();
-  while(!step.done)step=steps.next();
-  return step.value;
+function advance<T>(steps:Generator<void,T>,deadline:number){
+  do{
+    const step=steps.next();
+    if(step.done)return step.value;
+  }while(performance.now()<deadline);
 }
 
 // Runway and taxiway surfaces show at city scale. Paint, signs and lighting
@@ -163,12 +164,7 @@ function* buildSurface(field:Field,terrain:TerrainField,group:T.Group){
   const crossings=field.serviceCrossings?.map(lane=>taxiCentreline(lane,1.25))??[];
   // The infield islands sit in asphalt between the terminal and the
   // remote apron. Avoid exposed terrain strips between their kerbs.
-  if(field.parkingPads)polygon(pavement,[[-310.12,1874.68],[-284,1874.3],[-283.95,1906.91],
-    [-300.77,1907.22],[-307.04,1904.42],[-307.25,1896],[-310.2,1896]],taxiLevel);
-  if(field.parkingPads){
-    polygon(pavement,[[-432,1883],[-425,1879],[-412,1885],[-345,1885],[-325,1878],
-      [-319,1881],[-319,1891],[-307,1891],[-307,1898],[-432,1900]],taxiLevel);
-  }
+  if(field.parkingPads)for(const ring of rgiaApronLinks)polygon(pavement,ring,taxiLevel);
   for(const lane of crossings)strip(pavement,lane,.73,taxiLevel,{maxSegment:1.5});
   for(const ring of field.aprons){polygon(pavement,ring,taxiLevel);yield;}
   for(const [width,points] of field.taxiways){
@@ -361,7 +357,7 @@ export function setAirportPavementLighting(field:Completed<ReturnType<typeof bui
   lensSize.value=night?1:sunset?1.12:1.26;
 }
 
-export function createRgiaPavement(airport:Airport,terrain:TerrainField) {
+export function createRgiaPavement(airport:Airport,terrain:TerrainField,nextFrame?:()=>void) {
   const runways=airport.runways.flatMap<Runway>(({name,p,width})=>{
     if(p.length<2)return [];
     const first=p[0],last=p.at(-1)!;
@@ -380,13 +376,34 @@ export function createRgiaPavement(airport:Airport,terrain:TerrainField) {
   parkingPads.push(...rgiaContactPads);
   const field:Field={name:airport.name,runways,aprons:airport.aprons,parkingPads,
     taxiways:airport.taxiways.map(path=>[1.9,path]),taxiCentreLights:true,serviceCrossings:rgiaServiceCrossings,signs:rgiaTaxiwaySigns};
-  const group=new T.Group();
-  const pending=buildGuidance(field,group,finish(buildSurface(field,terrain,group)));
+  // Publish complete layers only. The interactive map resumes the same
+  // generators on subsequent frames, even when the camera is stationary.
+  const group=new T.Group(),base=new T.Group(),overlay=new T.Group();
+  const surface=buildSurface(field,terrain,base);
+  let pending:ReturnType<typeof buildGuidance>|undefined;
   let guidance:Completed<ReturnType<typeof buildGuidance>>|undefined;
+  function prepareBase(deadline:number){
+    const data=advance(surface,deadline);
+    if(!data){nextFrame?.();return false;}
+    group.name=base.name;
+    group.add(...base.children);
+    pending=buildGuidance(field,overlay,data);
+    return true;
+  }
+  if(!nextFrame)prepareBase(Infinity);
   return {group,update(mode:string,span:number){
-    if(!guidance&&span>=lightRange)return false;
+    if(!pending){
+      if(!prepareBase(performance.now()+4))return false;
+      if(span<lightRange)nextFrame?.();
+      return true;
+    }
     const added=!guidance;
-    guidance??=finish(pending);
+    if(!guidance){
+      if(span>=lightRange)return false;
+      guidance=advance(pending,nextFrame?performance.now()+4:Infinity);
+      if(!guidance){nextFrame?.();return false;}
+      group.add(...overlay.children);
+    }
     guidance.details.visible=span<465;
     setAirportPavementLighting(guidance,mode,span);
     return added;

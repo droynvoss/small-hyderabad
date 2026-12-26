@@ -1,7 +1,9 @@
 import * as T from 'three';
 import type { RgiaApronActivity } from './airport-activity';
-import { arrivalPitch, sampleArrival, type ArrivalMotion } from './airport-arrival-motion';
-import { fallbackDeparture, fallbackRunwaySlots } from './airport-fallback-motion';
+import { arrivalPitch, sampleArrival, taxiSchedule, type ArrivalMotion } from './airport-arrival-motion';
+import { followTaxiLine } from './taxi-centreline';
+import { taxiAt } from './taxi-timing';
+import { fallbackLineup, fallbackDeparture, fallbackRunwaySlots } from './airport-fallback-motion';
 import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
 import { airlineLivery } from './aircraft-livery';
 import { planAirportTaxi, roundedGroundPath, type ApronGate } from './airport-taxi';
@@ -23,6 +25,8 @@ export class AirportFlightDemo {
   readonly group=new T.Group();
   private readonly planes:DisplayPlane[];
   private readonly runway:Runway;
+  private readonly lineup:ReturnType<typeof fallbackLineup>;
+  private period=fallbackRunwaySlots(0).duration;
   private readonly arrivals:(ArrivalMotion&{gate?:ApronGate})[]=[];
   private readonly iconPosition=new T.Vector3();
   private readonly heading=new T.Vector3();
@@ -34,6 +38,7 @@ export class AirportFlightDemo {
   constructor(private readonly field:Airport,private readonly elevationAt:(x:number,z:number)=>number,
     labelRoot:HTMLElement,select:(id:string)=>void) {
     this.runway=flightTrackArea(field).runways[0];
+    this.lineup=fallbackLineup(field);
     const fleet=[
       ['arrival',0,'A21N','IGO'],['arrival',1,'B738','AXB'],['departure',0,'B38M','AKJ'],
       ['overflight',0,'B77W','UAE'],['overflight',1,'B789','QTR'],['overflight',2,'A359','SIA'],
@@ -75,10 +80,10 @@ export class AirportFlightDemo {
       if(!plan)continue;
       const [exit,...rest]=plan.path;
       const rollEnd:MapPoint=[exit[0]-dx*2.4,exit[1]-dz*2.4];
-      const taxi=roundedGroundPath([rollEnd,exit,...rest],2.4),taxiLength=taxi.getLength();
+      const schedule=taxiSchedule(roundedGroundPath([rollEnd,exit,...rest],2.4));
       const rollLength=Math.hypot(rollEnd[0]-plan.touchdown[0],rollEnd[1]-plan.touchdown[1]);
-      this.arrivals.push({gate,time:0,start,agl:840,touchdown:plan.touchdown,rollEnd,taxi,taxiLength,taxiDelay:0,
-        taxiDuration:taxiLength/1.18,finalDuration:approachSeconds,rollDuration:T.MathUtils.clamp(rollLength/4.15,27,49)});
+      this.arrivals.push({gate,time:0,start,agl:840,touchdown:plan.touchdown,rollEnd,...schedule,taxiDelay:0,
+        finalDuration:approachSeconds,rollDuration:T.MathUtils.clamp(rollLength/4.15,27,49)});
     }
     while(this.arrivals.length<2){
       const touchdown:MapPoint=[x+dx*length*.11,z+dz*length*.11];
@@ -88,7 +93,10 @@ export class AirportFlightDemo {
       this.arrivals.push({time:0,start,agl:840,touchdown,rollEnd,taxi,taxiLength:taxi.getLength(),taxiDelay:0,
         taxiDuration:8,finalDuration:approachSeconds,rollDuration:41});
     }
-
+    // Allow each plane to park and fade before its next approach, including
+    // the eight seconds of variation between consecutive runway slots.
+    this.period=Math.max(fallbackRunwaySlots(0).duration,
+      ...this.arrivals.map(a=>a.finalDuration+a.rollDuration+a.taxiDuration+35+8));
   }
 
   update(active:boolean,delta:number,span:number,focused:boolean,reduced:boolean,mode:AircraftLightMode,apron?:RgiaApronActivity) {
@@ -115,13 +123,17 @@ export class AirportFlightDemo {
 
   private place(plane:DisplayPlane,scale:number,apron?:RgiaApronActivity) {
     let x:number,z:number,dx:number,dz:number,lift:number,pitch=0,gearDown=false,fade=1;
-    const period=fallbackRunwaySlots(0).duration;
+    const period=this.period;
     const lap=Math.floor(this.time/period),clock=this.time-lap*period,slots=fallbackRunwaySlots(lap);
     const {origin,length}=this.runway;
     if(plane.role==='arrival'){
       const approach=this.arrivals[plane.slot];
       let elapsed=clock-slots.arrivals[plane.slot]+approachSeconds;
       if(elapsed<0&&lap>0)elapsed=clock+period-fallbackRunwaySlots(lap-1).arrivals[plane.slot]+approachSeconds;
+      else if(clock>period-approachSeconds){
+        const next=clock-period-fallbackRunwaySlots(lap+1).arrivals[plane.slot]+approachSeconds;
+        if(next>=0)elapsed=next;
+      }
       const terminal=approachSeconds+approach.rollDuration+approach.taxiDuration;
       if(approach.gate&&plane.gear)apron?.demoTurn(approach.gate,plane.gear,plane.carrier,elapsed-terminal);
       if(elapsed<0||elapsed>terminal+35)return 0;
@@ -134,15 +146,26 @@ export class AirportFlightDemo {
       plane.ground=plane.phase!=='Final approach';
       fade=T.MathUtils.smoothstep(elapsed,0,10)*(1-T.MathUtils.smoothstep(elapsed,terminal+30,terminal+35));
     }else if(plane.role==='departure'){
-      const elapsed=clock-slots.departure,motion=fallbackDeparture(elapsed,length);
-      if(!motion)return 0;
-      ({dx,dz}=this.runway);
-      x=origin[0]+dx*motion.distance;z=origin[1]+dz*motion.distance;
-      ({lift,pitch}=motion);
-      gearDown=lift<11;
-      plane.ground=motion.onRunway;
-      plane.phase=motion.onRunway?'Taking off':'Climbing';
-      fade=1-T.MathUtils.smoothstep(elapsed,104,121);
+      const elapsed=clock-slots.departure,entry=this.lineup;
+      if(elapsed<0&&entry){
+        const time=elapsed+entry.duration;
+        if(time<0)return 0;
+        ({x,z,dx,dz}=followTaxiLine(entry.taxi,taxiAt(entry.stops,time).distance));
+        lift=0;
+        plane.ground=gearDown=true;
+        plane.phase='Taxiing';
+        fade=T.MathUtils.smoothstep(time,0,4);
+      }else{
+        const offset=entry?.offset??0,motion=fallbackDeparture(elapsed,length-offset);
+        if(!motion)return 0;
+        ({dx,dz}=this.runway);
+        x=origin[0]+dx*(offset+motion.distance);z=origin[1]+dz*(offset+motion.distance);
+        ({lift,pitch}=motion);
+        gearDown=lift<11;
+        plane.ground=motion.onRunway;
+        plane.phase=motion.onRunway?'Taking off':'Climbing';
+        fade=1-T.MathUtils.smoothstep(elapsed,104,121);
+      }
     }else{
       const slot=plane.slot,leg=218+slot*24,t=((this.time+37+slot*82)%leg)/leg;
       const tracks=[[1,.13,17,-55],[-.83,.55,94,84],[.48,-.88,-160,210]] as const;

@@ -5,7 +5,7 @@ import { roundedGroundPath, standGuidance } from './airport-taxi';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
 import { facadeMark, poleLight, roofEdge, walls, word } from './hitec-facade';
-import { airsideBusRoute, rgiaBusRamps, rgiaParkingPads, rgiaPadPoint as atPad, freightAngle as turn, rgiaCargoBuildings, rgiaCargoDrives, rgiaDisplayStands, rgiaRemoteGates, rgiaFreightSurfaces, rgiaNavigationEquipment, rgiaTower } from './rgia-layout';
+import { rgiaApronIslands, airsideBusRoute, rgiaBusRamps, rgiaParkingPads, rgiaPadPoint as atPad, freightAngle as turn, rgiaCargoBuildings, rgiaCargoDrives, rgiaDisplayStands, rgiaRemoteGates, rgiaFreightSurfaces, rgiaNavigationEquipment, rgiaTower } from './rgia-layout';
 import { SiteArt } from './site-model-kit';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
@@ -245,7 +245,8 @@ function airfieldLandscape(art:SiteArt,airport:Airport) {
 
 }
 
-function campusBoundary(art:SiteArt,boundary:MapPoint[]) {
+function* campusBoundary(art:SiteArt,boundary:MapPoint[]) {
+  let pending=0;
   const access=rgiaCargoDrives.flatMap(p=>p.slice(1).map((b,i)=>[p[i],b] as const));
   for(const [i,a] of boundary.entries()){
     const b=boundary[(i+1)%boundary.length],distance=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -259,6 +260,7 @@ function campusBoundary(art:SiteArt,boundary:MapPoint[]) {
       art.beam([p[0],low+.138,p[1]],[q[0],high+.138,q[1]],.242,i%5===0?'#a99b82':'#b4a78c',.143);
       art.beam([p[0],low+.275,p[1]],[q[0],high+.275,q[1]],.051,'#c7bda6',.169);
       if(k%2===0)art.box(...p,.19,.19,.36,low+.027,'#a99f8e');
+      if(++pending===64){pending=0;yield;}
     }
   }
 }
@@ -389,20 +391,9 @@ function airsideTransfer(art:SiteArt){
 }
 
 function eastApron(art:SiteArt){
-  // Grass islands between the parallel taxilanes and their swept turns.
-  for(const [x,z,w,d] of [[-302.54,1889.02,5.14,18.84],[-302.42,1904.71,4.85,5.79],
-    [-294.23,1885.24,4.69,13.52],[-287.74,1885.18,2.78,13.22],[-294.1,1901.0,4.35,2.48]]){
-    const q=yard(art,x,z,-.012);
-    for(const inset of [0,.16]){
-      const ring:MapPoint[]=[];
-      const r=Math.min(w*.47,d*.34,1.68);
-      for(let side=0;side<4;side++)for(let i=0;i<=4;i++){
-        const a=(side+i/4)*Math.PI*.5;
-        ring.push(q.at((side===0||side===3?1:-1)*(w/2-r)+(r-inset)*Math.cos(a),
-          (side<2?1:-1)*(d/2-r)+(r-inset)*Math.sin(a)));
-      }
-      art.grade(ring,inset?.067:.06,inset?'#597654':'#b3ac96');
-    }
+  for(const {kerb,grass} of rgiaApronIslands){
+    art.grade(kerb,.06,'#b3ac96');
+    art.grade(grass,.067,'#597654');
   }
   // Fine slab joints read as one pad, not a grid of stand-sized patches.
   for(const [a,b,n,s] of rgiaParkingPads){
@@ -418,11 +409,13 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
   yield;
   for(const building of rgiaCargoBuildings){warehouse(art,building);yield;}
   controlTower(art);
+  yield;
   navigation(art);
   mainFireStation(art);
   yield;
   cargoApron(art);
-  campusBoundary(art,boundary);
+  yield;
+  yield* campusBoundary(art,boundary);
   cargoRotary(art);
   yield;
   const freight=rgiaCargoDrives.map(points=>roundedGroundPath(points,1.3));
@@ -444,6 +437,7 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
       }
     }
     if(leg.length>1)art.path(leg,.88,.085,'#747f7c');
+    yield;
   }
   eastApron(art);
   yield;
@@ -485,6 +479,7 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
       q.box(half-.26,-2.72,.38,.55,.087,y,steel);
       q.box(half-.26,-2.72,.32,.48,.19,y+.086,'#b4b7ae','metal');
     }
+    yield;
   }
   const group=new T.Group();
   yield* art.finishBatches(group,{value:1});

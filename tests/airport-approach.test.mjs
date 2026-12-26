@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {unproject} from '../src/geo.mjs';
-import {arrivalPitch} from '../src/airport-arrival-motion.ts';
+import {arrivalPitch,sampleArrival,taxiSchedule} from '../src/airport-arrival-motion.ts';
 import {flightTrackArea,observeFlight,runwayFinal,runwayPose} from '../src/flight-motion.ts';
 import {roundedGroundPath,planAirportTaxi,planApronShuttles,standGuidance} from '../src/airport-taxi.ts';
 import {distanceToAirportSegment,surveyedRgiaAirport,keepRgiaRoad} from '../src/rgia-airfield.ts';
@@ -137,6 +137,25 @@ test('Every RGIA contact bridge meets a wall and its painted stand connects from
       const route=planAirportTaxi(field,gate,p[sign>0?0:1],[sign,0]);
       assert.deepEqual(route?.path.at(-1),stand,'taxi route '+stand);
     }
+  }
+});
+
+test('RGIA exits and apron bends change heading continuously into every available stand',()=>{
+  const gates=[...contactPiers(field.terminals).filter(g=>!g.type),...rgiaRemoteGates];
+  for(const gate of gates)for(const axis of area.runways)for(const sign of [1,-1]){
+    const heading=[axis.dx*sign,axis.dz*sign],track=inbound(axis,sign);
+    const {path}=planAirportTaxi(field,gate,track.position,heading);
+    const rollEnd=path[0].map((v,i)=>v-heading[i]*2.6);
+    const schedule=taxiSchedule(roundedGroundPath([rollEnd,...path],2.4));
+    const motion={...schedule,time:0,finalDuration:0,rollDuration:0,taxiDelay:0};
+    let [dx,dz]=heading;
+    for(let ms=0;ms<schedule.taxiDuration*1000;ms+=100){
+      const p=sampleArrival(motion,ms);
+      assert.ok(dx*p.dx+dz*p.dz>Math.cos(.05),'abrupt turn at '+[p.x,p.z]);
+      dx=p.dx;dz=p.dz;
+    }
+    const parked=sampleArrival(motion,Math.ceil(schedule.taxiDuration*1000)+1);
+    assert.ok(parked.pace===0&&Math.hypot(parked.x-gate.stand[0],parked.z-gate.stand[1])<.001);
   }
 });
 

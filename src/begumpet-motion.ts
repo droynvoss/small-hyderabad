@@ -1,6 +1,7 @@
 import { establishedFinal, finalProfile, onFinal } from './flight-profile.ts';
 import { airfield as field, holdingPoints, terminalBays } from './begumpet-layout.ts';
-import { taxiTrace, followTaxiLine, type TaxiPosition } from './taxi-centreline.ts';
+import { taxiAt } from './taxi-timing.ts';
+import { scheduleTrace, taxiTrace, followTaxiLine, type TaxiPosition } from './taxi-centreline.ts';
 import { WORLD_SPEED_PER_KNOT, type FlightTrack } from './flight-motion.ts';
 import type { AirportPosition } from './airport-activity';
 import type { MapPoint } from './transit-data';
@@ -50,7 +51,7 @@ function exits(sign:number) {
       }
     }
     if(lateral(lead.at(-1)!)<15)continue;
-    for(const route of terminalRoutes([axis(d-sign),...lead]))routes.push({d:d-sign,...route});
+    for(const route of terminalRoutes([axis(d-sign*1.5),axis(d),...lead.slice(1)]))routes.push({d:d-sign*1.5,...route});
   }
   return routes.sort((a,b)=>sign*(a.d-b.d));
 }
@@ -88,17 +89,18 @@ export function begumpetArrival(track:FlightTrack,available:Available=()=>true,r
   const distance=(route.d-touchdown)*sign;
   // Carry speed to a distant exit, leaving sufficient distance for braking.
   const coast=Math.min(17,Math.max(0,distance-pace*pace/.75)/pace*.72);
-  const roll=coast+2*(distance-coast*pace)/(pace+taxiPace);
-  return {track,sign,start,offset,pace,profile,touchdown,approach,coast,roll,
-    ...taxiPlan(route.trace,0,route.stand,taxiPace)};
+  const plan=taxiPlan(route.trace,0,route.stand,taxiPace);
+  const roll=coast+2*(distance-coast*pace)/(pace+plan.paceTaxi);
+  return {track,sign,start,offset,pace,profile,touchdown,approach,coast,roll,...plan};
 }
 
 // Brake to a stop over the final few metres. The same clock is used for
 // estimates beginning on final and reports received partway along a taxiway.
 function taxiPlan(trace:TaxiPosition['trace'],along:number,stand:MapPoint|undefined,pace:number,direction=1,end=trace.distance){
-  const distance=Math.abs(end-along),brake=Math.min(distance,4);
+  const distance=Math.abs(end-along);
   const taxi:TaxiPosition={trace,along,direction};
-  return {taxi,stand,paceTaxi:pace,cruise:(distance-brake)/pace,stop:(distance+brake)/pace};
+  const stops=scheduleTrace(taxi,distance,pace);
+  return {taxi,stand,stops,paceTaxi:stops[0].speed,stop:stops.at(-1)!.time};
 }
 
 // Northern general aviation apron, reached from C, D or G. Stay on the
@@ -109,7 +111,7 @@ const fromC=north.slice(north.findIndex(p=>same(p,lane(2).at(-1)!)));
 const northRoutes=[
   join([...lane(2).slice(0,-1),...fromC],bend.slice(3,8)),
   join([...lane(28).slice(1).reverse(),...north.slice().reverse()],bend.slice(7).reverse()),
-  join([...lane(20).slice(0,-1),...lane(7).slice(0,2),...lane(29),...north.slice(1)],bend.slice(3,8)),
+  join([...lane(20).slice(0,-1),...lane(7).slice(0,2),...lane(29),...north.slice(1,north.indexOf(fromC[0])-1),...fromC.slice(1)],bend.slice(3,8)),
 ].map(path=>({stand:bay,trace:taxiTrace(path)}));
 // Match the actual painted bar, including where it bisects a long segment.
 function holdDistance(trace:TaxiPosition['trace']){
@@ -133,7 +135,7 @@ export function begumpetTaxi(track:FlightTrack,available:Available=()=>true){
      Math.abs(along(track.position)-length/2)>180)return;
   const dx=Math.sin(track.course),dz=-Math.cos(track.course);
   const destination=track.report.route?.destination.code.toUpperCase();
-  let best=Infinity,result;
+  let best=Infinity,result:Parameters<typeof taxiPlan>|undefined;
   for(const {stand,trace,hold} of taxiRoutes){
     for(const leg of trace.legs){
       const alignment=leg.dx*dx+leg.dz*dz;
@@ -152,17 +154,17 @@ export function begumpetTaxi(track:FlightTrack,available:Available=()=>true){
       const cost=gap+1-Math.abs(alignment)+distance*.0001;
       if(distance<.3||cost>=best)continue;
       best=cost;
-      result={track,approach:0,roll:0,...taxiPlan(trace,at,arriving?stand:undefined,
-        Math.min(track.speed,16)*WORLD_SPEED_PER_KNOT,arriving?1:-1,end)};
+      result=[trace,at,arriving?stand:undefined,
+        Math.min(track.speed,16)*WORLD_SPEED_PER_KNOT,arriving?1:-1,end];
     }
   }
-  return result;
+  if(result)return {track,approach:0,roll:0,...taxiPlan(...result)};
 }
 
 export type BegumpetArrival=NonNullable<ReturnType<typeof begumpetArrival>|ReturnType<typeof begumpetTaxi>>;
 
 export function begumpetPose(a:BegumpetArrival,at:number):AirportPosition {
-  const {track,approach,roll,stop,cruise,paceTaxi}=a;
+  const {track,approach,roll,stop,stops,paceTaxi}=a;
   const t=Math.max(0,(at-track.report.observedAt)/1000);
   const end=approach+roll+stop;
   const elapsed=Math.min(t,end);
@@ -178,7 +180,7 @@ export function begumpetPose(a:BegumpetArrival,at:number):AirportPosition {
     dx=sign*ux;dz=sign*uz;
     const seconds=elapsed-approach;
     const braking=Math.max(0,seconds-coast);
-    speed=pace-(pace-taxiPace)*braking/(roll-coast);
+    speed=pace-(pace-paceTaxi)*braking/(roll-coast);
     const d=touchdown+sign*(pace*seconds-(pace-speed)*braking*.5);
     const across=approach?0:offset*Math.max(0,1-seconds/3)**2;
     x=west[0]+ux*d-uz*across;z=west[1]+uz*d+ux*across;
@@ -186,10 +188,9 @@ export function begumpetPose(a:BegumpetArrival,at:number):AirportPosition {
     phase='Landing roll';
   }else{
     const seconds=elapsed-approach-roll;
-    const braking=Math.max(0,seconds-cruise);
-    speed=t>=end?0:paceTaxi*(1-braking/(stop-cruise));
-    const distance=paceTaxi*seconds-(paceTaxi-speed)*braking*.5;
-    ({x,z,dx,dz}=followTaxiLine(a.taxi,distance));
+    const progress=taxiAt(stops,seconds);
+    speed=t>=end?0:progress.speed;
+    ({x,z,dx,dz}=followTaxiLine(a.taxi,progress.distance));
     phase=t>=end&&a.stand?'Parked':'Taxiing';
   }
   return {x,z,dx,dz,agl,pitch,phase,ground:phase!=='Final approach',estimated:true,interpolated:false,

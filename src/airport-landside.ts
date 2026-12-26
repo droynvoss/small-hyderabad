@@ -412,14 +412,15 @@ function chargingBays(art:SiteArt) {
 // Publish only complete models so navigation cannot expose unfinished geometry.
 export async function buildAirportDetail<T>(steps:Generator<void,T>,signal:AbortSignal){
   const scheduler=(globalThis as typeof globalThis & {scheduler?:{yield?:()=>Promise<void>}}).scheduler;
-  let deadline=performance.now()+8;
+  const sliceMs=4;
+  let deadline=performance.now()+sliceMs;
   for(;;){
     signal.throwIfAborted();
     const next=steps.next();
     if(next.done)return next.value;
     if(performance.now()<deadline)continue;
     await (scheduler?.yield?.()??new Promise<void>(resolve=>setTimeout(resolve,0)));
-    deadline=performance.now()+8;
+    deadline=performance.now()+sliceMs;
   }
 }
 
@@ -442,11 +443,12 @@ export function* createAirportLandside(terrain:TerrainField,signal:AbortSignal) 
   foodCourt(art);
   yield;
   taxiStand(art);
-  addAirportApproach(art);
+  yield* addAirportApproach(art);
   yield;
   addForecourtGarden(art);
   yield;
   const karts=addKartainment(art);
+  yield;
   chargingBays(art);
   aviationDrive(art);
   yield;

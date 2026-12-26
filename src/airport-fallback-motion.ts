@@ -1,9 +1,31 @@
+import { taxiTrace, scheduleTrace } from './taxi-centreline.ts';
+import type { Airport, MapPoint } from './transit-data';
+
 const cycleSeconds=354;
 
 export function fallbackRunwaySlots(cycle:number) {
   // Use a repeatable sequence so the animation resumes at the same point after a pause.
   const shift=(Math.imul(cycle+73,1103515245)>>>19)%9;
-  return {duration:cycleSeconds,arrivals:[75+shift,202+shift/2],departure:138+shift*.7};
+  return {duration:cycleSeconds,arrivals:[75+shift,212+shift/2],departure:152+shift*.35};
+}
+
+// The 09R demo uses the mapped A10 bend. Leave time for the first
+// arrival to vacate before the outgoing aircraft reaches the runway.
+export function fallbackLineup(field:Airport){
+  const [start,end]=field.runways[0].p;
+  const x=end[0]-start[0],z=end[1]-start[1],length=Math.hypot(x,z);
+  const axis=(d:number):MapPoint=>[start[0]+d*x/length,start[1]+d*z/length];
+  const [u,v]=axis(7);
+  const entry=field.taxiways.find(path=>{
+    const tip=path.at(-1);
+    return tip&&Math.hypot(tip[0]-u,tip[1]-v)<.3;
+  });
+  if(!entry)return;
+  const offset=10;
+  const trace=taxiTrace([...entry.slice(0,-1),axis(7),axis(offset)]);
+  const taxi={trace,direction:1,along:0};
+  const stops=scheduleTrace(taxi,trace.distance,.82,true);
+  return {taxi,stops,duration:stops.at(-1)!.time,offset};
 }
 
 export function fallbackDeparture(elapsed:number,runwayLength:number) {

@@ -55,6 +55,8 @@ test('RGIA uses only the surveyed airfield and keeps a continuous departures ram
       assert.ok(pointInPolygon(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,boundary),'taxi pavement stays on campus');
   }
   const lane=rgiaDepartureRoad({k:'tertiary',y:1,p:[[-410.29,1866.17],[-380,1872],[-351.5,1866.99]]});
+  assert.ok(keepRgiaRoad(lane));
+  assert.equal(keepRgiaRoad({k:'tertiary',y:1,p:[[-351.5,1866.99],[-366.81,1872.95],[-395.21,1871.12]]}),false);
   assert.equal(rgiaDepartureLift(-410.29,lane),0);
   assert.equal(rgiaDepartureLift(-380,lane),.9);
   assert.equal(rgiaDepartureLift(-351.5,lane),0);
