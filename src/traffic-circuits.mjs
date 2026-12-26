@@ -15,13 +15,16 @@ export function roadSignature(roads) {
 }
 
 // Use the same generator for the offline bake and time-sliced regional fallbacks.
-export function* trafficCircuits(roads,priorityRoutes) {
+export function* trafficCircuits(roads,priorityRoutes,throughTrips) {
   const ids=new Map(roads.map((r,i)=>[r,i+1]));
   const graph=yield* createRoadTrafficGraph(roads.filter(r=>/^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)(?:_link)?$/.test(r.k)));
-  const covered=new Set(),routes=[];
+  const covered=new Set(),routes=[],feeds=[];
   // Signed, one-based references reuse the exact geometry used to draw each road.
   function add(trip,minimum=0,fresh=0){
     if(!trip?.closed)return;
+    record(trip,routes,minimum,fresh);
+  }
+  function record(trip,target,minimum,fresh){
     let w=Infinity,n=Infinity,e=-Infinity,s=-Infinity;
     const path=trip.edges.map(edge=>{
       covered.add(edge);
@@ -29,7 +32,7 @@ export function* trafficCircuits(roads,priorityRoutes) {
       w=Math.min(w,x);n=Math.min(n,z);e=Math.max(e,u);s=Math.max(s,v);
       return ids.get(edge.road)*(edge.reverse?-1:1);
     });
-    routes.push([Math.floor(w),Math.floor(n),Math.ceil(e),Math.ceil(s),minimum,Math.round(fresh*10),...path]);
+    target.push([Math.floor(w),Math.floor(n),Math.ceil(e),Math.ceil(s),minimum,Math.round(fresh*10),...path]);
   }
   priorityRoutes?.(roads,graph,covered,add);
   // Seed viaducts and divided roads first. Charge only the newly served
@@ -53,6 +56,7 @@ export function* trafficCircuits(roads,priorityRoutes) {
     }
     if(fresh>=5)add(trip,0,fresh);
   }
+  throughTrips?.(graph,covered,(trip,fresh)=>record(trip,feeds,0,fresh));
   const deck=[...decks];
-  return {routes,edges:edges.length,coverage:covered.size,deck:deck.filter(edge=>covered.has(edge)).length};
+  return {routes,feeds,edges:edges.length,coverage:covered.size,deck:deck.filter(edge=>covered.has(edge)).length};
 }

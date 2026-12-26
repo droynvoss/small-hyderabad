@@ -59,7 +59,11 @@ export const isGachibowliDeck=road=>Boolean(road.y&&profileById.has(road.profile
 /** Keep each flyover at one physical level regardless of the imported bridge layer tags. */
 export function alignGachibowliJunction(roads){
   const survey=new Map();
+  const edits=new Map();
   for(const road of roads){
+    // The short turn-in by South India Mall meets a 4.1 m service road.
+    if(road.k==='primary_link'&&road.p[0]?.[0]===-1026.17&&road.p[0][1]===-332.52)
+      edits.set(road,[{...road,pavement:.41}]);
     if(!/^(primary|motorway)(?:_link)?$/.test(road.k)||road.p.length<2)continue;
     const first=road.p[0],last=road.p.at(-1);
     if(first[0]<-1116||first[0]>-995||first[1]<-436||first[1]>-310)continue;
@@ -67,8 +71,7 @@ export function alignGachibowliJunction(roads){
     if(deck&&road.y)survey.set(id,road);
     if(approach&&!road.y)survey.set(id,road);
   }
-  if(!survey.size)return roads;
-  const edits=new Map();
+  if(!survey.size&&!edits.size)return roads;
   const direction=(road,start)=>road.p[0].join(',')===start.join(',')?road.p:[...road.p].reverse();
   const model=(road,spec,raised,p)=>({...road,p,n:spec.name,profile:spec.profile,oneway:1,y:raised?1:undefined,pavement:spec.width});
   for(const [id,{spec,start}] of portalBySection){

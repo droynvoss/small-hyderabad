@@ -5,9 +5,19 @@ import {loadSource as load} from './load-source.mjs';
 
 test('street artwork follows the host surfaces across zoom and lighting changes',async t=>{
   const {StreetTerraces,rememberTerrace}=await load('street-terraces');
-  const {drawRoads,polygon}=await load('map-geometry');
+  const {drawRoads,polygon,flyoverForks}=await load('map-geometry');
   const {gardenVerges,fitCanopiesNearRoads}=await load('map-road-canopies');
   const {paintPlate}=await load('illustrated-material');
+
+  await t.test('the inside of a raised slip road clears the barrier without opening a road underneath',()=>{
+    const arm=(x,z,y=1)=>({k:'primary',p:[[0,0],[x,z]],y});
+    const ramp=arm(7,4),main=arm(8,0),incoming=arm(-8,0);
+    const fork=flyoverForks([ramp,main,incoming,arm(0,-8,2)])(main);
+    assert.ok(fork(1,.54));
+    assert.ok(!fork(1,-.54));
+    assert.ok(!fork(6,.54));
+    assert.equal(flyoverForks([main,incoming,arm(7,4,2)])(main),undefined);
+  });
 
   await t.test('only plain convex quads receive the perimeter wash',()=>{
     const p=[[0,0],[0,2],[2,2],[2,0]];

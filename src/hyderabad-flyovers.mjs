@@ -86,14 +86,14 @@ export function alignHyderabadFlyovers(roads) {
     if(road.p.length<2)return [road];
     const underpass=alignMindspaceUnderpass(road);
     if(underpass)return [underpass];
-    const id=keyOf(road);
-    if(road.k==='secondary'&&road.y===1&&id===rkPuramDeck)
+    if(road.k==='secondary'&&road.y===1&&keyOf(road)===rkPuramDeck)
       return [{...road,profile:'rk-puram-flyover',pavement:1.03}];
     if(road.k==='trunk'){
       if(road.y===1&&chandrayanguttaDecks.has(keyOf(road)))return [{...road,pavement:.62,oneway:1}];
       return [alignLbNagarSection(road)??road];
     }
     if(!/^primary(?:_link)?$/.test(road.k))return [road];
+    const id=keyOf(road);
     if(!road.y&&id===panjaguttaSlipLane){
       // Trace the ground-level lane beside the flyover clear of the masonry corner.
       const p=[...road.p];

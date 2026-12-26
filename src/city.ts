@@ -155,7 +155,7 @@ import { createRailOverhead } from './rail-overhead';
 import { project, unproject, seededRandom, pointInPolygon, METRES_PER_MAP_UNIT } from './geo.mjs';
 import { places, neighbourhoods, stationPlace, type Place } from './places';
 import { CityMotion, METRO_TRAIN_HEIGHT, RAIL_OVERVIEW_SPAN } from './motion';
-import { buffer, polygon, strip, visitStrip, flatMesh, drawRoads, roadSurfaceLift, drawWaterDetails, createWater, regionalRoadBatches, type RoadDetail } from './map-geometry';
+import { buffer, polygon, strip, visitStrip, flatMesh, drawRoads, flyoverForks, roadSurfaceLift, drawWaterDetails, createWater, regionalRoadBatches, type RoadDetail } from './map-geometry';
 import { supersededRaidurgDetailFootprints } from './raidurg-development-places';
 import { retiredBanjaraHotelFootprints, westernStreetscapeFootprints } from './western-streetscape-places';
 import { disposeTile, RegionTiles, type Region, type Tile, type Building, type BuildingManifest, type Road, type MapPolygon } from './region';
@@ -1804,9 +1804,10 @@ export class City {
     ]);
     this.root.add(airfields);
     this.prelinkPrograms(airfields);
+    const forks=flyoverForks(drivable,this.roadWidth);
     this.regionalRoadPreparation=new RegionalSurfacePreparation(regionalRoadBatches(drivable,this.terrain.elevationRange)
       .map(({roads,bounds})=>({features:roads,bounds})),
-      this.regionRoads,(roads,group)=>drawRoads(roads,group,undefined,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade),
+      this.regionRoads,(roads,group)=>drawRoads(roads,group,undefined,this.elevationAt,this.roadCut,this.roadHeightAt,this.roadWidth,false,this.fineRoadGrade,forks),
       ()=>{this.needsRender=true;},this.surfacePreparationBudget,
       (mesh,span)=>mesh.name!=='Road shoulder'||span<540||this.transportFocus!=='city',this.preparePrograms);
     const routes=this.transitData.routes.filter(route=>route.kind==='rail');
@@ -3701,8 +3702,7 @@ export class City {
     const expansionFading=this.updateExpansions(span,time);
     const districtWaterFading=this.updateDistrictWater(span,time);
     const regionalWaterChanged=this.updateRegionalWater(span,time);
-    if(this.terrainPaint)this.motion.prepareBoatArtwork(this.prepareArtwork,()=>{this.needsRender=true;});
-    const overviewTraffic=this.mobileViewport?span>=360:this.usesDayDistrictDetail(span);
+    const overviewTraffic=span>=360||(!this.mobileViewport&&this.usesDayDistrictDetail(span));
     const streetLife=this.passengers?.street;
     if(!streetView||span>=48){
       this.motion.autoStands.length=0;
