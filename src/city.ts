@@ -454,11 +454,10 @@ export class City {
       return (x:number,z:number)=>this.cutsRgiaPavement(x,z)||insideKartainment(x,z)||
         (freight&&x>-531&&x<-177&&z>1837&&z<1898&&rgiaFreightSurfaces.some(ring=>pointInPolygon(x,z,ring)));
     }
-    // The modeled Golconda paths join the garden terraces and ticketed approach.
+    // The fort scene owns the hill walks, garden terraces and ticketed approach.
     if(!road.y&&(road.k==='footway'||road.k==='path')&&
-      road.p.some(([x,z])=>x>-675&&x<-654&&z>216&&z<233)){
-      return (x:number,z:number)=>(x>=-673.2&&x<=-663.69&&z>=217.63&&z<=228.50)
-        ||(x>=-664.0&&x<=-654.69&&z>=227.61&&z<=232.30);
+      road.p.some(([x,z])=>x>-706&&x<-654&&z>210&&z<271)){
+      return (x:number,z:number)=>x>=-706&&x<=-654&&z>=210&&z<=271;
     }
     // Internal paths in the Qutb tombs precinct use the surveyed limestone scene.
     if(!road.y&&road.k==='service'&&road.p.some(([x,z])=>x>-762.4&&x<-709.7&&z>89.5&&z<134)){
