@@ -14,6 +14,19 @@ const white='#f5f1e6',blue='#21466b',ink='#263641',red='#a53533',gold='#cf9e42';
 // Street edge, storeys, entrance position, forecourt depth, facade and trim.
 // The survey follows the tile footprints, cut back along the narrow road edges.
 const fronts={
+  gulf:[1,2,.534,.23,'#d2ad80','#6e3836'],
+  khair:[7,2,.473,.321,'#f3f1df','#bf9a43'],
+  anthony:[2,1,.53,.566,'#f4e7cb','#ad6651'],
+  mahakali:[2,1,.471,.358,'#f2ca82','#9d4a2f'],
+  jamia:[7,2,.439,.363,'#f7f4ea','#52795c'],
+  govt:[1,2,.635,.309,'#f0dfba','#b78572'],
+  convent:[1,2,.467,.344,'#f3dfa8','#b77467'],
+  basket:[2,1,.736,.654,'#b5bfc0','#477089'],
+  bhagya:[0,3,.678,.324,'#dfd7c3','#697685'],
+  royal:[3,4,.417,.376,'#dadacf','#735948'],
+  gauthami:[2,4,.558,.335,'#f4e6ce','#cc6d36'],
+  aviation:[2,1,.247,.41,'#e0e4db','#388689'],
+  win:[3,1,.509,.54,'#ece0ca','#826650'],
   vijaya:[2,4,.58,.27,'#e4ddd1','#405282'],
   ratna:[2,4,.49,.27,'#c1c7c7','#88969f'],
   moksh:[1,2,.5,.343,'#f1ede1','#ac865b'],
@@ -47,6 +60,11 @@ const fronts={
 // Kerbs snapped to the surrounding street tile. The hotel and convention hall
 // have offset drives, while the guest house has a short alley along its wall.
 const approaches:Partial<Record<Key,Ring>>={
+  gulf:[[88.965,-651.151]],khair:[[-355.398,-292.982]],anthony:[[299.976,-586.53]],
+  mahakali:[[274.872,-616.274]],jamia:[[243.815,-761.759]],govt:[[341.44,-396.413]],
+  convent:[[-24.417,-392.47]],basket:[[-290.406,-692.777]],bhagya:[[-136.049,-980.994]],
+  royal:[[-131.428,-992.662]],gauthami:[[-160.384,-940.785]],aviation:[[120.942,-740.176]],
+  win:[[-385.064,-1318.46]],
   iic:[[-218.781,-231.788]],khoja:[[196.6,-399.47]],vora:[[-311.45,-349.846]],
   state:[[-106.818,-299.264]],mithona:[[228.719,-397.894]],agro:[[-211.221,-592.232]],
   mujtaba:[[325.076,-582.559]],nrsc:[[-213.57,-1301.689]],milestone:[[293.814,-2080.377]],
@@ -80,7 +98,7 @@ function grounds(art:SiteArt,key:Key,f:Wall){
         ['#815246','#eee6d7','#e8dabc','#45657f'][i%4]);
     }
   };
-  const street=key==='mujtaba'||key==='naresh'||key==='iic'||key==='books'||key==='vijaya'||key==='ratna'||key==='moksh';
+  const street=key==='gulf'||key==='mujtaba'||key==='naresh'||key==='iic'||key==='books'||key==='vijaya'||key==='ratna'||key==='moksh';
   const left=key==='parsi'?.146:key==='club'?.195:.033,right=key==='grace'?.84:key==='emri'?.91:.967;
   const gate=Math.min(.29/f.length,(door-left)*.76,(right-door)*.74);
   bed(left,right,0,depth,street?'#d1c4ac':'#c4b8a1',.048);
@@ -185,6 +203,17 @@ function grounds(art:SiteArt,key:Key,f:Wall){
       art.cylinder(u,v,.032,.406,ground+.087,white,8);
       art.cylinder(u,v,.032,.072,ground+.493,'#c36642',8,.007);
     }
+  }else if(key==='basket'){
+    bed(.045,.624,.196,.592,'#908d7c',.069);
+    for(let i=0;i<5;i++)bed(.045+i*.143,.048+i*.143,.241,.591,'#e9e4c8',.083);
+    poleLight(art,...pt(.866,.366),.651);
+  }else if(key==='win'||key==='anthony'){
+    for(const t of [.089,.882]){
+      tree(t,.249,.89,t>.5?7:21);
+      shrub(art,...pt(t+.025,.352),.086,53,true);
+      poleLight(art,...pt(t+.048,.281),.533);
+    }
+    if(key==='win')for(let i=0;i<3;i++)art.parkVehicle('scooter',...pt(.192+i*.041,.232),Math.atan2(f.nz,f.nx),.176);
   }else if(key==='sweekaar'){
     for(const [a,b] of [[.044,door-gate-.023],[door+gate+.023,.953]]){
       bed(a,b,.144,.289,'#497243',.072);
@@ -227,7 +256,7 @@ function* build(art:SiteArt,key:Key,height:number){
   else if(key==='parsi'){
     gable(art,s,w*.47,-.34,w*1.08,.745,top,.205,trim,'#8e4e39',.236);
     gable(art,s,w+.653,-1.07,1.38,3.14,top,.285,trim,'#944b38',.34);
-  }else if(key!=='gurdwara'&&key!=='grace'){
+  }else if(!['gurdwara','grace','khair','jamia','anthony','mahakali','basket','aviation'].includes(key)){
     const t=key==='chest'?.31:key==='siddh'?.68:.68;
     const length=Math.min(.548,w*.249);
     const u=t*w;
@@ -240,10 +269,17 @@ function* build(art:SiteArt,key:Key,height:number){
   }
   yield;
 
-  const traditional=key==='khoja'||key==='chest'||key==='parsi'||key==='grace'||key==='gurdwara'||key==='andrews';
+  const traditional=key==='khair'||key==='jamia'||key==='anthony'||key==='mahakali'||key==='khoja'||key==='chest'||key==='parsi'||key==='grace'||key==='gurdwara'||key==='andrews';
   const glass=key==='milestone'||key==='mithona'||key==='passport'||key==='siddh'||key==='moksh';
   const rise=height/levels;
   for(const [index,g] of faces.entries()){
+    if(key==='basket'||key==='aviation'){
+      if(index!==edge)for(let i=0,n=Math.ceil(g.length/.688);i<n;i++){
+        g.ledge(i/n,(i+.044)/n,y,top,.027,trim);
+        g.panel((i+.074)/n,(i+.956)/n,top-.239,top-.098,'#4a737f','glass');
+      }
+      continue;
+    }
     if(g.length<.236||(index===edge&&(key==='books'||key==='ratna')))continue;
     const front=index===edge;
     const bays=Math.max(1,Math.round(g.length/(traditional?.448:glass?.674:.497)));
@@ -290,6 +326,7 @@ function* build(art:SiteArt,key:Key,height:number){
   }else{
     const bays=Math.max(3,Math.round(w/.49));
     for(let i=0;i<bays;i++){
+      if(key==='basket'||key==='win'||key==='aviation')continue;
       f.panel((i+.053)/bays,(i+.947)/bays,y+.049,y+Math.min(.46,rise*.918),'#26516a','glass',.023);
     }
     band(door-half,door+half,.003,.345,ink,.037);
@@ -300,12 +337,166 @@ function* build(art:SiteArt,key:Key,height:number){
     }
   }
   switch(key){
+    case 'gulf':
+      // Recessed bakery frontage with display shelves behind narrow mullions.
+      for(let i=0;i<6;i++){
+        const a=.032+.157*i;
+        if(i!==2&&i!==3){
+          f.panel(a,a+.132,y+.062,y+.345,'#84492a','glass',.041);
+          for(let j=0;j<3;j++)band(a,a+.132,.103+.086*j,.121+.086*j,'#d39655',.047);
+        }
+        art.surface([f.point(a,y+.524,.025),f.point(a+.156,y+.524,.025),
+          f.point(a+.156,y+.412,.169),f.point(a,y+.412,.169)],i%2?'#eae0bd':trim);
+      }
+      band(.031,.969,.369,.412,trim,.169);
+      break;
+    case 'khair':
+    case 'jamia':{
+      const large=key==='jamia',r=large?.511:.392;
+      const [x,z]=s.at(w*.5,-r-.263);
+      art.cylinder(x,z,r,.122,top,paint,16);
+      art.cylinder(x,z,r+.04,.047,top+.117,trim,16);
+      art.dome(x,z,r,r*.938,top+.165,paint);
+      art.cylinder(x,z,.025,.173,top+.142+r*.938,gold,8,.005);
+      for(const t of [.084,.912]){
+        const [u,v]=s.at(w*t,-.206);
+        const ledge=top+(large?.675:.361);
+        art.cylinder(u,v,.128,ledge-top+.016,top-.012,white,8,.111);
+        for(const h of [top+.039,ledge-.103,ledge])art.cylinder(u,v,.158,.04,h,trim,12);
+        art.cylinder(u,v,.086,.218,ledge+.039,ink,10);
+        for(let n=0;n<6;n++){
+          const a=n*Math.PI/3;
+          art.cylinder(u+.093*Math.cos(a),v+.093*Math.sin(a),.018,.228,ledge+.031,white,6);
+        }
+        art.cylinder(u,v,.152,.039,ledge+.257,white,12);
+        art.dome(u,v,.122,.139,ledge+.294,large?trim:white);
+        art.cylinder(u,v,.016,.095,ledge+.421,gold,6,.004);
+      }
+      porch(door,.929,.424,.182,white);
+      for(let i=0;i<16;i++)band(.011+.061*i,.045+.061*i,height-.01,height+.075,paint,.029);
+      break;
+    }
+    case 'anthony':
+      gable(art,s,w*.5,-.558,w+.037,1.188,top,.311,'#a85842','#854839',.103);
+      s.box(w*.82,-.217,.33,.409,.587,top,paint);
+      for(let k=0;k<3;k++)band(.772+.035*k,.792+.035*k,height+.246,height+.495,ink,.029);
+      gable(art,s,w*.82,-.217,.425,.512,top+.584,.271,trim,'#8d4d39',.185);
+      s.box(w*.82,-.215,.023,.029,.25,top+.823,white);
+      s.box(w*.82,-.215,.163,.032,.026,top+.966,white);
+      porch(door,.813,.485,.243,paint);
+      gable(art,s,door*w,.087,.872,.356,y+.534,.182,trim,'#955b39',.049);
+      break;
+    case 'mahakali':{
+      // A stepped shrine and a separate gateway over the front mandapa.
+      const topColors=['#b15437','#ecc376','#b57253','#539c96'];
+      for(const [t,d,n] of [[door,-.276,4],[.773,-1.141,5]]){
+        for(let j=0;j<n;j++){
+          const width=.873-j*.133;
+          s.box(w*t,d,width,.485-j*.045,.053,top+j*.145,topColors[j%4]);
+          s.box(w*t,d,width-.057,.432-j*.051,.094,top+j*.145+.053,'#eaca92');
+          for(let k=-1;k<2;k++){
+            const [x,z]=s.at(w*t+width*k*.289,d+.193-j*.026);
+            art.dome(x,z,.048,.094,top+j*.145+.047,topColors[(j+k+1)%4]);
+          }
+        }
+        for(let j=-1;j<2;j++){
+          const [x,z]=s.at(w*t+.098*j,d);
+          art.cylinder(x,z,.038,.106,top+n*.145,gold,8,.011,'gold');
+        }
+      }
+      for(const t of [.062,.159,.272,.354,.59,.694,.798,.932])flutedColumn(art,...s.at(t*w,.144),y,.51,.032,paint,trim);
+      band(.017,.982,.508,.553,trim,.198);
+      band(.015,.984,.554,.593,paint,.218);
+      break;
+    }
+    case 'govt':
+      for(const g of [faces[0],faces[2]]){
+        g.ledge(.018,.982,y+.399,y+.441,.073,trim);
+        for(let j=0;j<8;j++)g.ledge(.023+j*.126,.041+j*.126,y,top,.061,white);
+      }
+      porch(door,.785,.336,.199,trim);
+      break;
+    case 'convent':
+      for(let i=0;i<9;i++){
+        const a=.028+i*.112;
+        band(a,a+.018,0,height,trim,.064);
+        band(a-.004,a+.022,.821,.951,paint,.072);
+      }
+      porch(door,1.052,.342,.19,paint);
+      break;
+    case 'basket':
+      for(let i=0;i<4;i++){
+        const a=.032+i*.151;
+        band(a,a+.14,.051,.598,trim,.084);
+        f.panel(a+.009,a+.131,y+.104,y+.555,'#455865','metal',.088);
+        for(let j=0;j<6;j++)band(a+.009,a+.131,.141+j*.067,.151+j*.067,'#849293',.093);
+        band(a,a+.14,.041,.125,'#898e86',.194);
+      }
+      for(let j=0;j<28;j++)band(.017+j*.034,.022+j*.034,.721,height,'#a7b8c0',.035);
+      band(.016,.977,.615,.677,trim,.248);
+      for(let j=0;j<4;j++)s.box(w*(.165+j*.216),-1.46,.815,.47,.075,top,'#7e949e');
+      break;
+    case 'bhagya':
+      for(let j=0;j<3;j++){
+        const base=j*rise;
+        for(const t of [.052,.262,.823])band(t,t+.048,base+.018,base+rise,trim,.083);
+        band(.024,.966,base+rise-.059,base+rise,paint,.115);
+      }
+      porch(door,.881,.348,.184,trim);
+      break;
+    case 'royal':
+      for(let i=0;i<5;i++)band(.741+i*.042,.764+i*.042,0,height,trim,.095);
+      for(let j=1;j<levels;j++){
+        const base=j*rise;
+        f.panel(.157,.681,y+base+.063,y+base+.335,'#335365','glass',.051);
+        band(.117,.71,base+.033,base+.09,white,.123);
+      }
+      porch(door,.871,.354,.225,trim);
+      break;
+    case 'gauthami':
+      for(const t of [.019,.236,.797,.942])band(t,t+.039,.024,height,trim,.072);
+      for(let j=1;j<levels;j++){
+        const h=j*rise;
+        band(.242,.811,h,h+.073,paint,.109);
+        band(.244,.81,h+.139,h+.155,trim,.108);
+        for(let k=0;k<7;k++)band(.263+.089*k,.272+.089*k,h+.07,h+.141,ink,.094);
+      }
+      porch(door,.85,.341,.212,trim);
+      break;
+    case 'aviation':
+      band(.386,.965,.031,.628,trim,.058);
+      for(let i=0;i<5;i++){
+        const l=.396+i*.112;
+        band(l,l+.103,.04,.604,'#b6c4bf',.067);
+        f.panel(l,l+.103,y+.389,y+.513,'#365565','glass',.071);
+      }
+      band(.019,.984,.619,.686,trim,.114);
+      for(let i=0;i<11;i++)s.box(.128+i*.249,-1,.018,1.94,.044,top,'#869792');
+      break;
+    case 'win':
+      for(let j=0;j<8;j++){
+        const t=.034+j*.132;
+        if(Math.abs(t-door)>.165){
+          doorOn(art,f,t,y+.101,.482,.84,white,'#496475','round');
+          flutedColumn(art,...s.at((t+.054)*w,.083),y,1.023,.045,white,trim);
+        }
+      }
+      band(.008,.985,1.016,1.09,white,.138);
+      band(.011,.988,1.084,1.128,trim,.122);
+      porch(door,1.73,.827,.311,white);
+      for(let j=0;j<5;j++)band(.382+j*.058,.405+j*.058,.367,.804,trim,.074);
+      break;
+
     case 'iic':
       for(const t of [.035,.871]){
         band(t,t+.094,.034,height,white);
         for(let j=0;j<6;j++)band(t,t+.094,.195+j*.218,.235+j*.218,trim,.092);
       }
-      sign('IIC TECHNOLOGIES',.5,1.44,1.344,.288,white,red);
+      for(let j=1;j<levels;j++){
+        const base=j*rise;
+        f.panel(.195,.799,y+base+.046,y+base+rise-.042,'#246384','glass',.053);
+        for(const t of [.347,.496,.645])band(t,t+.012,base+.046,base+rise-.042,'#b7c3c1',.064);
+      }
       porch(door,.805,.396,.171,trim);
       break;
     case 'khoja':
@@ -313,7 +504,7 @@ function* build(art:SiteArt,key:Key,height:number){
       porch(door,.621,.475,.18,trim);
       band(.021,.982,1.124,1.21,white);
       for(let i=0;i<9;i++)band(.042+i*.103,.096+i*.103,1.184,1.26,trim,.071);
-      sign('JAMATKHANA',.209,.595,.634,.081,white,ink);
+      for(const t of [.068,.346])band(t,t+.028,.479,.925,trim,.069);
       break;
     case 'vora':
       for(let j=1;j<levels;j++){
@@ -326,7 +517,7 @@ function* build(art:SiteArt,key:Key,height:number){
         }
       }
       porch(door,.814,.375,.313,white);
-      sign('VORA TOWERS',.459,.556,1.11,.155,'#694633',white,.136);
+      for(let j=1;j<levels;j++)band(.911,.985,j*rise+.033,(j+1)*rise,paint,.064);
       break;
     case 'state':
       for(let i=0;i<6;i++){
@@ -335,59 +526,61 @@ function* build(art:SiteArt,key:Key,height:number){
       }
       porch(door,1.068,.397,.352,white);
       band(.025,.977,.62,.721,white,.096);
-      band(.108,.408,.695,.851,trim,.078);
-      sign('STATE GUEST HOUSE',door,.739,1.154,.114,trim);
+      for(const t of [.153,.361])band(t,t+.021,.437,.62,white,.057);
       break;
     case 'mithona':
       for(const t of [.038,.339,.86])band(t,t+.037,.012,height,trim,.059);
-      band(.037,.964,1.107,1.544,white);
-      sign('TATA',.198,1.329,.456,.331,white,blue);
-      sign('TATA PROJECTS',.619,1.337,1.416,.204,white,blue);
+      for(let j=1;j<levels;j++)band(.013,.988,rise*j-.047,rise*j+.024,'#bec4bf',.092);
       porch(door,1.05,.36,.308,trim);
-      sign('MITHONA TOWERS I',.654,.527,1.364,.116,ink);
       break;
     case 'agro':
-      sign('AGROMECH',.5,.766,1.508,.472,white,blue);
+      sign('AGROMECH',.5,.696,.902,.238,white,blue,.076);
       porch(door,.833,.37,.244,trim);
-      sign('ENTRANCE',door,.435,.7,.096,trim,white,.251);
+      facadeMark(f,'ENTRANCE',door,y+.395,.519,.041,.253,white);
       for(let i=0;i<6;i++)band(.077+i*.052,.095+i*.052,0,.462,'#bcc4c4',.038);
       break;
     case 'mujtaba':
       band(.026,.977,.036,.885,'#422b25',.058);
       for(let i=0;i<7;i++)f.panel(.044+i*.131,.16+i*.131,y+.045,y+.357,'#543b2b','glass',.064);
-      sign('MUJTABA GRILLS',.5,.723,2.091,.271,'#322623','#ffcc4b');
-      sign('SHAWARMA',.5,.471,1.088,.108,'#ab2a25');
+      for(let i=0;i<23;i++)band(.058+i*.039,.071+i*.039,.457,.856,'#654a3e',.067);
       band(.027,.971,.378,.4,'#e34c38',.13);
       break;
     case 'nrsc':
-      band(.138,.596,.465,1.411,white);
-      sign('ISRO',.216,.949,.685,.572,white,blue);
-      sign('NATIONAL REMOTE SENSING CENTRE',.439,1.104,1.906,.127,white,blue);
-      sign('OUTREACH FACILITY',.44,.804,1.777,.179,white,blue);
+      for(const t of [.206,.49]){
+        band(t,t+.017,.012,height,trim,.081);
+        band(t+.017,t+.027,.012,height,'#adbbac',.051);
+      }
+      for(let j=1;j<levels;j++)band(.226,.49,j*rise-.017,j*rise+.049,white,.089);
       for(let j=0;j<8;j++)band(.605+j*.046,.619+j*.046,.034,height,trim,.083);
       porch(door,1.119,.401,.268,trim);
       break;
     case 'milestone':{
       for(const g of [f,faces[5]]){
         for(let i=0;i<4;i++)g.ledge(.046+i*.297,.069+i*.297,y,top,.064,'#c8c6b9');
-        g.ledge(.014,.988,top-.217,top+.034,.084,ink);
+        g.ledge(.014,.988,top-.041,top+.034,.084,trim);
       }
-      sign('MILESTONE',.5,2.119,1.95,.213,ink,white);
       porch(door,1.073,.367,.296,trim);
       band(.632,.865,.005,.347,ink,.092);
-      sign('P',.75,.427,.19,.166,'#0e6088');
+      for(let j=0;j<3;j++)band(.646,.846,.244+j*.041,.254+j*.041,'#838787',.099);
       break;
     }
     case 'naresh':
       for(let i=1;i<levels;i++)band(.028,.972,rise*i-.021,rise*i+.038,trim,.117);
       for(const t of [.046,.905])band(t,t+.046,.012,height,trim,.067);
-      sign('NARESH IT',.5,1.276,1.421,.251,'#182c4b',white,.126);
-      sign('DURGA BHAVANI PLAZA',.5,.531,1.383,.119,trim);
+      for(let j=1;j<levels;j++){
+        const h=rise*j;
+        band(.116,.892,h+.098,h+.116,ink,.118);
+        for(let i=0;i<7;i++)band(.122+i*.125,.129+i*.125,h+.036,h+.113,ink,.112);
+      }
       porch(door,.713,.348,.18,white);
       break;
     case 'vijaya':
       for(const t of [.055,.905])band(t,t+.041,.05,height,blue);
-      sign('VIJAYA DIAGNOSTIC CENTRE',.5,1.435,.878,.311,white,blue);
+      for(let j=1;j<levels;j++){
+        const h=j*rise;
+        band(.087,.918,h-.041,h+.023,'#d4dbd5',.087);
+        f.panel(.41,.589,y+h+.026,y+h+.383,'#3d6678','glass',.04);
+      }
       band(.187,.913,.378,.409,'#9ca5ab',.146);
       break;
     case 'ratna':{
@@ -446,18 +639,19 @@ function* build(art:SiteArt,key:Key,height:number){
         band(t,t+.148,0,height,white,.071);
         for(let i=0;i<4;i++)band(t+.017+i*.032,t+.029+i*.032,.123,1.15,gold,.089);
       }
-      sign('MOKSH BANQUETS',.5,.914,.846,.425,white,red);
+      facadeMark(f,'Moksh',.5,top-.054,.524,.129,.066,'#fcedb8');
       porch(.5,.977,.411,.226,'#a87b4b');
       break;
     case 'yatri':
       band(.055,.328,0,height,trim,.052);
       for(const h of [.61,.965,1.32])f.panel(.086,.297,y+h-.097,y+h+.046,'#5c7775','glass',.061);
-      sign('YATRI NIVAS',door,.486,1.143,.166,'#81332e');
+      band(.056,.325,.362,.546,'#38734e',.191);
+      sign('YATRI NIVAS',door,.453,.807,.114,'#81332e',white,.198);
       porch(door,1.177,.315,.312,'#4b735d');
       break;
     case 'club':
       for(let i=0;i<7;i++)doorOn(art,f,.083+i*.095,y+.046,.343,.389,white,ink,'round');
-      sign('ZOROASTRIAN CLUB',.516,.748,2.685,.226,white,red);
+      sign('ZOROASTRIAN CLUB',.807,.495,1.02,.112,white,red,.29);
       porch(door,.796,.338,.29,trim);
       break;
     case 'siddh':
@@ -468,7 +662,7 @@ function* build(art:SiteArt,key:Key,height:number){
       }
       band(.013,.987,.788,1.17,'#8e8070');
       for(let i=0;i<9;i++)band(.365+i*.034,.379+i*.034,.427,.764,'#a57e46',.091);
-      sign('SIDDH CONVENTION',.5,.973,2.63,.232,'#685749');
+      facadeMark(f,'SIDDH CONVENTION',.51,y+.978,1.318,.116,.092,white);
       porch(door,1.473,.398,.416,'#685749');
       break;
     case 'grace':
@@ -477,8 +671,7 @@ function* build(art:SiteArt,key:Key,height:number){
       for(let i=0;i<4;i++)band(.809,.959,1.121+i*.072,1.161+i*.072,ink,.113);
       s.box(.886*w,-.132,.32,.28,.36,top,trim);
       cross(.883,top+.36,.36);
-      sign('GRACE COMMUNITY',.401,.67,1.075,.117,white,ink);
-      sign('BAPTIST CHURCH',.401,.525,1.075,.101,white,ink);
+      facadeMark(f,'GRACE COMMUNITY BAPTIST CHURCH',.401,top-.038,1.068,.084,.073,ink);
       break;
     case 'andrews':
       s.box(.127*w,-.372,.485,.509,.953,top-.346,white);
@@ -486,7 +679,7 @@ function* build(art:SiteArt,key:Key,height:number){
       cross(.128,top+.572,.45);
       porch(door,.763,.532,.145,white);
       gable(art,s,door*w,.034,.789,.292,y+.581,.177,trim,'#934633',.118);
-      sign('ST. ANDREW’S CHURCH',.54,.914,1.768,.16,white,red);
+      for(const t of [.418,.651])band(t,t+.016,0,.559,white,.118);
       break;
     case 'gurdwara':
       for(const [t,r] of [[.087,.19],[.303,.15],[.57,.367],[.821,.16],[.939,.186]]){
@@ -497,29 +690,33 @@ function* build(art:SiteArt,key:Key,height:number){
         art.cylinder(x,z,.035,.169,top+.139+r*1.18,gold,8,.006,'gold');
       }
       band(.406,.734,.66,1.274,white,.088);
-      sign('GURUDWARA SAHEB',.572,1.074,1.503,.148,white,blue);
-      sign('AMEERPET',.572,.86,1.17,.118,white,blue);
+      facadeMark(f,'GURUDWARA SAHEB AMEERPET',.572,y+.925,1.476,.109,.096,blue);
       porch(door,.953,.588,.214,white);
       art.beam(f.point(.323,y,.235),f.point(.323,top+.49,.235),.026,'#cf782c');
       art.flag(f.point(.323,top+.49,.235),.307,.215,s.angle,'pennant','#f09b21');
       break;
     case 'speech':
       band(.147,.565,0,height,'#b5614e');
-      sign('AYJNISHD',door,.822,1.067,.173,white,blue);
-      sign('SOUTHERN REGIONAL CENTRE',.5,.551,1.613,.109,blue);
+      for(let i=0;i<12;i++){
+        const a=Math.PI*i/6,b=a+Math.PI/6;
+        const dot=(v:number)=>f.point(door+.112*Math.cos(v),y+.844+.211*Math.sin(v),.097);
+        art.beam(dot(a),dot(b),.041,'#f0d1ac');
+      }
+      for(const t of [.234,.462])band(t,t+.016,.147,.551,'#ebceb1',.09);
       porch(door,.782,.335,.256,white);
       break;
     case 'passport':
       for(let i=0;i<7;i++)band(.03+i*.151,.04+i*.151,0,height,'#b2bcc1',.055);
-      band(.278,.541,.007,height+.134,blue,.075);
-      sign('REGIONAL PASSPORT OFFICE',door,1.389,2.73,.249,blue);
-      sign('MINISTRY OF EXTERNAL AFFAIRS',door,1.078,2.57,.139,blue);
+      for(const t of [.332,.478])band(t,t+.009,0,height,'#98b0b8',.118);
+      band(.336,.484,.456,.699,blue,.085);
+      facadeMark(f,'MINISTRY OF EXTERNAL AFFAIRS',door,y+.585,1.548,.1,.095,white);
       porch(door,1.583,.407,.287,'#9cabb0');
       art.beam(f.point(door,top,-.18),f.point(door,top+.996,-.18),.018,'#696e6c');
       art.flag(f.point(door,top+.982,-.18),.578,.384,s.angle,'india');
       break;
     case 'chai':
-      sign('CHAI INDIA',.5,.634,1.901,.346,white,blue);
+      for(const t of [.177,.806])band(t,t+.034,.033,height,trim,.061);
+      for(const t of [.052,.882])for(let i=0;i<8;i++)band(t,t+.081,.521+i*.086,.554+i*.086,paint,.063);
       porch(door,.899,.351,.215,trim);
       break;
     case 'sweekaar':{
@@ -541,32 +738,29 @@ function* build(art:SiteArt,key:Key,height:number){
         band(a,a+.108,.479,.618,white,.229);
         band(a+.004,a+.104,.523,.607,cobalt,.235);
       }
-      band(.212,.588,1.184,1.649,cobalt,.137);
-      sign('SWEEKAAR UPKAAR',.4,1.467,1.805,.217,white,cobalt,.151);
-      sign('REHABILITATION CENTRE',.4,1.263,1.663,.101,cobalt,white,.149);
+      band(.284,.516,1.269,1.549,white,.137);
+      facadeMark(f,'SWEEKAAR ACADEMY',.4,y+1.461,1.08,.094,.15,cobalt,false,null);
+      facadeMark(f,'OF REHABILITATION SCIENCES',.4,y+1.35,1.19,.068,.15,cobalt,false,null);
       break;
     }
     case 'emri':
-      band(.136,.722,.486,.891,white);
-      sign('EMRI GREEN HEALTH SERVICES',.426,.687,2.447,.19,white,blue);
-      band(.73,.93,0,height,blue);
-      sign('108',.83,.861,.677,.321,red);
+      for(const t of [.137,.232,.593,.694])band(t,t+.017,.024,height,white,.077);
+      for(let i=0;i<4;i++)band(.742+i*.05,.758+i*.05,0,height,trim,.064);
       porch(door,1.182,.364,.244,blue);
       break;
     case 'chest':
-      sign('GOVERNMENT CHEST HOSPITAL',.5,.722,2.44,.187,'#f9eccd','#793932');
+      for(const t of [.063,.27,.695,.9])band(t,t+.038,.042,height,white,.071);
       porch(door,.97,.461,.221,white);
       for(let i=0;i<3;i++)s.box(door*w,.141-i*.025,.846,.252-i*.054,.026,y+i*.026,'#d4c1a3');
       break;
     case 'brkr':
       porch(door,1.513,.353,.221,'#caccbb');
-      sign('DR. BRKR GOVERNMENT',.49,.764,2.414,.16,'#8e3432');
-      sign('AYURVEDIC COLLEGE',.49,.546,2.414,.157,'#8e3432');
+      for(const t of [.185,.743])band(t,t+.047,0,height,paint,.083);
       break;
     case 'parsi':
       for(let i=0;i<5;i++)flutedColumn(art,...s.at(.177+i*.648,.14),y,.704,.027,white,white);
       band(.017,.967,.69,.746,white,.182);
-      sign('PARSI DHARAMSHALA',door,.656,1.483,.124,'#783e30',white,.193);
+      for(let j=0;j<4;j++)band(.084+j*.218,.233+j*.218,.596,.618,trim,.145);
       break;
   }
   yield;
