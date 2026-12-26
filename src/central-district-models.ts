@@ -1,3 +1,4 @@
+import { isStreet, isHall, streetFront, streetFinishes } from './central-street-fronts';
 import { facadeMark, roofEdge, walls, type Wall } from './hitec-facade';
 import { parkingSpaces } from './landmark-parking';
 import { shrub } from './alwal-scenery';
@@ -7,35 +8,36 @@ import survey from './central-district-survey.json';
 
 type Key=keyof typeof survey;
 const ivory='#fff4df',glass='#295063',iron='#3e5557',stone='#c4b7a2';
-const elevations: Record<Key,[render:string,trim:string,sign:string,bay:number]>={
-  library:['#eac698','#a64231','CITY CENTRAL LIBRARY',.49],
-  transco:['#e6e3d9','#af635f','TG TRANSCO   TG GENCO',.39],
-  lic:['#f6dfb8','#12649e','LIC',.48],
-  telugu:['#e9dcca','#926d52','TELUGU UNIVERSITY',.41],
-  study:['#edd4be','#bd927d','TG STUDY CIRCLE',.48],
-  rnra:['#e9e4d9','#8c4640','RAVI NARAYANA REDDY',.62],
-  epfo:['#e9dfca','#344e80','BHAVISHYA NIDHI BHAVAN',.48],
-  nursing:['#f9f6ec','#4c3971','AADYA HOSPITAL',.52],
-  esra:['#c6afa2','#24654f','PRINCESS ESRA HOSPITAL',.43],
-  durga:['#f6c498','#af5537','KANAKA DURGA',.4],
-  minar:['#fff5e2','#936847','EK MINAR',.38],
-  press:['#efdfbe','#994733','PRESS CLUB HYDERABAD',.53],
-  lacones:['#e1c39d','#764431','LaCONES',.43],
-  pingali:['#f7eada','#96513b','PINGALI HALL',.55],
-  nirman:['#e4ceb3','#7e5442','NIRMAN BHAVAN',.41],
-  church:['#b68a6c','#773e34','CENTENARY METHODIST',.63],
+const elevations: Record<Key,readonly [render:string,trim:string,bay:number]>={
+  ...streetFinishes,
+  library:['#eac698','#a64231',.49],
+  transco:['#e6e3d9','#af635f',.39],
+  lic:['#f6dfb8','#12649e',.48],
+  telugu:['#e9dcca','#926d52',.41],
+  study:['#edd4be','#bd927d',.48],
+  rnra:['#e9e4d9','#8c4640',.62],
+  epfo:['#e9dfca','#344e80',.48],
+  nursing:['#f9f6ec','#4c3971',.52],
+  esra:['#c6afa2','#24654f',.43],
+  durga:['#f6c498','#af5537',.4],
+  minar:['#fff5e2','#936847',.38],
+  press:['#efdfbe','#994733',.53],
+  lacones:['#e1c39d','#764431',.43],
+  pingali:['#f7eada','#96513b',.55],
+  nirman:['#e4ceb3','#7e5442',.41],
+  church:['#b68a6c','#773e34',.63],
 };
 
 function siteGrounds(art:SiteArt,key:Key,front:Wall){
   const {yard,approach,width,fence,parking,trees,forecourt,door}=survey[key];
-  const garden=key==='library'||key==='lacones'||key==='telugu'||key==='church';
+  const garden=key==='kanchan'||key==='saif'||key==='modern'||key==='library'||key==='lacones'||key==='telugu'||key==='church';
   art.grade(yard as Ring,.041,garden?'#56955c':'#c9c1b0');
   const path=approach as Ring;
   art.path(path,width+.065,.059,'#d9cba9');
   art.path(path,width,.074,width>.45?'#878880':'#c4b090');
   // The market shops and the temple steps meet the pavement directly.
   for(const line of fence as Ring[]){
-    const solid=key==='library'||key==='press'||key==='rnra'||key==='telugu';
+    const solid=isHall(key)||key==='saif'||key==='kanchan'||key==='tappa'||key==='library'||key==='press'||key==='rnra'||key==='telugu';
     art.audit?.boundaries.push(line);
     const height=key==='minar'||key==='durga'?.09:solid?.247:.184;
     for(let i=1;i<line.length;i++){
@@ -45,7 +47,7 @@ function siteGrounds(art:SiteArt,key:Key,front:Wall){
       const rail=(y:number,w:number,c:string)=>{
         art.beam([x,a+y,z],[u,b+y,v],w,c);
       };
-      const wall=key==='library'?'#69b6be':key==='press'?'#cca261':stone;
+      const wall=key==='habeeb'?'#ebc0c7':isHall(key)||key==='tappa'||key==='kanchan'||key==='saif'?ivory:key==='library'?'#69b6be':key==='press'?'#cca261':stone;
       rail(.066,.06,wall);
       if(solid){
         const alpha=Math.atan2(z-v,u-x);
@@ -172,7 +174,7 @@ function specialRoof(art:SiteArt,key:Key,f:Wall,top:number){
 
 function* build(art:SiteArt,key:Key,height:number){
   const data=survey[key],outline=data.outline as Ring;
-  const [paint,trim,title,bay]=elevations[key],faces=walls(art,outline);
+  const [paint,trim,bay]=elevations[key],faces=walls(art,outline);
   const front=faces[data.face],levels=data.levels,step=height/levels;
   const base=outline.map(p=>art.floor(...p)),y=Math.max(...base)+.079,low=Math.min(...base)-.05,top=y+height;
   art.prism(outline,low,y-low,stone);
@@ -180,6 +182,16 @@ function* build(art:SiteArt,key:Key,height:number){
   roofEdge(art,outline,top+.024,ivory,.052);
   yield;
   for(const f of faces){
+    if(f===front&&isStreet(key))continue;
+    if(isHall(key)||key==='mahal'){
+      const count=Math.ceil(f.length/.73);
+      for(let i=0;i<count;i++){
+        const u=i/count;
+        f.panel(u+.08/count,u+.92/count,top-.239,top-.114,glass,'glass');
+        f.ledge(u,u+.031/count,y,top-.043,.027,ivory);
+      }
+      continue;
+    }
     if(f.length<.245)continue;
     const n=Math.max(1,Math.round(f.length/bay));
     const arch=key==='church'||key==='minar';
@@ -215,30 +227,41 @@ function* build(art:SiteArt,key:Key,height:number){
   }
   const f=front,t=data.door,sw=Math.min(.41/f.length,t*.91,(1-t)*.91);
   const canopy=Math.min(.41,data.forecourt*.59);
-  f.panel(t-sw,t+sw,y+.006,y+.312,glass,'glass',.054);
-  for(const s of [-1,0,1])f.ledge(t+sw*(s-.03),t+sw*(s+.03),y,y+.312,.061,ivory);
-  if(canopy>.08){
-    f.ledge(t-sw,t+sw,y+.31,y+.355,canopy,trim);
-    f.panel(t-sw*.87,t+sw*.87,y+.323,y+.332,'#ffe2ab','lamp',canopy+.003);
-  }
-  if(key==='minar'){
-    ['ANWAR & CO','A.H. TRADERS','A.H. & CO'].forEach((label,i)=>{
-      const a=.01+i*.329;
-      f.ledge(a,a+.32,y+.25,y+.39,.047,i===0?'#65332b':'#203657');
-      facadeMark(f,label,a+.16,y+.321,.598,.084,.054,ivory);
-    });
-  }else if(key!=='durga'){
-    const roof=key==='transco';
-    const logo=key==='esra'||key==='nursing'||key==='lic';
-    const wide=key==='lic'?1.03:key==='esra'?3.83:key==='transco'?3.47:2.64;
-    const w=Math.min(f.length*.93,wide),h=Math.min(.38,logo?w*(key==='lic'?.48:key==='nursing'?.38:.18):.22);
-    const centre=roof?top+.184:logo&&key!=='lic'?y+.58:top-.113;
-    if(roof)for(let j=0;j<5;j++){
-      const [x,,z]=f.point(.5+(j-2)*w*.22/f.length,0,-.072);
-      art.box(x,z,.023,.023,.32,top,iron);
+  if(isStreet(key)){
+    streetFront(f,key,y,top,t,step,data.forecourt);
+  }else{
+    f.panel(t-sw,t+sw,y+.006,y+.312,glass,'glass',.054);
+    for(const s of [-1,0,1])f.ledge(t+sw*(s-.03),t+sw*(s+.03),y,y+.312,.061,ivory);
+    if(canopy>.08){
+      f.ledge(t-sw,t+sw,y+.31,y+.355,canopy,trim);
+      f.panel(t-sw*.87,t+sw*.87,y+.323,y+.332,'#ffe2ab','lamp',canopy+.003);
     }
-    f.ledge(.5-w*.5/f.length,.5+w*.5/f.length,centre-h*.5,centre+h*.5,.074,logo||roof?ivory:trim);
-    facadeMark(f,title,.5,centre,w*.938,h*.82,.083,roof?'#b53636':logo?iron:ivory,true);
+    if(key==='minar'){
+      // Fabric counters share an arcade along the foot of the mosque.
+      for(let j=0;j<3;j++){
+        const a=.014+j*.329;
+        f.ledge(a,a+.315,y+.276,y+.325,.047,j===0?'#65332b':'#203657');
+        for(let i=0;i<6;i++)f.panel(a+.014+i*.049,a+.047+i*.049,y+.041,y+.106,
+          ['#da9452','#387582','#8f4742'][i%3],'solid',.057);
+      }
+    }else if(key==='transco'){
+      for(const u of [.26,.74]){
+        const w=Math.min(1.37,f.length*.38);
+        for(const s of [-1,0,1]){
+          const [x,,z]=f.point(u+s*w*.39/f.length,0,-.072);
+          art.box(x,z,.018,.018,.192,top,iron);
+        }
+        f.ledge(u-w*.5/f.length,u+w*.5/f.length,top+.074,top+.197,.028,ivory);
+        facadeMark(f,u<.5?'TG TRANSCO':'TG GENCO',u,top+.134,w*.84,.106,.035,'#b53636',false);
+      }
+    }else if(key==='esra'||key==='nursing'||key==='lic'){
+      const logo=key==='lic'?'LIC':key==='nursing'?'AADYA HOSPITAL':'PRINCESS ESRA HOSPITAL';
+      const w=Math.min(f.length*.65,key==='lic'?.56:key==='esra'?1.57:.71);
+      const h=key==='lic'?.233:key==='esra'?.241:.197;
+      const centre=key==='lic'?top-.14:y+.518;
+      f.ledge(.5-w*.5/f.length,.5+w*.5/f.length,centre-h*.5,centre+h*.5,.067,ivory);
+      facadeMark(f,logo,.5,centre,w*.93,h*.87,.076,iron,false);
+    }
   }
   specialRoof(art,key,f,top);
   yield;
