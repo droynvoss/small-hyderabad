@@ -124,6 +124,10 @@ let gvkModels:Promise<SiteModels>|undefined;
 let outerDistrictModels:Promise<SiteModels>|undefined;
 let financialModels:Promise<SiteModels>|undefined;
 let nanakramgudaModels:Promise<SiteModels>|undefined;
+let centralDistrictModels:Promise<SiteModels>|undefined;
+let northDistrictModels:Promise<SiteModels>|undefined;
+let eastDistrictModels:Promise<SiteModels>|undefined;
+let westDistrictModels:Promise<SiteModels>|undefined;
 let northAvenueModels:Promise<SiteModels>|undefined;
 let eastAvenueModels:Promise<SiteModels>|undefined;
 let westAvenueModels:Promise<SiteModels>|undefined;
@@ -236,6 +240,14 @@ async function loadLifeModels():Promise<SiteModels>{
 }
 let infillModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('central-district:'))return centralDistrictModels??=import('./central-district-models')
+    .then<SiteModels>(({centralDistrictBuilders})=>({builders:centralDistrictBuilders,batchSize:18,centerBatches:true}));
+  if(key.startsWith('banjara-roadside:nd-'))return northDistrictModels??=import('./north-district-models')
+    .then<SiteModels>(({northDistrictBuilders})=>({builders:northDistrictBuilders,batchSize:18,centerBatches:true}));
+  if(key.startsWith('ecil-area:ed-'))return eastDistrictModels??=import('./east-district-models')
+    .then<SiteModels>(({eastDistrictBuilders})=>({builders:eastDistrictBuilders,batchSize:18,centerBatches:true}));
+  if(key.startsWith('jubilee-venue:wd-'))return westDistrictModels??=import('./west-district-models')
+    .then<SiteModels>(({westDistrictBuilders})=>({builders:westDistrictBuilders,batchSize:18,centerBatches:true}));
   if(key.startsWith('jubilee-venue:wa-'))return westAvenueModels??=import('./west-avenue-models')
     .then<SiteModels>(({westAvenueBuilders})=>({builders:westAvenueBuilders,batchSize:18,centerBatches:true}));
   if(key.startsWith('banjara-roadside:na-'))return northAvenueModels??=import('./north-avenue-models')

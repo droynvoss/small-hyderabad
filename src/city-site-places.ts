@@ -1,3 +1,7 @@
+import { centralDistrictSites, type CentralDistrictKey } from './central-district-places';
+import { northDistrictSites, type NorthDistrictKey } from './north-district-places';
+import { eastDistrictSites, type EastDistrictKey } from './east-district-places';
+import { westDistrictSites, type WestDistrictKey } from './west-district-places';
 import { northAvenueSites, type NorthAvenueKey } from './north-avenue-places';
 import { eastAvenueSites, type EastAvenueKey } from './east-avenue-places';
 import { westAvenueSites, type WestAvenueVenue } from './west-avenue-places';
@@ -122,7 +126,8 @@ import { jubileeVenues, type JubileeVenueKey } from './jubilee-venue-places';
 
 import { tradingSites, type StreetKey } from './commercial-places';
 import { frontageSites, type FrontageKey } from './minister-road-places';
-export type CitySiteKey = NorthAvenueKey|`ecil-area:ea-${EastAvenueKey}`|`jubilee-venue:wa-${WestAvenueVenue}`
+export type CitySiteKey = CentralDistrictKey|NorthDistrictKey|`ecil-area:ed-${EastDistrictKey}`|WestDistrictKey
+  |NorthAvenueKey|`ecil-area:ea-${EastAvenueKey}`|`jubilee-venue:wa-${WestAvenueVenue}`
   |FuelKey|AnandbaghKey|KompallyKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
@@ -157,6 +162,7 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
+  ...centralDistrictSites,...northDistrictSites,...eastDistrictSites,...westDistrictSites,
   ...northAvenueSites,...eastAvenueSites,...westAvenueSites,
   ...anandbaghSites,
   ...kompallySites,

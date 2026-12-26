@@ -1,0 +1,167 @@
+import type { CitySite } from './city-site-places';
+import type survey from './west-district-survey.json';
+
+export type WestDistrictKey=`jubilee-venue:wd-${keyof typeof survey}`;
+
+const places={
+  kode:{
+    id:'kode-venkatadri-sports-complex',name:'Kode Venkatadri Chowdary Sports Complex',category:'Bachupally · Sports hall',
+    center:[-844.957,-1510.118],angle:1.429,span:7.5,radius:3.28,lift:1.45,
+    footprintIds:["4a726b61-008f-448c-bc7f-1a2f727167dc"],footprintHeights:[1.18],aliases:["VNR Sports Complex","Kode Venkatadri Chowdhary Sports Complex"],
+    fact:'VNR VJIET opened this indoor sports complex in 2005 beside its outdoor playing fields.',
+  },
+  sleep:{
+    id:'sleep-company-shaikpet',name:'The Sleep Company, Shaikpet',category:'Shaikpet · Furniture',
+    center:[-614.655,3.1],angle:-0.312,span:6.5,radius:2.81,lift:2.08,
+    footprintIds:["faa1376a-cafc-4319-95e2-f29e84e6fd7e"],footprintHeights:[1.81],aliases:["Sleep Company Tolichowki","The sleep company"],
+    fact:'The showroom occupies a ground-floor bay in Liberty Plaza between GIVA and the cult store on Old Mumbai Highway.',
+  },
+  pulla:{
+    id:'pulla-reddy-kukatpally',name:'G. Pulla Reddy Sweets, Kukatpally',category:'Kukatpally · Sweet shop',
+    center:[-619.391,-969.331],angle:-0.295,span:9.4,radius:4.1,lift:1.75,
+    footprintIds:["d4302b78-e213-446d-a1ea-418e95de7ad4"],footprintHeights:[1.48],aliases:["G Pulla Reddy Pure Ghee Sweets","PullaReddy Sweets"],
+    fact:'The Kukatpally branch of the sweet shop faces the Mumbai Highway shopping strip.',
+  },
+  nara:{
+    id:'ramanujan-bhavan-madhapur',name:'Narayana Junior College, Ramanujan Bhavan',category:'Madhapur · Junior college',
+    center:[-825.422,-550.084],angle:0.114,span:5.3,radius:1.61,lift:2.49,
+    footprintIds:["06a6e161-a5cc-40c2-88b7-72e1de18111d"],footprintHeights:[2.22],aliases:["Ramanujan Bhavan Block 2","Narayana Junior College-Ramanujan Bhavan"],
+    fact:'Ramanujan Bhavan is in the lanes of Ayyappa Society, north of the HITEC City office district.',
+  },
+  griet:{
+    id:'griet-it-block',name:'GRIET IT Block',category:'Bachupally · Engineering college',
+    center:[-1036.675,-1284.134],angle:1.736,span:10.3,radius:4.47,lift:2.2,
+    footprintIds:["6c94297e-484f-4787-98b8-bc414c05e430"],footprintHeights:[1.93],aliases:["Gokaraju Rangaraju Institute of Engineering and Technology IT Block"],
+    fact:'Two open courtyards bring daylight into the Information Technology block on the Gokaraju Rangaraju campus.',
+  },
+  grcp:{
+    id:'grcp-bachupally',name:'Gokaraju Rangaraju College of Pharmacy',category:'Bachupally · Pharmacy college',
+    center:[-1021.059,-1285.819],angle:-1.41,span:11.9,radius:5.16,lift:2.21,
+    footprintIds:["7e4de923-10dc-47c9-a5a1-1ebda5a9e4a5"],footprintHeights:[1.94],aliases:["GRCP"],
+    fact:'The pharmacy college shares the Gokaraju Rangaraju campus with the engineering institute to its west.',
+  },
+  bomma:{
+    id:'bommarillu-family-restaurant',name:'Bommarillu Family Restaurant',category:'Miyapur · Restaurant',
+    center:[-1080.315,-1014.815],angle:3.246,span:4,radius:1.74,lift:1.31,
+    footprintIds:["48331407-a123-4250-99e6-867d17b48cd5"],footprintHeights:[1.04],aliases:["Bommarillu Function Hall","Bommarillu Restaurant"],
+    fact:'The family restaurant and its function hall share a yellow entrance sign in Miyapur.',
+  },
+  bvrit:{
+    id:'bvrit-hyderabad-women',name:'BVRIT Hyderabad College of Engineering for Women',category:'Bachupally · Engineering college',
+    center:[-1010.021,-1351.353],angle:-0.68,span:7.8,radius:3.4,lift:2.29,
+    footprintIds:["a0ca53d2-0e1b-4ecb-92dd-b8e3b17f30c2"],footprintHeights:[2.02],aliases:["BVRITH","BVRIT Hyderabad"],
+    fact:'The college stands on the road from Nizampet to Bachupally. It is part of the Sri Vishnu Educational Society.',
+  },
+  paaka:{
+    id:'paaka-tellapur',name:'Paaka Organic Cafe',category:'Tellapur · Cafe',
+    center:[-1785.094,-765.88],angle:0.517,span:6.8,radius:2.95,lift:0.96,
+    footprintIds:["c1ea6147-3a62-49d7-a164-6fe4a601ce6d"],footprintHeights:[0.69],aliases:["Paaka Cafe"],
+    fact:'Long communal tables sit under the trees at this cafe on the Nallagandla to Tellapur road.',
+  },
+  monginis:{
+    id:'monginis-madinaguda',name:'Monginis Cake Shop, Madinaguda',category:'Madinaguda · Bakery',
+    center:[-1242.553,-1002.059],angle:.225,span:4,radius:1.57,lift:1.29,
+    footprintIds:["a03b414b-3ebd-4562-b312-5e422cbbbb87"],footprintHeights:[1.02],aliases:["Monginis Madinaguda","Monginis Cake Shop"],
+    fact:'The corner bakery sits just off the Mumbai Highway in Madinaguda.',
+  },
+  trishul:{
+    id:'hotel-trishul-grand-madhapur',name:'Hotel Trishul Grand',category:'Madhapur · Hotel',
+    center:[-774.629,-396.165],angle:-2.978,span:7.4,radius:3.22,lift:2.59,
+    footprintIds:["6da32706-5949-4606-b9ef-3baa57dd0989"],footprintHeights:[2.32],aliases:["Trishul Grand Madhapur","Trishul Grand"],
+    fact:'The hotel occupies a narrow plot near the main road through Madhapur.',
+  },
+  ramraj:{
+    id:'ramraj-cotton-madhapur',name:'Ramraj Cotton, Madhapur',category:'Madhapur · Clothing',
+    center:[-752.018,-397.378],angle:-.21,span:3.36,radius:1.91,lift:1.64,
+    footprintIds:["dfe07499-ef86-40cf-90b4-829abbe0c671"],footprintHeights:[1.37],aliases:["Ramraj Cotton Linen","Ramraj cloth stores"],
+    fact:'The Madhapur store sells cotton shirts and traditional dhotis along the main shopping street.',
+  },
+  pharmacy:{
+    id:'shadan-pharmacy-peerancheru',name:'Shadan College of Pharmacy',category:'Peerancheru · Pharmacy college',
+    center:[-966.47,562.865],angle:1.551,span:7.6,radius:3.32,lift:1.85,
+    footprintIds:["4765ffc6-e200-4c0e-bcae-51d78297fbe6","4369aeec-ebcc-4e68-a451-81ef276edfde"],footprintHeights:[1.58,0.084],aliases:["SCOP"],
+    fact:'Founded in 1994, the pharmacy college is north of the engineering block on the Shadan campus.',
+  },
+  shadan:{
+    id:'shadan-engineering-peerancheru',name:'Shadan College of Engineering and Technology',category:'Peerancheru · Engineering college',
+    center:[-958.018,572.092],angle:2.116,span:14.5,radius:6.32,lift:2.3,
+    footprintIds:["ec34a1c2-4d68-42d5-bc1f-2c6fb5515e20"],footprintHeights:[2.03],aliases:["SCET","Shadan College of Engineering"],
+    fact:'Two courtyards flank the central rotunda of the engineering block on Himayat Sagar Road.',
+  },
+  lush:{
+    id:'lush-cafe-by-the-lake',name:'Lush Cafe by the Lake',category:'Jubilee Hills · Cafe',
+    center:[-775.335,-350.057],angle:-0.48,span:4,radius:1.55,lift:1.24,
+    footprintIds:["bc8e7d65-4fc0-4cc6-ab19-b8eebff98354"],footprintHeights:[0.97],aliases:["Lush Cafe","Lush Cafe | By the Lake"],
+    fact:'The rooftop terrace looks out toward the water at Durgam Cheruvu.',
+  },
+  fddi:{
+    id:'fddi-hyderabad',name:'Footwear Design and Development Institute',category:'Raidurgam · Design institute',
+    center:[-808.903,-156.948],angle:2.668,span:14.7,radius:6.41,lift:1.94,
+    footprintIds:["97313b8b-1054-4e65-a393-77a75f07e876"],footprintHeights:[1.67],aliases:["FDDI, An Institue of National Importance, Ministry of Commerce & Industry, Government of India","FDDI Hyderabad","FDDI"],
+    fact:'The Hyderabad campus of FDDI is in the LIDCAP complex near H.S. Darga on Gachibowli Road.',
+  },
+  hdfc:{
+    id:'hdfc-training-college-jubilee-hills',name:'HDFC Bank Staff Training College',category:'Jubilee Hills · Training centre',
+    center:[-504.158,-276.275],angle:0.756,span:4.7,radius:2.03,lift:1.64,
+    footprintIds:["387bfa42-328f-40d2-8199-fa1d3eb4d101"],footprintHeights:[1.37],aliases:["HDFC Training Centre Jubilee Hills"],
+    fact:'The bank runs its staff training college on Road No. 13 in Jubilee Hills.',
+  },
+  vij:{
+    id:'vijetha-nallagandla',name:'Vijetha Supermarket, Nallagandla',category:'Nallagandla · Supermarket',
+    center:[-1657.951,-750.179],angle:1.719,span:8.5,radius:3.69,lift:1.31,
+    footprintIds:["20def918-d0fe-4a45-95d3-5a7437766c19","3a53a3ae-5361-480e-9817-7c064e3a43b1"],footprintHeights:[1.04,0.081],aliases:["Vijetha","Vijetha Super Market Nallagandla"],
+    fact:'The supermarket faces the main road beside Ratnadeep in Nallagandla.',
+  },
+  ratna:{
+    id:'ratnadeep-nallagandla',name:'Ratnadeep, Nallagandla',category:'Nallagandla · Supermarket',
+    center:[-1658.09,-753.848],angle:1.709,span:7.8,radius:3.39,lift:1.24,
+    footprintIds:["8125a72d-69ef-4149-9710-d1dcea2ac91f"],footprintHeights:[0.97],aliases:["Ratnadeep","Ratnadeep Super Market Nallagandla"],
+    fact:'The grocery store occupies the northern part of the shopping block beside Vijetha.',
+  },
+  nara2:{
+    id:'narayana-college-jai-hind',name:'Narayana College, Jai Hind Gandhi Road',category:'Madhapur · Junior college',
+    center:[-822.265,-487.043],angle:2.175,span:5.4,radius:2.35,lift:2.13,
+    footprintIds:["008eab92-b12a-433f-91c4-824373fbc8f0"],footprintHeights:[1.86],aliases:["Narayana College Madhapur","Narayana college"],
+    fact:'The college is on the stretch of Jai Hind Gandhi Road south of Ayyappa Society.',
+  },
+  nsr:{
+    id:'nsr-impulse-pragathi-nagar',name:'NSR Impulse Junior College',category:'Pragathi Nagar · Junior college',
+    center:[-771.035,-1400.322],angle:.79,span:4.3,radius:1.68,lift:1.66,
+    footprintIds:["e9ef5b7b-e26a-4017-a4b1-db23b48b81cb"],footprintHeights:[1.39],aliases:["NSR Impulse Knowledge Park"],
+    fact:'The Pragathi Nagar campus offers intermediate courses and coaching for entrance examinations.',
+  },
+  canteen:{
+    id:'griet-canteen',name:'GRIET College Canteen',category:'Bachupally · Canteen',
+    center:[-1044.39,-1284.022],angle:-0.412,span:7.2,radius:3.13,lift:1.05,
+    footprintIds:["8f35b0e3-5432-450c-a72a-4897afa85f55"],footprintHeights:[0.78],aliases:["GRIET Cafeteria"],
+    fact:'The campus canteen is west of the Information Technology block at GRIET.',
+  },
+  chait:{
+    id:'sri-chaitanya-miyapur',name:'Sri Chaitanya Junior College, Miyapur',category:'Miyapur · Junior college',
+    center:[-1009.964,-936.002],angle:.25,span:11.95,radius:6.15,lift:2.64,
+    footprintIds:["caac0789-53be-4561-a0e0-83eab2f53460"],footprintHeights:[2.37],aliases:["Sri Chaitanya Junior College","Sri Chaitanya Miyapur"],
+    fact:'A service lane runs along the southern side of the college building near Miyapur.',
+  },
+  aradhana:{
+    id:'aradhana-college-kismatpur',name:'Aradhana College of Education',category:'Kismatpur · College',
+    center:[-737.3,778.446],angle:-2.21,span:5.1,radius:2.29,lift:1.62,
+    footprintIds:["998d1e0b-fefb-447c-8890-f7e1bec25f39"],footprintHeights:[1.35],aliases:["Aradhana BEd College"],
+    fact:'The teacher training college is in Kismatpur, southwest of the city.',
+  },
+  shub:{
+    id:'shubhakara-bachupally',name:'Shubhakara Multi Speciality Hospital',category:'Bachupally · Hospital',
+    center:[-1086.589,-1578.103],angle:1.878,span:4.7,radius:1.91,lift:2.23,
+    footprintIds:["1ee634d5-d9ba-46ed-bc59-dd5d96aa39e4"],footprintHeights:[1.96],aliases:["Shubhakara Hospital Bachupally"],
+    fact:'The hospital faces Mallampet Main Road opposite Darbar Restaurant.',
+  },
+  honda:{
+    id:'pride-honda-gachibowli-workshop',name:'Pride Honda Service, Gachibowli',category:'Gachibowli · Car workshop',
+    center:[-1190.328,-48.092],angle:3.056,span:10.4,radius:4.51,lift:1.4,
+    footprintIds:["ac72ce61-a9da-4eca-a638-5dc6d50dfd2d"],footprintHeights:[1.13],aliases:["Pride Honda Workshop Gachibowli","Honda Servicing"],
+    fact:'The Gachibowli workshop has a row of covered vehicle bays along the service lane.',
+  },
+} satisfies Record<keyof typeof survey,Pick<CitySite,'id'|'name'|'category'|'center'|'angle'|'span'|'radius'|'lift'|'footprintIds'|'footprintHeights'|'aliases'|'fact'>>;
+
+export const westDistrictSites:CitySite[]=(Object.keys(places) as (keyof typeof places)[]).map(key=>({
+  ...places[key],key:`jubilee-venue:wd-${key}`,importance:2,labelSpan:104,detailSpan:[45,90],labelRequiresModel:false,
+}));
