@@ -1803,7 +1803,7 @@ export class City {
       this.groundRail,(paths,group)=>buildRailwaySurfaces(paths,group,this.terrain),()=>{this.needsRender=true;},
       this.surfacePreparationBudget,mesh=>mesh.name!=='railway-route-track'||this.transportFocus!=='rail',this.preparePrograms);
     const {surfaces:lakeSurfaces,lakeGeometry}=drawWaterDetails(data.water,this.detailedWater,this.elevationAt,{
-      bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments,hussainMaterial:this.water.material,
+      bounds:this.terrain.bounds,segments:this.terrain.surfaceSegments,waterMaterial:this.water.material,
     });
     this.lakeGeometry=lakeGeometry;
     const hussain:number[]=[];
@@ -4721,10 +4721,7 @@ export class City {
     this.sky.intensity=paint.ambient;
     setPigmentDaylight(paint.solar.z);
     this.nightDetail.value=1-T.MathUtils.smoothstep(paint.altitude,-8,1);
-    this.water.material.color.copy(paint.water);
-    for(const lake of this.districtWater){
-      if(lake.base!==this.water.material)paintWaterColor(lake.base.color,lake.profile,paint.solar);
-    }
+    paintWaterColor(this.water.material.color,paint.solar);
     for(const scene of this.expansionScenes.values())scene.setSolar(paint.solar);
     this.renderer.toneMappingExposure=paint.exposure;
     this.clouds.color.value.copy(paint.clouds);

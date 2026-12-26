@@ -335,7 +335,8 @@ export class TerrainField {
     const openingCapacity=Math.max(...patchCuts.map(strips=>strips.length));
     const cutMaterials=patchCuts.map(strips=>strips.length
       ?materialWithOpenings(material,strips,openingCapacity):material);
-    for(let row=0;row<divisions;row++)for(let col=0;col<divisions;col++){
+    // Keep the tight vertex loop outside the generator's suspension points.
+    const addPatch=(row:number,col:number)=>{
       const centerX=west+(col+.5)*width,centerZ=north+(row+.5)*depth;
       // Each normal samples four points up to five units beyond its patch.
       // Only run the detailed hill tests where that expanded area can meet one.
@@ -344,6 +345,7 @@ export class TerrainField {
       const geometry=new T.BufferGeometry();
       const vertices=new Float32Array(count*3),normals=new Float32Array(count*3);
       const uv=new Float32Array(count*2),colors=new Float32Array(count*3);
+      let minY=Infinity,maxY=-Infinity;
       for(let iz=0;iz<stride;iz++){
         const z=Math.fround(Math.fround(iz*(depth/grid)-depth*.5)+centerZ);
         const v=1-(z-north)/(south-north);
@@ -353,6 +355,7 @@ export class TerrainField {
           const vertex=iz*stride+ix,position=vertex*3;
           vertices[position]=x;
           vertices[position+1]=this.surfaceElevations[surfaceRow+ix]-.36;
+          minY=Math.min(minY,vertices[position+1]);maxY=Math.max(maxY,vertices[position+1]);
           vertices[position+2]=z;
           uv[vertex*2]=(x-west)/(east-west);
           uv[vertex*2+1]=v;
@@ -366,9 +369,11 @@ export class TerrainField {
               T.MathUtils.lerp(samples[t],samples[t-this.columns],dz-iz0)-T.MathUtils.lerp(samples[b],samples[b+this.columns],dz-iz0));
           }else normal.set(this.sampleGrid(x-5,z)-this.sampleGrid(x+5,z),10,this.sampleGrid(x,z-5)-this.sampleGrid(x,z+5));
           normal.normalize();
-          normal.toArray(normals,position);
-          shade.copy(paper).lerp(granite,T.MathUtils.smoothstep(1-normal.y,.006,.14)*.64);
-          shade.toArray(colors,position);
+          normals[position]=normal.x;normals[position+1]=normal.y;normals[position+2]=normal.z;
+          const tint=T.MathUtils.smoothstep(1-normal.y,.006,.14)*.64;
+          colors[position]=1+(granite.r-1)*tint;
+          colors[position+1]=1+(granite.g-1)*tint;
+          colors[position+2]=1+(granite.b-1)*tint;
         }
       }
       const patches=this.refinements.filter(patch=>patch.bounds[0]<centerX+width*.5&&patch.bounds[2]>centerX-width*.5&&
@@ -389,11 +394,18 @@ export class TerrainField {
       geometry.setAttribute('normal',new T.BufferAttribute(normals,3));
       geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
       geometry.setAttribute('color',new T.BufferAttribute(colors,3));
-      geometry.computeBoundingSphere();
+      // The grid spans its corners exactly. Reuse the measured height range
+      // for conservative culling instead of scanning all positions twice.
+      geometry.boundingBox=new T.Box3(new T.Vector3(vertices[0],minY,vertices[2]),
+        new T.Vector3(vertices[vertices.length-3],maxY,vertices[vertices.length-1]));
+      geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new T.Sphere());
       const surface=cutMaterials[row*divisions+col];
       const mesh=new T.Mesh(geometry,surface);
       if(surface!==material)mesh.name='Terrain cutaway';
       result.add(mesh);
+    };
+    for(let row=0;row<divisions;row++)for(let col=0;col<divisions;col++){
+      addPatch(row,col);
       yield;
     }
     for(const patch of this.refinements){

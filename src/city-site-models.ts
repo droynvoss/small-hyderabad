@@ -768,8 +768,8 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     }
     const waters:ReturnType<typeof createSiteWater>[]=[];
     const model=new T.Group();
-    const batches=art.finishBatches(model,coverage,({feature,geometry,color})=>{
-      const water=createSiteWater(feature,color,waterTime);
+    const batches=art.finishBatches(model,coverage,({feature,geometry})=>{
+      const water=createSiteWater(feature,waterTime);
       applySiteCoverage(water.material,coverage,true);
       const mesh=new T.Mesh(geometry,water.material);
       mesh.name='site-water';

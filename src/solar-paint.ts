@@ -1,14 +1,13 @@
 import { Color, MathUtils, Vector3, Vector4 } from 'three';
 import type { solarLighting } from './hyderabad-time.mjs';
-import { hussainSagarDaySurface } from './district-water-palettes';
 
 export type SolarLighting = ReturnType<typeof solarLighting>;
 
 const pigments={
-  night:['#242d43','#c1d6ff','#aac1e0','#868498','#52647d','#2b4955'],
-  day:['#e9edf0','#fff8ea','#f0f6ff','#d7caba','#fafbfd',hussainSagarDaySurface],
-  dawn:['#e5cbd0','#ffd2a9','#e6d7e4','#8b8e9a','#f3d9cd','#8296a5'],
-  dusk:['#e8c2a6','#ffb977','#ecd4ed','#98868e','#fbe1c0','#8c9da1'],
+  night:['#242d43','#c1d6ff','#aac1e0','#868498','#52647d'],
+  day:['#e9edf0','#fff8ea','#f0f6ff','#d7caba','#fafbfd'],
+  dawn:['#e5cbd0','#ffd2a9','#e6d7e4','#8b8e9a','#f3d9cd'],
+  dusk:['#e8c2a6','#ffb977','#ecd4ed','#98868e','#fbe1c0'],
 } as const;
 const swatches=Object.fromEntries(Object.entries(pigments).map(([key,colors])=>[key,colors.map(color=>new Color(color))])) as
   Record<keyof typeof pigments,Color[]>;
@@ -19,7 +18,6 @@ export class SolarPaint {
   readonly sky=new Color();
   readonly ground=new Color();
   readonly clouds=new Color();
-  readonly water=new Color();
   readonly direction=new Vector3();
   // East, south, daylight and golden-light strength.
   readonly solar=new Vector4();
@@ -32,7 +30,7 @@ export class SolarPaint {
   set(sample:SolarLighting) {
     const {altitude,azimuth,daylight,warmth,dawn,dusk}=sample;
     const twilight=Math.max(warmth*.88,dawn*.82,dusk*.86);
-    const colors=[this.background,this.sun,this.sky,this.ground,this.clouds,this.water];
+    const colors=[this.background,this.sun,this.sky,this.ground,this.clouds];
     const horizon=dawn>dusk?swatches.dawn:swatches.dusk;
     colors.forEach((color,i)=>color.copy(swatches.night[i]).lerp(swatches.day[i],daylight).lerp(horizon[i],twilight));
     const angle=MathUtils.degToRad(azimuth);
@@ -60,7 +58,6 @@ export class SolarPaint {
     this.sky.lerpColors(a.sky,b.sky,t);
     this.ground.lerpColors(a.ground,b.ground,t);
     this.clouds.lerpColors(a.clouds,b.clouds,t);
-    this.water.lerpColors(a.water,b.water,t);
     this.direction.lerpVectors(a.direction,b.direction,t).normalize();
     this.solar.lerpVectors(a.solar,b.solar,t);
     this.power=MathUtils.lerp(a.power,b.power,t);

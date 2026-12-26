@@ -13,7 +13,7 @@ import { applyIllustratedMaterial } from './illustrated-material';
 import { applyRoadFinish } from './road-finish';
 import { applyWaterWash } from './district-water';
 import { uppugudaChannel } from './lane-heritage-places';
-import { hussainSagarDaySurface,waterProfileByName,waterProfileFor } from './district-water-palettes';
+import { lakeColors,waterProfileFor } from './district-water-palettes';
 
 export function buffer(positions:number[], colors?:number[]) {
   const geometry=new T.BufferGeometry();
@@ -486,13 +486,12 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
   }
 }
 
-const waterPaint={area:'#5483a5',channel:'#628da8',marsh:'#5e8294'};
 
 function waterwayWidth(water:MapPolygon) {
   return water.k==='river'?2.5:water.k==='canal'?1.25:.63;
 }
 
-type SurfaceGrid={bounds:readonly[number,number,number,number];segments:number;exclusions?:readonly (readonly[number,number,number,number])[];hussainMaterial?:T.Material};
+type SurfaceGrid={bounds:readonly[number,number,number,number];segments:number;exclusions?:readonly (readonly[number,number,number,number])[];waterMaterial?:T.MeshBasicMaterial};
 
 function drapeWaterTriangle(out:number[],a:number[],b:number[],c:number[],elevationAt:ElevationAt,lift:number) {
   const ab=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -626,7 +625,7 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
   }:undefined;
   for(const feature of features){
     const isHussain=feature.n?.toLowerCase().includes('hussain');
-    if(!feature.p.length||isHussain&&!grid?.hussainMaterial)continue;
+    if(!feature.p.length||isHussain&&!grid?.waterMaterial)continue;
     const flat:number[]=[];
     const isMarsh=feature.n==='Ramakrishnapuram Cheruvu'||feature.n==='Banda Cheruvu';
     const profile=waterProfileFor(feature);
@@ -665,30 +664,14 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     parent.add(mesh);
     return mesh;
   };
-  const addBatches=(name:string,batches:Iterable<WaterSurfaceBatch>,color:string)=>{
-    let material:T.MeshStandardMaterial|undefined;
-    for(const batch of batches){
-      if(!batch.points.length)continue;
-      if(!material){
-        material=new T.MeshStandardMaterial({color,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-        applyWaterWash(material);
-      }
-      addSurface(name,batch,material);
-    }
-  };
-  addBatches('Water areas',areas.values(),waterPaint.area);
-  addBatches('Waterways',channels.values(),waterPaint.channel);
-  addBatches('Neredmet wetlands',[marsh],waterPaint.marsh);
+  // One solar colour and texture at every zoom, including streams and small ponds
+  // that never get a dedicated high-resolution shoreline.
+  const material=grid?.waterMaterial??createWater().material;
+  for(const batch of areas.values())if(batch.points.length)addSurface('Water areas',batch,material);
+  for(const batch of channels.values())if(batch.points.length)addSurface('Waterways',batch,material);
+  if(marsh.points.length)addSurface('Neredmet wetlands',marsh,material);
   for(const [name,batch] of districtSurfaces){
-    if(!batch.points.length)continue;
-    let material=name==='Hussain Sagar'?grid?.hussainMaterial:undefined;
-    if(!material){
-      const painted=new T.MeshBasicMaterial({color:waterProfileByName.get(name)!.colors.day.deep,
-        polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false});
-      applyWaterWash(painted);
-      material=painted;
-    }
-    surfaces.set(name,addSurface(name,batch,material));
+    if(batch.points.length)surfaces.set(name,addSurface(name,batch,material));
   }
   const lakeGeometry=(feature:MapPolygon)=>{
     const range=ranges.get(feature);
@@ -702,8 +685,9 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
   return {surfaces,lakeGeometry};
 }
 
-export function createWater() {
-  const material=new T.MeshBasicMaterial({color:hussainSagarDaySurface,side:T.DoubleSide,toneMapped:false});
-  applyWaterWash(material);
-  return {material,time:{value:0}};
+export function createWater(time={value:0}) {
+  const material=new T.MeshBasicMaterial({color:lakeColors.day.deep,side:T.DoubleSide,toneMapped:false,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  applyWaterWash(material,time);
+  return {material,time};
 }
