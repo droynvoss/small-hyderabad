@@ -1,3 +1,4 @@
+import { districtLogos } from './district-logos';
 import { northAvenueLogos } from './north-avenue-logos';
 import { eastAvenueLogos } from './east-avenue-logos';
 import { westAvenueLogos } from './west-avenue-logos';
@@ -15,5 +16,6 @@ import { commercialLogos } from './commercial-logos';
 import { factoryLogos } from './factory-logos';
 
 export const facadeLogos=new Map(Object.entries({...commercialLogos,...techCorridorLogos,...factoryLogos,...hospitalLogos,...retailLogos,
+  ...districtLogos,
   ...northAvenueLogos,...eastAvenueLogos,...westAvenueLogos,
   ...schoolLogos,...kbrRowLogos,...northParadeLogos,...eastParadeLogos,...westParadeLogos,...frontageLogos,IKEA:ikea}));
