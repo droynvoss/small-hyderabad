@@ -13,7 +13,7 @@ const gasket='#192329',glass='#30424b',dark='#374044',trim='#89949a';
 
 // The driving motor cars have a cab and a shorter passenger saloon. Each side
 // has four pairs of sliding doors. The trailer carries the pantograph.
-export function metroCar(face:-1|0|1,parked=false) {
+export function metroCar(face:-1|0|1) {
   const parts:T.BufferGeometry[]=[];
   const positions:number[]=[],colors:number[]=[];
   const tint=new T.Color();
@@ -84,7 +84,7 @@ export function metroCar(face:-1|0|1,parked=false) {
     box(2.53,.32,.39,0,.31,s*6.7,dark);
     for(const z of [5.47,7.93]){
       part(new T.CylinderGeometry(.42,.42,1.65,12).rotateZ(Math.PI/2).translate(0,.42,s*z),gasket);
-      if(!parked)for(const side of [-1,1])disk(side*1.215,.44,s*z,.18,trim,'x',side);
+      for(const side of [-1,1])disk(side*1.215,.44,s*z,.18,trim,'x',side);
     }
     for(const z of [1.08,3.54])box(2.24,.47,2,0,.565,s*z,dark);
 
@@ -100,7 +100,7 @@ export function metroCar(face:-1|0|1,parked=false) {
     }
     function window(z:number,w:number,h:number,x:number) {
       panel(z,2.44,w,h,x,gasket,.089);
-      if(!parked)panel(z,2.44,w-.062,h-.07,x+.012,glass,.08);
+      panel(z,2.44,w-.062,h-.07,x+.012,glass,.08);
     }
     for(let i=0;i<4;i++){
       const z=(i-1.5)*metroDoorPitch;
@@ -119,11 +119,9 @@ export function metroCar(face:-1|0|1,parked=false) {
       window(9.63,.51,1.04,1.49);
       disk(s*1.47,2.68,8.8,.247,'#1d4372','x',s);
       disk(s*1.48,2.68,8.8,.185,'#f8f7ed','x',s);
-      if(!parked){
-        for(const [slope,color] of [[.42,red],[2.12,green],[4.03,blue]] as const){
-          part(new T.BoxGeometry(.01,.025,.17).rotateX(slope)
-            .translate(s*1.49,2.68-Math.sin(slope)*.077,8.8+Math.cos(slope)*.077),color);
-        }
+      for(const [slope,color] of [[.42,red],[2.12,green],[4.03,blue]] as const){
+        part(new T.BoxGeometry(.01,.025,.17).rotateX(slope)
+          .translate(s*1.49,2.68-Math.sin(slope)*.077,8.8+Math.cos(slope)*.077),color);
       }
       for(const [y,color] of [[1.70,blue],[1.57,red]] as const)panel(9.625,y,1.83,.077,1.491,color,0);
       for(const [i,color] of [blue,red,green].entries()){
@@ -140,7 +138,7 @@ export function metroCar(face:-1|0|1,parked=false) {
     for(const t of [-1,1]){
       disk(0,3.818,z+t*1.08,.59,dark,'y');
       disk(0,3.826,z+t*1.08,.455,trim,'y');
-      if(!parked)disk(0,3.834,z+t*1.08,.20,dark,'y');
+      disk(0,3.834,z+t*1.08,.20,dark,'y');
     }
     for(let i=-2;i<=2;i++)box(1.45,.02,.071,0,3.823,z+i*.136,'#515a5a');
     for(const x of [.48,.71,.94])box(.042,.033,8.35,s*x,3.592,0,'#d7d8d6');

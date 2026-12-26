@@ -25,7 +25,7 @@ import type { VandeCar } from './painted-asset';
 import type { ExpressRollingStock } from './secunderabad-rolling-stock';
 import { railBoard } from './station-board';
 import { describeExpress, expressRuns, refreshActiveExpress, type ExpressRun } from './express-time';
-import { railContactHeight, railHeadLift } from './rail-electrification';
+import { EXPRESS_CAR_SCALE, MMTS_CAR_SCALE, railContactHeight, railHeadLift } from './rail-electrification';
 import { describeMetro, describeMmts, mmtsEndpoints } from './railway-details';
 import { indexRailTracks, prepareTrainTrack, railResetGapMs, railServicePriority, RailTraffic, type RailMove } from './rail-traffic.mjs';
 import { additionalTraffic, cornerLimit, junctionDemand, localVehicle, createRoadPace, observedLightVehicle, roadDensityWeight, roadPaceAt, roadPaceSegment, trafficClockRate } from './road-demand.mjs';
@@ -108,9 +108,7 @@ const FLAT: ElevationSampler = () => 0;
 const METRO_SLOTS: Record<string, number> = { 'metro-blue': 20, 'metro-red': 15, 'metro-green': 4 };
 const MMTS_COACHES=12;
 const MMTS_CAPACITY=4;
-const MMTS_CAR_SCALE={width:.52,height:.66,length:.69};
 const METRO_CAR_SCALE={width:.85,height:.85,length:.85};
-const EXPRESS_CAR_SCALE=.81;
 const coachSpacing=metroPitch;
 
 function makePath(points: readonly Point[], height = 0): Path | undefined {
@@ -633,18 +631,16 @@ function pantograph(parts:ColoredPart[],z:number,y:number,headHeight:number) {
 }
 
 function raisePaintedCollector(geometry:THREE.BufferGeometry,kind:ExpressRollingStock) {
-  const originalLocomotive=kind==='wap7'||kind==='wag9';
-  if(!originalLocomotive&&kind!=='lhb-wap5'&&!kind.startsWith('lhb-amrit-wap')&&
+  if(kind!=='wap7'&&kind!=='wag9'&&kind!=='wap4'&&kind!=='lhb-wap5'&&!kind.startsWith('lhb-amrit-wap')&&
     !kind.startsWith('vande-pantograph'))return;
-  const roof=originalLocomotive?.443:.49;
+  const roof=.49;
   const head=geometry.boundingBox!.max.y;
   if(head<=roof)return;
   const scale=(railContactHeight/EXPRESS_CAR_SCALE-roof)/(head-roof);
   const positions=geometry.getAttribute('position');
   for(let i=0;i<positions.count;i++){
     const y=positions.getY(i);
-    // The older WAP-7/WAG-9 model has one raised collector and one folded one.
-    if(y>roof&&(!originalLocomotive||positions.getZ(i)>.35))
+    if(y>roof)
       positions.setY(i,roof+(y-roof)*scale);
   }
   geometry.computeVertexNormals();
@@ -671,7 +667,7 @@ function poseMetro(path:Path,distance:number,forward:number,lane:number,body:THR
   body.rotation.set(-Math.atan2(axleFront.y,Math.hypot(axleFront.x,axleFront.z)),Math.atan2(axleFront.x,axleFront.z),0,'YXZ');
 }
 
-function commuterParts(face:-1|0|1,motor=false,stock?:'memu'|'demu') {
+export function commuterParts(face:-1|0|1,motor=false,stock?:'memu'|'demu') {
   const palette=stock==='memu'?{livery:'#335790',body:'#dedfe2',cab:'#eeb939'}:
     stock==='demu'?{livery:'#255184',body:'#f0ecdc',cab:'#ba4138'}:
     {livery:'#416c9d',body:'#ede6d3',cab:'#e3b653'};
@@ -734,6 +730,22 @@ function commuterParts(face:-1|0|1,motor=false,stock?:'memu'|'demu') {
   return partsMesh(parts);
 }
 
+export async function loadExpressModel(kind:ExpressRollingStock) {
+  if(kind==='memu-cab'||kind==='memu-trailer'||kind==='demu-cab'||kind==='demu-trailer'){
+    const family=kind.startsWith('memu')?'memu':'demu';
+    const cab=kind.endsWith('-cab');
+    const geometry=commuterParts(cab?1:0,cab,family);
+    geometry.scale(.65,1,1);
+    geometry.computeBoundingBox();
+    const {min,max}=geometry.boundingBox!;
+    const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98});
+    applyIllustratedMaterial(material,.88,'model');
+    return {geometry,material,length:max.z-min.z};
+  }
+  const {loadPassengerRollingStock}=await import('./secunderabad-rolling-stock');
+  return loadPassengerRollingStock(kind);
+}
+
 function trainOverview(color: string) {
   return partsMesh([-.89,0,.89].flatMap(z => [
     box(.93,.13,.81,0,.095,z,'#243746'),
@@ -749,9 +761,23 @@ function expressOverviewStyle(service:ExpressRun['service']) {
 
 type TrackIndex=ReturnType<typeof indexRailTracks>;
 
+// Matching a timetable corridor to the surveyed tracks is expensive. Share it
+// across services, but do the work only when a train actually uses that route.
+// Keep the two final paths and release the intermediate track samples.
+function runningTracks(path:Path,tracks:TrackIndex,routeId?:string) {
+  let pair:Record<1|-1,Path>|undefined;
+  return (direction:1|-1)=>{
+    if(!pair){
+      const prepare=prepareTrainTrack(path,tracks,routeId);
+      pair={1:prepare(1),[-1]:prepare(-1)};
+    }
+    return pair[direction];
+  };
+}
+
 function buildExpressTrains(tracks:TrackIndex):Train[] {
   type Style=ReturnType<typeof expressOverviewStyle>;
-  const paths=new Map<ExpressRun['path'],{prepare:(direction:1|-1)=>Path;directions:Map<number,Path>}>();
+  const paths=new Map<ExpressRun['path'],ReturnType<typeof runningTracks>>();
   const overviews=new Map<Style,TrainOverview>();
   const capacity=new Map<Style,number>();
   for(const {service} of expressRuns){
@@ -765,14 +791,10 @@ function buildExpressTrains(tracks:TrackIndex):Train[] {
     if(!route){
       const centerline=makePath(run.path,RAIL_TRAIN_HEIGHT);
       if(!centerline)continue;
-      route={prepare:prepareTrainTrack(centerline,tracks,run.service.corridor),directions:new Map()};
+      route=runningTracks(centerline,tracks,run.service.corridor);
       paths.set(run.path,route);
     }
-    let path=route.directions.get(run.direction);
-    if(!path){
-      path=route.prepare(run.direction);
-      route.directions.set(run.direction,path);
-    }
+    const track=route;
     const {number,name}=run.service;
     const style=expressOverviewStyle(run.service);
     let overview=overviews.get(style);
@@ -788,7 +810,7 @@ function buildExpressTrains(tracks:TrackIndex):Train[] {
     }
     const formation=expressFormation(run);
     // Longest painted coach and coupler are just under two map units at this scale.
-    trains.push({kind:'rail',name:number+' '+name,path,direction:run.direction,phase:0,
+    trains.push({kind:'rail',name:number+' '+name,get path(){return track(run.direction);},direction:run.direction,phase:0,
       schedule:{legs:[],duration:0},parts:[],height:RAIL_TRAIN_HEIGHT,slot:0,simulated:false,overview,formation,express:run,
       // The painted models are at most .273 wide at running scale. The
       // procedural MEMU and DEMU shells use a wider envelope.
@@ -852,9 +874,8 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
     overview.mesh.count = 0;
     overview.mesh.frustumCulled = false;
     overview.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    const prepareTrack=metro?undefined:prepareTrainTrack(path,tracks,route.id);
+    const track=metro?undefined:runningTracks(path,tracks,route.id);
     for (const direction of [1,-1] as const) {
-      const track=prepareTrack?.(direction)??path;
       const schedule = makeSchedule(path.length, route.stops, direction, metro);
       const carCount = metro ? 3 : MMTS_COACHES;
       const spacing=coachSpacing*(metro?METRO_CAR_SCALE.length:MMTS_CAR_SCALE.length);
@@ -871,7 +892,7 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
           parts.push({body,offset:(c-(carCount-1)/2)*spacing});
         }
         const phase = (i + (direction === 1 ? 0.2 : 0.58) + routeIndex * 0.14) * schedule.duration / serviceCount;
-        result.push({kind:route.kind,name:route.name??(metro?'Hyderabad Metro':'MMTS'),path:track,direction,phase,schedule,parts,height,line:route.id,timetableKey,slot:i,simulated:!slots&&i<serviceCount,overview,railHalfLength:metro?undefined:carCount*spacing*.5+.2,
+        result.push({kind:route.kind,name:route.name??(metro?'Hyderabad Metro':'MMTS'),get path(){return track?.(direction)??path;},direction,phase,schedule,parts,height,line:route.id,timetableKey,slot:i,simulated:!slots&&i<serviceCount,overview,railHalfLength:metro?undefined:carCount*spacing*.5+.2,
           railWidth:metro?undefined:railWidth,railTargets:new RailTargets()});
       }
     }
@@ -1155,27 +1176,11 @@ export class CityMotion {
     this.currentMetroSecond=-1;
   }
 
-  private async loadExpressModel(kind:ExpressRollingStock) {
-    if(kind==='memu-cab'||kind==='memu-trailer'||kind==='demu-cab'||kind==='demu-trailer'){
-      const family=kind.startsWith('memu')?'memu':'demu';
-      const cab=kind.endsWith('-cab');
-      const geometry=commuterParts(cab?1:0,cab,family);
-      geometry.scale(.65,1,1);
-      geometry.computeBoundingBox();
-      const {min,max}=geometry.boundingBox!;
-      const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98});
-      applyIllustratedMaterial(material,.88,'model');
-      return {geometry,material,length:max.z-min.z};
-    }
-    const {loadPassengerRollingStock}=await import('./secunderabad-rolling-stock');
-    return loadPassengerRollingStock(kind);
-  }
-
   private loadExpressStock(kind:ExpressRollingStock) {
     if(this.expressStock.has(kind)||this.loadingExpressStock.has(kind)||
       performance.now()<(this.retryExpressStockAt.get(kind)??0))return;
     this.loadingExpressStock.add(kind);
-    void this.loadExpressModel(kind).then(async ({geometry,material,length})=>{
+    void loadExpressModel(kind).then(async ({geometry,material,length})=>{
       const lights=trainLightBounds(geometry);
       raisePaintedCollector(geometry,kind);
       const mesh=new THREE.InstancedMesh(geometry,material,this.expressCapacity.get(kind)!);

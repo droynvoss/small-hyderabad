@@ -875,6 +875,13 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       const {installParking}=await import('./street-parking');
       if(!signal.aborted)installParking(model,art.parkedVehicles,coverage,signal);
     }
+    if(art.parkedTrains&&!signal.aborted){
+      const cars=art.parkedTrains;
+      model.userData.closeArtwork={span:230,load:async()=>{
+        const {parkedRail}=await import('./parked-rail');
+        return parkedRail(cars,model.position,coverage);
+      }};
+    }
     if(art.parkedBuses&&!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal);
     if(models.addDetails)await models.addDetails(model,art,coverage,signal,site);
     illustrateProps(model);
