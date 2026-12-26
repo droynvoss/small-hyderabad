@@ -160,6 +160,96 @@ const places={
     footprintIds:["ac72ce61-a9da-4eca-a638-5dc6d50dfd2d"],footprintHeights:[1.13],aliases:["Pride Honda Workshop Gachibowli","Honda Servicing"],
     fact:'The Gachibowli workshop has a row of covered vehicle bays along the service lane.',
   },
+  asian:{
+    id:'asian-jyothi-rc-puram',name:'Asian Jyothi Cinema',category:'Ramachandrapuram · Cinema',
+    center:[-1621.792,-1088.764],angle:-1.07,span:7.9,radius:3.61,lift:1.28,
+    footprintIds:['8cf09ff6-0b29-461e-94e7-e60703ff7a4c'],footprintHeights:[1.01],aliases:["Asian Jyothi RC Puram","Jyothi Theatre BHEL","Asian jyothi"],
+    fact:'This single-screen cinema serves the BHEL and Ramachandrapuram neighbourhoods.',
+  },
+  wharf:{
+    id:'fishermans-wharf-hyderabad',name:'The Fisherman’s Wharf',category:'Financial District · Restaurant',
+    center:[-1415.18,-67.669],angle:2.734,span:6.3,radius:2.88,lift:1.21,
+    footprintIds:['c9e3fbbd-0653-432f-9888-6b1bd787e146'],footprintHeights:[0.94],aliases:["Fishermans Wharf","Fisherman’s Wharf Gachibowli","The Fisherman's Wharf"],
+    fact:'The orange walls, tiled roofs and lanterns of the restaurant draw on the architecture of Goa.',
+  },
+  grill:{
+    id:'t-grill-financial-district',name:'T Grill',category:'Financial District · Restaurant',
+    center:[-1404.675,-108.39],angle:1.67,span:4.8,radius:2.18,lift:0.75,
+    footprintIds:['f964b8f5-cbce-45d0-9122-da955d13b17b'],footprintHeights:[0.483],aliases:["T-Grill","T Grill Gachibowli"],
+    fact:'The outdoor dining area has thatched shelters and a patio of stone squares separated by grass.',
+  },
+  genpact:{
+    id:'genpact-hafeezpet',name:'Genpact, Hafeezpet',category:'Hafeezpet · Offices',
+    center:[-1127.951,-891.646],angle:2.539,span:18.9,radius:8.58,lift:6.75,
+    footprintIds:['438bbc8d-5334-40c4-a43f-83027747ec34'],footprintHeights:[6.48],aliases:["Genpact Hafizpet","Phoenix Trivium","Genpact"],
+    fact:'The Phoenix Trivium office campus stands beside the road over the railway at Hafeezpet.',
+  },
+  skoda:{
+    id:'pps-skoda-kothaguda',name:'PPS Škoda Showroom, Kothaguda',category:'Kondapur · Car showroom',
+    center:[-1045.928,-595.586],angle:2.878,span:5.6,radius:2.53,lift:2.23,
+    footprintIds:['465cae3b-4f9f-481b-9fd0-d0298c8573a1'],footprintHeights:[1.96],aliases:["PPS Skoda Kondapur","Lorven Tiara","PPS Skoda"],
+    fact:'The dealership displays cars at street level in Lorven Tiara, near Kothaguda junction.',
+  },
+  police:{
+    id:'cyberabad-police-commissionerate',name:'Cyberabad Police Commissionerate',category:'Gachibowli · Police headquarters',
+    center:[-1009.357,-289.242],angle:-0.463,span:10.3,radius:4.7,lift:2.05,
+    footprintIds:['38eecce4-bf55-4e2c-bfce-f7b639dcf957'],footprintHeights:[1.78],aliases:["Cyberabad Commissioner Office","Cyberabad CP Office","Commissioner of Police, Cyberabad"],
+    fact:'The commissionerate is on Old Mumbai Highway in Gachibowli.',
+  },
+  svk:{
+    id:'sundarayya-vignana-kendram-gachibowli',name:'Sundarayya Vignana Kendram, Gachibowli',category:'Gachibowli · Cultural centre',
+    center:[-1111.751,-343.27],angle:-3.019,span:8.2,radius:3.72,lift:2.22,
+    footprintIds:['a604afe5-d501-4fa1-8f28-0068b5d7a0b9'],footprintHeights:[1.95],aliases:["SVK Gachibowli","Sundaraiah Vignana Kendram Gachibowli","sundarayya vignana kendram"],
+    fact:'The Greenlands Colony branch has a colonnaded entrance with broad steps and a ramp.',
+  },
+  vjim:{
+    id:'vjim-bachupally',name:'Vignana Jyothi Institute of Management',category:'Bachupally · Management institute',
+    center:[-841.454,-1516.524],angle:1.108,span:8.9,radius:4.04,lift:2.21,
+    footprintIds:['d0da082f-4430-4513-9de6-6ac155fb34b3'],footprintHeights:[1.94],aliases:["VJIM Hyderabad","VJIM Bachupally"],
+    fact:'The curved academic building stands just north of the indoor sports complex at Vignana Jyothi Nagar.',
+  },
+  chaitanya:{
+    id:'chaitanya-food-court-kphb',name:'Chaitanya Food Court',category:'Kukatpally · Restaurant',
+    center:[-789.916,-892.164],angle:-1.883,span:4,radius:1.56,lift:1.26,
+    footprintIds:['b4f2d4db-0e13-4d27-aa3a-dd0a0cc77827'],footprintHeights:[0.992],aliases:["Chaitanyas Food Court","Chaitanya Food Court Kukatpally"],
+    fact:'The restaurant and takeaway counters are a short walk from Nexus Hyderabad in KPHB.',
+  },
+  spring:{
+    id:'91springboard-kavuri-hills',name:'91springboard, Kavuri Hills',category:'Kavuri Hills · Coworking',
+    center:[-708.346,-397.573],angle:2.253,span:4.2,radius:1.9,lift:2.08,
+    footprintIds:['54b20e77-9dd9-49a4-9c96-b2f22eabc195'],footprintHeights:[1.81],aliases:["91 Springboard Kavuri Hills","91springboard Jubilee Ridge","91Springboard"],
+    fact:'The coworking space sits behind Hotel Jubilee Ridge in the first phase of Kavuri Hills.',
+  },
+  vishal:{
+    id:'vishal-mega-mart-attapur',name:'Vishal Mega Mart, Attapur',category:'Upperpally · Department store',
+    center:[-482.463,579.159],angle:-2.298,span:6.8,radius:3.08,lift:2.47,
+    footprintIds:['b7a45f97-1cfb-4dde-9be1-e163e9a273f2'],footprintHeights:[2.2],aliases:["Vishal Mega Mart Upperpally","Vishal Mega Mart"],
+    fact:'The store is on Inner Ring Road near pillar 188 of the PV Narasimha Rao Expressway.',
+  },
+  bajaj:{
+    id:'bajaj-electronics-pragathi-nagar',name:'Bajaj Electronics, Pragathi Nagar',category:'Pragathi Nagar · Electronics',
+    center:[-752.405,-1458.72],angle:-1.455,span:6.2,radius:2.83,lift:1.8,
+    footprintIds:['7732c4cd-6131-4ca0-98d8-cb01f68fac8b'],footprintHeights:[1.53],aliases:["Bajaj Electronics Pragati Nagar","Bajaj Electronics Bachupally","Bajaj electronics"],
+    fact:'This branch of the electronics chain is on the road through Pragathi Nagar in Bachupally.',
+  },
+  nri:{
+    id:'nri-junior-college-bachupally',name:'NRI Junior College, Bachupally',category:'Bachupally · Junior college',
+    center:[-1061.095,-1440.575],angle:1.667,span:6.5,radius:2.97,lift:2.46,
+    footprintIds:['b02e87ad-9987-4e1d-94aa-a726cbe301f5'],footprintHeights:[2.19],aliases:["NRI College Bachupally","NRI Junior College"],
+    fact:'The junior college occupies a narrow plot facing the main road through Bachupally.',
+  },
+  cgg:{
+    id:'cgg-e-development-jubilee-hills',name:'Centre for Good Governance, E-Development Cell',category:'Jubilee Hills · Public offices',
+    center:[-578.421,-420.936],angle:2.549,span:4,radius:1.72,lift:1.23,
+    footprintIds:['5498bf9e-170e-4b1d-a4f2-1a41d9453b7a'],footprintHeights:[0.958],aliases:["CGG Jubilee Hills","CGG E Development","Centre for Good Governance, E-Development cell"],
+    fact:'The centre has offices on the Dr. MCR Human Resource Development Institute campus in Jubilee Hills.',
+  },
+  med:{
+    id:'medplus-nallagandla',name:'MedPlus, Nallagandla',category:'Nallagandla · Pharmacy',
+    center:[-1651.121,-697.26],angle:1.745,span:4.6,radius:2.09,lift:1.21,
+    footprintIds:['b169e398-b3a2-4b04-b8aa-9e64fa0d40ed'],footprintHeights:[0.944],aliases:["MedPlus Nallagandla Main Road","MedPlus"],
+    fact:'The pharmacy occupies a corner on the main shopping road through Nallagandla.',
+  },
 } satisfies Record<keyof typeof survey,Pick<CitySite,'id'|'name'|'category'|'center'|'angle'|'span'|'radius'|'lift'|'footprintIds'|'footprintHeights'|'aliases'|'fact'>>;
 
 export const westDistrictSites:CitySite[]=(Object.keys(places) as (keyof typeof places)[]).map(key=>({
