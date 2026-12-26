@@ -3085,7 +3085,7 @@ export class City {
     const localLandmarks=this.transportFocus==='city'||span<180;
     const networkControls=focusKind==='metro'||this.transportFocus==='bus';
     if(networkControls&&!this.metroControls){
-      this.metroControls=Array.from(document.querySelectorAll('.tool-row,#overview-map,.scale,.shuffle-button,.bottom-dock,.map-detail[open]'),
+      this.metroControls=Array.from(document.querySelectorAll('.tool-row,#overview-map,.scale,#featured,.shuffle-button,.bottom-dock,.map-detail[open]'),
         control=>control.getBoundingClientRect());
     }
     const boxes:RailPinBounds[]=[];

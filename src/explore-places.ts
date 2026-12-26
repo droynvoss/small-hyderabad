@@ -3,8 +3,8 @@ import { project } from './geo.mjs';
 
 import featuredLandmarks from './featured-landmarks.json';
 
-// Small renders of the existing map models keep search on the compositor.
-export const explorePreviewIds:ReadonlySet<string>=new Set(featuredLandmarks);
+export { featuredLandmarks };
+export const explorePreviewIds:ReadonlySet<string>=new Set(Object.values(featuredLandmarks).flat());
 
 type View = {lon:number;lat:number;span:number;place?:string};
 

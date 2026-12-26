@@ -1,9 +1,10 @@
 import { v } from 'convex/values';
-import defaultFeatured from '../src/featured-landmarks.json';
+import collections from '../src/featured-landmarks.json';
 import { normalizePlaceName } from '../src/place-search.mjs';
 import { internal } from './_generated/api';
 import { internalMutation, query, type QueryCtx } from './_generated/server';
 
+const defaultFeatured=[...new Set(Object.values(collections).flat())];
 const catalogKey='places';
 const searchable=v.object({name:v.string(),category:v.string(),x:v.number(),z:v.number(),text:v.string()});
 
@@ -14,10 +15,10 @@ function catalog(ctx:Pick<QueryCtx,'db'>) {
 export const featured=query({
   args:{},
   handler:async ({db})=>{
-    const entries=await db.query('featuredPlaces').withIndex('by_order').take(Math.max(64,defaultFeatured.length));
-    const existing=new Set(entries.map(entry=>entry.placeId));
-    return [...entries.filter(entry=>entry.enabled).map(entry=>entry.placeId),
-      ...defaultFeatured.filter(id=>!existing.has(id))];
+    // Retired picks can still have rows. Keep their order from displacing current picks.
+    const entries=await db.query('featuredPlaces').collect();
+    const disabled=new Set(entries.filter(entry=>!entry.enabled).map(entry=>entry.placeId));
+    return defaultFeatured.filter(id=>!disabled.has(id));
   },
 });
 

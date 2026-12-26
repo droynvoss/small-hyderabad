@@ -88,6 +88,16 @@ test('relevant featured places rise beneath the matching neighbourhood',()=>{
   assert.equal(rankPlaceResults(results,'Lotus Pond',8,featured)[0].place.id,'lotus-pond');
 });
 
+test('short accented and unaccented prefixes survive a full list of featured substring matches',()=>{
+  const cafe=option('Lé Vantage Cafe Bar','Jubilee Hills · Café','le-vantage-jubilee-hills',['LeVantage']);
+  const hotel=option('Le Méridien Hyderabad','Hotel','le-meridien-hyderabad');
+  const others=Array.from({length:8},(_,i)=>option('Boulevard '+i,'Shopping','mall-'+i));
+  const featured=new Set(others.map(r=>r.place.id));
+  const results=[...others,cafe,hotel];
+  for(const query of ['le','LÉ','Le\u0301'])assert.deepEqual(rankPlaceResults(results,query,2,featured),[cafe,hotel]);
+  for(const query of ['le v','lev','le vantage'])assert.equal(rankPlaceResults(results,query,1,featured)[0],cafe);
+});
+
 test('Secunderabad Junction leads featured matches for partial city searches',()=>{
   const results=[
     option('Secunderabad Sailing Club','Hussain Sagar · Sailing club','secunderabad-sailing-club'),

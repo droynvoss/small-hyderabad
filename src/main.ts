@@ -17,6 +17,7 @@ import { loadMetroTimetable, type TransitData } from './transit-data';
 import { additionalRailStations, railStationSites } from './rail-station-sites';
 import { places, neighbourhoods, nearbyStationLandmarks, detailedRailPlace, stationPlace, type Place } from './places';
 import { citySiteById } from './city-site-places';
+import { mountFeatured, primeOnIntent } from './featured';
 import { explorePreviewIds, exploreSuggestions } from './explore-places';
 import { unproject } from './geo.mjs';
 import { landmarkId, landmarkPath, nearbyDestinations } from './landmark-links.mjs';
@@ -521,6 +522,7 @@ function showRailTrain(train:RailwayDetails) {
 }
 
 function selectPlace(place:Place,instant=false) {
+  if(!instant)featured.minimize();
   city?.releaseBus();
   inspectedFlight=undefined;
   inspectedPlace=undefined;
@@ -549,6 +551,11 @@ let localCatalogLoaded=false;
 let featuredPlaces=explorePreviewIds;
 let featuredRequestPending=false;
 let featuredRefreshAt=0;
+const compactDock=matchMedia('(max-width: 1100px)');
+const featured=mountFeatured(discoverablePlaces,selectPlace,loadFeaturedPlaces,()=>{
+  if(detailDialog.open&&$('featured').hasAttribute('data-expanded'))detailDialog.close();
+  layoutDiscovery();
+});
 const discoveryConfigured=Boolean(import.meta.env.VITE_CONVEX_URL?.trim());
 const expansionIndexReady=new Set<string>();
 function buildSearchIndex(transit:TransitData) {
@@ -556,8 +563,10 @@ function buildSearchIndex(transit:TransitData) {
     if(station.offMap||stationFocusById.has(station.id))continue;
     stationFocusById.set(station.id,station.kind);
     const p=stationPlace(station,transit.routes);
+    if(explorePreviewIds.has(p.id))discoverablePlaces.push(p);
     searchIndex.push({name:p.name,category:p.category,lon:p.lon,lat:p.lat,span:p.span,place:p});
   }
+  featured.update(featuredPlaces);
 }
 
 function searchRows(rows:SearchRow[]) {
@@ -576,13 +585,12 @@ function searchRows(rows:SearchRow[]) {
     if(seen.has(key))continue;
     const [lon,lat]=unproject(x,z);
     if((category==='Building'||category==='Park or area'||category==='Water')&&mappedNames.get(normalized)?.some(match=>{
-      // Area centroids can be much farther from the pin than a building entrance.
-      if(category==='Water'||category==='Park or area'){
-        const site=match.place&&citySiteById.get(match.place.id);
-        if(site&&Math.hypot(site.center[0]-x,site.center[1]-z)<=site.radius)return true;
-        if(category==='Water')return false;
-      }
-      const pin=match.place&&citySiteById.get(match.place.id)?.pin;
+      // A campus tenant can be several buildings away from the entrance pin.
+      const site=match.place&&citySiteById.get(match.place.id);
+      if(site&&(category!=='Building'||site.footprintIds.length>1)&&
+          Math.hypot(site.center[0]-x,site.center[1]-z)<=site.radius)return true;
+      if(category==='Water')return false;
+      const pin=site?.pin;
       if(pin&&Math.hypot(pin[0]-x,pin[1]-z)<6.5)return true;
       return Math.hypot(match.lon-lon,match.lat-lat)<.0006;
     }))continue;
@@ -622,6 +630,7 @@ function loadFeaturedPlaces() {
   featuredRequestPending=true;
   void import('./convex-discovery').then(module=>module.readFeatured()).then(ids=>{
     featuredPlaces=new Set(ids.filter(id=>explorePreviewIds.has(id)));
+    featured.update(featuredPlaces);
     featuredRefreshAt=performance.now()+300_000;
     exploreOrder=undefined;
     refreshOpenSearch();
@@ -687,32 +696,7 @@ function renderSearch() {
     icon.dataset.icon=placeResultIcon(result,result.place&&stationFocusById.get(result.place.id));
     const text=document.createElement('span'),name=document.createElement('strong'),category=document.createElement('small');
     name.textContent=result.name;category.textContent=result.category;text.append(name,category);button.append(icon,text);
-    if(icon.dataset.icon==='map-pin'&&result.place&&featuredPlaces.has(result.place.id)){
-      const star=document.createElement('span');
-      star.className='search-feature-star';
-      star.setAttribute('role','img');
-      star.setAttribute('aria-label','Featured place');
-      star.dataset.icon='star';
-      name.prepend(star);
-    }
-    if(result.place&&explorePreviewIds.has(result.place.id)){
-      const thumbnail=document.createElement('img');
-      thumbnail.className='search-preview';
-      thumbnail.src=`${import.meta.env.BASE_URL}place-previews/${result.place.id}.webp`;
-      thumbnail.alt='';thumbnail.width=64;thumbnail.height=44;thumbnail.loading='lazy';thumbnail.decoding='async';
-      button.append(thumbnail);
-      button.dataset.preview=result.place.id;
-    }
-    if(result.place){
-      const id=result.place.id;
-      const prime=()=>{
-        button.removeEventListener('pointerdown',prime);
-        button.removeEventListener('focus',prime);
-        void import('./city').then(({City})=>City.primeArtwork(id)).catch(()=>{});
-      };
-      button.addEventListener('pointerdown',prime);
-      button.addEventListener('focus',prime);
-    }
+    if(result.place)primeOnIntent(button,result.place.id);
     button.addEventListener('click',()=>{
       if(result.place)selectPlace(result.place);
       else if(city)selectPlace({id:'search-result',name:result.name,category:result.category,lon:result.lon,lat:result.lat,span:result.span,description:'',fact:''});
@@ -761,33 +745,53 @@ function layoutMobileControls() {
   layersButton.dataset.tip=mobileDetail.matches?'Map settings':'Map layers';
   layersButton.setAttribute('aria-label',layersButton.dataset.tip);
 }
-const compactDock=matchMedia('(max-width: 1100px)');
-function updateShuffleTip(){
-  const shuffle=$('shuffle');
-  const iconOnly=mobileDetail.matches?detailDialog.open:compactDock.matches;
-  if(iconOnly)shuffle.dataset.tip='Surprise me';
+function layoutDiscovery(){
+  const panel=$('featured'),shuffle=$('shuffle'),toggle=$('featured-toggle');
+  const expanded=panel.hasAttribute('data-expanded')&&!panel.hidden;
+  const toolsOnly=document.documentElement.dataset.focus!=='city'||detailDialog.open;
+  const starSide=toolsOnly&&!expanded;
+  const diceSide=toolsOnly||(expanded&&(compactDock.matches||mobileDetail.matches));
+  if(starSide===panel.hasAttribute('data-side')&&diceSide===shuffle.hasAttribute('data-side'))return;
+
+  // Keep the actual buttons in the tab order. Measure only when they switch docks.
+  const move=city&&!reducedMotion.matches;
+  const controls=move?[$('view-controls'),shuffle,panel]:[];
+  const before=controls.map(el=>el.getBoundingClientRect());
+  panel.toggleAttribute('data-side',starSide);
+  shuffle.toggleAttribute('data-side',diceSide);
+  if(diceSide)shuffle.dataset.tip='Surprise me';
   else delete shuffle.dataset.tip;
+  if(starSide)toggle.dataset.tip='Featured';
+  else delete toggle.dataset.tip;
+  let movement:Animation|undefined;
+  controls.forEach((el,i)=>{
+    const from=before[i],to=el.getBoundingClientRect();
+    if(!from.width||!to.width)return;
+    const x=from.left-to.left,y=from.bottom-to.bottom;
+    if(!x&&!y)return;
+    // Don't sweep an expanded gallery across the map.
+    if(el===panel&&expanded)return;
+    movement=el.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],
+      {duration:220,easing:'cubic-bezier(.2,.75,.3,1)'});
+  });
+  if(movement)movement.onfinish=()=>city?.refreshMapControls();
+  else city?.refreshMapControls();
 }
-detailDialog.addEventListener('toggle',updateShuffleTip);
-function positionShuffle(){
-  updateShuffleTip();
-  if(compactDock.matches&&!mobileDetail.matches)$('view-controls').prepend($('shuffle'));
-  else document.querySelector('.map-tools')!.after($('shuffle'));
-}
-positionShuffle();
-compactDock.addEventListener('change',positionShuffle);
-mobileDetail.addEventListener('change',positionShuffle);
+detailDialog.addEventListener('toggle',()=>{
+  if(detailDialog.open)featured.minimize();
+  layoutDiscovery();
+});
+compactDock.addEventListener('change',layoutDiscovery);
+mobileDetail.addEventListener('change',layoutDiscovery);
 layoutMobileControls();
 mobileDetail.addEventListener('change',layoutMobileControls);
-// The Metro marker layout caches control bounds. Refresh at the destination
-// once, rather than measuring the moving Shuffle button on every frame.
-$('shuffle').addEventListener('transitionend',e=>{
-  if(e.target===e.currentTarget&&e.propertyName==='transform')city?.refreshMapControls();
+$('featured-content').addEventListener('transitionend',e=>{
+  if(e.propertyName==='grid-template-rows')city?.refreshMapControls();
 });
 document.addEventListener('pointerdown',e=>{
   const target=e.target as Element;
   if(!target.closest('.search-area'))closeSearch();
-  if(!target.closest('.map-tools'))toggleMapSettings(false);
+  if(!target.closest('.map-tools')||target.closest('#discovery'))toggleMapSettings(false);
   if(!controlsHelp.contains(target))controlsHelp.open=false;
 },true);
 
@@ -885,6 +889,8 @@ tools.addEventListener('touchend',e=>{
 document.querySelectorAll<HTMLInputElement>('[data-layer]').forEach(input=>input.addEventListener('change',()=>city?.setLayer(input.dataset.layer!,input.checked)));
 function setFocus(mode:TransportFocus,frame=false) {
   document.documentElement.dataset.focus=mode;
+  if(mode!=='city')featured.minimize();
+  layoutDiscovery();
   $<HTMLInputElement>(`focus-${mode}`).checked=true;
   document.querySelectorAll<HTMLInputElement>('[data-layer]').forEach(input=>{
     input.disabled=mode==='aircraft'?input.dataset.layer==='flights':
@@ -999,7 +1005,7 @@ window.addEventListener('keydown',e=>{
     toggleMapSettings(false);
     return;
   }
-  if(target.closest('#map-detail')&&e.key.startsWith('Arrow'))return;
+  if(target.closest('#map-detail, #featured')&&e.key.startsWith('Arrow'))return;
   if(target.matches('input,textarea,select')||(e.key===' '&&target.closest('button')))return;
   if(!city)return;
   const key=e.key.toLowerCase();
