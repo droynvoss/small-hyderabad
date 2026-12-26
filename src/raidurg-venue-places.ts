@@ -51,7 +51,7 @@ export const raidurgVenueSites:CitySite[] = [
     center:[-865.79,-285.42],span:38,angle:.68,lift:0,radius:22,
     detailSpan:[83,148],fact:'',footprintIds:[]},
   {key:'raidurg-venue:spire-grounds',id:'rmz-spire-grounds',name:'',category:'',
-    center:[-857.8,-307.6],span:36,angle:.74,lift:0,radius:13,
+    center:[-857.8,-307.6],span:36,angle:.74,lift:0,radius:17,
     detailSpan:[90,153],fact:'',footprintIds:[]},
   {key:'raidurg-venue:prego',id:'prego-westin-mindspace',name:'Prego at The Westin',category:'Mindspace · Restaurant',
     center:[-888.53,-419.01],pin:[-888.48,-419.24],span:14,angle:-1.27,polar:.80,lift:.71,radius:4.5,

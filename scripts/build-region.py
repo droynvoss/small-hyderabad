@@ -263,7 +263,29 @@ class Export(osmium.SimpleHandler):
                 row = self.names.get((name.casefold(), 'Building'))
                 if row and math.dist(row[2:], campus['center']) < 3:
                     row[0] = title
-        write(output / 'search.json', [row for row in self.names.values() if row[0] != 'Manju Cinema'])
+        # Replaced by surveyed landmarks. Match both name and parcel so that
+        # future branches elsewhere retain their search results.
+        # Bommarillu is one frontage west of Cycle World in Miyapur.
+        restaurant = self.names.get(('bommarillu restaurant', 'Building'))
+        if restaurant and tuple(restaurant[2:]) == (-1077.6, -1014.7):
+            restaurant[2:] = [-1080.3, -1014.8]
+        stale_buildings = {
+            ('apollo pharmacy', -1411.3, -985),
+            ('SAREENIKETRHAN SHOPPING MALL', 1361.6, -14.6),
+            ('PC Jeweller', 1085.4, 37.6),
+            ('HDFC', 937.3, 612.7),
+            ('swagath grand', 939.6, -860.8),
+            ('Remedy Hospital', -725.6, -1006.8),
+            ('Remedy Hosptials', -705.9, -998.4),
+            ('DCB Bank', -1472.3, -998.1),
+            ('Smiline Dental Hospital', -854.4, -612.7),
+            ('Hotel Amaravathi', 379.7, -629),
+            ('Kotak Mahindra Bank', 1085.1, 41.7),
+        }
+        write(output / 'search.json', [
+            [name, kind, x, z] for name, kind, x, z in self.names.values()
+            if name != 'Manju Cinema' and (kind != 'Building' or (name, x, z) not in stale_buildings)
+        ])
         print(f'{len(self.tiles_seen)} tiles; {self.counts}; {len(self.names)} named features', flush=True)
 
 

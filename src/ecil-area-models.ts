@@ -1,10 +1,15 @@
+import { eastParadeFront } from './east-parade-models';
+import { panjaguttaFront } from './panjagutta-row-models';
+import { northFrontage } from './north-frontage';
+import { eastHighStreet } from './east-high-street';
+import { southIndiaStore } from './south-india-front';
 import { hospitalBadge } from './hospital-signs';
 import { bus, createTerminalBuses } from './bus-models';
 import { kushaigudaBays, kushaigudaBayHeading, movingKushaigudaBays } from './bus-activity';
 import { ecilAreaFootprintIndex, type EcilAreaKey } from './ecil-area-places';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, equipment, facadeMark, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import data from './ecil-area-footprints.json';
@@ -166,9 +171,10 @@ function* cinema(art:SiteArt) {
   }
   roofEdge(art,theatre.p,top+.045,'#bab3a4');
   equipment(art,f,.3,0,1.33,.72,top,.20);
-  frontage(art,hotel,[1046,-802],3,'SWAGATH GRAND');
+  frontage(art,hotel,[1047.8,-802],3,'PARIVAAR');
   for(const [i,part] of nearby.entries()){
-    frontage(art,part,[1045,-803.4],i);
+    if(i===2)frontage(art,part,[1050,-803.4],i,'SWAGATH GRAND');
+    else frontage(art,part,[1045,-803.4],i);
     yield;
   }
 }
@@ -330,6 +336,262 @@ function* auditorium(art:SiteArt) {
   for(const [x,z] of [[1231.34,-742.67],[1231.44,-739.32],[1234.6,-738.28]])poleLight(art,x,z,.58);
 }
 
+// Named shop footprints on opposite sides of the A. S. Rao Nagar high street.
+// Positive local depth always faces the divided road, including its angled junction.
+const showrooms={
+  croma:{edge:0,width:1.78,depth:2.12,apron:.976,paint:'#233938',cladding:'#7d918d',floors:2},
+  pantaloons:{edge:2,width:1.70,depth:1.77,apron:.454,paint:'#00898f',cladding:'#ded3bb',floors:3},
+  trends:{edge:0,width:1.86,depth:1.31,apron:1.22,paint:'#223455',cladding:'#b6a28c',floors:3},
+};
+
+function* showroom(art:SiteArt,key:keyof typeof showrooms){
+  const {edge,width,depth,apron,paint,cladding,floors}=showrooms[key],part=parts(key)[0];
+  const [ax,az]=part.p[edge],[bx,bz]=part.p[edge+1];
+  const q=yard(art,(ax+bx)*.5,(az+bz)*.5,Math.atan2(bz-az,bx-ax));
+  const half=width*.5,glass='#42616b',trim='#deddd4',lit='#e3bc80';
+  const {base,top,faces}=bulk(art,part,cladding,'#c0bbaa'),front=faces[edge];
+  const signHeight=key==='croma'?.358:.287,storey=(part.height-signHeight-.126)/floors;
+  for(const face of faces){
+    if(face===front)continue;
+    face.ledge(0,1,top-.091,top-.039,.025,trim);
+    for(let level=0;level<floors;level++){
+      const y=base+.16+storey*level;
+      for(let j=0;j<4;j++)face.panel((j+.21)/4,(j+.77)/4,y,y+.162,glass,'glass');
+    }
+  }
+  roofEdge(art,part.p,top+.05,trim,.039);
+  q.box(.206,-depth*.66,.688,.491,.174,top,'#d3cabc');
+  for(let j=0;j<3;j++){
+    q.box(-.489,-depth*.32-.208*j,.245,.176,.085,top,'#777d76');
+    art.cylinder(...q.at(-.489,-depth*.32-.208*j),.066,.011,top+.085,'#414f53',10);
+  }
+  yield;
+  for(let level=0;level<floors;level++){
+    const y=base+.111+level*storey;
+    front.ledge(0,1,y-.043,y+.007,.055,level?paint:trim);
+    for(let i=0;i<8;i++){
+      const l=.044+i*.114;
+      front.panel(l,l+.109,y+.008,y+storey-.047,(i+level*3)%7===2?lit:glass,(i+level*3)%7===2?'lamp':'glass',.027);
+    }
+    if(key==='trends'&&level>0){
+      for(let j=0;j<11;j++)q.box(-half+.061+j*.062,.061,.025,.058,storey-.031,y,'#a07959');
+    }
+    if(key==='pantaloons'&&level===1){
+      for(const side of [-1,1]){
+        q.box(side*.553,.056,.457,.031,storey-.038,y,side<0?'#a94c4a':'#ad824a');
+        q.box(side*.553,.082,.258,.012,.024,y+.081,trim,'lamp');
+      }
+    }
+  }
+  for(const side of [-1,1]){
+    q.box(side*(half-.034),.031,.074,.083,part.height-signHeight,base+.042,paint);
+    q.box(side*.21,.066,.027,.087,storey-.04,base+.093,trim);
+  }
+  q.box(0,.103,.687,.211,.037,base+storey+.096,trim);
+  // Warm recessed window displays sit behind the projecting canopy.
+  for(const side of [-1,1]){
+    const x=side*width*.294;
+    q.box(x,.047,width*.245,.035,.064,base+.116,paint);
+    for(let j=0;j<3;j++){
+      const u=x+(j-1)*width*.068;
+      q.box(u,.049,width*.055,.027,.108+j*.018,base+.178,
+        key==='croma'?['#78aeb7','#537080','#9ab7ae'][j]:['#c68a60','#f0d2a7','#bc5f4d'][j]);
+      q.box(u,.062,width*.041,.018,.009,base+.187,trim);
+    }
+  }
+  for(const u of [-.21,-.07,.07,.21])q.box(u,.157,.043,.036,.013,base+storey+.081,lit,'lamp');
+  for(const u of [-.024,.024])q.box(u,.053,.015,.044,.106,base+.198,trim);
+  front.ledge(0,1,top-signHeight,top,.099,paint);
+  facadeMark(front,key.toUpperCase(),.5,top-signHeight*.5,width*.834,signHeight*.784,.111,'#fff9ed');
+  art.glow(...q.at(0,.163),base+storey+.068,1.27,3.2);
+  // Party walls enclose the backs. Only the side returns run out to the pavement.
+  art.grade(q.rectangle(0,apron*.5,width,apron),.047,'#c5b79e');
+  art.path([q.at(0,.067),q.at(0,apron)],.461,.063,'#dac9ae');
+  for(const side of [-1,1]){
+    const u=side*(half-.04),v=apron-.141;
+    q.box(u,apron*.5,.045,apron,.125,q.grade(u,v)+.014,'#aa9983');
+    art.cylinder(...q.at(side*(half-.169),v),.094,.093,q.grade(u,v)+.05,'#a26d56',9);
+    art.tree(...q.at(side*(half-.169),v),key==='pantaloons'?.356:.505,'#558150');
+    if(key==='pantaloons')continue;
+    const x=side*.454;
+    for(const du of [-.12,.12])art.path([q.at(x+du,.29),q.at(x+du,.773)],.014,.064,trim);
+    art.parkVehicle('car',...q.at(x,.53),q.turn+Math.PI/2,.385,.066,side>0?'#f6f3e5':'#5982a5');
+  }
+  if(key==='trends')for(let i=0;i<3;i++)art.parkVehicle('scooter',...q.at(-.52+i*.121,1.022),q.turn+1.26,.174,.068,'#88463d');
+}
+
+// Front edges follow the surveyed shop rings. Setbacks keep signs, steps and
+// drop-offs clear of the two parallel road decks beside the tighter plots.
+const districtShops={
+  ouPost:[9,.36,.86,'#b13732','#efdeba','POST EMBLEM'],
+  chennai:[1,.54,1.72,'#883a51','#d3b180','CHENNAI SHOPPING MALL'],
+  mcd:[1,1.27,1.72,'#302d2a','#a27b58','MCDONALDS'],
+  dmart:[2,.22,6.53,'#16674d','#e2dfc7','DMART'],
+  bantia:[2,.51,3.4,'#ab3027','#d6c7b5','BANTIA'],
+  maruti:[0,1.04,5.18,'#174575','#c2cbd0','MARUTI SUZUKI'],
+  southIndia:[0,1.08,1.7,'#90592d','#e3cfaf','SOUTH INDIA SHOPPING MALL'],
+  cmr:[0,.53,9.34,'#7b3648','#cda064','CMR'],
+  ratnadeep:[2,.63,2.74,'#144339','#e6d8be','RATNADEEP'],
+  saiVani:[3,.46,3.19,'#18667b','#ece2ce','SAI VANI HOSPITAL'],
+} as const;
+
+function* districtShop(art:SiteArt,key:keyof typeof districtShops){
+  const [edge,depth,length,paint,stone,caption]=districtShops[key],part=parts(key)[0];
+  const [ax,az]=part.p[edge],[bx,bz]=part.p[edge+1],turn=Math.atan2(bz-az,bx-ax);
+  const inset=key==='cmr'?.54:key==='saiVani'?.913:key==='bantia'?.34:key==='dmart'?.19:0;
+  if(inset)part.p=part.p.map(([x,z],i)=>[edge,edge+1].includes(i%(part.p.length-1))
+    ?[x+Math.sin(turn)*inset,z-Math.cos(turn)*inset]:[x,z]);
+  const q=yard(art,(ax+bx)/2+Math.sin(turn)*inset,(az+bz)/2-Math.cos(turn)*inset,turn);
+  const {base,top,faces}=bulk(art,part,stone,'#c6c2b3'),front=faces[edge],w=front.length;
+  const white='#fcf4e0',glass='#365364',gold='#d2a264',hospital=key==='saiVani',retail=key==='cmr'||key==='chennai';
+  const levels=Math.max(2,Math.round(part.height/.44)),rise=part.height/levels;
+  for(const face of faces){
+    if(face===front||face.length<.26)continue;
+    const bays=Math.max(1,Math.round(face.length/(length>5?.95:.43)));
+    for(let i=0;i<bays;i++){
+      const a=(i+.14)/bays,b=(i+.86)/bays;
+      if(length>5){
+        face.ledge(a,a+.025,base,top,.028,white);
+        face.panel(a+.06,b,top-.32,top-.17,glass,'glass');
+      }else for(let j=0;j<levels;j++){
+        const y=base+j*rise;
+        face.panel(a,b,y+rise*.29,y+rise*.82,(i+j)%7===4?'#d9c29c':glass,(i+j)%7===4?'lamp':'glass');
+      }
+    }
+    face.ledge(0,1,top-.092,top-.035,.034,key==='ouPost'?paint:white);
+  }
+  roofEdge(art,part.p,top+.04,stone,.036);
+  const back=length-inset;
+  q.box(w*.1,-back*.61,w*.38,Math.min(.6,back*.29),.16,top,stone);
+  for(let j=0;j<(back>3?4:2);j++){
+    const u=w*(j%2?.29:-.26),v=-back*(.25+Math.floor(j/2)*.58);
+    q.box(u,v,.17,.163,.077,top,'#949993');
+    art.cylinder(...q.at(u,v),.059,.008,top+.077,'#495454',9);
+  }
+  if(back>4)for(let j=0;j<5;j++)q.box(-.33,-back*.49+j*.23,.4,.194,.036,top,'#3c535f');
+  yield;
+  const door=base+Math.min(.51,part.height*.52);
+  if(key==='southIndia')southIndiaStore(front,base,top);
+  else {
+    const bays=w>2.5?12:8;
+    front.ledge(.018,.982,base+.045,door,.035,paint);
+    for(let i=0;i<bays;i++){
+      const a=.04+.92*i/bays,b=a+.92/bays-.012,entry=i===bays/2||i===bays/2-1;
+      front.panel(a,b,base+(entry?.067:.111),door-.043,entry?'#83a2a7':glass,'glass',.043);
+      if(!entry)front.panel(a,b,door-.095,door-.07,'#ebce8c','lamp',.052);
+    }
+    front.ledge(.21,.79,door-.028,door+.01,.173,paint);
+    for(let i=0;i<4;i++)q.box((i-1.5)*w*.141,.139,.035,.044,.012,door-.039,white,'lamp');
+    const fascia=top-Math.min(retail?.76:.43,part.height*.39);
+    if(fascia>door+.07){
+      front.ledge(.028,.972,door+.022,fascia,.036,hospital?white:paint);
+      const bands=hospital?3:retail?2:1;
+      for(let j=0;j<bands;j++){
+        const y=door+.033+(fascia-door-.033)*j/bands;
+        for(let i=0;i<bays;i++){
+          const a=.049+.9*i/bays;
+          front.panel(a,a+.825/bays,y+.012,y+(fascia-door-.033)/bands-.018,glass,'glass',.049);
+        }
+      }
+      if(retail)for(const side of [-1,1])for(let j=0;j<5;j++)
+        q.box(side*w*(.46-j*.029),.076,.025,.073,fascia-door-.03,door+.025,gold);
+    }
+    const dark=key==='mcd'||key==='bantia'||key==='ratnadeep'||hospital;
+    front.ledge(0,1,fascia,top,.085,dark?paint:white);
+    front.ledge(0,1,top-.035,top+.012,.102,paint);
+    if(key==='ouPost'||key==='mcd'){
+      const dir=front.textDirection;
+      facadeMark(front,caption,.5-dir*.31,(top+fascia)/2,w*.235,(top-fascia)*.74,.1,white);
+      facadeMark(front,key==='mcd'?'McDonald’s':'INDIA POST',.5+dir*.127,(top+fascia)/2,w*.57,.127,.103,key==='mcd'?white:paint,true,null);
+    }else{
+      facadeMark(front,caption,.5,(top+fascia)/2,w*.83,(top-fascia)*.77,.101,dark?white:paint);
+    }
+    if(key==='bantia'){
+      front.ledge(.33,.67,fascia-.178,fascia,.098,white);
+      facadeMark(front,'FURNITURES',.5,fascia-.086,w*.29,.118,.109,'#372e2a');
+    }
+    if(hospital){
+      front.ledge(.075,.23,door+.02,fascia,.075,paint);
+      q.box(-.347*w,.091,.209,.028,.061,door+.461,white,'lamp');
+      q.box(-.347*w,.091,.061,.028,.209,door+.386,white,'lamp');
+    }
+  }
+  const threshold=hospital?.139:.046;
+  if(hospital){
+    // A level stoop bridges the rise beside Lower Tank Bund Road.
+    q.box(0,depth*.5,w,depth,.212,base+threshold-.212,'#c7bda8');
+  }else art.grade(q.rectangle(0,depth*.5,w,depth),threshold,'#c7bda8');
+  for(let j=0;j<2;j++)q.box(0,.093-j*.033,Math.min(w*.52,.81),.18-.065*j,.02,base+threshold+j*.02,white);
+  art.glow(...q.at(0,.144),door-.052,1.1,2.88);
+  for(const side of [-1,1]){
+    const u=side*(w*.5-.033),v=depth-.115;
+    q.box(u,depth*.5,.036,depth,.124,(hospital?base+threshold:q.grade(u,v)+.026),stone);
+    if(depth<.33||key==='ouPost'&&side>0)continue;
+    const x=u-side*.115;
+    art.cylinder(...q.at(x,v),.081,.094,(hospital?base+threshold:q.grade(x,v)+.047),'#ac7658',9);
+    art.tree(...q.at(x,v),depth>.75?.53:.318,'#447351');
+  }
+  // The supermarket has an existing mapped one-way loop. Its car park
+  // belongs in the gap outside that lane, clear of the shop approach.
+  if(key==='dmart'){
+    art.grade([q.at(3.14,-6.4),q.at(6.92,-6.26),q.at(4.18,-1.82),q.at(3.12,-1.82)],.039,asphalt);
+    for(let j=0;j<8;j++){
+      const v=-5.87+j*.46;
+      for(const u of v<-4.5?[3.61,5.14]:[3.61]){
+        art.path([q.at(u-.304,v-.22),q.at(u+.304,v-.22)],.014,.052,white);
+        if(j%4!==1)art.parkVehicle('car',...q.at(u,v),turn,.405,.062,['#966255','#e8e8d9','#6b8790'][j%3]);
+      }
+    }
+    for(const u of [-1.57,-1.2,-.83,.52,.89,1.26]){
+      const v=1.44-.2*u;
+      art.tree(...q.at(u,v),.517,'#52774e');
+    }
+    art.path([q.at(3.07,-6.51),q.at(6.94,-6.4),q.at(4.27,-1.91)],.042,.086,white);
+    poleLight(art,...q.at(4.28,-2.76),.73);
+  }
+  if(key==='bantia'){
+    art.grade([q.at(-1.94,.44),q.at(1.67,.44),q.at(-1.94,1.78)],.044,'#baaf9d');
+    for(let j=0;j<4;j++){
+      const u=-1.656+j*.307;
+      art.path([q.at(u+.147,.459),q.at(u+.147,1.17)],.014,.06,white);
+      art.parkVehicle('car',...q.at(u,.818),turn+Math.PI*.5,.413,.067,j%2?'#e0dfc6':'#627385');
+    }
+    art.path([q.at(0,.16),q.at(0,1.018)],.49,.057,'#d4c9b6');
+    for(let i=0;i<4;i++)art.tree(...q.at(2.659,-.28-i*.89),.723,'#55764d');
+  }
+  if(key==='ouPost'){
+    art.grade(q.rectangle(.011,1.472,1.323,2.23),.038,'#c2b59f');
+    art.path([q.at(0,.253),q.at(0,1.974),q.at(-.495,2.016)],.32,.057,'#deceb1');
+    for(let i=0;i<5;i++)art.parkVehicle('scooter',...q.at(.42,.84+i*.173),turn+.12,.185,.063,'#50596c');
+    for(let i=0;i<4;i++)art.tree(...q.at(1.905,1.34+i*.608),.904,'#476d44');
+    for(let i=0;i<5;i++)art.tree(...q.at(-3.08+i*.475,1.854),.57,'#537447');
+    poleLight(art,...q.at(.59,2.129),.57);
+  }
+  if(key==='mcd'){
+    art.grade(q.rectangle(1.216,-.056,1.35,2.624),.038,asphalt);
+    for(let i=0;i<6;i++){
+      const v=-1.139+i*.36;
+      art.path([q.at(1.16,v-.175),q.at(1.795,v-.175)],.013,.053,white);
+      if(i%4!==1)art.parkVehicle('car',...q.at(1.486,v),turn,.399,.061,i%2?'#e0dac6':'#5b7894');
+    }
+    q.box(1.857,-.046,.052,2.637,.152,q.grade(1.857,0)+.028,stone);
+    for(let i=0;i<5;i++)art.tree(...q.at(2.078,.929-i*.522),.553,'#537144');
+    art.path([q.at(.786,1.142),q.at(.851,2.055)],.419,.052,asphalt);
+  }
+  if(hospital){
+    for(const side of [-1,1]){
+      q.box(side*1.417,-1,.046,2.163,.152,q.grade(side*1.417,-1)+.024,stone);
+      for(let j=0;j<4;j++)art.tree(...q.at(side*1.273,-.25-.529*j),.474,'#497246');
+    }
+  }
+  if(depth>.8){
+    const x=w*.31;
+    if(w>1.32)art.parkVehicle('car',...q.at(x,.452),turn+Math.PI*.5,.375,.06,'#b3c6cb');
+    for(let i=0;i<3;i++)art.parkVehicle('scooter',...q.at(-x+i*.113,.434),turn+1.29,.166,.06,i?'#474f5b':'#b54537');
+    art.path([q.at(-w*.31,.64),q.at(w*.31,.64)],.014,.057,white);
+  }
+}
+
 const corridor:Ring=[[1003,-821.5],[1021.46,-814.94],[1033.91,-809.02],[1047.02,-803.74],[1053.99,-800.99],
   [1076.83,-799.17],[1085,-797.16],[1089.87,-791.06],[1095.13,-780.49],[1102.91,-770.93],
   [1106.82,-768.49],[1112.92,-766.11],[1123.82,-763.29]];
@@ -349,6 +611,59 @@ function* streets(art:SiteArt) {
 }
 
 export const ecilAreaBuilders:Record<EcilAreaKey,(art:SiteArt)=>Generator>={
+  'ecil-area:ep-reliance':art=>eastParadeFront(art,'reliance'),
+  'ecil-area:ep-federal':art=>eastParadeFront(art,'federal'),
+  'ecil-area:ep-igloos':art=>eastParadeFront(art,'igloos'),
+  'ecil-area:ep-select':art=>eastParadeFront(art,'select'),
+  'ecil-area:ep-pai':art=>eastParadeFront(art,'pai'),
+  'ecil-area:ep-vishal':art=>eastParadeFront(art,'vishal'),
+  'ecil-area:ep-sohail':art=>eastParadeFront(art,'sohail'),
+  'ecil-area:ep-fernandez':art=>eastParadeFront(art,'fernandez'),
+  'ecil-area:ep-aditya':art=>eastParadeFront(art,'aditya'),
+  'ecil-area:ep-nkm':art=>eastParadeFront(art,'nkm'),
+  'ecil-area:pj-puma':art=>panjaguttaFront(art,'puma'),
+  'ecil-area:pj-wood':art=>panjaguttaFront(art,'wood'),
+  'ecil-area:pj-samsung':art=>panjaguttaFront(art,'samsung'),
+  'ecil-area:pj-kotak':art=>panjaguttaFront(art,'kotak'),
+  'ecil-area:pj-bajaj':art=>panjaguttaFront(art,'bajaj'),
+  'ecil-area:pj-smart':art=>panjaguttaFront(art,'smart'),
+  'ecil-area:pj-ratna':art=>panjaguttaFront(art,'ratna'),
+  'ecil-area:pj-reliance':art=>panjaguttaFront(art,'reliance'),
+  'ecil-area:pj-hut':art=>panjaguttaFront(art,'hut'),
+  'ecil-area:pj-mosque':art=>panjaguttaFront(art,'mosque'),
+  'ecil-area:ramaCroma':art=>northFrontage(art,'ramaCroma',parts('ramaCroma')[0]),
+  'ecil-area:uppalEnfield':art=>northFrontage(art,'uppalEnfield',parts('uppalEnfield')[0]),
+  'ecil-area:uppalTvs':art=>northFrontage(art,'uppalTvs',parts('uppalTvs')[0]),
+  'ecil-area:uppalHp':art=>northFrontage(art,'uppalHp',parts('uppalHp')[0]),
+  'ecil-area:ramaDmart':art=>northFrontage(art,'ramaDmart',parts('ramaDmart')[0]),
+  'ecil-area:yapral':art=>northFrontage(art,'yapral',parts('yapral')[0]),
+  'ecil-area:dammaiguda':art=>northFrontage(art,'dammaiguda',parts('dammaiguda')[0]),
+  'ecil-area:bachpan':art=>northFrontage(art,'bachpan',parts('bachpan')[0]),
+  'ecil-area:pragathiNexa':art=>northFrontage(art,'pragathiNexa',parts('pragathiNexa')[0]),
+  'ecil-area:boduppal':art=>northFrontage(art,'boduppal',parts('boduppal')[0]),
+  'ecil-area:kothapetTrends':art=>eastHighStreet(art,'kothapetTrends',parts('kothapetTrends')[0]),
+  'ecil-area:kothapetKfc':art=>eastHighStreet(art,'kothapetKfc',parts('kothapetKfc')[0]),
+  'ecil-area:kothapetSilks':art=>eastHighStreet(art,'kothapetSilks',parts('kothapetSilks')[0]),
+  'ecil-area:supraja':art=>eastHighStreet(art,'supraja',parts('supraja')[0]),
+  'ecil-area:nakshatra':art=>eastHighStreet(art,'nakshatra',parts('nakshatra')[0]),
+  'ecil-area:nissan':art=>eastHighStreet(art,'nissan',parts('nissan')[0]),
+  'ecil-area:klm':art=>eastHighStreet(art,'klm',parts('klm')[0]),
+  'ecil-area:hastinapuram':art=>eastHighStreet(art,'hastinapuram',parts('hastinapuram')[0]),
+  'ecil-area:santosh':art=>eastHighStreet(art,'santosh',parts('santosh')[0]),
+  'ecil-area:moula':art=>eastHighStreet(art,'moula',parts('moula')[0]),
+  'ecil-area:ouPost':art=>districtShop(art,'ouPost'),
+  'ecil-area:chennai':art=>districtShop(art,'chennai'),
+  'ecil-area:mcd':art=>districtShop(art,'mcd'),
+  'ecil-area:dmart':art=>districtShop(art,'dmart'),
+  'ecil-area:bantia':art=>districtShop(art,'bantia'),
+  'ecil-area:maruti':art=>districtShop(art,'maruti'),
+  'ecil-area:southIndia':art=>districtShop(art,'southIndia'),
+  'ecil-area:cmr':art=>districtShop(art,'cmr'),
+  'ecil-area:ratnadeep':art=>districtShop(art,'ratnadeep'),
+  'ecil-area:saiVani':art=>districtShop(art,'saiVani'),
+  'ecil-area:croma':art=>showroom(art,'croma'),
+  'ecil-area:pantaloons':art=>showroom(art,'pantaloons'),
+  'ecil-area:trends':art=>showroom(art,'trends'),
   'ecil-area:lake':lake,'ecil-area:cinema':cinema,'ecil-area:hospital':hospital,
   'ecil-area:junction':junction,'ecil-area:depot':depot,'ecil-area:auditorium':auditorium,'ecil-area:corridor':streets,
 };

@@ -9,6 +9,8 @@ import { exterior, frame, type Point3, type Ring, type SiteArt } from './site-mo
 import type { MapPoint } from './transit-data';
 import type { CitySiteKey } from './city-site-places';
 import type { JubileeVenue } from './jubilee-venue-places';
+import { kbrBuilders } from './kbr-row-models';
+import { westParadeBuilders } from './west-parade-models';
 import geometry from './jubilee-venue-survey.json';
 
 type Grounds = {
@@ -422,6 +424,6 @@ function* precinct(art:SiteArt,key:JubileeVenue) {
   yield* architecture(art,lot,key);
 }
 
-export const jubileeVenueBuilders=Object.fromEntries(
+export const jubileeVenueBuilders={...kbrBuilders,...westParadeBuilders,...Object.fromEntries(
   (Object.keys(survey) as JubileeVenue[]).map(key=>[`jubilee-venue:${key}`,(art:SiteArt)=>precinct(art,key)]),
-) as Partial<Record<CitySiteKey,(art:SiteArt)=>Generator<void>>>;
+)} as Partial<Record<CitySiteKey,(art:SiteArt)=>Generator<void>>>;

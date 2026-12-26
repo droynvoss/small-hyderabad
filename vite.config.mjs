@@ -27,10 +27,10 @@ const siteFootprintData=new Set([
 // These catalogs are all eagerly preloaded. Bundle their small indexes
 // together while leaving the detailed campus models on demand.
 const campusCatalog=new Set([
+  'ecil-area-places.ts',
   'district-cinema-places.ts','district-recreation-places.ts','district-shrine-places.ts','district-garden-places.ts','saket-villas.json',
   'lane-east-places.ts','lane-market-places.ts','lane-heritage-places.ts',
   'fringe-places.ts','wonderla-layout.ts','neighbourhood-places.ts','neighbourhood-footprints.json',
-  'west-campus-places.ts','health-city-survey.json',
   'outer-district-roads.json','financial-precinct-roads.json',
   'financial-precinct-places.ts','financial-precinct-index.json','outer-district-places.ts','outer-district-index.json',
   'uoh-campus-index.json','uoh-campus-places.ts','uoh-campus-footprint-corrections.json',
@@ -133,7 +133,9 @@ export default defineConfig(async ({ command, mode }) => {
               'landmark-boundary-kit.ts','campus-arrivals.ts','campus-landscape.ts'].includes(file)) return 'map-site-props';
             if (file==='map-assets.ts'||file==='map-data.mjs'||file==='map-delivery.mjs') return 'map-resources';
             if(file==='commercial-places.ts'||file==='commercial-footprints.json')return 'map-west-site-catalog';
-            if (['western-and-station-sites.ts','factory-places.ts','estate-places.ts','industrial-landmark-places.ts','fuel-places.ts','waterfront-places.ts'].includes(file)) return 'map-west-site-catalog';
+            if (['north-avenue-places.ts','east-avenue-places.ts','west-avenue-places.ts',
+              'west-campus-places.ts','health-city-survey.json','north-parade-places.ts','west-parade-places.ts','east-parade-places.ts',
+              'kbr-row-places.ts','begumpet-row-places.ts','panjagutta-row-places.ts','western-and-station-sites.ts','factory-places.ts','estate-places.ts','industrial-landmark-places.ts','fuel-places.ts','waterfront-places.ts'].includes(file)) return 'map-west-site-catalog';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';
             if (file==='sunnam-cheruvu-layout.ts') return 'map-west-site-catalog';

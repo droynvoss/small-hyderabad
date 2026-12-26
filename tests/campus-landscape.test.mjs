@@ -30,7 +30,7 @@ test('campus landscaping keeps parking, trees and pedestrian routes clear of bui
   const {campusAndAvenueSites}=await load('campus-site-places');
   const {inorbitBuilders}=await load('inorbit-models');
   const {ascendasAnnexOutline}=await load('inorbit-places');
-  const {hitecWorksites}=await load('hitec-campus-places');
+  const {hitecWorksites,insideWorksite}=await load('hitec-campus-places');
   await t.test('Mindspace Building 8 keeps its work strip clear of survey buildings and the crane off the roof',()=>{
     const site=hitecWorksites.find(s=>s.id==='mindspace-building-8');
     const art=new SiteArt(site,{sampleSurface:()=>0,surfaceGrids:[]});
@@ -45,10 +45,14 @@ test('campus landscaping keeps parking, trees and pedestrian routes clear of bui
       assert.ok(pointInPolygon(x+u*w,z+v*d,site.parcel));
       assert.ok(!pointInPolygon(x+u*w,z+v*d,site.outline));
     }
+  });
+  await t.test('all HITEC worksite perimeters replace the old survey layer',()=>{
     for(const key of ['-5_-2','-5_-3'])for(const b of tile('buildings',key).buildings){
-      if(supersededHitecCampusFootprints.includes(b.id))continue;
-      assert.ok(!b.p.some(([x,z])=>pointInPolygon(x,z,site.parcel)),b.id);
-      assert.ok(!site.parcel.some(([x,z])=>pointInPolygon(x,z,b.p)),b.id);
+      if(supersededHitecCampusFootprints.includes(b.id)||insideWorksite(b.p))continue;
+      for(const site of hitecWorksites){
+        assert.ok(!b.p.some(([x,z])=>pointInPolygon(x,z,site.parcel)),b.id);
+        assert.ok(!site.parcel.some(([x,z])=>pointInPolygon(x,z,b.p)),b.id);
+      }
     }
   });
   const {correctFoxSagarShoreline}=await load('heritage-addition-places');

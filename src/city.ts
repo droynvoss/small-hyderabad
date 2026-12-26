@@ -89,7 +89,7 @@ import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
 import { LandmarkPreviews } from './landmark-preview';
 import { wonderlaOverview } from './wonderla-overview';
 import { jalaviharPark, wonderlaCenter, wonderlaPark, wonderlaParking } from './wonderla-layout';
-import { hitecCampusLabels, hitecCampusMassing, hitecConstructionFootprints, supersededHitecCampusFootprints } from './hitec-campus-places';
+import { insideWorksite, hitecCampusLabels, hitecCampusMassing, hitecConstructionFootprints, supersededHitecCampusFootprints } from './hitec-campus-places';
 import { hitecOffices } from './hitec-office-data';
 import { createStationModels, stationPlatforms } from './station-models';
 import metroClearance from './metro-clearance.json';
@@ -2080,6 +2080,7 @@ export class City {
       const id=building.id;
       if(id&&replacedFootprints.has(id))continue;
       const owned=id&&(this.siteFootprints.has(id)||this.landmarkFootprints.has(id));
+      if(!owned&&tileX===-5&&(tileZ===-2||tileZ===-3)&&insideWorksite(building.p))continue;
       let keep=owned?building:trim(building);
       if(keep&&halt&&!owned)keep=halt.building(keep);
       if(keep)buildings.push(keep);

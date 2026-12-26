@@ -1,0 +1,50 @@
+import type { CitySite } from './city-site-places';
+import type survey from './west-parade-survey.json';
+
+const places={
+  holistic:{id:'sri-sri-holistic-kukatpally',name:'Sri Sri Holistic Hospitals, Kukatpally',category:'Kukatpally · Hospital',
+    center:[-806.6,-1079.63],angle:-1.07,span:7,radius:3,lift:2.08,footprintIds:['066d534a-ea31-4e08-ad71-e57c66b65454'],footprintHeights:[1.88],
+    aliases:["Sri Sri Holistic Hospitals","Sri Sri Holistic KPHB","Nizampet Road Hospital"],
+    fact:'The hospital faces Nizampet Road in Kukatpally. A glazed central bay separates the two wings above the entrance.'},
+  sravani:{id:'sravani-madhapur',name:'Sravani Hospitals, Madhapur',category:'Madhapur · Hospital',
+    center:[-705.73,-513.24],angle:2.87,span:6,radius:2,lift:2.45,footprintIds:['5ff0f353-da22-4812-87ca-07790201635e'],footprintHeights:[2.25],
+    aliases:["Sravani Hospitals","Sravani Hospital Madhapur","Sravani Hospitals Kavuri Hills"],
+    fact:'The Madhapur hospital has a blue glass frontage and a pharmacy beside the covered entrance.'},
+  sah:{id:'sah-wheels-madhapur',name:'Bridgestone Select, S A H Wheels',category:'Madhapur · Tyre service',
+    center:[-854.47,-612.75],angle:1.13,span:5.6,radius:2,lift:1.09,footprintIds:['4d058046-ae4f-4c56-bdb3-0db917cf1384'],footprintHeights:[0.89],
+    aliases:["SAH Wheels","Bridgestone Hitech City"],
+    fact:'Bridgestone announced the opening of S A H Wheels near Yashoda Hospital as one of four new Select stores in Hyderabad.'},
+  remedy:{id:'remedy-hospitals-kphb',name:'Remedy Hospitals, KPHB',category:'Kukatpally · Hospital',
+    center:[-705.85,-998.36],angle:2.49,span:5.6,radius:2,lift:1.85,footprintIds:['77e0c37d-873f-4bc5-883d-cb874c3c5820'],footprintHeights:[1.65],
+    aliases:["Remedy Hospital","Remedy Kukatpally","DK Reddy Towers"],
+    fact:'The hospital stands on Road No. 4 in KPHB Colony, close to the Mumbai highway.'},
+  ellaa:{id:'ellaa-hotel-gachibowli',name:'Ellaa Hotel',category:'Gachibowli · Hotel',
+    center:[-1280.13,-410.86],angle:-0.23,span:13.1,radius:5,lift:2.23,footprintIds:['bee5f50b-12b8-4390-ad04-23369fc9d6ea'],footprintHeights:[2.03],
+    aliases:["Ellaa Hotels","Ella Gachibowli","Hill Ridge Springs"],
+    fact:'The hotel at Hill Ridge Springs has a tall glazed lobby between two long accommodation wings.'},
+  csr:{id:'csr-estate-madhapur',name:'CSR Estate',category:'Madhapur · Showroom and offices',
+    center:[-847.97,-449.88],angle:2.47,span:6.6,radius:3,lift:2.13,footprintIds:['2d4163a2-9d5d-4d11-88c1-d3db20f6ea28'],footprintHeights:[1.93],
+    aliases:["Zaggle Madhapur","Audi Hyderabad","CSR Estate HUDA Techno Enclave","Zaggle Prepaid Ocean Services Pvt Ltd."],
+    fact:'Zaggle listed its registered office on the third floor of CSR Estate, Plot 8 in HUDA Techno Enclave.'},
+  dcb:{id:'dcb-bank-chandanagar',name:'DCB Bank, Chandanagar',category:'Chandanagar · Bank',
+    center:[-1466.94,-996.94],angle:2.86,span:6.8,radius:2.5,lift:1.95,footprintIds:['af0a1997-19d4-4cbb-95c5-7f3904375033'],footprintHeights:[1.75],
+    aliases:["DCB Chanda Nagar","BR Teja Heights"],
+    fact:'The Chandanagar branch occupies the street level of B. R. Teja Heights.'},
+  jsr:{id:'jsr-mall-madinaguda',name:'JSR Mall',category:'Madinaguda · Shopping centre',
+    center:[-1239.74,-997.96],angle:-0.48,span:6.6,radius:3,lift:2.16,footprintIds:['40938824-ffb4-419a-b455-22ce003750e8'],footprintHeights:[1.96],
+    aliases:["Vijetha Supermarket Madinaguda","JSR Mall Chandanagar"],
+    fact:'The Vijetha supermarket opens onto the paved forecourt facing the highway at Madinaguda.'},
+  smr:{id:'smr-vinay-metro-mall',name:'SMR Vinay Metro Mall',category:'Miyapur · Shopping centre',
+    center:[-1168.86,-997.25],angle:-2.68,span:9.2,radius:4,lift:2.46,footprintIds:['fa9bba5e-77cc-41e5-9544-b11c311f44d1'],footprintHeights:[2.26],
+    aliases:["SMR Vinays Metro Mall","SMR Mall Hafeezpet"],
+    fact:'SMR Holdings designed the complex near Miyapur crossroads with shops, cinemas and food courts.'},
+  vijetha:{id:'vijetha-cinema-borabanda',name:'Vijetha 70MM',category:'Borabanda · Cinema',
+    center:[-486.69,-549.68],angle:0.29,span:7.2,radius:3,lift:1.84,footprintIds:['6e2bc7fb-adde-4036-85aa-ace737156f7c'],footprintHeights:[1.64],
+    aliases:["Vijetha Cinemas","Vijetha Theatre Borabanda","Vijetha 4K Atmos"],
+    fact:'A tall orange V spans the arched glass frontage of this Snehapuri Colony cinema.'},
+} satisfies Record<keyof typeof survey,Pick<CitySite,'id'|'name'|'category'|'center'|'angle'|'span'|'radius'|'lift'|'footprintIds'|'footprintHeights'|'aliases'|'fact'>>;
+
+export type WestParadeVenue=keyof typeof places;
+export const westParadeVenues:CitySite[]=(Object.keys(places) as WestParadeVenue[]).map(key=>({
+  ...places[key],key:`jubilee-venue:${key}`,importance:2,labelSpan:104,detailSpan:[45,90],labelRequiresModel:false,
+}));

@@ -73,10 +73,55 @@ const gardenPaths=new Set([
   '48.72,80.08', '49.95,79.73', '47.77,86.14','46.54,85.86','45.5,85.65',
 ]);
 
+// Private service drives reconstructed with the gates, not through the fences.
+// Use both endpoints so public through roads and surrounding access stay intact.
+const modeledOfficeDrives=new Set([
+  '-1004.04,-600,-1002.43,-600','-1000.41,-593.76,-1005.4,-595.99',
+  '-1006.36,-592.83,-1004.04,-600','-1002.43,-600,-1000,-598.96',
+  '-1000,-594.1,-1001.38,-591.68','-1000,-598.96,-1000,-594.1',
+  '-1041.35,-347.75,-1034.48,-355.65',
+  '-1024.45,-592.87,-1025.42,-586.42','-1024.27,-594.04,-1024.45,-592.87',
+  '-1077.08,-496.87,-1074.8,-496.55',
+]);
+
 export function landmarkLane(road:Road):Road|undefined{
+  // Spire's model supplies the raised span and steps. Retain both level walks.
+  if(road.k==='footway'&&road.p.length===2){
+    const [[x,z],[a,b]]=road.p;
+    if((x===-853.46&&z===-318.93&&a===-851.23&&b===-321.83)||
+      (a===-853.46&&b===-318.93&&x===-851.85&&z===-317.74)||
+      (a===-851.23&&b===-321.83&&x===-849.69&&z===-320.59))return;
+  }
+  // Capital Park's service loop returns to the entry beside the cafe.
+  // Join the loop at grade so the short spur has no floating abutment.
+  if(road.y===1&&road.k==='residential'&&road.p[0]?.join(',')==='-839.24,-471.78'&&road.p.at(-1)?.join(',')==='-837.53,-471.68'){
+    const junction=[-837.81,-471.695];
+    return {...road,k:'service',y:undefined,p:[road.p[0],junction,...road.p.slice(1,-1),junction]};
+  }
   if(road.y||road.p.length<2)return road;
   if(road.k==='footway'&&gardenPaths.has(road.p[0].join(',')))return;
   if(road.k==='service'){
+    if(road.p[0][0]<-1418&&road.p[0][0]>-1424){
+      // Keep the Q-City perimeter drive and join the southern entry at its
+      // bend. The former dead ends ran through the western office wing.
+      const id=road.p[0]+','+road.p.at(-1);
+      if(id==='-1422.77,-243.8,-1420.05,-248.97')return {...road,p:road.p.slice(0,-2)};
+      if(id==='-1418.26,-244.41,-1419.02,-244.46'||id==='-1420.05,-248.97,-1420.69,-249.75'||
+        id==='-1420.69,-249.75,-1422.95,-252.49')return;
+      if(id==='-1418.14,-243.82,-1419.68,-248.52')
+        return {...road,p:[road.p[0],[-1418.22,-245.88],[-1418.17,-247.3]]};
+    }
+    // Keep the shared Platina service road and the southern HSBC car park.
+    if(road.p[0][0]<-940&&road.p[0][0]>-1080){
+      const id=road.p[0]+','+road.p.at(-1);
+      if(modeledOfficeDrives.has(id))return;
+      if(id==='-1074.75,-497.37,-1077.75,-493.5')
+        return {...road,p:[[-1075.21,-496.66],[-1075.37,-494.47],[-1077.75,-493.5]]};
+      if(id==='-1076.98,-497.66,-1080.25,-483.35')
+        return {...road,p:[[-1075.29,-502.09],[-1077.05,-502.16],...road.p.slice(3)]};
+      if(id==='-951.21,-441.5,-954.79,-447.15')return {...road,p:[...road.p.slice(0,3),[-955.1,-445.38]]};
+      if(id==='-950.55,-446.35,-951.21,-441.5')return {...road,p:[[-950.36,-444.58],...road.p.slice(1)]};
+    }
     // Use one carriageway past the museum and join the east loop to it.
     if(road.p[0][0]===48.94&&road.p[0][1]===70.03)return;
     if(road.p[0][0]===46.55&&road.p[0][1]===80.69)

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 60" fill="none" stroke="#192d60" stroke-width="6.4" stroke-linejoin="miter">
+  <path d="M5 58V5h12a14 14 0 0 1 0 28H5M49 58V5h13a14 14 0 0 1 0 28H49m13 0 16 25"/>
+  <path id="a" d="M91 58L115 8l24 50m-39-19h30"/>
+  <path id="s" d="M180 5h-8q-12 0-16 12l18 20q6 7-3 14-6 5-20 4"/>
+  <use href="#a" x="101"/>
+  <path d="M254 5h9c40 0 40 50 0 50h-9z"/>
+  <use href="#s" x="166"/>
+</svg>

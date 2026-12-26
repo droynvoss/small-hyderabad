@@ -6,7 +6,7 @@ import {Vector3} from 'three';
 import {loadSource as load} from './load-source.mjs';
 
 test('channel letters and crests leave the underlying wall visible',async()=>{
-  for(const asset of ['rainbow-hospitals.webp','mehfil.webp','care-hospitals.webp','medicover.svg','yashoda.webp','kims-sunshine.webp','arete.webp','amazon.svg','deloitte.svg','icici.webp','ltm.svg','mu.webp','mu-wall.webp','tata-mark.svg','tcs.webp',
+  for(const asset of ['rainbow-hospitals.webp','mehfil.webp','care-hospitals.webp','medicover.svg','yashoda.webp','kims-sunshine.webp','arete.webp','amazon.svg','deloitte.svg','icici.webp','ltm.svg','mu.png','mu-wall.webp','tata-mark.svg','tcs.webp',
     'bmw.webp','vw.webp','benz.webp','toyota.webp','ktm.webp','cinepolis.webp','novotel.webp','westin.webp','lifestyle.webp','leela.webp','lemon.webp','nexa.webp','styleunion.webp','bigwing.webp','maxfashion.webp','marriott.webp','courtyard.webp','theobroma.webp',
     'prestige.webp','sutherland.webp','inox.webp','divyasree.webp','kapil.webp',
     'c-gusta.svg','coffee-cup.svg','blue-tokai.webp','third-wave.webp','cream-stone.webp','fabindia.webp','leons.webp','yummy-bee.webp',

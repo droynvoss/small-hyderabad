@@ -42,7 +42,7 @@ const entries:Entry[] = [
   ['kims-arete-hitec','Biodiversity Junction','KIMS–Arete Hospital, HITEC City','KIMS ARETE',9,'glass',grey,
     'The former Arete hospital occupies BN Tech Square next to DSR First, across from Biodiversity Park.',['Arete Hospitals','BN Tech Square']],
   ['aig-gachibowli','Mindspace Road','AIG Hospitals, Gachibowli','AIG',15,'glass',pearl,
-    'AIG opened its multispecialty flagship on Mindspace Road in 2018. The group grew out of the Asian Institute of Gastroenterology in Somajiguda.',['AIG Gachibowli','AIG Main Hospital'],.83,43],
+    'AIG opened its multispecialty flagship on Mindspace Road in 2018. The group grew out of the Asian Institute of Gastroenterology in Somajiguda.',['AIG Gachibowli','AIG Main Hospital'],2.05,24],
   ['aig-banjara-hills','Road No. 1','AIG Hospitals, Banjara Hills','AIG',10,'glass',deepBlue,
     'AIG added this branch in 2025 on Road No. 1, beside City Center Mall and across from Taj Krishna.',['AIG Banjara','AIG City Centre Mall'],1.04,19],
   ['city-centre-mall','Road No. 1','City Centre Mall','CITY CENTER',6,'mall',grey,
@@ -53,8 +53,6 @@ const entries:Entry[] = [
     'The Kallam Anji Reddy Campus opened in 1987 on land donated by the Prasad family. It is LVPEI’s flagship referral, research and teaching campus.',['LV Prasad Eye Institute','L. V. Prasad Eye Institute','LVPEI','Kallam Anji Reddy Campus'],.88,33],
   ['lvpei-kismatpur','Kismatpur','L V Prasad Eye Institute, Kismatpur','LVPEI',3,'stone',buff,
     'The Gullapalli Pratibha Rao Campus houses the institute’s rural eye care training and education programmes.',['LVPEI Kismatpur','Gullapalli Pratibha Rao Campus']],
-  ['lvpei-kondapur','Kondapur','L V Prasad Eye Institute, Lahoti Eye Centre','LVPEI',21,'frames',buff,
-    'The Lahoti Eye Centre is LVPEI’s city clinic in Kondapur. Its entrance is at the base of a multi-use building.',['LVPEI Kondapur','Lahoti Eye Centre']],
   ['lvpei-alwal','Temple Alwal Road','L V Prasad Eye Institute, Alwal','LVPEI',3,'frames',limestone,
     'LVPEI opened the Sai Life Sciences Eye Centre in Swarajya Arcade in 2021. The eye centre serves the Alwal area.',['Sai Life Sciences Eye Centre','LVPEI Alwal']],
   ['medicover-hitec-city','Patrika Nagar','Medicover Hospitals, HITEC City','MEDICOVER',8,'bands',white,
@@ -128,7 +126,7 @@ export const districtProfiles:DistrictProfile[]=entries.map(([id,neighbourhood,n
   const view=span??Math.max(12,Math.min(46,radius*2.0+h*2.65));
   const type=finish==='cafe'||finish==='shopfront'?'Café':finish==='village'?'Arts village':
     finish==='mall'?'Shopping centre':id==='ncl-pearl'||id==='medicover-secretariat'?'Commercial building':id==='sainikpuri-post-office'?'Post office':
-    finish==='heritage'?'Heritage building':id==='rainbow-kondapur'||id==='lvpei-alwal'||id==='lvpei-kondapur'?'Outpatient clinic':'Hospital';
+    finish==='heritage'?'Heritage building':id==='rainbow-kondapur'||id==='lvpei-alwal'?'Outpatient clinic':'Hospital';
   return {finish,sign,colors,floors,site:{
     id,key:`district:${id}`,name,center,clearTrees:data.treeBounds,radius,span:view,angle:eyeCampus?1.12:angle,
     detailSpan:eyeCampus?[71,117]:id==='ncl-pearl'?[104,168]:id==='medicover-secunderabad'?[127,185]:undefined,

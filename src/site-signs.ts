@@ -56,12 +56,16 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
     return rows.get(key)!;
   });
   const canvas=document.createElement('canvas');
-  const pitch=Math.min(80,Math.max(16,Math.floor(2048/rows.size)));
+  // Tall film artwork shares the multiplex atlas with wide letters. Keep its
+  // source proportions in texels so the mip filter preserves the printed title.
+  const posters=labels.some(({logo})=>logo==='INTO THE DEEP'||logo==='THE ODYSSEY');
+  const pitch=Math.min(posters?200:80,Math.max(16,Math.floor(2048/rows.size)));
   const height=pitch-8;
-  const width=Math.min(640,Math.ceil(height*Math.max(1,...labels.map(l=>l.ratio))));
-  canvas.width=width+8;
+  const atlasWidth=Math.min(640,Math.ceil(height*Math.max(1,...labels.map(l=>l.ratio))));
+  const rowWidth=(i:number)=>posters?Math.min(atlasWidth,Math.ceil(labels[i].ratio*height)):atlasWidth;
+  canvas.width=atlasWidth+8;
   canvas.height=rows.size*pitch;
-  const ctx=canvas.getContext('2d',{willReadFrequently:labels.some(label=>label.dark)});
+  const ctx=canvas.getContext('2d',{willReadFrequently:labels.some(label=>label.dark||label.logo==='GRILL-9')});
   if(!ctx)return;
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
@@ -69,8 +73,8 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
   const positions:number[]=[],uv:number[]=[],indices:number[]=[];
   for(const [i,{a,b,c}] of signs.entries()){
     const row=slots[i],v=1-(row*pitch+4)/canvas.height,h=height/canvas.height;
-    const u=4/canvas.width;
-    uv.push(u,v-h,1-u,v-h,u,v,1-u,v);
+    const u=4/canvas.width,right=(4+rowWidth(row))/canvas.width;
+    uv.push(u,v-h,right,v-h,u,v,right,v);
     const d:Corner=[b[0]+c[0]-a[0],b[1]+c[1]-a[1],b[2]+c[2]-a[2]];
     for(const p of [a,b,c,d])positions.push(p[0]-origin[0],p[1]-origin[1],p[2]-origin[2]);
     const n=i*4;
@@ -105,7 +109,7 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
   material.addEventListener('dispose',()=>{disposed=true;map.dispose();});
 
   function paint(i:number,image?:HTMLImageElement){
-    const {caption,color,ratio,logo,dark}=labels[i];
+    const {caption,color,ratio,logo,dark}=labels[i],width=rowWidth(i);
     const g=ctx!;
     g.save();
     g.translate(4,i*pitch+4);
@@ -114,20 +118,28 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
     if(image){
       // Preserve the original aspect ratio and let the actual wall, fins or
       // fascia show through the transparent space between channel letters.
-      // The JFL wordmark file has 50 px of vertical transparent padding.
-      const inset=logo==='DOMINOS PIZZA';
-      // Only the blue Inorbit fascia appears above the doors. The bottom
-      // of the master artwork is a separate marketing tagline.
+      // Use the printed area of marks delivered on a transparent canvas.
       const marquee=logo==='INORBIT';
-      const aspect=inset?228/55:marquee?768/211:image.naturalWidth/image.naturalHeight;
+      const [sx,sy,sw,sh]=logo==='DOMINOS PIZZA'?[3,15,228,55]:marquee?[0,0,768,211]:
+        logo==='KIA'?[0,151,384,82]:logo==='COPART'?[0,124,400,152]:logo==='CMR'?[258,310,564,345]:logo==='RS BROTHERS'?[8,32,284,76]:
+        logo==='GRILL-9'?[82,254,271,60]:logo==='GRILL-9 CHEF'?[71,28,296,329]:
+        logo==='LE VANTAGE'?[55,76,77,32]:logo==='THEORY'?[0,177,606,134]:
+        [0,0,image.naturalWidth,image.naturalHeight];
+      const aspect=sw/sh;
       const w=Math.min(aspect,ratio),h=w/aspect;
       g.imageSmoothingQuality='high';
-      if(inset)g.drawImage(image,3,15,228,55,(ratio-w)/2,(1-h)/2,w,h);
-      else if(marquee)g.drawImage(image,0,0,768,211,(ratio-w)/2,(1-h)/2,w,h);
-      else g.drawImage(image,(ratio-w)/2,(1-h)/2,w,h);
+      g.drawImage(image,sx,sy,sw,sh,(ratio-w)/2,(1-h)/2,w,h);
+      if(logo==='GRILL-9'){
+        // Knock out the paper between the letters of the supplied red wordmark.
+        const row=g.getImageData(4,i*pitch+4,width,height),px=row.data;
+        for(let j=0;j<px.length;j+=4){
+          px[j+3]*=Math.min(1,Math.max(0,(237-px[j+1])/193));
+        }
+        g.putImageData(row,4,i*pitch+4);
+      }
       // Fine serif strokes disappear in the smaller mip levels. Widen
       // their ink in atlas space without changing the sign or its panel.
-      if(logo==='D E SHAW & CO'){
+      if(logo==='D E SHAW & CO'||logo==='MARIGOLD'||logo==='GREENPARK'){
         for(const dx of [-.012,.012])g.drawImage(image,(ratio-w)/2+dx,(1-h)/2,w,h);
       }
       // Channel letters on dark fascia use the illuminated variant. Clip

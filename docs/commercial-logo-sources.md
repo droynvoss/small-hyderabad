@@ -93,7 +93,7 @@ These marks identify real places and businesses on the map. Trademarks belong to
 | Yashoda Hospitals | [Healthiful, p. 3](https://media.yashodahospitals.com/wp-content/uploads/2026/03/Healthiful-30.pdf#page=3) · [Secunderabad frontage](https://www.starmedicareworld.com/hospital-profile/yashoda-hospital-secunderabad) |
 | KIMS | [kims.webp](https://www.kimshospitals.com/_nuxt/img/kims_logo.b16261f.webp) |
 | LTM | [ltm.svg](https://www.ltm.com/content/dam/ltimcorporatewebsite/refresh-images/LTM-Logo.svg) |
-| MAHINDRA UNIVERSITY | [mu.webp](https://ik.imagekit.io/syustaging/SYU_PREPROD/LOGO_aO2ieRRcu.webp?tr=w-480) |
+| MAHINDRA UNIVERSITY | [mu.png](https://ik.imagekit.io/syustaging/SYU_PREPROD/LOGO_aO2ieRRcu.webp?tr=w-480) |
 | MAHINDRA | [mahindra.svg](https://auto.mahindra.com/) |
 | MARUTI SUZUKI | [maruti.svg](https://www.marutisuzuki.com/adobe/assets/urn:aaid:aem:791b5601-4cfa-4b0f-a77b-ec588eba84ad/as/Maruti-suzuki_logo_v1.svg?width=1200&#x26;format=pjpg&#x26;optimize=medium) |
 | MCDONALDS | [mcdonalds.svg](https://cdn.simpleicons.org/mcdonalds/FFBC0D) |
@@ -306,3 +306,331 @@ The photos guide the choice of wall and the relative position of signs. Tenant l
 | Cyber Pearl | [Historical view](https://photos1.blogger.com/blogger/4415/1200/640/Hitech%20City%2004.jpg) shows the upper corner placement. |
 
 Additional marks from [Funtura](https://funtura.in/wp-content/themes/funtura/assets/images/FunturaNewLogo.svg), [LuLu Connect](https://www.luluhypermarket.in/assests/1788257844_connect-logo.webp), [LuLu Fashion Store](https://www.luluhypermarket.in/assests/1787893666_lulu-fashion-store-logo.jpg), [Spencer’s](https://www.spencersretail.com/img/logo.jpg), [IBM](https://upload.wikimedia.org/wikipedia/commons/5/51/IBM_logo.svg), [Carrier](https://brandportal.carrier.com/m/99b434eac013f6f/webimage-carrier_logo_rgb.png), [Schneider Electric](https://www.se.com/dam-assets/Xc4rnzKhHHwDzHM5xp4SXA/tFE2BmVonVU-Lnlx7tmISA/Original%20file/SE-logo-white-svg.svg) and [Model N](https://www.modeln.com/wp-content/uploads/2026/10/logo_modeln-2026_color-RGB.png).
+
+The historic Prasads letters follow the supplied facade photos. The [cinema parking photo](https://prasadz.com/wp-content/uploads/2024/05/Basment-Parking-area-entrance.webp) shows a basement entrance. Its position is approximate. Display cases use small thumbnails from [Into the Deep](https://www.imdb.com/title/tt0110150/) and [The Odyssey](https://www.odysseymovie.ca/synopsis/). Poster artwork belongs to its respective rights holders.
+
+Metro retail signs use [Kalamandir](https://kalamandir.com/cdn/shop/files/logo_1.png), [R.S. Brothers](https://rsbretail.com/wp-content/uploads/2025/12/rs-brothers-logo-1-6939235873feb-300x141.webp) and the [CMR Shopping Mall](https://www.worldofcmr.com/wp-content/uploads/2026/05/CMR-Shopping-Mall-logo-1.png) mark visible in the [older Patny entrance photo](https://yappe.in/telangana/secunderabad/cmr-shopping-mall/77864).
+
+### HITEC City and Gachibowli offices and hotels
+
+| Site | Sign source and frontage reference |
+| --- | --- |
+| WeWork Krishe Emerald | [WeWork wordmark](https://commons.wikimedia.org/wiki/File:WeWork.svg) on the [Kondapur Road tower](https://wework.co.in/office-space/hyderabad/kondapur/krishe-emerald/). |
+| Le Méridien Hyderabad | [Le Méridien wordmark](https://commons.wikimedia.org/wiki/File:LeMeridien.svg) on the hotel’s upper corner, following [Marriott’s photos](https://www.marriott.com/en-us/hotels/hydmd-le-meridien-hyderabad/photos/). [Guests report basement parking](https://www.tripadvisor.com/Hotel_Feature-g297586-d18190176-zft12116-Le_Meridien_Hyderabad.html). The ramp position is approximate. |
+| HSBC House | [HSBC](https://www.hsbc.com/-/files/hsbc/header/hsbc-logo-200x25.svg) on the stone band facing the road. See the [developer’s elevation](https://www.aceurban.com/projects.html). |
+| Jayabheri Silicon Towers | [Developer mark](https://www.jayabherigroup.com/images/logo.png) in the rust colour of the [roofline name](https://myhq.in/dedicated/coworking-space/efc-offices-jayabheri-silicon-towers). The service approach to the [two basement levels](https://daftar.com/property/jayabheri-dhfl-vc-silicon-tower) is approximate. |
+| Vaishnavi Cynosure | The building name is lettering on the [curved glazing](https://properties.cityinfoservices.com/vaishnavi-cynosure-gachibowli-hyderabad/bgtylcd/pjd). |
+
+### Western commercial corridor
+
+Building and site names follow the local survey. Upper signs use official artwork from [valuelabs](https://www.valuelabs.com/wp-content/plugins/wp-posts-blocks/images/navbar/valuelabs-logo-black.svg), [osi-digital](https://osidigital.com/wp-content/uploads/2018/08/osi_logo_rgb.png), [pace-hospitals](https://irp.cdn-website.com/69c0b277/dms3rep/multi/PACE+Hospitals-+Hyderabad-+India+-+Logo.png), [rameshwaram](https://therameshwaramcafe.org/wp-content/uploads/2025/10/Rameshwaram-Cafe-Logo.svg), [franklin-templeton](https://www.franklintempletonindia.com/assets/images/fti_logo.png). The [Madhapur street view](https://www.thenewsminute.com/telangana/hyderabad-rameshwaram-cafe-several-other-restaurants-violate-food-safety-standards) informs the open corner, timber fascia and garlands. The [mall](https://prestondevelopers.com/prime/) uses the existing PVR mark. Its developer lists four basement parking levels. The location of the service entrance is an approximation. [Ananth Info Park](https://properties.cityinfoservices.com/ananth-info-park-block-c-madhapur-hyderabad/ix97zpu/pjd), [N Heights](https://properties.cityinfoservices.com/n-heights-hitec-city-hyderabad/ssr6kgy/pjd), [Vasavi Sky City](https://tg.verified.realestate/rera/projects/vasavi-sky-city) and [Q-City](https://www.krahejacorp.com/public/newsroom/mindspace-reit-acquires-hyd-office-campus-q-city-for-512-cr) use building-name lettering. Entrances, forecourts and exact sign positions are illustrative.
+
+### Central city, Jubilee Hills and Attapur
+
+The block outlines come from the local building survey. Access courts and sign positions are illustrative, with text where a usable brand asset was unavailable.
+
+| Site | Reference |
+| --- | --- |
+| Katriya Hotel & Towers | [Hotel overview](https://katriyahotel.com/) |
+| Sakshi Towers | [Telugu wordmark](https://epaper.sakshi.com/img/logo.png) and [publisher’s address](https://epaper.sakshi.com/home/contactus) |
+| TV5 News | [TV5 masthead](https://www.tv5news.in/images/logo.png?v=2) and [corporate office](https://www.trai.gov.in/sites/default/files/2024-11/Shreya_Broadcasting_PrivateLtd_15112019.pdf#page=3) |
+| AAA Cinemas | [Asian Allu Arjun Cinemas, Ameerpet](https://in.bookmyshow.com/cinemas/hyd/aaa-cinemas-ameerpet/buytickets/ACAS/) |
+| Asian Tarakarama and M Cube | [Asian Cinemas logo](https://usercontent.one/wp/www.asiancinemas.in/wp-content/uploads/2026/05/logo-white-scaled-126x44.png), [Kachiguda](https://in.bookmyshow.com/cinemas/hyd/asian-tarakarama-cineplex-kachiguda/buytickets/TRHY/) and [Attapur](https://www.hyderabadtheatres.com/theaters/asian-m-cube-mall-attapur/) |
+| Hotel Abode | [Hotel logo](https://www.abodehyderabad.com/images/logo.png) and [Lakdikapul address](https://www.abodehyderabad.com/contact.php) |
+| Aazebo and Kamat Hotel | [Tolichowki restaurant](https://www.swiggy.com/restaurants/hyderabad/tolichowki/aazebo-761225/dineout) and [Saifabad restaurant](https://www.swiggy.com/restaurants/hyderabad/lakdi-ka-pul/kamat-hotel-92839/dineout) |
+| Asha Hospital | [Hospital logo](https://ashahospital.org/wp-content/uploads/2024/11/ASHA-HD-LOGO-300x67.png) and [main hospital address](https://ashahospital.org/contact-us/) |
+
+### Secunderabad, Uppal and the northeast
+
+The [Tivoli courtyard photo](https://x.com/movie__maniac/status/1995368554208862623) informed the star marquee, ticket counter, shopfronts and billboard spacing. The miniature uses redrawn lettering and original playbill illustrations. The movie selection is illustrative.
+
+The local survey provides the plots. Street frontage, planting and parking layouts are approximate. References include the [OU post office](https://www.osmania.ac.in/post-office.php), [Chennai Shopping Mall](https://thechennaishoppingmall.com/), [McDonald’s](https://www.swiggy.com/city/hyderabad/mcdonalds-as-rao-ecil-rest23721), [DMart](https://helptravelindia.com/listings/dmart-kushaiguda-hyderabad/), [Bantia](https://bantia.in/pages/contact), [Maruti Suzuki ARENA](https://www.arenaofuppal.com/), [South India Shopping Mall](https://www.southindiaeshop.com/pages/our-stores), [CMR](https://www.cmrshoppingmall.in/storelocator/index/view/id/23/), [Ratnadeep](https://magicpin.in/Hyderabad/Diamond-Point/Grocery/Ratnadeep-Supermarket/store/5b7335) and [Sai Vani](https://www.saivanihospital.com/).
+
+### Additional central storefronts and public buildings
+
+Names and footprints follow the local survey. The signed elevations and entrances are interpretations of public references. The poster panels at Asian Satyam use original miniature illustrations.
+
+| Site | Reference |
+| --- | --- |
+| Asian Satyam Mall | [Sakshi opening gallery](https://www.sakshi.com/photos/movies/allu-arjun-own-multiplex-aaa-cinemas-ameerpet-inside-photos-goes-viral-1654882) and [later retail signage](https://housing.com/commercial/buy/resale/100280643-shop-for-sale-in-ameerpet-hyderabad-for-rs-25000000). The gold cinema mark uses geometry. |
+| Jamun and Hashi | [Jamun veranda](https://www.zomato.com/hyderabad/jamun-1-jubilee-hills/reviews) and [Hashi, Jubilee Hills](https://www.district.in/dining/hyderabad/hashi-jubilee-hills) |
+| Starbucks and Shah Ghouse | [Road 92](https://lbb.in/places/Starbucks-jubilee-hills-b44b10/) and [Shah Ali Banda](https://shahghouse.co.in/contact.html) use existing marks. |
+| Joyalukkas and Reliance Digital | [Jeweller’s sign](https://cdn.joyalukkas.in/media/jas-assets/static/logo.png), [Hyderabad locations](https://www.joyalukkas.in/stores/city/hyderabad), [Punjagutta electronics showroom](https://store.reliancedigital.in/reliance-digital-punjagutta-panjagutta-hyderabad-electronics-retail-and-repair-shop-punjagutta-hyderabad-208623/Home) |
+| Country Oven and Indu Deluxe | [Bakery lettering](https://www.countryoven.com/assets/images/logo.png), [Srinagar Colony branch](https://www.countryoven.com/content/ourstores), [Saifabad restaurant](https://indudeluxe.in/) |
+| Reserve Bank and GHMC | [RBI wordmark](https://www.rbi.org.in/images/rbi-company-logo.jpg), [regional office](https://rbi.org.in/Regionalbranch/hyderabad/profile.aspx), [GHMC emblem](https://www.ghmc.gov.in/img_NewDesign/GHMCNewLogo.png) and [municipal headquarters](https://ghmc.gov.in/CitizenCharter/CitizenCharter-19.06.pdf#page=1) |
+
+### Nagole, Kothapet and southeast Hyderabad
+
+The street models use local building outlines. Storeys, signs, roof details, planted edges and parking are visual approximations. The models reuse existing marks for [Trends](https://x.com/sheteams_rck/status/2042535071018815764), [KFC](https://restaurants.kfc.co.in/kfc-saroornagar-restaurants-saroornagar-hyderabad-35183/Home), [South India Shopping Mall](https://www.southindiaeshop.com/pages/our-stores), [Reliance Digital](https://store.reliancedigital.in/reliance-digital-hasthinapuram-hastinapuram-hyd-electronics-retail-and-repair-shop-saroor-ngr-hyderabad-208634/Home), [Domino’s](https://www.dominos.co.in/store-location/hyderabad/saheb-nagar-khurd) and the surveyed DMart in Green Hills Colony, Moula Ali.
+
+| Place | References |
+| --- | --- |
+| Lakshmi Nissan | [Nissan badge](https://www.nissan.in/etc/designs/nissan_next_v4/26.12.30.NISSAN-22/common-assets/img/svg/nissan-next-logo.svg), [Nagole showroom](https://dealers.nissan.in/lakshmi-nissan-lakshmi-nissan-hyderabad-new-nagole-nissan-dealer-nagole-hyderabad-76513/Home) |
+| Supraja Hospitals | [Official mark](https://suprajahospitals.com/images/cropped-Suprajlogooo.jpeg), [hospital exterior](https://www.myhospitalnow.com/hospitals/supraja-hospitals) |
+| Nakshatra Hospitals | [Alkapuri address](https://www.practo.com/hyderabad/hospital/nakshatra-hospitals-lb-nagar/overview), [exterior](https://www.bajajfinservhealth.in/hospitals/rangareddy/nakshatra-hospital-bahadurguda). The model uses typeset lettering. |
+| KLM Fashion Mall | [Official mark](https://www.klmfashionmall.com/wp-content/uploads/thegem-logos/logo_8bf923606ddb0ea0389a717b71743851_2x.png), [Vanasthalipuram frontage](https://yappe.in/telangana/chintalkunta/klm-fashion-mall-vanasthalipuram/739728) |
+
+### HITEC City and Kondapur frontages
+
+The local footprints establish the building positions. Service lanes guide the entrances. Sign locations, parking portals and landscaping are interpretations at map scale.
+
+| Site | Reference |
+| --- | --- |
+| PACE and Avasa | [Hospital location](https://www.pacehospital.com/hitech-city) and [Avasa exterior reference](https://www.poole-associates.com/Avasa-Hyderabad-PressImages.htm). |
+| SLN Terminus | [Office centre beside Botanical Garden](https://properties.cityinfoservices.com/en/regus-gachibowli-sln-terminus-gachibowli-hyderabad/urqq8kf/pjd) and [four basement levels](https://properties.cityinfoservices.com/sln-terminus-for-rent-in-gachibowli-hyderabad/okjvprl/prd). |
+| The Platina | [Architect’s notes on the central void, aluminium fins and hotel annex](https://www.maarchitects.in/projects/platina) and [basement listing](https://www.nobroker.in/property/commercial/rent/office-space-in-gachibowli-hyderabad/8aa9adfaa10a1f8701a10ac102256450/detail). |
+| PSR Prime Towers | [Eight-storey block beside DLF Cyber City](https://properties.cityinfoservices.com/psr-prime-tower-gachibowli-hyderabad/7ouizyg/pjd). |
+| Melange Towers | [Twelve-storey office in Patrika Nagar](https://properties.cityinfoservices.com/melange-towers-madhapur-hyderabad/vnfqa6w/pjd). |
+| Broadridge | [HITEC City Road location](https://www.broadridge.com/_assets/pdf/broadridge-carbon-disclosure-project-report-2024.pdf#page=93) and [official mark](https://www.broadridge.com/_Static-Assets/images/brodridgeLogo.svg). |
+| TCS Kohinoor IT Park | [TCS occupancy](https://properties.cityinfoservices.com/kohinoor-it-park-epark-kondapur-hyderabad/guts6xk/pjd) and [13 upper floors and three basements](https://properties.cityinfoservices.com/kohinoor-it-park-epark--for-rent-in-kondapur-hyderabad/q8pwqas/prd). Uses the existing TCS artwork. |
+| Heart Cup Coffee | [Kondapur café near TCS](https://www.district.in/dining/hyderabad/heart-cup-coffee-kothaguda). The entrance and awning carry the supplied badge. |
+| SBR Gateway | [HUDA Techno Enclave building](https://properties.cityinfoservices.com/sbr-gateway-hitec-city-hyderabad/8ntb3c3/pjd). |
+| DivyaSree Solitaire | [Inorbit Mall Road office](https://property.jll.co.in/listings/divyasree-solitaire-inorbit-mall-road-vittal-rao-nagar). Uses the existing DivyaSree artwork. |
+| Divi’s Laboratories | [Registered office at Divi Towers](https://nsearchives.nseindia.in/annual_reports/AR_29804_DIVISLAB_2025_2026_A_23371989_15072026143537.pdf#page=146) and [official mark](https://www.divislabs.com/wp-content/uploads/2025/08/Divis-Logo.png). |
+
+### Northern and eastern shopfronts and schools
+
+These ten models reuse the local brand artwork listed above. The search points identify the buildings in the survey tiles. The modelled frontages face the mapped lanes. Setbacks, colours, roof equipment, gates, planting and parking are illustrative. The two service lanes under the HP canopy stay open.
+
+| Site | Location and design references |
+| --- | --- |
+| Croma, Ramanthapur | [Pragathi Nagar branch](https://store.croma.com/croma-ramanthpur-electronics-retail-and-repair-shop-pragathi-nagar-hyderabad-263657/Home) and [glass and teal shopfront reference](https://www.businesstoday.in/amp/latest/corporate/story/croma-to-launch-new-age-tech-heavy-stores-expand-to-tier-2-3-markets-250590-2020-02-21). |
+| DMart, Ramanthapur | [Ramanthapur store](https://www.mouthshut.com/product-reviews/d-mart-ramanthapur-hyderabad-photos-925903086) and [DMart brand](https://www.dmartindia.com/). |
+| Ratnadeep, Yapral | Local survey near Shaili Gardens. [Nearby supermarket frontage on Hi Tension Road](https://avisunproperties.com/new-home-buyers/shopping-hub-in-sainikpuri/) informed the blue canopy and parking. |
+| Ushodaya, Dammaiguda | [Local store listing](https://magicpin.in/Hyderabad/P-S-Rao-Nagar/Grocery/Ushodaya-Supermarket%2C-Dammaiguda/store/750333) and [Ushodaya identity](https://ushodaya.in/). |
+| TVS, Uppal | [Yuvaan TVS showroom near Uppal Metro](https://yuvaantvs.com/contact/). |
+| Royal Enfield Service, Uppal | Local workshop footprint, [Nagole Road service listing](https://service.royalenfield.com/telangana/hyderabad/nagole-road-rk-royal-engineers-9110129540) and [dealership design reference](https://www.autocarpro.in/news/royal-enfield-crosses-1-lakh-sales-mark-in-march-as-sales-rise-by-34-125654). |
+| HP Petrol Pump, Uppal | [Hindustan Petroleum station in Uppal Bhagayath](https://petrolpump.hpretail.in/amp/hindustan-petroleum-corporation-limited-daraboina-filling-point-petrol-pump-uppal-bhagayath-hyderabad-97705/Home). |
+| NEXA Service, Pragathi Nagar | [Adarsha Autoworld, Tulasi Nagar Circle](https://adarshamarutinexa.com/contact-us/). |
+| Bachpan, Balkampet | [School address and upper floors at Darsil Enclave](https://www.bachpanglobal.com/schools/bachpan-play-school-balkampet-hyderabad-telangana.php). |
+| Sri Chaitanya Junior College, Boduppal | [Boys’ college in West Hanuman Nagar](https://www.edustoke.com/hyderabad/sri-chaitanya-junior-college-boys--boduppal). Uses the local Sri Chaitanya wordmark with separate Junior College lettering. |
+
+### Somajiguda, Ameerpet, Attapur and city-centre frontages
+
+The ten outlines in `central-frontages-survey.json` come from named local building records. Mapped streets constrain the entrance aprons, including the service loops at Fortune 9, Mantra Mall and Spencer’s. Floor divisions, fixtures, façade colours, planting and parking are interpretations. The records span different dates and do not certify current tenancy. Apollo Spectra uses its own hospital logo. The nine other sites use artwork already in the map.
+
+| Location | References |
+| --- | --- |
+| Cinépolis, Mantra Mall | [Attapur cinema listing](https://in.bookmyshow.com/cinemas/hyderabad/cinepolis-mantra-mall-attapur/buytickets/CMMA/20261226) and [entrance photograph](https://getoccupi.com/malls/mantra-mall) |
+| Domino’s, Attapur | [Domino’s Hyderabad store list, AGRR Arcade at pillar 127](https://www.dominos.co.in/store-location/hyderabad/kondapur-hyderabad/menu) |
+| ADP, Fortune 9 | [ADP office address](https://www.adp.com/-/media/adp/privacy/pdf/bcrpc_en.pdf#page=50) and [Somajiguda exterior](https://property.jll.co.in/listings/fortune-9-block-a-6-3-191-c-1-somajiguda) |
+| Dr Reddy’s, Greenlands | [Ameerpet address in the company’s annual report](https://www.drreddys.com/media/123507/annualreport2007-08.pdf#page=221). The office uses the same corporate mark as the Bachupally model. |
+| Ratnadeep, Somajiguda | [Central Plaza listing on Raj Bhavan Road](https://magicpin.in/Hyderabad/Somajiguda/Grocery/Ratnadeep-Supermarket/store/172869) |
+| Apollo Spectra, Ameerpet | [Official hospital page](https://www.apollospectra.com/hyderabad/ameerpet/our-hospitals/apollo-spectra-hospitals-ameerpet-hyderabad), [exterior](https://www.apollo247.com/hospital/apollo-spectra-ameerpet-in-hyderabad-324bcda4-60cd-48b0-95d9-b0365d15c9e9) and [hospital logo](https://www.apollospectra.com/images/Spectra-Logo.png) |
+| Toyota, Basheerbagh | [Location on Police Commissioner Office Road](https://www.edoovi.com/schools/hyderabad/rishi-public-school-avanti-nagar-basheer-bagh) |
+| DMart, Hyderguda | [Saffron Towers store address](https://www.bharatibiz.com/en/d-mart_655r-040-2329-8560) |
+| Reliance Digital, Malakpet | [Maram Sathish Central location](https://www.waze.com/live-map/directions/in/ts/hyderabad/reliance-digital?to=place.ChIJoWP0-k6YyzsRzqoF4a3gGhY) |
+| Spencer’s Hyper, Attapur | [Kanta Reddy Nagar outlet H051](https://www.sbicard.com/sbi-card-en/assets/docs/html/personal/offers/shopping/spencers-store-list/spencer-storelist.html) |
+
+### Western offices, stores and service centres
+
+The city building tiles supply the fourteen outlines, including two named Cyient buildings and the four blocks beside Deloitte Drive. The Ratnadeep outline is separate from the Venkataramana Motors building next door. The service lane separates the Kia and Škoda compounds. Entrances, façade divisions, heights, planting and parking are interpretations at map scale. Except for Škoda, these sites use existing artwork from the commercial, frontage and retail logo collections.
+
+| Site | Reference |
+| --- | --- |
+| Cyient, Madhapur | [Plot 11, Software Units Layout](https://www.cyientfoundation.org/contact-us/) and [office exterior](https://www.glassdoor.com/Photos/Cyient-Office-Photos-IMG1196713.htm). |
+| Harsha Toyota | [Kothaguda showroom](https://harshatoyota.co.in/contact-us/), [adjoining business park](https://www.pranavagroup.com/pranavas-business-park.pdf#page=22) and [dealer façade reference](https://www.harshatoyota.com/used-cars.html). |
+| BSNL, KPHB | [Telephone Exchange Building at Rajiv Gandhi Circle](https://www.asklaila.com/listing/Hyderabad/kphb-colony/bsnl-customer-service-centre/QSVzcmGm/). |
+| DMart, KPHB | [Fifth Phase location behind Malaysian Township](https://magicpin.in/Hyderabad/Kukatpally/Grocery/Dmart/store/177a97). |
+| Lemon Tree Hotel, Gachibowli | [Hotel address](https://lemontreehotels.com/lemon-tree-hotel/hyderabad/hotels-in-gachibowli/contact-us) and [exterior photographs](https://blog.lemontreehotels.com/hotels-near-us-consulate-in-hyderabad/). |
+| Deloitte G and H Blocks | [Deloitte’s report on the H Block opening beside G Block](https://www2.deloitte.com/content/dam/Deloitte/ui/Documents/alumni/ui-careers-alumni-newsletter-may-2014.pdf#page=3). |
+| RMZ Futura | [RMZ’s account of Google’s first Indian office](https://www.rmz.com/the-firm/milestones), [four-block site](https://hitexc.wordpress.com/rmz-futura/) and [Deloitte’s Block B listing](https://www.deloitte.com/nl/en/legal/subprocessors.html). |
+| Ratnadeep, Kothaguda | [Store location](https://magicpin.in/Hyderabad/Kothaguda/Grocery/Ratnadeep/store/6c709c), [Greenfield Road landmarks](https://streets.openalfa.in/streets/greenfield-road-kothaguda-greater-hyderabad-municipal-corporation-west-zone-hyderabad) and [retail identity](https://www.janrise.in/work/ratnadeep.html). |
+| CAR Kia, Q City | [Service centre address and entrance photograph](https://www.carkia.in/kia-service-center). |
+| PPS Škoda | [Survey 224, near Lemon Tree](https://dealers.skoda-auto.co.in/pps-skoda-service-centre-pps-motors-pvt-ltd-car-dealer-gachibowli-hyderabad-123019/Home). The local SVG preserves the horizontal wordmark paths from the [Škoda India navigation header](https://www.skoda-auto.co.in/), with a dark green fill and intrinsic dimensions for the sign atlas. |
+
+### Additional storefront artwork
+
+- Heart Cup Coffee and Hashi use the supplied badges. The charcoal wall and saffron trim follow the supplied Hashi Deli entrance photograph. Their placement on the mapped branches is illustrative.
+- [Katriya Hotel & Towers](https://katriyahotel.com/wp-content/uploads/2026/07/logo-dark-e1783508019523.png) and [EasyBuy](https://www.easybuyindia.com/wp-content/uploads/2024/01/easy-buy-logo-01.svg) use artwork from their respective brand sites.
+- [SLN Terminus](https://terminus-group.com/projects/sln-terminus) uses the [Marriott Executive Apartments mark](https://cache.marriott.com/content/dam/marriott-digital/er/global-property-shared/en_us/logo/assets/er_logo_L.png) above the retail floors and the existing SPAR asset at the [shopping centre](https://www.tripadvisor.com/Attraction_Review-g297586-d10365440-Reviews-SLN_Terminus-Hyderabad_Hyderabad_District_Telangana.html).
+- [PSR Prime Tower](https://properties.cityinfoservices.com/psr-prime-tower-gachibowli-hyderabad/7ouizyg/pjd) uses a [Copart wordmark](https://static.cdnlogo.com/logos/c/84/copart_800.png) checked against the [brand guide](https://design.copart.com/brand). Sign sizes and mounting positions are fitted to the model.
+
+### Harsha Toyota and Pranava Business Park
+
+The [showroom approach](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4610422,78.3669539&heading=110) and [view along the frontage](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4617276,78.3672106&heading=130) guided the street entrance, palms, stacked car display and roadside sign. The [Toyota lettering](https://commons.wikimedia.org/wiki/File:Toyota_logo.svg) is separate from the emblem. The [KONE wordmark](https://commons.wikimedia.org/wiki/File:KONE.svg) sits on the adjacent glass tower.
+
+[Pranava Business Park](https://pranavagroup.com/business-park.php) is the building. The [Lahoti Eye Centre](https://www.lvpei.org/appointments/centres/lahoti-eye-centre/), [Innov8](https://www.innov8.work/coworking-space/hyderabad/pranava-business-park-hitec-city-66f663c2ada55100012f6666/) and [Coforge Public Library](https://thecoforgepubliclibrary.org/libraries/hyderabad) share that address. The library occupies the eighth floor. Its map pin represents the tenant, without an invented ground-floor sign.
+
+### Begumpet, Greenlands and nearby shopfronts
+
+The surveyed road edges determine the entrance directions. Public photographs and Street View inform the façade materials and sign positions. Forecourt widths, gates, plants and upper floors are fitted to the available map geometry.
+
+| Place | Frontage and reference |
+| --- | --- |
+| Fabindia | [Laxmi Tower exterior](https://properties.cityinfoservices.com/laxmi-tower-begumpet-hyderabad/xwq6ota/pjd) shows the street-level shop beneath Cult Gym. The north wall is set back from the SP Road carriageway. |
+| Daram Handlooms | [Store](https://lbb.in/hyderabad/daram-handloom-store-begumpet/) and [bilingual header artwork](https://daaram.blogspot.com/). The surveyed east lane is the only immediate public frontage. The entrance treatment is illustrative. |
+| Abhiruchi Swagruha Foods | [SR Nagar outlet and artwork](https://abhiruchiswagruha.com/outlets), [west frontage](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4422217,78.4467887&heading=90). Dark vertical fins, timber soffit and short iron rail. |
+| Indiana Sports | [Shop address near Kapu Sangam](https://www.deldure.com/id/9794716/indiana-sports/hyderabad). The [southern lane](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4389221,78.4875012&heading=318) shows the shared block and neighboring blue canopy. The lettering and cricket display are illustrative. |
+| Roxana Towers | [Greenlands office](https://www.justdial.com/Hyderabad/Just-Dial-Ltd-Above-HDFC-Bank-Greenlands-Begumpet/040PDE01262_BZDET) and [street view](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4354743,78.4555674&heading=315). [Roxana](https://www.roxana.in/logo-black.svg), [Justdial](https://akam.cdn.jdmagicbox.com/images/icontent/jdrwd/jdlogosvg.svg) and [vivo](https://cdn.simpleicons.org/vivo/007AFF) share the east-facing bays. |
+| Win Vision | [Hospital](https://winvisioneyehospitals.com/), [logo](https://winvisioneyehospitals.com/lasik-eyecare-lp/site-images/logo.png) and [street view](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4348831,78.4553019&heading=270). Optical department below the rooftop mark. |
+| Paryatak Bhavan | [Hotel The Plaza](https://www.tourism.telangana.gov.in/customized-plaza) and [ochre façade](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4342051,78.4554708&heading=270). The internal service loop remains open. |
+| ASVINS | [Entrance and sign](https://www.asvinshospitals.com/wp-content/uploads/2019/11/ASVINS-Specialty-Hospitals.jpeg), [hospital logo](https://www.asvinshospitals.com/wp-content/uploads/2026/08/asvins-logo.webp). The entrance faces the south lane with a service lane to the east. |
+| Bhima | [Branch](https://www.justdial.com/Hyderabad/Bhima-Brother-Jewellers-Beside-Cm-Camp-Office-Begumpet/040PXX40-XX40-130103235332-Z1F5_BZDET), [sign reference](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4348831,78.4553019&heading=305), [wordmark](https://www.greatplacetowork.in/great/api/assets/uploads/13712/logo/logo.png). Forecourt follows the existing footpath. |
+| ICICI Bank | The map names the Vengal Rao Nagar corner block. Its longer approach is from the north. [Nearby branch signage](https://magicpin.in/Hyderabad/S-R-Nagar/Other/Icici-Bank-Hyderabad-Sanjeev-Reddy-Nagar-Main/store/1a732c4) informed this interpretation. |
+
+### Punjagutta, Banjara Hills and Srinagar Colony
+
+The map uses the surveyed building IDs. Where a store shares a property, the sign models one tenant bay. Wall offsets, parking, heights and landscaping are estimates. Camera headings below refer to street-level observations looking at the storefront.
+
+| Place | Evidence and artwork |
+| --- | --- |
+| PUMA at Cupid Curve | [Store locator](https://store-in.puma.com/puma-store-banjara-2-0-sports-apparel-banjara-hills-hyderabad-254634/Home) and [cat](https://store-in.puma.com/files/outlet/logo/136292/Puma_logo_png.webp). [Road No. 1, 050°](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4224896,78.4496429&heading=50) shows the glazed west entry and chamfer north of the lane. |
+| Woodland | Same street view, south of the lane. [Locator](https://shop.woodlandworldwide.com/woodland-shoe-store-banjara-hills-hyderabad-531871/Home) and [tree logo](https://assets.woodland.social/new_woodland/header/logo-white.png). |
+| Samsung at Nagarjuna Circle | [Samsung's address and map pin](https://www.samsungexclusivestores.in/samsung-experience-store-nagarjuna-circle-mobile-phone-shop-banjara-hills-hyderabad-78845/Home) opposite the circle, [logo](https://www.samsungexclusivestores.in/files/outlet/logo/78795/samsung_logo_2_png.webp). The lettering was unclear from the street. Its position is inferred from the road-facing shop bay. |
+| Bajaj Electronics | [Store pin](https://www.bajajelectronics.com/stores/telangana/hyderabad/banjara%20hills) and [logo](https://cdn.bajajelectronics.com/images/be-logo.svg). [South elevation](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4088637,78.4502941&heading=5) with garage access and LG banner. The east fascia is inferred. |
+| Reliance Digital | [Store pin](https://store.reliancedigital.in/reliance-digital-banjara-hills-banjara-hills-hyd-electronics-retail-and-repair-shop-banjrahills-hyderabad-233233/Home), [Zonah Crescent exterior](https://properties.cityinfoservices.com/zonah-crescent-banjara-hills-hyderabad/gyg59zq/pjd), [view from Road 12](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4081036,78.4390464&heading=48). |
+| Kotak Mahindra Bank | [Branch](https://www.kotak.bank.in/en/reach-us/detail/ifsc-code/hyderabad/banjarahillsroadno12-kkbk0007478.html) and [logo](https://www.kotak.bank.in/content/dam/Kotak/svg-icons/kotak-header-logo.svg). [Street view](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.409424,78.4382647&heading=318) shows fencing along the southeast side. |
+| Ratnadeep | [Street view](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4287613,78.4396853&heading=0) and [store photograph](https://www.thehansindia.com/telangana/ghmc-inspects-super-market-in-hyderabad-after-complaint-on-violating-govt-orders-617636). |
+| SmartVision | [Hospital directory](https://www.smartvisioneyehospitals.com/contact-us) confirms the location beside Ratnadeep. [Exterior](https://yappe.in/telangana/hyderabad/smartvision-eye-hospitals-srinagar-colony-banjara-hills-hyderabad-best-eye-hospital-in-hyderabad/233147) and [logo](https://www.smartvisioneyehospitals.com/new-logo.png). |
+| Pizza Hut | [Location opposite Dadu’s](https://restaurants.pizzahut.co.in/pizza-hut-banjara-hills-pizza-restaurant-banjara-hills-hyderabad-23567/Home), [logo](https://restaurants.pizzahut.co.in/images/redlogo.png). Street-facing bay inferred from the locator and road geometry. |
+| Jame Masjid Bi-Saheba | [Map outline](https://mapcarta.com/W645159053) and [arched entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4252485,78.453259&heading=240). The prayer hall and courtyard are scaled within the enclosure. |
+
+### Jubilee Hills retail corridors
+
+The street-facing edges use the map building outlines and road centerlines. The approach depths are measured to each curb, with low boundary returns instead of closing shared retail forecourts. Street-level imagery guided the two opposing shopfronts and the SV Square pair. Other openings follow the mapped access road and may differ from the current door or tenant layout.
+
+| Place | Frontage reference and artwork |
+| --- | --- |
+| Kushal’s Fashion Jewellery | [Road No. 36 facing northeast from the median](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4362821,78.4011974&heading=60), [store opening](https://www.retail4growth.com/news/kushals-fashion-jewellery-opens-a-new-store-at-jubilee-hills-hyderabad-4829) and [red wordmark](https://cdn.shopify.com/s/files/1/0562/4011/1678/files/Kushal1.png). |
+| Vijay Sales | [Opposite frontage](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4362821,78.4011974&heading=240), [official address](https://stores.vijaysales.com/vijay-sales-jubilee-hills-electronics-retail-and-repair-shop-jubilee-hills-hyderabad-432279/Home) and [wordmark](https://www.vijaysales.com/content/dam/vijaysaleswebsite/in/en/common/header/images/vs-logo.svg). |
+| SV Square | [Road No. 36 looking southwest](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4345196,78.4035104&heading=231) shows Fly High above the sports shop. [PUMA locator](https://store-in.puma.com/puma-store-jubilee-hills-sports-apparel-jubilee-hills-hyderabad-253830/Home), [mark](https://mallsbycountry.com/images/stores/westfield-la-part-dieu/puma-logo.webp). |
+| Skechers | [Plot 796A](https://www.skechers.in/store-locator/Skechers/?sid=Skechers-Jubilee-Hills-Hyderabad), immediately beside SV Square in the same panorama. Uses the existing retail mark. |
+| Jubilee Ridge | [Hotel gallery](https://in.hotels.com/ho369986/jubilee-ridge-hyderabad-india/), [Road No. 36 extension address](https://hoteljubileeridge.com/) and [official sign](https://hoteljubileeridge.com/wp-content/uploads/2023/08/logo-new-copy.png). |
+| The Spicy Venue | [Road No. 10 listing](https://www.district.in/dining/hyderabad/the-spicy-venue-jubilee-hills), [gated approach](https://www.wedmegood.com/wedding-venues/The-Spicy-Venue-922769) and the monochrome registered wordmark from the [December 2025 Trademarks Journal, p. 1409](https://www.ic.gc.ca/opic-cipo/tmj/fra/10Dec2025_en.pdf?edition=12-10&year=2025#page=1409). This is a simplified sign. |
+| Karur Vysya Bank | [Keerthi Mansion branch](https://www.indianbanks.net/karur-vysya-bank-branch-road-no-10-keerthi-mansion-plot-no-265j-hyderabad/), [corner by One Drive In](https://onlinehyderabad.in/one-drive-in/) and [KVB artwork](https://www.logoshape.com/wp-content/uploads/2024/08/karur-vysya-bank-vector-logo_logoshape.png). |
+| GlobalLogic | [Road No. 31 office](https://www.globallogic.com/se/about/locations/india/) and [Hitachi group wordmark](https://images.seeklogo.com/logo-png/51/1/globallogic-logo-png_seeklogo-516422.png). |
+| Jxtapose | [Road No. 32 address](https://in.linkedin.com/company/jxtapose-creative-space-andservices), [workspace reference](https://lbb.in/hyderabad/jxtapose-coworking-jubilee-hills/) and [official emblem](https://www.jxtapose.com/logo.png). |
+| CVR News | [Road No. 82 office](https://www.bharatibiz.com/en/cvr-news-040-4779-9999) and [station artwork](https://pbs.twimg.com/profile_images/1930238755333410816/Pi7S-H4o.jpg). |
+
+### Additional street frontages
+
+The following references guide entrance direction, cladding and signage. Street View imagery can predate tenant changes. The models use local building outlines. Paving, parking, planting, roof equipment and obscured elevations are approximate.
+
+#### Secunderabad, A. S. Rao Nagar and Sanath Nagar
+
+- Diamond Point HDFC branch — bilingual blue band, scooters, Sameera Tours and diamond lattice. [Panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.461872,78.491597&heading=224) · [Branch](https://www.hdfc.bank.in/branch-locator/telangana/secunderabad/hdfcbank-branch-diamondpointsecunderabad/ifsc-code)
+- Bakshi Hospital — upper chevrons, ground-level stilt parking frontage and pharmacy. [Panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.462060,78.491345&heading=217) · [Listing](https://www.practo.com/hyderabad/hospital/dr-bakshi-cancer-heart-and-kidney-research-institute-estd-1989-karkhana/overview)
+- Resonance Karkhana — ATM, stairs and Wow! Momo under the shared frontage. Hotel Amaravathi is the earlier map label. [Panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.461616,78.500558&heading=121) · [Campus](https://resonancecolleges.com/contact)
+- Reliance Fresh, Neredmet — observed Fresh Signature signage, brick and blue-grey upper floors, palms and front parking. [Panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.485689,78.537201&heading=34) · [Defence Colony listing](https://www.bharatibiz.com/en/reliance-fresh_10772-1800-102-7382)
+- Hotel Kinara Grand. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4820165,78.5533373&heading=23) and [venue address](https://www.mandap.com/hyderabad/hotel-kinara-grand-326243-in-secunderabad). Two stairs flank the driveway. [Swagath Grand](https://dhanturi.com/swagath-grand-asrao-nagar/) is near Radhika Multiplex.
+- Varun Motors ECIL — [Official service location](https://www.varunmaruti.com/outlet/service-ecil-hyderabad) · [Maruti](https://www.marutisuzuki.com/arena/service/authorized-service-center-locator/secunderabad). The [Street View approach](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.476389,78.572442&heading=117) was obscured by trees. Bay placement and roof lights are inferred from the industrial footprint and [a different branch](https://www.joonsquare.com/auto-dealer/varun-motors-maruti-suzuki-car-dealer-hyderabad).
+- Grill 9 — the user-supplied Grill-9 chef lockup provides both the entrance sign and the red channel lettering. [Location and exterior](https://www.mappls.com/gd3uzg) · [Karkhana branch](https://www.tripadvisor.com/Restaurant_Review-g679014-d9589439-Reviews-Grill_9-Secunderabad_Hyderabad_District_Telangana.html). The [street view](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.458751,78.500153&heading=260) shows a pale top band, red and green lettering, metal awning and left-hand scooter parking.
+- Ramraj Cotton — [Laxmipuram listing](https://www.zoneadds.com/Ramraj-Cottons-in-A-S-Rao-Nagar/7507/AS%20Rao%20Nagar/) · [Brand](https://ramrajcotton.in/). [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4801974,78.5567953&heading=44).
+- Joyalukkas — [Showroom](https://www.joyalukkas.in/stores/hyderabad/joyalukkas-a-s-rao-nagar) · [Opening coverage](https://www.oneindia.com/hyderabad/hyderabad-joyalukkas-to-open-new-outlet-in-as-rao-nagar-2878810.html). [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4801726,78.5566909&heading=227) shows the red upper facade. The model reuses the existing wordmark on a light backing.
+- Sky Mall — [Cinema](https://www.hyderabadtheatres.com/theaters/sky-mall-movietime-cinemas/) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.457037,78.4378985&heading=187) for the mosaic cladding and tenant signs.
+- [hdfc.svg](https://www.hdfc.bank.in/content/dam/hdfcbankpws/home-page/hdfc-bank-logo.svg)
+- [resonance-white.png](https://www.resonancehyderabad.com/images/footer-logo.png)
+- [wowmomo.png](https://www.wowmomo.com/wp-content/uploads/2019/09/Wow_logo_website.png)
+- [ramraj.jpg](https://ramrajcotton.in/cdn/shop/files/ramraj_logo_470c29c5-8ed8-4f78-a973-cfbefa5bf5ed.jpg?v=1694511874&width=450)
+- [varun.svg](https://www.varunmaruti.com/assets/maintemp/images/logosvg.svg)
+- [fresh.jpeg](https://lscdn.azureedge.net/biz-live/img/11517593-11517593-8309aafd.jpeg)
+
+#### Central and eastern Hyderabad
+
+- Reliance Digital, Vidyanagar. [Store](https://store.reliancedigital.in/reliance-digital-vidyanagar-shivam-rd-hyderabad-electronics-retail-and-repair-shop-vidyanagar-hyderabad-208789/Home) and [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.405247,78.515142&heading=176) for the red ground-floor strip, jewellery floor, grey upper glazing, tree and fence. Existing logo reused.
+- Federal Bank, Uppal Kalan. [Branch directory](https://bankcontact.in/federal-bank/fdrl0001583.html) and [Mappls branch photograph](https://www.mappls.com/place/VO9L8C_1725509156562_1.png) for the grille, blue/yellow fascia and separate ATM. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.401406,78.566567&heading=174) shows Federal Bank and the ATM beneath Bingi Laxmiaya Complex. [Logo](https://upload.wikimedia.org/wikipedia/commons/1/1c/Federal_bank.logo.svg).
+- Hotel Igloos, Uppal. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4013978,78.5671406&heading=180) showed the red and blue hotel next to CMR. [Hotel address](https://www.google.com/travel/hotels/entity/ChoIp8jwuPPVr663ARoNL2cvMTFsNzQ4bDgwZhAB?gsas=1) matches plot 3-35. The survey labels this frontage as Kotak. The hotel is modeled with typeset lettering.
+- Select Bajaj. [Uppal dealer](https://select-bajaj-uppal-hyderabad.com/), [logo](https://select-bajaj-uppal-hyderabad.com/assets/images/bajaj/bajaj-logo2.svg), [reference for dealership branding](https://img.autocarpro.in/autocarpro/4de4d426-3281-4ad0-b0b2-946963932cf1_Screenshot-From-20250301-112804.png). [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.397805,78.559954&heading=109) verified the Bajaj strip, diagonal gold cladding, circular window and upper Arabian Mandi and OYO signs. Display bikes are stylized with the available two-wheeler asset.
+- Pai International. [Uppal store](https://www.bajajfinserv.in/bmall/pai-international-in-dubba-narasimha-reddy-building-uppal/dsf), [logo](https://www.paiinternational.in/images/logo_70.png), [brand frontage](https://aniportalimages.s3.amazonaws.com/media/details/Img02_1.jpg). The site faces the highway with a side sign toward Select. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3980633,78.5600532&heading=105).
+- Vishal Mega Mart. [Address opposite Anutex](https://www.joonsquare.com/supermarket/vishal-mega-mart-hyderabad-7-boddupal-hyderabad-1), [logo](https://stores.vishalmegamart.com/vishalmms/images/logo.svg), [chain storefront](https://www.hindustantimes.com/ht-img/img/2024/12/13/960x540/Vishal_Mega_Mart_1720597857588_1734067885859.jpg). [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4068396,78.5935714&heading=340).
+- Hotel Sohail. [Restaurant](https://www.district.in/dining/hyderabad/hotel-sohail-malakpet) and [exterior](https://image.wedmegood.com/resized/1000X/uploads/member/862906/1575093612_3.PNG). Peach walls, planter and bike rows, party hall and restaurant lettering. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3727062,78.4992747&heading=180).
+- Fernandez Hospital. [Operator](https://www.fernandezhospital.com/contact-us), [logo](https://www.fernandezhospital.com/build/assets/svg/desktoplogo-1RRA02oz.svg), [Hyderguda frontage](https://cms.fernandezhospital.com/storage/iTB2mMsHccgrHuByUx4JCXfgGgNjeFgOXRhXXBVX.jpg). The second survey polygon is the drop-off canopy. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3981306,78.4828107&heading=69).
+- Aditya Hospital. [Operator](https://www.adityahospital.com/), [logo](https://www.adityahospital.com/wp-content/uploads/2017/11/Adityahospitals.jpg), [front elevation](https://cdn.hexahealth.com/Image/ffe04afb-ffb2-4e32-b418-44929aab85a1.jpg). Striped canopy, green directory panel, peach and glass. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3901409,78.4812911&heading=339).
+- NKM’s Grand. [Hotel listing](https://www.oyorooms.com/2149/) and [review directory](https://wanderlog.com/place/details/11995832/hotel-nkms-grand). Location and name supported. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.417451,78.455697&heading=178) shows green construction netting, making the underlying façade uncertain. The model suggests a scaffolded bay. Exterior and lettering are estimates.
+
+#### Western Hyderabad
+
+- Sri Sri Holistic Hospitals, Kukatpally. [Nizampet Road panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.501933,78.388866&heading=74), [hospital](https://srisriholistichospitals.com/hospital-in-kukatpally/), [earlier frontage](https://d1ua47kjqdivwp.cloudfront.net/sri_sri_holistic_hospitals/3576663_287068), [logo](https://srisriholistichospitals.com/wp-content/uploads/2023/12/sshh-logo.webp). Twin canopy braces and a glazed centre between the window bays.
+- Sravani Hospitals, Madhapur. [Panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.451236,78.398560&heading=185), [hospital](https://sravanihospitals.com/contact-us/), [photo](https://doctorlistingingestionpr.blob.core.windows.net/provider/1680965435470_0018p000009GFnTAAWHospitalProfileImage_SARVANI_waifu2x_art_noise1_scale.png), [logo](https://sravanihospitals.com/wp-content/uploads/2026/08/Sravani-Logo-205x172.png). Dark mullions, projecting emergency canopy and pharmacy on the right. The shallow setback accommodates scooters.
+- S A H Wheels, Madhapur. [Panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.459992,78.384832&heading=281), [Bridgestone launch announcement](https://www.linkedin.com/posts/bridgestone-india-_bridgestoneindia-storelaunch-hyderabad-activity-7322904078735306753-3HEW), [wordmark](https://upload.wikimedia.org/wikipedia/commons/6/6d/Bridgestone_logo.svg). The map labels the building Smiline Dental Hospital. The showroom in the panorama has two bays and orange Select signage, so the model uses that frontage.
+- CSR Estate, Madhapur. [Panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.445652,78.385445&heading=229), [Audi showroom](https://www.carwale.com/dealer-showrooms/audi/hyderabad/audihyderabad/17911/), [Zaggle registered address](https://cdn.zaggle.in/images/web/zaggle/pdf/investor-relations/RHP/zaggle-investing-rhp.pdf#page=168), [logo](https://cdn.zaggle.in/images/web/zaggle/corporate-website/webp/zaggle-logo.webp). Audi occupies the ground floor with a silver fascia, coloured upper panels and potted plants. Reuses the Audi rings. The upper office sign is illustrative.
+- JSR Mall, Madinaguda. [Panorama](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.49435,78.34835&heading=344), [supermarket listing](https://www.americanexpress.com/content/dam/amex/en-in/benefits/VijethaSupermarketsList.pdf#page=1), [photograph](https://static.squareyards.com/resources/images/landmarkimage/jsr-mall-76196-6acdc338-6380-4019-8074-9fad5d136772.jpg), [Vijetha app mark](https://fastly.mwm-storage.mwmcdn.com/raw_files/3b0de338-7477-49e8-a6f2-a2cfac167b8f). Red paving, cars on the left, tile-roof booth on the right and a brown restaurant fascia above the bilingual supermarket sign.
+- Ellaa Hotel, Gachibowli. [Hotel](https://ellaahotel.com/contact-us/), [photograph](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2b/84/39/db/caption.jpg?h=1100&s=1&w=1100), [logo](https://ellaahotel.com/wp-content/uploads/2022/03/logo.png). The panorama shows the side courtyard. The two-storey lobby and palms face the wider southern forecourt inferred from the map. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4416471,78.3443364&heading=24).
+- DCB Bank, Chandanagar. [BR Teja Heights](https://www.waze.com/live-map/directions/in/ts/hyderabad/dcb-bank-chandanagar?to=place.ChIJDdJS95GSyzsRWz9o7fXRUn4), [Mappls photo](https://www.mappls.com/place/12T8CB_1668488052187.jpg), [logo](https://www.dcbbank.com/images/logo-dcb-bank.svg). Blue fascia and adjoining bank frontage. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.494865,78.32686&heading=183).
+- SMR Vinay Metro Mall. [Developer](https://www.smrholdings.in/vinay-metro-mall.php), [elevation](https://im.proptiger.com/1/3380454/6/vinay-metro-mall-elevation-154039451.jpeg), [developer logo](https://www.smrholdings.in/images/logo-5.png). The ground floor and INOX billboard follow the street photograph. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4948941,78.3548537&heading=164).
+- Vijetha 70MM, Borabanda. [Cinema](https://in.bookmyshow.com/cinemas/hyd/vijetha-70mm-4k-atmos-borabanda/buytickets/VTRB/20261226), [Mappls photo](https://www.mappls.com/place/S6D84A_1679397394022_0.png). The large orange V is geometry above the entry. The curved glazing is segmented, with a gated scooter court toward the south. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4539612,78.4191857&heading=359).
+- Remedy Hospitals, KPHB. [Road No. 4 address](https://www.remedyhospitals.in/contact), [hospital gallery](https://www.remedyhospitals.in/about-us), [street photograph](https://yappe.in/telangana/hyderabad/remedy-hospitals-multi-speciality-hospital-at-kphb/121273). [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.494929,78.398657&heading=204). The [emergency entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.494655,78.39874&heading=289) faces Road No. 4.
+
+### Street and campus reference photos
+
+Street View samples include [HACA Bhavan](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.401586,78.470658&heading=297), [Parishram Bhavan](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.401249,78.474867&heading=4), [Uppal](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.401518,78.567203&heading=0), [Medipally](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.406622,78.5931&heading=161), [Boduppal](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.407585,78.595906&heading=343), [Cycle World](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.496302,78.363536&heading=182), [Chandanagar](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.493531,78.33194&heading=106), [Pragathi Nagar](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.51863,78.39687&heading=180).
+
+#### North and central Hyderabad
+
+Coordinates and street bearings use the local building and road tiles. Façades are interpretive. Heights, gates, equipment and plants are modeled estimates. Close road edges were inset in the model.
+
+- [BSNL Telephone Exchange, Ameerpet](https://www.bharatibiz.com/en/bsnl-customer-service-centre_2915-1800-345-1500) (17.435696, 78.443437). [Visual reference](https://telecom.economictimes.indiatimes.com/news/industry/telecom-diary-bsnl-comeback-requires-a-complete-makeover/101784016). BSNL facility palette only. Street View shows dense vegetation and a high perimeter wall.
+
+- [Hotel Dwaraka Palace](https://www.google.co.in/travel/hotels/entity/ChgIr7qkyJLahO_wARoLL2cvMXRmZDB2bWQQAQ) (17.405597, 78.464148). [Visual reference](https://www.resortsnearme.in/telangana/hyderabad/hotel-dwaraka-palace). Curved corner, central blue glazing and sage panels. Street View shows ground floor Mayur Wines signage.
+
+- [Volkswagen Service, Jeedimetla](https://ppsmotors.in/volkswagen-locations/) (17.502076, 78.479455). [Visual reference](https://www.slideserve.com/ppsmotorsppc/volkswagen-service-center-jeedimetla-volkswagen-cars-hyderabad). Jeedimetla service branding. Bay count estimated.
+
+- [Nikhil Hospitals, Srinagar Colony](https://nikhilhospitals.com/srinagar/) (17.430358, 78.437060). [Visual reference](https://www.practo.com/hyderabad/hospital/nikhil-hospitals-srinagar-colony). Main Road hospital signs and glazed frontage.
+
+- [Malla Reddy Institute of Engineering and Technology](https://www.mriet.ac.in/) (17.560264, 78.447474). [Visual reference](https://www.mriet.ac.in/). Street View shows rust-coloured portico with round columns, dark steps and planters.
+
+- [South Indian Bank, Diamond Point](https://www.southindianbank.bank.in/help-desk/branch-locator/diamond-point-secunderabad) (17.460633, 78.493175). [Visual reference](https://www.promanage.biz/south-indian-bank/hyderabad_telangana). Official branch locator. Hyderabad branch palette only, ATM position inferred.
+
+- [Ramayya Pramila Hospital](https://www.lybrate.com/hyderabad/hospital/ramayya-pramila-urology-laparoscopy-hospital-basheerbagh) (17.404751, 78.475114). Street View shows a grey building on stilts. Hospital signage and current tenancy uncertain.
+
+- [Medwin Hospital](https://www.zurichkotak.com/network-locator/cashless-hospitals/hyderabad/medwin-hospital) (17.393585, 78.471944). Street View shows tall passage and parking. Entry inferred from H-plan.
+
+- [BMW KUN Exclusive, Khairatabad](https://www.bmw-kunexclusive-hyderabad.in/find-us?charging=1) (17.416697, 78.456977). [Visual reference](https://www.bmw-kunexclusive-hyderabad.in/about-us). Glass dealership and two showroom floors, ivy to the rear.
+
+- [Parishram Bhavan](https://www.waze.com/live-map/directions/in/ts/hyderabad/parishrama-bhavan?to=place.ChIJF-y9LmCXyzsRnWmG6Qk5Cu8) (17.401529, 78.474906). [Visual reference](https://yappe.in/telangana/hyderabad/telangana-state-commission-for-scs-sts-telangana-sc-st-commission/659487). Street View shows industrial corporation lettering, cream bands, blue awnings.
+
+- [Aayakar Bhavan](https://office.incometaxindia.gov.in/hindi/hyderabad/Documents/Hyderabad.pdf#page=9) (17.401588, 78.473061). [Visual reference](https://timesofindia.indiatimes.com/city/hyderabad/hyderabad-income-tax-sleuths-carry-out-searches-on-rs-brothers/articleshow/94860363.cms). Pink bilingual name panel and blue rooftop letters.
+
+- [Stanley College of Engineering and Technology for Women](https://www.stanley.edu.in/) (17.396418, 78.473686). [Visual reference](https://www.stanley.edu.in/infrastrucutre). Campus portico, cream and brown trim. Block identity inferred.
+
+- [Vijetha Supermarket, Kompally](https://magicpin.in/Hyderabad/Medchal-Road/Grocery/Vijetha-Supermarket-Cineplanet/store/1abbbba) (17.531982, 78.487503). [Visual reference](https://www.brevistay.com/full-day-stays/kompally-residency-in-hyderabad-5070). Kompally shopfront photo, green fascia and upper storeys.
+
+- [State Bank Institute of Innovation and Technology](https://sbi.bank.in/documents/39129/51516783/NOTICE%2BINVITING%2BTENDER20260505114228990.pdf#page=1) (17.406022, 78.438226). Updated 2026 SBI name. Street View shows palms and topiary. The five internal outlines define the blocks at Bank Sanchar Bhavan. The entrance, heights and courtyard layout are inferred.
+
+- [HACA Bhavan](https://tmdicai.org/assets/Doc/RFP_Docs/1725340888-3802-DOC-Hyderabad-Agricultural-Co-Operative-Association-Limited.pdf#page=1) (17.401844, 78.470288). [Visual reference](https://x.com/Fci_Telangana/status/2024370223680503987). Street View shows a green sign, dark central stair, trees and dairy kiosk on the southeast elevation.
+
+- [MNJ Institute of Oncology](https://www.mnjiorcc.in/html/contact-info.htm) (17.398945, 78.461967). [Visual reference](https://commons.wikimedia.org/wiki/File%3AMNJ_cancer_Hospital%2C_Nampally.jpg). Older Red Hills entrance sign and pillars, separate from new block.
+
+#### East and south Hyderabad
+
+Footprints and street sides come from the local building and roads tiles. Heights, landscaping, steps, equipment, glazing and non-visible faces are modelled approximations.
+- Narayana Junior College, Nallakunta — <https://www.bharatibiz.com/en/narayana-junior-college-ngco-081798-80479> — Rear view only. Street elevation estimated from the cream and pink rear wall.
+- Gandhi Nagar Post Office — <https://www.indiapost.gov.in/sites/PostalCircles/Telangana/Lists/PostOffices/TL_Pincode_12Nov2020.pdf#page=28> — Storefront proportions and detailing estimated.
+- Sri Swarna Kanchi, Medipally — <https://magicpin.in/Hyderabad/Medipally/Fashion/Sri-Swarna-Kanchi/store/194b330> — Older map label superseded. Neighbouring SBI confirms position.
+- Wooden Street, Boduppal — <https://digitalmarketingdeal.com/listing/wooden-street-furniture-shopstore-in-boduppal-hyderabad/95453> — Local map has SBI at ground level, furniture store above.
+- Sri Venkatramana Jewellers, Uppal — <https://www.youtube.com/watch?v=92zdDtpgNPs> — Previously labelled PC Jeweller. Maroon frontage and Bhavi lighting upper store.
+- Ramraj Cotton, Boduppal — <https://ramrajcotton.in/pages/store-locations> <https://www.caratlane.com/stores/caratlane-boduppal-hyderabad-1059/catalog> — Storefront proportions and detailing estimated.
+- Sri Bhavani Restaurant, LB Nagar — <https://www.snapchat.com/place/sri-bhavani-restaurant-bar/0c806acc-f626-11eb-b474-efc59ead5d93> — Formerly labelled HDFC. Restaurant and helmet retailer in street view.
+- Vanasthalipuram Post Office — <https://www.indiapost.gov.in/post-office-details?pincode=500070> — Storefront proportions and detailing estimated.
+- Pai International, Medipally — <https://magicpin.in/Hyderabad/Medipally/Electronics/Pai-Medipally/store/122a169> — Storefront proportions and detailing estimated.
+- Hyderabad Multispeciality Hospital — <https://www.practo.com/hyderabad/hospital/hyderabad-multispeciality-hospital-malakpet/overview> <https://www.innayatmedical.com/hospital/hyderabad-multi-specialty-hospital> — Storefront proportions and detailing estimated.
+- Renova Hospital, Langar Houz — <https://renovahospitals.com/contact-us> <https://www.novadb.in/portfolio/sai-ram-renova-hospitals-hyderabad/> — Storefront proportions and detailing estimated.
+- Apex Hospitals, Medipally — <https://apexhospitalshyd.in/> — Back of building visible. Highway elevation inferred from the site and official brand.
+- Kahani Cafe — <https://coffeewithkahani.in/> <https://www.zomato.com/hyderabad/kahani-cafe-nagole> — Compound and palms from street imagery. Front from cafe photography.
+- Shadan Hospital — <https://apps.searo.who.int/PHI/Institute/Details/252> <https://www.orchidfoundation.info/college/shadan-institute-of-medical-sciencesresearch-centre-and-teaching-hospital-peerancheru> — Campus photography, south arrival orientation inferred from drive and court.
+- LifeSpring Hospital, Amberpet — <https://assets-global.website-files.com/6145f7156a1337613524d548/62e7a7c53763641de8b29f6c_Future%20Generali%20network%20hospital%20%20-%20Pan%20India.pdf#page=14> — Maternity branch from map and address list. Upper levels approximate.
+- Sri Raghavendra Tiffins, Nallakunta — <https://www.swiggy.com/city/hyderabad/sri-raghavendra-tiffins-shivam-road-nallakunta-rest53637> — Storefront proportions and detailing estimated.
+- State Bank of India, Nagole — <https://sbi.bank.in/documents/17836/22946/05032026_Branches%2Bas%2Bon_31122025.pdf/f907ef2c-215b-a160-8444-f0f2785f8250?t=1772687949401#page=158> — Local map location, branch naming uncertain.
+
+#### Western Hyderabad
+
+The local building tiles provide footprint IDs and outlines. Coordinates link to the building, followed by the compass direction of the modelled entrance. Observations below distinguish clear front views from rear views, interiors and obstructions. The outlines are surveyed, while model heights, parking, roof hardware, planting, fences and most secondary elevations are estimates. Logos come from existing project artwork or the linked business websites. Lettering is typeset where artwork could not be verified.
+
+- **Arjun 70MM** [Map](https://www.google.com/maps/search/?api=1&query=17.496843,78.397015) · E. [Listing](https://in.bookmyshow.com/cinemas/hyd/arjun-70mm-kukatpally/buytickets/ARJU/20261226). The KPHB Street View check showed green mirrored glazing in a dark frame, a cyan diamond, a sliding gate and movie posters. The poster artwork is illustrative.
+- **Bajaj Electronics, Nizampet** [Map](https://www.google.com/maps/search/?api=1&query=17.510956,78.384774) · W. [Listing](https://www.bajajelectronics.com/stores/telangana/hyderabad/nizampet). The store’s listing puts shops 3 and 4 in Panchsheel Complex. The panorama showed the interior. The blue fascia follows another branch and the west road follows the map.
+- **Reliance Fresh, Gachibowli** [Map](https://www.google.com/maps/search/?api=1&query=17.441786,78.359765) · SW. [Listing](https://m.mouthshut.com/product-reviews/reliance-fresh-serilingampally-hyderabad-reviews-925903230-sort-recommended-order-d). Cyber Residency is listed on Old Mumbai Highway. The frontage was obscured. The sign, upper windows and setback landscaping are approximate, and current branding is uncertain.
+- **Vijetha Supermarket, Masjid Banda** [Map](https://www.google.com/maps/search/?api=1&query=17.464756,78.345141) · SW. [Listing](https://magicpin.in/Hyderabad/Sri-Ramnagar/Grocery/Vijetha-Super-Market%2C-Masjid-Banda/store/1a758b5). The panorama shows a green and white fascia below dark glazing, a gym above and a tree to the right. [Reference photo](https://media.licdn.com/dms/image/v2/C4D22AQE1fAqQLY298Q/feedshare-shrink_800/feedshare-shrink_800/0/1638121863466?e=2147483647&t=t8jRZBa4P7XwnR9UnuLgEHaEqlhzDus3bYMDnU8YJ5A&v=beta).
+- **Venkataramana Motors, Kondapur** [Map](https://www.google.com/maps/search/?api=1&query=17.469616,78.353070) · N. [Listing](https://dealer-locator.cars.tatamotors.com/tata-motors-venkataramana-motors-car-service-station-kondapur-hyderabad-87143/Contact-Us). The service centre faces the northern approach with blue corrugated cladding on its western elevation. The western side was visible in Street View. Service bay arrangement inferred.
+- **Star Hyper, Gachibowli** [Map](https://www.google.com/maps/search/?api=1&query=17.444355,78.355405) · SW. [Listing](https://magicpin.in/Hyderabad/Indira-Nagar/Grocery/Star-Hyper/store/430c07). The panorama showed the back. The long shopfront faces the mapped service lane. Orange trim and glazed grid reference the store photo. [Reference photo](https://cdn2.advanceinfotech.org/bharatdirectory.in/1200x675/business/6344/star-5-1728726378.webp). [star logo](https://mystar.in/cdn/shop/files/STAR_Logo_275x70px_2.jpg).
+- **Sri Anand Madhavi Milk Merchants** [Map](https://www.google.com/maps/search/?api=1&query=17.493484,78.332109) · W. The local building is labelled Apollo Pharmacy. The west-side panorama instead showed Sri Anand Madhavi Milk Merchants, a Thirumala shutter and a Sri Sai medical sign. The visible storefront was used. Business spelling transcribed from the panorama. [tirumala logo](https://www.tirumalamilk.com/images/logo_1.png).
+- **Hotel Shubham Celebrations, Miyapur** [Map](https://www.google.com/maps/search/?api=1&query=17.503383,78.362627) · W. [Listing](https://dhanturi.com/hotels/shubham-celebrations-miyapur). The hotel website locates this branch opposite D-Mart. Street View showed Croma on the left, Style Union on the right, a red-brown hotel sign, white fins and rows of glass. [Reference photo](https://r1imghtlak.mmtcdn.com/82476bc1-9d80-4fa9-a69d-6ac4d0aaf103.jpeg). [shubham logo](https://dhanturi.com/assets/logo/shubham-white.png).
+- **Cycle World, Miyapur** [Map](https://www.google.com/maps/search/?api=1&query=17.496152,78.363531) · N. [Listing](https://magicpin.in/Hyderabad/Hafeezpet/Other/Cycle-World-Miyapur-Multi-Brand-Bicycle-Store/store/855658). The map label was Bommarillu. In Street View, the yellow restaurant board is immediately west of this building. Cycle World’s listing independently identifies Plot 41 beside Bommarillu. The green cycle shop and Manappuram frontage were used. [cycle logo](https://cycleworld.in/user/cw-logo.jpg). [mfl logo](https://www.manappuram.com/themes/custom/mfl_bootstrap/MFL-logo.png).
+- **Supreme Trampoline Park** [Map](https://www.google.com/maps/search/?api=1&query=17.471008,78.330687) · W. [Listing](https://www.supremesports.com/contact.php). The interior panorama and sports centre references show red trampoline equipment. The west entrance, red framing and ribs are an interpretation of the hall footprint. [Reference photo](https://images.mindtrip.ai/attractions/4bef/c429/c120/47d7/2410/fade/707a/a8a7). [supreme logo](https://www.supremesports.com/images/logo.png).
+- **Ankura Hospital, Mehdipatnam** [Map](https://www.google.com/maps/search/?api=1&query=17.388543,78.430292) · W. [Listing](https://www.ankurahospitals.com/locations/mehdipatnam). Street View showed white upper walls above glass, the purple sign at left, a dark sliding gate at right and a clipped hedge with a metal railing. [Branch photo](https://cms.ankurahospitals.com/storage/A2oRWMYtfhMFgecycmsu0qUX3wCSj667vfg9jU0g.webp). [ankura logo](https://www.ankurahospitals.com/build/assets/Ankura-Logo-with-Registerd-mark-New-01-DTdersqc.svg).
+- **IRA Kitchen & Bar** [Map](https://www.google.com/maps/search/?api=1&query=17.454344,78.284322) · W. [Listing](https://www.district.in/dining/hyderabad/ira-kitchen-bar-sangareddy). Street View showed a rust-red arch at left, dark glass and white lettering above and palms in square planters. The address faces the petrol station on Space Station Road. [Reference photo](https://b.zmtcdn.com/data/pictures/1/21296551/0246e45fc2b3c541c5eb24cf7b8c9b01.jpg).
+- **Samastha Kitchen** [Map](https://www.google.com/maps/search/?api=1&query=17.467594,78.309331) · N. [Listing](https://www.district.in/dining/hyderabad/samastha-kitchen-lingampally). The low red brick frontage and shade tree follow the street check. Text and opening positions are estimates.
+- **Sangeetha Theatre, RC Puram** [Map](https://www.google.com/maps/search/?api=1&query=17.513399,78.286638) · W. [Listing](https://www.district.in/movies/sangeetha-theatre-rc-puram-formerly-svc-sangeetha-rc-reddy-colony-hyderabad-CD14166?fromdate=2026-12-31). The cinema listing confirms Sangeetha Theatre was formerly SVC Sangeetha. An intervening workshop obscured the west approach. Entrance position, colours and signage are estimates based on the footprint and west forecourt.
+- **People’s Hospital, Pragathi Nagar** [Map](https://www.google.com/maps/search/?api=1&query=17.518466,78.396874) · N. [Listing](https://peopleshospital.org/about-us/). The north entrance has grey window surrounds, a dark sign, small red multispeciality strip, blue detail and shrubs in the panorama. The rooftop logo position is approximate. [peoples logo](https://peopleshospital.org/wp-content/uploads/2023/11/Peoples-Hospital-_-Logo-300x62.png).
+- **Blue Sky Restaurant & Bar** [Map](https://www.google.com/maps/search/?api=1&query=17.506383,78.381544) · N. [Listing](https://magicpin.in/Hyderabad/Nizampet/Restaurant/Bluesky-Bar-And-Restaurant/store/197bcc). The street check showed butter-coloured walls, a brown canopy, a blue triangular entrance on the left and a small white board at right.
+- **KLM Fashion Mall, Kukatpally** [Map](https://www.google.com/maps/search/?api=1&query=17.495119,78.397561) · NE. [Listing](https://www.klmfashionmall.com/near-you/). KLM lists the store in KPHB’s first phase. Interior imagery only. The narrower rear or annex footprint may be the one mapped as KLM. The model faces the lane on the highway side and the elevation is inferred.
