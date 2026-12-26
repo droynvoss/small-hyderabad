@@ -15,7 +15,7 @@ export type SpecialLhbAsset='lhb-shatabdi'|'lhb-eog'|'lhb-vistadome'|'lhb-humsaf
 
 export type PaintedAsset = 'elephant-statue'|'elephant'|'giraffe'|'tiger'|'hippo'|'rickshaw'|'scooter'
   |'lion'|'lioness'|'bear'|'deer'|'rhino'|'leopard'|'gaur'|'hyena'|'macaque'
-  |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'ambedkar'|'masab-seated-buddha'|'hussain-sagar-buddha'|'ktm-duke-390'|'ktm-450-exc'|'ktm-790-adventure'|'bus'|'bus-express'|'cab'|'truck'|'wap4'|'wap7'|'wag9'|'lhb'|'icf-sleeper'|'icf-general'
+  |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'ambedkar'|'masab-seated-buddha'|'hussain-sagar-buddha'|'ktm-duke-390'|'ktm-450-exc'|'ktm-790-adventure'|'bus'|'bus-express'|'cab'|'truck'|'wap4'|'lhb'|'icf-sleeper'|'icf-general'
   |VandeAsset|SpecialLhbAsset|ShowroomAsset;
 
 type PaintedMesh={geometry:T.BufferGeometry;material:T.MeshStandardMaterial};

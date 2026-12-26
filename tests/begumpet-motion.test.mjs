@@ -27,8 +27,9 @@ for(const direction of [1,-1]){
       assert.ok(plan);
       const sample=s=>begumpetPose(plan,report.observedAt+s*1000);
       let prior=sample(0);
-      for(let i=1;i<=550;i++){
+      for(let i=1;i<=10*(plan.approach+plan.roll+plan.stop);i++){
         const pose=sample(i/10);
+        assert.ok(pose.dx*prior.dx+pose.dz*prior.dz>Math.cos(.025),'smooth runway exit and taxi');
         assert.ok(pose.estimated&&pose.agl<=prior.agl&&pose.agl>=0);
         assert.ok(Math.hypot(pose.x-prior.x,pose.z-prior.z)<speed*.0052);
         if(pose.phase==='Landing roll'){
@@ -39,7 +40,7 @@ for(const direction of [1,-1]){
       }
       assert.equal(sample(plan.approach+.1).phase,'Landing roll');
       assert.equal(sample(55).phase,'Taxiing');
-      const taxi=sample(55);
+      const taxi=sample(plan.approach+plan.roll+18);
       assert.ok(taxi.z-z-(taxi.x-x)*slope>2.25,'turned south beyond the runway edge');
       assert.ok(sample(55).moving&&sample(100).time>sample(55).time);
       const parked=sample(400);
@@ -115,7 +116,7 @@ test('Begumpet finishes a descending approach even when reception stops more tha
 
 test('Begumpet taxi reports resume toward the apron on their side or stop short outbound',()=>{
   for(const [x,z,heading,north] of [[-54,-545.3,316,true],[-45.3,-544,359,true],[-20,-544.6,307,true],
-    [-102.91,-521,180,false],[-31,-521,136,false],[35.4,-524.8,180,false],[80.32,-526,180,false]]){
+    [-102.91,-521,180,false],[-31,-521,136,false],[35.4,-524.8,180,false],[80.32,-526,180,false],[60,-516.89,270,false],[44,-516.66,90,false]]){
     const [lon,lat]=unproject(x,z);
     const track=h=>observeFlight(fix(1,0,{ground:true,lon,lat,heading:h,aircraftType:'C56X',speedKnots:16}),undefined,areas,530);
     const plan=begumpetTaxi(track(heading));
@@ -126,6 +127,14 @@ test('Begumpet taxi reports resume toward the apron on their side or stop short 
     assert.ok(field.aprons.some(r=>pointInPolygon(parked.x,parked.z,r)));
     const outbound=begumpetTaxi(track((heading+180)%360));
     assert.ok(outbound&&!outbound.stand);
+    for(const route of [plan,outbound]){
+      let prev=begumpetPose(route,1000);
+      for(let ms=100;ms<=route.stop*1000;ms+=100){
+        const p=begumpetPose(route,1000+ms);
+        assert.ok(prev.dx*p.dx+prev.dz*p.dz>Math.cos(.025));
+        prev=p;
+      }
+    }
     const stop=begumpetPose(outbound,400000);
     assert.ok(stop.ground&&stop.held&&stop.speedKnots===0&&holdingPoints.some(([,x,z])=>Math.hypot(stop.x-x,stop.z-z)<.3));
   }

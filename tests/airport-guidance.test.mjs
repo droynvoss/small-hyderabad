@@ -3,11 +3,12 @@ import {test} from 'node:test';
 import {createCanvas} from '@napi-rs/canvas';
 import {loadSource as load} from './load-source.mjs';
 import {readFileSync} from 'node:fs';
+import {rgiaApronIslands,rgiaApronLinks} from '../src/rgia-layout.ts';
 import {airfield,begumpetTaxiwaySigns} from '../src/begumpet-layout.ts';
 import {taxiCentreline} from '../src/taxi-centreline.ts';
 import {planAirportTaxi,roundedGroundPath,standGuidance} from '../src/airport-taxi.ts';
 import {distanceToAirportSegment,rgiaTaxiwaySigns,signWidth,surveyedRgiaAirport} from '../src/rgia-airfield.ts';
-import {flightPose,flightPoseBetween,flightTrackArea,observeFlight} from '../src/flight-motion.ts';
+import {flightPose,flightPoseBetween,pavedLink,flightTrackArea,observeFlight} from '../src/flight-motion.ts';
 import {unproject} from '../src/geo.mjs';
 
 const field=surveyedRgiaAirport(JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url))).airport);
@@ -95,6 +96,20 @@ for(const [name,lanes,signs,runways] of [
   });
 }
 
+test('apron islands leave a full paved lane and never connect reports through grass',()=>{
+  for(const {kerb} of rgiaApronIslands){
+    for(const p of kerb)assert.ok(clearance(p,primary)>.1,'kerb encroaches on the taxi lane');
+  }
+  const area=flightTrackArea({...field,aprons:[...field.aprons,...rgiaApronLinks],
+    islands:rgiaApronIslands.map(i=>i.kerb)});
+  assert.ok(pavedLink(area,-304,1907,-300,1907));
+  const report=(x,observedAt)=>{
+    const [lon,lat]=unproject(x,1903.6);
+    return observeFlight({id:'test',lon,lat,heading:90,ground:true,speedKnots:12,observedAt},undefined,[area],0);
+  };
+  assert.equal(flightPoseBetween(report(-306.24,0),report(-297.99,14000),7000),undefined);
+});
+
 test('arrivals leave either runway at the surveyed turnoff and join the painted gate lead',()=>{
   const gate={stand:[-382.232585,1899.796284],outward:[.007508,.999972]};
   const paint=standGuidance(field.aprons,field.taxiways)(gate);
@@ -125,4 +140,36 @@ test('live taxi updates follow the curve between fixes and park without snapping
     assert.ok(curve.slice(1).some((p,i)=>distanceToAirportSegment([pose.x,pose.z],curve[i],p)<.001));
   }
   assert.ok(Math.abs(flightPose(report(6,.25,90,1000,0),2000).z-.25)<.001);
+});
+
+test('departures brake at the hold and turn smoothly onto a confirmed runway at both airports',()=>{
+  const bpm={runways:[{p:airfield.runway,width:4.5}],taxiways:airfield.taxiways.map(([,p])=>p),aprons:airfield.aprons};
+  for(const [airport,signs,id,entry,lineup] of [
+    [field,rgiaTaxiwaySigns,'A10',[-558.26,1952.66,171],[-544.56,1963.82,89]],
+    [bpm,begumpetTaxiwaySigns,'B',[35.416,-525.60,359],[40.88,-536.21,89]],
+  ]){
+    const area=flightTrackArea({...airport,signs});
+    function report([x,z,heading],observedAt){
+      const [lon,lat]=unproject(x,z);
+      return observeFlight({id,lon,lat,heading,speedKnots:16,ground:true,observedAt},undefined,[area],0);
+    }
+    const a=report(entry,0),b=report(lineup,24000);
+    const [,x,z,yaw,k]=signs.find(([ref])=>ref===id);
+    const stop=flightPose(a,15000);
+    assert.ok(stop.held&&stop.speedKnots===0);
+    assert.ok(Math.hypot(stop.x-x+k*Math.cos(yaw),stop.z-z-k*Math.sin(yaw))<.25);
+    assert.ok(b.onStrip);
+    function replay(from,to){
+      let last=flightPose(from,from.report.observedAt);
+      for(let t=from.report.observedAt+50;t<=to.report.observedAt;t+=50){
+        const p=t===to.report.observedAt?flightPose(to,t):flightPoseBetween(from,to,t);
+        assert.ok(p.dx*last.dx+p.dz*last.dz>Math.cos(Math.PI/180),id+' heading at '+t);
+        assert.ok(Math.hypot(p.x-last.x,p.z-last.z)<.1,id+' jump at '+t);
+        last=p;
+      }
+    }
+    replay(a,b);
+    // The previous fix was on the parallel, exactly at the start of B.
+    if(id==='B')replay(report([32.796,-516.488,90],-16000),a);
+  }
 });

@@ -1,8 +1,24 @@
 import type { CitySite } from './city-site-places';
 
-export type CinemaDistrictKey=`cinema-district:${'tnr'|'vyjayanthi'|'eeshwar'}`;
+export type CinemaDistrictKey=`cinema-district:${'tivoli'|'talluri'|'tnr'|'vyjayanthi'|'eeshwar'}`;
 
 export const cinemaDistricts:CitySite[]=[
+  {
+    key:'cinema-district:tivoli',id:'tivoli-cinemas-secunderabad',name:'Tivoli Cinemas',
+    category:'Gunrock Enclave · Cinema',center:[296.33,-480.36],pin:[294.39,-481.12],span:14,angle:-2.26,lift:1.63,
+    radius:8,importance:5,detailSpan:[53,119],labelSpan:139,clearTrees:[291.68,-485.48,302.28,-475.94],
+    fact:'The Tivoli marquee faces the forecourt at the bend of General Choudhuri Road by the NCC ground in Secunderabad.',
+    aliases:['Tivoli Theatre','Tivoli Cinema','Tivoli Talkies','Tivoli Gunrock'],
+    footprintIds:['34b92ddf-583b-4115-9a68-3c097395846e'],footprintHeights:[1.49],
+  },
+  {
+    key:'cinema-district:talluri',id:'talluri-theatres-kushaiguda',name:'Talluri Theatres',
+    category:'Kushaiguda · Cinema',center:[1140.78,-808.73],pin:[1140.98,-809.15],span:10,angle:.38,lift:1.68,
+    radius:5.7,importance:5,detailSpan:[49,101],labelSpan:122,clearTrees:[1137.94,-811.55,1143.99,-805.94],
+    fact:'The three-screen cinema in Kushaiguda’s industrial area is shown here with its Talluri frontage before the redevelopment.',
+    aliases:['Talluri Theatre','Talluri Multiplex','Talluri ECIL','Talluri Cinema'],
+    footprintIds:['79c4a893-4fd6-4fb1-85ba-e54a2f69305d','6293fc24-abd2-4827-a75e-18e4902b83bd'],footprintHeights:[1.58,.36],
+  },
   {
     key:'cinema-district:tnr',id:'tnr-north-city-mall',name:'TNR North City Mall',
     category:'Suchitra · Mall and multiplex',center:[132.91,-1091.36],span:16,angle:1.59,polar:1.05,lift:3.85,

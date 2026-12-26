@@ -120,7 +120,7 @@ export function parkedTrain(art:SiteArt,f:ReturnType<typeof frame>,bay:number,ba
   for(let i=0;i<3;i++){
     const at=u-i*1.96;
     const face=([1,0,-1] as const)[i];
-    if(!parkedCars.has(face))parkedCars.set(face,metroCar(face,true));
+    if(!parkedCars.has(face))parkedCars.set(face,metroCar(face));
     const scale=1.96/metroPitch;
     const car=parkedCars.get(face)!.clone().scale(scale,scale,scale).rotateY(Math.PI/2-q.turn);
     art.coloredGeometry(car.translate(...q.point(at,v,q.grade(at,v)+height)),'metal');

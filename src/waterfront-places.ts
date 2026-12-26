@@ -156,7 +156,7 @@ export const waterfrontSites=[
       footprintIds:['560d0474-f77b-40f1-b26f-a31e8c8af5dd','2ebf96c3-787c-45e5-956c-e40bf987a3a7','0df031ee-938e-491d-809d-c9532e244dfa',
         'be6cd235-0e54-45ab-aaae-9a040dc3fd6d','5a434718-99df-4d21-887a-7757932d73ee','326440cd-fdff-4ab7-ba2e-eaad18af3a50',
         '2f75879c-987e-4071-bbff-09705313f892','1772f652-fcd0-4ef5-8963-6bf6119545e6'],clearTrees:[.08,-26.11,8.83,-18.04]}),
-  place('prasads','prasads-multiplex','Prasads Multiplex','NTR Gardens · Cinema',[8.8,-86.9],22,-2.27,3.8,9,
+  place('prasads','prasads-multiplex','Prasads Multiplex','NTR Gardens · Cinema',[8.8,-86.9],16,-2.43,3.8,9,
     'The lakefront multiplex opened in 2003. Its former IMAX auditorium is now home to Prasads’ PCX screen.',{
       pin:[7.8,-87.2],importance:5,detailSpan:[118,185],labelSpan:175,labelRequiresModel:true,
       aliases:['Prasads Theatre','Prasads IMAX','Prasads PCX','Prasad Multiplex','Prasadz','IMAX Hyderabad'],

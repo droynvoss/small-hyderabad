@@ -164,7 +164,7 @@ export async function cardRenderer(){
   return async (place,preview)=>{
     if(preview){
       const picture=await loadImage(preview);
-      // Keep full resolution for crawlers, ship a small image for search.
+      // Keep full resolution for crawlers, ship a small image for Featured.
       thumb.getContext('2d').drawImage(picture,0,0,192,132);
       writeFileSync('dist/place-previews/'+place.id+'.webp',thumb.toBuffer('image/webp',82));
       drawScene(g,picture);

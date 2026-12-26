@@ -2,7 +2,7 @@ import * as T from 'three';
 import { gradeMapColor, paintPlate } from './illustrated-material';
 import { pencilBankColor, pencilLinesEnabled } from './pencil-lines';
 import type { MapPolygon } from './region';
-import type { WaterProfile } from './district-water-palettes';
+import { lakeColors, type WaterProfile } from './district-water-palettes';
 
 function bankTexture(lake:MapPolygon,bounds:T.Vector4,bankRange:number,size:number) {
   const [left,top,width,depth]=bounds.toArray();
@@ -42,11 +42,25 @@ function bankTexture(lake:MapPolygon,bounds:T.Vector4,bankRange:number,size:numb
   return texture;
 }
 
-export function applyWaterWash(material:T.MeshBasicMaterial|T.MeshStandardMaterial) {
+// Both the batched surface and the shoreline overlay use world-space wave coordinates.
+const wavePattern=`          float wind = safTime * .39;
+          // Bend the crests and break up parallel rows of highlights with the
+          // same flow field. No noise lookup or additional wave harmonics.
+          float crossFlow = sin(p.x * .84 + p.y * .32) + sin(p.x * .29 - p.y * .77) * 1.22;
+          float phase = p.y * 4.9 + p.x * .87 + crossFlow
+            + sin(p.y * 1.37 + p.x * .26 + wind * .52) * .33 - wind;
+          float band = sin(phase);
+          float width = min(.4, fwidth(phase));
+          float streak = smoothstep(.915 - width * .33, .998, band);
+          float cross = sin(p.x * 1.83 - p.y * 1.19 + crossFlow * 1.53 + pockets - wind * .48);
+          float fragments = smoothstep(.38, .93, cross + .51 * mottling) * smoothstep(-.58, .65, pockets);`;
+
+export function applyWaterWash(material:T.MeshBasicMaterial,time:{value:number}) {
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
     compile.call(this,shader,renderer);
     gradeMapColor(shader);
+    shader.uniforms.safTime=time;
     shader.uniforms.waterPigment={value:paintPlate()};
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec2 waterWashPoint;')
@@ -54,13 +68,21 @@ export function applyWaterWash(material:T.MeshBasicMaterial|T.MeshStandardMateri
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <common>',`#include <common>
         varying vec2 waterWashPoint;
-        uniform sampler2D waterPigment;`)
+        uniform sampler2D waterPigment;
+        uniform float safTime;`)
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec2 flow = mat2(.992,-.126,.126,.992) * waterWashPoint;
         flow += vec2(9.0*sin(flow.y*.006),4.7*sin(flow.x*.013+flow.y*.023));
         vec2 pools = texture2D(waterPigment, flow * vec2(.008,.032)).ga - .5;
         float tide = pools.x * .27 + pools.y * .14;
-        diffuseColor.rgb *= vec3(1.0+tide*.66, 1.0+tide*1.18, 1.0+tide*.82);`);
+        diffuseColor.rgb *= vec3(1.0+tide*.66, 1.0+tide*1.18, 1.0+tide*.82);
+        vec2 p = waterWashPoint;
+        float detail = 1.0 - smoothstep(.12,.61,length(fwidth(p)));
+        if(detail > .008) {
+          float mottling = pools.x * 2.0, pockets = pools.y * 2.0;
+          ${wavePattern}
+          diffuseColor.rgb *= 1.0 + (band * .027 + streak * fragments * .72) * detail;
+        }`);
   };
   material.customProgramCacheKey=()=>key+'|water-wash';
 }
@@ -151,17 +173,7 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
           color *= 1.0 - cover * .24;
         }
         if (safDetail > .008) {
-          float wind = safTime * .39;
-          // Bend the crests and break up parallel rows of highlights with the
-          // same flow field. No noise lookup or additional wave harmonics.
-          float crossFlow = sin(p.x * .84 + p.y * .32) + sin(p.x * .29 - p.y * .77) * 1.22;
-          float phase = p.y * 4.9 + p.x * .87 + crossFlow
-            + sin(p.y * 1.37 + p.x * .26 + wind * .52) * .33 - wind;
-          float band = sin(phase);
-          float width = min(.4, fwidth(phase));
-          float streak = smoothstep(.915 - width * .33, .998, band);
-          float cross = sin(p.x * 1.83 - p.y * 1.19 + crossFlow * 1.53 + pockets - wind * .48);
-          float fragments = smoothstep(.38, .93, cross + .51 * mottling) * smoothstep(-.58, .65, pockets);
+          ${wavePattern}
           float clear = smoothstep(.12, .76, bank);
           rippleInk = mix(rippleInk, reflectedInk, reflection * .44);
           color = mix(color, rippleInk, streak * fragments * clear * (.16 + .18 * reflection) * safDetail);
@@ -173,21 +185,13 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
   return {material,setTime,setSolar:(value:T.Vector4)=>{solar.value=value;},time,detail,paint,dispose:()=>distance.dispose()};
 }
 
-export function createSiteWater(lake:MapPolygon,color:string,time:{value:number}) {
+export function createSiteWater(lake:MapPolygon,time:{value:number}) {
   const bounds=new T.Box2().setFromPoints(lake.p.map(([x,z])=>new T.Vector2(x,z)));
   const span=bounds.getSize(new T.Vector2());
-  const deep=new T.Color(color);
-  const shelf=deep.clone().lerp(new T.Color('#62c6be'),.62);
-  const silt=shelf.clone().lerp(new T.Color('#92cbb0'),.58);
-  const ripple=deep.clone().lerp(new T.Color('#d5e5dc'),.68);
-  const tones=(brightness:number)=>{
-    const tint=(source:T.Color)=>'#'+source.clone().multiplyScalar(brightness).getHexString();
-    return {deep:tint(deep),shelf:tint(shelf),silt:tint(silt),ripple:tint(ripple)};
-  };
   const water=createDistrictWater(lake,{
     name:'Site pond',at:bounds.getCenter(new T.Vector2()).toArray(),
     bankRange:T.MathUtils.clamp(Math.min(span.x,span.y)*.24,.10,5.8),
-    detailRange:[30,95],colors:{day:tones(1),sunset:tones(.81),night:tones(.27)},
+    detailRange:[30,95],colors:lakeColors,
   },time,span.length()>10?64:32);
   water.detail.value=1;
   return water;

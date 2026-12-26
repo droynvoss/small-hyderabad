@@ -161,6 +161,15 @@ test('closely paired carriageways leave a median without narrowing a grade-separ
   assert.equal(width(west),width(east));
   assert.equal(width(bridge),pavementWidth(bridge));
   assert.equal(width(crossing),pavementWidth(crossing));
+  const ramp={k:'tertiary',p:[[12,.67],[0,.67]]};
+  const paired=fitParallelRoads([west,ramp]);
+  assert.ok((paired(ramp)+paired(west))/2<.67);
+  assert.ok(paired(ramp)<paired(west));
+  const slip={...ramp,k:'motorway_link'};
+  const linked=fitParallelRoads([west,slip]);
+  assert.ok((linked(slip)+linked(west))/2<.67);
+  const fixed={...ramp,pavement:.94};
+  assert.equal(fitParallelRoads([west,fixed])(fixed),.94);
 });
 
 test('bridge grade tapers toward a connected ramp while parallel roads retain their height', () => {

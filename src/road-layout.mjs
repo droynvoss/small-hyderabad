@@ -5,17 +5,20 @@ export const isMainRoad=road=>/^(motorway|trunk|primary|secondary|tertiary)$/.te
 
 /** A clipped map source can contain the same edge on two roads or in two tiles. */
 export function uniqueRoadEdges(roads) {
-  const seen=new Set(),result=[];
+  const levels=new Map(),result=[];
   for(const road of roads){
     const {p,k,y=0}=road;
     // The same strip can arrive both as a neighbourhood street and as
     // its access road. Distinct levels must remain independent.
     const surface=k==='service'?'residential':k;
+    const layer=surface+':'+y;
+    let seen=levels.get(layer);
+    if(!seen)levels.set(layer,seen=new Set());
     let start=0,previous=p.length>1?key(p[0]):'';
     for(let i=1;i<p.length;i++){
       const a=previous,b=key(p[i]);
       previous=b;
-      const id=surface+':'+y+':'+(a<b?a+'>'+b:b+'>'+a);
+      const id=a<b?a+'>'+b:b+'>'+a;
       if(a===b||seen.has(id)){
         if(i-start>1)result.push({...road,p:p.slice(start,i)});
         start=i;
@@ -73,7 +76,7 @@ export function fitParallelRoads(roads) {
   // edge to all the cells touched by its padded bounds.
   const index=new Map(),segments=new Map(),cellSize=4;
   for(const road of roads){
-    if(!/^(motorway|trunk|primary|secondary)$/.test(road.k))continue;
+    if(!isMainRoad(road)||road.pavement)continue;
     const list=[];
     segments.set(road,list);
     for(let i=1;i<road.p.length;i++){
@@ -96,8 +99,8 @@ export function fitParallelRoads(roads) {
   const widths=new WeakMap();
   for(const [road,list] of segments){
     const width=pavementWidth(road),level=grade(road);
-    const reach=Math.sqrt(4+width*width);
-    let matched=0,total=0,spacing=0;
+    const reach=Math.hypot(2,(width+roadWidth.motorway)/2);
+    let matched=0,total=0,spacing=0,previous=width,tightest=width;
     for(const edge of list){
       total+=edge.length;
       const x=edge.x+edge.dx*edge.length*.5,z=edge.z+edge.dz*edge.length*.5;
@@ -110,23 +113,53 @@ export function fitParallelRoads(roads) {
           const bucket=column.get(b);
           if(!bucket)continue;
           for(const other of bucket){
-            if(other.road===road||other.road.k!==road.k||grade(other.road)!==level)continue;
+            if(other.road===road||grade(other.road)!==level)continue;
             if(Math.abs(edge.dx*other.dx+edge.dz*other.dz)<.992)continue;
             const ox=x-other.x,oz=z-other.z,along=ox*other.dx+oz*other.dz;
             if(along<0||along>other.length)continue;
             const distance=Math.abs(ox*other.dz-oz*other.dx);
-            if(distance>.24&&distance<closest)closest=distance;
+            if(distance<=.24)continue;
+            const combined=width+pavementWidth(other.road);
+            if(distance*2<combined)closest=Math.min(closest,distance*2*width/combined);
           }
         }
       }
-      if(closest<width){matched+=edge.length;spacing+=closest*edge.length;}
+      if(closest<width){
+        matched+=edge.length;
+        spacing+=closest*edge.length;
+        // Require two adjacent samples before a pinch can narrow the pair.
+        tightest=Math.min(tightest,Math.max(previous,closest));
+      }
+      previous=closest;
     }
-    if(matched>=3&&matched>=total*.72)widths.set(road,Math.min(width,Math.max(width*.58,spacing/matched-.075)));
+    // Allow long paired stretches even when the road continues past the divider.
+    if(matched>=3&&(matched>=total*.65||(matched>=30&&matched>=total*.42))){
+      const target=Math.min(spacing/matched-.075,tightest-.035);
+      // A short pinch at a slip road must not squeeze the entire boulevard.
+      widths.set(road,Math.max(.36,width*.42,spacing/matched*.78,target));
+    }
   }
   return road=>widths.get(road)??pavementWidth(road);
 }
 
-const key=([x,z])=>x.toFixed(2)+','+z.toFixed(2);
+// Survey coordinates already have two decimals. Use compact integer keys
+// without formatting every vertex. Preserve toFixed rounding (including
+// negative values that round to -0.00) for hand-drawn connections.
+const hundredths=value=>{
+  const scaled=Math.round(value*100);
+  if(scaled/100===value)return scaled;
+  const rounded=Math.round(Number(value.toFixed(2))*100);
+  return rounded===0&&value<0?'-0':rounded;
+};
+const key=([x,z])=>hundredths(x)+','+hundredths(z);
+
+// Split points use the same precision. Pack local coordinates into one exact
+// integer Map key, with a string fallback outside the map and for signed zero.
+export function roadVertexKey([x,z]){
+  const a=hundredths(x),b=hundredths(z);
+  return typeof a==='number'&&typeof b==='number'&&Math.abs(a)<1e6&&Math.abs(b)<1e6
+    ?a*2e6+b:a+','+b;
+}
 const grade=road=>road.y??0;
 const smooth=(value,max)=>{
   const t=Math.max(0,Math.min(1,value/max));

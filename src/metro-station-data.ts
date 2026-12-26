@@ -10,9 +10,8 @@ const platforms=survey.stations as unknown as Record<string,Record<string,Profil
 export const metroFootprintIds=survey.replace;
 export const metroFrontages:Record<string,Frontage>={
   ...survey.frontages as unknown as Record<string,Frontage>,
-  '744ba94b-a3ec-466a-a6db-e511eb706726':['metro-ameerpet','retail','South India Shopping Mall'],
-  'bc89e6a5-e8ed-4ee7-8a73-120fda9aef94':['metro-ameerpet','retail',''],
-  '557cd990-95f5-471c-96ee-554fd216876b':['metro-ameerpet','market',''],
+  'bc89e6a5-e8ed-4ee7-8a73-120fda9aef94':['ameerpet','retail',''],
+  '557cd990-95f5-471c-96ee-554fd216876b':['ameerpet','market',''],
 };
 export const uppalIsland:MapPoint[]=[
   [1009.86,38.77],[1010.48,39.71],[1011.24,39.85],[1012.20,39.14],[1012.26,38.31],

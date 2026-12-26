@@ -1,6 +1,8 @@
 import type { CitySite } from './city-site-places';
 import type { Building, Road } from './region';
 import type { MapPoint } from './transit-data';
+import { rowVenues, type RowVenue } from './kbr-row-places';
+import { westParadeVenues, type WestParadeVenue } from './west-parade-places';
 import index from './jubilee-venue-index.json';
 import corrections from './jubilee-venue-corrections.json';
 
@@ -93,7 +95,7 @@ const places = {
 } satisfies Record<keyof typeof index,Omit<CitySite,'key'|'center'|'radius'|'footprintIds'>>;
 
 export type JubileeVenue = keyof typeof places;
-export type JubileeVenueKey = `jubilee-venue:${JubileeVenue}`;
+export type JubileeVenueKey = `jubilee-venue:${JubileeVenue|RowVenue|WestParadeVenue}`;
 
 export const jubileeVenues:CitySite[]=(Object.keys(places) as JubileeVenue[]).map(key=>{
   const footprint=index[key];
@@ -107,6 +109,8 @@ export const jubileeVenues:CitySite[]=(Object.keys(places) as JubileeVenue[]).ma
     labelRequiresModel:false,
   };
 });
+
+jubileeVenues.push(...rowVenues,...westParadeVenues);
 
 export const jubileeVenueMassing=corrections.massing as {tilePoint:MapPoint;building:Building}[];
 export const jubileeVenueArtefacts=corrections.retired;

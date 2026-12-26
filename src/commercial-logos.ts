@@ -1,3 +1,14 @@
+import pumaCat from './logos/puma-cat.webp?no-inline';
+import samsung from './logos/samsung.webp?no-inline';
+import woodland from './logos/woodland.png?no-inline';
+import bajajElectronics from './logos/bajaj-electronics.svg?no-inline';
+import kotak from './logos/kotak.svg?no-inline';
+import smartVision from './logos/smartvision.png?no-inline';
+import pizzaHut from './logos/pizza-hut.png?no-inline';
+import krisheWeWork from './logos/wework.webp?no-inline';
+import leMeridien from './logos/le-meridien.webp?no-inline';
+import hsbc from './logos/hsbc.webp?no-inline';
+import jayabheri from './logos/jayabheri.webp?no-inline';
 import trueBlack from './logos/true-black.webp?no-inline';
 import f3Cafe from './logos/f3-cafe.webp?no-inline';
 import bluetokai from './logos/blue-tokai.webp?no-inline';
@@ -48,7 +59,7 @@ import courtyard from './logos/courtyard.webp?no-inline';
 import theobroma from './logos/theobroma.webp?no-inline';
 import ltm from './logos/ltm.svg?no-inline';
 import universityWall from './logos/mu-wall.webp?no-inline';
-import university from './logos/mu.webp?no-inline';
+import university from './logos/mu.png?no-inline';
 import tata from './logos/tata-mark.svg?no-inline';
 import accenture from './logos/accenture.webp?no-inline';
 import adp from './logos/adp.svg?no-inline';
@@ -62,6 +73,7 @@ import bluedart from './logos/bluedart.webp?no-inline';
 import bharatpetroleum from './logos/bharat-petroleum.webp?no-inline';
 import burgerking from './logos/burgerking.webp?no-inline';
 import croma from './logos/croma.svg?no-inline';
+import southIndia from './logos/south-india.webp?no-inline';
 import decathlon from './logos/decathlon.svg?no-inline';
 import deloitte from './logos/deloitte.svg?no-inline';
 import dlf from './logos/dlf.svg?no-inline';
@@ -136,6 +148,10 @@ import hyatt from './logos/hyatt.svg?no-inline';
 import sheraton from './logos/sheraton.svg?no-inline';
 
 export const commercialLogos:Record<string,string>={
+  'WEWORK':krisheWeWork,
+  'LE MÉRIDIEN':leMeridien,
+  'HSBC':hsbc,
+  'JAYABHERI':jayabheri,
   'TRUE BLACK':trueBlack,
   'F3':f3Cafe,
   'BLUE TOKAI':bluetokai,
@@ -199,6 +215,7 @@ export const commercialLogos:Record<string,string>={
   'BHARAT PETROLEUM EMBLEM':bharatpetroleum,
   'BURGER KING':burgerking,
   'CROMA':croma,
+  'SOUTH INDIA SHOPPING MALL':southIndia,
   'DECATHLON':decathlon,
   'DELOITTE':deloitte,
   'DLF CYBER CITY':dlf,
@@ -236,6 +253,13 @@ export const commercialLogos:Record<string,string>={
   'CANON':canon,
   'PORSCHE':porsche,
   'PVR':pvr,
+  'PUMA CAT':pumaCat,
+  'SAMSUNG':samsung,
+  'WOODLAND':woodland,
+  'BAJAJ ELECTRONICS':bajajElectronics,
+  'KOTAK':kotak,
+  'SMARTVISION':smartVision,
+  'PIZZA HUT':pizzaHut,
   'RATNADEEP':ratnadeep,
   'RELIANCE DIGITAL':reliance,
   'ROYAL ENFIELD':royalenfield,

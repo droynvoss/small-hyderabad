@@ -272,7 +272,180 @@ function* eeshwar(art:SiteArt){
   }
 }
 
+// Backlit poster cases with graphic silhouettes, kept inside the frame.
+function playbill(q:Yard,u:number,v:number,y:number,i:number){
+  const base=['#24465d','#923c32','#554376'][i%3];
+  q.box(u,v,.321,.039,.458,y,steel);
+  q.box(u,v+.021,.293,.012,.43,y+.014,base);
+  q.box(u+.042,v+.03,.135,.008,.175,y+.16,'#dda55a','lamp');
+  q.box(u-.038,v+.035,.081,.008,.193,y+.095,'#31303b');
+  q.box(u-.038,v+.036,.055,.009,.054,y+.299,'#31303b');
+  for(const h of [.06,.375])q.box(u,v+.043,.23,.008,.021,y+h,ivory,'lamp');
+}
+
+function* tivoli(art:SiteArt){
+  const q=yard(art,294.46,-481.77,1.957),y=q.grade(0,0)+.081;
+  // Follow the two angled street faces and the recessed service court on the east.
+  const hall:Ring=[[302.23,-480.42],[299.02,-483.97],[298.15,-482.96],[295.36,-483.99],
+    [294.32,-481.43],q.at(.358,.324),q.at(1.071,.325),[293.95,-480.82],[292.81,-478.02],
+    [297.75,-476],[299.21,-479.44],[297.74,-480.29],[298,-481.18],[298.81,-480.9],
+    [299.89,-480.01],[299.55,-479.64],[300.4,-478.75]];
+  const lot:Ring=[q.at(-4.72,-1.47),q.at(-3.56,-4.07),q.at(-1.66,-7.93),q.at(.91,-6.64),
+    q.at(.93,-5.336),q.at(4.29,-5.278),q.at(4.31,1.66),q.at(-.85,1.61),q.at(-2.68,1.19),q.at(-4.65,.12)];
+  art.grade(lot,.046,'#cabba7');
+  // A slim parapet fits the passage between the screen hall and its neighbours.
+  for(let i=1;i<6;i++){
+    const [x,z]=lot[i-1],[a,b]=lot[i],edge=yard(art,x,z,Math.atan2(b-z,a-x));
+    const width=Math.hypot(a-x,b-z),n=Math.ceil(width/.82);
+    for(let j=0;j<n;j++){
+      const u=(j+.5)*width/n,base=edge.grade(u,0);
+      edge.box(u,0,width/n+.001,.042,.265,base-.051,'#bdb398');
+      edge.box(u,0,width/n+.001,.051,.026,base+.214,ivory);
+    }
+  }
+  estateWall(art,[lot[5],lot[6],q.at(3.53,1.65)]);
+  estateWall(art,[q.at(2.57,1.64),lot[7],lot[8],q.at(-3.16,.93)],true);
+  estateWall(art,[q.at(-4.09,.42),lot[9],lot[0]],true);
+  for(const [a,b,join] of [[q.at(-4.09,.42),q.at(-3.16,.93),q.at(-3.68,1.39)],[q.at(2.57,1.64),q.at(3.53,1.65),q.at(3.03,1.92)]]){
+    estateGate(art,[a,b]);
+    art.path([[(a[0]+b[0])/2,(a[1]+b[1])/2],join],.71,.052,'#b4afa3');
+  }
+  const low=Math.min(...hall.map(([x,z])=>art.floor(x,z)))-.069;
+  art.prism(hall,low,y+1.38-low,'#e4d1ab','#c8ba9d');
+  roofEdge(art,hall,y+1.41,ivory,.041);
+  for(const [index,face] of walls(art,hall).entries()){
+    if(face.length<1.1||index===3||index===7)continue;
+    face.ledge(0,1,y+1.29,y+1.35,.041,'#b28462');
+    const n=Math.floor(face.length/.542);
+    for(let i=0;i<n;i++)face.panel((i+.17)/n,(i+.83)/n,y+1.13,y+1.23,'#685950','solid');
+  }
+  q.box(2.28,-2.49,3.28,4.57,.221,y+1.38,'#c9bda3');
+  for(let j=-6;j<=6;j++)q.box(2.28+.241*j,-2.49,.024,4.57,.014,y+1.601,silver);
+  for(let j=0;j<3;j++){
+    const v=-1.17-j*.53;
+    q.box(-1.64,v,.761,.425,.156,y+1.38,silver);
+    for(const u of [-1.82,-1.46]){
+      art.cylinder(...q.at(u,v),.144,.025,y+1.536,steel,12);
+      for(let i=-2;i<=2;i++)q.box(u+i*.046,v,.018,.253,.016,y+1.561,silver);
+    }
+  }
+  yield;
+  // Marquee and ticket lobby on the left. A lower shopfront wraps the
+  // projecting central bay, with three wide hoardings above its awning.
+  const navy='#202c45',graphite='#373640',aqua='#39bdcb';
+  q.box(-1.036,.039,2.68,.146,1.266,y-.042,'#dac196');
+  q.box(-1.036,-.067,2.22,.391,.263,y+1.253,'#e1cbac');
+  q.box(-1.036,-.067,2.26,.415,.029,y+1.516,ivory);
+  q.box(-1.036,.154,2.055,.077,.537,y+.794,navy);
+  facadeMark(walls(art,q.rectangle(-1.036,.154,2.055,.077))[2],'TIVOLI',.5,y+1.064,1.99,.495,.009,ivory);
+  q.box(-1.024,.141,2.646,.081,.568,y-.034,graphite);
+  glazing(q,-1.597,.193,1.25,.267,y+.121,4,1,silver);
+  glazing(q,-.414,.195,.849,.427,y+.011,4,1,'#b9a485');
+  board(art,q,-1.6,.538,1.26,.131,y+.454,'TICKETS',navy,'#ffce76');
+  q.box(-1.596,.248,1.28,.148,.029,y+.123,silver);
+  for(let i=0;i<=4;i++){
+    const u=-2.222+i*.313;
+    q.box(u,.415,.014,.316,.012,y+.106,steel);
+    for(const v of [.313,.563])art.cylinder(...q.at(u,v),.01,.155,q.grade(u,v)+.048,silver,6);
+  }
+  q.box(-1.035,.299,2.753,.468,.065,y+.534,ivory);
+  for(let j=0;j<16;j++)q.box(-2.28+j*.166,.505,.041,.013,.022,y+.527,warm,'lamp');
+  // Two-tone pavers along the lobby and concession walk.
+  for(let j=0;j<3;j++)for(let i=0;i<32;i++){
+    art.grade(q.rectangle(-2.278+i*.171,.598+j*.092,.168,.09),.054,(i+j)%2?'#b19e87':'#ddcbb2');
+  }
+  yield;
+  q.box(1.811,.26,3.061,.477,.61,y-.062,graphite);
+  for(const x of [.786,1.804,2.821]){
+    glazing(q,x,.513,.898,.436,y+.014,5,3,x>2?aqua:steel);
+    for(const s of [-1,1])q.box(x+s*.479,.541,.021,.032,.085,y+.307,ivory,'lamp');
+  }
+  q.box(2.82,.546,.199,.03,.422,y+.019,aqua);
+  glazing(q,2.82,.565,.168,.269,y+.134,2,2,aqua);
+  q.box(1.806,.521,3.105,.201,.151,y+.466,graphite);
+  for(const [i,label] of ['WOK OF FAME','SQUARE TREAT CO','CREW'].entries()){
+    board(art,q,.786+1.018*i,.619,.909,.139,y+.47,label,i===1?'#8c3048':navy,i===0?warm:ivory);
+  }
+  q.box(1.805,.432,3.08,.065,.586,y+.63,steel);
+  facadeMark(walls(art,q.rectangle(1.805,.432,3.08,.065))[2],'NOW SHOWING',.5,y+.922,3.024,.53,.008,ivory,true,'TIVOLI PLAYBILLS');
+  for(const u of [.792,1.805,2.818]){
+    art.beam(q.point(u,.431,y+1.207),q.point(u,.709,y+1.329),.012,steel);
+    q.box(u,.704,.081,.064,.032,y+1.298,steel);
+    q.box(u,.704,.068,.051,.009,y+1.289,ivory,'lamp');
+  }
+  q.box(3.683,.145,.638,.061,.407,y-.015,'#775c4e');
+  for(const u of [-2.19,.115,1.32,2.8])art.glow(...q.at(u,.55),y+.474,1.23,3);
+  yield;
+  // The return wall angles across the west end of the front row.
+  bays(art,q,-1.047,1.05,7);
+  bays(art,q,1.968,1.295,7,true);
+  const side=yard(art,...q.at(-3.94,-1.107),q.turn+Math.PI/2);
+  bays(art,side,0,0,6);
+  for(const [u,v] of [[-4.32,-.261],[-3.36,-2.74],[-2.976,-1.556],[-2.784,-.46],[3.925,1.224],[.045,1.319]]){
+    planter(art,q,u,v,.773);
+  }
+  for(const u of [-2.61,3.614])poleLight(art,...q.at(u,1.029),.71);
+}
+
+function* talluri(art:SiteArt){
+  // Keep the four surveyed service drives through the forecourt and behind the hall.
+  const q=yard(art,1140.975,-808.27,-.032),y=q.grade(0,0)+.075;
+  const sandstone='#a15744',cream='#eddcb5';
+  const outline=q.rectangle(0,-1.175,4.63,2.35);
+  art.grade(q.rectangle(-.041,-.446,6.16,5.25),.033,'#bcb6a7');
+  const low=Math.min(...outline.map(([x,z])=>art.floor(x,z)))-.058;
+  q.box(0,-1.175,4.63,2.35,y+1.58-low,low,cream);
+  roofEdge(art,outline,y+1.604,silver,.044);
+  q.box(0,-1.193,4.28,1.87,.082,y+1.581,'#b1af9f');
+  for(let j=-6;j<=6;j++)q.box(.316*j,-1.193,.015,1.87,.013,y+1.663,silver);
+  for(const side of [-1,1]){
+    const wall=yard(art,...q.at(side*2.319,-1.175),q.turn-side*Math.PI/2);
+    wall.box(0,0,2.347,.061,.698,y-.043,sandstone);
+    for(let j=-2;j<=2;j++){
+      wall.box(.439*j,.022,.044,.067,1.513,y,'#dbc8a7');
+      wall.box(.439*j+.108,.037,.125,.025,.095,y+1.21,steel);
+    }
+    wall.box(-side*.727,.044,.323,.032,.35,y,'#624d48');
+  }
+  q.box(0,.012,4.63,.043,.716,y-.057,sandstone);
+  for(let i=0;i<4;i++)q.box(0,.036,4.626,.011,.014,y+.155*i,'#c78565');
+  q.box(0,.041,4.65,.064,.051,y+.674,ivory);
+  q.box(0,.031,4.69,.082,.061,y+1.476,ivory);
+  glazing(q,.395,.064,1.378,1.012,y,6,4,silver);
+  q.box(.394,.215,1.71,.389,.062,y+.519,'#dab986');
+  for(const u of [-.203,.992]){
+    q.box(u,.295,.054,.063,.341,y,steel);
+    for(const s of [-1,1])art.beam(q.point(u,.295,y+.305),q.point(u+s*.137,.295,y+.52),.041,silver);
+  }
+  board(art,q,.38,.087,2.632,.303,y+1.076,'TALLURI THEATRES','#71372f');
+  for(const [i,u] of [-2.021,-1.558,-1.095,-.632,1.391,1.854].entries())playbill(q,u,.066,y+.112,i);
+  art.glow(...q.at(.391,.315),y+.495,1.94,4.3);
+  yield;
+  const fence:Ring=[q.at(-3.111,-2.439),q.at(-3.111,2.097),q.at(-.814,2.097)];
+  estateWall(art,fence);
+  estateWall(art,[q.at(-3.111,-3.168),q.at(3.103,-3.049),q.at(3.103,-1.46)]);
+  // The adjacent shop forms the party wall along the east service lane.
+  estateWall(art,[q.at(3.103,-.022),q.at(3.103,2.097)]);
+  estateWall(art,[q.at(.135,2.097),q.at(1.213,2.097)],true);
+  estateWall(art,[q.at(2.155,2.097),q.at(2.357,2.097)]);
+  for(const u of [-.34,1.684])estateGate(art,[q.at(u-.471,2.097),q.at(u+.471,2.097)]);
+  // Detached booth, motorcycle lanes and short-stay car parking between the drives.
+  q.box(-2.16,1.377,.56,.386,.34,y-.031,cream);
+  q.box(-2.16,1.377,.625,.438,.04,y+.31,sandstone);
+  glazing(q,-2.16,1.582,.48,.128,y+.094,3,1);
+  bays(art,q,.669,1.517,4);
+  bays(art,q,-1.308,1.575,6,true);
+  bays(art,q,-1.324,.734,7,true);
+  bays(art,yard(art,...q.at(-2.755,-1.098),q.turn+Math.PI/2),0,0,8);
+  for(const [u,v] of [[-2.74,1.59],[-2.71,.638],[-2.655,-2.295],[-1.951,.663],[.149,.842],[1.157,.84],[2.167,1.528]]){
+    planter(art,q,u,v,.739);
+  }
+  for(const u of [-1.773,1.925])poleLight(art,...q.at(u,1.013),.69);
+}
+
 export const cinemaDistrictBuilders:Record<CinemaDistrictKey,(art:SiteArt)=>Generator<void>>={
+  'cinema-district:tivoli':tivoli,
+  'cinema-district:talluri':talluri,
   'cinema-district:tnr':northCity,
   'cinema-district:vyjayanthi':vyjayanthi,
   'cinema-district:eeshwar':eeshwar,

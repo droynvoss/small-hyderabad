@@ -97,6 +97,36 @@
             </svg>
           </button>
         </div>
+        <div id="discovery">
+          <section id="featured" class="surface" aria-label="Featured places">
+            <header>
+              <h2><button id="featured-toggle" aria-label="Featured" type="button" aria-controls="featured-content" aria-expanded="false">
+                <span data-icon="star"></span><span class="featured-label">Featured</span><span data-icon="caret-down"></span>
+              </button></h2>
+            </header>
+            <div id="featured-content" inert>
+              <div class="featured-body">
+                <div class="featured-categories">
+                  <button id="genres-prev" type="button" aria-label="Scroll categories left"><span data-icon="caret-right"></span></button>
+                  <div role="tablist" aria-label="Categories"></div>
+                  <button id="genres-next" type="button" aria-label="Scroll categories right"><span data-icon="caret-right"></span></button>
+                </div>
+                <div id="featured-places" role="tabpanel"></div>
+              </div>
+            </div>
+          </section>
+          <button id="shuffle" class="surface shuffle-button" type="button" aria-label="Surprise me" disabled>
+            <span class="die-scene" aria-hidden="true"><span class="die">
+              <span class="die-face die-front"><b></b><b></b></span>
+              <span class="die-face die-back"><b></b><b></b><b></b><b></b><b></b></span>
+              <span class="die-face die-right"><b></b><b></b><b></b></span>
+              <span class="die-face die-left"><b></b><b></b><b></b><b></b></span>
+              <span class="die-face die-top"><b></b></span>
+              <span class="die-face die-bottom"><b></b><b></b><b></b><b></b><b></b><b></b></span>
+            </span></span>
+            <span class="shuffle-label">Surprise me</span>
+          </button>
+        </div>
         <div id="layers-panel" class="layers-panel surface" hidden>
           <div class="mobile-settings">
             <div id="mobile-lighting"></div>
@@ -116,17 +146,6 @@
         <div class="scale"><span></span><span id="scale-label">500 m</span></div>
       </div>
 
-      <button id="shuffle" class="surface shuffle-button" type="button" aria-label="Surprise me" disabled>
-        <span class="die-scene" aria-hidden="true"><span class="die">
-          <span class="die-face die-front"><b></b><b></b></span>
-          <span class="die-face die-back"><b></b><b></b><b></b><b></b><b></b></span>
-          <span class="die-face die-right"><b></b><b></b><b></b></span>
-          <span class="die-face die-left"><b></b><b></b><b></b><b></b></span>
-          <span class="die-face die-top"><b></b></span>
-          <span class="die-face die-bottom"><b></b><b></b><b></b><b></b><b></b><b></b></span>
-        </span></span>
-        <span class="shuffle-label">Surprise me</span>
-      </button>
       <div id="bottom-dock" class="bottom-dock surface">
         <fieldset class="transport-picker">
           <legend class="visually-hidden">Transport focus</legend>

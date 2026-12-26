@@ -13,7 +13,7 @@ import { applyIllustratedMaterial } from './illustrated-material';
 import { applyRoadFinish } from './road-finish';
 import { applyWaterWash } from './district-water';
 import { uppugudaChannel } from './lane-heritage-places';
-import { hussainSagarDaySurface,waterProfileByName,waterProfileFor } from './district-water-palettes';
+import { lakeColors,waterProfileFor } from './district-water-palettes';
 
 export function buffer(positions:number[], colors?:number[]) {
   const geometry=new T.BufferGeometry();
@@ -282,9 +282,49 @@ export function regionalRoadBatches(drivable:Road[],[low,high]:readonly[number,n
   });
 }
 
+// A fork can span regional batches. Only compare arms meeting at a
+// surveyed vertex on the same deck, never roads crossing underneath.
+export function flyoverForks(roads:Road[],widthOf=pavementWidth){
+  const ends=new Map<string,Road[]>();
+  const key=(road:Road,p:number[])=>road.y+':'+p[0]+','+p[1];
+  for(const road of roads){
+    if(!road.y||road.y<0||!isMainRoad(road)||road.p.length<2)continue;
+    for(const p of [road.p[0],road.p.at(-1)!]){
+      const id=key(road,p),arms=ends.get(id);
+      if(arms)arms.push(road);else ends.set(id,[road]);
+    }
+  }
+  for(const [id,arms] of ends)if(arms.length<3)ends.delete(id);
+  return (road:Road)=>{
+    const edges:{x:number;z:number;dx:number;dz:number;length:number;r:number}[]=[];
+    for(const p of [road.p[0],road.p.at(-1)!]){
+      const arms=ends.get(key(road,p));
+      if(!arms)continue;
+      for(const arm of arms){
+        if(arm.p[0]===road.p[0]&&arm.p.at(-1)===road.p.at(-1))continue;
+        const line=smoothRoad(arm.p,pavementWidth(arm));
+        if(line[0][0]!==p[0]||line[0][1]!==p[1])line.reverse();
+        let distance=0;
+        for(let j=1;j<line.length&&distance<16;j++){
+          const [x,z]=line[j-1],dx=line[j][0]-x,dz=line[j][1]-z,length=Math.hypot(dx,dz);
+          if(!length)continue;
+          const r=widthOf(arm)*.5*(arm.mergeAt?flyoverWidthAt(arm,x,z):1);
+          edges.push({x,z,dx:dx/length,dz:dz/length,length,r});
+          distance+=length;
+        }
+      }
+    }
+    if(!edges.length)return;
+    return (u:number,v:number)=>edges.some(({x,z,dx,dz,length,r})=>{
+      const along=(u-x)*dx+(v-z)*dz;
+      return along>=-.02&&along<=length+.02&&Math.abs((u-x)*dz-(v-z)*dx)<r-.008;
+    });
+  };
+}
+
 export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefined,elevationAt?:ElevationAt,
   cutForRoad?:(road:Road)=>StripOptions['omitAt'],
-  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth,districtOverview=false,fineGrade?:(road:Road)=>boolean) {
+  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth,districtOverview=false,fineGrade?:(road:Road)=>boolean,forks?:ReturnType<typeof flyoverForks>) {
   const batches=new Map<string,{points:number[];indices:number[];colors:number[];color:string;bias:number;coverage?:SiteCoverage}>();
   const junction=detail&&!districtOverview?roadJunctions(roads):undefined;
   const add=(name:string,color:string,bias:number,road:Road,width:number,y:number,options:StripOptions,coverage?:SiteCoverage)=>{
@@ -329,13 +369,14 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       previousRightZ=nextRight[2];
     });
   };
-  const addFlyoverSides=(road:Road,width:number,options:StripOptions)=>{
+  const addFlyoverSides=(road:Road,width:number,options:StripOptions,insideFork?:((x:number,z:number)=>boolean))=>{
     const saidabad=road.profile?.startsWith('saidabad-');
     const name=saidabad?'Saidabad crash barriers':'flyover fascia',color=saidabad?'#c4b99f':'#aeb1a5';
     let batch=batches.get(name);
     if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color,bias:6,coverage:detail?.streets});
     const {points,indices}=batch;
     const wall=(a:number[],b:number[],insideA:number[],insideB:number[])=>{
+      if(insideFork?.((a[0]+b[0])*.5,(a[2]+b[2])*.5))return;
       const high=(p:number[])=>p[1]-(elevationAt?.(p[0],p[2])??0)-.126;
       const lift=(p:number[])=>T.MathUtils.smoothstep(high(p),.02,.18);
       const start=lift(a),end=lift(b);
@@ -419,6 +460,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const options:StripOptions={elevationAt:sampleRoad,maxSegment,service:kind==='service'&&!grade,
       endPadding:Math.min(.095,width*.14),
       widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):
+        centerline.profile==='rgia-departures'?(x)=>T.MathUtils.lerp(.72/.94,1,T.MathUtils.smoothstep(Math.min(x+410.29,-351.5-x),0,5)):
         centerline.profile?.startsWith('gachibowli-')?(x,z)=>gachibowliWidthAt(centerline,x,z)??1:undefined,omitAt};
     const raised=grade>0&&(kind==='secondary'||gachibowli);
     // The primary network has one precise pavement at every zoom. Tiles add only
@@ -432,7 +474,8 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
         saidabad?'#46545d':pavedSquare?'#b0a69a':raised?'#717a80':paint.color,paint.priority+1,shaped,pavementWidthAtZoom,surfaceY,options,coverage);
     }
     if((!detail||(!main&&!districtOverview))&&bridge&&(!road.mergeAt||saidabad)&&road.profile!=='rk-puram-flyover'){
-      addFlyoverSides(shaped,width,options);
+      const overlaps=saidabad?undefined:forks?.(road);
+      addFlyoverSides(shaped,width,overlaps?{...options,maxSegment:.20}:options,overlaps);
     }
     if(detail&&!districtOverview&&main&&!pavedSquare&&(!road.k.endsWith('_link')||gachibowli)&&paint.priority>=3&&width>=.55){
       add(raised?'bridge markings':'lane markings',raised?'#dde6e5':'#d2d9d6',9,shaped,raised?.036:.027,surfaceY+.012,
@@ -486,13 +529,12 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
   }
 }
 
-const waterPaint={area:'#5483a5',channel:'#628da8',marsh:'#5e8294'};
 
 function waterwayWidth(water:MapPolygon) {
   return water.k==='river'?2.5:water.k==='canal'?1.25:.63;
 }
 
-type SurfaceGrid={bounds:readonly[number,number,number,number];segments:number;exclusions?:readonly (readonly[number,number,number,number])[];hussainMaterial?:T.Material};
+type SurfaceGrid={bounds:readonly[number,number,number,number];segments:number;exclusions?:readonly (readonly[number,number,number,number])[];waterMaterial?:T.MeshBasicMaterial};
 
 function drapeWaterTriangle(out:number[],a:number[],b:number[],c:number[],elevationAt:ElevationAt,lift:number) {
   const ab=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -626,7 +668,7 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
   }:undefined;
   for(const feature of features){
     const isHussain=feature.n?.toLowerCase().includes('hussain');
-    if(!feature.p.length||isHussain&&!grid?.hussainMaterial)continue;
+    if(!feature.p.length||isHussain&&!grid?.waterMaterial)continue;
     const flat:number[]=[];
     const isMarsh=feature.n==='Ramakrishnapuram Cheruvu'||feature.n==='Banda Cheruvu';
     const profile=waterProfileFor(feature);
@@ -665,30 +707,14 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
     parent.add(mesh);
     return mesh;
   };
-  const addBatches=(name:string,batches:Iterable<WaterSurfaceBatch>,color:string)=>{
-    let material:T.MeshStandardMaterial|undefined;
-    for(const batch of batches){
-      if(!batch.points.length)continue;
-      if(!material){
-        material=new T.MeshStandardMaterial({color,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-        applyWaterWash(material);
-      }
-      addSurface(name,batch,material);
-    }
-  };
-  addBatches('Water areas',areas.values(),waterPaint.area);
-  addBatches('Waterways',channels.values(),waterPaint.channel);
-  addBatches('Neredmet wetlands',[marsh],waterPaint.marsh);
+  // One solar colour and texture at every zoom, including streams and small ponds
+  // that never get a dedicated high-resolution shoreline.
+  const material=grid?.waterMaterial??createWater().material;
+  for(const batch of areas.values())if(batch.points.length)addSurface('Water areas',batch,material);
+  for(const batch of channels.values())if(batch.points.length)addSurface('Waterways',batch,material);
+  if(marsh.points.length)addSurface('Neredmet wetlands',marsh,material);
   for(const [name,batch] of districtSurfaces){
-    if(!batch.points.length)continue;
-    let material=name==='Hussain Sagar'?grid?.hussainMaterial:undefined;
-    if(!material){
-      const painted=new T.MeshBasicMaterial({color:waterProfileByName.get(name)!.colors.day.deep,
-        polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false});
-      applyWaterWash(painted);
-      material=painted;
-    }
-    surfaces.set(name,addSurface(name,batch,material));
+    if(batch.points.length)surfaces.set(name,addSurface(name,batch,material));
   }
   const lakeGeometry=(feature:MapPolygon)=>{
     const range=ranges.get(feature);
@@ -702,8 +728,9 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
   return {surfaces,lakeGeometry};
 }
 
-export function createWater() {
-  const material=new T.MeshBasicMaterial({color:hussainSagarDaySurface,side:T.DoubleSide,toneMapped:false});
-  applyWaterWash(material);
-  return {material,time:{value:0}};
+export function createWater(time={value:0}) {
+  const material=new T.MeshBasicMaterial({color:lakeColors.day.deep,side:T.DoubleSide,toneMapped:false,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  applyWaterWash(material,time);
+  return {material,time};
 }

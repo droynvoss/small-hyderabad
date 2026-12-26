@@ -1,3 +1,4 @@
+import { EXPRESS_CAR_SCALE } from './rail-electrification';
 import { yard } from './heritage-district-kit';
 import type { Point3, Ring, SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
@@ -46,48 +47,6 @@ function* track(art:SiteArt,points:Ring) {
   }
 }
 
-function drawCoach(art:SiteArt,[x,z,turn]:Pose,livery:Livery) {
-  const s=yard(art,x,z,turn);
-  const y=(s.grade(0,-.82)+s.grade(0,.82))/2+railTop;
-  const older=livery==='icf',body=older?'#537f95':'#a85d52',stripe=older?'#a8c6d0':'#c9c5b4';
-  const roof=older?'#aeb4b0':'#a0a8a9';
-
-  s.box(0,0,.284,2.224,.061,y+.089,'#4e5756');
-  s.box(0,0,.319,2.203,.259,y+.138,body);
-  s.box(0,0,.31,2.202,.035,y+.391,roof);
-  const crown=[[-.155,.409],[-.103,.443],[0,.451],[.103,.443],[.155,.409]];
-  for(let i=1;i<crown.length;i++){
-    const [a,lo]=crown[i-1],[b,hi]=crown[i];
-    art.surface([s.point(a,-1.10,y+lo),s.point(b,-1.10,y+hi),
-      s.point(b,1.10,y+hi),s.point(a,1.10,y+lo)],i<=2?roof:'#afb5b0');
-  }
-  for(const side of [-1,1]){
-    s.box(side*.160,0,.014,2.108,older?.102:.081,y+.252,stripe);
-    for(let i=0;i<(older?9:8);i++){
-      const along=(i-(older?4:3.5))*.181;
-      s.box(side*.168,along,.012,older?.10:.117,.069,y+.268,i%3?'#526b73':'#607782','glass');
-      if(older)s.box(side*.176,along,.010,.097,.008,y+.306,'#91a4a6');
-    }
-    for(const end of [-1,1]){
-      s.box(side*.165,end*.976,.012,.124,.224,y+.151,older?'#7195a3':'#b47968');
-      s.box(side*.173,end*.976,.011,.066,.075,y+.264,'#617c80','glass');
-      s.box(side*.175,end*.985,.042,.115,.018,y+.119,'#6f7774','metal');
-    }
-    for(const bogie of [-.79,.79]){
-      s.box(side*.093,bogie,.051,.227,.050,y+.052,'#5b6560','metal');
-      for(const axle of [-.073,.073]){
-        const at=s.at(side*.082,bogie+axle);
-        art.ellipsoid(...at,y+.040,.026,.043,.043,'#414c4d',s.angle);
-      }
-    }
-  }
-  for(const end of [-1,1]){
-    s.box(0,end*1.104,.176,.048,.207,y+.169,'#5d615d');
-    s.box(0,end*1.130,.119,.017,.151,y+.201,'#787973');
-    s.box(0,end*1.148,.071,.061,.037,y+.091,'#555c59','metal');
-  }
-}
-
 export function* buildLallagudaYard(art:SiteArt) {
   for(const points of layout.tracks)yield* track(art,points);
   for(const points of layout.transferWays){
@@ -100,7 +59,16 @@ export function* buildLallagudaYard(art:SiteArt) {
     yield;
   }
   for(const {livery,coaches} of layout.rakes){
-    for(const pose of coaches)drawCoach(art,pose,livery);
+    // The yard survey uses a 2.37-unit pitch. Keep each rake centred
+    // on its siding while matching the moving fleet's coupled lengths.
+    const kind=livery==='icf'?'icf-sleeper':'lhb';
+    const pitch=((livery==='icf'?2.23:2.4)+.048)*EXPRESS_CAR_SCALE;
+    for(const [i,[x,z,turn]] of coaches.entries()){
+      const move=(i-(coaches.length-1)*.5)*(pitch-2.37);
+      const s=yard(art,x,z,turn),[cx,cz]=s.at(0,move);
+      const a=s.grade(0,move-.65),b=s.grade(0,move+.65);
+      (art.parkedTrains??=[]).push({kind,x:cx,y:(a+b)/2+railTop,z:cz,turn:-turn,pitch:-Math.atan2(b-a,1.3)});
+    }
     yield;
   }
   const lights:MapPoint[]=[[695.16,-342.01],[698.37,-352.95],[706.51,-352.18],

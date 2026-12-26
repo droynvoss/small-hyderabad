@@ -7,15 +7,16 @@ import { packPath } from '../scripts/map-distribution.mjs';
 import { unpackPaths } from '../src/map-data.mjs';
 import { isCharminarPlazaRoad } from '../src/charminar-pedestrian.mjs';
 import { roadKey,directionOf } from '../src/hyderabad-flyovers.mjs';
+import { createRoadTrafficGraph } from '../src/road-traffic.mjs';
 import { roadSignature,trafficCircuits } from '../src/traffic-circuits.mjs';
 
-test('precomputed trips close on production roads and cover both Durgam carriageways',async()=>{
+test('traffic loops close and through trips use connected ramps on production roads',async()=>{
   const load=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url),'utf8'));
   const {trafficNetwork}=await loadSource('traffic-network');
   const source=[...load('road-centerlines'),...load('road-connectors')];
   source.forEach(packPath);
   const roads=trafficNetwork(unpackPaths(source)).filter(r=>!isCharminarPlazaRoad(r));
-  const {count,signature,routes}=load('traffic-circuits');
+  const {count,signature,routes,feeds}=load('traffic-circuits');
   assert.equal(count,roads.length);
   assert.equal(signature,roadSignature(roads));
   assert.notEqual(signature,roadSignature(roads.slice().reverse()));
@@ -37,6 +38,33 @@ test('precomputed trips close on production roads and cover both Durgam carriage
   }
   assert.equal(deck.size,2);
   assert.ok(used.size>15000);
+
+  // Through trips may have no return route. They still need a valid mapped
+  // transition at each join and a surface street at either end.
+  const graph=createRoadTrafficGraph(roads.filter(r=>/^(motorway|trunk|primary|secondary|tertiary|residential|unclassified)(?:_link)?$/.test(r.k)));
+  let state;
+  do{state=graph.next();}while(!state.done);
+  const {entries,next}=state.value;
+  for(const [,,,,,fresh,...ids] of feeds){
+    assert.ok(fresh>0&&ids.some(id=>!used.has(id)));
+    let previous;
+    const seen=new Set();
+    for(const id of ids){
+      const edge=entries.get(roads[Math.abs(id)-1])?.find(e=>e.reverse===(id<0));
+      assert.ok(edge&&!seen.has(edge.start));
+      if(previous)assert.ok(next(previous).includes(edge));
+      else assert.ok(!edge.road.y);
+      seen.add(edge.start);
+      used.add(id);
+      previous=edge;
+    }
+    assert.ok(!previous.road.y&&!seen.has(previous.end));
+  }
+  for(const [road,edges] of entries){
+    if(!road.y||!road.profile)continue;
+    const id=roads.indexOf(road)+1;
+    for(const edge of edges)assert.ok(used.has(edge.reverse?-id:id),road.profile);
+  }
 });
 
 test('neighbourhood routes snap only inside the shoulder and stay in their tile',()=>{

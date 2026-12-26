@@ -12,7 +12,18 @@ const distance=(a:MapPoint,b:MapPoint)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 
 export function roundedGroundPath(points:MapPoint[],radius:number) {
   const route=new T.CurvePath<T.Vector2>();
-  const waypoints=points.filter((p,i)=>i===0||distance(p,points[i-1])>.09).map(p=>new T.Vector2(...p));
+  const waypoints:T.Vector2[]=[];
+  for(const p of points){
+    const next=new T.Vector2(...p),b=waypoints.at(-1),a=waypoints.at(-2);
+    if(b&&b.distanceTo(next)<.001)continue;
+    // A redundant point on a straight can reduce the available turn radius
+    // to centimetres. Only merge points lying between the two neighbours.
+    if(a&&b){
+      const ab=b.clone().sub(a),bc=next.clone().sub(b);
+      if(ab.dot(bc)>0&&Math.abs(ab.cross(bc))<.05*a.distanceTo(next))waypoints.pop();
+    }
+    waypoints.push(next);
+  }
   if(waypoints.length>3&&waypoints[0].equals(waypoints.at(-1)!)){
     // Start inside the first straight so the closing corner is rounded like every other turn.
     const midpoint=waypoints[0].clone().lerp(waypoints[1],.5);
@@ -127,11 +138,36 @@ function taxiGraph(field:Airport){
   if(!graph){graph=buildTaxiGraph(field);graphs.set(field,graph);}
   return graph;
 }
+// Index padded bounds once. A point lookup sees candidates in survey order,
+// preserving the first matching junction and tie-breaking of the route solver.
+function taxiIndex<T>(size:number){
+  const cells=new Map<number,T[]>();
+  const cell=(n:number)=>Math.floor(n/size);
+  const key=(x:number,z:number)=>z*65536+x;
+  return {
+    add(a:MapPoint,b:MapPoint,pad:number,value:T){
+      const endX=cell(Math.max(a[0],b[0])+pad),endZ=cell(Math.max(a[1],b[1])+pad);
+      for(let x=cell(Math.min(a[0],b[0])-pad);x<=endX;x++){
+        for(let z=cell(Math.min(a[1],b[1])-pad);z<=endZ;z++){
+          const id=key(x,z),bucket=cells.get(id);
+          if(bucket)bucket.push(value);
+          else cells.set(id,[value]);
+        }
+      }
+    },
+    at:([x,z]:MapPoint)=>cells.get(key(cell(x),cell(z)))??[],
+  };
+}
+
 function editTaxiGraph(base:{nodes:MapPoint[];edges:Map<number,number>[]}={nodes:[],edges:[]}){
   const nodes=base.nodes.slice(),edges=base.edges.slice();
+  // Per-route edits only add a gate and an entry. Index the full survey once.
+  const index=nodes.length?undefined:taxiIndex<number>(.5);
   function node(p:MapPoint) {
-    const existing=nodes.findIndex(q=>distance(p,q)<.12);
-    if(existing>=0)return existing;
+    const existing=index?index.at(p).find(i=>distance(p,nodes[i])<.12)
+      :nodes.findIndex(q=>Math.abs(p[0]-q[0])<.12&&distance(p,q)<.12);
+    if(existing!==undefined&&existing>=0)return existing;
+    index?.add(p,p,.12,nodes.length);
     nodes.push(p);edges.push(new Map());return nodes.length-1;
   }
   function connect(a:number,b:number) {
@@ -147,10 +183,15 @@ function editTaxiGraph(base:{nodes:MapPoint[];edges:Map<number,number>[]}={nodes
 function buildTaxiGraph(field:Airport){
   const {nodes,edges,node,connect}=editTaxiGraph();
   const segments=field.taxiways.flatMap(path=>path.slice(1).map((b,i)=>[node(path[i]),node(b)] as const));
-  for(const [a,b] of segments)connect(a,b);
+  const nearby=taxiIndex<readonly [number,number]>(4);
+  for(const segment of segments){
+    const [a,b]=segment;
+    connect(a,b);
+    nearby.add(nodes[a],nodes[b],.18,segment);
+  }
   const pathNodeCount=nodes.length;
   // Surveyed ways often end against a point in the middle of another way.
-  for(let i=0;i<pathNodeCount;i++)for(const [a,b] of segments){
+  for(let i=0;i<pathNodeCount;i++)for(const [a,b] of nearby.at(nodes[i])){
     if(a===i||b===i)continue;
     const [x,z]=nodes[i],u=nodes[a],v=nodes[b];
     if(x<Math.min(u[0],v[0])-.18||x>Math.max(u[0],v[0])+.18||
@@ -185,15 +226,28 @@ export function planAirportTaxi(field:Airport,gate:ApronGate,start:MapPoint,head
   const link=gateConnection(field.aprons,gate,nodes,segments);
   if(!link)return;
   const {gateLead}=link;
-  const goal=node(link.point);connect(goal,link.a);connect(goal,link.b);
+  // Surveyed links may have several junctions between their endpoints.
+  // Join those directly so the route never overshoots a stand and doubles back.
+  function attach({point,a,b}:{point:MapPoint;a:number;b:number}){
+    const id=node(point);
+    for(let j=0;j<nodes.length;j++){
+      if(distanceToAirportSegment(nodes[j],nodes[a],nodes[b])<.18)connect(id,j);
+    }
+    return id;
+  }
+  const goal=attach(link);
   const cost=nodes.map(()=>Infinity),last=nodes.map(()=>-1),open=new Set<number>();
   const exits=new Map<number,MapPoint>();
   if(surface==='taxi'){
-    const nearest=segments.map(([a,b])=>({a,b,point:projectTo(start,nodes[a],nodes[b]).point}))
-      .sort((a,b)=>distance(a.point,start)-distance(b.point,start))[0];
-    if(!nearest||distance(nearest.point,start)>4.4)return;
-    const entry=node(nearest.point);
-    connect(entry,nearest.a);connect(entry,nearest.b);
+    let nearest:{a:number;b:number;point:MapPoint}|undefined;
+    let best=Infinity;
+    for(const [a,b] of segments){
+      const {point}=projectTo(start,nodes[a],nodes[b]);
+      const gap=distance(point,start);
+      if(gap<best){nearest={a,b,point};best=gap;}
+    }
+    if(!nearest||best>4.4)return;
+    const entry=attach(nearest);
     while(cost.length<nodes.length){cost.push(Infinity);last.push(-1);}
     cost[entry]=0;open.add(entry);exits.set(entry,start);
   }else for(let i=0;i<pathNodeCount;i++){
@@ -213,15 +267,37 @@ export function planAirportTaxi(field:Airport,gate:ApronGate,start:MapPoint,head
     for(const next of open)if(i<0||cost[next]<cost[i])i=next;
     open.delete(i);
     if(i===goal)break;
-    for(const [next,span] of edges[i])if(cost[i]+span<cost[next]){
-      cost[next]=cost[i]+span;last[next]=i;open.add(next);
+    const from=nodes[last[i]],at=nodes[i];
+    const dx=from?at[0]-from[0]:heading[0],dz=from?at[1]-from[1]:heading[1];
+    const length=Math.hypot(dx,dz);
+    for(const [next,span] of edges[i]){
+      if(next===last[i]||cost[i]+span>=cost[next])continue;
+      // A high-speed exit and its opposite lead-out can share a node.
+      // Prefer a forward turn to the shorter route through a hairpin.
+      const to=nodes[next];
+      const dot=length?((to[0]-at[0])*dx+(to[1]-at[1])*dz)/(span*length):1;
+      const turn=dot<-.25?80:0;
+      const candidate=cost[i]+span+turn;
+      if(candidate>=cost[next])continue;
+      cost[next]=candidate;last[next]=i;open.add(next);
     }
   }
   if(!Number.isFinite(cost[goal]))return;
   const path=[gate.stand,gateLead];
   let i=goal;
   for(;last[i]>=0;i=last[i])path.push(nodes[i]);
-  path.push(nodes[i],exits.get(i)!);
+  // The surveyed exit and its projection on the runway are the same
+  // junction. Traversing the short lateral offset as a leg creates a kink.
+  if(surface==='taxi'&&distance(nodes[i],start)>.32)path.push(nodes[i]);
+  path.push(exits.get(i)!);
   path.reverse();
+  // At a fork the graph can follow the other arm for a few metres before
+  // coming back. Stay inside the paved junction and round the joining chord.
+  for(let j=1;j<path.length-1;){
+    const a=path[j-1],b=path[j],c=path[j+1];
+    const back=(b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1])<0;
+    if(back&&distanceToAirportSegment(b,a,c)<1.25)path.splice(j,1);
+    else j++;
+  }
   return {touchdown,path};
 }

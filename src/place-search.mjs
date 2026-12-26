@@ -73,7 +73,10 @@ export function rankPlaceResults(index,query,limit=8,featured,loadFallback) {
   return matches.sort((a,b)=>{
     const exact=Number(b.rank<=1)-Number(a.rank<=1);
     const promoted=featured?Number(featured.has(b.result.place?.id))-Number(featured.has(a.result.place?.id)):0;
-    return exact||Number(deferred(a))-Number(deferred(b))||promoted||a.rank-b.rank||Number(!a.result.place)-Number(!b.result.place);
+    // A featured substring must not crowd a matching name or alias out of
+    // the short list. Area guides have their own ranks, unrelated to prefixes.
+    const prefix=guide?0:Number(b.rank<4)-Number(a.rank<4)||Number(b.rank===4)-Number(a.rank===4);
+    return exact||Number(deferred(a))-Number(deferred(b))||prefix||promoted||a.rank-b.rank||Number(!a.result.place)-Number(!b.result.place);
   })
     .slice(0,limit).map(({result})=>result);
 }

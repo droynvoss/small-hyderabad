@@ -1,4 +1,6 @@
 import { airfield, parking, runwayPoint } from './begumpet-layout.ts';
+import { taxiAt } from './taxi-timing.ts';
+import { followTaxiLine, scheduleTrace, taxiTrace } from './taxi-centreline.ts';
 import type { MapPoint } from './transit-data';
 
 // Signed seconds from the nearest 03:14 IST. Independent of browser timezone,
@@ -13,37 +15,27 @@ const axis=Math.atan2(east[0]-west[0],east[1]-west[1]);
 const stand=parking.find(p=>p.type==='A388')!;
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 function smooth(v:number){const t=clamp(v);return t*t*(3-2*t);}
-function path(points:MapPoint[]){
-  const distances=[0];
-  for(let i=1;i<points.length;i++){
-    const [x,z]=points[i-1];
-    distances.push(distances[i-1]+Math.hypot(points[i][0]-x,points[i][1]-z));
-  }
-  const total=distances.at(-1)!;
-  function point(d:number):MapPoint{
-    let i=1;
-    while(i<points.length-1&&distances[i]<d)i++;
-    const [x,z]=points[i-1],[u,v]=points[i],f=clamp((d-distances[i-1])/(distances[i]-distances[i-1]));
-    return [x+f*(u-x),z+f*(v-z)];
-  }
-  return {total,point};
+function path(points:MapPoint[],pace:number){
+  const taxi={trace:taxiTrace(points),along:0,direction:1};
+  const stops=scheduleTrace(taxi,taxi.trace.distance,pace,true);
+  return {taxi,stops,duration:stops.at(-1)!.time};
 }
 
 // Follow the stand lead-in in reverse, then the westbound parallel taxiway
 // and the curved runway entry. Use the same pavement on the way home.
 const taxiway=(i:number)=>airfield.taxiways[i][1];
 const spur=airfield.stands[2];
-const push=path([stand.at,...spur.slice(0,11).reverse()]);
+const push=path([stand.at,...spur.slice(0,11).reverse()],.29);
 const lane=taxiway(0),entry=taxiway(19);
 const lineUp=24-length/2;
 const laneStart=lane.findIndex(p=>p[0]===spur[0][0]&&p[1]===spur[0][1]);
 const taxiPoints=[...lane.slice(laneStart),...taxiway(30).slice(1,11),...entry.slice(1),runwayPoint(22,0),runwayPoint(24,0)];
-const taxi=path(taxiPoints);
+const taxi=path(taxiPoints,.83);
 // Arrive from the west. The original east-facing branch is for pushback,
 // so use a tangent right turn rather than reversing the nose at the junction.
 export const standReturn:MapPoint[]=[lane[laneStart+2],[35.2,-516.50],[35.6,-516.39],
   [35.96,-516.20],[36.25,-515.96],[36.48,-515.66],[36.67,-515.30],[36.79,-514.89],spur[10]];
-const inbound=path([...taxiPoints.slice(3).reverse(),...standReturn,stand.at]);
+const inbound=path([...taxiPoints.slice(3).reverse(),...standReturn,stand.at],.8);
 // Distances in 10 m units. Take off on 09, fly a left circuit, pass eastbound
 // at 90 m, then make a 45/225 reversal to return on 27.
 const speed=7.6,r=118,leg=260,turn=Math.PI*r,rotation=39,touchdown=65,away=350;
@@ -51,22 +43,23 @@ const lift=-(4*leg+2*turn-rotation),reverseEnd=away+(1.5*Math.PI+2)*r;
 const touch=reverseEnd+away+2*Math.SQRT2*r-touchdown;
 const rollStart=lift/speed-2*(rotation-lineUp)/speed;
 const rollEnd=touch/speed+2*(touchdown-lineUp)/speed;
-const taxiTime=taxi.total/.83+6,pushTime=push.total/.29+4;
+const taxiTime=taxi.duration,pushTime=push.duration;
 export const flybyStart=rollStart-taxiTime-pushTime-5;
-export const flybyEnd=rollEnd+inbound.total/.8+8;
+export const flybyEnd=rollEnd+inbound.duration;
 
 function ground(t:number,departing:boolean){
   const elapsed=t-flybyStart;
   const onSpur=departing&&elapsed<=pushTime+5;
   const track=onSpur?push:departing?taxi:inbound;
-  const duration=onSpur?pushTime:departing?taxiTime:flybyEnd-rollEnd,ramp=onSpur?4:departing?6:8;
-  const time=clamp((onSpur?elapsed:departing?elapsed-pushTime-5:t-rollEnd)/duration)*duration;
-  const edge=Math.min(time,duration-time);
-  const travelled=(edge<ramp?.5*edge*edge/ramp:edge-.5*ramp)*track.total/(duration-ramp);
-  const d=time<duration/2?travelled:track.total-travelled;
-  const [x,z]=track.point(d),[a,b]=track.point(d-.6),[u,v]=track.point(d+.6);
-  let heading=onSpur?Math.atan2(a-u,b-v):Math.atan2(u-a,v-b);
-  if(onSpur)heading+=(axis-Math.PI-heading)*smooth((d-track.total+1.3)/1.3);
+  const time=onSpur?elapsed:departing?elapsed-pushTime-5:t-rollEnd;
+  const {distance}=taxiAt(track.stops,time);
+  const {x,z,dx,dz}=followTaxiLine(track.taxi,distance);
+  let heading=onSpur?Math.atan2(-dx,-dz):Math.atan2(dx,dz);
+  if(onSpur){
+    const first=taxi.taxi.trace.legs[0];
+    const delta=Math.atan2(first.dx,first.dz)-heading;
+    heading+=Math.atan2(Math.sin(delta),Math.cos(delta))*smooth((distance-track.taxi.trace.distance+1.3)/1.3);
+  }
   return {x,z,heading,altitude:0,pitch:0,bank:0,gear:true};
 }
 

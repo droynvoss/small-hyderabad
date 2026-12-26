@@ -1,4 +1,4 @@
-import { railHeadLift } from './rail-electrification';
+import { EXPRESS_CAR_SCALE, MMTS_CAR_SCALE, railHeadLift } from './rail-electrification';
 import type { MapPoint } from './transit-data';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
@@ -9,58 +9,48 @@ type Stock='army'|'diesel'|'demu'|'mmts'|'goods';
 type Shed='main'|'workshop'|'service';
 
 function* stabledStock(art:SiteArt,[start,end]:Ring,kind:Stock,count:number,siding:boolean) {
-  const army=kind==='army',diesel=kind==='diesel',goods=kind==='goods',blue=kind==='demu';
   const dx=end[0]-start[0],dz=end[1]-start[1],d=Math.hypot(dx,dz);
   const s=yard(art,start[0],start[1],Math.atan2(-dx,dz));
-  const length=Math.min(goods?1.24:1.89,(d-.12)/count-.075),spacing=length+.075;
-  const color=army?'#304b37':diesel?'#284b67':goods?'#81634f':blue?'#4d7195':'#e0dbcb';
-  const stripe=army?'#aeaa70':diesel?'#cd9b59':blue?'#d5cba8':'#806185';
   if(siding){
     art.path([start,end],.36,.025,'#8c8271');
     for(const u of [-.085,.085])art.path([s.at(u,0),s.at(u,d)],.019,.051,'#64645d');
     for(let along=.12;along<d;along+=.26)
       s.box(0,along,.27,.035,.029,s.grade(0,along)+.027,'#a19a87');
   }
+  if(kind!=='goods'){
+    // Match the moving pitch and leave enough headroom at both buffer stops.
+    const pitch=kind==='mmts'?2.36*MMTS_CAR_SCALE.length:
+      EXPRESS_CAR_SCALE*(kind==='army'?2.278:kind==='diesel'?2.17:2.395);
+    for(let car=0;car<count;car++){
+      const at=d*.5+(car-(count-1)*.5)*pitch;
+      const [x,z]=s.at(0,at),a=s.grade(0,at-.6),b=s.grade(0,at+.6);
+      const cab=car===0||car===count-1,reverse=car===0;
+      const vehicle=kind==='army'?'army':kind==='diesel'?'lhb-wdp4d':kind==='demu'?cab?'demu-cab':'demu-trailer':
+        cab?'mmts-cab':car%3===2?'mmts-motor':'mmts-trailer';
+      (art.parkedTrains??=[]).push({kind:vehicle,x,y:(a+b)*.5+(siding?.051:railHeadLift),z,
+        turn:-s.turn+(reverse?Math.PI:0),pitch:Math.atan2((reverse?1:-1)*(b-a),1.2)});
+    }
+    return;
+  }
+  const length=Math.min(1.24,(d-.12)/count-.075),spacing=length+.075;
   for(let car=0;car<count;car++){
-    if(army&&car&&car%4===0)yield;
-    const at=length/2+.063+car*spacing,base=s.grade(0,at)+(army?railHeadLift:0);
+    const at=length/2+.063+car*spacing,base=s.grade(0,at)+(siding?.051:railHeadLift);
     s.box(0,at,.26,length-.025,.047,base+.075,'#4c4b46');
     for(const bogie of [-.32,.32]){
-      s.box(0,at+bogie*length,.27,.28,.073,base+.018,'#494944');
-      for(const side of [-1,1])s.box(side*.132,at+bogie*length,.035,.19,.059,base+.020,'#4b4842');
+      s.box(0,at+bogie*length,.25,.28,.064,base+.018,'#494944');
+      for(const side of [-1,1])for(const dz of [-.084,.084]){
+        const p=s.at(side*.1,at+bogie*length+dz);
+        art.ellipsoid(...p,base+.041,.024,.041,.041,'#343b3c',s.angle);
+      }
     }
-    const cab=diesel||!army&&!goods&&(car===0||car===count-1);
-    const height=goods?.23:.265;
-    s.box(0,at,.289,length,height,base+.114,color);
-    s.box(0,at,.259,length-.015,.042,base+.114+height,goods?'#7a6658':army?'#657061':'#a1a29b');
-    if(goods){
-      for(const side of [-1,1])for(let j=0;j<6;j++)s.box(side*.147,at+(j-2.5)*length*.153,.014,.019,.22,base+.12,'#9b7860');
-      continue;
-    }
+    s.box(0,at,.289,length,.23,base+.114,'#81634f');
+    s.box(0,at,.259,length-.015,.042,base+.344,'#7a6658');
     for(const side of [-1,1]){
-      s.box(side*.147,at,.012,length-.025,.044,base+.17,stripe);
-      const panes=diesel?3:8;
-      for(let j=0;j<panes;j++)s.box(side*.15,at+(j-(panes-1)*.5)*length/(panes+.8),.011,.079,.072,base+.273,diesel?'#626e69':'#44575d');
+      for(let j=-3;j<=3;j++)s.box(side*.147,at+j*length*.151,.014,.019,.22,base+.12,'#9b7860');
+      s.box(side*.147,at,.012,length,.018,base+.335,'#ab8569');
+      s.box(0,at+side*length*.5,.08,.07,.034,base+.09,'#48443d');
     }
-    if(army){
-      s.box(0,at,.15,length-.08,.016,base+.421,'#788071');
-      for(const v of [-.52,0,.52])s.box(0,at+v,.118,.093,.025,base+.436,'#465644');
-      for(const end of [-1,1]){
-        const door=at+end*(length*.5-.11);
-        for(const side of [-1,1]){
-          s.box(.151*side,door,.014,.138,.232,base+.117,'#203927');
-          s.box(.16*side,door,.012,.083,.073,base+.269,'#728383','glass');
-        }
-        s.box(0,at+end*(length*.5+.016),.109,.032,.207,base+.127,'#323732');
-      }
-    }
-    if(cab){
-      const ends=diesel?[-1]:[car===0?-1:1];
-      for(const face of ends){
-        s.box(0,at+face*(length/2+.005),.275,.022,.169,base+.156,'#c7ad67');
-        for(const u of [-.069,.069])s.box(u,at+face*(length/2+.022),.094,.018,.068,base+.266,'#3c535e');
-      }
-    }
+    yield;
   }
 }
 

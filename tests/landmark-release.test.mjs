@@ -26,8 +26,12 @@ test('nearby links select distinct destinations within walking distance',()=>{
 });
 
 test('each featured landmark ships with a preview',()=>{
-  const featured=JSON.parse(readFileSync('src/featured-landmarks.json'));
-  assert.equal(new Set(featured).size,featured.length);
+  const collections=JSON.parse(readFileSync('src/featured-landmarks.json'));
+  for(const [name,ids] of Object.entries(collections)){
+    assert.ok(ids.length>0,name);
+    assert.equal(new Set(ids).size,ids.length,name);
+  }
+  const featured=[...new Set(Object.values(collections).flat())];
   const files=readdirSync('public/place-previews').filter(f=>f.endsWith('.webp'));
   assert.deepEqual(files.sort(),featured.map(id=>id+'.webp').sort());
   const images=new Set();

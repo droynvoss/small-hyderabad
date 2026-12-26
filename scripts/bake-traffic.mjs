@@ -40,6 +40,59 @@ function priorityRoutes(roads,graph,covered,add){
   }
 }
 
+// Some one-way flyovers have no legal cycle in the mapped network. Trace
+// their approaches both ways using exactly the same turns as closed trips.
+// Leave the endpoints on surface streets where cars can enter/leave view.
+function throughTrips(graph,covered,add){
+  const inbound=new Map(),length=new Map(),seeds=[];
+  for(const list of graph.entries.values())for(const edge of list){
+    const {road}=edge;
+    let distance=0;
+    for(let i=1;i<road.p.length;i++){
+      const [x,z]=road.p[i-1],[u,v]=road.p[i];
+      distance+=Math.hypot(u-x,v-z);
+    }
+    length.set(edge,distance);
+    if(!covered.has(edge)&&(road.y||(distance>=45&&/^(primary|trunk|motorway)$/.test(road.k))))seeds.push(edge);
+    for(const to of graph.next(edge)){
+      if(!inbound.has(to))inbound.set(to,[]);
+      inbound.get(to).push(edge);
+    }
+  }
+  seeds.sort((a,b)=>Number(!!b.road.y)-Number(!!a.road.y)||length.get(b)-length.get(a));
+  for(const seed of seeds){
+    if(covered.has(seed)||seed.start===seed.end)continue;
+    const seen=new Set([seed.start,seed.end]),edges=[seed];
+    for(const forward of [true,false]){
+      let current=seed,run=0;
+      for(let i=0;i<32;i++){
+        let best,score=-Infinity;
+        for(const other of forward?graph.next(current):inbound.get(current)??[]){
+          if(seen.has(forward?other.end:other.start))continue;
+          const a=forward?current:other,b=forward?other:current;
+          const straight=-(a.inward[0]*b.outward[0]+a.inward[1]*b.outward[1]);
+          const value=straight+(a.road.k===b.road.k ? .3 : 0)+(a.road.y&&a.road.y===b.road.y?4:0);
+          if(value>score){score=value;best=other;}
+        }
+        if(!best)break;
+        seen.add(forward?best.end:best.start);
+        if(forward)edges.push(best);else edges.unshift(best);
+        current=best;
+        run=best.road.y?0:run+length.get(best);
+        if(run>=30)break;
+      }
+    }
+    if(edges[0].road.y||edges.at(-1).road.y||edges.length<3)continue;
+    let fresh=0,total=0;
+    for(const edge of edges){
+      total+=length.get(edge);
+      if(!covered.has(edge)&&(seed.road.y?edge.road.y===seed.road.y:!edge.road.y))fresh+=length.get(edge);
+    }
+    if(fresh<(seed.road.y?4:45)||total<16)continue;
+    add({edges,closed:false},fresh);
+  }
+}
+
 const load=name=>JSON.parse(readFileSync('public/data/'+name+'.json','utf8'));
 const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
   server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
@@ -47,14 +100,14 @@ try {
   const {trafficNetwork}=await server.ssrLoadModule('/src/traffic-network.ts');
   const roads=trafficNetwork([...load('road-centerlines'),...load('road-connectors')])
     .filter(road=>!isCharminarPlazaRoad(road));
-  const gen=trafficCircuits(roads,priorityRoutes);
+  const gen=trafficCircuits(roads,priorityRoutes,throughTrips);
   let step;
   do{step=gen.next();}while(!step.done);
-  const {routes,edges,coverage,deck}=step.value;
+  const {routes,feeds,edges,coverage,deck}=step.value;
   if(deck!==2)throw Error('Both Durgam carriageways must have a continuous return route');
   const file='public/data/traffic-circuits.json';
-  const data=JSON.stringify({count:roads.length,signature:roadSignature(roads),routes})+'\n';
-  console.log({roads:roads.length,routes:routes.length,edges,coverage,deck,bytes:data.length});
+  const data=JSON.stringify({count:roads.length,signature:roadSignature(roads),routes,feeds})+'\n';
+  console.log({roads:roads.length,routes:routes.length,feeds:feeds.length,edges,coverage,deck,bytes:data.length});
   if(process.argv.includes('--check')){
     if(readFileSync(file,'utf8').trim()!==data.trim())throw Error('Run node scripts/bake-traffic.mjs to refresh the traffic index');
   }else writeFileSync(file,data);

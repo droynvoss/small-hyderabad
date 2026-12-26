@@ -37,50 +37,56 @@ function lightPole(art:SiteArt,x:number,z:number,y:number,height=.63) {
   art.glow(x+.048,z,y+height,2.35,4.1);
 }
 
-function ramp(art:SiteArt,points:Ring,levels:number[],width:number) {
+// The plaza straddles a steep hillside. Join each vehicle ramp to the
+// surveyed service lane at ground level, then grade it continuously by distance.
+function ramp(art:SiteArt,points:Ring,deck:number,width:number) {
   const edges:Point3[][]=[[],[]];
+  const lengths=[0];
+  for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+  const ground=art.floor(...points[0])+.103;
   for(let i=0;i<points.length;i++){
     const [x,z]=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
-    const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
-    edges[0].push([x-dz/length*width*.5,levels[i],z+dx/length*width*.5]);
-    edges[1].push([x+dz/length*width*.5,levels[i],z-dx/length*width*.5]);
+    const dx=b[0]-a[0],dz=b[1]-a[1],scale=width*.5/Math.hypot(dx,dz);
+    const level=ground+(deck-ground)*lengths[i]/lengths.at(-1)!;
+    for(const side of [0,1]){
+      const u=x+(side?1:-1)*dz*scale,v=z-(side?1:-1)*dx*scale;
+      edges[side].push([u,i?Math.max(level,art.floor(u,v)+.076):art.floor(u,v)+.104,v]);
+    }
   }
   for(let i=1;i<points.length;i++){
-    art.surface([edges[0][i-1],edges[0][i],edges[1][i],edges[1][i-1]],'#737872');
+    art.surface([edges[0][i-1],edges[0][i],edges[1][i],edges[1][i-1]],'#81877e','ground');
     for(const edge of edges){
-      const a=edge[i-1],b=edge[i];
-      art.beam([a[0],a[1]+.067,a[2]],[b[0],b[1]+.067,b[2]],.09,'#a4a293',.12);
-      art.beam([a[0],a[1]+.127,a[2]],[b[0],b[1]+.127,b[2]],.023,'#7b8780');
+      const [x,y,z]=edge[i-1],[u,h,v]=edge[i];
+      art.surface([edge[i-1],edge[i],[u,h-.10,v],[x,y-.10,z]],'#aaa99a');
+      art.beam([x,y+.021,z],[u,h+.021,v],.043,'#d1cbbb');
+      if(i>1&&Math.max(y-art.floor(x,z),h-art.floor(u,v))>.23){
+        art.beam([x,y+.12,z],[u,h+.12,v],.016,'#65736e');
+        art.cylinder(x,z,.012,.12,y,'#65736e',6);
+      }
     }
-    const [x,z]=points[i],ground=art.floor(x,z);
-    if(levels[i]-ground>.28)art.box(x,z,.16,.20,levels[i]-ground,ground,'#a9a698');
+    const [x,z]=points[i],base=art.floor(x,z),lift=edges[0][i][1]-base;
+    if(i<points.length-1&&lift>.32)art.box(x,z,.15,.18,lift-.045,base,'#a9a698');
   }
 }
 
 function parking(art:SiteArt,lot:Ring) {
   art.grade(lot,.055,'#82847a');
-  const f=frame(lot);
-  const bays=Math.max(4,Math.floor((f.w-.56)/.255));
-  const step=(f.w-.50)/bays;
-  const near=-f.d*.5+.29,far=f.d*.5-.22;
-  for(let i=0;i<=bays;i++){
-    const u=-f.w*.5+.25+i*step;
-    const start=f.at(u,near),end=f.at(u,Math.min(near+.42,far)),space=f.at(u+step*.50,near+.22);
-    if(pointInPolygon(...start,lot)&&pointInPolygon(...end,lot))art.path([start,end],.014,.065,'#e2ddc9');
-    if(i>=bays||i%4===2)continue;
-    if(pointInPolygon(...space,lot))parkedCar(art,...space,f.angle+Math.PI*.5,carColors[i%carColors.length]);
+  // Separate the two-wheeler shelters from the car bays and keep an
+  // open aisle through to the west gate.
+  art.path([[-839.44,-315.46],[-838.83,-315.59],[-838.22,-315.81]],.36,.081,'#90938a');
+  for(let i=0;i<=8;i++){
+    const x=-836.63+i*.267;
+    art.path([[x,-316.60],[x,-316.16]],.013,.071,'#e2ddc9');
+    if(i<8&&i!==3&&i!==6)parkedCar(art,x+.133,-316.38,Math.PI*.5,carColors[i%carColors.length]);
   }
-  for(const ratio of [.19,.50,.81]){
-    const [x,z]=f.at(f.w*(ratio-.5),far);
-    lightPole(art,x,z,art.floor(x,z)+.06,.68);
-  }
+  for(const x of [-836.63,-834.49])lightPole(art,x,-316.13,art.floor(x,-316.13)+.06,.61);
 }
 
 function scooterParking(art:SiteArt) {
   for(let row=0;row<2;row++){
     for(let bay=0;bay<11;bay++){
       if((bay+row*3)%7===3)continue;
-      const x=-838.14+bay*.117,z=-315.86-row*.39+bay*.021;
+      const x=-838.11+bay*.114,z=-315.73-row*.54+bay*.010;
       const y=art.floor(x,z)+.067;
       const color=carColors[(bay+row*2)%carColors.length];
       art.box(x,z,.057,.159,.068,y+.032,color,-.24);
@@ -90,11 +96,11 @@ function scooterParking(art:SiteArt) {
     }
   }
   for(let i=0;i<13;i++){
-    const a=-838.30+i*.154,b=a+.154,z=-315.49+i*.029;
-    const y=art.floor(a,z),end=art.floor(b,z+.029);
-    art.beam([a,y+.104,z],[b,end+.104,z+.029],.105,'#b4ad99',.20);
-    art.beam([a,y+.31,z],[b,end+.31,z+.029],.015,'#788777');
-    art.beam([a,y+.37,z],[b,end+.37,z+.029],.015,'#788777');
+    const a=-838.30+i*.154,b=a+.154,z=-315.49+i*.018;
+    const y=art.floor(a,z),end=art.floor(b,z+.018);
+    art.beam([a,y+.104,z],[b,end+.104,z+.018],.105,'#b4ad99',.20);
+    art.beam([a,y+.31,z],[b,end+.31,z+.018],.015,'#788777');
+    art.beam([a,y+.37,z],[b,end+.37,z+.018],.015,'#788777');
     art.box(a,z,.018,.023,.23,y+.19,'#778878');
   }
 }
@@ -200,32 +206,39 @@ function* mall(art:SiteArt) {
   // two-wheeler area run below its outside edge.
   const court=survey.forecourt as Ring, deck=base+.87;
   art.prism(court,deck-.12,.12,'#c2b99f','#bdb4a1');
-  const drop=oval(...island,.42,.27,24,-.39);
-  art.prism(drop,deck,.048,'#b3ad98','#768c66');
-  for(const [x,z] of [[-838.35,-317.65],[-836.97,-317.45],[-835.10,-317.77],[-833.34,-317.58],[-831.45,-317.14]]){
+  // The flared turnaround shares a single asphalt surface with an island
+  // on top, avoiding coplanar strips where the two arcs join.
+  const loop:Ring=[[-833.65,-317.15],[-833.11,-317.86],[-832.58,-318.10],[-832.04,-318.20],
+    [-831.05,-318.10],[-830.46,-317.84],[-830.07,-317.56],[-830.49,-317.05],
+    [-831.29,-316.48],[-831.99,-316.32],[-832.82,-316.46],[-833.63,-316.71]];
+  art.prism(loop,deck,.021,'#b0ab98','#81877e');
+  art.prism(oval(...island,.69,.41,24,-.065),deck+.021,.032,'#d1cbbb','#dad1ba');
+  art.prism(oval(...island,.62,.35,24,-.065),deck+.053,.021,'#a59d81','#47794a');
+  for(let i=0;i<7;i++)art.ellipsoid(island[0]+(i-3)*.135,island[1],deck+.10,.093,.088,.098,i%2?'#365f40':'#618441');
+  for(const [x,z] of [[-832.62,-316.39],[-831.36,-316.39],[-830.30,-318.38]]){
     const y=art.floor(x,z);
-    if(deck-y>.1)art.box(x,z,.18,.18,deck-y,y,'#aea690');
+    if(deck-y>.1)art.box(x,z,.16,.16,deck-y,y,'#aea690');
     lightPole(art,x,z,deck,.55);
     art.glow(x,z,deck-.08,1.8,3.4);
   }
-  for(const [i,[x,z]] of (survey.canopies as Ring).entries()){
+  for(let i=0;i<6;i++){
+    art.box(-832.6+i*.102,-318.25,.051,.42,.007,deck+.025,'#e6dfc8',-.07);
+  }
+  ramp(art,survey.westRamp as Ring,deck+.025,.46);
+  ramp(art,survey.eastRamp as Ring,deck+.025,.46);
+  for(const [x,z] of survey.canopies as Ring){
     const y=art.floor(x,z);
-    const hood=i===2?'#8b9690':'#687d70';
-    art.box(x,z,.82,.45,.048,y+.36,hood,-.21);
+    art.box(x,z,.82,.45,.048,y+.36,'#687d70',-.21);
     for(const dx of [-.34,.34])art.cylinder(x+dx,z,.027,.35,y,'#898b7e',6);
   }
-  const west=survey.westRamp as Ring;
-  ramp(art,west,west.map(([x,z],i)=>i===0?deck:i===west.length-1?art.floor(x,z)+.07:deck+(art.floor(x,z)+.07-deck)*i/(west.length-1)),.48);
-  const east=survey.eastRamp as Ring;
-  ramp(art,east,east.map(([x,z],i)=>i===east.length-1?deck:art.floor(x,z)+.06+(deck-art.floor(x,z)-.06)*i/(east.length-1)),.46);
   parking(art,survey.southParking as Ring);
   scooterParking(art);
   const entry=marquee.point(.5,deck,.54);
   art.glow(entry[0],entry[2],deck+.40,3.6,5.9);
   for(const [x,z] of [[-839.8,-317.35],[-838.92,-316.08],[-835.16,-315.75],[-830.25,-315.88]])art.uplight(x,z,3.3,7.4);
-  for(let i=0;i<9;i++){
-    const x=-838.84+i*.31,z=-316.14+i*.016;
-    art.box(x,z,.09,.09,.24,art.floor(x,z),'#a7a18f');
+  for(const x of [-838.53,-838.38,-838.23]){
+    const z=-316.15;
+    art.box(x,z,.063,.063,.21,art.floor(x,z)+.05,'#a7a18f');
   }
 }
 

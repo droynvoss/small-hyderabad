@@ -11,7 +11,7 @@ export type ContextStyle='retail'|'park'|'hockey'|'arena'|'mall'|'temple'|'cinem
 export type StreetElevation={
   face:number;levels:number;sign:string;approach?:number;planting?:Ring;kind:'ribbon'|'fins'|'arcade'|'store'|'hotel';
   wall:string;glass:string;trim:string;
-  design?:'mpm'|'dbs'|'gumidelli'|'white'|'surya'|'water'|'gagan'|'gold'|'sales'|'max'|'bakery'|'enfield';
+  design?:'mpm'|'dbs'|'gumidelli'|'white'|'surya'|'water'|'gagan'|'gold'|'sales'|'max'|'bakery'|'enfield'|'imperial'|'rsb'|'cmr'|'kala'|'navketan'|'shoppers';
 };
 export type ContextSpec={
   id:string;name:string;style:ContextStyle;fact?:string;palette?:[string,string];near?:string;
@@ -52,7 +52,7 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
     ...(site.id==='srikara-secunderabad'&&{angle:-.13,polar:.86}),
     ...(site.id==='amsri-central-court'&&{angle:-2.48}),
     importance:important?4:2,detailSpan:important?[66,146]:[36,104],labelSpan:important?190:107,
-    clearTrees:site.id==='begumpet-hockey-stadium'?[136.65,-448.25,151.20,-430.30]:undefined,
+    clearTrees:site.id==='navketan-complex'?[345.95,-405.7,349.85,-402.4]:site.id==='begumpet-hockey-stadium'?[136.65,-448.25,151.20,-430.30]:undefined,
     ...(site.style==='esi'&&{
       span:42,detailSpan:[80,161] as [number,number],
       clearTrees:[-281.6,-489.45,-249.98,-461.08] as [number,number,number,number],
@@ -109,7 +109,7 @@ metroNearbySites.push(
 export const metroNearbyLinks:Record<string,string[]>={
   'miyapur':['miyapur-metro-rail-depot','mrwa-park-miyapur'],
   'jntu-college':['jntuh','kphb-rythu-bazaar','mehfil-nizampet'],
-  'kphb-colony':['viswanath-70mm-theatre','kphb-venkateswara-swamy-temple','chennai-shopping-mall-kphb'],
+  'kphb-colony':['rs-brothers-kphb','viswanath-70mm-theatre','kphb-venkateswara-swamy-temple','chennai-shopping-mall-kphb'],
   'kukatpally':['vijay-sales-kukatpally','ramdevrao-hospital-sivananda','ramalingeswara-swamy-kukatpally'],
   'balanagar':['idl-lake','chennai-shopping-mall-balanagar'],
   'moosapet':['tnr-plaza-moosapet'],
@@ -117,7 +117,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'erragadda':['gokul-theatre','state-mental-health-centre-erragadda'],
   'esi-hospital':['esic-sanathnagar','dr-mcr-tims-sanathnagar','nriumsd-erragadda'],
   's-r-nagar':['sr-nagar-police-station','esic-sanathnagar'],
-  'ameerpet':['vasavi-mpm-grand','swarna-jayanti-complex','huda-maitrivanam','aditya-trade-centre'],
+  'ameerpet':['vasavi-mpm-grand','south-india-shopping-mall-ameerpet','swarna-jayanti-complex','huda-maitrivanam','aditya-trade-centre'],
   'panjagutta':['next-galleria-mall-punjagutta','mpm-timesquare-punjagutta','nizamia-observatory','hyderabad-central-panjagutta','yashoda-somajiguda'],
   'irrum-manzil':['jala-soudha','mercure-hyderabad-kcp','errum-manzil-palace','premia-mall-irrum-manzil'],
   'khairatabad':['institution-of-engineers-khairatabad'],
@@ -142,7 +142,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'tarnaka':['karachi-bakery-tarnaka','eflu-tarnaka','vijaya-dairy-lalapet'],
   'mettuguda':['railway-recruitment-board','lallaguda-carriage-workshop'],
   'secunderabad-east':['archana-arcade','ranjit-residency','amsri-central-court','railway-officers-rest-house','rail-secunderabad-junction','rathifile-bus-station'],
-  'parade-grounds':['hari-hara-kala-bhavan','parade-grounds'],
+  'parade-grounds':['hari-hara-kala-bhavan','parade-grounds','cmr-patny','kalamandir-patny','navketan-complex'],
   'paradise':['dbs-house','surya-towers-secunderabad','jade-arcade','paradise-secunderabad'],
   'rasoolpura':['splendid-towers','gowra-trinity','begumpet-hockey-stadium'],
   'prakash-nagar':['gumidelli-towers','saptagiri-towers','shoppers-stop-begumpet'],

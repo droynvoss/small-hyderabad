@@ -169,7 +169,9 @@ test('flight trail stays attached across long gaps, turns and a late correction'
   assert.equal(rows[91][2],15);
   assert.equal(rows[181][2],30);
   for(let s=191;s<800;s++)draw(s,s*22.5,30+22*Math.sin((s-190)/10));
-  assert.equal(draw(800,800*22.5,16),361);
+  const visible=draw(800,800*22.5,16);
+  assert.ok(visible>=361&&visible<=TRAIL_VERTICES);
+  assert.equal(rows[0][0],440*22.5,'six minutes retained including the oldest sample');
   assert.equal(draw(800.2,-300),1);
   assert.equal(draw(801,-282),2);
   trail.reset();
@@ -245,6 +247,32 @@ test('sparse history bends smoothly through the original fixes and leaves taxi l
   }
   assert.equal(draw(true).length,7);
   assert.equal(draw(false,100000).length,1);
+});
+
+test('a sawtooth correction is smoothed in both sparse history and the selected trail',()=>{
+  const route=[[0,0],[-65,-62],[-72,-86],[-50,-120],[0,-164],[-110,-156],[-69,-190],[-35,-210],[10,-235]];
+  const history=route.map(([x,z],i)=>observeFlight(fix(x,z,i*12),undefined,[hyd],600));
+  const dense=route.slice(1).flatMap(([x,z],i)=>Array.from({length:12},(_,j)=>{
+    const [a,b]=route[i];
+    return [a+(x-a)*j/12,b+(z-b)*j/12];
+  }));
+  dense.push(route.at(-1));
+  for(const [samples,interval,fixes] of [[route,12000,history],[route,12000,[]],[dense,1000,[]]]){
+    const trail=new FlightTrail(),rows=[];
+    for(const [i,[x,z]] of samples.entries()){
+      if(fixes.length&&i!==samples.length-1)continue;
+      rows.length=trail.draw(i*interval,{x,y:1040,z},fixes,()=>0,
+        {setXYZ:(j,x,y,z)=>rows[j]=[x,z]},{setXYZW(){}});
+    }
+    assert.deepEqual(rows.at(-1),route.at(-1));
+    assert.ok(rows.length>route.length);
+    let prior;
+    for(let i=1;i<rows.length;i++){
+      const angle=Math.atan2(rows[i][1]-rows[i-1][1],rows[i][0]-rows[i-1][0]);
+      if(prior!==undefined)assert.ok(Math.cos(angle-prior)>Math.cos(.15),'sharp reversal');
+      prior=angle;
+    }
+  }
 });
 
 test('samples added mid-correction finish on the corrected path without a spur',()=>{

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { airlineLivery, executivePaint } from './aircraft-livery';
 import { spinSkyhawkPropeller } from './light-aircraft';
 import { project } from './geo.mjs';
-import { nearAirfield, runwayFinal, runwayPose } from './flight-motion';
+import { pavedLink, nearAirfield, runwayFinal, runwayPose } from './flight-motion';
 import { loadAirframeMeshes, aircraftExtent, aircraftTypeName, createPaintedAircraft, type ObservedAircraft } from './observed-aircraft';
 import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
 import { flightOpacity, flightPose, flightPoseBetween, flightTrackArea, observeFlight,
@@ -14,6 +14,9 @@ import localCorridors from './flight-corridors.json';
 import { FlightTrail, TRAIL_AGE_MS, TRAIL_VERTICES } from './flight-trail';
 import { correctionDuration, remainingCorrection } from './flight-profile';
 import { adaptivePollSchedule, trafficCadence, flightRefreshDelay, readNearbyFlights } from './flight-reader';
+import { rgiaApronIslands, rgiaApronLinks } from './rgia-layout';
+import { airfield as bpm, begumpetTaxiwaySigns } from './begumpet-layout';
+import { rgiaTaxiwaySigns } from './rgia-airfield';
 import { begumpetArrival, begumpetTaxi, begumpetPose, type BegumpetArrival } from './begumpet-motion';
 import { AirportFlightDemo } from './airport-flight-demo';
 import type { AirportPosition, RgiaApronActivity } from './airport-activity';
@@ -116,7 +119,10 @@ export class LiveFlights {
   moving = false;
 
   constructor(private readonly options: FlightOptions) {
-    this.trackAreas=options.airfields.map(flightTrackArea);
+    this.trackAreas=options.airfields.map((field,i)=>flightTrackArea(i===0?{
+      ...field,signs:rgiaTaxiwaySigns,aprons:[...field.aprons,...rgiaApronLinks],
+      islands:rgiaApronIslands.map(island=>island.kerb),
+    }:{...field,signs:begumpetTaxiwaySigns,taxiWidths:bpm.taxiways.map(([width])=>width)}));
     if(import.meta.env.DEV)this.trackAreas[0].corridors=localCorridors;
     this.group.name = 'Observed ADS-B aircraft';
     this.group.visible = false;
@@ -483,7 +489,15 @@ export class LiveFlights {
       this.orientation.setFromEuler(this.euler);
       const positioned=marker.positioned;
       const gap=model.position.distanceToSquared(this.position);
-      if (marker.positioned && seconds && !reduced && gap < 16_000) {
+      // Reacquire a disconnected ground report at the new position instead
+      // of animating the model and its trail through an infield.
+      const blocked=marker.positioned&&pose.ground&&gap>1&&track.surface&&
+        !pavedLink(track.surface,model.position.x,model.position.z,pose.x,pose.z);
+      if(blocked){
+        marker.reacquired=playback;
+        if(selected)this.flightTrail.reset(pose.time);
+      }
+      if (marker.positioned && seconds && !reduced && gap < 16_000&&!blocked) {
         model.position.lerp(this.position, decay);
         model.quaternion.slerp(this.orientation,decay);
       } else {
@@ -568,7 +582,7 @@ export class LiveFlights {
       return;
     }
     const index=this.flightTrail.draw(marker.pose.time,marker.model.position,marker.fixes,
-      this.options.elevationAt,points,this.trailColors);
+      this.options.elevationAt,points,this.trailColors,marker.pose.ground);
     this.trailColors.needsUpdate=true;
     points.clearUpdateRanges();
     points.addUpdateRange(0,index*3);

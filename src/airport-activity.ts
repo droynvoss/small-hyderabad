@@ -3,7 +3,7 @@ import { runwayPose, WORLD_SPEED_PER_KNOT } from './flight-motion';
 import { isHelicopter } from './aircraft-kind.ts';
 import * as T from 'three';
 import { isFreighter } from './aircraft-livery';
-import { runwayRoll, arrivalPitch, gateArrivalTime, reserveArrival, reserveParked, reservationsConflict, sampleArrival,
+import { taxiSchedule, runwayRoll, arrivalPitch, gateArrivalTime, reserveArrival, reserveParked, reservationsConflict, sampleArrival,
   type AirfieldReservation, type ArrivalMotion } from './airport-arrival-motion';
 import { GateService } from './gate-service';
 import type { PassengerActivity } from './passenger-activity';
@@ -23,8 +23,23 @@ function park(model:ObservedAircraft,at:MapPoint,heading:number,floor:Elevation,
   model.rotation.y=heading;
 }
 
-export function addAircraftDisplay(group:T.Group,type:string,callsign:string,at:MapPoint,heading:number,floor:Elevation,surface=.04) {
-  const model=createPaintedAircraft(type,true,callsign);
+export function addAircraftDisplay(group:T.Group,type:string,callsign:string,at:MapPoint,heading:number,floor:Elevation,
+  surface=.04,fleet?:Map<string,ObservedAircraft>) {
+  // Only permanent exhibits share buffers. Arrivals dispose their own models,
+  // and each stand keeps independent transforms, service activity and lamps.
+  const key=type+':'+callsign;
+  const template=fleet?.get(key);
+  let model:ObservedAircraft;
+  if(template){
+    const lights=template.lights.clone();
+    lights.material=template.lights.material.clone();
+    model=Object.assign(new T.Mesh(template.geometry,template.material),{lights});
+    model.add(lights);
+  }else{
+    model=createPaintedAircraft(type,true,callsign);
+    // Propellers and rotor assemblies have independent animation state.
+    if(model.children.length===1&&model.children[0]===model.lights)fleet?.set(key,model);
+  }
   park(model,at,heading,floor,surface);
   group.add(model);
   return model;
@@ -222,15 +237,17 @@ export class RgiaApronActivity {
       const [exit,...rest]=plan.path;
       const rollLength=length(exit,plan.touchdown);
       const rollEnd=surface==='taxi'?exit:exit.map((end,i)=>T.MathUtils.lerp(end,plan.touchdown[i],Math.min(.32,2.6/rollLength))) as MapPoint;
-      const taxi=roundedGroundPath([rollEnd,exit,...rest],2.4),taxiLength=taxi.getLength();
-      const base:ArrivalMotion={profile:inbound?.profile,time:inbound?report.observedAt:now,start,agl:inbound?track.height:0,touchdown:plan.touchdown,rollEnd,taxi,taxiLength,
-        taxiDuration:Math.max(9,taxiLength/1.15),finalDuration:inbound?.approach??0,
-        ...runwayRoll(length(plan.touchdown,rollEnd),pace),taxiDelay:0};
+      const schedule=taxiSchedule(roundedGroundPath([rollEnd,exit,...rest],2.4));
+      const base:ArrivalMotion={profile:inbound?.profile,time:inbound?report.observedAt:now,start,agl:inbound?track.height:0,touchdown:plan.touchdown,rollEnd,...schedule,
+        finalDuration:inbound?.approach??0,
+        rollDuration:0,taxiDelay:0};
       const timings=active.length?[
         [1,0],[1.20,0],[1.48,0],...[6,12,21,33,48,66].map(delay=>[1,delay]),
       ]:[[1,0]];
       for(const [taxiPace,taxiDelay] of timings){
-        const motion={...base,taxiDuration:base.taxiDuration*taxiPace,taxiDelay};
+        const exitSpeed=schedule.stops[0].speed/taxiPace;
+        const motion={...base,taxiDuration:base.taxiDuration*taxiPace,taxiDelay,
+          ...runwayRoll(length(plan.touchdown,rollEnd),pace,exitSpeed)};
         const reservation=reserveArrival(motion,radius,gateArrivalTime(motion)+420_000);
         if(reservations.some(other=>reservationsConflict(reservation,other)))continue;
         return {...motion,id:report.id,stamp:report.observedAt,gate,type,callsign:report.callsign,radius,

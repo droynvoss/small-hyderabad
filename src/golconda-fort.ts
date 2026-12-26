@@ -1,3 +1,4 @@
+import { ridgeClosure, passages, golcondaRamparts, rampartClearance } from './golconda-ramparts';
 import { balaHissarThreshold, citadelConnections, fatehPortals, fortCisterns, naginaCourt, naginaLawns, naginaLinks,
   naginaRaisedBeds, naginaVisitorWalk, ticketOffice, ticketWalk, visitorCheckpoint, visitorEntrance } from './golconda-site-plan';
 import { pointInPolygon, seededRandom } from './geo.mjs';
@@ -91,7 +92,7 @@ function* rampart(art:SiteArt,line:Ring,inner:boolean) {
     const a=line[i-1],b=line[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
     if(l<.035)continue;
     const nx=(b[1]-a[1])/l,nz=(a[0]-b[0])/l;
-    const count=Math.ceil(l/2.5),half=inner?.218:.246;
+    const count=Math.ceil(l/(inner?1.45:2.5)),half=inner?.218:.246;
     for(let n=0;n<count;n++,coursePhase++){
       const p=at(a,b,n/count),q=at(a,b,(n+1)/count);
       const py=art.floor(...p),qy=art.floor(...q);
@@ -100,6 +101,7 @@ function* rampart(art:SiteArt,line:Ring,inner:boolean) {
         art.uplight(...lamp,inner?4.3:5,inner?8:6);
       }
       const ph=.64+.11*Math.cos((coursePhase-1)*.53),qh=.64+.11*Math.cos(coursePhase*.53);
+      if(n===0&&inner&&i>1)art.cylinder(...p,.222,ph+.425,py-.42,wallStone,10,.193);
       const top=(r:MapPoint,y:number,s:number)=>lift(side(r,nx,nz,half*.86*s),y);
       for(const sign of [-1,1]){
         const lowP=side(p,nx,nz,half*sign),lowQ=side(q,nx,nz,half*sign);
@@ -150,7 +152,9 @@ function stairFlight(art:SiteArt,path:Ring,width:number,routeIndex:number):Fligh
       const p=side(a,nx,nz,-half),q=side(a,nx,nz,half),u=side(b,nx,nz,-half),v=side(b,nx,nz,half);
       const heights=[art.floor(...p),art.floor(...q),art.floor(...u),art.floor(...v)];
       // The entire stone tread clears the local DEM triangle. The carved slope remains visible on each side.
-      const y=Math.max(...heights)+.084;
+      const toe=path[path.length-1];
+      const blend=routeIndex===0?1:Math.min(1,Math.hypot(m[0]-toe[0],m[1]-toe[1])/2);
+      const y=Math.max(...heights)+mix(gardenPath,.084,blend);
       const step=stairs.length;
       const color=wornPavers[(step+2*routeIndex)%wornPavers.length];
       art.surface([lift(p,y),lift(q,y),lift(v,y),lift(u,y)],color,'architectural');
@@ -261,8 +265,8 @@ function tor(art:SiteArt,[x,z,rx,rz,height,angle]:GraniteTor,random:()=>number) 
 
 function* rockHill(art:SiteArt,survey:SiteSurvey) {
   const random=seededRandom(46221);
-  const paths=[...(survey.paths??[]),...(survey.stairs??[]),...citadelConnections,...naginaLinks];
-  const structures=survey.features?.map(v=>v.p)??[];
+  const paths=[...(survey.paths??[]),...(survey.stairs??[]),...citadelConnections,...naginaLinks,...rampartClearance];
+  const structures=[...(survey.features??[]).map(v=>v.p),...golcondaCourts.map(c=>c.outline),...fortCisterns,naginaCourt];
   const walls=survey.walls?.filter(v=>innerWalls.has(Number(v.id))).map(v=>v.p)??[];
   const hasClearance=(x:number,z:number,r:number)=>!nearLine(x,z,paths,r+.41)&&
     !nearLine(x,z,walls,r*.72+.15)&&!nearLine(x,z,structures,r+.16)&&
@@ -373,9 +377,14 @@ function ridgePavilion(art:SiteArt,p:Ring) {
     const [x,,z]=face.point(.50,floor,.258);
     art.uplight(x,z,4.8,11);
   }
-  const [x,z]=f.at(.18*f.w,.11*f.d);
-  art.box(x,z,.86,.58,.115,parapet,'#aa9b83',f.angle,'architectural');
-  art.box(x,z,.65,.42,.067,parapet+.109,'#c1b298',f.angle,'architectural');
+  // Recess the third, triple-arched hall so the lookout terrace stays open.
+  const chamber:Ring=[f.at(-1.05,-.91),f.at(1.05,-.91),f.at(1.05,.03),f.at(-1.05,.03)];
+  for(const face of walls(art,chamber)){
+    arcade(art,face,parapet,.72,face.length>1?3:1,.14,'#c9b593',true,.64);
+    face.ledge(0,1,parapet+.67,parapet+.733,.061,'#dec9a7');
+    face.ledge(0,1,parapet+.80,parapet+.91,.025,'#bcab8d');
+  }
+  art.prism(chamber,parapet+.72,.082,'#b7a584','#cfbf9f',[],'architectural');
 }
 
 function portalOutline(center:MapPoint,[dx,dz]:MapPoint,width:number,depth:number):Ring {
@@ -574,18 +583,15 @@ function* cisternDetails(art:SiteArt) {
     // Fill the surveyed water shape at one level and build the retaining rim around it.
     art.water(local,0,'#52817e',[],water);
     for(const face of walls(art,local)){
-      const [x,,z]=face.point(0,0),[u,,v]=face.point(1,0);
-      const foot=Math.min(art.floor(x,z),art.floor(u,v))-.45;
-      const apronWidth=i===0?1.04:.68;
-      const bank=(t:number,depth:number)=>{
-        const [x,,z]=face.point(t,0,depth);
-        return [x,art.floor(x,z)-.315,z] as Point3;
+      // Use the same toe at each shared vertex so adjacent stone banks meet on sloping ground.
+      const bank=(t:number):Point3=>{
+        const [x,,z]=face.point(t,0);
+        const k=(i===0?1.04:.68)/Math.max(.1,Math.hypot(x-f.x,z-f.z));
+        const u=x+(x-f.x)*k,v=z+(z-f.z)*k;
+        return [u,art.floor(u,v)-.4,v];
       };
-      const a=face.point(0,water-.12,.08),b=face.point(1,water-.12,.08);
-      // A sloped stone bank joins the surveyed ground instead of leaving a
-      // plinth where the elevation grid crosses the hand-built reservoir rim.
-      art.surface([a,b,bank(1,apronWidth),bank(0,apronWidth)],i?'#a39881':'#a79b81','granite');
-      face.ledge(0,1,Math.max(foot,water-.18),top,.052,'#958974');
+      art.surface([face.point(0,water-.12),face.point(1,water-.12),bank(1),bank(0)],i?'#a39881':'#a79b81','granite');
+      face.ledge(0,1,water-.18,top,.052,'#958974');
       face.ledge(.023,.977,top-.028,top+.024,.087,'#c4b599');
       const cells=Math.max(2,Math.round(face.length/.28));
       for(let j=0;j<cells;j++)face.panel((j+.05)/cells,(j+.95)/cells,top-.183,top-.063,
@@ -666,24 +672,109 @@ function palaceRuins(art:SiteArt,p:Ring,kind:number,summit:Ring) {
   }
 }
 
-function smallStructure(art:SiteArt,p:Ring,i:number) {
-  const f=frame(p),y=art.floor(f.x,f.z)-.13,height=[.84,.98,.91,.84,.77,.69,.74,.84,.76,.70,.84][i-2]??.86;
-  const faces=walls(art,p);
-  art.prism(p,y,height,granite[i%granite.length],'#a99f8b',[],'architectural');
+function prayerHall(art:SiteArt,p:Ring,base:number,taramati:boolean) {
+  const faces=walls(art,p),front=edgeFacing(faces,1,0);
+  const stone=taramati?'#d2bd97':'#b1a081',height=taramati?.99:.79;
+  const floor=base+(taramati?.48:.09),roof=floor+height;
+  art.prism(p,base-.76,floor-base+.76,wallStone,trailStone,[],'architectural');
+  // Taramati's prayer hall stands on a nine-arched retaining wall.
+  if(taramati){
+    for(let i=0;i<9;i++){
+      const [x,,z]=front.point((i+.5)/9,base,.016);
+      art.arch(x,z,base,.153,.346,Math.atan2(front.nx,front.nz),'#5f5447',true,'architectural');
+    }
+    front.ledge(0,1,floor-.084,floor,.053,coping);
+  }
   for(const face of faces){
-    if(face.length<.37)continue;
-    const n=Math.max(1,Math.round(face.length/.62)),angle=Math.atan2(face.nx,face.nz);
-    face.ledge(.014,.986,y+height-.055,y+height+.032,.058,coping);
-    for(let j=0;j<n;j++){
-      const [x,,z]=face.point((j+.5)/n,y,.027);
-      art.arch(x,z,y+.076,face.length/n*.63,height*.63,angle,'#bdad90',true,'architectural');
-      art.arch(x+face.nx*.009,z+face.nz*.009,y+.084,face.length/n*.49,height*.50,angle,'#696052',true,'architectural');
+    if(face===front)arcade(art,face,floor,height,3,.154,stone,true,.68);
+    else {
+      face.ledge(0,1,floor,roof,-.128,stone);
+      face.panel(0,1,floor,roof,stone,'solid',0);
+      const n=face.length>1?3:1;
+      for(let i=0;i<n;i++){
+        const [x,,z]=face.point((i+.5)/n,floor,.012);
+        const angle=Math.atan2(face.nx,face.nz);
+        art.arch(x,z,floor+.091,.40,height*.65,angle,archStone,true,'architectural');
+        art.arch(x+face.nx*.009,z+face.nz*.009,floor+.094,.33,height*.59,angle,shadowStone,true,'architectural');
+      }
+    }
+    face.ledge(0,1,roof-.061,roof+.004,.061,'#dfc9a6');
+    face.ledge(0,1,roof+.071,roof+.21,.045,stone);
+    crownWall(art,face,roof+.21,.081,taramati);
+  }
+  art.prism(p,roof,.072,shadowStone,coping,[],'architectural');
+  for(const t of [.054,.946]){
+    const [x,,z]=front.point(t,roof,-.078),h=taramati?.67:.42;
+    art.cylinder(x,z,.113,height+.14,floor,stone,8,.095,'architectural');
+    art.profile(x,z,roof,[[.127,.13],[.142,.18],[.142,.22],[.083,.26],
+      [.079,h],[.121,h+.041],[.121,h+.08],[.098,h+.093]],'#c8b08c',10,'architectural');
+    art.dome(x,z,.117,.142,roof+h+.09,'#e0caac');
+    art.taperedRod([x,roof+h+.205,z],[x,roof+h+.337,z],.026,.006,'#a78350',6);
+  }
+}
+
+function hillShrine(art:SiteArt,p:Ring,base:number) {
+  const f=frame(p);
+  art.prism(p,base-.68,.695,shadowStone,'#c2aa8a',[],'architectural');
+  // A low shelter tucked against the rock, with a striped enclosure and flag.
+  for(const [u,v,r,h] of [[-.67,-.47,.33,.66],[-.63,.43,.265,.51],[-.65,-.046,.302,.75],[.002,-.697,.215,.39]]){
+    art.rock(...f.at(u,v),r,h,base,granite[Math.floor(h*12)%granite.length],u,'granite');
+  }
+  for(const face of walls(art,p)){
+    const n=Math.ceil(face.length/.12);
+    for(let i=0;i<n;i++){
+      if(face.nz<-.7&&i/n>.26&&i/n<.67)continue;
+      face.ledge(i/n,(i+1)/n,base,base+.22,.024,i%2?'#ae503a':'#e8d5aa');
     }
   }
-  if(i===6||i===7)for(const u of [-.39,.39]){
-    const [x,z]=f.at(u*f.w,-f.d*.36);
-    art.cylinder(x,z,.123,.31,y+height,'#a99b81',8);
-    art.dome(x,z,.139,.136,y+height+.28,'#b4a58c');
+  art.box(...f.at(.016,.008),.53,.61,.56,base,'#da9e56',f.angle,'architectural');
+  for(const u of [.29,.67])for(const v of [-.345,.345]){
+    art.cylinder(...f.at(u,v),.039,.492,base,'#c48645',6);
+  }
+  art.box(...f.at(.385,0),.85,.84,.08,base+.48,'#bd4d2d',f.angle,'architectural');
+  for(let step=0;step<3;step++){
+    const size=.474-.114*step;
+    art.box(...f.at(.045,0),size,size,.086,base+.56+step*.086,step===1?'#b24c26':'#e69d40',f.angle,'architectural');
+  }
+  art.cylinder(...f.at(.045,0),.057,.152,base+.818,'#e4b163',7,.009);
+  const [x,z]=f.at(-.65,-.12);
+  art.cylinder(x,z,.016,1.72,base,'#84604a',5);
+  art.surface([[x,base+1.71,z],[x+.35,base+1.59,z+.07],[x,base+1.47,z]],'#e87424');
+}
+
+function smallStructure(art:SiteArt,p:Ring,i:number) {
+  const f=frame(p),base=Math.max(...exterior(p).map(v=>art.floor(...v)))+.025;
+  if(i===6||i===7)return prayerHall(art,p,base,i===6);
+  if(i===10)return hillShrine(art,p,base);
+  const bath=i===9;
+  // The mortuary bath has an open gallery beside the gate. Ramdas jail is
+  // mostly embedded in the hillside with deep, barred ventilation openings.
+  const height=bath?.74:.48,roof=base+height,faces=walls(art,p);
+  const gallery=edgeFacing(faces,0,-1);
+  art.prism(p,base-.82,.824,wallStone,trailStone,[],'architectural');
+  for(const face of faces){
+    if(bath&&face===gallery)arcade(art,face,base,height,3,.15,'#b4a085');
+    else {
+      face.ledge(0,1,base,roof,-.14,bath?'#b4a085':wallStone);
+      face.panel(0,1,base,roof,bath?'#b4a085':wallStone,'solid',0);
+      if(face.length>2)for(const t of [.24,.5,.76]){
+        face.panel(t-.045,t+.045,roof-.29,roof-.109,'#4b483f');
+        for(const offset of [-.022,0,.022])face.ledge(t+offset-.004,t+offset+.004,roof-.29,roof-.109,.019,shadowStone);
+      }
+    }
+    face.ledge(0,1,roof-.026,roof+.055,.034,coping);
+  }
+  art.prism(p,roof,.066,shadowStone,bath?'#cab695':'#a59983',[],'architectural');
+  if(bath){
+    for(const u of [-.48,.48]){
+      const [x,z]=f.at(u,0);
+      art.cylinder(x,z,.388,.084,roof+.066,'#ae9979',8);
+      art.dome(x,z,.37,.168,roof+.15,'#cfbd9e',false);
+    }
+  }else{
+    art.box(f.x,f.z,.51,.39,.06,roof+.066,coping,f.angle,'architectural');
+    art.box(f.x,f.z,.41,.29,.01,roof+.126,'#463f35',f.angle,'architectural');
+    for(let j=-2;j<=2;j++)art.box(...f.at(j*.078,0),.016,.32,.021,roof+.136,shadowStone,f.angle,'metal');
   }
 }
 
@@ -694,7 +785,19 @@ function* courtyardRemains(art:SiteArt) {
     const y=art.floor(f.x,f.z)+.025;
     if(roofed){
       art.prism(outline,y-.22,.67,'#a09580','#ae9f88',[],'architectural');
-      for(const face of faces)face.ledge(.04,.96,y+.33,y+.38,.035,coping);
+      for(const face of faces){
+        face.ledge(.04,.96,y+.33,y+.38,.035,coping);
+        face.ledge(.018,.982,y+.45,y+.53,.038,wallStone);
+        const count=Math.floor(face.length/.52);
+        for(let n=0;n<count;n++){
+          const [x,,z]=face.point((n+.5)/count,y,.01);
+          art.arch(x,z,y,.269,.308,Math.atan2(face.nx,face.nz),'#695d50',true,'architectural');
+        }
+      }
+      if(f.d>1.5)for(const u of [-.62,0,.62]){
+        art.box(...f.at(u,0),.39,.43,.065,y+.45,coping,f.angle,'architectural');
+        art.box(...f.at(u,0),.26,.30,.012,y+.515,shadowStone,f.angle,'architectural');
+      }
     }else{
       if(arcaded)art.grade(outline,.038,'#a99c84');
       for(const [i,face] of faces.entries()){
@@ -707,7 +810,14 @@ function* courtyardRemains(art:SiteArt) {
           arcade(art,face,Math.max(floor0,floor1)-.08,.68,Math.max(2,Math.round(face.length/.58)),.14);
         }else{
           face.ledge(0,1,bottom,crown,.083,granite[i%granite.length]);
-          face.ledge(.08,.95,crown-.024,crown+.024,.106,coping);
+          if(!arcaded&&face.length>1.25){
+            // Broken courses, with a low gap where the coping has fallen away.
+            const left=i%2?.17:.38,right=left+.26;
+            face.ledge(0,left,crown,crown+.12,.083,granite[(i+2)%granite.length]);
+            face.ledge(right,1,crown,crown+.075,.083,wallStone);
+            face.ledge(0,left*.68,crown+.12,crown+.20,.083,shadowStone);
+            face.ledge(right+.086,1,crown+.075,crown+.13,.095,coping);
+          }else face.ledge(.08,.95,crown-.024,crown+.024,.106,coping);
         }
       }
     }
@@ -727,19 +837,50 @@ const groveCenters:[x:number,z:number,width:number,depth:number,count:number][]=
 
 function* fortGroves(art:SiteArt,survey:SiteSurvey) {
   const random=seededRandom(68721);
-  const paths=[...(survey.paths??[]),...(survey.stairs??[]),...(survey.walls??[]).map(wall=>wall.p),ticketWalk,...citadelConnections,...naginaLinks];
-  const roofs=[...(survey.features??[]).map(feature=>feature.p),...golcondaCourts.map(court=>court.outline),...fortCisterns,ticketOffice];
-  const leaves=['#657956','#647951','#5f7852','#708157','#586d4d'];
+  const paths=[...(survey.paths??[]),...(survey.stairs??[]),...(survey.walls??[]).map(wall=>wall.p),ticketWalk,...citadelConnections,...naginaLinks,...rampartClearance];
+  const roofs=[...(survey.features??[]).map(feature=>feature.p),...golcondaCourts.map(court=>court.outline),...fortCisterns,ticketOffice,naginaCourt,...golcondaGraniteZones];
+  const leaves=['#527441','#446f43','#558144','#779248','#396b44'];
+  const planted:MapPoint[]=[];
+  const clear=(x:number,z:number)=>!nearLine(x,z,paths,.68)&&!nearLine(x,z,roofs,.51)&&
+    !roofs.some(roof=>pointInPolygon(x,z,roof))&&!planted.some(([tx,tz])=>(tx-x)**2+(tz-z)**2<.21);
   for(const [x,z,w,d,count] of groveCenters){
-    for(let i=0;i<count;i++){
+    for(let i=0;i<count*1.75;i++){
       const px=x+(random()-.5)*w,pz=z+(random()-.5)*d;
-      if(nearLine(px,pz,paths,.52)||nearLine(px,pz,roofs,.28)||roofs.some(roof=>pointInPolygon(px,pz,roof)))continue;
-      const s=.40+random()*.47,y=art.floor(px,pz)-.18;
+      if(!clear(px,pz))continue;
+      planted.push([px,pz]);
+      const s=.51+random()*.41,y=art.floor(px,pz)-.18;
       art.cylinder(px,pz,s*.080,s*.75,y,'#7b6d55',6,s*.041);
       for(let n=0;n<4;n++){
         const direction=n*1.63+i,offset=s*(n===3?.08:.28),r=s*(n===3?.43:.33);
         art.rock(px+Math.cos(direction)*offset,pz+Math.sin(direction)*offset,r,r*.94,
           y+s*(n===3?.97:.74),leaves[(i*2+n)%leaves.length],direction,'canopy');
+      }
+    }
+    yield;
+  }
+  // Isolated scrub and loose granite shelves inside the curtain. Keep the
+  // upper slopes low so the roof terraces and the climb remain visible.
+  const slopes:Ring=[
+    [-699,242],[-693,234],[-692,229],[-698,249],[-689,238],[-684,242],[-682,245],
+    [-677,252],[-679,250],[-677,259],[-667,263],[-662,237],[-667,240],[-675,234],
+    [-680,228],[-671,224],[-679,214],[-684,220],[-687,228],[-688,222],[-658,233],[-661,242],
+  ];
+  for(const [cx,cz] of slopes){
+    const upland=cx<-681;
+    for(let n=0;n<40;n++){
+      const theta=random()*2*Math.PI,r=random()*3.75;
+      const x=cx+Math.cos(theta)*r,z=cz+Math.sin(theta)*r*.77;
+      if(!clear(x,z))continue;
+      planted.push([x,z]);
+      const base=art.floor(x,z),size=.22+random()*.32;
+      if(upland&&n%4===0){
+        art.rock(x,z,size,size*.79,base-.081,granite[n%granite.length],theta,'granite');
+      }else{
+        const tall=n%(upland?6:3)===0;
+        if(tall)art.cylinder(x,z,.046,.62,base-.22,'#786246',5,.029);
+        const y=base+(tall?.42:-.057);
+        art.rock(x,z,size,size*(tall?.97:.59),y,leaves[n%leaves.length],theta,'canopy');
+        if(tall)art.rock(x+.16,z-.06,size*.66,size*.64,y+.14,leaves[(n+1)%leaves.length],theta+.66,'canopy');
       }
     }
     yield;
@@ -751,13 +892,15 @@ function* naginaGarden(art:SiteArt) {
   // cut-outs for the grass instead of a second stacked network of strips.
   art.grade(naginaCourt,gardenPath,'#b5a084',naginaLawns);
   for(const [i,plot] of naginaLawns.entries()){
-    art.grade(plot,gardenGround+.009,i%4===0?'#8d976f':'#858f68');
+    art.grade(plot,gardenGround+.009,i%4===0?'#729954':'#69934f');
     art.path([...plot,plot[0]],.046,gardenPath+.008,'#aea08b');
     const f=frame(plot);
     if(f.d>.53&&f.w>.64){
+      const border=exterior(plot).map(([x,z]):MapPoint=>[mix(x,f.x,.19),mix(z,f.z,.19)]);
+      art.path([...border,border[0]],.046,gardenPath+.014,'#3d763e');
       for(const sign of [-1,1]){
         const [x,z]=f.at(sign*(f.w*.5-.146),0),y=art.floor(x,z)+gardenGround+.008;
-        art.cylinder(x,z,.105,.057,y,'#687d4a',9,.097,'canopy');
+        art.cylinder(x,z,.105,.057,y,'#386b37',9,.097,'canopy');
         for(let j=0;j<5;j++){
           const a=j*Math.PI*2/5;
           art.cylinder(x+.063*Math.cos(a),z+.063*Math.sin(a),.024,.037,y+.053,j%2?'#c48244':'#e4b563',5);
@@ -777,7 +920,7 @@ function* naginaGarden(art:SiteArt) {
   }
   for(const [i,plot] of naginaRaisedBeds.entries()){
     const f=frame(plot);
-    art.grade(plot,gardenPath+gardenRaise,i===0?'#89946a':'#839269');
+    art.grade(plot,gardenPath+gardenRaise,i===0?'#6b904b':'#5f8844');
     for(const [j,face] of walls(art,plot).entries()){
       const steps=i===0&&j===2;
       const point=(t:number,edge:number,up:number)=>{
@@ -813,14 +956,19 @@ function* naginaGarden(art:SiteArt) {
   for(let i=0;i<21;i++){
     const [x,z]=at(lower,north,.07+i*.042);
     if(i===8||i===9||i===10||i===15||i===16)continue;
-    art.rock(x,z,.087+hedge()*.031,.079,art.floor(x,z)+gardenPath,'#7f884e',i*.72,'canopy');
+    art.rock(x,z,.087+hedge()*.031,.079,art.floor(x,z)+gardenPath,'#487336',i*.72,'canopy');
   }
 }
 
 export function* buildGolcondaFort(art:SiteArt,survey:SiteSurvey) {
-  const gardenPaths=new Set([2,3,4,5,11]);
+  const gardenPaths=new Set([2,3,4,5,8,9,11]);
   for(const [i,path] of (survey.paths??[]).entries()){
     if(gardenPaths.has(i)||i===0)continue;
+    if(i===1||i===10){
+      const court:Ring=i===1?[...path.slice(0,-1),[-658.1,238.75],[-657.89,240.8],[-658.44,242.3],[-659.27,243.82],path[path.length-1]]:path;
+      art.path(court,.34,gardenPath,'#b3a086');
+      continue;
+    }
     art.path(path,.39,.105,wallStone);
     art.path(path,.29,approachOffset,trailStone);
     for(let j=1;j<path.length;j++){
@@ -835,8 +983,9 @@ export function* buildGolcondaFort(art:SiteArt,survey:SiteSurvey) {
     yield;
   }
   for(const [i,path] of citadelConnections.entries()){
-    const low=i===1||i===3;
-    art.path(path,.39,low?gardenPath:approachOffset,low?'#b3a086':trailStone);
+    if(i===0||i===2)stairFlight(art,path,.42,2);
+    else if(i===4)drawnApproach(art,path,.39,ticketLift,'#b3a086');
+    else art.path(path,.39,gardenPath,'#b3a086');
     yield;
   }
   drawnApproach(art,ticketWalk,.42,ticketLift,'#c0b396');
@@ -850,10 +999,12 @@ export function* buildGolcondaFort(art:SiteArt,survey:SiteSurvey) {
         {center:balaHissarThreshold,radius:.47}]
       :id===28196631?[...fatehPortals.map(({center})=>({center,radius:.43})),
         {center:[-554.609,286.355] as MapPoint,radius:.47}]:[];
-    let sections=[wall.p];
+    openings.push(...passages.filter(p=>p.wall===id));
+    let sections=[id===238304708?[...wall.p,...ridgeClosure.slice(1)]:wall.p];
     for(const {center,radius} of openings)sections=sections.flatMap(line=>cutPassage(line,center,radius));
     for(const line of sections)yield* rampart(art,line,inner);
   }
+  yield* golcondaRamparts(art);
   visitorFrontage(art);
   outerFatehGateway(art);
   yield;

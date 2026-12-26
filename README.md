@@ -20,7 +20,7 @@ npm run dev
 
 The intro replays on each development reload. Use `npm test` for the checks and `npm run build` followed by `npm run preview` to inspect the production bundle.
 
-After editing a landmark covered by `scripts/landmark-previews.mjs`, run `node scripts/landmark-previews.mjs` to refresh its zoomed-out model. Production delivers these models in the region file on R2. Featured search images are separate WebP renders in `public/place-previews/`, listed in `src/featured-landmarks.json`.
+After editing a landmark covered by `scripts/landmark-previews.mjs`, run `node scripts/landmark-previews.mjs` to refresh its zoomed-out model. Production delivers these models in the region file on R2. Featured gallery images are separate WebP renders in `public/place-previews/`, grouped by category in `src/featured-landmarks.json`.
 
 Run `npm run check:clearance` to check district building trims and replay detailed landmark geometry locally. It flags deeply embedded trees and parked vehicles, street centrelines through solid structures, and duplicate sign placements. It skips external meshes and moving objects, so check close views in the browser too.
 
@@ -28,7 +28,7 @@ With the development server running and Chrome, Chromium or Edge installed, run 
 
 ## Convex and discovery
 
-The map loads from its static assets. The changelog fetches eight entries at a time when opened, and search shows local matches while querying an indexed place catalog for wider results. Featured places are loaded when opening search or using Surprise me. Each feature has a shipped fallback when Convex is unavailable or unseeded.
+The map loads from its static assets. The changelog fetches eight entries at a time when opened, and search shows local matches while querying an indexed place catalog for wider results. Featured uses a local list and checks for changes when you interact with the gallery or search. Each feature has a shipped fallback when Convex is unavailable or unseeded.
 
 The internal release seed adds missing changelog and featured entries and publishes the indexed search catalog. Existing dashboard edits are preserved. To change which modeled places are promoted, adjust `enabled` in the `featuredPlaces` table. Use existing modeled place IDs and ship a matching preview for any new featured place.
 
@@ -42,7 +42,7 @@ $env:CONVEX_AGENT_MODE = 'anonymous'
 npm run convex:dev -- --run releaseSetup:seed
 ```
 
-In a second terminal, run `npm run dev`. The Convex CLI writes the public `VITE_CONVEX_URL` into the ignored `.env.local`. Restart Vite after changing it. Keep the Convex terminal running while testing. Open **About → Changelog** and use **Show older updates** to verify a second page. The browser only requests changelog data when you open that tab. Open search to verify the starred previews separately.
+In a second terminal, run `npm run dev`. The Convex CLI writes the public `VITE_CONVEX_URL` into the ignored `.env.local`. Restart Vite after changing it. Keep the Convex terminal running while testing. Open **About → Changelog** and use **Show older updates** to verify a second page. The browser only requests changelog data when you open that tab. Check the category tabs and model previews in Featured. Search results use location and transit icons.
 
 ### Cloud development
 

@@ -199,6 +199,7 @@ export class SiteArt {
     if(retiredAnchor(this.site.id,'parking',x,z))return;
     (this.parkedVehicles??=[]).push({kind,x,z,turn,length,y:this.floor(x,z)+lift,paint});
   }
+  parkedTrains?:import('./parked-rail').YardCar[];
   parkedBuses?:import('./parked-fleet').BusBay[];
   parkBus(x:number,y:number,z:number,turn:number,variant:import('./parked-fleet').BusBay['variant'],scale=1,livery=0){
     (this.parkedBuses??=[]).push({x,y,z,turn,variant,scale,livery});

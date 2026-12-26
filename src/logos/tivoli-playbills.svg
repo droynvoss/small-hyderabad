@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="210" viewBox="0 0 1200 210">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#331552"/><stop offset="1" stop-color="#f0644b"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#059baa"/><stop offset="1" stop-color="#11264a"/>
+    </linearGradient>
+    <path id="spire" d="M0 206 4 86 0 85V76L4 73Q-5 62 10 46Q25 62 16 73L20 76V85L16 86 20 206Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0H384V210H0Z"/>
+  <circle cx="128" cy="95" r="69" fill="#ffd48a"/>
+  <g fill="#211637">
+    <use href="#spire" x="31"/><use href="#spire" x="153"/>
+    <path d="M41 117H161V210H137V177Q137 148 101 134Q65 148 65 177V210H41ZM41 99H161V109H41Z"/>
+    <path d="M0 178H75L90 203H110L137 180H384V210H0Z"/>
+  </g>
+  <path fill="#b4253c" d="M408 0H792V210H408Z"/>
+  <circle cx="504" cy="109" r="91" fill="#f58e2e"/>
+  <circle cx="504" cy="109" r="64" fill="#ffd877"/>
+  <path fill="#501d3e" d="M408 180 559 59 507 148 590 95 552 167 792 150V210H408Z"/>
+  <path fill="url(#sea)" d="M816 0H1200V210H816Z"/>
+  <circle cx="926" cy="101" r="75" fill="#86edda"/>
+  <path fill="#12254f" d="M816 201Q897 70 943 116L982 75 972 128Q1004 128 1018 158L967 145Q923 197 816 201Z"/>
+  <g fill="#fff3cf" text-anchor="middle" font-family="Georgia,serif" font-weight="bold">
+    <text x="279" y="86" font-size="43">OLD</text><text x="279" y="131" font-size="49">CITY</text>
+    <text x="685" y="119" font-size="45" font-style="italic">Raaga</text>
+    <text x="1101" y="100" font-size="30">INTO THE</text><text x="1101" y="147" font-size="51">DEEP</text>
+  </g>
+</svg>

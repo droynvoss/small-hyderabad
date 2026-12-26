@@ -88,6 +88,31 @@ export const rgiaContactPads:MapPoint[][]=[
   [[-165.21,1893.65],[-135.27,1893.19],[-135.19,1901.85],[-165.14,1902.29]],
 ];
 
+// Keep the kerbs outside the swept lanes. The southern return bends
+// north before the apron edge and needs clearance on both sides.
+export const rgiaApronIslands=[
+  [-302.54,1889.02,5.14,18.84],[-302.42,1903.60,4.62,3.56],
+  [-294.23,1885.24,4.69,13.52],[-287.35,1885.18,2.0,13.22],[-294.1,1901,4.35,2.48],
+].map(([x,z,w,d])=>{
+  const c=Math.cos(-.012),s=Math.sin(-.012),r=Math.min(w*.47,d*.34,1.68);
+  function outline(inset:number){
+    const ring:MapPoint[]=[];
+    for(let side=0;side<4;side++)for(let i=0;i<=4;i++){
+      const a=(side+i/4)*Math.PI*.5;
+      const u=(side===0||side===3?1:-1)*(w/2-r)+(r-inset)*Math.cos(a);
+      const v=(side<2?1:-1)*(d/2-r)+(r-inset)*Math.sin(a);
+      ring.push([x+c*u-s*v,z+s*u+c*v]);
+    }
+    return ring;
+  }
+  return {kerb:outline(0),grass:outline(.16)};
+});
+
+export const rgiaApronLinks:MapPoint[][]=[
+  [[-310.12,1874.68],[-284,1874.3],[-283.95,1906.91],[-300.77,1907.22],[-307.04,1904.42],[-307.25,1896],[-310.2,1896]],
+  [[-432,1883],[-425,1879],[-412,1885],[-345,1885],[-325,1878],[-319,1881],[-319,1891],[-307,1891],[-307,1898],[-432,1900]],
+];
+
 export const rgiaParkingPads=[
   [-285.46,-229.36,1877.05,1892.35],
   [-288.28,-272.89,1900.76,1914.93],[-269.1,-246.98,1900.76,1914.93],

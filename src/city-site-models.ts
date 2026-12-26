@@ -124,6 +124,9 @@ let gvkModels:Promise<SiteModels>|undefined;
 let outerDistrictModels:Promise<SiteModels>|undefined;
 let financialModels:Promise<SiteModels>|undefined;
 let nanakramgudaModels:Promise<SiteModels>|undefined;
+let northAvenueModels:Promise<SiteModels>|undefined;
+let eastAvenueModels:Promise<SiteModels>|undefined;
+let westAvenueModels:Promise<SiteModels>|undefined;
 let ecilModels:Promise<SiteModels>|undefined;
 let sainikpuriAvenueModels:Promise<SiteModels>|undefined;
 let sainikpuriEducationModels:Promise<SiteModels>|undefined;
@@ -233,6 +236,12 @@ async function loadLifeModels():Promise<SiteModels>{
 }
 let infillModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('jubilee-venue:wa-'))return westAvenueModels??=import('./west-avenue-models')
+    .then<SiteModels>(({westAvenueBuilders})=>({builders:westAvenueBuilders,batchSize:18,centerBatches:true}));
+  if(key.startsWith('banjara-roadside:na-'))return northAvenueModels??=import('./north-avenue-models')
+    .then<SiteModels>(({northAvenueBuilders})=>({builders:northAvenueBuilders,batchSize:18,centerBatches:true}));
+  if(key.startsWith('ecil-area:ea-'))return eastAvenueModels??=import('./east-avenue-models')
+    .then<SiteModels>(({eastAvenueBuilders})=>({builders:eastAvenueBuilders,batchSize:18,centerBatches:true}));
   if(key.startsWith('frontage:'))return import('./minister-road-models').then<SiteModels>(m=>({
     builders:{[key]:m.frontage},createActivity:m.activity,batchSize:18,centerBatches:true,
   }));
@@ -418,7 +427,14 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({sainikpuriEducationBuilders})=>({builders:sainikpuriEducationBuilders}))
     .catch(error=>{sainikpuriEducationModels=undefined;throw error;});
   if(key==='saved:sarath'||key.startsWith('tech-precinct:'))return techPrecinctModels??=import('./tech-precinct-models')
-    .then<SiteModels>(({techPrecinctBuilders})=>({builders:techPrecinctBuilders,batchSize:18,centerBatches:true}))
+    .then<SiteModels>(({techPrecinctBuilders,harshaDisplay})=>({
+      builders:techPrecinctBuilders,batchSize:18,centerBatches:true,
+      async addDetails(model,art,coverage,signal,site){
+        if(site.key!=='tech-precinct:toyota')return;
+        const {addShowroomDisplay}=await import('./showroom-model');
+        if(!signal.aborted)addShowroomDisplay(model,art,coverage,signal,'toyota',harshaDisplay(art));
+      },
+    }))
     .catch(error=>{techPrecinctModels=undefined;throw error;});
   if(key.startsWith('kbr-perimeter:'))return kbrPerimeterModels??=import('./kbr-perimeter-models')
     .then<SiteModels>(({kbrPerimeterBuilders})=>({builders:kbrPerimeterBuilders}))
@@ -768,8 +784,8 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     }
     const waters:ReturnType<typeof createSiteWater>[]=[];
     const model=new T.Group();
-    const batches=art.finishBatches(model,coverage,({feature,geometry,color})=>{
-      const water=createSiteWater(feature,color,waterTime);
+    const batches=art.finishBatches(model,coverage,({feature,geometry})=>{
+      const water=createSiteWater(feature,waterTime);
       applySiteCoverage(water.material,coverage,true);
       const mesh=new T.Mesh(geometry,water.material);
       mesh.name='site-water';
@@ -874,6 +890,13 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     if(art.parkedVehicles&&!signal.aborted){
       const {installParking}=await import('./street-parking');
       if(!signal.aborted)installParking(model,art.parkedVehicles,coverage,signal);
+    }
+    if(art.parkedTrains&&!signal.aborted){
+      const cars=art.parkedTrains;
+      model.userData.closeArtwork={span:230,load:async()=>{
+        const {parkedRail}=await import('./parked-rail');
+        return parkedRail(cars,model.position,coverage);
+      }};
     }
     if(art.parkedBuses&&!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal);
     if(models.addDetails)await models.addDetails(model,art,coverage,signal,site);

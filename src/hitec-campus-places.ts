@@ -2,7 +2,7 @@ import type { Place } from './places';
 import type { CitySite } from './city-site-places';
 import type { Building } from './region';
 import type { MapPoint } from './transit-data';
-import { unproject } from './geo.mjs';
+import { pointInPolygon, unproject } from './geo.mjs';
 import { dallasFootprints, equinoxPodium, equinoxTowers, gardeniaFootprints, nagarjunaFootprints } from './raidurg-neighbor-layout';
 import { ascendasAnnexHeight } from './inorbit-places';
 
@@ -135,6 +135,20 @@ export const hitecWorksites:Worksite[]=[
     height:0,floors:0,glass:'#a7947d',aliases:['Building 18','Mindspace hotel construction','Mindspace Building 18'],
     fact:'The late-2026 project photographs show excavation and foundation work on this site near Raidurg Metro.'},
 ];
+
+// These redeveloped parcels replace the complete old footprint layer, including
+// cabins along the hoarding. Apply before height inference and both display tiers.
+const constructionParcels=hitecWorksites.map(({parcel})=>{
+  const xs=parcel.map(p=>p[0]),zs=parcel.map(p=>p[1]);
+  return {parcel,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};
+});
+export function insideWorksite(points:Building['p']){
+  for(const {parcel,x0,x1,z0,z1} of constructionParcels){
+    if(!points.some(([x,z])=>x>=x0&&x<=x1&&z>=z0&&z<=z1))continue;
+    if(points.some(([x,z])=>pointInPolygon(x,z,parcel))||parcel.some(([x,z])=>pointInPolygon(x,z,points)))return true;
+  }
+  return false;
+}
 
 export const supersededHitecCampusFootprints=[
   'a94f7823-e80a-41d1-a600-4aa17e7af598', // Temporary structure inside Building 18 excavation.

@@ -1,13 +1,8 @@
 import * as T from 'three';
 import { createDistrictWater } from './district-water';
-import { waterProfileByName, type WaterProfile } from './district-water-palettes';
+import { lakeColors, waterProfileFor, type WaterProfile } from './district-water-palettes';
 import type { MapPolygon } from './region';
 
-const colors:WaterProfile['colors']={
-  day:{deep:'#3b86ac',shelf:'#57bdc0',silt:'#8ec9b8',ripple:'#bfdfe1'},
-  sunset:{deep:'#627f9b',shelf:'#8199ae',silt:'#9e9d9a',ripple:'#d1b991'},
-  night:{deep:'#244652',shelf:'#41586e',silt:'#566878',ripple:'#648895'},
-};
 type Candidate={feature:MapPolygon;bounds:T.Box2;volume:T.Box3;profile:WaterProfile};
 type Surface={mesh:T.Mesh;water:ReturnType<typeof createDistrictWater>};
 type Light=keyof WaterProfile['colors'];
@@ -29,7 +24,7 @@ export class RegionalWater {
     private prepare:(mesh:T.Mesh)=>Promise<void>|undefined,private changed:()=>void){
     const point=new T.Vector2(),size=new T.Vector2();
     for(const feature of features){
-      if(feature.line||feature.p.length<4||waterProfileByName.has(feature.n??''))continue;
+      if(feature.line||feature.p.length<4||waterProfileFor(feature))continue;
       const bounds=new T.Box2();
       let twiceArea=0;
       for(let i=0,j=feature.p.length-1;i<feature.p.length;j=i++){
@@ -43,7 +38,7 @@ export class RegionalWater {
       const profile:WaterProfile={
         name:feature.n??'Local lake',at:bounds.getCenter(point).toArray(),
         bankRange:T.MathUtils.clamp(width*.21,1.6,8),
-        detailRange:[65,T.MathUtils.clamp(width*1.7,135,245)],colors,
+        detailRange:[65,T.MathUtils.clamp(width*1.7,135,245)],colors:lakeColors,
       };
       const {min,max}=bounds;
       const heights=[elevationAt(...profile.at),elevationAt(min.x,min.y),elevationAt(max.x,min.y),

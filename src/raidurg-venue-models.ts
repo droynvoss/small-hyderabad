@@ -477,7 +477,49 @@ function* nexityAccess(art:SiteArt) {
   yield;
 }
 
+// The raised Inorbit Road footway and its two stair flights share the
+// surveyed landing centres. Only the outer pavements carry columns.
+function spireFootbridge(art:SiteArt) {
+  const span=Math.hypot(2.23,2.90),f=yard(art,-853.46,-318.93,Math.atan2(-2.90,2.23));
+  const y=Math.max(f.grade(0,0),f.grade(span,0),f.grade(span*.5,0))+.75;
+  const steel='#355567',trim='#99afaf',deck='#c1c7c3';
+  f.box(span*.5,0,span+.30,.296,.069,y-.069,steel);
+  f.box(span*.5,0,span+.30,.273,.012,y,deck);
+  for(const side of [-1,1]){
+    const z=side*.145,run=side>0?span-.27:span+.292;
+    f.box(span*.5,z,run,.018,.022,y+.142,trim);
+    f.box(span*.5,z,run,.014,.014,y+.066,steel);
+    for(let i=0;i<=14;i++){
+      const a=(span-run)*.5+i*run/14;
+      f.box(a,z,.016,.017,.15,y,steel);
+      if(i<14)art.beam(f.point(a,z,y+(i%2?.14:.01)),f.point(a+run/14,z,y+(i%2?.01:.14)),.012,trim);
+    }
+  }
+  for(const u of [0,span]){
+    const edge=u===0?-.145:span+.145;
+    for(const lift of [.066,.142])f.box(edge,0,.018,.29,.016,y+lift,steel);
+    const low=f.grade(u,0);
+    f.box(u,0,.168,.181,y-low-.03,low-.04,steel);
+    f.box(u,0,.282,.267,.07,y-.127,trim);
+    const end=u===0?2.00:1.977,base=f.grade(u,end)+.065,steps=34;
+    const run=(end-.148)/steps,rise=(y+.012-base)/steps;
+    for(let i=0;i<steps;i++)f.box(u,.148+run*(i+.5),.266,run+.002,.055,y+.012-(i+1)*rise-.055,deck);
+    for(const sign of [-1,1]){
+      const a=u+sign*.134;
+      for(const lift of [-.034,.135])
+        art.beam(f.point(a,.148,y+lift),f.point(a,end,base+lift),lift<0?.034:.016,steel);
+      for(let i=0;i<=8;i++)f.box(a,.148+run*steps*i/8,.014,.014,.18,y-.044-(y-base)*i/8,trim);
+    }
+    f.box(u,.97,.12,.15,(y+base)/2-f.grade(u,.97),f.grade(u,.97)-.014,steel);
+    f.box(u,-.135,.019,.019,.355,y,steel);
+    f.box(u,-.105,.066,.10,.022,y+.347,trim);
+    f.box(u,-.101,.056,.084,.012,y+.335,warm,'lamp');
+  }
+}
+
 function* spireGrounds(art:SiteArt) {
+  spireFootbridge(art);
+  yield;
   const f=yard(art,-857.8,-307.6,-.87);
   // Abhra owns the long northwest seam. Only terminal returns meet it.
   const edges:Ring[]=[

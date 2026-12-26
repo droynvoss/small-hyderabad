@@ -1,3 +1,4 @@
+import { aigCampus } from './aig-campus';
 import { hospitalBadge } from './hospital-signs';
 import { rainbowBanjara } from './rainbow-banjara-model';
 import { buildLvpeiGrounds } from './lvpei-campus-model';
@@ -71,10 +72,6 @@ const exteriors:Partial<Record<string,WindowWall>>={
     ...quietBlue,wall:'#646961',roof:'#8b8e7f',piers:'#818b87',panes:['#365c6c','#527784','#436c7b','#66878b'],
     crown:'#a1a49a',groups:[[.055,.75],[.83,.96]],base:.24,cap:.09,levels:15,signAt:.31,signColor:purple,
     front:[.8,.60],eaves:.11,bay:.24,endWindows:true,
-  },
-  'aig-gachibowli':{
-    wall:'#7f8278',roof:'#a0a194',piers:'#bab7a3',panes:['#42565c','#536a6e','#647c81','#50737d'],crown:'#d0cabb',
-    groups:[[.033,.966]],base:.21,cap:.23,levels:9,signAt:.93,signColor:'#356887',front:[.71,.71],eaves:.18,bay:.41,endWindows:true,
   },
   'aig-banjara-hills':{
     ...quietBlue,wall:'#c5bfb0',roof:'#b4b2a6',piers:'#e2d9c3',panes:['#49616a','#5a7075','#667e80'],
@@ -236,15 +233,15 @@ function* fieldHospital(art:SiteArt,profile:Hospital,spec:WindowWall) {
     for(const [i,face] of faces.entries()){
       if(face.length<.32)continue;
       const primary=face===front;
-      const groups=primary||profile.site.id==='aig-gachibowli'?spec.groups:spec.endWindows?[[.13,.91]] as [number,number][]:centre;
+      const groups=primary?spec.groups:spec.endWindows?[[.13,.91]] as [number,number][]:centre;
       const levels=index===0?spec.levels??profile.floors:Math.max(1,Math.round(h/.35));
       glaze(face,groups,bottom,head,levels,spec.panes,spec.piers,i+index,spec.bay,spec.band);
       if(spec.cap>.14&&profile.site.id!=='rainbow-heart-institute'){
         face.ledge(.018,.982,head-.036,head+.069,.108,spec.crown);
-        const upperFloors=profile.site.id==='aig-gachibowli'?3:Math.max(1,Math.round(h*spec.cap/.39));
+        const upperFloors=Math.max(1,Math.round(h*spec.cap/.39));
         glaze(face,[[.055,.95]],head+.071,top-.12,upperFloors,spec.panes,spec.crown,i+3,.49);
       }
-      if(profile.site.id==='aig-gachibowli'||profile.site.id==='medicover-hitec-city'){
+      if(profile.site.id==='medicover-hitec-city'){
         for(const [a,b] of groups){
           const n=Math.max(2,Math.round(face.length*(b-a)/.52));
           for(let k=0;k<n;k++){
@@ -259,18 +256,17 @@ function* fieldHospital(art:SiteArt,profile:Hospital,spec:WindowWall) {
     }
     if(index!==0)continue;
     if(profile.site.id!=='lvpei-banjara-hills'){
-      entrance(art,front,y,spec.crown,profile.site.id==='aig-gachibowli'?1.08:.58);
+      entrance(art,front,y,spec.crown,.58);
       const level=y+h*spec.signAt;
       if(profile.sign==='AIG'){
-        const flagship=profile.site.id==='aig-gachibowli';
         if(profile.site.id==='aig-somajiguda'){
           // The original institute retains its circular seal above the portico.
           hospitalBadge(front,'AIG',.5,y+1.19,.78,.78,.19,'#fffcf4','ASIAN INSTITUTE SEAL');
         }else{
-          const width=Math.min(front.length*.79,flagship?2.46:1.72);
+          const width=Math.min(front.length*.79,1.72);
           const mid=top-width*.175;
           hospitalBadge(front,'AIG HOSPITALS',.5,mid,width,width*.51,.212,
-            flagship?'#fffcf4':'#30434a',flagship?'AIG HOSPITALS':'AIG BANJARA HILLS');
+            '#30434a','AIG BANJARA HILLS');
         }
       }else if(profile.sign.startsWith('KIMS'))hospitalSign(front,profile.sign,level,top,profile.site.id==='kims-kondapur');
       else if(profile.sign==='YASHODA')yashodaBoard(front,Math.min(top-.62,Math.max(y+1.21,level)));
@@ -500,6 +496,7 @@ function* yashodaSecunderabad(art:SiteArt,profile:Hospital) {
 
 export function photoHospital(art:SiteArt,profile:Hospital) {
   const id=profile.site.id;
+  if(id==='aig-gachibowli')return aigCampus(art);
   if(id==='yashoda-secunderabad')return yashodaSecunderabad(art,profile);
   if(id==='yashoda-hitec-city')return terraceHospital(art,profile);
   if(id==='medicover-financial-district')return financialHospital(art,profile);

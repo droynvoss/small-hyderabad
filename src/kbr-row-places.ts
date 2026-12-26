@@ -1,0 +1,50 @@
+import type { CitySite } from './city-site-places';
+import type survey from './kbr-row-survey.json';
+
+const places={
+  spicy:{id:'spicy-venue-jubilee-hills',name:'The Spicy Venue',category:'Jubilee Hills · Restaurant',
+    center:[-574.19,-334.89],angle:2.91,span:6.3,radius:3,lift:0.92,footprintIds:['d357be61-9391-460b-a8aa-88b86efd8267'],footprintHeights:[0.77],
+    aliases:["Spicy Venue Road 10","The Spicy Venue Restaurant"],
+    fact:'This Road No. 10 restaurant is known for its apricot delight and Andhra meals.'},
+  karur:{id:'karur-vysya-bank-jubilee-hills',name:'Karur Vysya Bank, Jubilee Hills',category:'Jubilee Hills · Bank',
+    center:[-548.74,-330.81],angle:2.53,span:5.7,radius:3,lift:1.47,footprintIds:['9a0809d6-4764-4f9e-b2d6-2f576fb8482d'],footprintHeights:[1.32],
+    aliases:["Karur Vysya Bank","KVB Jubilee Hills","Keerthi Mansion"],
+    fact:'The Jubilee Hills branch occupies Keerthi Mansion on the corner of Road No. 10 and the lane towards One Drive In.'},
+  sv:{id:'sv-square-jubilee-hills',name:'SV Square',category:'Jubilee Hills · Retail and offices',
+    center:[-656.74,-325.32],angle:1.9,span:6.1,radius:3,lift:2.18,footprintIds:['e41e0a3a-0d1a-4b0a-b012-bd97a6567446'],footprintHeights:[2.03],
+    aliases:["SV Square Jubilee Hills","Puma Jubilee Hills","Fly High Jubilee Hills","Sai Krishna 797A"],
+    fact:'The PUMA shop at 797A faces Road No. 36 near metro pillar 1672. Fly High occupies a floor above the shop.'},
+  logic:{id:'globallogic-jubilee-hills',name:'GlobalLogic, Jubilee Hills',category:'Jubilee Hills · Technology office',
+    center:[-628.87,-360.68],angle:2.69,span:5.7,radius:3,lift:1.46,footprintIds:['5dae4840-1671-42cc-b246-cea571d00b8b'],footprintHeights:[1.31],
+    aliases:["GlobalLogic Technologies","Global Logic Road 31","GlobalLogic Hyderabad"],
+    fact:'GlobalLogic lists its Jubilee Hills office at 590A on Road No. 31, separate from the Gachibowli office.'},
+  jx:{id:'jxtapose-jubilee-hills',name:'Jxtapose',category:'Jubilee Hills · Creative workspace',
+    center:[-644.77,-356.71],angle:0.6,span:5.1,radius:3,lift:1.03,footprintIds:['a5dce186-3bee-49cd-a9cc-4985dfd142d8'],footprintHeights:[0.88],
+    aliases:["Jxtapose Creative Spaces","Juxtapose Jubilee Hills"],
+    fact:'Jxtapose brings studios, workshops and shared workspaces together at Plot 587 off Road No. 32.'},
+  kushal:{id:'kushals-jubilee-hills',name:'Kushal’s Fashion Jewellery',category:'Jubilee Hills · Jewellery',
+    center:[-676.69,-349.23],angle:-1.31,span:5.45,radius:3,lift:2.27,footprintIds:['df41c976-8977-4bc9-85f7-f00a7cbb0a74'],footprintHeights:[2.12],
+    aliases:["Kushal's Fashion Jewellery","Kushals Jubilee Hills","PBN Square"],
+    fact:'The jewellery showroom occupies PBN Square on Road No. 36, across the divided carriageway from Vijay Sales.'},
+  vijay:{id:'vijay-sales-jubilee-hills',name:'Vijay Sales, Jubilee Hills',category:'Jubilee Hills · Electronics',
+    center:[-682.59,-347.16],angle:2.33,span:6.8,radius:3,lift:1.79,footprintIds:['da9c3074-ba55-4828-912d-23d0952ab203'],footprintHeights:[1.64],
+    aliases:["Vijay Sales Hyderabad","Vijay Sales Road 36"],
+    fact:'The electronics showroom at Plot 754 faces Road No. 36 across from PBN Square.'},
+  ridge:{id:'jubilee-ridge',name:'Hotel Jubilee Ridge',category:'Kavuri Hills · Hotel',
+    center:[-706.14,-391.13],angle:-0.63,span:6.7,radius:3,lift:2.23,footprintIds:['651939b1-24c8-47ed-8b08-bd22ddfd290c'],footprintHeights:[2.08],
+    aliases:["Jubilee Ridge","Best Western Jubilee Ridge"],
+    fact:'The hotel stands on the Road No. 36 extension linking Jubilee Hills and Madhapur.'},
+  skechers:{id:'skechers-jubilee-hills',name:'Skechers, Jubilee Hills',category:'Jubilee Hills · Footwear',
+    center:[-659.09,-326.84],angle:1.84,span:4.7,radius:3,lift:0.89,footprintIds:['78c1e0a9-e8fb-4896-92cd-fd243340a1d9'],footprintHeights:[0.74],
+    aliases:["Skechers Road 36","Skechers 796A"],
+    fact:'The Skechers showroom at 796A shares a stretch of Road No. 36 with the neighbouring PUMA store.'},
+  cvr:{id:'cvr-news-jubilee-hills',name:'CVR News',category:'Jubilee Hills · Television studio',
+    center:[-560.79,-160.31],angle:1.79,span:6,radius:3,lift:1.57,footprintIds:['57582b9f-8b47-4901-8e60-085c53c3e947'],footprintHeights:[1.42],
+    aliases:["CVR NEWS","CVR Telugu"],
+    fact:'The Telugu news channel lists its office at Plot 537J on Road No. 82 in Jubilee Hills.'},
+} satisfies Record<keyof typeof survey,Pick<CitySite,'id'|'name'|'category'|'center'|'angle'|'span'|'radius'|'lift'|'footprintIds'|'footprintHeights'|'aliases'|'fact'>>;
+
+export type RowVenue=keyof typeof places;
+export const rowVenues:CitySite[]=(Object.keys(places) as RowVenue[]).map(key=>({
+  ...places[key],key:`jubilee-venue:${key}`,importance:2,labelSpan:97,detailSpan:[45,90],labelRequiresModel:false,
+}));

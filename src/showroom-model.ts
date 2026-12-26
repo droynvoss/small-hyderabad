@@ -333,7 +333,15 @@ export const showroomBuilders=Object.fromEntries(showroomKinds.map(kind=>[
 
 export async function addShowroomDetails(model:T.Group,art:SiteArt,coverage:SiteCoverage,signal:AbortSignal,site:CitySite){
   const kind=site.key.slice('showroom:'.length) as Showroom;
-  const {q,y,style,panes}=layout(art,kind);
+  const {q,y,style,panes,width,survey}=layout(art,kind);
+  addShowroomDisplay(model,art,coverage,signal,kind,{q,y,panes,width,depth:survey.depth,glassTop:style.hall-.092},true);
+}
+
+type Display={q:ReturnType<typeof yard>;y:number;panes:number[];width:number;depth:number;glassTop:number};
+
+export function addShowroomDisplay(model:T.Group,art:SiteArt,coverage:SiteCoverage,signal:AbortSignal,
+  kind:Showroom,display:Display,includeParking=false){
+  const {q,y,panes,glassTop}=display;
   const glassVertices:number[]=[];
   const corner=(u:number,h:number)=>{
     const [x,,z]=q.point(u,.012,h);
@@ -342,7 +350,7 @@ export async function addShowroomDetails(model:T.Group,art:SiteArt,coverage:Site
   for(let i=1;i<panes.length;i++){
     const a=panes[i-1]+.006,b=panes[i]-.006;
     const bl=corner(a,y+.017),br=corner(b,y+.017);
-    const tl=corner(a,y+style.hall-.092),tr=corner(b,y+style.hall-.092);
+    const tl=corner(a,y+glassTop),tr=corner(b,y+glassTop);
     glassVertices.push(...bl,...br,...tr,...bl,...tr,...tl);
   }
   const glass=new T.BufferGeometry();
@@ -352,18 +360,18 @@ export async function addShowroomDetails(model:T.Group,art:SiteArt,coverage:Site
   const windows=new T.Mesh(glass,tint);
   windows.name='showroom-glazing';
   model.add(windows);
-  model.userData.closeArtwork={span:30,load:()=>loadShowroomVehicles(model,art,coverage,signal,kind)};
+  model.userData.closeArtwork={span:30,load:()=>loadShowroomVehicles(model,art,coverage,signal,kind,display,includeParking)};
 }
 
-async function loadShowroomVehicles(model:T.Group,art:SiteArt,coverage:SiteCoverage,signal:AbortSignal,kind:Showroom){
+async function loadShowroomVehicles(model:T.Group,art:SiteArt,coverage:SiteCoverage,signal:AbortSignal,kind:Showroom,display:Display,includeParking:boolean){
   const {loadPaintedAsset,disposePaintedAsset}=await import('./painted-asset');
   const group=new T.Group();
   group.name='showroom-vehicles';
   if(signal.aborted)return group;
-  const {q,survey,y,width}=layout(art,kind);
-  const spots=displaySpots(kind,width,survey.depth)
+  const {q,depth,y,width}=display;
+  const spots=displaySpots(kind,width,depth)
     .map(spot=>({...spot,parked:false}));
-  for(const [u,ahead,angle] of outsideParking[kind]??[])spots.push({u,ahead,angle,parked:true});
+  if(includeParking)for(const [u,ahead,angle] of outsideParking[kind]??[])spots.push({u,ahead,angle,parked:true});
   const indoorCount=spots.filter(spot=>!spot.parked).length;
   const names=kind==='thar'?['thar','scorpio'] as const:kind==='bmw'?['bmw','bmw-x5'] as const:
     kind==='volkswagen'?['vw-golf','vw-beetle'] as const:[kind];
@@ -387,7 +395,7 @@ async function loadShowroomVehicles(model:T.Group,art:SiteArt,coverage:SiteCover
       for(const [i,{u,ahead,angle,parked}] of spots.entries()){
         const [x,z]=q.at(u,ahead);
         const depthExtent=Math.abs(Math.sin(angle))*length+Math.abs(Math.cos(angle))*wide;
-        const scale=parked?.1:Math.min(1,(survey.depth-.12)/depthExtent,(width/indoorCount-.05)/length)*.1;
+        const scale=parked?.1:Math.min(1,(depth-.12)/depthExtent,(width/indoorCount-.05)/length)*.1;
         const ground=parked?art.floor(x,z)+(kind==='bmw'?.092:.111):y+.011;
         pose.scale.setScalar(scale);
         pose.position.set(x-model.position.x,ground-box.min.y*scale,z-model.position.z);

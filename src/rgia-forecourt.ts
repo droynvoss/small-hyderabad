@@ -57,11 +57,12 @@ function billboard(art:SiteArt,x:number,z:number,width:number,height:number,capt
   });
 }
 
-export function addAirportApproach(art:SiteArt) {
+export function* addAirportApproach(art:SiteArt) {
   // Cargo Rotary has its own modeled island in the cargo scene.
-  for(const [i,{x,z,r}] of rgiaRotaries.entries())if(i>0)rotary(art,x,z,r,i<3);
+  for(const [i,{x,z,r}] of rgiaRotaries.entries())if(i>0){rotary(art,x,z,r,i<3);yield;}
   for(const [west,east,z,fall] of [[-522,-471,1829.61,-.010],[-450,-422,1828.86,-.009],
     [-408,-351,1828.14,-.018],[-337,-287,1827.16,-.009]]){
+    yield;
     const along=(x:number)=>z+(x-west)*fall;
     art.path([[west,along(west)],[east,along(east)]],.30,.076,'#758d61');
     for(let x=west+1.4;x<east-1.1;x+=2.15){
@@ -75,12 +76,16 @@ export function addAirportApproach(art:SiteArt) {
     [-401.4,1823.0,5.2,['HYDERABAD','AERO PLAZA']],[-366.8,1823.6,3.3,['PARK AND FLY']],
     [-334.2,1822.85,3.55,['DEPARTURES']],[-302.7,1823.9,10.8,['AERO PLAZA','DINE','SHOP','AERO CITY']],
     [-233.2,1825.75,6.3,['AEROCITY','CARGO']],[-197.1,1827.2,3.4,['AIRPORT CITY']],
-  ] as const)billboard(art,x,z,w,labels.length>2?.22:.69,labels,['#466b86','#567f79','#9a784f']);
+  ] as const){
+    billboard(art,x,z,w,labels.length>2?.22:.69,labels,['#466b86','#567f79','#9a784f']);
+    yield;
+  }
 
   // The dark rectangle in the mosaic is a wooded strip beside the car parks.
   art.grade([[-412,1835.1],[-409,1830.7],[-350,1829.6],[-345.8,1833.0],[-346.3,1837.1],[-411,1837.45]],
     .024,'#647b57');
   for(let x=-410.7;x<-346.9;x+=1.34)for(let row=0;row<3;row++){
+    if(row===0)yield;
     const seed=Math.abs(Math.round(x*17)+row*31);
     const z=1832.40+row*1.31+Math.sin(x*2.51+row)*.54+(x+411)*-.011;
     if((x<-408&&row===0)||seed%11===0)continue;

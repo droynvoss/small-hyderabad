@@ -1,13 +1,13 @@
 import { compoundContext, compoundTreeClearance } from './compound-context';
 import * as T from 'three';
 import { brickBaseColor, facadeFor, facadeMaterial, wallStrokeProfile } from './building-art';
-import { applyWaterWash, createDistrictWater, createSiteWater } from './district-water';
+import { createDistrictWater, createSiteWater } from './district-water';
 import { regionalPigment } from './district-art-palette';
 import { applyIllustratedMaterial } from './illustrated-material';
-import { paintWaterColor, type WaterProfile } from './district-water-palettes';
+import { lakeColors, paintWaterColor, type WaterProfile } from './district-water-palettes';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { unpackGzip } from './map-data.mjs';
-import { buffer, conformSurface, drawRoads, drawWaterDetails, flatMesh, polygon, regionalRoadBatches,
+import { buffer, conformSurface, drawRoads, createWater, drawWaterDetails, flatMesh, polygon, regionalRoadBatches,
   roadSurfaceLift, type RoadDetail } from './map-geometry';
 import type { Expansion, ExpansionId, MapBounds } from './map-expansions';
 import { iitCampusBounds, loadExpansionPlaces } from './map-expansions';
@@ -70,11 +70,6 @@ const terrainInk:Record<string,string>={
   playground:'#b7aa8b',grass:'#78a572',meadow:'#b1be94',farmland:'#b8bd96',orchard:'#99aa7d',
   bare_rock:'#b3ae9b',residential:'#c1b9a8',commercial:'#b8b7af',industrial:'#b4b3a5',parking:'#a6a9a4',
   recreation_ground:'#7da475',construction:'#b8ab8c',wetland:'#929e77',
-};
-const waters={
-  day:{deep:'#477ba1',shelf:'#7599b0',silt:'#8e9b9d',ripple:'#c8dcd4'},
-  sunset:{deep:'#637e99',shelf:'#839bb0',silt:'#9b9e9b',ripple:'#e4c49c'},
-  night:{deep:'#234251',shelf:'#405873',silt:'#566578',ripple:'#7997a7'},
 };
 const referenceDate='2026-12-03';
 const wooded=/^(forest|wood|park|garden|orchard)$/;
@@ -231,6 +226,7 @@ export class ExpansionScene {
   private readonly cleanup:(()=>void)[]=[];
   private readonly siteWaters:ReturnType<typeof createSiteWater>[]=[];
   private readonly clock={value:0};
+  private readonly plainWater=createWater(this.clock).material;
   private readonly night={value:0};
   private readonly roadWidth:ReturnType<typeof fitParallelRoads>;
   private readonly gradeAt:ReturnType<typeof createRoadGrades>;
@@ -248,7 +244,7 @@ export class ExpansionScene {
     this.roads.name='Extension main roads';
     this.water.name='Extension water';
     this.overviewBuildings.name='Regional landmark massings';
-    this.surfaceGrid={bounds:terrain.bounds,segments:terrain.surfaceSegments};
+    this.surfaceGrid={bounds:terrain.bounds,segments:terrain.surfaceSegments,waterMaterial:this.plainWater};
     this.art=artwork.map(art=>{
       const [x,z]=art.center,radius=art.radius??Math.max(10,art.near*.35);
       return {art,bounds:patchBounds([[x-radius,z-radius],[x+radius,z+radius]]),coverage:{value:0}};
@@ -367,14 +363,12 @@ export class ExpansionScene {
       const geometry=buffer(conformSurface(flat,this.elevation,this.surfaceGrid));
       geometry.computeBoundingBox();
       const label=feature.n??'Pond',area=shapeArea(feature.p);
-      const plain=new T.MeshBasicMaterial({color:waters.day.deep,toneMapped:false,side:T.DoubleSide,
-        polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-      applyWaterWash(plain);
+      const plain=this.plainWater;
       const mesh=new T.Mesh(geometry,plain);
       mesh.name=label;this.water.add(mesh);
       const range:[number,number]=area>12000?[108,355]:area>500?[55,215]:[28,105];
       const profile:WaterProfile={name:label,at:footprintCenter(feature.p),detailRange:range,
-        bankRange:area>12000?14:area>500?6:3,resolution:area>12000?256:64,colors:waters};
+        bankRange:area>12000?14:area>500?6:3,resolution:area>12000?256:64,colors:lakeColors};
       this.surfaces.push({feature,mesh,plain,profile});
       yield;
     }
@@ -573,8 +567,8 @@ export class ExpansionScene {
         do{done=!!sections.next().done;}while(!done&&performance.now()<deadline);
       }
       if(this.signal.aborted)return;
-      const model=site.finish(coverage,({feature,geometry,color})=>{
-        const water=createSiteWater(feature,color,this.clock);
+      const model=site.finish(coverage,({feature,geometry})=>{
+        const water=createSiteWater(feature,this.clock);
         water.setTime(this.mode);
         if(this.solar)water.setSolar(this.solar);
         applySiteCoverage(water.material,coverage,true);
@@ -626,7 +620,7 @@ export class ExpansionScene {
       for(const surface of this.surfaces)surface.paint?.setSolar(solar);
       for(const water of this.siteWaters)water.setSolar(solar);
     }
-    for(const {plain,profile} of this.surfaces)paintWaterColor(plain.color,profile,solar);
+    paintWaterColor(this.plainWater.color,solar);
   }
 
   resumeGeometry(){this.tiles.resumeGeometry();}
@@ -710,8 +704,8 @@ export class ExpansionScene {
     this.tiles.dispose();
     this.tiles.root.removeFromParent();
     disposeTile(this.root);
-    for(const {plain,paint,mesh} of this.surfaces){
-      if(plain!==mesh.material)plain.dispose();
+    this.plainWater.dispose();
+    for(const {paint,mesh} of this.surfaces){
       if(paint){
         if(paint.material!==mesh.material)paint.material.dispose();
         paint.dispose();

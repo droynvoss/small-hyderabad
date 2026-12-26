@@ -1,8 +1,8 @@
 import { directionOf, roadKey } from './hyderabad-flyovers.mjs';
+import { roadVertexKey } from './road-layout.mjs';
 
 const level = road => road.y ?? 0;
 const kind = road => road.k?.replace(/_link$/, '');
-const junction = (point, road) => `${roadKey(point)}:${level(road)}`;
 
 // Vehicle trips should cover several streets. This span excludes compact traffic islands
 // even when the importer split the circle into multiple roads and dropped its junction tag.
@@ -10,14 +10,17 @@ const minimumCircuitSpan = 21;
 
 /** Split the shared paint and driving centerline at exact, same-grade branch vertices. */
 export function splitRoadJunctions(roads) {
-  const owners = new Map(), interiors=new Map();
+  const layers = new Map(), interiors=new Map();
   for (const road of roads) {
     if (road.p.length < 2) continue;
+    const grade=level(road);
+    let owners=layers.get(grade);
+    if(!owners)layers.set(grade,owners=new Map());
     const last=road.p.length-1;
     const interior=last>1?new Array(last-1):undefined;
     if(interior)interiors.set(road,interior);
     for(let index=0;index<=last;index++){
-      const key=junction(road.p[index],road),owner=owners.get(key);
+      const key=roadVertexKey(road.p[index]),owner=owners.get(key);
       if(index>0&&index<last)interior[index-1]=key;
       if(owner===undefined)owners.set(key,road);
       else if(owner!==road&&owner!==null)owners.set(key,null);
@@ -26,6 +29,7 @@ export function splitRoadJunctions(roads) {
   return roads.flatMap(road => {
     const interior=interiors.get(road);
     if(!interior)return road;
+    const owners=layers.get(level(road));
     let from = 0;
     const pieces = [];
     for (let i = 1; i <= interior.length; i++) {
@@ -123,6 +127,9 @@ export function* createRoadTrafficGraph(roads,span=minimumCircuitSpan) {
       // Road 45 splits into the Durgam deck and a surface slip road.
       // The through lane rises here even though the slip stays at grade.
       (edge.end==='-619.53,-243.05'&&to.end==='-622.07,-245.16'&&edge.road.k==='secondary') ||
+      // The surveyed through lanes split from a same-level slip road.
+      (!level(edge.road)&&(to.road.profile==='saidabad-deck'||to.road.profile==='saidabad-up'||
+        to.road.profile==='mindspace-underpass')) ||
       (!sameLevel.length && gradeChanges.length===1)).map(({to})=>to);
     turns.set(edge,choices);
     return choices;
@@ -177,7 +184,7 @@ export function* createRoadTrafficGraph(roads,span=minimumCircuitSpan) {
     if (!via) cache.set(first,result);
     return result;
   }
-  return { entries, trip };
+  return { entries, trip, next };
 }
 
 export function roadDistance(distance, length, closed) {

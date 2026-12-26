@@ -37,6 +37,19 @@ export const golcondaCourts:{id:string;outline:Ring;roofed?:boolean;arcaded?:boo
 
 export const golcondaCourtFootprints=[
   ...golcondaCourts.map(court=>court.id),
+  // Anonymous building boxes inside the modeled hill precinct.
+  '60dad0d5-23cc-4e03-82ac-bd7195a8845f',
+  '19587ad7-115f-4e41-ae00-0f1de17c3272',
+  '6233d2b0-9877-46e9-856d-41dad1df61fc',
+  'a47f731d-c5b9-436c-921a-1c87577e97da',
+  '703535e3-f612-4fe0-bbf0-73c704614691',
+  '05c9f332-b086-4919-a119-fcca93c0cc43',
+  'f083bdd8-9302-47e3-97bd-55e1311408cb',
+  '12b82b35-afa6-4a86-98d4-1b7964e7f603',
+  'f75f9877-91d4-4c0d-8825-5e3f280e4c1c',
+  'c040110f-82d1-4474-87ec-0257c20924da',
+  '5a064af4-2156-40fa-b780-c18963cbcf54',
+  '558b8f23-36c0-4dcf-b65a-2838592a8d02',
   // Overture covers parts of the Fateh Darwaza bastions with generic building boxes.
   'a58220ff-fc8a-44a4-915e-5bf476ec2f54',
   '9bed4c88-59ab-4b06-bfca-0a3e8d9da72b',
