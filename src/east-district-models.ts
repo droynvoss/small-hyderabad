@@ -17,13 +17,13 @@ const front={
   pariwaar:[1,0.56,1],
   vijaya:[1,0.71,4],
   sudhir:[1,0.312,4],
-  skanda:[4,0.66,1],
+  skanda:[0,0.66,1],
   suresh:[8,1.42,1],
   narayana:[3,0.36,4],
   indra:[3,0.97,1],
   amberpet:[1,1.64,2],
   sridevi:[0,1.65,1],
-  spar:[3,0.28,1],
+  spar:[3,1.15,1],
   anns:[0,0.41,2],
   avinash:[1,1.06,5],
   festival:[4,0.77,1],
@@ -38,13 +38,13 @@ const front={
   anr:[1,1.19,1],
   kmec:[3,0.86,2],
   pmr:[4,0.799,1],
-  ayyappa:[1,0.67,1],
+  ayyappa:[0,0.67,1],
   ddbank:[0,0.43,2],
   dyr:[3,0.71,3],
   gyana:[0,0.54,4],
   shabari:[3,0.62,1],
   more:[0,0.56,1],
-  saibaba:[6,0.42,1],
+  saibaba:[0,0.42,1],
   pulse:[3,0.45,4],
   jarus:[0,0.81,3],
   mekala:[3,1.08,1],
@@ -164,6 +164,21 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
       art.beam(p(i),p(i+1),.032,gold);
     }
     for(const hgt of [.057,.014])sill(.005,.995,h-hgt,h-hgt+.021,rosa,.061);
+    if(k==='ayyappa'){
+      // Paired granite elephant figures flank the gilded steps.
+      for(const side of [-1,1]){
+        const u=side*.479,c='#686868';
+        q.box(u,.297,.209,.322,.065,y,limestone);
+        q.box(u,.255,.146,.184,.122,y+.116,c);
+        for(const sign of [-1,1]){
+          for(const v of [.197,.314])q.box(u+sign*.042,v,.044,.047,.103,y+.065,c);
+          q.box(u+sign*.073,.339,.043,.053,.085,y+.148,c);
+        }
+        art.dome(...q.at(u,.357),.074,.101,y+.163,c);
+        art.beam(q.point(u,.411,y+.218),q.point(u,.442,y+.082),.033,c);
+        q.box(u,.251,.15,.071,.013,y+.238,ochre);
+      }
+    }
     const roof=k==='ayyappa'?-.601:-.328;
     for(let j=0;j<3;j++){
       const side=.558-.107*j;
@@ -350,9 +365,25 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
     return;
   }
   if(k==='spar'){
-    panes(.022,.978,.389,h-.114,18);
-    for(let j=0;j<=9;j++)sill(.012+j*.106,.027+j*.106,.321,h-.097,cream,.082);
-    for(const v of [.702,.748,h-.089])sill(.014,.986,v,v+.021,'#427765',.095);
+    // Value Zone replaced SPAR. A stepped red sign tower frames the glazed entry.
+    const red='#c41e32';
+    panes(.021,.979,.357,.73,17,'#244051');
+    sill(0,1,.735,h-.013,red,.055);
+    for(let j=0;j<43;j++){
+      const a=.012+.023*j;
+      sill(a,a+.003,.74,h-.021,'#971b31',.069);
+    }
+    sill(.008,.244,.351,h+.079,'#ae1429',.096);
+    sill(.01,.239,.435,.655,'#342334',.114);
+    facadeMark(f,'BALAJI FAMILY DHABA',.124,y+.542,.882,.082,.127,'#ffdc81',false);
+    sill(.266,.968,.356,.404,red,.192);
+    for(let j=0;j<=9;j++){
+      const a=.254+j*.081;
+      sill(a,a+.011,.709,1.036,cream,.077);
+    }
+    sill(.247,.996,1.038,1.056,cream,.088);
+    sill(.448,.802,1.077,h-.015,red,.095);
+    facadeMark(f,'VALUE ZONE',.625,y+1.301,1.14,.414,.11,cream);
     return;
   }
   if(k==='kmec'||k==='aurora'){
@@ -436,7 +467,7 @@ function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
     // Pave only the clear distance between these courts and their road shoulders.
     const approach:Partial<Record<Key,number>>={
       venkatadri:.55,jn:.468,mec:.799,bharath:.057,colours:.083,pariwaar:.085,vijaya:1.73,
-      skanda:.149,suresh:.17,narayana:.093,indra:.281,amberpet:.067,sridevi:.3,spar:1.19,
+      skanda:.149,suresh:.17,narayana:.093,indra:.281,amberpet:.067,sridevi:.3,spar:.32,
       avinash:.153,festival:.24,siddhartha:2.215,tapasya:2.857,osmania:.201,
       kapra:.698,vision:.176,indus:.479,aurora:1.049,swetha:.202,anr:1.165,kmec:.105,
       ayyappa:.212,ddbank:.085,dyr:.175,gyana:.105,shabari:.068,more:.226,saibaba:.165,

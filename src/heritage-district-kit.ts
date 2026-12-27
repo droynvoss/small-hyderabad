@@ -32,11 +32,12 @@ export function doorOn(art:SiteArt,face:Wall,t:number,y:number,w:number,h:number
     const p=(u:number,v:number,d:number):Point3=>face.point(t+u/face.length,y+v,d);
     const cut=(rw:number,rh:number,offset:number)=>{
       const start=.42*rh;
-      const a:Point3[]=[p(-rw/2,0,offset),p(rw/2,0,offset),p(rw/2,start,offset)];
-      for(let i=0;i<=22;i++){
-        const th=Math.PI*i/22;
-        const scallop=1+.10*Math.cos(th*7);
-        a.push(p(Math.cos(th)*rw*.488*scallop,start+Math.sin(th)*rh*.55*scallop,offset));
+      const a:Point3[]=[p(-rw/2,0,offset),p(rw/2,0,offset)];
+      // Seven equal lobes meet vertical jambs at both spring points.
+      for(let i=0;i<=28;i++){
+        const th=Math.PI*i/28;
+        const scallop=1+.083*Math.abs(Math.sin(th*7));
+        a.push(p(Math.cos(th)*rw*.5*scallop,start+Math.sin(th)*rh*.535*scallop,offset));
       }
       return a;
     };

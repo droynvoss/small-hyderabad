@@ -128,7 +128,12 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
       const aspect=sw/sh;
       const w=Math.min(aspect,ratio),h=w/aspect;
       g.imageSmoothingQuality='high';
-      g.drawImage(image,sx,sy,sw,sh,(ratio-w)/2,(1-h)/2,w,h);
+      if(logo==='BAJAJ ELECTRONICS'&&ratio>6){
+        // The Lakdikapul sign puts the two rows of the same mark side by side.
+        const scale=Math.min(.94,ratio/11.6),x=(ratio-11.6*scale)/2,top=(1-scale)/2;
+        g.drawImage(image,18,48,376,109,x,top,3.45*scale,scale);
+        g.drawImage(image,18,167,376,50,x+4.08*scale,top,7.52*scale,scale);
+      }else g.drawImage(image,sx,sy,sw,sh,(ratio-w)/2,(1-h)/2,w,h);
       if(logo==='GRILL-9'){
         // Knock out the paper between the letters of the supplied red wordmark.
         const row=g.getImageData(4,i*pitch+4,width,height),px=row.data;
@@ -145,12 +150,12 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
       // Channel letters on dark fascia use the illuminated variant. Clip
       // compositing to this row so neighbouring brands retain their colour.
       if(dark&&['CINEPOLIS','HARD ROCK CAFE','WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
-        'COCA COLA','HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3'].includes(logo?.trim().toUpperCase()??'')){
+        'COCA COLA','HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3','AWFIS'].includes(logo?.trim().toUpperCase()??'')){
         g.beginPath();
         g.rect(0,0,ratio,1);
         g.clip();
         g.globalCompositeOperation='source-in';
-        g.fillStyle=logo==='HARD ROCK CAFE'?'#ffd171':'#fff9ed';
+        g.fillStyle=logo==='HARD ROCK CAFE'?'#ffd171':logo==='AWFIS'?'#e8dced':'#fff9ed';
         g.fillRect(0,0,ratio,1);
       }else if(dark&&!marquee)illuminate(g,i*pitch+4,width,height);
     }else{

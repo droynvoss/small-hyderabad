@@ -87,10 +87,10 @@ export const eastDistrict = {
     fact:"This neighbourhood cinema is tucked into Railway Colony in Chilakalguda.",
   },
   spar: {
-    id:"spar-hypermarket-nacharam",name:"SPAR Hypermarket, Nacharam",category:"Nacharam · Hypermarket",
-    center:[901.157,-225.613],span:12.72,angle:-2.047,lift:1.47,radius:7.01,importance:3,labelSpan:172,
-    footprintIds:["b76a5a9f-8c91-445c-b453-085e32281d2a"],footprintHeights:[1.29],aliases:["SPAR Hypermarket","SPAR Nacharam","Paradise Mall Nacharam"],
-    fact:"A large retail hall with a sheltered approach stands near HMT Nagar.",
+    id:"spar-hypermarket-nacharam",name:"Value Zone Hyper Mart, Nacharam",category:"Nacharam · Hypermarket",
+    center:[901.157,-225.613],span:12.72,angle:-2.047,lift:1.72,radius:7.01,importance:3,labelSpan:172,
+    footprintIds:["b76a5a9f-8c91-445c-b453-085e32281d2a","c1c00a52-1678-4d22-81ae-6df17b3531dd","bc531aa0-16f3-40b9-bf81-a620d69b0eac"],footprintHeights:[1.54,0,0],aliases:["SPAR Hypermarket, Nacharam","Valuezone Hypermart","Value Zone Nacharam","SPAR Hypermarket","SPAR Nacharam","Paradise Mall Nacharam"],
+    fact:"The red-clad retail hall on Nacharam–Mallapur Road occupies the former Paradise Mall site.",
   },
   anns: {
     id:"st-anns-degree-college-mallapur",name:"St Ann’s Degree College for Women, Mallapur",category:"Mallapur · College",
@@ -178,7 +178,7 @@ export const eastDistrict = {
   },
   ayyappa: {
     id:"ayyappa-swamy-temple-ecil",name:"Ayyappa Swamy Temple, ECIL",category:"Kamala Nagar · Temple",
-    center:[1067.517,-752.893],span:4.1,angle:-0.104,lift:1.5,radius:1.9,importance:3,labelSpan:65,
+    center:[1067.517,-752.893],span:4.1,angle:1.702,lift:1.5,radius:1.9,importance:3,labelSpan:65,
     footprintIds:["bc2967f0-7beb-4bb0-9bdc-d31aaed7f309"],footprintHeights:[0.81],aliases:["Ayappa Swamy Temple","Ayyappa Swamy Temple Kamala Nagar"],
     fact:"The temple lies near the municipal park in Kamala Nagar, a short walk from ECIL Cross Roads.",
   },

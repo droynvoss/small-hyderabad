@@ -35,7 +35,7 @@ export const northDistrictSites:CitySite[]=[
   },
   {
     key:'banjara-roadside:nd-gurdwara',id:'gurudwara-saheb-ameerpet',name:"Gurudwara Saheb, Ameerpet",
-    category:"Ameerpet · Gurdwara",center:[-178.756,-343.173],span:8.5,angle:-1.632,lift:2.08,radius:3.46,importance:3,labelSpan:160,
+    category:"Ameerpet · Gurdwara",center:[-178.756,-343.173],span:8.5,angle:-2.172,lift:2.08,radius:3.46,importance:3,labelSpan:160,
     footprintIds:['3a50f6c6-669d-411b-a55c-ee3582ae47a7'],footprintHeights:[1.27],aliases:["Gurudwara","Gurdwara Sahib Ameerpet","Gurudwara Ameerpet"],
     fact:"The white prayer hall and arched entrance stand on the road through Ameerpet.",
   },

@@ -137,13 +137,13 @@ export const centralDistrictSites:CitySite[]=[
   },
   {
     key:'central-district:pyaru',id:'jama-masjid-pyaro-miya',name:"Jama Masjid Pyaro Miya",category:"Misri Gunj · Mosque",
-    center:[4.801, 622.418],span:4.94,angle:1.913,lift:1.89,radius:3.05,importance:3,labelSpan:130,
+    center:[4.801, 622.418],span:4.94,angle:2.303,lift:1.89,radius:3.05,importance:3,labelSpan:130,
     footprintIds:["cf4bf1a5-edab-4e53-ac63-60029fc40df2"],footprintHeights:[1.07],aliases:["Masjid e Pyaaru Miyan","Masjid e Pyaro Miyan"],
     fact:"A pair of slender turrets rises over the green-edged gateway and openwork parapet on Misri Gunj Road.",
   },
   {
     key:'central-district:nizam',id:'masjid-nizam-e-mohammedi',name:"Masjid Nizam-e-Mohammedi",category:"Kishan Bagh · Mosque",
-    center:[-225.03, 465.064],span:4.7,angle:-0.674,lift:1.74,radius:1.35,importance:3,labelSpan:113,
+    center:[-225.03, 465.064],span:4.7,angle:-1.514,lift:1.74,radius:1.35,importance:3,labelSpan:113,
     footprintIds:["e49c1f54-7ed7-4c32-a676-5c3a808c58da"],footprintHeights:[1.47],aliases:["Nizam-E-Mohammedia Masjid"],
     fact:"Paired columns flank green arched openings above the pale street frontage. The lettering on the lower wall includes the year 1999.",
   },

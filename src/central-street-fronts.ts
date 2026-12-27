@@ -93,7 +93,7 @@ export function streetFront(f:Wall,k:Key,y:number,top:number,t:number,step:numbe
     const bottom=gateway?0:step;
     const high=gateway?.74:h-step-.015;
     for(let j=0;j<arches;j++){
-      const u=gateway?.61:(j+.5)/arches;
+      const u=gateway?t:(j+.5)/arches;
       const [x,,z]=f.point(u,0,.021);
       const w=gateway?L*.699:L/arches*.88;
       art.arch(x,z,y+bottom,w,high,angle,trim,true);
@@ -101,7 +101,7 @@ export function streetFront(f:Wall,k:Key,y:number,top:number,t:number,step:numbe
       if(!gateway)for(const s of [-1,1])column(u+s*.132,bottom,high*.72,.022);
     }
     if(gateway){
-      for(const u of [.273,.945]){
+      for(const u of [t-.313,t+.313]){
         const [x,,z]=f.point(u,0,-.123);
         art.cylinder(x,z,.09,.271,top,cream,10);
         art.cylinder(x,z,.118,.036,top+.27,trim,12);
@@ -112,8 +112,11 @@ export function streetFront(f:Wall,k:Key,y:number,top:number,t:number,step:numbe
         art.dome(x,z,.091,.146,top+.433,trim);
         art.cylinder(x,z,.009,.097,top+.564,brass,6);
       }
-      for(let j=0;j<21;j++)column(.28+j*.032,h,.13,.013,0);
-      strip(.244,.977,h+.114,h+.137,trim);
+      for(let j=-9;j<=9;j++)column(t+j*.031,h,.13,.013,0);
+      strip(t-.315,t+.315,h+.114,h+.137,trim);
+      for(const side of [-1,1])column(t+side*.361,.008,h+.032,.039,.024);
+      strip(t-.364,t+.364,.804,.859,cream,.046);
+      strip(t-.364,t+.364,.859,.892,trim,.052);
       strip(.012,.238,.253,.437,trim,.031);
       label('JAMA MASJID',.125,.322,.211,.042,cream,.039);
       for(let i=0;i<5;i++){
@@ -121,6 +124,11 @@ export function streetFront(f:Wall,k:Key,y:number,top:number,t:number,step:numbe
         panel(u-.009,u+.009,.374,.404,cream,.036);
       }
     }else{
+      for(let i=0;i<=3;i++){
+        const u=.023+i*.318;
+        strip(u-.013,u+.013,step-.033,h+.032,cream,.037);
+        strip(u-.018,u+.018,h-.092,h+.03,trim,.052);
+      }
       strip(.01,.99,step-.046,step+.027,cream);
       for(const u of [.17,.83]){
         opening(u-.116,u+.116,.054,.316,2);
@@ -154,8 +162,8 @@ export function streetFront(f:Wall,k:Key,y:number,top:number,t:number,step:numbe
       strip(.728,.963,low+.177,low+.202,cream);
       for(let i=0;i<10;i++)panel(.299,.336,low+.04*i,low+.04*i+.022,iron);
     }
-    strip(.012,.599,.305,.475,paint,.049);
-    facadeMark(f,'BAJAJ ELECTRONICS',.308,y+.391,1.41,.117,.056,'#a32822',false);
+    strip(.012,.599,.305,.475,'#fefefe',.049);
+    facadeMark(f,'BAJAJ ELECTRONICS',.308,y+.39,1.768,.151,.059,'#a32822',false);
     strip(.61,.989,.319,.458,'#e6c37e');
     label('INDIAN INSTITUTE OF MANAGEMENT',.794,.414,.326,.051,'#664a21');
     label('AND COMMERCE',.794,.357,.238,.041,'#664a21');

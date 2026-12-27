@@ -1,5 +1,6 @@
 import { isStreet, isHall, streetFront, streetFinishes } from './central-street-fronts';
 import { facadeMark, roofEdge, walls, type Wall } from './hitec-facade';
+import { cross, doorOn, yard } from './heritage-district-kit';
 import { parkingSpaces } from './landmark-parking';
 import { shrub } from './alwal-scenery';
 import type { Ring, SiteArt } from './site-model-kit';
@@ -25,7 +26,7 @@ const elevations: Record<Key,readonly [render:string,trim:string,bay:number]>={
   lacones:['#e1c39d','#764431',.43],
   pingali:['#f7eada','#96513b',.55],
   nirman:['#e4ceb3','#7e5442',.41],
-  church:['#b68a6c','#773e34',.63],
+  church:['#b98b67','#773e34',.63],
 };
 
 function siteGrounds(art:SiteArt,key:Key,front:Wall){
@@ -125,8 +126,13 @@ function specialRoof(art:SiteArt,key:Key,f:Wall,top:number){
     }
   }
   if(key==='minar'){
-    const [x,,z]=f.point(.64,0,-.49);
-    art.cylinder(x,z,.161,1.23,top,'#958271',16,.123);
+    const [x,,z]=f.point(.786,0,-.421);
+    art.cylinder(x,z,.161,1.23,top,'#c3c1a9',20,.123);
+    for(const h of [.067,.717])for(let i=0;i<20;i++){
+      const rad=h>.7?.144:.162;
+      const point=(j:number)=>[x+rad*Math.cos(j*Math.PI/10),top+h+(j%2?.081:0),z+rad*Math.sin(j*Math.PI/10)] as [number,number,number];
+      art.beam(point(i),point(i+1),.019,'#384c48');
+    }
     for(const h of [.51,1.16]){
       art.cylinder(x,z,.153,.11,top+h,ivory,16,.214);
       art.cylinder(x,z,.214,.065,top+h+.11,'#e0c8a0',16);
@@ -136,39 +142,57 @@ function specialRoof(art:SiteArt,key:Key,f:Wall,top:number){
       }
     }
     art.cylinder(x,z,.108,.36,top+1.24,ivory);
-    art.dome(x,z,.149,.171,top+1.59,ivory);
+    art.dome(x,z,.149,.171,top+1.59,'#c4d4ac');
     art.cylinder(x,z,.023,.14,top+1.75,'#bd9041',6,.004);
-    const [u,,v]=f.point(.32,0,-.68);
-    art.dome(u,v,.31,.245,top,ivory,false);
+    const [u,,v]=f.point(.319,0,-.53);
+    art.cylinder(u,v,.436,.137,top,ivory,24);
+    art.cylinder(u,v,.456,.041,top+.134,'#88a68d',24);
+    art.dome(u,v,.421,.367,top+.175,ivory,false);
+    art.cylinder(u,v,.021,.121,top+.538,'#bd9041',8,.004);
   }else if(key==='durga'){
-    const [x,,z]=f.point(.48,0,-.31);
+    const [x,,z]=f.point(.5,0,-.31);
     const hues=['#eb9563','#ffcf79','#7bbcae','#f4b49d','#fce7ac'];
     for(let i=0;i<5;i++){
       const w=.57-i*.081,y=top+i*.113;
       art.box(x,z,w,w*.76,.108,y,hues[i],bearing);
       art.box(x,z,w+.06,w*.76+.045,.027,y+.095,ivory,bearing);
       for(const t of [-.37,0,.37]){
-        const [a,,b]=f.point(.48+t*w/f.length,0,-.31+w*.38);
+        const [a,,b]=f.point(.5+t*w/f.length,0,-.31+w*.38);
         art.dome(a,b,.037,.052,y+.112,hues[(i+2)%5]);
       }
     }
     art.dome(x,z,.099,.11,top+.56,'#eab754');
-    const [a,,b]=f.point(.24,0,-1.46);
-    art.box(a,b,.87,.72,.21,top,'#417899',bearing);
-    art.box(a,b,.96,.81,.037,top+.21,'#5f9caa',bearing);
+    const [a,,b]=f.point(.5-.921/f.length,0,-1.465);
+    art.box(a,b,.448,.823,.106,top,'#417899',bearing);
+    art.box(a,b,.483,.86,.037,top+.106,'#5f9caa',bearing);
   }else if(key==='church'){
-    const [x,,z]=f.point(.5,0,-.26);
-    art.box(x,z,.56,.55,.59,top,'#c7936a',bearing);
-    art.box(x,z,.63,.62,.062,top+.57,ivory,bearing);
-    art.cylinder(x,z,.39,.371,top+.62,'#784937',4,.042);
-    art.box(x,z,.031,.03,.225,top+.982,ivory,bearing);
-    art.box(x,z,.16,.03,.032,top+1.109,ivory,bearing);
-    const [u,,v]=f.point(.5,0,-2.49);
-    art.box(u,v,2.04,3.75,.08,top,'#9f583f',bearing);
-    for(const s of [-1,1]){
-      const p=(w:number,h:number,d:number)=>f.point(.5+s*w/f.length,top+h,-d);
-      art.surface([p(0,.46,.57),p(1.05,.08,.57),p(1.05,.08,4.35),p(0,.46,4.35)],'#a45439');
+    // The bell tower sits on the porch axis. A closed pitched roof follows
+    // the nave behind it and terminates before the polygonal apse.
+    const [x,,z]=f.point(.5,0,0),q=yard(art,x,z,-bearing);
+    q.box(0,-.296,.595,.583,.639,top,'#c7936a');
+    for(const face of walls(art,q.rectangle(0,-.296,.595,.583))){
+      for(const t of [.316,.684])doorOn(art,face,t,top+.169,.18,.347,ivory,'#453d35');
+      face.ledge(0,1,top+.057,top+.102,.027,ivory);
     }
+    q.box(0,-.296,.677,.672,.061,top+.632,ivory);
+    const tip=q.point(0,-.296,top+1.101);
+    for(let j=0;j<4;j++){
+      const p=(i:number)=>q.point(i%4<2?.343:-.343,-.296+(i%4===1||i%4===2?.343:-.343),top+.692);
+      art.surface([p(j),p(j+1),tip],j%2?'#925439':'#744230');
+    }
+    cross(art,q,0,-.296,top+1.095,.256,ivory);
+    for(const d of [.383,4.64]){
+      art.surface([q.point(-1.139,-d,top),q.point(1.139,-d,top),q.point(0,-d,top+.464)],'#c7936a');
+    }
+    for(const side of [-1,1]){
+      const p=(u:number,d:number)=>q.point(side*u,-d,top+.464-u*.392);
+      art.surface([p(0,.383),p(1.18,.383),p(1.18,4.64),p(0,4.64)],side===1?'#a45439':'#8c4733');
+      for(let j=0;j<=13;j++){
+        const d=.383+j*4.257/13;
+        art.beam(p(0,d),p(1.18,d),.014,'#ac6649');
+      }
+    }
+    art.beam(q.point(0,-.383,top+.463),q.point(0,-4.64,top+.463),.047,'#d49066');
   }
 }
 
@@ -179,10 +203,10 @@ function* build(art:SiteArt,key:Key,height:number){
   const base=outline.map(p=>art.floor(...p)),y=Math.max(...base)+.079,low=Math.min(...base)-.05,top=y+height;
   art.prism(outline,low,y-low,stone);
   art.prism(outline,y,height,paint,key==='durga'?'#efd2a1':'#c6c2b5');
-  roofEdge(art,outline,top+.024,ivory,.052);
+  if(key!=='church')roofEdge(art,outline,top+.024,ivory,.052);
   yield;
   for(const f of faces){
-    if(f===front&&isStreet(key))continue;
+    if(f===front&&(isStreet(key)||key==='church'))continue;
     if(isHall(key)||key==='mahal'){
       const count=Math.ceil(f.length/.73);
       for(let i=0;i<count;i++){
@@ -194,7 +218,7 @@ function* build(art:SiteArt,key:Key,height:number){
     }
     if(f.length<.245)continue;
     const n=Math.max(1,Math.round(f.length/bay));
-    const arch=key==='church'||key==='minar';
+    const arch=key==='church'||key==='minar'||key==='pyaru'||key==='nizam';
     const gallery=key==='study'||key==='rnra'||key==='press';
     for(let j=0;j<levels;j++){
       const slab=y+step*j;
@@ -229,6 +253,11 @@ function* build(art:SiteArt,key:Key,height:number){
   const canopy=Math.min(.41,data.forecourt*.59);
   if(isStreet(key)){
     streetFront(f,key,y,top,t,step,data.forecourt);
+  }else if(key==='church'){
+    doorOn(art,f,.5,y+.028,.744,.6,ivory,'#552c23','round');
+    f.ledge(.172,.828,y+.638,y+.691,.106,ivory);
+    for(const u of [.141,.5,.859])doorOn(art,f,u,y+.733,.317,.401,ivory,glass);
+    for(const u of [.084,.916])f.ledge(u-.037,u+.037,y,top,.072,ivory);
   }else{
     f.panel(t-sw,t+sw,y+.006,y+.312,glass,'glass',.054);
     for(const s of [-1,0,1])f.ledge(t+sw*(s-.03),t+sw*(s+.03),y,y+.312,.061,ivory);

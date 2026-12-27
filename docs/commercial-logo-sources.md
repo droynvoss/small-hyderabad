@@ -646,3 +646,16 @@ Artwork for the signs in `src/district-logos.ts` comes from the following brand 
 - [BVRIT](https://bvrithyderabad.edu.in/wp-content/uploads/2023/07/bvrit-hyderabad-engineering-women-college-logo-2.jpg) · `wd-bvrit.jpg`
 - [THE SLEEP COMPANY](https://thesleepcompany.in/cdn/shop/files/new_logo.png?v=1654687951&width=600) · `wd-sleep.png`
 - [FDDI](https://fddiindia.com/img/logo-FDDI2026.png) · `wd-fddi.png`
+- [AWFIS](https://www.awfis.com/images/logo_black.png) · `awfis.png`
+- [Value Zone](https://rsbretail.com/wp-content/uploads/white-logo-694500bd686bc.webp) · `value-zone.webp`
+
+### District retail frontages
+
+Street View references for the storefronts below. The original brand marks are shared across branches. Building heights, parking spaces, planting and sign dimensions are approximations.
+
+- [Vishal Mega Mart, Attapur](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.353240,78.419275&heading=138&pitch=11) has a pink sign on the blue fascia and a separate upper gym sign.
+- [MedPlus, Nallagandla](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.467654,78.309856&heading=266&pitch=11) has a red upper diagnostics screen above the pharmacy and Domino’s signage.
+- Bajaj Electronics uses a stacked mark at [Pragathi Nagar](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.536036,78.393821&heading=90&pitch=11) and a single line at [Lakdikapul](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.406092,78.464963&heading=313&pitch=11).
+- [Ramraj Cotton and Roman Island](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.440171,78.395147&heading=22&pitch=11) share a storefront east of the old Ramraj map pin, which now shows [ICICI Prudential](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.440468,78.394095&heading=22&pitch=11).
+- [Vijetha](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.472402,78.309261&heading=268&pitch=11) and [Ratnadeep](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.472729,78.309245&heading=268&pitch=11) have adjacent green and blue storefronts on Nallagandla Road.
+- The [Nacharam entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4258821,78.5491495&heading=133) shows Value Zone on the former SPAR building. The [retailer’s outlet list](https://rsbretail.com/valuezone-outlets/) confirms the site. Older SPAR links still open this location.

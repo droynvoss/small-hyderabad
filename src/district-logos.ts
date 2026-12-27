@@ -1,3 +1,5 @@
+import valueZone from './logos/value-zone.webp?no-inline';
+import awfis from './logos/awfis.png?no-inline';
 import licIndia from './logos/lic-india.png?no-inline';
 import aadya from './logos/aadya.webp?no-inline';
 import princessEsra from './logos/princess-esra.png?no-inline';
@@ -7,6 +9,8 @@ import wdSleep from './logos/wd-sleep.png?no-inline';
 import wdFddi from './logos/wd-fddi.png?no-inline';
 
 export const districtLogos={
+  'AWFIS':awfis,
+  'VALUE ZONE':valueZone,
   'LIC':licIndia,
   'AADYA HOSPITAL':aadya,
   'PRINCESS ESRA HOSPITAL':princessEsra,
