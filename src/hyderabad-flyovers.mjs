@@ -160,7 +160,7 @@ export function laneOffset(road,width=pavementWidth(road)) {
 
 export function directionOf(road) {
   if(road.oneway===-1||road.oneway==='-1')return -1;
-  if(road.oneway===true||road.oneway===1||road.oneway==='yes'||road.k==='motorway')return 1;
+  if(road.oneway===true||road.oneway===1||road.oneway==='1'||road.oneway==='yes'||road.k==='motorway')return 1;
   return 0;
 }
 

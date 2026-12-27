@@ -98,7 +98,7 @@ export function streetMargins(roads,width=pavementWidth,sideRoads=[],padding=.04
       const [x,z]=path[n-1],[u,v]=path[n],len=Math.hypot(u-x,v-z);
       if(len<.002)continue;
       const west=Math.min(x,u)-r,east=Math.max(x,u)+r,north=Math.min(z,v)-r,south=Math.max(z,v)+r;
-      const edge={x,z,west,east,north,south,dx:(u-x)/len,dz:(v-z)/len,len,r,stop:!precise&&!side&&!road.y&&!road.k.endsWith("_link")&&road.k!=="motorway"};
+      const edge={x,z,west,east,north,south,dx:(u-x)/len,dz:(v-z)/len,len,r,major:isMainRoad(road),join:!side&&!precise&&!road.y&&!road.profile&&!road.k.endsWith('_link'),stop:!precise&&!side&&!road.y&&!road.k.endsWith("_link")&&road.k!=="motorway"};
       for(let i=cell(west);i<=cell(east);i++)
         for(let j=cell(north);j<=cell(south);j++){
           const id=key(i,j),list=cells.get(id);
@@ -168,5 +168,33 @@ export function streetMargins(roads,width=pavementWidth,sideRoads=[],padding=.04
       return candidate;
     }
   }
-  return Object.assign(clip,{kerb});
+  // Reuse the footprint index to fit both corners of a side street to the
+  // adjoining asphalt. Leave the graph nodes untouched for routing. Only
+  // accept a real transverse junction with room to cut both edges.
+  function mouth(point,next,radius,local){
+    const [x,z]=point,dx=next[0]-x,dz=next[1]-z;
+    const length=Math.hypot(dx,dz);
+    if(length<.25)return;
+    let best,score=0;
+    for(const e of cells.get(key(cell(x),cell(z)))??[]){
+      if(!e.join||(!local&&!e.major))continue;
+      const r=e.r-padding;
+      const cross=dx*e.dz-dz*e.dx;
+      if(Math.abs(cross)<length*.64)continue;
+      const across=(x-e.x)*e.dz-(z-e.z)*e.dx;
+      const along=(x-e.x)*e.dx+(z-e.z)*e.dz;
+      if(Math.abs(across)>r-.005||along<-.012||along>e.len+.012)continue;
+      const t=(Math.sign(cross)*(r-.004)-across)/cross;
+      const skew=radius*(dx*e.dx+dz*e.dz)/(length*cross);
+      // Short segments, kinks, or a second cut on the other end must
+      // never produce a folded quad or reverse the line.
+      if(t-Math.abs(skew)<-.02||t+Math.abs(skew)>.48)continue;
+      const rank=(e.major?2:0)+t;
+      if(rank<=score)continue;
+      score=rank;
+      best=[e.x,e.z,e.x+e.dx*e.len,e.z+e.dz*e.len,r-.004];
+    }
+    return best;
+  }
+  return Object.assign(clip,{kerb,mouth});
 }

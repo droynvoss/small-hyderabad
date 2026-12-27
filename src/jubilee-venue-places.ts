@@ -1,10 +1,10 @@
 import type { CitySite } from './city-site-places';
-import type { Building, Road } from './region';
+import type { Building } from './region';
 import type { MapPoint } from './transit-data';
 import { rowVenues, type RowVenue } from './kbr-row-places';
 import { westParadeVenues, type WestParadeVenue } from './west-parade-places';
 import index from './jubilee-venue-index.json';
-import corrections from './jubilee-venue-corrections.json';
+import { jubileeSurvey as corrections } from './banjara-access.mjs';
 
 const places = {
   hakimpet:{
@@ -39,7 +39,7 @@ const places = {
   },
   asci:{
     id:'asci-college-park-campus',name:'ASCI College Park Campus',category:'Banjara Hills · Teaching campus',
-    span:36,angle:-1.86,lift:1.43,importance:4,labelSpan:172,aliases:['Administrative Staff College of India Banjara Hills','ASCI CPC','College Park Road 3'],
+    span:23,angle:2.83,lift:.94,importance:4,labelSpan:172,aliases:['Administrative Staff College of India Banjara Hills','ASCI CPC','College Park Road 3','ASCI College Park','ASCI Banjara Hills'],
     fact:'The Administrative Staff College of India’s Road No. 3 campus houses its healthcare management teaching facilities.',
   },
   obul:{
@@ -119,14 +119,4 @@ export const jubileeRockGardenTrees={
   outline:corrections.rockGarden.outline,
 };
 
-const realigned=corrections.roads as [kind:string,start:MapPoint,end:MapPoint,path:MapPoint[]][];
-
-export function alignJubileeVenueRoad(road:Road):Road {
-  if(road.y||(road.k!=='residential'&&road.k!=='service'))return road;
-  const start=road.p[0],end=road.p.at(-1);
-  if(!start||!end)return road;
-  for(const [kind,[x,z],[u,v],path] of realigned){
-    if(road.k===kind&&start[0]===x&&start[1]===z&&end[0]===u&&end[1]===v)return {...road,p:path};
-  }
-  return road;
-}
+export { alignJubileeVenueRoad } from './banjara-access.mjs';

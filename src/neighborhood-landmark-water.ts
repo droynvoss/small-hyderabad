@@ -1,6 +1,6 @@
 import type { MapPolygon } from './region';
 import type { Ring } from './site-model-kit';
-import jubileeSurvey from './jubilee-venue-corrections.json';
+import { jubileeSurvey } from './banjara-access.mjs';
 
 // Waterlines and crest alignments traced separately from the cadastral limits.
 export const ramanthapurWater:Ring=[

@@ -18,6 +18,15 @@ function edgeDistance(x:number,z:number,ring:number[][],best:number) {
 
 /** Look up the same building outlines the tile renderer mounts. */
 export class RoadClearance {
+  // Only walls that survived campus replacement and actually reached
+  // the renderer should receive a shadow or shop threshold.
+  private drawn=new WeakMap<number[][],number[]|null>();
+  revision=0;
+  recordWall(ring:number[][],front?:number[]){
+    this.drawn.set(ring,front??null);
+    this.revision++;
+  }
+
   private cells=new Map<number,Map<number,Footprint[]>>();
   private elevationAt:(x:number,z:number)=>number;
 
@@ -41,6 +50,26 @@ export class RoadClearance {
         for(let i=coordinate(west-2);i<=coordinate(east+2);i++){
           const cell=row.get(i);
           if(cell)cell.push(outline);else row.set(i,[outline]);
+        }
+      }
+    }
+  }
+
+  // A footprint can straddle several cells. Visit it once, at the
+  // first occupied cell within the drawing window, without a second index.
+  forEachOutline(west:number,north:number,east:number,south:number,visit:(ring:number[][],front:number[]|null)=>void){
+    const left=coordinate(west),top=coordinate(north);
+    for(let j=top;j<=coordinate(south);j++){
+      const row=this.cells.get(j);
+      if(!row)continue;
+      for(let i=left;i<=coordinate(east);i++){
+        const cell=row.get(i);
+        if(!cell)continue;
+        for(const b of cell){
+          if(i!==Math.max(left,coordinate(b.west-2))||j!==Math.max(top,coordinate(b.north-2)))continue;
+          if(b.east<west||b.west>east||b.south<north||b.north>south)continue;
+          const front=this.drawn.get(b.p);
+          if(front!==undefined)visit(b.p,front);
         }
       }
     }

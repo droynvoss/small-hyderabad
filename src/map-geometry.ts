@@ -1,3 +1,4 @@
+import { filmNagarStairs, raisedWalk } from './raised-walk';
 import { saidabadFasciaGap } from './saidabad-roads.mjs';
 import * as T from 'three';
 import type { MapPolygon, Road } from './region';
@@ -10,7 +11,7 @@ import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
 import { medianPiers } from './flyover-furniture';
 import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
 import { applyIllustratedMaterial } from './illustrated-material';
-import { applyRoadFinish } from './road-finish';
+import { applyFootway, applyRoadFinish } from './road-finish';
 import { applyWaterWash } from './district-water';
 import { uppugudaChannel } from './lane-heritage-places';
 import { lakeColors,waterProfileFor } from './district-water-palettes';
@@ -50,13 +51,13 @@ export function polygon(out:number[],p:number[][],y:number,holes:number[][][]=[]
   for(const [a,b,c] of indices)triangle(out,points[a],points[c],points[b],y);
 }
 type ElevationAt=(x:number,z:number)=>number;
-type StripOptions={service?:boolean;elevationAt?:ElevationAt; maxSegment?:number; endPadding?:number; omitAt?:(x:number,z:number)=>boolean;
+type StreetMouth=(point:number[],next:number[],radius:number,local:boolean)=>number[]|undefined;
+type StripOptions={service?:boolean;mouth?:StreetMouth;elevationAt?:ElevationAt; maxSegment?:number; endPadding?:number; omitAt?:(x:number,z:number)=>boolean;
   marks?:{length:number; spacing:number};widthAt?:(x:number,z:number)=>number};
 type StripStation={x:number;z:number;nx:number;nz:number};
 type StripFace=(left:number[],right:number[],nextLeft:number[],nextRight:number[])=>void;
 
-// Only apply a curb cut to surveyed driveway mouths, never to a through
-// route or elevated link. Keys are the original drive endpoints. Each value
+// Surveyed driveway mouths override automatic kerb fitting. Each value
 // describes the adjoining street by its segment and half pavement width.
 const drivewayCurbs:Record<string,number[]>={
   '-1021.76,-397.76':[-1022.61,-398.12,-1019.16,-396.78,.54],
@@ -75,8 +76,8 @@ const drivewayCurbs:Record<string,number[]>={
   '-933.38,-439.68':[-933.47,-438.79,-930.91,-456.68,.54],
   '-933.51,-436.38':[-933.6,-431.67,-933.47,-438.79,.54],
 };
-function meetCurb(station:StripStation,point:number[],next:number[]){
-  const curb=drivewayCurbs[point.join(',')];
+function meetCurb(station:StripStation,point:number[],next:number[],options:StripOptions,radius:number){
+  const curb=(options.service&&drivewayCurbs[point.join(',')])||options.mouth?.(point,next,radius,!!options.service);
   if(!curb)return;
   const [x,z,a,b,r]=curb,dx=next[0]-point[0],dz=next[1]-point[1];
   const length=Math.hypot(a-x,b-z),nx=(z-b)/length,nz=(a-x)/length;
@@ -119,9 +120,10 @@ function stripStations(points:number[][],radius:number,padding:number):StripStat
 export function visitStrip(points:number[][],width:number,y:number,options:StripOptions,face:StripFace) {
   const {elevationAt,maxSegment=Infinity,endPadding=0,omitAt,marks,widthAt}=options;
   const stations=stripStations(points,width*.5,endPadding);
-  if(options.service&&stations.length>1){
-    meetCurb(stations[0],points[0],points[1]);
-    meetCurb(stations.at(-1)!,points.at(-1)!,points.at(-2)!);
+  if((options.service||options.mouth)&&stations.length>1&&
+      (points[0][0]!==points.at(-1)![0]||points[0][1]!==points.at(-1)![1])){
+    meetCurb(stations[0],points[0],points[1],options,width/2);
+    meetCurb(stations.at(-1)!,points.at(-1)!,points.at(-2)!,options,width/2);
   }
   const totalLength=marks?stations.reduce((length,b,i)=>i?length+Math.hypot(b.x-stations[i-1].x,b.z-stations[i-1].z):0,0):0;
   let travelled=0;
@@ -324,8 +326,9 @@ export function flyoverForks(roads:Road[],widthOf=pavementWidth){
 
 export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefined,elevationAt?:ElevationAt,
   cutForRoad?:(road:Road)=>StripOptions['omitAt'],
-  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth,districtOverview=false,fineGrade?:(road:Road)=>boolean,forks?:ReturnType<typeof flyoverForks>) {
+  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth,districtOverview=false,fineGrade?:(road:Road)=>boolean,forks?:ReturnType<typeof flyoverForks>,mouth?:StreetMouth) {
   const batches=new Map<string,{points:number[];indices:number[];colors:number[];color:string;bias:number;coverage?:SiteCoverage}>();
+  const kerbs:number[]=[];
   const junction=detail&&!districtOverview?roadJunctions(roads):undefined;
   const add=(name:string,color:string,bias:number,road:Road,width:number,y:number,options:StripOptions,coverage?:SiteCoverage)=>{
     const kind=roadPigmentKind(name);
@@ -350,7 +353,19 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
         T.MathUtils.lerp(paint.b,ink.b,weight),
       );
     };
+    // Expand only ordinary at-grade streets. Keep the original cut
+    // geometry, junction height and narrow distant shoulders intact.
+    const extra=name!=='shoulder'||road.y||road.profile||road.pavement||road.k.endsWith('_link')?0:
+      /^(primary|secondary|tertiary)$/.test(road.k)&&width>=pavementWidth(road)?.239:
+      /^(residential|unclassified)$/.test(road.k)&&width>=pavementWidth(road)?.148:0;
+    let distance=0;
     const appendEdge=(left:number[],right:number[])=>{
+      if(name==='shoulder'){
+        const dx=left[0]-right[0],dz=left[2]-right[2],length=Math.hypot(dx,dz);
+        const scale=extra/Math.max(width,length*.8,.001);
+        const u=dx*scale,v=dz*scale,r=length*.5;
+        kerbs.push(u,v,r,distance,-u,-v,r,distance);
+      }
       points.push(left[0],left[1],left[2],right[0],right[1],right[2]);
       writeColor(left);
       writeColor(right);
@@ -361,6 +376,8 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
         &&right[0]===previousRightX&&right[2]===previousRightZ;
       if(!joined)appendEdge(left,right);
       const a=points.length/3-2;
+      if(name==='shoulder')distance+=.5*Math.hypot(nextLeft[0]+nextRight[0]-left[0]-right[0],
+        nextLeft[2]+nextRight[2]-left[2]-right[2]);
       appendEdge(nextLeft,nextRight);
       indices.push(a,a+2,a+3,a,a+3,a+1);
       previousLeftX=nextLeft[0];
@@ -458,10 +475,26 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const omitAt=cutForRoad?.(road);
     const maxSegment=fineGrade?.(centerline)?.62:bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
     const options:StripOptions={elevationAt:sampleRoad,maxSegment,service:kind==='service'&&!grade,
+      mouth:!grade&&!road.profile&&!road.pavement&&/^(service|residential|unclassified|footway|path|cycleway)$/.test(road.k)?mouth:undefined,
       endPadding:Math.min(.095,width*.14),
       widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):
         centerline.profile==='rgia-departures'?(x)=>T.MathUtils.lerp(.72/.94,1,T.MathUtils.smoothstep(Math.min(x+410.29,-351.5-x),0,5)):
         centerline.profile?.startsWith('gachibowli-')?(x,z)=>gachibowliWidthAt(centerline,x,z)??1:undefined,omitAt};
+    if(grade>0&&path&&kind!=='track'){
+      const name='Footbridges';
+      let batch=batches.get(name);
+      if(!batch)batches.set(name,batch={points:[],indices:[],colors:[],color:'#ffffff',bias:2,coverage:detail?.paths});
+      const walk=raisedWalk(batch);
+      const filmNagar=road.p[0]?.[0]===filmNagarStairs[0][0]&&road.p[0][1]===filmNagarStairs[0][1];
+      visitStrip(shaped.p,width,surfaceY,{...options,endPadding:0,maxSegment:filmNagar?Infinity:maxSegment},
+        (a,b,c,d)=>walk.deck(a,b,c,d,filmNagar));
+      if(filmNagar&&elevationAt){
+        for(const [x,z,u,v] of filmNagarStairs){
+          walk.stair(x,z,u,v,sampleRoad(x,z)+surfaceY,elevationAt(u,v)+.065);
+        }
+      }
+      continue;
+    }
     const raised=grade>0&&(kind==='secondary'||gachibowli);
     // The primary network has one precise pavement at every zoom. Tiles add only
     // side streets, paths and painted details to that same network.
@@ -488,6 +521,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
     if(colors.length)geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    if(name==='shoulder')geometry.setAttribute('kerb',new T.Float32BufferAttribute(kerbs,4));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();geometry.computeBoundingSphere();
     const kind=roadPigmentKind(name);
@@ -514,7 +548,10 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const material=districtOverview?new T.MeshLambertMaterial(paint):new T.MeshStandardMaterial({...paint,roughness:1});
     if(!districtOverview){
       const main=name==='pavement'||kind==='main';
-      if(main||kind||name==='unclassified')applyRoadFinish(material,kind!=='path'&&kind!=='shoulder',main);
+      if(name==='shoulder'){
+        geometry.boundingSphere!.radius+=.31;
+        applyFootway(material);
+      }else if(main||kind||name==='unclassified')applyRoadFinish(material,kind!=='path',main);
       else if(name==='flyover fascia')applyIllustratedMaterial(material,.46);
     }
     if(coverage)applySiteCoverage(material,coverage,true);
