@@ -1,8 +1,9 @@
+import { hallRoof, streetElevation } from './street-elevations';
 import survey from './high-rise-survey.json';
 import { highRiseSites, type HighRiseKey } from './high-rise-places';
 import { districtGrounds } from './district-grounds';
 import { walls, facadeMark, type Wall } from './hitec-facade';
-import { rectangularPad, type SiteArt, type Ring, type Point3 } from './site-model-kit';
+import { frame, rectangularPad, type SiteArt, type Ring, type Point3 } from './site-model-kit';
 
 type Block={p:Ring,n:number,front:number,core:[number,number,number],depth:number};
 type Layout={blocks:Block[],paint:keyof typeof palettes,office:boolean,trees:number[][],beds:Ring[][],
@@ -92,9 +93,37 @@ function dharmista(face:Wall,base:number,step:number){
   }
 }
 
+// Keep the entire assembly in the building's local axes. The surveyed core
+// is a safe inscribed circle on stepped roofs, but can be off-centre on slabs.
+function rooftop(art:SiteArt,block:Block,top:number,layout:Layout,twin:boolean){
+  const f=frame(block.p);
+  const [cx,cz,r]=block.core;
+  const [wall,accent]=palettes[layout.paint];
+  const slab=block.p.length===4&&block.p.every(([x,z])=>{
+    const a=x-f.x,b=z-f.z,c=Math.cos(f.angle),s=Math.sin(f.angle);
+    return Math.abs(Math.abs(a*c-b*s)-f.w/2)<.01&&Math.abs(Math.abs(a*s+b*c)-f.d/2)<.01;
+  });
+  const centres=twin?[f.at(-f.w*.268,0),f.at(f.w*.268,0)]:slab?[[f.x,f.z]]:[[cx,cz]];
+  const u=Math.cos(f.angle)*r,v=-Math.sin(f.angle)*r;
+  for(const [x,z] of centres){
+    art.box(x,z,r*1.9,r*1.6,.205,top,accent,f.angle);
+    art.box(x,z,r*2,r*1.68,.028,top+.205,wall,f.angle);
+    if(r<=.18)continue;
+    for(const side of [-1,1]){
+      if(layout.office){
+        const a=x+side*u*.48,b=z+side*v*.48;
+        art.box(a,b,r*.78,r*1.26,.093,top+.233,'#879498',f.angle);
+        for(const d of [-.27,.27])art.cylinder(a-v*d,b+u*d,r*.231,.018,top+.326,'#41525a',10);
+      }else{
+        art.cylinder(x+side*u*.43,z+side*v*.43,r*.28,.091,top+.233,'#71828a',10);
+      }
+    }
+  }
+}
+
 function* build(art:SiteArt,id:string,heights:number[]){
   const layout=layouts[id];
-  const [wall,accent]=palettes[layout.paint];
+  const [wall]=palettes[layout.paint];
   for(const [outer,...holes] of layout.beds)art.grade(outer,.032,'#659957',holes);
   for(const [path,width] of layout.paths)art.path(path,width,.055,'#99968b');
   for(const [i,[x,z,angle]] of layout.parking.entries()){
@@ -104,22 +133,15 @@ function* build(art:SiteArt,id:string,heights:number[]){
   districtGrounds(art,{beds:[],trees:layout.trees,rails:layout.rails});
   yield;
   for(const [i,block] of layout.blocks.entries()){
-    const [x,z,r]=block.core;
+    const [x,z]=block.core;
     const base=art.floor(x,z),height=heights[i],top=base+height;
     const foot=Math.min(base,...block.p.map(([u,v])=>art.floor(u,v)))-.035;
     art.prism(block.p,foot,top-foot,wall,'#cbc8be');
-    art.box(x,z,r*1.9,r*1.6,.205,top,accent);
-    art.box(x,z,r*2,r*1.68,.028,top+.205,wall);
-    if(r>.18)for(const side of [-1,1])art.cylinder(x+side*r*.43,z,r*.28,.091,top+.233,'#71828a',8);
-    if(id==='rv-dharmista'){
-      const a=block.p[0],b=block.p.at(-1)!;
-      const u=(a[0]+b[0])*.5+2.38,v=(a[1]+b[1])*.5+.338;
-      art.box(u,v,.99,.91,.22,top,accent,-.141);
-      art.box(u,v,1.08,.98,.033,top+.22,wall,-.141);
-    }
     const faces=walls(art,block.p);
+    if(!hallRoof(id,faces,top,i))rooftop(art,block,top,layout,id==='rv-dharmista');
     for(const [j,face] of faces.entries()){
-      elevation(face,block,base,height/block.n,layout,j,j===block.front);
+      if(!streetElevation(id,face,base,height,j===block.front,i))
+        elevation(face,block,base,height/block.n,layout,j,j===block.front);
       if(id==='rv-dharmista'&&face.length>2){
         dharmista(face,base,height/block.n);
         if(j===block.front){

@@ -1,3 +1,4 @@
+import more from './logos/more-hypermart.png?no-inline';
 import valueZone from './logos/value-zone.webp?no-inline';
 import awfis from './logos/awfis.png?no-inline';
 import licIndia from './logos/lic-india.png?no-inline';
@@ -10,6 +11,7 @@ import wdFddi from './logos/wd-fddi.png?no-inline';
 
 export const districtLogos={
   'AWFIS':awfis,
+  'MORE HYPERMART':more,
   'VALUE ZONE':valueZone,
   'LIC':licIndia,
   'AADYA HOSPITAL':aadya,
