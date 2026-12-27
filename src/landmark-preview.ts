@@ -146,10 +146,10 @@ export class LandmarkPreviews {
     this.root.add(model);
     return model;
   }
-  // Link both preview materials while the rest of a wide view is being built.
-  // Reuse the nearest wooded site in the first frame.
-  prime(x:number,z:number,span:number){
-    let nearest:Entry|undefined,limit=span*.3;
+  // Link one real outline and canopy even when no wooded site is in the
+  // opening view. Zooming out can expose both shaders in a single frame.
+  prime(x:number,z:number){
+    let nearest:Entry|undefined,limit=Infinity;
     for(const entry of this.entries){
       if(!this.plans[entry.site.id].trees.length)continue;
       const [cx,cz]=entry.site.center,d=Math.hypot(cx-x,cz-z);

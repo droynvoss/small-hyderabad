@@ -410,16 +410,19 @@ function chargingBays(art:SiteArt) {
 
 // Work in short slices and yield to input between lots and spatial batches.
 // Publish only complete models so navigation cannot expose unfinished geometry.
-export async function buildAirportDetail<T>(steps:Generator<void,T>,signal:AbortSignal){
-  const scheduler=(globalThis as typeof globalThis & {scheduler?:{yield?:()=>Promise<void>}}).scheduler;
-  const sliceMs=4;
+export async function buildAirportDetail<T>(steps:Generator<void,T>,signal:AbortSignal,waitForMotion:()=>Promise<void>|undefined){
+  // Consecutive scheduler yields can still run several batches before the
+  // browser paints. Limit forecourt and cargo work to one slice per frame.
+  const sliceMs=3;
+  await waitForMotion();
   let deadline=performance.now()+sliceMs;
   for(;;){
     signal.throwIfAborted();
     const next=steps.next();
     if(next.done)return next.value;
     if(performance.now()<deadline)continue;
-    await (scheduler?.yield?.()??new Promise<void>(resolve=>setTimeout(resolve,0)));
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+    await waitForMotion();
     deadline=performance.now()+sliceMs;
   }
 }
