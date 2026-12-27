@@ -230,11 +230,15 @@ try{
         console.log(JSON.stringify({id,logos:marks.length,captions}));
       }
       const angle=facadeViews[id]?.angle??site.angle??site.rotation+.64;
-      if(marks.length&&!marks.some(({a,b,c})=>{
+      // A neighbouring tenant or gym sign cannot stand in for the store itself.
+      const isVishal=id.startsWith('vishal-mega-mart-');
+      const frontage=isVishal?marks.filter(({caption,logo=caption})=>logo==='VISHAL MEGA MART'):marks;
+      if(isVishal&&!frontage.length)issue(site,'missing Vishal storefront logo',...site.center);
+      if(frontage.length&&!frontage.some(({a,b,c})=>{
         const [ux,uy,uz]=b.map((v,i)=>v-a[i]),[vx,vy,vz]=c.map((v,i)=>v-a[i]);
         const normal=Math.atan2(uy*vz-uz*vy,ux*vy-uy*vx);
         return Math.cos(normal-angle)>=.5;
-      }))issue(site,'logo faces away from selection',...site.center,marks[0].caption);
+      }))issue(site,'logo faces away from selection',...site.center,frontage[0].caption);
     }catch(error){
       console.error(id,error.message,error.stack?.split('\n')[1]);
       process.exitCode=1;

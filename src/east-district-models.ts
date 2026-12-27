@@ -9,6 +9,15 @@ import { eastDistrict, type EastDistrictKey as Key } from './east-district-place
 
 // Front edge of clockwise outline, forecourt depth in map units, storeys.
 const front={
+  martVayupuri:[0,1.35,5],
+  martKapra:[0,0.77,5],
+  martBalajiNagar:[0,0.39,3],
+  martMoosapet:[2,0.93,3],
+  martSuchitra:[3,0.76,5],
+  martNagaram:[0,0.97,3],
+  martKukatpally:[0,0.41,5],
+  martChandrayangutta:[0,0.56,6],
+  martKothapet:[3,1.21,4],
   venkatadri:[1,1.51,1],
   jn:[0,1.07,2],
   mec:[1,2.38,5],
@@ -129,6 +138,139 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
       f.panel(u,v,y+hi-(hi-lo)*.234,y+hi,silver,'metal',.038);
     }
   };
+  if(k==='martVayupuri'||k==='martKapra'||k==='martBalajiNagar'||k==='martMoosapet'||k==='martSuchitra'||k==='martChandrayangutta'||k==='martNagaram'||k==='martKothapet'||k==='martKukatpally'){
+    const suchitra=k==='martSuchitra',tower=k==='martChandrayangutta',nagaram=k==='martNagaram';
+    const externalStair=k==='martBalajiNagar'||k==='martMoosapet';
+    const door=externalStair?.395:suchitra?.41:k==='martKothapet'?.584:.5;
+    const span=Math.min(.534/w,.232);
+    const band=k==='martKapra'?.622:tower?.616:suchitra?.543:.521;
+    const logoWidth=w*(externalStair?.576:k==='martVayupuri'?.682:tower?.653:k==='martKothapet'?.524:suchitra?.546:.58);
+    const ink='#383b40',white='#fffdf2',base=band-.146;
+    // A recessed glazed doorway and stainless railings sit below the continuous blue fascia.
+    sill(.004,.996,.012,base,ink,.028);
+    for(let j=0;j<8;j++){
+      const t=.027+.119*j;
+      f.panel(t,t+.112,y+.081,y+base-.013,'#335365','glass',.042);
+      f.panel(t,t+.112,y+base-.059,y+base-.041,'#9eb8b7','metal',.045);
+    }
+    const l=door-span/2,r=door+span/2;
+    f.panel(l,r,y+.078,y+base-.012,'#172e38','glass',.053);
+    for(const t of [l,r])sill(t-.005,t+.005,.077,base,silver,.058);
+    for(const t of [door-.012,door+.012])sill(t-.003,t+.003,.131,.214,white,.058);
+    for(let i=0;i<4;i++)sill(l-.023,r+.023,i*.019,.019*(i+1),grey,.24-i*.045);
+    for(const t of [l-.021,r+.021]){
+      for(const [d,v] of [[.232,.024],[.093,.077]])art.beam(f.point(t,y+v,d),f.point(t,y+v+.086,d),.008,silver);
+      art.beam(f.point(t,y+.11,.232),f.point(t,y+.163,.093),.008,silver);
+    }
+    sill(.003,.997,base-.014,base+.015,ink,.123);
+    f.panel(l,r,y+base-.028,y+base-.016,'#f9d090','lamp',.092);
+    const center=externalStair?.414:.5;
+    sill(.002,externalStair?.828:.998,base+.016,band+.139,'#15499e',.074);
+    const half=Math.min(logoWidth,.246*4.59)/w/2;
+    const height=Math.min(.246,logoWidth/4.59);
+    sill(center-half-.006,center+half+.006,band-height/2-.007,band+height/2+.007,white,.081);
+    facadeMark(f,'VISHAL MEGA MART',center,y+band,logoWidth,height,.094,white);
+    if(externalStair)facadeMark(f,'విశాల్',.761,y+band-.053,w*.094,.044,.086,white);
+    else if(!nagaram&&k!=='martKukatpally'){
+      facadeMark(f,'విశాల్',.857,y+band-.064,w*.094,.059,.086,white);
+      facadeMark(f,'మెగా',.944,y+band-.041,w*.044,.027,.086,white);
+      facadeMark(f,'మార్ట్',.944,y+band-.082,w*.053,.027,.086,white);
+    }
+    const low=band+.142;
+    if(k==='martVayupuri'){
+      panes(.023,.977,low,.952,7,'#647f8d');
+      panes(.023,.977,.967,1.26,11,'#20364f');
+      sill(.012,.988,1.278,1.945,'#5c5957',.047);
+      sill(.06,.94,1.333,1.791,'#343333',.059);
+      for(let j=0;j<34;j++)sill(.067+j*.0255,.076+j*.0255,1.342,1.786,'#a19d92',.066);
+      sill(0,1,1.949,h-.012,ink,.026);
+      for(const t of [.016,.321,.659,.971])sill(t,t+.01,1.95,h,silver,.057);
+      sill(0,1,h,h+.016,white,.086);
+      sill(.212,.623,.34,.368,'#bb433c',.221);
+    }else if(k==='martKapra'){
+      const sand='#c4965e';
+      sill(.004,.996,low,h,sand,.017);
+      for(let j=0;j<3;j++){
+        const v=low+j*.335;
+        for(const a of [.034,.765]){
+          sill(a,a+.201,v+.022,v+.302,white,.046);
+          sill(a-.031,a+.228,v+.308,v+.327,sand,.097);
+          for(let r=1;r<=3;r++)sill(a,a+.201,v+r*.071,v+r*.071+.009,silver,.052);
+        }
+        for(const a of [.259,.637])panes(a,a+.104,v+.021,v+.275,2);
+        sill(.389,.604,v+.005,v+.252,'#695542',.039);
+        for(const rise of [.038,.079,.12])sill(.388,.606,v+rise,v+rise+.009,sand,.069);
+      }
+      for(const a of [.242,.362,.612,.746])sill(a,a+.016,low,h+.019,sand,.074);
+      sill(.34,.651,h,h+.091,sand,.083);
+    }else if(externalStair){
+      const pride=k==='martBalajiNagar',frame=pride?'#58575c':'#c9cccb';
+      for(let j=0;j<(pride?1:2);j++){
+        const v=low+.055+j*.319;
+        panes(.027,.802,v,v+.248,6,pride?'#455764':'#315465');
+        sill(.002,.825,v+.25,v+.292,frame,.059);
+      }
+      for(const t of [.004,.805])sill(t,t+.021,.017,h,frame,.059);
+      if(pride){
+        sill(.002,.825,h-.269,h,frame,.052);
+        facadeMark(f,'KARTHIK PRIDE',.411,y+h-.138,w*.552,.093,.068,white);
+      }
+      // Open steel fire stair on the right, with alternating flights.
+      sill(.831,.996,.045,h,'#5c4e49',.057);
+      for(let j=0;j<6;j++){
+        const a=j%2?.982:.845,b=j%2?.845:.982,v=.077+j*.205;
+        sill(.826,.996,v,v+.012,ink,.187);
+        for(const dy of [.019,.087])art.beam(f.point(a,y+v+dy,.171),f.point(b,y+v+.205+dy,.171),.01,ink);
+        for(let n=0;n<7;n++)sill(.837+n*.021,.858+n*.021,v+.026*(j%2?6-n:n),v+.026*(j%2?6-n:n)+.012,silver,.166);
+      }
+      const t=pride?.043:.616;
+      sill(t,t+.171,.001,.153,'#131b25',.076);
+      for(const edge of [t,t+.166])sill(edge,edge+.008,0,.077,silver,.239);
+    }else if(suchitra){
+      for(let j=0;j<3;j++){
+        const v=low+j*.376;
+        panes(.072,.991,v,v+.323,8,'#4d839e');
+        sill(.021,.997,v+.323,v+.357,silver,.067);
+      }
+      for(let j=0;j<4;j++)sill(.017+j*.014,.024+j*.014,low,h,white,.071);
+      sill(.038,.483,h-.053,h+.117,'#222e44',.078);
+      facadeMark(f,'JAITHRA',.26,y+h+.059,.464,.061,.089,white);
+      facadeMark(f,'CONVENTION',.26,y+h-.01,.402,.042,.089,white);
+    }else if(tower){
+      sill(.001,.999,low,low+.595,ink,.051);
+      for(let j=0;j<17;j++)sill(.016+j*.058,.021+j*.058,low,low+.59,grey,.056);
+      sill(.007,.993,low+.604,h,'#dfb083');
+      for(let j=0;j<3;j++){
+        const v=low+.66+j*.33;
+        for(const t of [.146,.574]){
+          sill(t,t+.273,v,v+.202,'#926e55',.055);
+          sill(t+.009,t+.26,v+.009,v+.19,'#b89878',.065);
+          sill(t,t+.273,v,v+.043,silver,.077);
+        }
+        f.panel(.458,.54,y+v,y+v+.189,glass,'glass',.056);
+      }
+      // Ramp rises toward the left-hand landing beside the entrance steps.
+      for(let j=0;j<7;j++)sill(.09+j*.039,.129+j*.039,0,.076-j*.009,grey,.173);
+      for(const t of [.09,.193,.36])sill(t,t+.006,.019,.149-(t-.09)*.235,silver,.179);
+      for(const v of [.11,.148])art.beam(f.point(.09,y+v,.179),f.point(.36,y+v-.063,.179),.008,silver);
+    }else{
+      // Kothapet has three setback panels, while Kukatpally exposes its stair landings.
+      const step=k==='martKothapet';
+      sill(.005,.995,low,h-.005,nagaram?'#f7f6ed':'#d2d2ce');
+      if(step)for(const t of [.033,.5,.742])sill(t,t+(t<.5?.465:.233),low,h-(t===.5?.111:.008),white,.051+t*.021);
+      if(!nagaram)for(let j=0;j<4;j++){
+        const v=low+j*(h-low)/4;
+        sill(.005,.995,v,v+.037,'#a09e9b',.077);
+        if(!step){
+          sill(.075,.178,v,v+.211,ink,.082);
+          for(const rise of [.036,.069,.101])sill(.075,.178,v+rise,v+rise+.008,white,.087);
+        }
+      }
+      for(let j=1;j<12;j++)sill(j/12-.0015,j/12+.0015,low,h-.012,silver,.071);
+    }
+    art.glow(...q.at((door-.5)*w,.169),y+base-.05,.62,1.3);
+    return;
+  }
   if(k==='skanda'){
     for(const [l,r] of [[.015,.36],[.64,.985]]){
       sill(l,r,.27,.34,wine);
@@ -466,6 +608,15 @@ function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
   }else {
     // Pave only the clear distance between these courts and their road shoulders.
     const approach:Partial<Record<Key,number>>={
+      martVayupuri:0.666,
+      martKapra:0.624,
+      martBalajiNagar:0.173,
+      martMoosapet:0.059,
+      martSuchitra:0.115,
+      martNagaram:0.253,
+      martKukatpally:0.083,
+      martChandrayangutta:0.255,
+      martKothapet:0.362,
       venkatadri:.55,jn:.468,mec:.799,bharath:.057,colours:.083,pariwaar:.085,vijaya:1.73,
       skanda:.149,suresh:.17,narayana:.093,indra:.281,amberpet:.067,sridevi:.3,spar:.32,
       avinash:.153,festival:.24,siddhartha:2.215,tapasya:2.857,osmania:.201,
@@ -501,7 +652,7 @@ function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
     for(let j=0;j<Math.floor(depth/.24);j++){
       shrub(art,...q.at(u,.146+j*.24),strip*.385,seed+j+s,true);
     }
-    if(d>.59&&w>1.5){
+    if(d>.59&&w>1.5&&!(k==='martSuchitra'&&s>0)&&k!=='martKapra'&&k!=='martMoosapet'&&k!=='martVayupuri'){
       gardenTree(art,...q.at(u,d-.229),k==='mec'?1.14:.763,seed+s,k==='mec'||k==='skanda'||k==='aurora'||k==='kmec'?'palm':'shade');
     }
   }

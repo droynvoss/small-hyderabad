@@ -138,14 +138,19 @@ function elevation(key:EastParadeKey,f:Wall,y:number,h:number){
     strip(.166,.834,1.05,1.214,slate,.067);
     mark('INDO INFRA',.5,1.133,.546,.074);
   }else if(key==='vishal'){
-    strip(.004,.996,.454,.677,'#134284');
-    strip(.147,.853,.477,.653,white,.054);
-    mark('VISHAL MEGA MART',.5,.565,.69,.161,navy);
-    strip(.001,.999,.688,h-.015,'#333a41');
-    for(const y of [.76,1.12])strip(.087,.913,y,y+.23,'#d8d7cf',.053);
-    strip(.115,.886,1.09,1.35,'#333338',.066);
-    mark('STEP FITNESS STUDIO',.5,1.197,.69,.087);
-    mark('S. V. COMPLEX',.5,1.42,.547,.061);
+    strip(.004,.996,.454,.661,'#144899');
+    strip(.198,.802,.477,.646,white,.054);
+    mark('VISHAL MEGA MART',.5,.561,.594,.16,navy);
+    mark('విశాల్',.891,.503,.133,.044);
+    strip(.001,.999,.662,h-.015,'#333a41');
+    for(const v of [.72,1.045])strip(.087,.913,v,v+.218,'#c3c5c4',.053);
+    for(let j=0;j<8;j++)strip(.088+j*.116,.093+j*.116,.72,1.272,slate,.057);
+    strip(.15,.857,1.087,1.224,'#252629',.066);
+    mark('STAR FITNESS STUDIO',.504,1.167,.548,.051);
+    strip(.317,.689,1.11,1.123,'#d39336',.074);
+    strip(.239,.787,h+.021,h+.129,white,.069);
+    mark('SFS GYM',.513,h+.075,.436,.068,red);
+    for(let j=0;j<4;j++)strip(.337,.676,.052,.067+.006*j,silver,.209-j*.032);
   }else if(key==='fernandez'){
     panes(.109,.891,.47,h-.383,7,5,sky);
     for(const t of [.001,.896])strip(t,t+.103,.421,h,white,.098);

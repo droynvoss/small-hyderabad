@@ -89,7 +89,7 @@ export const eastDistrict = {
   spar: {
     id:"spar-hypermarket-nacharam",name:"Value Zone Hyper Mart, Nacharam",category:"Nacharam · Hypermarket",
     center:[901.157,-225.613],span:12.72,angle:-2.047,lift:1.72,radius:7.01,importance:3,labelSpan:172,
-    footprintIds:["b76a5a9f-8c91-445c-b453-085e32281d2a","c1c00a52-1678-4d22-81ae-6df17b3531dd","bc531aa0-16f3-40b9-bf81-a620d69b0eac"],footprintHeights:[1.54,0,0],aliases:["SPAR Hypermarket, Nacharam","Valuezone Hypermart","Value Zone Nacharam","SPAR Hypermarket","SPAR Nacharam","Paradise Mall Nacharam"],
+    footprintIds:["b76a5a9f-8c91-445c-b453-085e32281d2a"],footprintHeights:[1.54],aliases:["SPAR Hypermarket, Nacharam","Valuezone Hypermart","Value Zone Nacharam","SPAR Hypermarket","SPAR Nacharam","Paradise Mall Nacharam"],
     fact:"The red-clad retail hall on Nacharam–Mallapur Road occupies the former Paradise Mall site.",
   },
   anns: {
@@ -241,6 +241,60 @@ export const eastDistrict = {
     center:[949.632,-856.474],span:4.4,angle:-0.569,lift:1.57,radius:2.47,importance:3,labelSpan:70,
     footprintIds:["e8dad929-b1a5-4878-8d53-942232de547f"],footprintHeights:[1.39],aliases:["Pai International electronics","Pai Electronics AS Rao Nagar","Pai International Secunderabad"],
     fact:"The electronics showroom stands along the main shopping stretch of A. S. Rao Nagar.",
+  },
+  martSuchitra: {
+    id:"vishal-mega-mart-suchitra",name:"Vishal Mega Mart, Suchitra",category:"Suchitra · Department store",
+    center:[51.208,-1092.994],span:4.84,angle:-0.35,lift:2.047,radius:2.39,importance:3,labelSpan:78,
+    footprintIds:["2ce329b4-9979-4880-bc0a-d292d6b070aa"],footprintHeights:[1.86],aliases:["Vishal Mega Mart Quthbullapur","Vishal Mega Mart Jaithra Convention","Jaithra Convention"],
+    fact:"The shop shares its glass-fronted block on Suchitra Road with Jaithra Convention.",
+  },
+  martNagaram: {
+    id:"vishal-mega-mart-nagaram",name:"Vishal Mega Mart, Nagaram",category:"Nagaram · Department store",
+    center:[1482.31,-975.075],span:6.46,angle:-2.247,lift:1.497,radius:2.96,importance:3,labelSpan:78,
+    footprintIds:["db884ce4-678f-4ccf-86bd-bda973c09f30"],footprintHeights:[1.31],aliases:["Vishal Mega Mart Rampally Cross Road","Vishal Mega Mart Nagaram Rampally"],
+    fact:"A shaded forecourt faces the petrol pump at Rampally Cross Road.",
+  },
+  martKukatpally: {
+    id:"vishal-mega-mart-kukatpally",name:"Vishal Mega Mart, Kukatpally",category:"Kukatpally · Department store",
+    center:[-755.7,-1036.065],span:4.99,angle:1.526,lift:2.107,radius:1.51,importance:3,labelSpan:78,
+    footprintIds:["007626b5-c028-4dd3-b8a6-99bc40284072"],footprintHeights:[1.92],aliases:["Vishal Mega Mart Pragathi Nagar Road","Vishal Mega Mart Addagutta Society"],
+    fact:"The store faces Pragathi Nagar Road in Addagutta Society.",
+  },
+  martChandrayangutta: {
+    id:"vishal-mega-mart-chandrayangutta",name:"Vishal Mega Mart, Chandrayangutta",category:"Chandrayangutta · Department store",
+    center:[106.747,1076.678],span:6.16,angle:1.533,lift:2.557,radius:2.37,importance:3,labelSpan:78,
+    footprintIds:["3f9cab3f-5933-4e93-bcd2-27164d81a2a6"],footprintHeights:[2.37],aliases:["Vishal Mega Mart Pahadi Shareef Road","Vishal Mega Mart Chandrayangutta Hyderabad"],
+    fact:"The store is at street level beneath three floors of recessed balconies on Pahadi Shareef Road.",
+  },
+  martKothapet: {
+    id:"vishal-mega-mart-kothapet",name:"Vishal Mega Mart, Kothapet",category:"Kothapet · Department store",
+    center:[917.712,345.523],span:5.1,angle:-2.858,lift:1.927,radius:2.49,importance:3,labelSpan:78,
+    footprintIds:["b720d799-9521-496a-b70d-acacea686537"],footprintHeights:[1.74],aliases:["Vishal Mega Mart New Nagole Road","Vishal Mega Mart Samathapuri Colony"],
+    fact:"A raised shopping floor opens onto New Nagole Main Road in Samathapuri Colony.",
+  },
+  martVayupuri: {
+    id:"vishal-mega-mart-vayupuri",name:"Vishal Mega Mart, Vayupuri",category:"Vayupuri · Department store",
+    center:[876.173,-881.202],span:5.51,angle:0.283,lift:2.307,radius:2.73,importance:3,labelSpan:78,
+    footprintIds:["94d8ceac-0307-44ba-85da-dfbbbb2a9e45"],footprintHeights:[2.12],aliases:["Vishal Mega Mart Sainikpuri Vayupuri","Vishal Mega Mart Neredmet X Road"],
+    fact:"A screened upper gallery and open terrace overlook the forecourt on Neredmet–Sainikpuri Road.",
+  },
+  martKapra: {
+    id:"vishal-mega-mart-kapra",name:"Vishal Mega Mart, Kapra",category:"Kapra · Department store",
+    center:[1148.63,-956.452],span:4.84,angle:1.024,lift:2.047,radius:1.51,importance:3,labelSpan:78,
+    footprintIds:["d454fe07-a78a-4953-8a96-60ede9bba0e7"],footprintHeights:[1.86],aliases:["Vishal Mega Mart Emerald Plaza","Vishal Mega Mart Saket Road","Emerald Plaza"],
+    fact:"Emerald Plaza stands beside the petrol station on Kapra–Saket Road.",
+  },
+  martBalajiNagar: {
+    id:"vishal-mega-mart-balaji-nagar",name:"Vishal Mega Mart, Balaji Nagar",category:"Balaji Nagar · Department store",
+    center:[1025.32,-1197.211],span:4.8,angle:-2.872,lift:1.577,radius:1.15,importance:3,labelSpan:78,
+    footprintIds:["ab39a94e-f6e7-4804-9a87-b2b8ded16a43"],footprintHeights:[1.39],aliases:["Vishal Mega Mart Karthik Pride","Vishal Mega Mart Marwadi Line Colony","Karthik Pride"],
+    fact:"A separate steel staircase runs up the side of the shop in Karthik Pride on Balaji Nagar Main Road.",
+  },
+  martMoosapet: {
+    id:"vishal-mega-mart-moosapet",name:"Vishal Mega Mart, Moosapet",category:"Moosapet · Department store",
+    center:[-496.78,-713.967],span:4.8,angle:3.314,lift:1.567,radius:2.82,importance:3,labelSpan:78,
+    footprintIds:["b77fbde1-e40c-4cae-be7a-6bcb0c606b37"],footprintHeights:[1.38],aliases:["Vishal Mega Mart Anjaneya Nagar","Vishal Mega Mart Moosapet Cross Road"],
+    fact:"Two levels of glazing face the crossroads at Anjaneya Nagar.",
   },
 } satisfies Record<string,Omit<CitySite,'key'>>;
 
