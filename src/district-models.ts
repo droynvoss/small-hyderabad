@@ -127,45 +127,78 @@ function* clinic(art:SiteArt,profile:ModelProfile) {
 function* cafes(art:SiteArt,profile:ModelProfile) {
   const [wall,trim,glass,accent]=profile.colors;
   const classic=profile.site.id==='niloufer-lakdikapul';
-  const premium=profile.site.id.includes('banjara');
-  for(const part of profile.data.parts){
-    const p=exterior(part.p),y=art.floor(...part.at)+.01;
+  const premium=profile.site.id==='niloufer-banjara-hills';
+  const bakery=profile.site.id==='niloufer-red-hills';
+  // The storefront normal belongs to the address, independent of the
+  // oblique camera in facade-views. Both adjoining bays face the same street.
+  const {angle}=profile.site;
+  for(const [index,part] of profile.data.parts.entries()){
+    const p=exterior(part.p).map(([x,z]):[number,number]=>[x,z]),y=art.floor(...part.at)+.01;
+    // The original survey reaches the asphalt. Recess the two counter
+    // bays together, retaining the back wall and the shared corner.
+    if(classic)for(const point of p)if(point[0]>-23.7)point[0]-=.185;
     const h=part.h??1.24,top=y+h;
     art.prism(p,y-.04,h+.04,premium?'#5c6964':wall,premium?'#918c81':roof);
     roofEdge(art,p,top,trim,.050);
     const faces=walls(art,p);
-    const front=edgeFacing(faces,Math.sin(profile.site.angle),Math.cos(profile.site.angle));
+    const front=edgeFacing(faces,Math.sin(angle),Math.cos(angle));
     for(const face of faces){
       if(face.length<.24)continue;
-      const bays=Math.max(1,Math.min(20,Math.round(face.length/.29)));
+      const bays=Math.max(2,Math.min(20,Math.round(face.length/.29)));
       for(let i=0;i<bays;i++){
         const a=(i+.08)/bays,b=(i+.91)/bays;
-        face.panel(a,b,y+.052,y+Math.min(.48,h*.70),classic?'#6b826e':glass,'glass',.026);
-        if(i%3!==1)face.panel(a+.047/bays,b-.04/bays,y+.072,y+Math.min(.40,h*.59),'#d2a570','lamp',.038);
-        if(premium)face.ledge(a-.042/bays,a,y+.075,top-.09,.067,'#9b865d');
-        for(let s=y+.74;s<top-.13;s+=.30)face.panel(a,b,s,s+.175,glass,'glass',.034);
+        face.panel(a,b,y+.035,y+(classic?.358:.435),classic?'#5f6255':glass,'glass',.026);
+        if(i%3!==1)face.panel(a,b,y+.086,y+(classic?.22:.30),'#d2a570','lamp',.038);
+        for(let s=y+.74;s<top-.13;s+=.30)face.panel(a,b,s,Math.min(top-.05,s+.20),glass,'glass',.034);
+        if(face===front&&!classic&&i>0)
+          face.ledge(i/bays-.013/face.length,i/bays+.013/face.length,y+.48,top-.046,.067,premium?'#a78a59':'#935834');
       }
-      if(face===front||premium)face.ledge(.045,.955,y+Math.min(.47,h*.71),y+Math.min(.50,h*.77),classic?.136:.24,classic?'#a66a5d':accent);
     }
-    // One sign at the public entrance, never on a neighbouring annex.
-    // A second shop bay abuts the first at Red Hills. The outer bay
-    // faces the street, the party wall cannot host a sign or a portico.
-    if(profile.site.id==='niloufer-red-hills'&&part===profile.data.parts[0])continue;
-    if(part===profile.data.parts[0]||profile.site.id==='niloufer-red-hills'){
-      const low=y+.515,high=Math.min(top-.019,y+(premium?.915:.797));
-      front.ledge(.04,.96,low,high,.103,classic?'#673b2c':'#343735');
-      facadeMark(front,'CAFE NILOUFER',.5,(low+high)/2,front.length*.85,high-low-.012,.112,'#ffc247');
+    const canopy=classic?.36:.43;
+    const depth=classic?.075:premium?.28:.20;
+    front.ledge(.01,.99,y+canopy,y+canopy+.037,depth,classic?'#794839':premium?'#b58746':accent);
+    if(premium){
+      for(const t of [.30,.70]){
+        const [px,,pz]=front.point(t,y,.24);
+        art.box(px,pz,.036,.036,.41,y+.02,'#ab824b',angle);
+        art.uplight(px,pz,1.6,3.2);
+      }
     }
-    passage(art,front,y,accent,trim,premium);
-    if(front.length>1.1)for(const t of [.19,.81]){
-      const [x,,z]=front.point(t,y,.53);
-      art.cylinder(x,z,.17,.08,art.floor(x,z)+.02,classic?'#b99873':'#8c9481',12);
-      art.tree(x,z,.38,'#738d68');
+    if(classic){
+      // At Bazaar Ghat the counter opens directly onto a very narrow kerb.
+      // The old freestanding portico projected into passing vehicles.
+      const stripes=Math.round(front.length/.07);
+      for(let i=0;i<stripes;i+=2)
+        front.ledge(i/stripes,(i+1)/stripes,y+.351,y+.398,depth+.005,'#f0d8a4');
+    }
+    const low=y+canopy+.05,high=Math.min(top-.019,y+(premium?.936:.79));
+    front.ledge(.015,.985,low,high,classic?.057:.112,classic?'#673b2c':'#302e2b');
+    if(index===0)
+      facadeMark(front,'CAFE NILOUFER',.5,(low+high)/2,Math.min(2.52,front.length*.92),high-low-.01,classic?.067:.122,'#ffc247');
+    else if(bakery)
+      word(front,'& BAKERS',.5,(low+high)/2,.027,'#f5c472',false,.125,'lamp');
+    // Recessed paired doors, glazed transom and brass pull handles.
+    const half=Math.min(.18,.19/front.length);
+    front.panel(.5-half,.5+half,y+.017,y+canopy-.012,'#233635','glass',.065);
+    for(const sign of [-1,1]){
+      const t=.5+sign*half*.53;
+      front.panel(t-half*.43,t+half*.43,y+.044,y+canopy-.05,'#517171','glass',.072);
+      const grip=.5+sign*half*.17;
+      front.ledge(grip-.005/front.length,grip+.005/front.length,y+.125,y+.235,.082,'#dfbb73');
+    }
+    if(!classic){
+      const [x,,z]=front.point(.5,y,.30);
+      art.box(x,z,front.length*.95,.57,.045,y-.026,'#c7ba9f',Math.atan2(front.nx,front.nz));
+      for(const t of [.12,.88]){
+        const [px,,pz]=front.point(t,y,.27);
+        art.cylinder(px,pz,.112,.065,y+.018,'#8c7152',10);
+        art.rock(px,pz,.083,.107,y+.108,'#567945',t);
+        art.uplight(px,pz,1.7,3.1);
+      }
     }
     yield;
   }
 }
-
 function* orbitCafe(art:SiteArt) {
   const {outline,height}=skylineTowers.find(tower=>tower.key==='orbit')!.parts[2];
   const f=frame(outline),y=art.floor(f.x,f.z),top=y+height;
@@ -203,6 +236,11 @@ function* orbitCafe(art:SiteArt) {
     side.ledge(.09,.15,y+.035,top-.04,.043,gold);
   }
   front.ledge(.325,.664,y+.39,y+.464,.28,'#516158');
+  for(const t of [.438,.501]){
+    front.panel(t,t+.061,y+.038,y+.386,'#202d32','glass',.155);
+    front.panel(t+.005,t+.056,y+.054,y+.36,'#668482','glass',.163);
+    front.ledge(t+.028,t+.031,y+.117,y+.24,.178,gold);
+  }
   const [start,,near]=front.point(.032,y,.61),[end,,far]=front.point(.962,y,.61);
   art.path([[start,near],[end,far]],.82,.038,'#c9bfa5');
   for(const [i,t] of [.04,.17,.25,.73,.81,.94].entries()){

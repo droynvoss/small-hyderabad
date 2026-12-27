@@ -322,9 +322,10 @@ function* coffeeSainikpuri(art:SiteArt) {
     const a=(i+.10)/8,b=(i+.91)/8;
     window(wall,a,b,deck+.065,deck+.335,'#a0a89a',i%3===1);
   }
-  // The sloped veranda roof conceals the rear transom from above.
-  const fascia=walls(art,q.rectangle(0,.566,w+.19,.048))[2];
-  sign(fascia,'THE COFFEE CUP',deck+.367,.27,.73,'#40332e','#fffdfa',.025);
+  // The tables and steps face the garden. Put the single script sign on
+  // the street side, below the lip of the metal roof above the entrance.
+  const fascia=edgeFacing(walls(art,q.rectangle(0,-.65,w+.13,.048)),1,.28);
+  sign(fascia,'THE COFFEE CUP',deck+.249,.23,.77,'#40332e','#fffdfa',.025);
   wall.ledge(.417,.565,deck+.018,deck+.268,.068,'#e0d1b8');
   for(let i=0;i<3;i++)for(const t of [.437,.501])
     wall.panel(t,t+.047,deck+.123+i*.043,deck+.151+i*.043,'#678080','glass',.074);
