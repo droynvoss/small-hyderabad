@@ -1,3 +1,4 @@
+import { highRiseSites, type HighRiseKey } from './high-rise-places';
 import { centralDistrictSites, type CentralDistrictKey } from './central-district-places';
 import { northDistrictSites, type NorthDistrictKey } from './north-district-places';
 import { eastDistrictSites, type EastDistrictKey } from './east-district-places';
@@ -126,7 +127,7 @@ import { jubileeVenues, type JubileeVenueKey } from './jubilee-venue-places';
 
 import { tradingSites, type StreetKey } from './commercial-places';
 import { frontageSites, type FrontageKey } from './minister-road-places';
-export type CitySiteKey = CentralDistrictKey|NorthDistrictKey|`ecil-area:ed-${EastDistrictKey}`|WestDistrictKey
+export type CitySiteKey = HighRiseKey|CentralDistrictKey|NorthDistrictKey|`ecil-area:ed-${EastDistrictKey}`|WestDistrictKey
   |NorthAvenueKey|`ecil-area:ea-${EastAvenueKey}`|`jubilee-venue:wa-${WestAvenueVenue}`
   |FuelKey|AnandbaghKey|KompallyKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
@@ -162,7 +163,7 @@ export type CitySite = {
 };
 
 export const citySites: CitySite[] = [
-  ...centralDistrictSites,...northDistrictSites,...eastDistrictSites,...westDistrictSites,
+  ...highRiseSites,...centralDistrictSites,...northDistrictSites,...eastDistrictSites,...westDistrictSites,
   ...northAvenueSites,...eastAvenueSites,...westAvenueSites,
   ...anandbaghSites,
   ...kompallySites,

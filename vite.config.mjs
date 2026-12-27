@@ -135,7 +135,7 @@ export default defineConfig(async ({ command, mode }) => {
             if(file==='commercial-places.ts'||file==='commercial-footprints.json')return 'map-west-site-catalog';
             if (['central-district-places.ts','north-district-places.ts','west-district-places.ts','east-district-places.ts',
               'north-avenue-places.ts','east-avenue-places.ts','west-avenue-places.ts',
-              'west-campus-places.ts','health-city-survey.json','north-parade-places.ts','west-parade-places.ts','east-parade-places.ts',
+              'high-rise-places.ts','high-rise-index.json','west-campus-places.ts','health-city-survey.json','north-parade-places.ts','west-parade-places.ts','east-parade-places.ts',
               'kbr-row-places.ts','begumpet-row-places.ts','panjagutta-row-places.ts','western-and-station-sites.ts','factory-places.ts','estate-places.ts','industrial-landmark-places.ts','fuel-places.ts','waterfront-places.ts'].includes(file)) return 'map-west-site-catalog';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';

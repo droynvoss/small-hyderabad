@@ -124,6 +124,7 @@ let gvkModels:Promise<SiteModels>|undefined;
 let outerDistrictModels:Promise<SiteModels>|undefined;
 let financialModels:Promise<SiteModels>|undefined;
 let nanakramgudaModels:Promise<SiteModels>|undefined;
+let highRiseModels:Promise<SiteModels>|undefined;
 let centralDistrictModels:Promise<SiteModels>|undefined;
 let northDistrictModels:Promise<SiteModels>|undefined;
 let eastDistrictModels:Promise<SiteModels>|undefined;
@@ -240,6 +241,9 @@ async function loadLifeModels():Promise<SiteModels>{
 }
 let infillModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('high-rise:'))return highRiseModels??=import('./high-rise-models')
+    .then<SiteModels>(({highRiseBuilders})=>({builders:highRiseBuilders,batchSize:16,centerBatches:true}))
+    .catch(error=>{highRiseModels=undefined;throw error;});
   if(key.startsWith('central-district:'))return centralDistrictModels??=import('./central-district-models')
     .then<SiteModels>(({centralDistrictBuilders})=>({builders:centralDistrictBuilders,batchSize:18,centerBatches:true}));
   if(key.startsWith('banjara-roadside:nd-'))return northDistrictModels??=import('./north-district-models')
