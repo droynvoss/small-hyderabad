@@ -677,3 +677,26 @@ Branch links provide store addresses. The Street View links show the facade refe
 ## SPC Vision Towers
 
 - [More](https://more.in/) publishes the More wordmark as a vector clipping path. The map uses a transparent raster of that mark. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.483216,78.541789&heading=180&pitch=13&fov=95) shows the supermarket and upper-floor tenant panels. [Tuition centre address](https://byjus.com/btc/byjus-tuition-centre-sainikpuri-hyderabad/).
+
+## Sainikpuri Fifth Avenue and Bakery Line
+
+- [Defence Colony approach](https://www.google.com/maps/@?api=1&map_action=pano&pano=LhMaZOHeXiqu6WvnHH_phA&heading=210&pitch=8) · [Apollo Pharmacy](https://images.apollo247.in/images/pharmacy_logo.svg), [White Teak](https://www.whiteteakroasters.com/assets/logo.png), [Firefox](https://firefoxlife.com/cdn/shop/files/firefox-logo-white.png?v=1796025510&width=600) and [Specsmakers](https://www.specsmakers.in/cdn/shop/files/SM_New_logo.svg?v=1762949067&width=450).
+- [Fifth Avenue junction](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.48802935,78.542245&heading=210&pitch=6) · [Green Trends](https://www.mygreentrends.in/wp-content/themes/greentrends/images/logo.png) above ICICI Bank, [Bank of India](https://commons.wikimedia.org/wiki/File:Bank_of_India.png) next door and [Dibber](https://www.dibber.in/branches/preschool-sainikpuri-secunderabad) on Fifth Avenue.
+- [Teja’s Dreams Plaza](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.487503,78.543195&heading=210) · [Teja Organics](https://tejaorganics.com/wp-content/uploads/2026/06/logo-final.png), [Naturals](https://naturals.in/assets/naturals_header_logo.png) and Apollo Pharmacy. [MR.DIY](https://www.mrdiy.co.in/public/files/c2b3ccfd8e2497326496785c6d2fddc35a6e01de9557f54e73bbb1cf1236067a.png) across the road.
+- [Kandasami entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.485938,78.545791&heading=210) and [shopping complex](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.48486,78.547674&heading=218) · [Kandasami](https://www.kandasami.com/cdn/shop/files/kandasami_logo_1_250x@2x.png?v=1764845174) and [TONI&GUY](https://toniandguyindia.com/wp-content/uploads/2023/01/TG-black.png) use light artwork on dark signs.
+
+- [Sainikpuri–ECIL Road, April 2025](https://www.google.com/maps/@?api=1&map_action=pano&pano=Kp6tTPIHzLiJMa63F66inw&heading=210) and [March 2026](https://www.google.com/maps/@?api=1&map_action=pano&pano=9_pN1HIElH_J87mXFj6YmQ&heading=210) informed the kiosks by Bank of India. The ice cream sign is a small vector tracing from the [Scream frontage](https://www.google.com/maps/@?api=1&map_action=pano&pano=Kp6tTPIHzLiJMa63F66inw&heading=30&pitch=10). [Urban Narratives](https://urbannarratives.in/portfolio-item/koi-co-bar-and-kitchen/) shows Koi & Co’s floor plans and brickwork.
+- [Ratnadeep Select](https://www.ratnadeepselect.com/wp-content/uploads/2026/03/ratnadeep-select-logo.svg) supplies the Select lockup. The supermarket and Select artwork have separate treatments on light and dark panels.
+
+Abids Road, April 2026 Street View (locally drawn storefront lettering)
+
+- [Cherma’s](https://www.google.com/maps/@?api=1&map_action=pano&pano=10NPsbnLHowWQwXz44Mxsg&heading=85&pitch=6) — red serif lettering on the ivory panels.
+- [Bata](https://www.google.com/maps/@?api=1&map_action=pano&pano=HtUC8I-2SocwSSR6lxzqzw&heading=270&pitch=6) — red script below the bank.
+
+Hyderabad high streets and cafés
+
+- [Chutneys, registered device 3789444](https://www.quickcompany.in/trademarks/3789444-chutneys) supplies the script on the outdoor signs. [Inorbit](https://lbb.in/hyderabad/chutneys-south-indian-restaurants/) is an indoor location and shares the mall entrance.
+- [Dadu’s store locator](https://dadus.co.in/pages/store-locator) identifies the branches at Ratan Mahal, Jade Arcade, Sreshta Marvel and A. S. Rao Nagar. They share the burgundy lockup.
+- [Roastery Coffee House](https://roasterycoffee.co.in/banjara-hills-hyderabad/) supplies the horizontal mark for both cafés.
+- [Broadway](https://broadwaylive.in/) and [Hyderabad frontage](https://longstory.co.in/cdn/shop/files/broadway_hyderabad_9de6da1e-a2cb-4190-9f16-4433d8c397d5.avif?v=1771492288&width=1200) inform the separate storefronts at BSR One.
+- [Pista House](https://pistahouse.in/pages/store-locator-1) supplies the bakery mark and branch addresses.

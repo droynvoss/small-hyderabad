@@ -3,35 +3,59 @@ import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 
 type Corner=readonly [number,number,number];
 export type FacadeSign={
-  caption:string; logo?:string|null; backing?:string; color:string; lit:boolean;
+  caption:string; logo?:string|null; backing?:string; tenantId?:string; color:string; lit:boolean;
   // The bottom-left, bottom-right and top-left corners as seen from outside.
   a:Corner; b:Corner; c:Corner;
 };
 
 function brightness(hex:string){
-  const rgb=parseInt(hex.slice(1),16);
+  const rgb=parseInt(hex.length===4?hex.slice(1).replace(/./g,'$&$&'):hex.slice(1),16);
   return .213*(rgb>>16)+.715*((rgb>>8)&255)+.072*(rgb&255);
 }
 
-// Work on the small, already rasterised atlas row once at load time. Lift dark
-// letter strokes without bleaching coloured emblems or filling transparent gaps.
-function illuminate(g:CanvasRenderingContext2D,y:number,w:number,h:number){
-  const row=g.getImageData(4,y,w,h),pixels=row.data;
-  let ink=0,bright=0;
-  for(let i=0;i<pixels.length;i+=4){
-    const alpha=pixels[i+3];
-    ink+=alpha;
-    if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>185)bright+=alpha;
+// The source artwork is often the reverse lockup intended for a dark fascia.
+// Re-ink only its white lettering on light walls, keeping coloured emblems.
+const reverseInk:Record<string,string>={
+  RATNADEEP:'#12397e','RATNADEEP SELECT':'#12397e',TATA:'#18479b',VOLKSWAGEN:'#102d5b',
+  'STYLE UNION':'#262833','ICICI BANK':'#9b361b','DOMINOS PIZZA':'#006491',
+  GREENPARK:'#126359','MY HOME':'#383c44',
+};
+const channelLetters=new Set([
+  'CINEPOLIS','HARD ROCK CAFE','WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
+  'COCA COLA','HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3','AWFIS',
+  'AIRTEL','SKECHERS','DUCATI','HONEYWELL','HYATT','TOSHIBA','TATA COMMUNICATIONS','CANON',
+  'HETERO','AIZANT','ROYAL ENFIELD','INFOSYS','TECH MAHINDRA','H M','ORACLE',
+]);
+const blueLetters=new Set(['MAX','INOX','LULU MALL','NOVARTIS']);
+
+// Operate on the rasterised atlas row once. Measure coverage inside the fitted
+// artwork, since a square opaque badge may occupy only a sliver of a long sign.
+function adaptInk(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,key:string,reverse?:string){
+  // Stay clear of the white pips in the domino and the bank's italic i.
+  const skip=reverse?Math.round(w*(key==='DOMINOS PIZZA'? .24 :key==='ICICI BANK'? .19 :0)):0;
+  const row=g.getImageData(x+skip,y,w-skip,h),pixels=row.data;
+  const blue=blueLetters.has(key);
+  if(!reverse&&!blue){
+    let ink=0,bright=0;
+    for(let i=0;i<pixels.length;i+=4){
+      const alpha=pixels[i+3];
+      ink+=alpha;
+      if(Math.min(pixels[i],pixels[i+1],pixels[i+2])>185)bright+=alpha;
+    }
+    if(ink>w*h*255*.76||bright>ink*.32)return;
   }
-  // Preserve opaque badges and reversed marks with their own light background.
-  if(ink>w*h*255*.76||bright>ink*.32)return;
+  const rgb=reverse?parseInt(reverse.slice(1),16):0xfff9ed;
   for(let i=0;i<pixels.length;i+=4){
     if(!pixels[i+3])continue;
     const r=pixels[i],b=pixels[i+2],green=pixels[i+1];
-    if(Math.max(r,green,b)>145||.213*r+.715*green+.072*b>118)continue;
-    pixels[i]=255;pixels[i+1]=249;pixels[i+2]=237;
+    if(reverse){
+      if(Math.min(r,green,b)<185)continue;
+    }else if(blue){
+      if(b<=r||b<=green)continue;
+    }else if(Math.max(r,green,b)>145||.213*r+.715*green+.072*b>118)continue;
+    pixels[i]=rgb>>16;pixels[i+1]=(rgb>>8)&255;pixels[i+2]=rgb&255;
   }
-  g.putImageData(row,4,y);
+  g.putImageData(row,x+skip,y);
 }
 
 function distance(a:Corner,b:Corner){
@@ -65,7 +89,7 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
   const rowWidth=(i:number)=>posters?Math.min(atlasWidth,Math.ceil(labels[i].ratio*height)):atlasWidth;
   canvas.width=atlasWidth+8;
   canvas.height=rows.size*pitch;
-  const ctx=canvas.getContext('2d',{willReadFrequently:labels.some(label=>label.dark||label.logo==='GRILL-9')});
+  const ctx=canvas.getContext('2d',{willReadFrequently:labels.some(label=>label.dark||label.logo==='GRILL-9'||!!reverseInk[label.logo??''])});
   if(!ctx)return;
   const map=new T.CanvasTexture(canvas);
   map.colorSpace=T.SRGBColorSpace;
@@ -119,8 +143,12 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
       // Preserve the original aspect ratio and let the actual wall, fins or
       // fascia show through the transparent space between channel letters.
       // Use the printed area of marks delivered on a transparent canvas.
-      const marquee=logo==='INORBIT';
-      const [sx,sy,sw,sh]=logo==='DOMINOS PIZZA'?[3,15,228,55]:marquee?[0,0,768,211]:
+      const key=logo?.trim().toUpperCase()??'';
+      const marquee=key==='INORBIT';
+      const [sx,sy,sw,sh]=key==='RATNADEEP'&&ratio>6?[0,0,768,103]:
+        logo==='DOMINOS PIZZA'?[3,15,228,55]:marquee?[0,0,768,211]:
+        key==='DADU’S'?[17,64,531,249]:
+        logo==='BROADWAY'?[73,352,935,375]:
         logo==='KIA'?[0,151,384,82]:logo==='COPART'?[0,124,400,152]:logo==='CMR'?[258,310,564,345]:logo==='RS BROTHERS'?[8,32,284,76]:
         logo==='GRILL-9'?[82,254,271,60]:logo==='GRILL-9 CHEF'?[71,28,296,329]:
         logo==='LE VANTAGE'?[55,76,77,32]:logo==='THEORY'?[0,177,606,134]:
@@ -149,15 +177,17 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
       }
       // Channel letters on dark fascia use the illuminated variant. Clip
       // compositing to this row so neighbouring brands retain their colour.
-      if(dark&&['CINEPOLIS','HARD ROCK CAFE','WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
-        'COCA COLA','HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3','AWFIS'].includes(logo?.trim().toUpperCase()??'')){
+      if(dark&&channelLetters.has(key)){
         g.beginPath();
         g.rect(0,0,ratio,1);
         g.clip();
         g.globalCompositeOperation='source-in';
         g.fillStyle=logo==='HARD ROCK CAFE'?'#ffd171':logo==='AWFIS'?'#e8dced':'#fff9ed';
         g.fillRect(0,0,ratio,1);
-      }else if(dark&&!marquee)illuminate(g,i*pitch+4,width,height);
+      }else if(!marquee&&(dark||reverseInk[key])){
+        const bw=Math.max(1,Math.round(width*w/ratio)),bh=Math.max(1,Math.round(height*h));
+        adaptInk(g,4+Math.floor((width-bw)/2),i*pitch+4+Math.floor((height-bh)/2),bw,bh,key,dark?undefined:reverseInk[key]);
+      }
     }else{
       g.font='bold 96px Arial, sans-serif';
       g.fillStyle=color;
