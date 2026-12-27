@@ -157,7 +157,7 @@ Express and MMTS trains move on published schedules in Hyderabad time. The expre
 
 ## Showroom display vehicles
 
-These display vehicles use the models credited below under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The meshes were simplified, grounded, scaled to metres, and converted to baked vertex colors for the close-up showroom views. Street traffic reuses the Baleno, Thar, Scorpio and Classic 350 with road-scale transforms, varied paint and working lights. The Classic 350 also has a helmeted rider.
+These display vehicles use the models credited below under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The meshes were simplified, grounded, scaled to metres, and converted to baked vertex colors for the close-up showroom views. Moving cars, motorcycles and scooters use separately built low-poly geometry, with a shared silhouette across street zoom levels, helmeted riders and working lights.
 
 | Model | Creator | Source |
 | --- | --- | --- |

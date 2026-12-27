@@ -3,7 +3,7 @@ import { southIndiaFront, southIndiaStore } from './south-india-front';
 import { league } from './league-grounds';
 import type { MapPoint } from './transit-data';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
-import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { facadeMark, edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { doorOn, flutedColumn, gable, yard, type Yard } from './heritage-district-kit';
 import index from './saved-place-index.json';
 import data from './saved-place-survey.json';
@@ -123,6 +123,13 @@ function storefront(art:SiteArt,key:StorefrontKey) {
       const t=a+(b-a)*(i+.5)/11;
       front.ledge(t-.014/front.length,t+.014/front.length,base+.029,base+height*.74,.068,e.trim);
     }
+  }
+  if(key==='ice'){
+    const inner=faces[2]; // Food court side of the western wing.
+    inner.ledge(.28,.57,y+.245,y+.58,.09,'#393627');
+    facadeMark(inner,'PISTA HOUSE',.425,y+.412,1.62,.32,.105,'#f6d596');
+    art.signs!.at(-1)!.tenantId='pista-house-tolichowki';
+    for(let i=0;i<5;i++)inner.panel(.28+i*.058,.335+i*.058,y+.01,y+.234,'#22505b','glass',.042);
   }
   if(key==='haiku'){
     front.ledge(.08,.92,y+.234,y+.36,.061,'#575b4e');

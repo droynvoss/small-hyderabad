@@ -1,3 +1,4 @@
+import {abidsWalk} from './abids-art';
 import type { Arcade } from './city-life-models';
 import { yard } from './heritage-district-kit';
 import { facadeMark, poleLight, walls, word } from './hitec-facade';
@@ -171,12 +172,5 @@ function bakery(art:SiteArt){
 export function* streetScene(art:SiteArt,id:string,runs?:Arcade[]){
   if(runs)yield* arcades(art,runs);
   if(id==='karachi-bakery-mj-market')bakery(art);
-  if(id==='abids-sunday-book-bazaar'){
-    const {x}=marketWalk;
-    art.path([[x,129.75],[x,133.19]],1.02,.089,'#bda990');
-    art.path([[x,133.91],[x,139.87]],1.02,.089,'#bda990');
-    for(const z of [130.51,132.44,135.51,137.34,139.85])poleLight(art,x+.48,z,.53);
-    for(const [u,v] of [[120.74,132.62],[120.93,137.57],[120.73,140.29]])
-      art.tree(u,v,1.13,'#52754e',false,'canopy');
-  }
+  if(id==='abids-sunday-book-bazaar')abidsWalk(art);
 }

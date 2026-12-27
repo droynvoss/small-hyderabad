@@ -6,7 +6,7 @@ import type { CitySiteKey } from './city-site-places';
 import type { HillsPublicSite } from './hills-public-sites-places';
 import type { MapPoint } from './transit-data';
 import { pointInPolygon, seededRandom } from './geo.mjs';
-import { poleLight } from './hitec-facade';
+import { facadeMark, poleLight } from './hitec-facade';
 import { gardenIron, ironBoundary } from './landmark-boundary-kit';
 import { parkingSpaces } from './landmark-parking';
 import { buildBanjaraRoadside } from './banjara-roadside-models';
@@ -328,21 +328,30 @@ function* manam(art:SiteArt,lot:Ground){
 
 function* littleVenues(art:SiteArt,lot:Ground,coffee:boolean){
   for(const [i,part] of lot.parts.entries()){
-    const outer=block(art,part,coffee?'#c7a783':'#e0d9cd',coffee?'#9b6e56':'#d1c9b9',lot.facing);
+    const outer=block(art,part,coffee?'#f6efe0':'#e0d9cd',coffee?'#9b6e56':'#d1c9b9',lot.facing);
     const {front,top,grade}=outer;
     if(i===0){
-      yield* curtain(outer,1,{band:'punched',pitch:.36,frame:coffee?'#927d63':'#98978b',colors:glass},.081,.08);
+      yield* curtain(outer,1,{band:'punched',pitch:.36,frame:coffee?'#445449':'#98978b',colors:glass},.081,.08);
       if(coffee){
         for(const t of [.15,.37,.60,.83]){
           const [x,,z]=front.point(t,0,.224),ground=art.floor(x,z);
           art.cylinder(x,z,.025,.31,ground,'#b19b78',8);
         }
-        front.ledge(.07,.94,top-.091,top-.042,.28,'#927863');
-        for(const q of [[-356.77,-202.91],[-355.84,-202.61],[-354.88,-202.40]] as MapPoint[])
-          terraceSeat(art,q,art.floor(...q)+.031,outer.axis.angle,'#b4a084');
+        front.ledge(.07,.94,top-.091,top-.042,.235,'#72695a');
+        // The panel sits to the right of the entry pier.
+        const board=.5+.156*front.textDirection;
+        front.ledge(board-.20,board+.20,top-.045,top+.193,.255,'#fffaf0');
+        facadeMark(front,'ROASTERY COFFEE HOUSE',board,top+.074,.59,.213,.266,'#771f1b');
+        // Keep the service aisle between the tables and bungalow open.
+        for(let j=0;j<2;j++)for(let k=0;k<4;k++){
+          const [x,,z]=front.point(.24+.07*k,0,.361+j*.089);
+          art.box(x,z,.103,.089,.014,art.floor(x,z)+.075,(j+k)%2?'#e9e1d3':'#4a4842',Math.atan2(front.nx,front.nz));
+        }
+        for(const q of [[-356.77,-202.92],[-355.1,-202.48],[-354.56,-203.15]] as MapPoint[])
+          terraceSeat(art,q,art.floor(...q)+.084,0,'#89775b');
       }
       nightEntry(art,front,coffee?'#a5815d':'#cbbdaf',.17,.38);
-      lettering(front,coffee?'ROASTERY':'SRISHTI ART',top-(coffee?.066:.084),'#fff1cd',coffee?.018:.037,.51,coffee?.292:.079);
+      if(!coffee)lettering(front,'SRISHTI ART',top-.084,'#fff1cd',.037,.51,.079);
       porchStrip(art,front,.13,.87,0,.20,'#b6a18a');
       for(const t of [.22,.78]){
         const [x,,z]=front.point(t,grade,.39);

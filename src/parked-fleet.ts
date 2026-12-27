@@ -31,7 +31,8 @@ function fleetPaint(material:T.MeshStandardMaterial,coach:boolean){
 
 // All bays use the scheduled fleet's GLB and shared texture. Capture each
 // transform before asynchronous loading, since departures move immediately.
-export function installParkedFleet(model:T.Group,bays:BusBay[],coverage?:SiteCoverage,signal?:AbortSignal){
+export function installParkedFleet(model:T.Group,bays:BusBay[],coverage?:SiteCoverage,signal?:AbortSignal,
+  prelink?:(mesh:T.InstancedMesh)=>void){
   const origin=model.position.clone();
   for(const variant of new Set(bays.map(b=>b.variant))){
     const row=bays.filter(b=>b.variant===variant);
@@ -59,6 +60,8 @@ export function installParkedFleet(model:T.Group,bays:BusBay[],coverage?:SiteCov
       if(coverage)applySiteCoverage(asset.material,coverage,true);
       // Site eviction disposes materials but their local samplers are ours.
       asset.material.addEventListener('dispose',()=>asset.material.map?.dispose());
+      // The atlas may arrive after the containing site was compiled.
+      prelink?.(mesh);
       model.add(mesh);
     };
     void request().catch(()=>{

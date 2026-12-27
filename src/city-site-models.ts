@@ -101,6 +101,11 @@ let heritageAdditionModels:Promise<SiteModels>|undefined;
 let newLandmarkModels:Promise<SiteModels>|undefined;
 let precinctModels:Promise<SiteModels>|undefined;
 let neighborhoodLandmarkModels:Promise<SiteModels>|undefined;
+let westRetailModels:Promise<SiteModels>|undefined;
+let midRetailModels:Promise<SiteModels>|undefined;
+let eastRetailModels:Promise<SiteModels>|undefined;
+let raoModels:Promise<SiteModels>|undefined;
+let ridingModels:Promise<SiteModels>|undefined;
 let ktmShowroomModels:Promise<SiteModels>|undefined;
 let showroomModels:Promise<SiteModels>|undefined;
 let ramalayamModels:Promise<SiteModels>|undefined;
@@ -496,6 +501,21 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({showroomBuilders,addShowroomDetails})=>({
       builders:showroomBuilders,addDetails:addShowroomDetails,
     })).catch(error=>{showroomModels=undefined;throw error;});
+  if(key.startsWith('lvpei-west:'))return westRetailModels??=import('./lvpei-west-models')
+    .then<SiteModels>(({westRetailBuilders})=>({builders:westRetailBuilders,batchSize:8,centerBatches:true}))
+    .catch(error=>{westRetailModels=undefined;throw error;});
+  if(key.startsWith('lvpei-mid:'))return midRetailModels??=import('./lvpei-mid-models')
+    .then<SiteModels>(({midRetailBuilders})=>({builders:midRetailBuilders,batchSize:8,centerBatches:true}))
+    .catch(error=>{midRetailModels=undefined;throw error;});
+  if(key.startsWith('lvpei-east:'))return eastRetailModels??=import('./lvpei-east-models')
+    .then<SiteModels>(({eastRetailBuilders})=>({builders:eastRetailBuilders,batchSize:8,centerBatches:true}))
+    .catch(error=>{eastRetailModels=undefined;throw error;});
+  if(key.startsWith('as-rao:')||key.startsWith('high-street:'))return raoModels??=import('./as-rao-models')
+    .then<SiteModels>(({raoBuilders})=>({builders:raoBuilders,batchSize:8,centerBatches:true}))
+    .catch(error=>{raoModels=undefined;throw error;});
+  if(key.startsWith('riding:'))return ridingModels??=import('./riding-models')
+    .then<SiteModels>(({ridingBuilders,addRidingDetails})=>({builders:ridingBuilders,addDetails:addRidingDetails}))
+    .catch(error=>{ridingModels=undefined;throw error;});
   if(key==='ktm-showroom')return ktmShowroomModels??=import('./ktm-showroom-model')
     .then<SiteModels>(({buildKtmShowroom,addKtmShowroomDetails})=>({
       builders:{'ktm-showroom':buildKtmShowroom},addDetails:addKtmShowroomDetails,
@@ -741,7 +761,7 @@ export async function prefetchCitySite(site:CitySite){
 }
 
 export async function createCitySite(site:CitySite,terrain:TerrainField,signal:AbortSignal,coverage:SiteCoverage={value:1},waterTime={value:0},
-  waitForDetail?:()=>Promise<void>|undefined) {
+  waitForDetail?:()=>Promise<void>|undefined,prelinkFleet?:(mesh:T.InstancedMesh)=>void) {
   if(signal.aborted)return;
   const [models,estate,neighbourhood,streetActivity,financial,campus,precincts,pedestrianModule,parkWalk]=await siteModules(site);
   if(signal.aborted)return;
@@ -931,7 +951,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
         return parkedRail(cars,model.position,coverage);
       }};
     }
-    if(art.parkedBuses&&!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal);
+    if(art.parkedBuses&&!signal.aborted)installParkedFleet(model,art.parkedBuses,coverage,signal,prelinkFleet);
     if(models.addDetails)await models.addDetails(model,art,coverage,signal,site);
     illustrateProps(model);
     return model;

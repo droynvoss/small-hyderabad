@@ -311,10 +311,10 @@ function* mall(art:SiteArt){
     face.ledge(.84,.96,grade+.14,top-.09,.072,'#a7afa2');
   }
   const y=nightEntry(art,front,'#6b7c7b',.40,.52);
-  front.ledge(.035,.965,y+.37,y+.53,.093,'#5c6d6a');
-  lettering(front,'LUMBINI JEWEL MALL',y+.463,'#eeede0',.039,.5,.101);
+  front.ledge(.035,.965,y+.479,y+.64,.112,'#445454');
+  facadeMark(front,'LUMBINI JEWEL MALL',.5,y+.557,2.26,.122,.121,'#fff4e0');
   for(const [i,t] of [.15,.32,.69,.86].entries()){
-    const colors=['#e98011','#927e62','#526c78','#587463'];
+    const colors=['#e98011','#927e62','#621f26','#587463'];
     front.ledge(t-.075,t+.075,y+.25,y+.36,.14,colors[i]);
     front.panel(t-.066,t+.066,y+.05,y+.239,'#496661','glass',.062);
     front.panel(t-.058,t+.058,y+.062,y+.177,'#d2a979','lamp',.068);
@@ -324,7 +324,8 @@ function* mall(art:SiteArt){
     if(i===0||i===3)raisedPlanter(art,x,z,axis.angle,.34);
   }
   facadeMark(front,'Q MART',.15,y+.302,.097,.098,.148,'#fff1db');
-  lettering(front,'JEWELS',y+.302,'#fff1db',.019,.69,.148);
+  front.ledge(.55,.812,y+.682,y+1.046,.13,'#621f26');
+  facadeMark(front,'MANGATRAI NEERAJ',.681,y+.86,front.length*.244,.331,.145,'#fae4a1');
   porchStrip(art,front,.06,.94,0,.48,'#bbac96');
   for(let strip=0;strip<5;strip++){
     const a=.07+strip*.177;

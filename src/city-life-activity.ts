@@ -24,7 +24,7 @@ function parts(parent:T.Group,coverage:SiteCoverage,n:number,name:string){
     mesh.setMatrixAt(i++,pose.matrix);
   }
   parent.add(mesh);
-  return {mesh,box,flush(){
+  return {mesh,box,get count(){return i;},flush(){
     if(painted&&name==='ambulance'&&mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     mesh.count=i;
     mesh.instanceMatrix.needsUpdate=true;
@@ -33,19 +33,54 @@ function parts(parent:T.Group,coverage:SiteCoverage,n:number,name:string){
 }
 type Pieces=ReturnType<typeof parts>;
 
-function books(stalls:Pieces,site:CitySite,art:SiteArt){
+// Install the weekday pitches first. Sunday just exposes the rest of the
+// same instance buffer, including the smaller row across from the school.
+function books(group:T.Group,coverage:SiteCoverage,site:CitySite,art:SiteArt){
   const {x,regular,sunday}=marketWalk;
-  const covers=['#944d40','#e6b451','#426885','#499279','#b37853','#f0e3bf','#8e5f71'];
-  for(const [i,z] of [...regular,...sunday].entries()){
-    const y=art.floor(x,z)+.106,u=x-site.center[0]+.239,v=z-site.center[1];
-    stalls.box(u,y,v,.454,.016,.696,i%2?'#a67c55':'#4a828e');
-    for(let j=0;j<24;j++){
-      const X=u+((j%4)-1.5)*.106,Z=v+(Math.floor(j/4)-2.5)*.111,h=.025+((i*3+j*7)%5)*.012;
-      stalls.box(X,y+h/2+.01,Z,.083,h,.099,'#d8c7a1');
-      stalls.box(X,y+h+.013,Z,.09,.009,.102,covers[(j*3+i)%covers.length]);
+  const east=x+.239,west=117.45;
+  const base:Ring=[...regular.map((z):[number,number]=>[east,z]),[west,137.74]];
+  const extra:Ring=[...sunday.map((z):[number,number]=>[east,z]),[west,136.91],[west,138.56]];
+  const covers=['#a0362d','#eabe44','#285688','#319082','#d37831','#f3e6cb','#892c54','#376343','#274052'];
+  const stalls=parts(group,coverage,(base.length+extra.length)*128,'sunday-book-stalls');
+  const {box}=stalls;
+  function display([a,z]:[number,number],i:number){
+    const u=a-site.center[0],v=z-site.center[1],floor=art.floor(a,z)+.098;
+    const table=i%3===1, y=floor+(table?.15:.003);
+    if(table){
+      for(const side of [-1,1]){
+        for(const leg of [-1,1])box(u+.17*leg,floor+.068,v+side*.27,.019,.166,.023,'#463a31');
+        box(u,floor+.096,v+side*.27,.39,.025,.023,'#784833');
+      }
+    }
+    const fabric=['#346e8a','#b7824a','#ad4935','#30776c','#505071'][i%5];
+    box(u,y,v,.45,.017,.694,fabric);
+    for(const side of [-1,1])box(u,y+.01,v+side*.337,.45,.011,.014,'#ebd99f');
+    // Skew loosely stacked jackets, alternating table displays with ground sheets.
+    const cols=i%4===2?3:4,rows=table?4:6;
+    const dx=.416/cols,dz=.648/(table?5:6);
+    for(let j=0;j<rows*cols;j++){
+      const seed=(i*97+j*43+j*j*3)%101;
+      if(seed<7)continue;
+      const X=u+((j%cols)-(cols-1)/2)*dx,Z=v-.324+(Math.floor(j/cols)+.5)*dz;
+      const h=.019+seed%5*.012,angle=(seed%11-5)*.031,w=dx*.81,d=dz*.84;
+      box(X,y+h/2+.009,Z,w,h,d,'#ebdcb9',angle);
+      box(X,y+h+.013,Z,w+.006,.009,d+.004,covers[seed%9],angle);
+      if(h>.04)box(X,y+h*.48,Z,w+.004,.008,d+.005,covers[(seed+3)%9],angle);
+      if(seed%3)box(X,y+h+.019,Z-.018,w*.69,.004,.014,seed%9===5?'#85483b':'#ffedb7',angle);
+    }
+    if(table){
+      box(u,y+.027,v+.27,.421,.035,.103,'#68432e');
+      for(let j=0;j<13;j++){
+        const h=.081+(i+j*7)%4*.014;
+        box(u+(j-6)*.031,y+.044+h*.5,v+.27,.028,h,.077,covers[(j*5+i)%9],0,-.14);
+      }
     }
   }
+  base.forEach(display);
+  const weekday=stalls.count;
+  extra.forEach((p,i)=>display(p,base.length+i));
   stalls.flush();
+  return {mesh:stalls.mesh,weekday,total:stalls.mesh.count};
 }
 
 function vehicle(p:Pieces,x:number,y:number,z:number,angle:number,medical:boolean,t:number){
@@ -104,13 +139,14 @@ export function cityLifeActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage
   let circuit:T.CatmullRomCurve3|undefined;
   const pos=new T.Vector3(),ahead=new T.Vector3();
   function add(path:Ring,count:number,speed=.125){routes.push({path,count,speed,offset:.12});}
-  let stalls:Pieces|undefined,mobile:Pieces|undefined;
+  let stalls:ReturnType<typeof books>|undefined,mobile:Pieces|undefined;
   const practice=id==='gymkhana-grounds'||id==='lal-bahadur-shastri-stadium';
   if(id==='abids-sunday-book-bazaar'){
-    add([[119.45,130.04],[119.45,139.71]],6,.081);
-    extraRoutes.push({path:[[119.63,129.95],[119.63,139.57]],count:9,speed:.065,offset:.12});
-    stalls=parts(group,coverage,(marketWalk.regular.length+marketWalk.sunday.length)*49,'sunday-book-stalls');
-    books(stalls,site,art);
+    add([[119.45,130.86],[119.47,139.71]],6,.081);
+    extraRoutes.push({path:[[119.63,130.97],[119.65,139.57]],count:9,speed:.065,offset:.12});
+    add([[117.81,136.49],[117.84,137.83],[117.79,138.99]],3,.068);
+    extraRoutes.push({path:[[117.99,136.55],[117.99,138.96]],count:4,speed:.053,offset:.115});
+    stalls=books(group,coverage,site,art);
   }else if(id==='pathergatti'){
     for(const [[x,z],[u,v],side] of plan.arcades!){
       add([[x-.24*side,z],[u-.24*side,v]],Math.ceil((v-z)*.72));
@@ -151,8 +187,7 @@ export function cityLifeActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage
   function update(t:number){
     const now=Date.now(),stamp=Math.floor(now/60000);
     if(minute!==stamp){minute=stamp;hours=neighbourhoodHours(now);}
-    // Keep a representative display on weekdays, with all nine pitches on Sundays.
-    if(stalls)stalls.mesh.count=(marketWalk.regular.length+(hours.books?marketWalk.sunday.length:0))*49;
+    if(stalls)stalls.mesh.count=hours.books?stalls.total:stalls.weekday;
     people.group.visible=stalls?hours.books||hours.shopping:id==='chacha-nehru-park'?hours.exercise:
       id==='pathergatti'||id==='karachi-bakery-mj-market'?hours.shopping:true;
     if(people.group.visible)people.update(t);

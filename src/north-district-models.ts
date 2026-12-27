@@ -158,6 +158,26 @@ function grounds(art:SiteArt,key:Key,f:Wall){
     return;
   }
   if(key==='sanchalan'){
+    // The covered link to Rail Nilayam passes over the divided road.
+    const a:Ring[number]=[476.18,-371.38],b:Ring[number]=[480.24,-373.82];
+    const span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const deck=yard(art,...a,Math.atan2(b[1]-a[1],b[0]-a[0]));
+    const level=Math.max(deck.grade(0,0),deck.grade(span,0),deck.grade(span/2,0))+.73;
+    deck.box(span/2,0,span,.292,.065,level,'#aaaba3');
+    deck.box(span/2,0,span+.04,.329,.039,level+.355,'#7293a2');
+    for(const side of [-1,1]){
+      deck.box(span/2,side*.135,span,.021,.104,level+.064,'#d1d5ca');
+      for(let i=0;i<=12;i++)deck.box(i*span/12,side*.135,.018,.018,.196,level+.163,'#54676d');
+    }
+    for(const end of [0,span]){
+      const ground=deck.grade(end,0);
+      deck.box(end,0,.137,.25,level-ground+.04,ground-.04,'#b4ad9d');
+      for(let i=0;i<13;i++){
+        const v=(end===0?-1:1)*(.64-i*.053);
+        const bottom=deck.grade(end,v)-.03;
+        deck.box(end,v,.268,.055,(ground+(level+.065-ground)*(i+1)/13)-bottom,bottom,'#c4bbab');
+      }
+    }
     bed(.066,.934,.83,1.322,'#a19887',.065);
     for(const a of [.094,.59]){
       lot(a,a+.315,.35,6);

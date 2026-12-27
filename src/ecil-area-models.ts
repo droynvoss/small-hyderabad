@@ -141,7 +141,7 @@ function* lake(art:SiteArt) {
 }
 
 function* cinema(art:SiteArt) {
-  const [theatre,hotel,...nearby]=parts('cinema');
+  const [theatre,...nearby]=parts('cinema');
   const {f,base,top,faces}=bulk(art,theatre,'#4c5252','#949284');
   const front=edgeFacing(faces,.67,-.74),corner=edgeFacing(faces,.02,-1);
   for(const face of faces){
@@ -171,10 +171,8 @@ function* cinema(art:SiteArt) {
   }
   roofEdge(art,theatre.p,top+.045,'#bab3a4');
   equipment(art,f,.3,0,1.33,.72,top,.20);
-  frontage(art,hotel,[1047.8,-802],3,'PARIVAAR');
   for(const [i,part] of nearby.entries()){
-    if(i===2)frontage(art,part,[1050,-803.4],i,'SWAGATH GRAND');
-    else frontage(art,part,[1045,-803.4],i);
+    frontage(art,part,[1045,-803.4],i);
     yield;
   }
 }

@@ -64,6 +64,26 @@ function* mpm(art:SiteArt) {
     if(exposed)face.ledge(.03,.97,top-.16,top-.07,.084,'#b0b2a5');
     yield;
   }
+  // The shop divisions run south to north along Road No. 1. Keep the
+  // lighting and lettering within each bay, clear of the six stone piers.
+  const tenants=[
+    [.04,.21,'ZUDIO','#252627'],[.21,.41,'THE BEAR HOUSE','#fff9ed'],
+    [.58,.77,'BANANA CLUB','#243332'],[.77,.96,'SOLITARIO','#375c54'],
+  ] as const;
+  for(const [a,b,name,back] of tenants){
+    const mid=(a+b)/2;
+    front.ledge(a+.011,b-.011,base+.67,base+.859,.114,back);
+    facadeMark(front,name,mid,base+.765,(b-a-.037)*front.length,.142,.12,name==='THE BEAR HOUSE'?'#af2033':'#fff3d9');
+    front.ledge(a+.012,b-.012,base+.608,base+.647,.181,'#cec7bb');
+    front.panel(a+.019,b-.019,base+.581,base+.603,'#f9d997','window-light',.095);
+    for(const k of [-1,1]){
+      const u=mid+k*.016;
+      front.panel(u-.014,u+.014,base+.194,base+.575,'#627e85','glass',.06);
+      front.ledge(u-.001,u+.001,base+.286,base+.403,.082,'#d3c4a7');
+      const v=mid+k*.034;
+      front.ledge(v-.002,v+.002,base+.185,base+.604,.079,'#a5aba4');
+    }
+  }
   front.ledge(.57,.98,top-.65,top-.16,.103,'#666862');
   word(front,'MPM TIMESQUARE',.77,top-.40,Math.min(.045,front.length*.007),'#eadac0',false,.119,'lamp');
   roofEdge(art,mpmOutline,top+.06,'#aaa99b');

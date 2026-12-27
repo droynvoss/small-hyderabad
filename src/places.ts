@@ -252,7 +252,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'jupally-ghmc-park':['mallanna-temple-yapral','vijaya-ganapathi-devalayam-yapral'],
   'vijaya-ganapathi-devalayam-yapral':['mallanna-temple-yapral','sainikpuri-childrens-park'],
   'sainikpuri-childrens-park':['sainikpuri-5th-avenue','coffee-cup-sainikpuri','vijaya-ganapathi-devalayam-yapral'],
-  'sainikpuri-5th-avenue':['fifth-avenue-bakers','third-wave-coffee-sainikpuri','koi-and-co-sainikpuri','sainikpuri-childrens-park'],
+  'sainikpuri-5th-avenue':['fifth-avenue-bakers','koi-and-co-sainikpuri','gayathri-reddy-silks-sainikpuri','ilatto-italian-gelato-sainikpuri'],
   'sri-uma-maheshwara-sainikpuri':['mk-rao-memorial-hall','shoppers-stop-sainikpuri','true-black-sainikpuri'],
   'mk-rao-memorial-hall':['sri-uma-maheshwara-sainikpuri','true-black-sainikpuri','shoppers-stop-sainikpuri'],
   'true-black-sainikpuri':['forefathers-sainikpuri','mk-rao-memorial-hall'],

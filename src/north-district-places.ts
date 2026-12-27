@@ -16,7 +16,7 @@ export const northDistrictSites:CitySite[]=[
     fact:"A lattice screen and a red-columned portico mark the auditorium in the Public Gardens at Nampally.",
   },
   {
-    key:'banjara-roadside:nd-sanchalan',id:'sanchalan-bhavan',name:"Sanchalan Bhavan",
+    key:'banjara-roadside:nd-sanchalan',id:'sanchalan-bhavan',clearTrees:[466.8,-379.7,476.2,-369.9],name:"Sanchalan Bhavan",
     category:"Secunderabad · Railway office",center:[471.843,-374.225],span:15.34,angle:2.022,lift:2.69,radius:5.29,importance:3,labelSpan:144,
     footprintIds:["59b02606-d429-4bba-b3ac-d6598ee758c6","b58c73b4-9987-43b7-a851-0e2d640368fb"],footprintHeights:[2.37,0.248],aliases:["Sanchalan Bhavan Secunderabad","Sanchalan Bhawan","DRM Office Secunderabad"],
     fact:"This pale blue and white block houses the divisional offices of South Central Railway near Rail Nilayam.",

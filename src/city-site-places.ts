@@ -1,3 +1,9 @@
+import {westRetailSites,type WestRetailKey} from './lvpei-west-places';
+import {midRetailSites,type MidRetailKey} from './lvpei-mid-places';
+import {eastRetailSites,type EastRetailKey} from './lvpei-east-places';
+import {highStreetSites,type HighStreetKey} from './high-street-places';
+import {raoSites,type RaoKey} from './as-rao-places';
+import {ridingSites,type RidingKey} from './riding-places';
 import { highRiseSites, type HighRiseKey } from './high-rise-places';
 import { centralDistrictSites, type CentralDistrictKey } from './central-district-places';
 import { northDistrictSites, type NorthDistrictKey } from './north-district-places';
@@ -131,10 +137,10 @@ export type CitySiteKey = HighRiseKey|CentralDistrictKey|NorthDistrictKey|`ecil-
   |NorthAvenueKey|`ecil-area:ea-${EastAvenueKey}`|`jubilee-venue:wa-${WestAvenueVenue}`
   |FuelKey|AnandbaghKey|KompallyKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
-  |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'avenue'|'vihara'
+  |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|FinancialPrecinctKey|OuterDistrictKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey|EastLaneKey|HeritageLaneKey|MarketLaneKey|CinemaDistrictKey|ShrineDistrictKey|RecreationDistrictKey|GardenDistrictKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey|EastLaneKey|HeritageLaneKey|MarketLaneKey|CinemaDistrictKey|ShrineDistrictKey|RecreationDistrictKey|GardenDistrictKey|RidingKey|RaoKey|HighStreetKey|WestRetailKey|MidRetailKey|EastRetailKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -173,7 +179,8 @@ export const citySites: CitySite[] = [
   ...tradingSites,
   ...campusInfill,
   ...cityLifeSites,
-  ...showroomSites,
+  ...showroomSites,...ridingSites,...raoSites,...highStreetSites,
+  ...westRetailSites,...midRetailSites,...eastRetailSites,
   ...hillsPublicSites,
   ...jubileeVenues,
   {key:'cantonment-siding',id:'cantonment-siding',name:'',category:'Secunderabad · Railway siding',
@@ -423,24 +430,6 @@ export const citySites: CitySite[] = [
     ],
   },
   ...hotelSites,
-  {
-    key:"avenue",id:"sainikpuri-5th-avenue",name:"Sainikpuri 5th Avenue",category:"Vayupuri · Streetscape",
-    center:[835.4,-917.6],pin:[825.4,-919],span:47,angle:0.19,lift:1.85,radius:35,
-    fact:"Follow 5th Avenue to Bakery Line for a café crawl through the old residential streets of Sainikpuri.",
-    aliases:["5th Avenue","Fifth Avenue","Bakery Line","5th Avenue Sainikpuri"],
-    footprintIds:[
-      "b33a294e-df20-40f3-bbab-f1383ae3c452","b72f148c-f995-4c28-9b47-8f2b4367ca53","765bbd4f-84c5-403b-bc24-4043e978f2e9",
-      "e728699b-8fec-4f76-9f67-c3734c27cf8c","76b7f740-cdb7-4122-9677-d7ef3b303928","6d78a717-93e2-4535-a39b-b3231e698238",
-      "0f160fbb-7a75-4f08-9509-fc4fecc8f323","79c33659-fb23-4a69-8dd4-f62ed28530e3","28de460e-6bea-41b3-af58-197df4e256dc",
-      "da028855-300e-469a-a48c-a0bf91c7b652","441ffb63-b29e-4770-afba-408606570203","a675466b-d303-470b-8f7d-256143129078",
-      "bb9ee5a0-0ec3-41ce-9a0c-6930a4eccab6","549faf79-4cfb-4076-86ea-3c98e5d37bef","7b77dbd2-86dd-4da6-8014-a287472ed14c",
-      "647b5928-3c01-4fff-91b1-b64a7f0113f1","bd85c0a5-fc4a-42c6-9b4d-db896747d83b","7fac79c3-5a40-44fc-b31f-d98e046b216a",
-      "248ce90a-2b3a-4d67-9852-10b1b0c5f457","594b834e-8664-4ee5-b920-df375f37a85b","7f5fa289-b30d-4c95-a384-606833e447b0",
-      "0e07803b-6b73-41cd-a086-f5e7ccebf10c","aa212dc1-27db-441a-ba99-6065c6905f0a","fa3b6c1a-a6dc-4e11-ab64-1fb57c7a4207",
-      "ef7f42c9-0010-4801-a00f-908dc7b20447","7944afc0-289a-4593-9620-551c70fc36ee","b695dd8a-ceaa-45e8-b325-0c6fab37a290",
-      "f73a7223-03b9-4661-ba90-5f602cbf8096","3606323b-4d18-454a-9a00-98573f9ae821","f2a11219-7f1b-4e4a-919d-a6c1b19fc5ee",
-    ],
-  },
   {
     key:"vihara",id:"mahabodhi-buddha-vihara",name:"Mahabodhi Buddha Vihara",category:"Mahendra Hills · Monastery",
     clearTrees:[596.3,-485.9,605.6,-477.65],center:[600.92,-481.66],pin:[602.7,-482.5],span:18,angle:.73,lift:2.5,radius:12,

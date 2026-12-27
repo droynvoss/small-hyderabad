@@ -3,7 +3,7 @@ import { pointInPolygon } from './geo.mjs';
 import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, type Wall } from './hitec-facade';
 import { yard } from './heritage-district-kit';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
-import { retiredBlock, type KukatpallyBlock, type KukatpallyKey } from './kukatpally-places';
+import { chutneysBlock, chutneysIndex, retiredBlock, type KukatpallyBlock, type KukatpallyKey } from './kukatpally-places';
 import survey from './kukatpally-survey.json';
 
 const residential={
@@ -223,13 +223,14 @@ function corporate(art:SiteArt,b:BuildingPlan,y:number) {
   art.glow(x,z,y+.71,2.5,7);
 }
 
-function civic(art:SiteArt,b:BuildingPlan,y:number,i:number) {
+function civic(art:SiteArt,b:BuildingPlan,y:number,i:number,restaurant=false) {
   const court=b.kind==='court', ashoka=b.kind==='ashoka', nsl=b.kind==='nsl';
   const wall=court?'#d4c1a5':ashoka?'#b8bdbe':nsl?'#b5b9a7':'#bbb2a1';
   const trim=court?'#d9cbad':'#d9d0bf';
   const faces=buildVolume(art,b,y,wall,'#b0ac99');
+  const shop=restaurant?edgeFacing(faces,-.962,-.271):null;
   for(const [side,f] of faces.entries()){
-    if(f.length<.18)continue;
+    if(f===shop||f.length<.18)continue;
     const bays=Math.max(1,Math.min(17,Math.round(f.length/.50)));
     for(let row=0;row<b.n;row++){
       const step=b.h/b.n,low=y+row*step+step*.26,high=low+step*.53;
@@ -239,6 +240,35 @@ function civic(art:SiteArt,b:BuildingPlan,y:number,i:number) {
         f.panel(t-.31/bays,t+.31/bays,low,high,on?light:'#73817d',on?'lamp':'glass',.026);
       }
     }
+  }
+  if(shop){
+    // Main-road dining windows and the script sign share the western frontage.
+    const wood='#653928',brass='#ccb07b';
+    shop.ledge(0,1,y+.012,y+b.h-.036,.044,wood);
+    for(let floor=0;floor<b.n;floor++){
+      if(floor===1)continue;
+      const low=y+.035+floor*b.h/b.n,high=low+.294;
+      for(let j=0;j<8;j++){
+        const u=(j+.5)/8;
+        shop.panel(u-.055,u+.055,low,high,'#32576a','glass',.051);
+        if(floor>0&&j%3===1)shop.panel(u-.048,u+.048,low+.205,high-.011,'#ffd79b','window-light',.054);
+      }
+      shop.ledge(0,1,high,high+.029,.066,brass);
+    }
+    shop.ledge(.025,.975,y+.375,y+.737,.069,'#4c3023');
+    shop.ledge(.266,.734,y+.414,y+.703,.079,'#fffef0');
+    facadeMark(shop,'CHUTNEYS',.5,y+.559,1.302,.264,.092,'#231e19');
+    shop.ledge(.302,.698,y+.316,y+.355,.188,wood);
+    for(const side of [-1,1]){
+      const u=.5+side*.063;
+      shop.panel(u-.059,u+.059,y+.006,y+.307,'#254756','glass',.059);
+      const handle=.5+side*.009;
+      shop.ledge(handle-.002,handle+.002,y+.096,y+.19,.074,brass);
+    }
+    const [x,,z]=shop.point(.5,y,.061);
+    const entry=yard(art,x,z,-Math.atan2(shop.nx,shop.nz));
+    for(let n=0;n<3;n++)entry.box(0,.026+n*.051,.756,.051,.068-.019*n,y-.068,trim);
+    art.glow(x,z,y+.296,1.54,4.8);
   }
   const f=edgeFacing(faces,court?-.66:ashoka?-.57:1,court?-1:ashoka?-1:0);
   const {length}=f;
@@ -293,6 +323,12 @@ function* build(art:SiteArt,key:KukatpallyBlock) {
   }
 }
 
+function* chutneys(art:SiteArt){
+  const b=blocks[chutneysBlock].buildings[chutneysIndex];
+  civic(art,b,art.floor(...middle(b.p))+.061,chutneysIndex,true);
+  yield;
+}
+
 export const kukatpallyBuilders=Object.fromEntries(
-  (Object.keys(blocks) as KukatpallyBlock[]).map(key=>['kukatpally:'+key,(art:SiteArt)=>build(art,key)]),
+  [['kukatpally:chutneys',chutneys],...(Object.keys(blocks) as KukatpallyBlock[]).map(key=>['kukatpally:'+key,(art:SiteArt)=>build(art,key)])],
 ) as Record<KukatpallyKey,(art:SiteArt)=>Generator>;

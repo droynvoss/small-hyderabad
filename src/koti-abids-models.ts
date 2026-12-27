@@ -152,12 +152,68 @@ function awning(art:SiteArt,face:Wall,start:number,end:number,y:number,projectio
   }
 }
 
-function shopfront(art:SiteArt,shape:Frontage,index:number,market:boolean) {
+function shopfront(art:SiteArt,shape:Frontage,index:number,market:boolean,abids=false) {
   const [cx,cz]=middle(shape.p), y=elevation(art,shape.p);
-  const faces=walls(art,shape.p), front=edgeFacing(faces,shape.f[0]-cx,shape.f[1]-cz);
+  const faces=walls(art,shape.p);
+  // On the narrow lanes a long blank side wall can outweigh the short
+  // street elevation. Use the surveyed frontage midpoint for these shops.
+  const distance=(face:Wall)=>{
+    const [x,,z]=face.point(.5,0);
+    return Math.hypot(shape.f[0]-x,shape.f[1]-z);
+  };
+  // The two returns at the junctions near the school also face Abids Road.
+  const corner=abids&&cx>116&&cx<117.2&&cz>146&&cz<151;
+  const front=corner?edgeFacing(faces,1,0):abids?faces.reduce((a,b)=>distance(a)<distance(b)?a:b):edgeFacing(faces,shape.f[0]-cx,shape.f[1]-cz);
   windowGrid(art,shape,y,masonry[index%masonry.length],'#c6b99e',Math.max(2,Math.min(5,Math.round(shape.h/.36))),.51);
   const shadeColor=canopies[index%canopies.length], n=Math.max(1,Math.min(5,Math.round(front.length/.42)));
   const depth=Math.min(.23,shape.gap*.70);
+  if(abids){
+    const width=front.length/n;
+    // Recessed shop windows, roller shutters and terraced upper floors.
+    // Fit the display to the measured setback and leave the door bay clear.
+    const trim=['#f5deaa','#d6b291','#ced5c6'][index%3];
+    const fabric=['#8e3c34','#22576a','#975522','#326457','#69394c'][index%5];
+    const out=Math.min(.15,shape.gap*.73);
+    const floor=Math.min(.348,shape.h*.71);
+    for(let j=0;j<n;j++){
+      const a=(j+.019)/n,b=(j+.981)/n,t=(a+b)/2;
+      const closed=(index+j)%6===2;
+      front.ledge(a,b,y,y+floor,.036,closed?'#8d8779':'#243b43');
+      front.ledge(a,a+.034/n,y,y+floor,.049,trim);
+      front.panel(a,b,y+floor*.77,y+floor,fabric,'solid',.047);
+      if(closed){
+        for(let k=1;k<8;k++)front.panel(a+.036/n,b,y+floor*.09*k,y+floor*.09*k+.009,'#615e58','metal',.042);
+        continue;
+      }
+      front.panel(a+.039/n,b,y+floor*.689,y+floor*.72,warm,'lamp',.044);
+      front.panel(t+.083/n,t+.12/n,y,y+floor*.694,trim,'metal',.046);
+      if(width>.25){
+        front.panel(a+.04/n,t+.071/n,y+.019,y+floor*.19,trim,'solid',.05);
+        for(let k=0;k<4;k++){
+          const u=a+(.05+k*.118)/n;
+          front.panel(u,u+.096/n,y+floor*.20,y+floor*(.38+.06*((j+k+index)%4)),canopies[(k+index)%6],'solid',.044);
+        }
+      }
+      if(out>.066)awning(art,front,a+.025/n,b,y+floor*.68,out,[fabric,trim,fabric],6);
+    }
+    if(shape.h>.59){
+      front.ledge(.012,.988,y+floor,y+floor+.027,.062,trim);
+      if(out>.084&&index%3!==0){
+        front.ledge(.055,.945,y+floor+.004,y+floor+.029,out,trim);
+        const bars=Math.min(22,Math.ceil(front.length/.084));
+        for(let i=0;i<=bars;i++){
+          const t=.055+i*.89/bars;
+          front.panel(t,t+.009/front.length,y+floor+.029,y+floor+.117,shade,'metal',out);
+        }
+        front.panel(.052,.96,y+floor+.105,y+floor+.12,shade,'metal',out+.002);
+      }
+    }
+    if(out>.094&&index%4===0){
+      const [x,,z]=front.point(.5,y,out);
+      art.glow(x,z,y+.19,1.29,2.68);
+    }
+    return;
+  }
   for(let i=0;i<n;i++){
     const t=(i+.5)/n, open=(index+i)%5!==1;
     front.ledge(t-.44/n,t+.44/n,y+.028,y+.283,.026,open?'#53514a':'#8b8b7b');
@@ -500,7 +556,7 @@ function* streetBlock(art:SiteArt,key:KotiStreet) {
   const market=key==='badi-chowdi'||key==='sultan-bazaar'||key==='koti-market';
   for(const [i,shop] of shops.entries()){
     if(!retainedShop(key,i))continue;
-    shopfront(art,shop,i+key.length,market);
+    shopfront(art,shop,i+key.length,market,key==='abids-streets');
     if(i%4===3)yield;
   }
 }

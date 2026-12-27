@@ -7,6 +7,7 @@ export const cityLifeFootprints:Record<string,(string|number)[][]>=footprints;
 
 // Street infill and its ownership index must cede the same footprints to detailed models.
 export const replacedStreetFootprints=new Set([
+  '4c6cc564-b680-4d6c-8ad1-f9dfc912d8e1','c41464f0-5e7c-440f-92be-5690316fe5e0', // Pista House, Shah Ali Banda and Nizampet
   ...retiredNewLandmarkFootprints,
   ...Object.values(footprints).flatMap(rows=>rows.map(([id])=>String(id))),
   // Dedicated landmarks that also replace buildings in earlier street surveys.
@@ -60,8 +61,8 @@ const places:Listing[]=[
     fact:'Drivers can leave the parking to a machine here. A turntable lines up the car and a lift takes it to its bay.',
     aliases:['Multi Level Parking Nampally','Novum Parking','HMRL Automated Parking']},
   {id:'abids-sunday-book-bazaar',name:'Abids Sunday Book Bazaar',category:'Abids · Street market',
-    center:[119.97,134.51],pin:[120.04,131.63],radius:19,span:11,angle:-1.94,lift:.26,labelSpan:135,
-    fact:'On Sundays the pavements of Abids turn into a second-hand bookshop. Come back on a Sunday to see more stalls on the map.',
+    center:[119.97,134.51],pin:[119.95,137.65],radius:19,span:3.4,angle:-1.23,lift:.26,labelSpan:135,
+    fact:'Booksellers spread secondhand books on tarpaulins and folding tables along Abids Road. More stalls appear on Sundays.',
     aliases:['Abids Book Market','Sunday Books','Cherma’s Abids']},
   {id:'cafe-555-masab-tank',name:'Café 555 – Aqeeq Restaurant',category:'Masab Tank · Restaurant',
     center:[-136.5,14.37],pin:[-136.22,12.95],radius:7,span:13,angle:2.55,lift:.68,labelSpan:96,

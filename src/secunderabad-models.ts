@@ -1,8 +1,10 @@
+import { districtGrounds } from './district-grounds';
+import bhavanGrounds from './hyderabad-bhavan-grounds.json';
 import { retainedBlock } from './secunderabad-blocks';
 import { estateGate, estateWall } from './estate-boundary';
 import { pointInPolygon } from './geo.mjs';
-import { clock, cross, doorOn, flutedColumn, gable, wideSteps, yard, type Yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { clock, cross, doorOn, flutedColumn, gable, motorbike, wideSteps, yard, type Yard } from './heritage-district-kit';
+import { facadeMark, edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import type { SecunderabadKey } from './secunderabad-sites';
@@ -386,53 +388,95 @@ function* railNilayam(art:SiteArt) {
 }
 
 function* bhavan(art:SiteArt) {
-  const p=sites.bhavan[0].p,f=frame(p),y=art.floor(f.x,f.z)-.049;
-  const faces=walls(art,p),front=edgeFacing(faces,-.85,.30);
-  art.prism(p,y,1.40,'#cac0ad','#9a9989');
+  districtGrounds(art,bhavanGrounds);
+  yield;
+  // The long southwest elevation adjoins the covered parking. The projecting
+  // centre of the northeast side is an open drop-off, not a full-height wing.
+  const outline=sites.bhavan[0].p;
+  const p=[outline[1],outline[2],outline[3],outline[4]];
+  const f=frame(p),y=art.floor(f.x,f.z)-.049;
+  const faces=walls(art,p),front=edgeFacing(faces,.811,-.585);
+  const q=yard(art,(p[1][0]+p[2][0])/2,(p[1][1]+p[2][1])/2,-f.angle);
+  const ivory='#f0e6d4',mint='#b2d0b9',blue='#253758',trim='#d69360';
+  art.prism(p,y,1.43,ivory,'#dbd7ca');
   for(const face of faces){
-    const bays=Math.max(1,Math.round(face.length/.55));
+    const bays=face===front?20:Math.max(1,Math.round(face.length/.56));
     for(let row=0;row<3;row++){
-      const at=y+.128+row*.386;
+      const at=y+.133+row*.409;
       for(let i=0;i<bays;i++){
+        if(face===front&&i>=8&&i<12)continue;
         const lit=(i+row*2)%5===1;
-        face.panel((i+.11)/bays,(i+.90)/bays,at,at+.187,lit?'#c5a478':'#637d7e',lit?'lamp':'glass',.035);
+        face.panel((i+.075)/bays,(i+.925)/bays,at,at+.184,lit?'#c5a478':'#435563',lit?'lamp':'glass',.024);
+        face.panel((i+.47)/bays,(i+.50)/bays,at,at+.184,ivory,'metal',.028);
       }
-      face.ledge(0,1,at+.208,at+.268,.074,'#c4bbab');
+      face.ledge(0,1,at+.194,at+.221,.043,'#c9bfb2');
     }
-    face.ledge(0,1,y+1.32,y+1.47,.093,'#a19d91');
+    face.ledge(0,1,y+1.287,y+1.319,.068,trim);
+    face.ledge(0,1,y+1.412,y+1.47,.077,ivory);
+    for(let j=1;j<6;j++)if(face.length>3)face.ledge(j/6-.009,j/6+.009,y+.042,y+1.285,.063,mint);
   }
-  for(const t of [.10,.24,.76,.89]){
-    front.ledge(t-.017,t+.017,y+.07,y+1.32,.13,'#a4b3a0');
+  // The solar arrays run the length of the roof in three pairs.
+  for(const u of [-3.68,0,3.68])for(const v of [-1.53,-.77]){
+    q.box(u,v,3.39,.62,.028,y+1.444,'#566777','roof-glazing');
+    for(let i=-4;i<=4;i++)q.box(u+i*.353,v,.014,.62,.009,y+1.473,'#97a3a6');
+    q.box(u,v,3.39,.012,.009,y+1.473,'#acb1ac');
   }
-  front.ledge(.397,.603,y+.605,y+1.332,.098,'#7a9390');
-  for(let row=0;row<3;row++)for(let column=0;column<6;column++){
-    const t=.408+column*.031,h=y+.631+row*.212;
-    const lit=(column+row*3)%8===2;
-    front.panel(t,t+.027,h,h+.191,lit?'#b4a481':'#667f83',lit?'lamp':'glass',.114);
+  yield;
+  const hub=yard(art,...q.at(-.17,-2.06),q.turn);
+  hub.box(0,-.042,2.48,.176,1.27,y,ivory);
+  hub.box(0,-.139,1.78,.062,.98,y+.403,'#849eaa','glass');
+  for(let j=-4;j<=4;j++)hub.box(j*.216,-.18,.018,.03,.79,y+.52,'#50667b');
+  for(const h of [.656,.851,1.046,1.238])hub.box(0,-.18,1.76,.024,.017,y+h,'#526878');
+  for(const side of [-1,1]){
+    hub.box(side*1.055,-.137,.298,.087,1.247,y+.032,mint);
+    hub.box(side*.68,-.733,.107,.13,.48,y+.043,ivory);
+    hub.box(side*.68,-.733,.147,.164,.041,y+.47,trim);
   }
-  front.ledge(.23,.77,y+.47,y+.575,.79,'#b9c3b5');
-  for(const t of [.24,.49,.74]){
-    front.ledge(t-.014,t+.012,y+.443,y+.475,.82,'#929b92');
-    const [x,,z]=front.point(t,y,.70);
-    art.box(x,z,.072,.073,.43,y+.035,'#a1a69a');
+  hub.box(0,-.144,1.37,.038,.414,y+.037,'#354751','glass');
+  hub.box(0,-.169,.48,.03,.333,y+.107,'#987854','lamp');
+  hub.box(0,-.437,1.748,.878,.067,y+.5,ivory);
+  hub.box(0,-.446,1.77,.896,.015,y+.565,trim);
+  hub.box(0,-.445,1.79,.90,.039,y+.58,ivory);
+  hub.box(0,-.39,1.48,.57,.071,y+.048,'#6895a5');
+  for(let i=-8;i<=8;i++)hub.box(i*.095,-.9,.045,.015,.019,y+.594,mint);
+  const board=(u:number,v:number,h:number,w:number,d:number,paint:string,caption:string,ink:string)=>{
+    hub.box(u,-v,w,.039,d,y+h,paint);
+    const panel=edgeFacing(walls(art,hub.rectangle(u,-v,w,.039)),.811,-.585);
+    facadeMark(panel,caption,.5,y+h+d/2,w*.93,d*.72,.008,ink,false,null);
+  };
+  board(0,.224,1.239,1.33,.189,ivory,'हैदराबाद भवन',blue);
+  board(.535,.795,.626,.598,.136,blue,'డివిజనల్ రైల్వే మేనేజర్',ivory);
+  board(-.535,.795,.626,.598,.136,blue,'मंडल रेल प्रबंधक',ivory);
+  // Keep the island inside the curve of the mapped service road.
+  art.grade(hub.rectangle(0,-.59,1.94,1.18),.049,'#cfac90');
+  const [x,z]=hub.at(0,-.973),baseY=art.floor(x,z);
+  for(const [r,d,h,c] of [[.747,.181,.077,ivory],[.707,.145,.089,'#76934d']] as const){
+    art.grade(oval(x,z,r,d,24,f.angle),h,c);
   }
-  front.panel(.32,.68,y+.05,y+.422,'#5f776c','glass',.056);
-  front.panel(.40,.60,y+.13,y+.38,'#b69c76','lamp',.061);
-  sign(front,'HYDERABAD BHAVAN',.51,y+1.33,1.33,'#e1d5b9','#626d6b',.107);
-  const [x,,z]=front.point(.5,y,1.18);
-  const garden=yard(art,x,z,-f.angle);
-  art.grade(oval(x,z,1.12,.39,24,f.angle),.16,'#788353');
-  art.cylinder(x,z,.027,.91,art.floor(x,z)+.124,'#c3c5b5',8,.017);
-  for(const off of [-.80,-.52,.55,.79]){
-    const [a,b]=garden.at(off,.035);
-    art.rock(a,b,.14,.17,art.floor(a,b)+.135,'#778858');
+  art.cylinder(x,z,.014,1.44,baseY+.09,'#d9d5c4',8,.008);
+  for(const u of [-.61,-.40,-.213,.213,.40,.61]){
+    const [a,b]=hub.at(u,-.962);
+    art.rock(a,b,.093,Math.abs(u)>.55?.202:.127,art.floor(a,b)+.113,Math.abs(u)>.3?'#547744':'#9aaa43',u);
   }
-  yp2508(art,garden,1.7,.16);
-  for(const t of [.18,.82]){
-    const [a,,b]=front.point(t,y,.85);
-    art.tree(a,b,1.07,'#617556');
-    gradeLamp(art,front,t,.97,3.9,8.3);
+  for(const side of [-1,1])art.glow(...hub.at(side*.67,-.64),y+.4,2.3,3.5);
+  // YP 2508 sits in the garden across the drive. Its plinth is continuous
+  // down to ground level so the chassis never floats over the lawn.
+  q.box(-.18,-5.02,2.43,.69,.133,q.grade(-.18,-5.02)-.017,'#948370');
+  yp2508(art,q,0,-5.02);
+  for(const v of [-5.45,-4.6])q.box(-.18,v,2.55,.118,.142,q.grade(-.18,v)+.025,'#53763d');
+  // The shorter rear doorway feeds the motorcycle parking, with a turning
+  // head at the blind end of the service lane.
+  const turn=q.at(-5.48,1.02);
+  art.grade(oval(...turn,.51,.47,18),.047,'#908f83');
+  art.grade(q.rectangle(-.08,.354,11.02,.694),.041,'#bdbaa9');
+  for(let i=0;i<18;i++){
+    const u=-3.81+i*.174;
+    motorbike(art,q.at(u,.39),q.turn+.17,[blue,'#a14135','#495764','#ded2ac'][i%4],.045);
   }
+  q.box(0,.265,1.14,.538,.061,y+.391,'#c4c2b5');
+  q.box(0,.122,.56,.077,.334,y+.041,'#445762','glass');
+  art.grade(q.rectangle(0,.31,1.22,.61),.048,'#c7bba7');
+  yield;
   // Use the narrow auxiliary footprint for a low, open-sided parking shade.
   const shed=sites.bhavan[1],sf=frame(shed.p),base=art.floor(sf.x,sf.z);
   art.prism(shed.p,base+.24,.043,'#aaa99a','#a1a397');
