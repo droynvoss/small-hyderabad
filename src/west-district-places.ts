@@ -4,6 +4,42 @@ import type survey from './west-district-survey.json';
 export type WestDistrictKey=`jubilee-venue:wd-${keyof typeof survey}`;
 
 const places={
+  pioneer:{
+    id:'pioneer-towers-madhapur',name:'Pioneer Towers',category:'Madhapur · Offices',
+    center:[-879.407,-349.225],angle:-0.42,span:7.37,radius:2.59,lift:3.09,
+    footprintIds:['26e86c81-3626-401d-866e-6fc487b43939'],footprintHeights:[2.82],aliases:["Pioneer eLabs","Pioneer Towers Inorbit Mall Road"],
+    fact:'This six-storey office building stands along Inorbit Mall Road in Madhapur, near the Mindspace campus.',
+  },
+  gutenberg:{
+    id:'gutenberg-it-park',name:'Gutenberg IT Park',category:'Kondapur · Offices',
+    center:[-1296.454,-633.876],angle:-1.826,span:8.44,radius:3.34,lift:3.7,
+    footprintIds:['ccda16d0-787c-4190-bba1-7e67ae88f1d8'],footprintHeights:[3.43],aliases:["Kala Jyothi Building","Gutenburg IT Park"],
+    fact:'Also called the Kala Jyothi Building, this eight-storey office block overlooks the streets of Sai Pruthvi Enclave.',
+  },
+  dsr:{
+    id:'dsr-corporate-centre',name:'DSR Corporate Centre',category:'Patrika Nagar · Offices',
+    center:[-862.511,-448.208],angle:1.559,span:5.67,radius:1.68,lift:2.66,
+    footprintIds:['664e3c67-4d60-4413-bf86-787382e03437'],footprintHeights:[2.39],aliases:["DSR Corporate Center","DSR Building Patrika Nagar"],
+    fact:'This five-storey office building stands on plots 1 and 2 in Patrika Nagar, a short walk from the HITEC City corridor.',
+  },
+  newmark:{
+    id:'newmark-house',name:'Newmark House',category:'Patrika Nagar · Offices',
+    center:[-893.946,-466.507],angle:1.48,span:7.12,radius:2.39,lift:2.99,
+    footprintIds:['78a99435-a736-40a1-9125-e4edc39da9bc'],footprintHeights:[2.72],aliases:["Newmark House HITEC City"],
+    fact:'A bowed glass frontage marks this office on Plot 56 in Patrika Nagar. Two parking levels sit below the ground floor.',
+  },
+  vcon:{
+    id:'v-convention-madhapur',name:'V Convention, Madhapur',category:'Madhapur · Event venue',
+    center:[-851.378,-561.089],angle:-0.303,span:7.1,radius:2.77,lift:1.41,
+    footprintIds:['630e8e74-f393-4578-afec-5eebf05f3975'],footprintHeights:[1.14],aliases:["V Convention Hall","V Convention Hitech City"],
+    fact:'The wedding venue in Siddhi Vinayak Nagar pairs an indoor banquet hall with an outdoor lawn.',
+  },
+  swan:{
+    id:'swan-environmental-madhapur',name:'Swan Environmental',category:'Madhapur · Offices',
+    center:[-767.714,-496.145],angle:2.54,span:5.5,radius:1.71,lift:2.19,
+    footprintIds:['7562c9f8-69f9-4ae1-aeff-3ebcc6bbb979'],footprintHeights:[1.92],aliases:["Swan Environmental Pvt Ltd"],
+    fact:'This Ayyappa Society office belongs to a company that supplies instruments for measuring air and water quality.',
+  },
   kode:{
     id:'kode-venkatadri-sports-complex',name:'Kode Venkatadri Chowdary Sports Complex',category:'Bachupally · Sports hall',
     center:[-844.957,-1510.118],angle:1.429,span:7.5,radius:3.28,lift:1.45,

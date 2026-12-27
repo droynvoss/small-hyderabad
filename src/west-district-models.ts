@@ -9,11 +9,18 @@ import survey from './west-district-survey.json';
 
 type Key=keyof typeof survey;
 const white='#faf5e7',ink='#203349',steel='#b5bdba';
+const westOffices=new Set<Key>(['pioneer','gutenberg','newmark','dsr','swan']);
 const colleges=new Set<Key>(['griet','grcp','pharmacy','shadan','bvrit','fddi','chait','aradhana','nsr','hdfc','nara2','nri','cgg','svk','vjim','police']);
 
 // Edge facing the street, floors, forecourt depth and extent and finishes.
 // The narrow frontages are recessed within their source plots for pavement clearance.
 const elevations={
+  pioneer:[1,6,0.69,0.036,0.964,'#ad735b','#843f33'],
+  gutenberg:[0,8,0.94,0.036,0.964,'#efdec7','#ccb393'],
+  dsr:[2,5,0.88,0.036,0.964,'#deddd4','#645e56'],
+  newmark:[3,6,0.87,0.036,0.964,'#d6ba9b','#906c58'],
+  vcon:[2,1,0.78,0.036,0.964,'#e9dcc2','#b58f5e'],
+  swan:[0,4,0.46,0.036,0.964,'#eae9df','#548487'],
   asian:[1,2,0.778,0.056,0.943,'#e8e2d6','#487a9a'],
   wharf:[6,2,0.524,0.05,0.95,'#d97538','#ece2cb'],
   grill:[3,1,1.151,0.039,0.96,'#dfd6bc','#896946'],
@@ -69,6 +76,17 @@ function gardenCourt(f:Wall,key:Exclude<Key,'skoda'>,y:number){
   bed(a,b,0,depth,key==='paaka'?'#d0b187':school?'#a9aa9e':'#cebfad',.058);
   const apron=key==='grcp'?[pt(.5,.04),pt(.5,1.07),[-1025.54,-1287.27],[-1025.27,-1287.99]] as Ring:
     [pt(.5,.015),pt(.5,depth)] as Ring;
+  if(key==='newmark'){
+    bed(.725,.909,.098,depth,'#817d72',.07);
+    for(const t of [.728,.907])art.path([pt(t,.12),pt(t,depth)],.016,.083,white);
+    for(let i=0;i<5;i++)art.path([pt(.741,.132+i*.047),pt(.899,.132+i*.047)],.018,.08,ink);
+  }
+  if(key==='pioneer')apron.push([-881.217,-346.892]);
+  if(key==='gutenberg')apron.push([-1299.981,-634.833]);
+  if(key==='dsr')apron.push([-860.037,-447.532]);
+  if(key==='newmark')apron.push([-891.372,-465.864]);
+  if(key==='vcon')apron.push([-852.298,-559.067]);
+  if(key==='swan')apron.push([-767.798,-497.136]);
   if(key==='shadan')apron.push([-951.04,570.27]);
   if(key==='griet')apron.push([-1032.31,-1284.09]);
   if(key==='grill')apron.push([-1402.49,-108.475],[-1402.453,-109.11],[-1401.046,-110.45]);
@@ -89,7 +107,7 @@ function gardenCourt(f:Wall,key:Exclude<Key,'skoda'>,y:number){
     }
     const post=.5+dir*lane/L;
     const border=[pt(t,.032),pt(t,depth-.035)];
-    if((school&&key!=='grcp')||key==='paaka'||key==='bomma')border.push(pt(post,depth-.035));
+    if((school&&key!=='grcp')||(westOffices.has(key)&&!(key==='newmark'&&dir>0))||key==='vcon'||key==='paaka'||key==='bomma')border.push(pt(post,depth-.035));
     for(let j=1;j<border.length;j++){
       const [x,z]=border[j-1],[u,v]=border[j];
       const low=art.floor(x,z)+.09,high=art.floor(u,v)+.09;
@@ -107,7 +125,11 @@ function gardenCourt(f:Wall,key:Exclude<Key,'skoda'>,y:number){
         poleLight(art,...pt(side,.17),.41);
       }
     }
-    if(school&&key!=='svk'&&reach>1.05){
+    if(key==='dsr'){
+      art.parkVehicle('scooter',...pt(.5+dir*.421/L,.412),Math.atan2(f.nz,f.nx),.177,.073,dir<0?'#53646b':'#e5e3d7');
+    }
+    if((school||westOffices.has(key)||key==='vcon')&&key!=='svk'&&reach>1.05){
+      if(key==='newmark'&&dir>0)continue;
       const car=depth>.74&&key!=='pharmacy';
       const step=car?.325:.162,n=Math.min(car?4:7,Math.floor((reach-.68)/step));
       for(let i=0;i<n;i++){
@@ -433,7 +455,9 @@ function* build(art:SiteArt,key:Key,height:number){
   if(key==='skoda'){yield* skodaShowroom(art,ring,height);return;}
   const [edge,levels,d,,,paint,trim]=elevations[key];
   const q=frame(ring),faces=walls(art,ring),f=faces[edge],L=f.length;
-  const y=art.floor(q.x,q.z)+.077,top=y+height,base=Math.min(y,...ring.map(p=>art.floor(...p)))-.085;
+  const [fx,,fz]=f.point(.5,0,.082);
+  const y=(westOffices.has(key)||key==='vcon'?art.floor(fx,fz):art.floor(q.x,q.z))+.077;
+  const top=y+height,base=Math.min(y,...ring.map(p=>art.floor(...p)))-.085;
   const school=colleges.has(key);
   art.prism(ring,base,top-base,paint,key==='lush'?'#ad815d':'#cdc8bd',holes);
   roofEdge(art,ring,top+.026,trim,.048);
@@ -453,7 +477,7 @@ function* build(art:SiteArt,key:Key,height:number){
   for(const [i,g] of faces.entries()){
     if((key==='sleep'||shop)&&i===edge)continue;
     const bays=Math.max(1,Math.round(g.length/(key==='genpact'?1.18:school?.47:.39)));
-    const curtain=key==='shub'||key==='sleep'||key==='genpact'||key==='spring';
+    const curtain=westOffices.has(key)||key==='shub'||key==='sleep'||key==='genpact'||key==='spring';
     for(let j=0;j<levels;j++){
       const h=y+height*j/levels,rise=height/levels;
       const shop=i===edge&&j===0;
@@ -505,6 +529,89 @@ function* build(art:SiteArt,key:Key,height:number){
   art.glow(cx,cz,y+.268,.72,2.5);
 
   switch(key){
+    case 'pioneer':
+      // Paired brick piers around the bronze glazing and a pale green crown.
+      for(const [a,b] of [[.01,.093],[.21,.27],[.73,.79],[.907,.99]]){
+        stripe(a,b,.024,height+.027,trim,.097);
+        stripe(a+.008,b-.008,.028,height+.019,paint,.106);
+      }
+      for(const t of [.3,.7])stripe(t-.009,t+.009,.355,height-.064,ink,.071);
+      stripe(.003,.997,height-.097,height+.018,'#bed0a1',.112);
+      for(const t of [.058,.172,.292,.708,.828,.942])stripe(t-.014,t+.014,height-.115,height+.045,white,.135);
+      break;
+    case 'gutenberg':
+      // Flanking strips of blue glass frame the recessed central core.
+      for(const t of [.006,.312,.639,.945]){
+        stripe(t,t+.049,.027,height+.092,paint,.082);
+        stripe(t+.009,t+.04,.096,height+.041,trim,.092);
+      }
+      for(let i=1;i<levels;i++){
+        const h=i*height/levels;
+        stripe(.356,.644,h-.011,h+.123,paint,.086);
+        stripe(.356,.644,h+.124,h+.14,trim,.094);
+      }
+      stripe(.31,.69,height-.09,height+.108,paint,.114);
+      stripe(.055,.945,height+.091,height+.149,trim,.139);
+      break;
+    case 'dsr':
+      for(const t of [.008,.903]){
+        stripe(t,t+.089,.014,height+.04,trim,.099);
+        stripe(t+.018,t+.072,.035,height,paint,.106);
+      }
+      stripe(.009,.991,height-.049,height+.085,trim,.115);
+      stripe(.303,.342,.342,height-.048,white,.077);
+      for(let j=1;j<levels;j++){
+        const h=j*height/levels;
+        stripe(.096,.904,h-.056,h+.002,trim,.075);
+      }
+      break;
+    case 'swan':
+    case 'newmark':{
+      const bowed=key==='newmark',a=bowed?.172:.07,b=bowed?.828:.93;
+      const bay=(t:number,h:number)=>f.point(t,y+h,.059+(bowed?.146:.081)*Math.sin(Math.PI*(t-a)/(b-a)));
+      for(let i=0;i<12;i++){
+        const left=a+(b-a)*i/12,right=a+(b-a)*(i+1)/12;
+        for(let j=1;j<levels;j++){
+          const lo=j*height/levels,hi=(j+1)*height/levels;
+          art.surface([bay(left,lo),bay(right,lo),bay(right,hi),bay(left,hi)],
+            i%4===2?'#3d728b':'#33657f','glass');
+          art.beam(bay(left,hi),bay(right,hi),.018,steel);
+        }
+        art.surface([bay(left,height),bay(right,height),f.point(a+(b-a)*(i+1)/12,top,.002),
+          f.point(a+(b-a)*i/12,top,.002)],steel,'metal');
+        art.beam(bay(left,height/levels),bay(left,height),.013,steel);
+        art.beam(bay(left,height/levels),bay(right,height/levels),.047,trim);
+      }
+      for(const t of [0,b]){
+        stripe(t,t+a,.021,height+.088,paint,.097);
+        stripe(t+.012,t+a-.012,height-.14,height+.049,trim,.107);
+        if(bowed)for(let j=1;j<levels;j++){
+          const h=j*height/levels;
+          f.panel(t+.039,t+a-.039,y+h+.046,y+h+.334,'#3c5863','glass',.11);
+        }
+      }
+      if(bowed){
+        // Recess the parking portal under the outer stone wing.
+        f.panel(.746,.956,y+.009,y+.329,'#18252c','solid',.119);
+        stripe(.735,.968,.329,.358,steel,.157);
+        for(const t of [.746,.95])stripe(t,t+.008,.02,.313,'#f3bd4e',.128);
+        for(const h of [.08,.16,.24])stripe(.75,.95,h,h+.012,'#2a393f',.127);
+      }
+      break;
+    }
+    case 'vcon':
+      for(const t of [.009,.18,.353,.6,.773,.944]){
+        stripe(t,t+.047,.009,height-.142,paint,.097);
+        stripe(t-.006,t+.053,height-.174,height-.112,trim,.114);
+      }
+      stripe(.003,.997,height-.111,height+.012,paint,.132);
+      stripe(.003,.997,height-.025,height+.007,trim,.159);
+      stripe(.349,.651,.35,.417,trim,.297);
+      for(const t of [.376,.624]){
+        art.beam(f.point(t,y,.245),f.point(t,y+.366,.245),.065,paint);
+        stripe(t-.018,t+.018,.322,.36,white,.276);
+      }
+      break;
     case 'wharf':
       wharfBalcony(f,y);
       break;

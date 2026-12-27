@@ -14,6 +14,13 @@ const white='#f5f1e6',blue='#21466b',ink='#263641',red='#a53533',gold='#cf9e42';
 // Street edge, storeys, entrance position, forecourt depth, facade and trim.
 // The survey follows the tile footprints, cut back along the narrow road edges.
 const fronts={
+  sheesh:[0,2,0.5,0.55,"#f1deae","#dcad48"],
+  indira:[0,2,0.5,0.665,"#f7f1df","#ac4738"],
+  sanchalan:[0,6,0.5,1.54,"#ebefea","#90b5ca"],
+  rrc:[0,2,0.5,0.44,"#e6ddca","#31618e"],
+  hongkong:[0,3,0.5,0.49,"#ead9b7","#796055"],
+  cgo:[0,10,.5,.74,white,'#e9edef'],
+  gst:[0,8,0.5,0.24,"#f1f0e4","#94b2c0"],
   gulf:[1,2,.534,.23,'#d2ad80','#6e3836'],
   khair:[0,2,.5,.321,'#f3f1df','#bf9a43'],
   anthony:[0,1,.5,.566,'#f4e7cb','#ad6651'],
@@ -60,6 +67,13 @@ const fronts={
 // Kerbs snapped to the surrounding street tile. The hotel and convention hall
 // have offset drives, while the guest house has a short alley along its wall.
 const approaches:Partial<Record<Key,Ring>>={
+  sheesh:[[-170.463,-332.369],[-170.408,-330.089]],
+  indira:[[34.039,79.987]],
+  sanchalan:[[474.524,-375.993]],
+  rrc:[[509.302,-390.111]],
+  hongkong:[[253.938,-408.388]],
+  cgo:[[305.853,-209.683]],
+  gst:[[94.923,40.443]],
   gulf:[[88.965,-651.151]],khair:[[-355.398,-292.982]],anthony:[[299.976,-586.53]],
   mahakali:[[274.872,-616.274]],jamia:[[243.815,-761.759]],govt:[[341.44,-396.413]],
   convent:[[-24.417,-392.47]],basket:[[-290.406,-692.777]],bhagya:[[-136.049,-980.994]],
@@ -141,6 +155,40 @@ function grounds(art:SiteArt,key:Key,f:Wall){
   }
   if(key==='gurdwara'){
     for(const side of [-1,1])for(let i=0;i<4;i++)shrub(art,...pt(.5+side*(1.064+i*.386)/f.length,.187),.095,i,true);
+    return;
+  }
+  if(key==='sanchalan'){
+    bed(.066,.934,.83,1.322,'#a19887',.065);
+    for(const a of [.094,.59]){
+      lot(a,a+.315,.35,6);
+      for(let i=0;i<6;i++)shrub(art,...pt(a+i*.064,.179),.099,i,true);
+    }
+    for(const t of [.062,.346,.656,.936])tree(t,1.328,.652,15);
+    for(const t of [.448,.552])poleLight(art,...pt(t,.614),.67);
+    return;
+  }
+  if(key==='cgo'||key==='indira'){
+    for(const t of key==='cgo'?[.902]:[.098,.902]){
+      tree(t,depth*.54,.741,17);
+      poleLight(art,...pt(t<.5?t+.094:t-.094,depth*.63),.473);
+    }
+    if(key==='cgo'){
+      const [x,z]=pt(.121,.491),h=art.floor(x,z)+.065,angle=Math.atan2(f.nx,f.nz);
+      art.box(x,z,.366,.272,.266,h,white,angle);
+      art.box(x,z,.384,.282,.108,h+.141,'#346080',angle,'glass');
+      art.box(x,z,.408,.321,.035,h+.27,'#a2b5c1',angle);
+      for(const t of [.232,.296,.704,.768])art.parkVehicle('scooter',...pt(t,.279),Math.atan2(f.nz,f.nx),.176);
+    }else{
+      art.path([pt(.641,.543),pt(.698,.553),pt(.725,.289),pt(.667,.233)],.129,.067,'#b5aaa2');
+    }
+    return;
+  }
+  if(key==='sheesh'||key==='hongkong'){
+    for(const t of [.167,.833])art.parkVehicle('scooter',...pt(t,.315),Math.atan2(f.nz,f.nx),.157);
+    return;
+  }
+  if(key==='rrc'){
+    for(const t of [.081,.919])shrub(art,...pt(t,.19),.114,12,true);
     return;
   }
   if(key==='siddh'){
@@ -260,7 +308,7 @@ function* build(art:SiteArt,key:Key,height:number){
   else if(key==='parsi'){
     gable(art,s,w*.47,-.34,w*1.08,.745,top,.205,trim,'#8e4e39',.236);
     gable(art,s,w+.653,-1.07,1.38,3.14,top,.285,trim,'#944b38',.34);
-  }else if(!['gurdwara','grace','khair','jamia','anthony','mahakali','basket','aviation','khoja'].includes(key)){
+  }else if(!['gurdwara','grace','khair','jamia','anthony','mahakali','basket','aviation','khoja','gst','cgo'].includes(key)){
     const t=key==='chest'?.31:key==='siddh'?.68:.68;
     const length=Math.min(.548,w*.249);
     const u=t*w;
@@ -284,6 +332,7 @@ function* build(art:SiteArt,key:Key,height:number){
       }
       continue;
     }
+    if((key==='sheesh'&&index!==edge)||(key==='cgo'&&index===edge))continue;
     if(g.length<.236||(index===edge&&(key==='books'||key==='ratna')))continue;
     const front=index===edge;
     if(front&&traditional&&key!=='chest'&&key!=='parsi')continue;
@@ -338,6 +387,146 @@ function* build(art:SiteArt,key:Key,height:number){
     }
   }
   switch(key){
+    case 'sheesh':{
+      // Single-screen Art Deco cinema. The entrance screen projects past
+      // the dark auditorium, with two curved returns under the lettering.
+      band(0,1,.406,1.243,white,.052);
+      for(let i=0;i<11;i++){
+        const t=(i+.5)/11;
+        band(t-.021,t+.021,.447,1.232,trim,.067);
+      }
+      for(const t of [.044,.956]){
+        art.cylinder(...s.at(t*w,.052),.064,.791,y+.413,white,16);
+      }
+      for(const t of [.243,.5,.757]){
+        f.panel(t-.084,t+.084,y+.547,y+.856,ink,'glass',.072);
+        for(let j=0;j<4;j++)band(t-.076+j*.048,t-.069+j*.048,.547,.858,white,.079);
+        for(let j=0;j<3;j++)band(t-.084,t+.084,.614+.082*j,.624+.082*j,white,.079);
+      }
+      band(.062,.938,.949,1.129,white,.081);
+      facadeMark(f,'SHEESH-MAHAL',.5,y+1.037,1.04,.119,.091,red,false,null);
+      band(-.016,1.016,.347,.421,white,.283);
+      band(-.018,1.018,.355,.368,trim,.288);
+      for(const t of [.143,.857]){
+        band(t-.074,t+.074,.04,.325,ink,.05);
+        f.panel(t-.054,t+.054,y+.091,y+.29,'#ac804b','metal',.056);
+      }
+      break;
+    }
+    case 'indira':{
+      for(const a of [.026,.676]){
+        band(a,a+.298,.038,1.115,'#746e64',.053);
+        for(let i=0;i<=12;i++)band(a+i*.0245,a+i*.0245+.005,.038,1.115,white,.067);
+        for(let i=0;i<=12;i++)band(a,a+.298,.042+i*.087,.061+i*.087,white,.07);
+      }
+      for(const t of [.356,.41,.59,.644])band(t-.015,t+.015,.015,.87,trim,.149);
+      band(.327,.673,.87,.911,white,.225);
+      porch(.5,.947,.435,.243,white);
+      wideSteps(art,s,w*.5,.374,1.002,.148,.084,y,'#747372',4);
+      band(.18,.82,height+.007,height+.175,white,.045);
+      facadeMark(f,'ఇందిరా ప్రియదర్శిని',.5,top+.092,1.79,.13,.068,trim,false,null);
+      break;
+    }
+    case 'sanchalan':
+    case 'gst':{
+      const rail=key==='sanchalan';
+      for(let i=0;i<levels;i++){
+        const h=rise*i;
+        for(const t of [.061,.176,.295,.389,.611,.705,.824,.939]){
+          band(t-.011,t+.011,h+.027,h+.095,'#f3f0df',.079);
+          band(t-.009,t+.001,h+.038,h+.079,'#6e787d',.085);
+        }
+        if(i)band(.453,.547,h+.041,h+.332,rail?'#6ca0b1':'#537a89',.056);
+      }
+      for(const t of [.442,.556])band(t-.008,t+.008,.026,height+.105,white,.107);
+      for(let i=-2;i<=2;i++)band(.499+.017*i,.503+.017*i,.442,height,paint,.073);
+      porch(.5,1.144,.369,rail?.289:.162,trim);
+      if(rail){
+        for(const [i,text] of ['సంచాలన్ భవన్','संचालन भवन','SANCHALAN BHAVAN'].entries()){
+          const x=.5+(i-1)*.294;
+          band(x-.118,x+.118,height+.014,height+.234,white,.038);
+          facadeMark(f,text,x,top+.122,1.735,.141,.055,'#1d5279',false,null);
+        }
+      }else{
+        band(.403,.597,height+.017,height+.251,white,.041);
+        facadeMark(f,'GST BHAVAN',.5,top+.138,1.45,.167,.069,'#34506d',false,null);
+        art.beam(f.point(.629,y,.131),f.point(.629,y+1.557,.131),.019,'#717878');
+        art.flag(f.point(.629,y+1.533,.131),.402,.257,s.angle,'india');
+      }
+      break;
+    }
+    case 'rrc':
+      for(const t of [.081,.241,.759,.919])band(t-.017,t+.017,.04,height,white,.054);
+      porch(.5,1.05,.378,.203,white);
+      for(const t of [.145,.855])band(t-.022,t+.022,0,.608,trim,.329);
+      band(.117,.883,.501,.664,trim,.351);
+      facadeMark(f,'SOUTH CENTRAL RAILWAY SPORTS COMPLEX',.5,y+.584,w*.71,.077,.364,white,true,null);
+      break;
+    case 'hongkong':
+      // The mixed-use arcade is open to S D Road with individual shop
+      // transoms and display bays. Leave unconfirmed tenant signs off.
+      for(const t of [.035,.282,.718,.965])band(t-.016,t+.016,.014,height+.021,white,.065);
+      for(const t of [.153,.847]){
+        band(t-.106,t+.106,.045,.311,'#604636',.061);
+        for(let i=0;i<3;i++){
+          const x=t-.093+i*.064;
+          f.panel(x,x+.055,y+.068,y+.302,'#47818c','glass',.069);
+          for(let j=0;j<3;j++)band(x,x+.055,.11+j*.06,.123+j*.06,white,.074);
+        }
+      }
+      for(const h of [.363,.768])band(.012,.988,h,h+.044,trim,.188);
+      for(let i=0;i<18;i++)band(.019+.0535*i,.069+.0535*i,.34,.371,i%2?'#b75a43':'#ecd7a3',.191);
+      break;
+    case 'cgo':{
+      // Kavadiguda Road, January 2026. The long upper drums sit inboard
+      // of the two shorter ones, with four white-framed bays in between.
+      const drum=(u:number,r:number,low:number,high:number)=>{
+        const at=(i:number,h:number)=>s.point(u+r*Math.cos(i*Math.PI/12),.049+r*.86*Math.sin(i*Math.PI/12),y+h);
+        const cap:Ring=[];
+        for(let i=0;i<=12;i++){
+          const [x,,z]=at(i,high);
+          cap.push([x,z]);
+          if(i===12)break;
+          art.surface([at(i,low),at(i+1,low),at(i+1,high),at(i,high)],i<6?'#245e96':'#2973a7','glass');
+          art.beam(at(i,low),at(i,high),.009,'#95bbcb');
+          for(let j=low+rise;j<high-.035;j+=rise)art.beam(at(i,j),at(i+1,j),.012,'#b2ccdb');
+        }
+        art.prism(cap,y+high,.047,white,'#e0e4dc');
+        art.prism(cap,y+low-.042,.042,white,white);
+      };
+      for(const side of [-1,1]){
+        drum(w*.5+side*1.107,.298,rise*3,height+.024);
+        drum(w*.5+side*1.696,.284,.059,rise*3-.04);
+      }
+      for(let j=1;j<levels;j++){
+        const lo=y+j*rise;
+        for(const u of [-1.701,-.564,-.188,.188,.564,1.701]){
+          if(j<3&&Math.abs(u)>1)continue;
+          const t=.5+u/w;
+          f.panel(t-.133/w,t+.133/w,lo+.071,lo+rise-.05,'#285a7a','glass',.021);
+          f.ledge(t-.009/w,t+.009/w,lo+.071,lo+rise-.05,.031,white);
+        }
+      }
+      band(.286,.714,rise*3-.111,rise*3+.011,'#20598d',.082);
+      facadeMark(f,'C.G.O. TOWERS',.5,y+rise*3-.052,1.109,.093,.095,white,true,null);
+      porch(.5,.995,.392,.304,white);
+      for(const side of [-1,1]){
+        const x=w*.5+side*1.181;
+        for(let row=0;row<7;row++){
+          for(let i=0;i<4;i++)s.box(x+(i-1.5)*.32,-.75-row*.72,.303,.65,.043,top+.070,'#375368','glass');
+          s.box(x,-.75-row*.72,1.292,.656,.069,top,'#929fa2','metal');
+        }
+      }
+      const mid=w*.5,peak=s.point(mid,-2.91,top+.555);
+      const base=s.rectangle(mid,-2.91,.91,1.29);
+      art.prism(base,top,.114,white,white);
+      for(let i=0;i<4;i++){
+        const [x,z]=base[i],[a,b]=base[(i+1)%4];
+        art.surface([[x,top+.114,z],[a,top+.114,b],peak],'#7e919a','glass');
+        art.beam([x,top+.114,z],peak,.021,white);
+      }
+      break;
+    }
     case 'gulf':
       // Recessed bakery frontage with display shelves behind narrow mullions.
       for(let i=0;i<6;i++){

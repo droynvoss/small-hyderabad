@@ -4,6 +4,48 @@ import type survey from './north-district-survey.json';
 export type NorthDistrictKey=`banjara-roadside:nd-${keyof typeof survey}`;
 export const northDistrictSites:CitySite[]=[
   {
+    key:'banjara-roadside:nd-sheesh',id:'sheesh-mahal-theatre',name:"Sheesh Mahal Theatre",
+    category:"Ameerpet · Cinema",center:[-170.701,-335.387],span:8.61,angle:0.244,lift:1.56,radius:3.44,importance:3,labelSpan:144,
+    footprintIds:["428b89d3-a637-420a-8a41-7623feaf84af"],footprintHeights:[1.24],aliases:["Sheeshmahal Cinema Hall","Sheesh Mahal Talkies","Sheeshmahal Theatre Ameerpet"],
+    fact:"The striped Art Deco front and projecting marquee of this single-screen cinema look across the forecourt towards Ameerpet Road.",
+  },
+  {
+    key:'banjara-roadside:nd-indira',id:'indira-priyadarshini-auditorium',name:"Indira Priyadarshini Auditorium",
+    category:"Public Gardens · Auditorium",center:[35.427,80.358],span:6.5,angle:-1.612,lift:1.464,radius:2.85,importance:3,labelSpan:144,
+    footprintIds:["06fc18f2-d3ba-44b6-b005-7e119d3084ff"],footprintHeights:[1.144],aliases:["Indira Priyadarshini Hall","Indira Priyadarshini Cultural Hall"],
+    fact:"A lattice screen and a red-columned portico mark the auditorium in the Public Gardens at Nampally.",
+  },
+  {
+    key:'banjara-roadside:nd-sanchalan',id:'sanchalan-bhavan',name:"Sanchalan Bhavan",
+    category:"Secunderabad · Railway office",center:[471.843,-374.225],span:15.34,angle:2.022,lift:2.69,radius:5.29,importance:3,labelSpan:144,
+    footprintIds:["59b02606-d429-4bba-b3ac-d6598ee758c6","b58c73b4-9987-43b7-a851-0e2d640368fb"],footprintHeights:[2.37,0.248],aliases:["Sanchalan Bhavan Secunderabad","Sanchalan Bhawan","DRM Office Secunderabad"],
+    fact:"This pale blue and white block houses the divisional offices of South Central Railway near Rail Nilayam.",
+  },
+  {
+    key:'banjara-roadside:nd-rrc',id:'rrc-sports-office',name:"Railway Recreation Club Sports Office",
+    category:"Rail Nilayam Colony · Sports club",center:[509.027,-392.74],span:6.45,angle:0.324,lift:1.266,radius:3.07,importance:3,labelSpan:144,
+    footprintIds:["01e8a3fc-e1a3-404f-91a7-0dedb5ffb185"],footprintHeights:[0.946],aliases:["RRC Sports Office","RRC Ground","South Central Railway Sports Complex"],
+    fact:"The Railway Recreation Club sports office stands near the running track and playing fields of the South Central Railway Sports Complex.",
+  },
+  {
+    key:'banjara-roadside:nd-hongkong',id:'tirumala-hong-kong-bazar',name:"Tirumala Hong Kong Bazar",
+    category:"Kalasiguda · Shopping arcade",center:[253.84,-406.867],span:4.87,angle:3.297,lift:1.54,radius:2.62,importance:3,labelSpan:144,
+    footprintIds:["29aee741-d05d-4f79-806e-597138a7d04f"],footprintHeights:[1.22],aliases:["Tirumula Hongkong Bazaar","Tirumala Complex","Hong Kong Bazaar","Hongkong Bazar"],
+    fact:"Small shops selling electronics, mobile accessories and gifts occupy the Tirumala complex on S D Road near Paradise Circle.",
+  },
+  {
+    key:'banjara-roadside:nd-cgo',id:'cgo-towers-kavadiguda',name:"CGO Towers",
+    category:"Kavadiguda · Government offices",center:[307.778,-214.443],span:12.39,angle:-0.164,lift:4.43,radius:4.76,importance:3,labelSpan:144,
+    footprintIds:["9adde13f-c249-4314-b258-92abae65f57e"],footprintHeights:[3.87],aliases:["FRRO C.G.O. Towers","CGO Towers Kavadiguda","Central Government Offices"],
+    fact:"Central Government Offices on Kavadiguda Road include the Hyderabad regional office of the Indian Bureau of Mines.",
+  },
+  {
+    key:'banjara-roadside:nd-gst',id:'gst-bhavan-basheerbagh',name:"GST Bhavan",
+    category:"Basheerbagh · Government offices",center:[94.949,39.836],span:16.36,angle:-0.174,lift:3.38,radius:5.49,importance:3,labelSpan:144,
+    footprintIds:["4b655ddc-e8fa-4ff8-8231-fadbc6fa5763"],footprintHeights:[3.06],aliases:["Kendriya Shulk Bhavan","GST Bhavan Hyderabad","Central Excise Hyderabad"],
+    fact:"The Hyderabad GST Zone occupies this long office building on L B Stadium Road, also known as Kendriya Shulk Bhavan.",
+  },
+  {
     key:'banjara-roadside:nd-vijaya',id:'vijaya-diagnostic-yousufguda',name:"Vijaya Diagnostic Centre, Yousufguda",
     category:"Yousufguda · Diagnostics",center:[-332.286,-352.754],span:4.5,angle:-0.783,lift:2.11,radius:1.34,importance:3,labelSpan:134,
     footprintIds:['35e87d92-3ea0-4925-9c31-8e3359b321c0'],footprintHeights:[1.85],aliases:["Vijaya Diagnostic Center","Vijaya Diagnostics Madhura Nagar","Vijaya Diagnostic Center Yousufguda"],

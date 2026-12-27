@@ -7,6 +7,7 @@ const parking:Record<string,number[][]>={
   'gvk-one-mall':[[-171.14,-154.79]],
 };
 const tree:Record<string,number[][]>={
+  'public-gardens':[[34.852,81.563],[35.72,80.605]], // Indira Priyadarshini Auditorium
   'sanjeevaiah':[[95.467,-330.647]], // Thrill City building
   'mahindra-university':[[-291.72,-1835.23]],
   'bits-hyderabad':[[1133.7,-1557.67]],
