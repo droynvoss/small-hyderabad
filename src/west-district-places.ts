@@ -72,9 +72,15 @@ const places={
   },
   ramraj:{
     id:'ramraj-cotton-madhapur',name:'Ramraj Cotton, Madhapur',category:'Madhapur · Clothing',
-    center:[-752.018,-397.378],angle:-.21,span:3.36,radius:1.91,lift:1.64,
-    footprintIds:["dfe07499-ef86-40cf-90b4-829abbe0c671"],footprintHeights:[1.37],aliases:["Ramraj Cotton Linen","Ramraj cloth stores"],
-    fact:'The Madhapur store sells cotton shirts and traditional dhotis along the main shopping street.',
+    center:[-741.86,-393.45],angle:.73,span:4.53,radius:2.17,lift:2.71,
+    footprintIds:["00c24876-c5e0-4ccd-ba23-c4cf1ebb2bb5"],footprintHeights:[2.462],aliases:["Ramraj Cotton Linen","Ramraj cloth stores","Roman Island Madhapur"],
+    fact:'Ramraj and Roman Island share a raised shopfront at metro pillar C1717 in Madhapur.',
+  },
+  pru:{
+    id:'icici-prudential-mutual-fund-madhapur',name:'ICICI Prudential Mutual Fund, Madhapur',category:'Madhapur · Finance',
+    center:[-752.018,-397.378],angle:.55,span:3.36,radius:1.91,lift:1.64,
+    footprintIds:["dfe07499-ef86-40cf-90b4-829abbe0c671"],footprintHeights:[1.37],aliases:["ICICI Prudential AMC Madhapur"],
+    fact:'The office faces Hitech City Road below the salon and study-abroad offices.',
   },
   pharmacy:{
     id:'shadan-pharmacy-peerancheru',name:'Shadan College of Pharmacy',category:'Peerancheru · Pharmacy college',
@@ -108,14 +114,14 @@ const places={
   },
   vij:{
     id:'vijetha-nallagandla',name:'Vijetha Supermarket, Nallagandla',category:'Nallagandla · Supermarket',
-    center:[-1657.951,-750.179],angle:1.719,span:8.5,radius:3.69,lift:1.31,
-    footprintIds:["20def918-d0fe-4a45-95d3-5a7437766c19","3a53a3ae-5361-480e-9817-7c064e3a43b1"],footprintHeights:[1.04,0.081],aliases:["Vijetha","Vijetha Super Market Nallagandla"],
+    center:[-1657.951,-750.179],angle:1.719,span:8.5,radius:3.69,lift:.84,
+    footprintIds:["20def918-d0fe-4a45-95d3-5a7437766c19","3a53a3ae-5361-480e-9817-7c064e3a43b1"],footprintHeights:[0.57,0.081],aliases:["Vijetha","Vijetha Super Market Nallagandla"],
     fact:'The supermarket faces the main road beside Ratnadeep in Nallagandla.',
   },
   ratna:{
     id:'ratnadeep-nallagandla',name:'Ratnadeep, Nallagandla',category:'Nallagandla · Supermarket',
-    center:[-1658.09,-753.848],angle:1.709,span:7.8,radius:3.39,lift:1.24,
-    footprintIds:["8125a72d-69ef-4149-9710-d1dcea2ac91f"],footprintHeights:[0.97],aliases:["Ratnadeep","Ratnadeep Super Market Nallagandla"],
+    center:[-1658.09,-753.848],angle:1.709,span:7.8,radius:3.39,lift:.84,
+    footprintIds:["8125a72d-69ef-4149-9710-d1dcea2ac91f"],footprintHeights:[0.57],aliases:["Ratnadeep","Ratnadeep Super Market Nallagandla"],
     fact:'The grocery store occupies the northern part of the shopping block beside Vijetha.',
   },
   nara2:{
@@ -186,9 +192,9 @@ const places={
   },
   skoda:{
     id:'pps-skoda-kothaguda',name:'PPS Škoda Showroom, Kothaguda',category:'Kondapur · Car showroom',
-    center:[-1045.928,-595.586],angle:2.878,span:5.6,radius:2.53,lift:2.23,
-    footprintIds:['465cae3b-4f9f-481b-9fd0-d0298c8573a1'],footprintHeights:[1.96],aliases:["PPS Skoda Kondapur","Lorven Tiara","PPS Skoda"],
-    fact:'The dealership displays cars at street level in Lorven Tiara, near Kothaguda junction.',
+    center:[-1045.928,-595.586],angle:2.97,span:5.74,radius:2.76,lift:2.39,
+    footprintIds:['465cae3b-4f9f-481b-9fd0-d0298c8573a1'],footprintHeights:[2.14],aliases:["PPS Skoda Kondapur","Lorven Tiara","PPS Skoda","Awfis Lorven Tiara"],
+    fact:'PPS Škoda displays its cars behind the street-level glass of Lorven Tiara. Awfis occupies the four floors above the showroom.',
   },
   police:{
     id:'cyberabad-police-commissionerate',name:'Cyberabad Police Commissionerate',category:'Gachibowli · Police headquarters',
@@ -246,9 +252,9 @@ const places={
   },
   med:{
     id:'medplus-nallagandla',name:'MedPlus, Nallagandla',category:'Nallagandla · Pharmacy',
-    center:[-1651.121,-697.26],angle:1.745,span:4.6,radius:2.09,lift:1.21,
-    footprintIds:['b169e398-b3a2-4b04-b8aa-9e64fa0d40ed'],footprintHeights:[0.944],aliases:["MedPlus Nallagandla Main Road","MedPlus"],
-    fact:'The pharmacy occupies a corner on the main shopping road through Nallagandla.',
+    center:[-1651.121,-697.26],angle:1.30,span:4.6,radius:2.09,lift:2.09,
+    footprintIds:['b169e398-b3a2-4b04-b8aa-9e64fa0d40ed'],footprintHeights:[1.806],aliases:["MedPlus Nallagandla Main Road","MedPlus","MedPlus Diagnostics Nallagandla"],
+    fact:'The green cross marks the pharmacy entrance beneath the red MedPlus Diagnostics frontage on Nallagandla Road.',
   },
 } satisfies Record<keyof typeof survey,Pick<CitySite,'id'|'name'|'category'|'center'|'angle'|'span'|'radius'|'lift'|'footprintIds'|'footprintHeights'|'aliases'|'fact'>>;
 

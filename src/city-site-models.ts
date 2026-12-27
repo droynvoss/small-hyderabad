@@ -251,7 +251,14 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('ecil-area:ed-'))return eastDistrictModels??=import('./east-district-models')
     .then<SiteModels>(({eastDistrictBuilders})=>({builders:eastDistrictBuilders,batchSize:18,centerBatches:true}));
   if(key.startsWith('jubilee-venue:wd-'))return westDistrictModels??=import('./west-district-models')
-    .then<SiteModels>(({westDistrictBuilders})=>({builders:westDistrictBuilders,batchSize:18,centerBatches:true}));
+    .then<SiteModels>(({westDistrictBuilders})=>({
+      builders:westDistrictBuilders,batchSize:18,centerBatches:true,
+      async addDetails(model,art,coverage,signal,site){
+        if(site.key!=='jubilee-venue:wd-skoda')return;
+        const {addSkodaCars}=await import('./pps-skoda-showroom');
+        if(!signal.aborted)addSkodaCars(model,art,coverage,signal);
+      },
+    }));
   if(key.startsWith('jubilee-venue:wa-'))return westAvenueModels??=import('./west-avenue-models')
     .then<SiteModels>(({westAvenueBuilders})=>({builders:westAvenueBuilders,batchSize:18,centerBatches:true}));
   if(key.startsWith('banjara-roadside:na-'))return northAvenueModels??=import('./north-avenue-models')
@@ -642,7 +649,17 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({secunderabadBuilders})=>({builders:secunderabadBuilders}))
     .catch(error=>{secunderabadModels=undefined;throw error;});
   if(key.startsWith('district:'))return districtModels??=import('./district-models')
-    .then<SiteModels>(({districtBuilders})=>({builders:districtBuilders}))
+    .then<SiteModels>(({districtBuilders,pearlCars})=>({
+      builders:districtBuilders,
+      async addDetails(model,art,coverage,signal,site){
+        if(site.id!=='ncl-pearl')return;
+        const {addDealerDisplay}=await import('./dealer-display');
+        if(signal.aborted)return;
+        const cars=pearlCars(art);
+        addDealerDisplay(model,coverage,signal,'showroom-seltos',cars.kia);
+        addDealerDisplay(model,coverage,signal,'showroom-safari',cars.tata);
+      },
+    }))
     .catch(error=>{districtModels=undefined;throw error;});
   if(key==='isbCampus')return isbCampusModels??=Promise.all([
     import('./eastern-and-isb-models'),import('./isb-landscape'),

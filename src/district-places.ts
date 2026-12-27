@@ -96,7 +96,7 @@ const entries:Entry[] = [
   ['yashoda-hitec-city','Kothaguda','Yashoda Hospitals, HITEC City','YASHODA',19,'glass',deepBlue,
     'Yashoda’s Kothaguda campus faces the road from HITEC City to JNTU. The hospital groups its wards and specialist units around a broad podium.',['Yashoda Kothaguda','Yashoda Hospital Hitech City'],.83,45],
   ['ncl-pearl','East Maredpally','NCL Pearl','NCL PEARL',8,'glass',grey,
-    'NCL Pearl is on S D Road near Sangeet Circle, opposite Hyderabad Bhawan. The street façade has a curved blue-glass corner and a tall sign panel for NCL and Nagarjuna Cement.',['NCL Pearl Sangeet','NCL Pearl Secunderabad'],-.39,15],
+    'NCL Pearl faces Rail Nilayam Road near Sangeet Circle. Kia and Jasper Tata share the ground floor, with a second Tata showroom above them.',['NCL Pearl Sangeet','NCL Pearl Secunderabad','Jasper Tata Motors Secunderabad','Tata Motors NCL Pearl','Kia NCL Pearl','Kia Secunderabad'],-.29,10],
   ['sainikpuri-post-office','Defence Colony','Sainikpuri Post Office','INDIA POST',1,'stone',buff,
     'The neighbourhood post office sits by the Sai Baba Temple in Defence Colony, near the north end of the Sainikpuri market streets.',['Sainikpuri SO','Defence Colony Post Office'],.80,12],
   ['osmania-general-hospital','Afzal Gunj','Osmania General Hospital','OSMANIA',3,'heritage',buff,

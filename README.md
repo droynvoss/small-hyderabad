@@ -161,6 +161,11 @@ These display vehicles use the models credited below under [CC BY 4.0](https://c
 
 | Model | Creator | Source |
 | --- | --- | --- |
+| 2022 Škoda Kodiaq TSI 330 | 007 (tangwang920) | [Sketchfab](https://sketchfab.com/3d-models/2022-skoda-kodiaq-tsi-330-552f742607924f58a7b64fbc4a5a1744), exterior only, repainted |
+| 2025 Škoda Octavia RS | tonielpro520 | [Sketchfab](https://sketchfab.com/3d-models/2025-skoda-octavia-rs-5c1ffc9110464efd8181fc51598814a7), exterior only, repainted |
+| Škoda Kushaq | pranoy1392 | [Sketchfab](https://sketchfab.com/3d-models/kushaq-material-ccf0c286b9b44c35a2cc9bea835fe5cb) · [Objaverse copy](https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-018/ccf0c286b9b44c35a2cc9bea835fe5cb.glb), wheels, glazing, trim and paint added |
+| Kia Seltos SX-TGDI 2021 | Siddharth K | [Sketchfab](https://sketchfab.com/3d-models/kia-seltos-sx-tgdi-2021-7b57354723d945cd864cda2cf0f5447d) |
+| 2021 Tata Safari | BHP3D, based on work by Tata Motors India and MODDING BEAST | [Sketchfab](https://sketchfab.com/3d-models/2021-tata-safari-3051714dba91468f9d3f4f15305c2541) |
 | Volkswagen Golf GTI | giuffridamassimino | [Sketchfab](https://sketchfab.com/3d-models/volkswagen-golf-gti-d576cd566ab74a37bfb4168c5348c21a) · [Objaverse copy](https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-031/d576cd566ab74a37bfb4168c5348c21a.glb) |
 | VW Beetle Florida v2 | Libau Media (robinmikart) | [Sketchfab](https://sketchfab.com/3d-models/vw-beetle-florida-v2-aa3c40db85234d1c9b261c5734ea99a9) · [Map Madness adaptation](https://github.com/freaxnx01/game-rhyflitzer/blob/main/assets/beetle.LICENSE.md), repainted for the map |
 | 1975 Porsche 911 Turbo | Lionsharp Studios | [Sketchfab](https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e) |

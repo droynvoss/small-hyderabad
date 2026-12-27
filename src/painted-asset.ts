@@ -8,7 +8,7 @@ import type { Showroom } from './showroom-places';
 
 export type VandeCar='vande-cab'|'vande-coach'|'vande-pantograph';
 export type VandeAsset=VandeCar|`${VandeCar}-saffron`;
-type ShowroomAsset=`showroom-${Exclude<Showroom,'volkswagen'>|'scorpio'|'bmw-x5'|'vw-golf'|'vw-beetle'}`;
+type ShowroomAsset=`showroom-${Exclude<Showroom,'volkswagen'>|'scorpio'|'bmw-x5'|'vw-golf'|'vw-beetle'|'kushaq'|'octavia'|'kodiaq'|'seltos'|'safari'}`;
 
 export type SpecialLhbAsset='lhb-shatabdi'|'lhb-eog'|'lhb-vistadome'|'lhb-humsafar'
   |'lhb-amrit-brake'|'lhb-amrit-general'|'lhb-amrit-pantry'|'lhb-amrit-sleeper'|'lhb-amrit-wap5'|'lhb-amrit-wap7'|'lhb-brake'|'lhb-duronto'|'lhb-economy'|'lhb-general'|'lhb-pantry'|'lhb-power'|'lhb-sleeper'|'lhb-wap5'|'lhb-wdp4d';
