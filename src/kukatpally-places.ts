@@ -41,11 +41,17 @@ const favourites={
 
 type Landmark=keyof typeof favourites;
 export type KukatpallyBlock=Landmark|`blocks-${number}-${number}-${number}`;
-export type KukatpallyKey=`kukatpally:${KukatpallyBlock}`;
+export type KukatpallyKey=`kukatpally:${KukatpallyBlock|'chutneys'}`;
 type IndexEntry={center:MapPoint;radius:number;footprints:[string,number][]};
 const layout=index as unknown as Record<KukatpallyBlock,IndexEntry>;
 
+// The KPHB restaurant promotes one existing retail shell to a selectable site.
+// Keep the survey index and the large anonymous block from owning it twice.
+export const chutneysBlock='blocks-8-11-0';
+export const chutneysIndex=layout[chutneysBlock].footprints.findIndex(([id])=>id==='ed778989-64e6-4971-8d22-8133f3a5ce08');
+
 export function retiredBlock(key:KukatpallyBlock,i:number){
+  if(key===chutneysBlock&&i===chutneysIndex)return true;
   return replacedStreetFootprints.has(layout[key].footprints[i]?.[0]);
 }
 
@@ -61,6 +67,16 @@ export const kukatpallySites:CitySite[]=(Object.entries(favourites) as [Landmark
     ...siteInfo(key),id,name,category,fact,aliases,span,angle,lift,importance:key==='bellezza'||key==='nexus'?5:4,
     labelSpan:Math.max(150,span*3.1),detailSpan:[Math.max(85,span*1.25),Math.max(157,span*2.7)],
   }));
+
+const [restaurantId,restaurantHeight]=layout[chutneysBlock].footprints[chutneysIndex];
+kukatpallySites.push({
+  id:'chutneys-kukatpally',key:'kukatpally:chutneys',name:'Chutneys, Kukatpally',labelText:'Chutneys',
+  category:'KPHB · Restaurant',aliases:['Chutneys KPHB','Chutneys JNTU','Chutneys Kukatpally'],
+  fact:'The Kukatpally branch of Chutneys serves South Indian vegetarian dishes on the main road near JNTU.',
+  center:[-724.02,-1016.985],pin:[-725.88,-1017.51],radius:2.59,
+  angle:-1.85,span:6.7,lift:.87,importance:2,labelSpan:41,detailSpan:[76,154],
+  footprintIds:[restaurantId],footprintHeights:[restaurantHeight],
+});
 
 export const kukatpallyBlocks:CitySite[]=Object.keys(layout).filter(key=>key.startsWith('blocks-'))
   .map(key=>({ ...siteInfo(key as KukatpallyBlock),id:`kukatpally-${key}`,name:'Kukatpally',category:'',

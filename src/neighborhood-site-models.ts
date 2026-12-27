@@ -585,32 +585,4 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
 
 }
 
-function *avenue(art:SiteArt,geo:SiteSurvey) {
-  const palette=['#c9c0a9','#b8b6a7','#d4c5b1','#b9c3b4','#bdab9a','#c8b8a1'];
-  for(const [i,ring] of geo.shapes!.entries()){
-    const f=frame(ring), y=art.floor(f.x,f.z), color=palette[i%palette.length], next=palette[(i+2)%palette.length];
-    const height=Math.max(.56,Math.min(2.85,geo.heights![i])), floors=Math.max(1,Math.round(height/.32));
-    art.prism(ring,y-.12,height+.12,color,next);
-    const side=geo.paths!.reduce((n,path)=>Math.min(n,distance2(...f.at(0,f.d*.55),path)),Infinity)
-      <geo.paths!.reduce((n,path)=>Math.min(n,distance2(...f.at(0,-f.d*.55),path)),Infinity)?1:-1;
-    const face=f.d*.50, [x,z]=f.at(0,side*(face+.017));
-    const windows=Math.max(2,Math.floor(f.w/.28));
-    for(let row=0;row<floors;row++){
-      const floor=y+height/floors*row+.05;
-      for(let k=0;k<windows;k++){
-        const u=f.w*.86*((k+.5)/windows-.5);
-        const [x,z]=f.at(u,side*(face+.027));
-        art.box(x,z,f.w/windows*.61,.047,.14,floor+.018,
-          ['#677e78','#76857e','#848575'][(k+row)%3],f.angle,'glass');
-        if((i*5+k*3+row)%11===0)art.box(x,z,f.w/windows*.54,.050,.118,floor+.028,'#d0a477',f.angle,'lamp');
-      }
-      if(row>0&&i%3!==2)art.box(x,z,f.w*.93,.19,.036,floor-.029,'#cfc4ac',f.angle);
-    }
-    const [rx,rz]=f.at(f.w*.22,-f.d*.15);
-    art.box(rx,rz,.27,.31,.15,y+height,'#b2a78f',f.angle);
-    if(i%3===1)art.cylinder(rx+.17,rz,.095,.13,y+height,'#777f77',10);
-    yield;
-  }
-}
-
-export const neighborhoodSiteBuilders={moula,qadam,falak,vihara,kbr,avenue};
+export const neighborhoodSiteBuilders={moula,qadam,falak,vihara,kbr};

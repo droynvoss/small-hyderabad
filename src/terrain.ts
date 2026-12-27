@@ -81,6 +81,16 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
         float seam = smoothstep(.12,.43,layers.x+layers.y*.20);
         graniteShade = rockCoverage*(layers.y*.22 + tooth.x*.11 - seam*.09);
       }
+      // Dashes of dry pigment follow the grain. Break the stroke into
+      // small groups so blank ground between houses reads as washes of ink.
+      float streetScale=1.-smoothstep(.012,.047,grainWidth);
+      if(streetScale>0.){
+        vec2 brush=texture2D(terrainPigment, fiber*vec2(.039,.092)).gb-.5;
+        float mark=fract((fiber.y+fiber.x*.32)*12.+tooth.y*.44+brush.x);
+        float nib=smoothstep(.62,.93,mark)*smoothstep(.09,.31,brush.x+tooth.z*.44);
+        float salt=smoothstep(.23,.48,tooth.z-tooth.x*.32)*smoothstep(.11,.27,-brush.x);
+        diffuseColor.rgb*=1.+streetScale*(brush.y*vec3(.20,.13,.08)+.11*brush.x-.085*nib+.13*salt);
+      }
       float contourStrength = 1.0-.76*rockCoverage;
       // Paint dry tips and deeper green clumps only on the land-cover greens.
       // Reuse the ground's filtered grain so the tufts fade before they alias.

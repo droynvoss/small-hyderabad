@@ -30,7 +30,8 @@ export const westDiscoverySites = [
   {
     key:'west-discovery:mpm',id:'mpm-timesquare-punjagutta',name:'MPM Timesquare',category:'Punjagutta · Shopping centre',
     center:[-178.23,-226.63],span:22,angle:.98,lift:4.6,radius:7,importance:4,labelSpan:420,
-    aliases:['MPM Time Square','MPM Timesquare Mall','MPM Time Square Mall','MPM Mall Punjagutta','MPM Panjagutta'],
+    aliases:['MPM Time Square','MPM Timesquare Mall','MPM Time Square Mall','MPM Mall Punjagutta','MPM Panjagutta',
+      'Zudio MPM Timesquare','The Bear House Punjagutta','Banana Club Panjagutta','Solitario Diamonds MPM Timesquare'],
     fact:'The glass-fronted shopping and office complex stands at Nagarjuna Circle, where Banjara Hills Road No. 1 meets Punjagutta.',
     footprintIds:['6b5d39a7-bfb2-4e85-9a91-b00e4f9bb453'],footprintHeights:[4.1],
   },

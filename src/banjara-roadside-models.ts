@@ -24,9 +24,7 @@ const grounds=survey.compound as unknown as {
 const cream='#c9c2b1',paving='#acaa9e',bronze='#9d7651',glass='#456470';
 const lit='#e2b780';
 const shopfronts={
-  broadway:{color:'#55646a',roof:'#b9b7ae',front:[-.25,.96],floor:.66,signs:[
-    ['FOODSTORIES',.73,.475,.36,'#f2dfb4'],['BROADWAY',.28,.515,.40,'#f2efe1'],
-  ]},
+  broadway:{color:'#55646a',roof:'#b9b7ae',front:[-.25,.96],floor:.66,signs:[]},
   qmart:{color:'#bbb4a5',roof:'#aaa89f',front:[.59,.81],floor:.48,signs:[
     ['Q MART',.25,1.04,.36,'#f4dfc7'],['SKECHERS',.68,.39,.49,'#dce8e8'],
   ]},
@@ -313,7 +311,7 @@ function* storefront(art:SiteArt,key:ShopKey) {
   const openFront=key==='broadway'||key==='karafa'||key==='qmart'||key==='concu';
   const facadeWidth=key==='concu'?.60:.92;
   const first=(1-facadeWidth)/2,last=1-first;
-  const nose=key==='broadway'?.25:key==='alliance'?.16:.13;
+  const nose=key==='broadway'?.096:key==='alliance'?.16:.13;
   const floor=spec.floor;
   const glassHeight=key==='karafa'?.73:floor-.068;
   const storefrontBottom=y+.047,storefrontTop=y+glassHeight;
@@ -343,21 +341,50 @@ function* storefront(art:SiteArt,key:ShopKey) {
     yield;
   }
   if(key==='broadway'){
-    front.ledge(.035,.96,y+.599,y+.686,.28,'#c7c2b3');
-    front.ledge(.07,.93,y+.418,y+.565,.09,'#38443f');
+    // BSR One has two independent entries on Road No. 2. Keep the marks on
+    // the glass transoms, ahead of the mullions and clear of the slab edge.
+    front.ledge(.035,.96,y+.604,y+.673,.113,'#c7c2b3');
     front.ledge(.075,.94,top-.073,top+.07,.14,'#55656d');
-    const planting=[across(front,.14,.31),across(front,.81,.31)];
-    compoundWall(art,planting,.11,'#85877a');
-    for(let n=0;n<9;n++)shrub(art,...across(front,.17+n*.074,.27),.17,n+612);
-    for(const t of [.22,.67])gardenTree(art,...across(front,t,.37),.77,611+t*100);
-    for(const t of [.13,.29,.46,.61,.80]){
-      const p=across(front,t,.27);
-      art.glow(p[0],p[1],y+.60,2.8,6);
+    front.ledge(.04,.501,y+.329,y+.601,.076,'#233338');
+    front.ledge(.512,.959,y+.329,y+.601,.076,'#354136');
+    facadeMark(front,'BROADWAY',.271,y+.466,.635,.251,.087,'#fffcf5');
+    facadeMark(front,'బ్రాడ్వే',.134,y+.47,.271,.091,.087,'#fffcf5',true,null);
+    facadeMark(front,'FOODSTORIES',.736,y+.492,.857,.164,.087,'#fffdf4');
+    facadeMark(front,'COME FIND YOURS',.736,y+.374,.451,.044,.087,'#fffdf4',true,null);
+    for(const t of [.043,.506,.957])front.ledge(t-.009,t+.009,y+.028,y+.598,.09,'#b9b9ac');
+    for(const t of [.271,.736]){
+      const dark=t<.5;
+      const stone=dark?'#394249':'#c7c5b8';
+      front.panel(t-.088,t+.088,y+.015,y+.324,'#243943','glass',.052);
+      for(const k of [-1,1]){
+        const u=t+k*.034;
+        front.panel(u-.032,u+.032,y+.026,y+.314,dark?'#54727e':'#657e72','glass',.056);
+        front.ledge(u-.0019,u+.0019,y+.104,y+.208,.073,'#c5c5b9');
+        front.ledge(t+k*.084-.003,t+k*.084+.003,y+.004,y+.327,.082,stone);
+        const [x,z]=across(front,t+k*.129,.206);
+        art.cylinder(x,z,.068,.091,art.floor(x,z)+.042,'#88715a',9,.083);
+        art.cylinder(x,z,.098,.128,art.floor(x,z)+.133,'#486d38',8,.054);
+      }
+      for(let i=0;i<3;i++){
+        const offset=.085+i*.062;
+        const [x,z]=across(front,t,offset);
+        art.box(x,z,.687,.064,.066-i*.017,art.floor(x,z)+.038,stone,Math.atan2(front.nx,front.nz));
+      }
+      art.grade([across(front,t-.094,.28),across(front,t+.094,.28),
+        across(front,t+.094,.533),across(front,t-.094,.533)],.041,paving);
+      const [x,z]=across(front,t,.205);
+      art.glow(x,z,y+.55,2.1,6);
     }
+    for(const t of [.062,.466,.546,.922])shrub(art,...across(front,t,.266),.114,Math.round(t*1000));
     equipment(art,axis,-.26,-.27,.99,.69,top,.19);
     const [sides,...roadside]=grounds.broadway.walls;
     compoundWall(art,sides,.23,'#9d9b8c');
-    for(const edge of roadside)compoundWall(art,edge,.14,'#86877b');
+    // Break the street wall at both entrances instead of fencing off the steps.
+    compoundWall(art,roadside[0],.14,'#86877b');
+    for(const [a,b] of [[.065,.158],[.387,.62],[.85,.897]]){
+      const edge=[a,b].map(t=>across(front,t,.423-.119*t));
+      compoundWall(art,edge,.109,'#86877b');
+    }
     art.path([[-365.25,-222.31],[-364.74,-221.21],[-364.18,-219.35],[-363.99,-218.78]],.48,.045,'#b2aca0');
     const woodland:Ring=[[-366.90,-227.04],[-365.63,-228.08],[-363.40,-228.63],[-362.36,-228.94]];
     for(const [i,[x,z]] of woodland.entries()){
@@ -373,6 +400,10 @@ function* storefront(art:SiteArt,key:ShopKey) {
   }
   if(key==='zouq'){
     front.ledge(.12,.85,y+.47,y+.76,.08,'#51443b');
+    // Keep the bank below the restaurant and forward of the ground-floor canopy.
+    front.ledge(.09,.91,y+.258,y+.356,.139,'#007b6e');
+    front.ledge(.09,.14,y+.258,y+.356,.142,'#ed7326');
+    facadeMark(front,'IDBI BANK',.52,y+.307,.48,.069,.146,'#fffaf1');
     for(const t of [.26,.50,.74]){
       const w=.037;
       front.panel(t-w,t+w,y+.47,y+.51,'#d1aa72','lamp',.087);
@@ -420,9 +451,8 @@ function* storefront(art:SiteArt,key:ShopKey) {
     art.grade([across(front,first,.015),across(front,last,.015),across(front,last,nose+.055),across(front,first,nose+.055)],.041,paving);
   }
   for(const [caption,t,height,fraction,color] of spec.signs){
-    const depth=key==='broadway'||key==='zouq'||key==='qmart'?.102:.077;
-    if(key==='broadway')facadeMark(front,caption,t,y+.49,front.length*fraction,.125,.106,color);
-    else if(caption==='Q MART')facadeMark(front,caption,t,y+height,.378,.368,depth,color);
+    const depth=key==='zouq'||key==='qmart'?.102:.077;
+    if(caption==='Q MART')facadeMark(front,caption,t,y+height,.378,.368,depth,color);
     else panelSign(front,caption,t,y+height,fraction,color,depth);
   }
   const [x,z]=across(front,.50,.105);

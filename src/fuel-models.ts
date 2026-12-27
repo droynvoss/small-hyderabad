@@ -1,7 +1,7 @@
-import {fuelPlots,type FuelPlot,type FuelKey} from './fuel-places';
+import {fuelPlots,rameshwarCanopy,type FuelPlot,type FuelKey} from './fuel-places';
 import {yard} from './heritage-district-kit';
 import {facadeMark,walls} from './hitec-facade';
-import type {SiteArt} from './site-model-kit';
+import type {Ring,SiteArt} from './site-model-kit';
 
 const liveries={
   bp:{mark:'BHARAT PETROLEUM EMBLEM',name:'Bharat Petroleum',base:'#145389',stripe:'#ffcd25',panel:'#fff8d5'},
@@ -10,13 +10,47 @@ const liveries={
   shell:{mark:'SHELL',name:'Shell',base:'#d53529',stripe:'#ffcf21',panel:'#fff9e8'},
 };
 
-function* forecourt(art:SiteArt,[,brand,x,z,turn,w,d]:FuelPlot){
+// The forecourt tapers to the kerb. The lane to the west and the building
+// immediately south are separate parcels. Keep both clear of the pumps.
+function rameshwarApron(art:SiteArt,q:ReturnType<typeof yard>,w:number,d:number){
+  const perimeter:Ring=[q.at(-w/2,d/2),q.at(-w/2,-d/2),q.at(w/2,-d/2),
+    [-272.39,-251.96],[-270.05,-251.49]];
+  art.grade([...perimeter,[-270.14,-247.91]],.062,'#b2b0a7');
+  for(let i=1;i<perimeter.length;i++){
+    const a=perimeter[i-1],b=perimeter[i],low=Math.min(art.floor(...a),art.floor(...b));
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1]),turn=Math.atan2(a[1]-b[1],b[0]-a[0]);
+    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,top=art.floor(x,z)+.206;
+    art.box(x,z,length,.036,top-low,low,'#c7c3b3',turn);
+    art.box(x,z,length,.042,.02,top,'#73787c',turn);
+    art.box(...b,.055,.055,.21,art.floor(...b)+.042,'#e3ded0');
+  }
+  // Separate the two movements at the street without blocking either throat.
+  const separator=yard(art,-270.344,-249.052,.04);
+  separator.box(0,0,.195,.448,.051,separator.grade(0,0)+.062,'#f0dba9');
+  for(const v of [-.14,0,.14]){
+    const p=separator.at(0,v);
+    art.ellipsoid(...p,art.floor(...p)+.135,.078,.076,.09,'#496c40');
+  }
+  // Two-wheelers stand along the back edge of the northern service bay.
+  for(let i=0;i<4;i++){
+    const u=1.657,v=-.64+i*.169;
+    q.box(u,v,.306,.009,.004,q.grade(u,v)+.063,'#eee5d1');
+    if(i<3)art.parkVehicle('scooter',...q.at(u,v+.083),q.turn,.189,.066);
+  }
+  art.parkVehicle('car',...q.at(-.014,.172),q.turn+Math.PI/2,.386,.066,'#e0e2df');
+  art.parkVehicle('scooter',...q.at(-.849,.392),q.turn+Math.PI/2,.19,.066);
+  for(const [x,z,h] of [[-272.16,-251.62,.61],[-271.81,-251.54,.52],[-270.33,-251.29,.57]])
+    art.tree(x,z,h,'#416440');
+}
+
+function* forecourt(art:SiteArt,[id,brand,x,z,turn,w,d]:FuelPlot){
   const q=yard(art,x,z,turn),{name,mark,base,stripe,panel}=liveries[brand];
   const kiosk=d>1.95,wings=w>2.8?3:w>1.28?2:1;
   const cw=w*.83,cd=d*(kiosk?.57:.73),v=kiosk?d*.083:0;
   const roof=q.rectangle(0,v,cw,cd);
   const top=Math.max(...roof.map(p=>art.floor(...p)))+.535;
-  art.grade(q.rectangle(0,0,w,d),.062,'#b2b0a7');
+  if(id===rameshwarCanopy)rameshwarApron(art,q,w,d);
+  else art.grade(q.rectangle(0,0,w,d),.062,'#b2b0a7');
   art.prism(roof,top,.103,base,'#e6e6da');
   for(const [i,face] of walls(art,roof).entries()){
     face.ledge(0,1,top+.079,top+.104,.009,stripe);

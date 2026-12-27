@@ -43,6 +43,11 @@ import bmw from './logos/bmw.webp?no-inline';
 import vw from './logos/vw.webp?no-inline';
 import benz from './logos/benz.webp?no-inline';
 import toyota from './logos/toyota.webp?no-inline';
+import dynamicRyderz from './logos/dynamic-ryderz.svg?no-inline';
+import littleFlower from './logos/little-flower-ice.svg?no-inline';
+import vinfastV from './logos/vinfast-v.svg?no-inline';
+import vinfast from './logos/vinfast.svg?no-inline';
+import husqvarnaMoto from './logos/husqvarna-moto.svg?no-inline';
 import ktm from './logos/ktm.webp?no-inline';
 import cinepolis from './logos/cinepolis.webp?no-inline';
 import novotel from './logos/novotel.webp?no-inline';
@@ -110,6 +115,7 @@ import myhome from './logos/myhome.svg?no-inline';
 import canon from './logos/canon.webp?no-inline';
 import porsche from './logos/porsche.svg?no-inline';
 import pvr from './logos/pvr.webp?no-inline';
+import ratnadeepSelect from './logos/ratnadeep-select.svg?no-inline';
 import ratnadeep from './logos/ratnadeep.svg?no-inline';
 import reliance from './logos/reliance.webp?no-inline';
 import royalenfield from './logos/royalenfield.svg?no-inline';
@@ -147,7 +153,11 @@ import virtusa from './logos/virtusa.svg?no-inline';
 import hyatt from './logos/hyatt.svg?no-inline';
 import sheraton from './logos/sheraton.svg?no-inline';
 
+import bata from './logos/bata.svg?no-inline';
+import cherma from './logos/cherma.svg?no-inline';
+
 export const commercialLogos:Record<string,string>={
+  'BATA':bata,'CHERMA’S':cherma,
   'WEWORK':krisheWeWork,
   'LE MÉRIDIEN':leMeridien,
   'HSBC':hsbc,
@@ -187,6 +197,11 @@ export const commercialLogos:Record<string,string>={
   'MERCEDES-BENZ':benz,
   'TOYOTA':toyota,
   'KTM':ktm,
+  'DYNAMIC RYDERZ':dynamicRyderz,
+  'LITTLE FLOWER':littleFlower,
+  'VINFAST V':vinfastV,
+  'VINFAST':vinfast,
+  'HUSQVARNA':husqvarnaMoto,
   'CINEPOLIS':cinepolis,
   'NOVOTEL':novotel,
   'WESTIN':westin,
@@ -261,6 +276,7 @@ export const commercialLogos:Record<string,string>={
   'SMARTVISION':smartVision,
   'PIZZA HUT':pizzaHut,
   'RATNADEEP':ratnadeep,
+  'RATNADEEP SELECT':ratnadeepSelect,
   'RELIANCE DIGITAL':reliance,
   'ROYAL ENFIELD':royalenfield,
   'SAFRAN':safran,

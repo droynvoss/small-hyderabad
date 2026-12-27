@@ -639,7 +639,14 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       }
     }
     const arms=city['levelCrossings'].arms;
-    return {stops,arms:arms.count,rise:arms.count?arms.instanceMatrix.array[10*16+13]-arms.instanceMatrix.array[13]:null};
+    const vendors:{x:number;z:number;kind:string}[]=[];
+    const street=city['passengers']?.street.group;
+    if(street?.visible)for(const mesh of street.children){
+      if(!(mesh instanceof T.InstancedMesh)||!mesh.visible||!mesh.name.startsWith('Street vendors'))continue;
+      const m=mesh.instanceMatrix.array;
+      for(let i=0;i<mesh.count*16;i+=16)vendors.push({x:m[i+12],z:m[i+14],kind:mesh.name.split(' · ')[1]});
+    }
+    return {vendors,stops,arms:arms.count,rise:arms.count?arms.instanceMatrix.array[10*16+13]-arms.instanceMatrix.array[13]:null};
   }
 
   Object.assign(window,{mapRegression:{crossingSurvey,streetActivity,prepareView,ready,groundTransit,roadMetrics,waterMetrics,waterDetailAt,terrainMetrics,kbrPilotMetrics,

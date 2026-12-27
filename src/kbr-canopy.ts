@@ -263,7 +263,7 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
       const {x,z,s,h,kind}=tree;
       const seed=Math.abs(Math.round(x*183+z*227));
       const wood=kind==='forest'||kind==='wood';
-      const tone=type>=12?.72+(seed%31)*.017:(wood?.81:.87)+(seed%29)*.007;
+      const tone=kind==='shade'?.56+(seed%31)*.012:type>=12?.72+(seed%31)*.017:(wood?.81:.87)+(seed%29)*.007;
       o.position.set(x,terrain(x,z),z);
       o.rotation.y=tree.angle??seed*2.39996;
       const radius=coverage&&kind==='scrub'?s*.74:s;

@@ -418,3 +418,13 @@ test('Healthway canopy clears the service roads and crossing lanes, including Na
     }
   }
 });
+
+test('side streets meet the kerb without cutting along parallel lanes or under bridges',()=>{
+  const p=[[0,0],[8,0]];
+  const {mouth}=streetMargins([{k:'primary',p}]);
+  assert.equal(mouth([4,0],[4,3],.27,false)[4],.536);
+  assert.equal(mouth([4,0],[4,-3],.27,false)[4],.536);
+  assert.equal(mouth([4,0],[7,.1],.27,false),undefined);
+  assert.equal(mouth([4,0],[4,.4],.27,false),undefined);
+  assert.equal(streetMargins([{k:'primary',p,y:1}]).mouth([4,0],[4,3],.27,false),undefined);
+});

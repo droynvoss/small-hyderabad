@@ -20,7 +20,6 @@ function gate(art:SiteArt,a:MapPoint,b:MapPoint,color=limestone){
 }
 
 function abids(art:SiteArt){
-  gate(art,[120.7,130.56],[120.71,131.58],'#946957');
   gate(art,[120.74,135.58],[120.75,136.42],'#946957');
   const school=yard(art,121.94,136.22,-.035);
   const court=school.rectangle(0,0,1.83,3.55);
@@ -44,17 +43,17 @@ function abids(art:SiteArt){
     bench(art,122.19,131.04+side*.86,0);
   }
   for(const x of [121.26,123.93])for(const z of [130.28,131.85])poleLight(art,x,z,.48);
-  signAt(art,120.56,132.43,-1.57,1.16,'ST GEORGES','#773e36');
   // Bookcases face the pavement. Keep the cross-drive and school entrances open.
-  for(const z of marketWalk.regular){
+  for(const [k,z] of marketWalk.regular.entries()){
+    const tiers=k%3===2?2:3;
     const q=yard(art,marketWalk.x+.62,z,-Math.PI/2),y=q.grade(0,0)+.098;
-    q.box(0,0,.57,.085,.258,y,'#895e41');
-    for(let i=0;i<3;i++){
+    q.box(0,0,.57,.085,.081*tiers+.015,y,k%2?'#6f4331':'#895e41');
+    for(let i=0;i<tiers;i++){
       q.box(0,-.041,.58,.074,.014,y+.081*i,limestone);
       for(let j=0;j<12;j++)q.box(-.25+j*.045,-.054,.039,.041,.052+((i+j)%3)*.007,y+.013+i*.081,
-        ['#cc743c','#487783','#9c3f39','#d3a349','#59644f'][(i*2+j)%5]);
+        ['#cc743c','#487783','#9c3f39','#d3a349','#59644f'][(i*2+j+k)%5]);
     }
-    q.box(0,0,.61,.16,.036,y+.258,'#594332');
+    q.box(0,0,.61,.16,.036,y+.081*tiers+.015,'#594332');
   }
 }
 

@@ -11,6 +11,14 @@ const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true
   server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
 const stats={models:0,structures:0,signs:0,logos:0,brandedSites:0,trees:0,vehicles:0};
+// Public street points from the road tiles. Keep these independent of the
+// camera so rotating both a storefront and its view cannot mask a reversal.
+const publicApproaches=new Map([
+  ['niloufer-banjara-hills',[-393.56,-94.85]],['niloufer-himayatnagar',[229.01,61.43]],
+  ['niloufer-lakdikapul',[-23.16,58.78]],['niloufer-red-hills',[-24.62,47.65]],
+  ['niloufer-hitec-city',[-932.91,-321.37]],['cafe-niloufer-attapur',[-374.05,192]],
+  ['kamal-watch-banjara-east',[-177.7,-215.2]],
+]);
 const issues=[],tiles=new Map();
 // Compare neighbouring models too. Tenants and the building shell can share a wall.
 const surveys=[],frontageRows=[];
@@ -161,6 +169,8 @@ try{
   const {facadeLogos}=await load('facade-logos');
   const {facadeViews}=await load('facade-views');
   const {customSites}=await load('custom-sites');
+  const {citySites}=await load('city-site-places');
+  const tenants=new Map(citySites.filter(s=>s.artworkSiteId).map(s=>[s.id,s]));
   const {siteModules}=await load('city-site-models');
   // The stored ATR uses the live fleet's lazy mesh library. Node's fetch
   // cannot read Vite's local file URL, so preload it before surveying sites.
@@ -230,11 +240,29 @@ try{
         console.log(JSON.stringify({id,logos:marks.length,captions}));
       }
       const angle=facadeViews[id]?.angle??site.angle??site.rotation+.64;
-      if(marks.length&&!marks.some(({a,b,c})=>{
+      // A neighbouring tenant or gym sign cannot stand in for the store itself.
+      const isVishal=id.startsWith('vishal-mega-mart-');
+      const frontage=isVishal?marks.filter(({caption,logo=caption})=>logo==='VISHAL MEGA MART'):marks;
+      if(isVishal&&!frontage.length)issue(site,'missing Vishal storefront logo',...site.center);
+      function visibleFrom({a,b,c},view){
         const [ux,uy,uz]=b.map((v,i)=>v-a[i]),[vx,vy,vz]=c.map((v,i)=>v-a[i]);
         const normal=Math.atan2(uy*vz-uz*vy,ux*vy-uy*vx);
-        return Math.cos(normal-angle)>=.5;
-      }))issue(site,'logo faces away from selection',...site.center,marks[0].caption);
+        return Math.cos(normal-view)>=.5;
+      }
+      // Shared shells may have tenants on different elevations. Validate each
+      // tenant from its own pin, without counting it as the host's sign.
+      for(const sign of frontage.filter(s=>s.tenantId)){
+        const tenant=tenants.get(sign.tenantId);
+        if(tenant?.artworkSiteId!==id||!visibleFrom(sign,facadeViews[tenant.id]?.angle??tenant.angle))
+          issue(site,'tenant logo faces away from selection',...site.center,sign.caption);
+      }
+      const primary=frontage.filter(s=>!s.tenantId);
+      const street=publicApproaches.get(id);
+      if(street&&!primary.some(sign=>visibleFrom(sign,Math.atan2(
+        street[0]-(sign.b[0]+sign.c[0])/2,street[1]-(sign.b[2]+sign.c[2])/2))))
+        issue(site,'storefront faces away from public approach',...site.center);
+      if(primary.length&&!primary.some(sign=>visibleFrom(sign,angle)))
+        issue(site,'logo faces away from selection',...site.center,primary[0].caption);
     }catch(error){
       console.error(id,error.message,error.stack?.split('\n')[1]);
       process.exitCode=1;

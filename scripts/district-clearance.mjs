@@ -1,3 +1,4 @@
+import {alignJubileeVenueRoad,banjaraRoadsideAccess} from '../src/banjara-access.mjs';
 import {pointInPolygon} from '../src/geo.mjs';
 import {laneOffset} from '../src/hyderabad-flyovers.mjs';
 import {continuousRailways} from '../src/rail-centrelines.mjs';
@@ -137,7 +138,15 @@ function sameRing(a,b) {
 // road fitting. Only use at-grade, through local streets here. Service roads
 // and paths often lead into buildings, covered drives or a private courtyard.
 export function repairDistrict(buildings,roads,tracks,references,stats,unusable) {
-  const local=roads.filter(road=>!road.y&&(road.k==='residential'||road.k==='unclassified'));
+  // A service drive has a narrower swept area than the street feeding it.
+  // Include its actual width in the packing-time clearance pass without
+  // adding it to the through-road network or clearing footpaths.
+  const local=[];
+  for(const road of roads){
+    if(road.y||road.profile)continue;
+    if(road.k==='residential'||road.k==='unclassified')local.push(road);
+    else if(road.k==='service')local.push({...road,k:'unclassified',pavement:pavementWidth(road)});
+  }
   const clip=streetMargins(local,pavementWidth,[],.012,.037); // Ignore <25 cm intrusions.
   const rail=tracks?.length?streetMargins(tracks,()=>.32):undefined;
   // Include the left/right offset used by moving traffic and a buffered
@@ -226,7 +235,10 @@ export function repairDistrict(buildings,roads,tracks,references,stats,unusable)
 // original survey available for editing but omit that proxy from BOTH
 // rendering and the vehicle obstacle index. Never substitute a split ring,
 // an invented replacement house or a fragment too small to be usable.
-export function visibleDistrict(buildings,roads,tracks,references,stats,busPaths){
+export function visibleDistrict(buildings,roads,tracks,references,stats,busPaths,key){
+  if(key&&['-3_-2','-3_-1','-2_-1','-2_-2','-2_1','-1_-2','0_0'].includes(key)){
+    roads=roads.map(road=>banjaraRoadsideAccess(key,alignJubileeVenueRoad(road))).filter(Boolean);
+  }
   const unusable=new Set();
   const survey=repairDistrict(buildings,roads,tracks,references,stats,unusable);
   const drawn=unusable.size?survey.filter(b=>!unusable.has(b)):survey;

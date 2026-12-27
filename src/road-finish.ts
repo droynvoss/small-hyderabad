@@ -43,3 +43,61 @@ export function applyRoadFinish(material:MeshStandardMaterial|MeshLambertMateria
   };
   material.customProgramCacheKey=()=>'road-finish';
 }
+
+// Distance along each kerb follows the actual trimmed strip. The second
+// coordinate runs from the road centre to the outside of the footway.
+export function applyFootway(material:MeshStandardMaterial|MeshLambertMaterial) {
+  material.customProgramCacheKey=()=>'inked-footway';
+  material.onBeforeCompile=shader=>{
+    gradeMapColor(shader);
+    shader.uniforms.roadPlate={value:paintPlate()};
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',`
+      #include <common>
+      attribute vec4 kerb;
+      varying vec4 paving;
+      varying vec2 streetXZ;
+    `).replace('#include <project_vertex>',`
+      float zoom=smoothstep(.022,.085,projectionMatrix[1][1]);
+      vec2 outset=kerb.xy*zoom;
+      transformed.xz+=outset;
+      float breadth=length(outset);
+      transformed.y-=min(.036,breadth*.24);
+      float radius=kerb.z+breadth;
+      paving=vec4(kerb.w,(float(gl_VertexID & 1)*2.-1.)*radius,radius,zoom);
+      streetXZ=transformed.xz;
+      #include <project_vertex>
+    `);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`
+      #include <common>
+      varying vec4 paving;
+      varying vec2 streetXZ;
+      uniform sampler2D roadPlate;
+    `).replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 tooth=texture2D(roadPlate,streetXZ*.88).rgb-.5;
+      float along=paving.x+.009*tooth.x+.014*tooth.y;
+      float depth=paving.z-abs(paving.y)+.006*tooth.y;
+      float px=max(.001,fwidth(depth));
+      float stride=max(.001,fwidth(along));
+      // Two courses of Shahabad stone, with a broken pen line and a
+      // warm catchlight along the lip. Filter joints at district scale.
+      float seam=abs(fract(along*4.+.5*step(.128,depth))-.5)*.25;
+      float joint=(1.-smoothstep(.002,.006+stride*.64,seam))*
+        (1.-smoothstep(.018,.073,stride));
+      float ink=1.-smoothstep(.003,.009+px*.54,abs(depth-.127));
+      float edge=1.-smoothstep(.006,.013+px*.65,depth);
+      float rim=1.-smoothstep(.006,.015+px*.4,abs(depth-.025));
+      float nick=1.-smoothstep(.003,.008+stride*.46,abs(fract(along*7.)-.5)/7.);
+      float course=1.-smoothstep(.038,.047+px,depth);
+      float pressure=clamp(.92+.65*tooth.z+.48*tooth.y,.45,1.2);
+      vec3 paper=mix(vec3(.63,.548,.432),vec3(.72,.627,.501),step(.128,depth));
+      float slab=texture2D(roadPlate,(vec2(floor(along*4.),floor(depth*7.8))+.5)/64.).r-.5;
+      paper*=1.+slab*.17+.21*tooth.y+.15*tooth.x+.06*tooth.z;
+      paper=mix(paper,vec3(.42,.37,.32),course);
+      paper+=.19*rim;
+      float nib=max(edge*.77,max(ink*.46,mix(.52*joint,.62*nick,course)));
+      paper=mix(paper,vec3(.071,.086,.114),clamp(nib*pressure,0.,1.));
+      diffuseColor.rgb=mix(diffuseColor.rgb,paper,paving.w);
+    `);
+  };
+}

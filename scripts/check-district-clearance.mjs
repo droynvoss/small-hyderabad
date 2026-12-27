@@ -27,7 +27,7 @@ for(const key of new Set([...streets,...surveys])){
   stats.rawEdges+=count(roads);
   stats.uniqueEdges+=count(drawn);
   assert.equal(count(uniqueRoadEdges(drawn)),count(drawn),'Duplicate edge survived '+key);
-  const after=visibleDistrict(buildings,roads,rail.get(key),references,stats,bus.get(key));
+  const after=visibleDistrict(buildings,roads,rail.get(key),references,stats,bus.get(key),key);
   const retained=new Set(after);
   const margin=streetMargins(active.get(key)??[],width);
   for(const b of after){

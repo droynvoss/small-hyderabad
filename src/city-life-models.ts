@@ -1,3 +1,4 @@
+import {abidsFront} from './abids-art';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { buildFrontage } from './landmark-boundaries';
 import { doorOn, yard } from './heritage-district-kit';
@@ -47,10 +48,15 @@ function hillFront(art:SiteArt,face:ReturnType<typeof walls>[number],base:number
   return opening;
 }
 
-function* building(art:SiteArt,[kind,h,p,front,holes,label]:Block,id:string){
+function* building(art:SiteArt,[kind,h,p,front,holes,label]:Block,id:string,index:number){
   const hillside=hillSites.has(id),bazaar=id==='abids-sunday-book-bazaar';
   let streetDoor=false;
-  const f=frame(p),faces=walls(art,p),entry=edgeFacing(faces,front[0]-f.x,front[1]-f.z);
+  const f=frame(p),faces=walls(art,p);
+  const rowShop=bazaar&&kind==='shop';
+  // Opposite rows look across Abids Road, even where a deep side wall is longer.
+  const score=(face:typeof faces[number])=>(index<5?-1:1)*face.nx+.01*face.length;
+  const entry=rowShop?faces.reduce((a,b)=>score(b)>score(a)?b:a):edgeFacing(faces,front[0]-f.x,front[1]-f.z);
+  if(rowShop&&index===0)h=1.08;
   const levels=p.map(q=>art.floor(...q)),low=Math.min(...levels)-.08,base=Math.max(...levels)+.062;
   const mint=kind==='mint',hall=kind==='hall',shop=kind==='shop',residence=kind==='hostel';
   const farm=kind==='farm',college=kind==='college'||kind==='ashram';
@@ -60,7 +66,7 @@ function* building(art:SiteArt,[kind,h,p,front,holes,label]:Block,id:string){
   art.prism(p,base,h,skin,mint?'#8c8379':'#bcb9aa',holes,'architectural');
   roofEdge(art,p,base+h+.012,cream,.055);
   for(const face of [...faces,...holes.flatMap(hole=>walls(art,hole,true))]){
-    if(face.length<.24)continue;
+    if(face.length<.24||(rowShop&&face===entry))continue;
     const bays=Math.max(1,Math.round(face.length/(mint?.56:farm?.91:shop?.63:.46)));
     if(hillside&&hillFront(art,face,base,bays,face===entry))streetDoor=true;
     for(let j=0;j<rows;j++){
@@ -95,29 +101,13 @@ function* building(art:SiteArt,[kind,h,p,front,holes,label]:Block,id:string){
     yield;
   }
   const width=Math.min(2.45,entry.length*.86),top=base+h;
-  if(label){
+  if(label&&!rowShop){
     const low=hall?base+.52:top-.218;
     entry.ledge(.045,.955,low,low+.198,.084,shop?'#9e4343':hall?'#633d36':'#47616c');
     word(entry,label,.5,low+.097,Math.min(.026,entry.length*.82/(4*label.length)),'#ffe4b2',false,.09,'lamp');
   }
-  if(shop&&bazaar&&entry.length>.61){
-    // Individual shop bays, with short projecting shades clear of the carriageway.
-    const count=Math.max(1,Math.round(entry.length/.67));
-    const colors=['#975044','#365d63','#b97d3d','#586f52','#7a4150'];
-    for(let j=0;j<count;j++){
-      const a=(j+.035)/count,b=(j+.965)/count;
-      const paint=colors[(Math.round(f.z*4)+j)%colors.length];
-      entry.ledge(a,b,base+.217,base+.309,.063,paint);
-      entry.ledge(a,b,base+.188,base+.217,.147,paint);
-      for(let n=0;n<5;n++){
-        const t=a+(b-a)*n/5;
-        entry.panel(t,t+(b-a)*.082,base+.189,base+.216,cream,'solid',.149);
-      }
-      entry.panel(a+.06/count,b-.06/count,base+.18,base+.19,'#ffdfa1','lamp',.134);
-      entry.ledge(a,a+.042/count,base,base+.31,.067,cream);
-    }
-    const [x,,z]=entry.point(.5,base,.19);
-    art.glow(x,z,base+.2,1.42,3.6);
+  if(shop&&bazaar){
+    abidsFront(entry,index,base,h);
   }else if(!streetDoor&&entry.length>.95){
     const w=width*.45/entry.length;
     entry.ledge(.5-w,.5+w,base+.324,base+.374,hall?.34:.12,cream);
@@ -137,6 +127,11 @@ function* building(art:SiteArt,[kind,h,p,front,holes,label]:Block,id:string){
   }else if(farm&&p.length===4&&f.d>1.15){
     for(let i=-2;i<=2;i++){
       art.box(...f.at(i*f.w*.17,0),f.w*.159,f.d*.73,.041,top+.018,'#79928a',f.angle,'roof-glazing');
+    }
+  }else if(rowShop){
+    if(p.length===4&&f.d>1.1){
+      art.box(...f.at(f.w*.22,0),.39,.294,.142,top,'#c5bca9',f.angle);
+      art.box(...f.at(f.w*.22,0),.425,.326,.027,top+.142,cream,f.angle);
     }
   }else if(p.length===4&&f.d>1.1){
     for(let i=-1;i<=1;i++)art.box(...f.at(i*.24*f.w,0),f.w*.19,.38,.043,top+.018,'#405564',f.angle,'roof-glazing');
@@ -300,7 +295,7 @@ export function* buildNeighbourhood(art:SiteArt,site:CitySite){
   const plan=plans[site.id];
   for(const [i,p] of (plan.lawns??[]).entries())
     art.grade(p,.068+i*.018,site.id==='gandhi-hospital'?'#bfaa86':site.id==='jntuh'?'#bfa578':i?'#79985c':'#879d68',plan.pond?[plan.pond]:[]);
-  for(const green of plan.greens??[])art.grade(green,.017,site.id==='abids-sunday-book-bazaar'?'#b7ae88':'#829361');
+  for(const green of plan.greens??[])art.grade(green,.017,site.id==='abids-sunday-book-bazaar'?'#669450':site.id==='rail-nilayam'?'#558953':'#829361');
   if(site.id==='amrutha-castle')yield* amruthaCastle(art);
   if(site.id==='prasads-multiplex'){
     for(const [start,end] of [[[6.4,-93.09],[6.95,-95.03]],[[4.09,-84.32],[3.48,-82.35]]] as [MapPoint,MapPoint][]){
@@ -320,9 +315,9 @@ export function* buildNeighbourhood(art:SiteArt,site:CitySite){
     masonry:site.id==='saifabad-mint-museum'?'#ad7d5f':stone,cap:cream,iron:'#475c55',
     base:plan.greens?.length ? .196 : .145,rail:.133,pitch:rural?2.3:1.45,picketSpacing:rural?.21:.09,
   });
-  for(const row of plan.blocks??[]){
+  for(const [index,row] of (plan.blocks??[]).entries()){
     if(site.id==='cafe-555-masab-tank'||site.id==='hotel-br-classic')yield* masabFront(art,site.id,row[2],row[1]);
-    else yield* building(art,row,site.id);
+    else yield* building(art,row,site.id,index);
   }
   for(const path of plan.paths??[]){
     art.path(path,.329,.101,'#a8997f');
@@ -330,7 +325,7 @@ export function* buildNeighbourhood(art:SiteArt,site:CitySite){
     yield;
   }
   const rand=seededRandom(185);
-  const treeHeight=site.id==='icrisat-campus'?1.16:site.id==='gandhi-hospital'?.94:.76;
+  const treeHeight=site.id==='rail-nilayam'?1.06:site.id==='icrisat-campus'?1.16:site.id==='gandhi-hospital'?.94:.76;
   for(const [i,[x,z]] of (plan.trees??[]).entries()){
     if(site.id==='mir-alam-tank'&&i%5===0){
       art.rock(x,z,.29+rand()*.41,.36+rand()*.29,art.floor(x,z)-.07,'#968873',i);

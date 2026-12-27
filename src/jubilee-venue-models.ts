@@ -1,7 +1,7 @@
 import { gardenTree } from './alwal-scenery';
 import { pointInPolygon } from './geo.mjs';
 import { graniteShelf } from './hill-granite-model';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, equipment, facadeMark, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { buildFrontage } from './landmark-boundaries';
 import { parkingSpaces } from './landmark-parking';
 import { parkedCar } from './saidabad-art';
@@ -38,7 +38,7 @@ const materials={
   public:{wall:'#c9b595',roof:'#aca89a',trim:'#ded0b5',glass:'#547078',floors:3},
   hall:{wall:'#b5b1a2',roof:'#909b9b',trim:'#c6c2ac',glass:'#556966',floors:2},
   club:{wall:'#c8c3b3',roof:'#b5b7aa',trim:'#e2dacc',glass:'#60787a',floors:2},
-  college:{wall:'#bcaa93',roof:'#a49f91',trim:'#d9cdb4',glass:'#66787a',floors:3},
+  college:{wall:'#e3dbc8',roof:'#c4bfb0',trim:'#fff5db',glass:'#425f65',floors:3},
   school:{wall:'#a2755d',roof:'#b1a292',trim:'#d9c6ab',glass:'#637878',floors:3},
   schoolHall:{wall:'#ad876f',roof:'#819a9b',trim:'#d4c4a4',glass:'#587477',floors:2},
   gardenDining:{wall:'#bcab95',roof:'#b1a58e',trim:'#d4c7ac',glass:'#566259',floors:1},
@@ -61,7 +61,7 @@ const frontages={
   adivasi:[-.98,.11,'KUMRAM BHEEM ADIVASI BHAVAN',.17,.105,'#bfa88b'],
   jagjivan:[-.98,.13,'BABU JAGJIVAN RAM BHAVAN',.19,.092,'#c2ad92'],
   gymkhana:[-.22,.98,'HYDERABAD GYMKHANA',.17,.16,'#c9beaa'],
-  asci:[-.30,-.95,'ASCI COLLEGE PARK',.19,.11,'#aea28d'],
+  asci:[-.30,-.95,'ASCI',.19,.11,'#aea28d'],
   obul:[.37,-.92,'P OBUL REDDY PUBLIC SCHOOL',.19,.13,'#beaa90'],
   ashiana:[-.14,.99,'IMLI SARAI',.23,.09,'#bcae97'],
   roastery:[.48,-.86,'ROASTERY COFFEE HOUSE',.16,.10,'#b3b7a0'],
@@ -237,6 +237,23 @@ function* architecture(art:SiteArt,lot:Grounds,key:JubileeVenue) {
     const tower=form==='curtain'||form==='residence';
     const civic=form==='civic'||form==='public';
     for(const [j,face] of faces.entries()){
+      // The downslope elevations at College Park expose a full lower level.
+      // Fit its bays to the local grade instead of stretching the foundation.
+      if(key==='asci'&&part.style==='college'){
+        const count=Math.max(1,Math.round(face.length/.37));
+        for(let n=0;n<count;n++){
+          const t=(n+.5)/count,grade=art.floor(...at(face,t,.05));
+          const rise=y-grade,low=grade+.055;
+          if(rise<.21)continue;
+          const entry=face===front&&Math.abs(t-.5)<.26;
+          const l=(n+.11)/count,r=(n+.89)/count;
+          face.panel(l,r,low,y-.044,entry?'#355463':'#647875','glass',.022);
+          face.ledge(l,r,y-.068,y-.034,.047,cream);
+          face.ledge(t-.006,t+.006,low,y-.044,.033,cream);
+          if(!entry)face.ledge(l,r,low,low+.041,.039,cream);
+        }
+        face.ledge(.006,.994,y-.012,y+.027,.083,cream);
+      }
       windows(face,spec,y+(tower?.32:.112),top-.10,tower||face===front&&civic,j+i*11);
       if(tower){
         const count=Math.ceil(face.length/.28);
@@ -280,7 +297,10 @@ function* architecture(art:SiteArt,lot:Grounds,key:JubileeVenue) {
       if(form==='ratio'||form==='gardenDining'||form==='bungalow'||form==='gallery')
         portico(art,front,y,.31,.15,.75,spec.trim,3);
     }
-    if(i===0&&form!=='bahrisons'&&form!=='luna'){
+    if(i===0&&key==='roastery'){
+      front.ledge(.25,.75,top-.239,top-.027,.122,'#fffaf0');
+      facadeMark(front,'ROASTERY COFFEE HOUSE',.5,top-.133,.516,.178,.127,'#771f1b');
+    }else if(i===0&&form!=='bahrisons'&&form!=='luna'){
       const height=civic?top-.148:tower?y+.326:form==='arches'?top-.086:y+part.h*.73;
       if(!civic&&form!=='arches')front.ledge(.13,.87,height-.05,height+.056,.064,
         form==='sabha'?'#516a70':form==='ratio'?'#786f5f':'#615a4c');
@@ -351,14 +371,44 @@ function* gardenRelief(art:SiteArt,lot:RockGarden) {
   }
 }
 
+// College Park has a single internal drive. The public road renderer supplies
+// its pavement. Only the outside perimeter and the two gate returns are fenced.
+function collegeGardens(art:SiteArt){
+  // Two playing surfaces with a perimeter strip and centre nets.
+  for(const x of [-264.31,-263.53]){
+    const z=-242.125;
+    art.grade([[x-.332,z-.765],[x+.332,z-.765],[x+.332,z+.765],[x-.332,z+.765]],.054,'#387975');
+    for(const s of [-1,1]){
+      art.path([[x+s*.298,z-.717],[x+s*.298,z+.717]],.012,.066,cream);
+      for(const d of [.265,.717])art.path([[x-.298,z+s*d],[x+.298,z+s*d]],.012,.066,cream);
+      art.cylinder(x+s*.33,z,.011,.18,art.floor(x+s*.33,z)+.052,'#57706c',6);
+    }
+    art.beam([x-.33,art.floor(x-.33,z)+.219,z],[x+.33,art.floor(x+.33,z)+.219,z],.012,cream);
+  }
+  // Raised parking court south of the side hall. Grade each bay separately.
+  for(let i=0;i<8;i++){
+    const x=-252.37+.289*i,z=-242.092-i*.028;
+    art.path([[x-.149,z-.23],[x-.112,z+.23]],.014,.057,cream);
+    if(i===4||i===6)continue;
+    if(i===2){
+      for(const dx of [-.063,.063])art.parkVehicle('scooter',x+dx,z,1.48,.193,.063);
+    }else art.parkVehicle('car',x,z,1.48,.398,.063,[cream,'#757a82','#9e443c'][i%3]);
+  }
+  for(const [x,z] of [[-251.34,-241.56],[-254.52,-243.51],[-259.52,-242.03],[-267.59,-244.11]]){
+    const y=art.floor(x,z);
+    art.cylinder(x,z,.138,.092,y+.036,'#b88464',9);
+    art.rock(x,z,.142,.11,y+.12,'#53723d',x);
+  }
+}
+
 function* precinct(art:SiteArt,key:JubileeVenue) {
   const lot=survey[key], [,,,base,rail,masonry]=frontages[key];
   yield* buildFrontage(art,lot.fences,{masonry,base,rail,cap:cream,iron:'#5d675d',
     pitch:key==='rock'||key==='hakimpet'?1.85:1.12,picketSpacing:key==='rock'||key==='hakimpet'?.13:.067});
   for(const [i,gate] of lot.gates.entries())gatePosts(art,gate,key,masonry,i);
   for(const [i,patch] of lot.patches.entries()){
-    art.grade(patch.p,.037,surfaces[patch.kind],patch.holes);
-    if(patch.kind==='court'||patch.kind==='games'){
+    art.grade(patch.p,.037,key==='asci'&&patch.kind==='lawn'?'#568646':surfaces[patch.kind],patch.holes);
+    if(key!=='asci'&&(patch.kind==='court'||patch.kind==='games')){
       const axis=frame(patch.p);
       const a=axis.at(-axis.w*.32,0),b=axis.at(axis.w*.32,0);
       if(pointInPolygon(...a,patch.p)&&pointInPolygon(...b,patch.p)){
@@ -397,12 +447,17 @@ function* precinct(art:SiteArt,key:JubileeVenue) {
           art.rock(x+h*.19,z-h*.19,h*.31,h*.33,y+h*.64,colors[(i+2)%5],i*.29);
         }
       }
-    }else if(key==='hakimpet'||key==='asci'){
+    }else if(key==='asci'){
+      const shade=['#33603d','#46753f','#3e6c4a','#618145','#456438'][i%5];
+      art.tree(x,z,h,shade,kind==='palm');
+      if(kind==='flower')art.rock(x+h*.12,z,h*.24,h*.19,art.floor(x,z)+h*.66,'#ce7771',i);
+    }else if(key==='hakimpet'){
       if(i%6===0||kind==='palm')gardenTree(art,x,z,h,120+i,kind);
       else art.tree(x,z,h,['#506c49','#63794d','#5e754d','#778250'][i%4]);
     }else gardenTree(art,x,z,h,71+i,kind);
     if(i%14===13)yield;
   }
+  if(key==='asci')collegeGardens(art);
   if(key==='rock')yield* gardenRelief(art,survey.rock);
   for(const [i,row] of lot.parking.entries()){
     const [a,b]=row.p;
@@ -413,7 +468,7 @@ function* precinct(art:SiteArt,key:JubileeVenue) {
       parkedCar(art,x,z,-Math.atan2(dx,-dz),i%2?'#74817b':'#c2b6a6');
     }
   }
-  if(key==='asci'||key==='obul'||key==='hakimpet'){
+  if(key==='obul'||key==='hakimpet'){
     for(const [i,walk] of lot.paths.entries()){
       if(i%3===0){
         const p=walk.p.at(-1);

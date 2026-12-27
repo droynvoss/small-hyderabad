@@ -5,7 +5,8 @@ import blockIndex from './sainikpuri-block-index.json';
 
 type Venue = keyof typeof footprints;
 export type SainikpuriVenueKey = `sainikpuri-avenue:${Venue}`;
-type SainikpuriBlockKey = `sainikpuri-block:${keyof typeof blockIndex}`;
+type District = keyof typeof blockIndex;
+type SainikpuriBlockKey = `sainikpuri-block:${District}`|`sainikpuri-block:${District}:${number}`;
 export type SainikpuriAvenueKey = SainikpuriVenueKey|SainikpuriBlockKey;
 
 function venue(key:Venue,id:string,name:string,category:string,center:MapPoint,
@@ -52,7 +53,7 @@ export const sainikpuriAvenueSites:CitySite[]=[
   venue('koi','koi-and-co-sainikpuri','Koi & Co. Bar and Kitchen','Restaurant',
     [819.28,-928.01],[10,-.51,.25],
     'A tapered pond sits between the dining decks, behind the curved brick wall and entrance off Sainikpuri–ECIL Road.',
-    ['Koi and Co','5th Avenue Gallery'],{clearTrees:[818.06,-929.22,820.39,-927.36],polar:.67}),
+    ['Koi and Co','5th Avenue Gallery','Scream','Scream Artisanal Ice Creams'],{clearTrees:[818.06,-929.22,820.39,-927.36],polar:.67}),
   venue('tokai','blue-tokai-sainikpuri','Blue Tokai Coffee Roasters – Sainikpuri','Café',
     [786.06,-947.34],[7,-.52,.62],
     'Blue Tokai occupies the upper ground and first floors of the terracotta-clad building on the Defence Colony stretch.',
@@ -91,7 +92,7 @@ export const sainikpuriAvenueSites:CitySite[]=[
   venue('fab','fabindia-sainikpuri','Fabindia at Aruna Arcade','Shops',
     [812.89,-931.23],[10,-.31,.47],
     'Aruna Arcade faces the main road at the 6th Avenue junction.',
-    ['Fabindia Sainikpuri','Aruna Arcade']),
+    ['Fabindia Sainikpuri','Aruna Arcade','The White Cashew','Stark Fitness Studio']),
   venue('f3','f3-cafe-sainikpuri','F3 Café & Bistro','Café',
     [834.80,-912.88],[10,2.62,.32],
     'A planted street entrance leads to the bistro and its open roof terrace.',
@@ -99,7 +100,7 @@ export const sainikpuriAvenueSites:CitySite[]=[
   venue('cream','cream-stone-sainikpuri','Cream Stone – Sainikpuri','Ice cream',
     [830.29,-916.28],[10,2.60,.53],
     'Cream Stone is one of the street-level shops at Teja’s Dreams Plaza, beside Crossword.',
-    ['Cream Stone','Cream Stone Sainikpuri']),
+    ['Cream Stone','Cream Stone Sainikpuri','Teja Organics','Naturals Salon Sainikpuri','Tejas Dreams Plaza','Apollo Pharmacy Bakery Line']),
   venue('thisisit','this-is-it-cafe-sainikpuri','This Is It Café','Café',
     [879.62,-884.91],[10,2.48,.41],
     'This café occupies a converted brick duplex with an upper terrace and shaded garden seating.',
@@ -129,7 +130,7 @@ export const sainikpuriAvenueSites:CitySite[]=[
   venue('decathlete','decathlete-sainikpuri','Decathlete Sport Impex – Sainikpuri','Sports shop',
     [803.90,-933.39],[10,2.59,.65],
     'The glazed showroom at Plot 824 has broad steps and a sports display beside Swach. The façade follows the photographed Decathlete shop.',
-    ['Decathlete Sports Impex','Decathlete Defence Colony','Firefox Cycles Sainikpuri'],
+    ['Decathlete Sports Impex','Decathlete Defence Colony'],
     {labelText:'Decathlete',polar:1.10}),
   venue('starbucks','starbucks-sainikpuri','Starbucks at Tejas Premium','Café',
     [882.46,-884.98],[12,2.58,.54],
@@ -154,7 +155,7 @@ export const sainikpuriAvenueSites:CitySite[]=[
   venue('owl','big-oowl-sainikpuri','The Big Oowl Café at Verka Residency','Café',
     [832.93,-914.86],[11,2.59,1.12],
     'The Big Oowl Café occupies the third floor of Verka Residency. The entrance is at the corner on 1st Cross Road.',
-    ['Big Oowl','The Big Owl Cafe','Verka Residency'],
+    ['Big Oowl','The Big Owl Cafe','Verka Residency','Monginis Sainikpuri','Lorea Florist','Makers Best Uniforms'],
     {labelText:'Big Oowl',polar:1.06}),
   venue('pulla','pulla-reddy-sweets-as-rao-nagar','G. Pulla Reddy Sweets – A. S. Rao Nagar','Sweet shop',
     [1008.28,-821.91],[11,-.39,.54],
@@ -173,8 +174,109 @@ export const sainikpuriAvenueSites:CitySite[]=[
     {labelText:'Aaharanya',category:'Defence Colony · Bengali restaurant',labelSpan:48,polar:.86}),
 ];
 
+// The named storefront and the surrounding block share one survey. Each
+// footprint has exactly one owner while the block streams in or fades out.
+const shopIds=new Set<string>();
+function shop(district:District,index:number,id:string,title:string,kind:string,center:MapPoint,angle:number,lift:number,
+  fact:string,labelText=title,aliases:string[]=[]):CitySite {
+  const footprint=blockIndex[district].ids[index];
+  shopIds.add(footprint);
+  return {
+    key:`sainikpuri-block:${district}:${index}`,id,name:`${title} – Sainikpuri`,category:`Sainikpuri · ${kind}`,
+    center,span:10,angle,lift,radius:4,importance:2,detailSpan:[43,72],labelSpan:25,labelText,
+    footprintIds:[footprint],fact,aliases,
+  };
+}
+
+sainikpuriAvenueSites.push(
+  shop("avenue",3,"dibber-international-preschools-sainikpuri","Dibber International Preschools","Preschool",[823.8,-927.56],-1.86,0.39,
+    "Dibber’s Sainikpuri preschool is on the east side of Fifth Avenue, a short walk from Koi.","Dibber"),
+  shop("avenue",6,"springboard-school-sainikpuri","Springboard School","School",[824.47,-932.39],-1.7,0.38,
+    "The school sits behind the trees on Fifth Avenue, north of the main-road cafés.","Springboard"),
+  shop("avenue",14,"gayathri-reddy-silks-sainikpuri","Gayathri Reddy Silks","Textiles",[821.9,-950.99],0.14,0.44,
+    "The two-storey sari showroom faces Third Main Road at the northern end of Fifth Avenue.","Gayathri Reddy",["Gayatri Reddy Silks"]),
+  shop("avenue",15,"whats-in-sainikpuri","What’s In","Shopping",[824.88,-951.79],0.14,0.4,
+    "This shop shares the Third Main Road strip east of Gayathri Reddy Silks.","What’s In",["Whats In"]),
+  shop("avenue",29,"hang-out-sainikpuri","Hang Out","Fast food",[831.15,-952.41],0.14,0.4,
+    "The food counter is at the Fourth Avenue end of the shops on Third Main Road."),
+  shop("defence",9,"apollo-pharmacy-sainikpuri","Apollo Pharmacy","Pharmacy",[797.28,-935.69],2.61,0.57,
+    "The pharmacy shares a stepped shopfront with Satyadev Sports and Sri Sai Balaji Hot Chips.","Apollo Pharmacy",["Satyadev Sports Co","Sri Sai Balaji Hot Chips","Smile Central"]),
+  shop("defence",10,"white-teak-coffee-roasters-sainikpuri","White Teak Coffee Roasters","Coffee shop",[798.6,-935.42],2.61,0.25,
+    "Gold lettering and a round tree emblem mark the glazed café between the pharmacy and the cycle shop.","White Teak"),
+  shop("defence",11,"firefox-bikes-sainikpuri","Firefox Bikes","Bicycle shop",[799.75,-934.23],2.61,0.43,
+    "RP3 Dynamic Sports sells bicycles from a shop with a shaded balcony on the Defence Colony side of the road.","Firefox Bikes",["RP3 Dynamic Sports","Firefox Cycles Sainikpuri"]),
+  shop("defence",14,"specsmakers-sainikpuri","Specsmakers","Optician",[806.86,-930.03],2.61,0.39,
+    "The optical store faces the main road across from the BSNL premises."),
+  shop("defence",15,"khadi-culture-sainikpuri","Khadi Culture","Clothing",[807.61,-929.14],2.61,0.39,
+    "The clothing shop sits beside Specsmakers on the Defence Colony shopping strip."),
+  shop("defence",18,"bsnl-sainikpuri","BSNL","Telecommunications",[810.79,-932.54],-0.54,0.43,
+    "The Bharat Sanchar Nigam premises face the shops just west of the Sixth Avenue junction.","BSNL",["Bharat Sanchar Nigam Limited"]),
+  shop("defence",19,"dtdc-sainikpuri","DTDC","Courier",[808.3,-933.9],-0.54,0.28,
+    "The courier counter occupies a narrow unit beside the supermarket forecourt."),
+  shop("defence",20,"ding-dong-super-market-sainikpuri","Ding Dong Super Market","Groceries",[806.92,-936.51],-0.54,0.47,
+    "Ding Dong and Gehna Women’s Emporium share the recessed shopping court in Defence Colony.","Ding Dong",["Gehna Women’s Emporium","Ding Dong Supermarket"]),
+  shop("fifth",0,"aarohi-aurelia-sainikpuri","Aarohi Aurelia","Clothing",[821.02,-921.36],2.59,0.41,
+    "The clothing shop fronts the row between the banks and 5th Avenue Bakers."),
+  shop("fifth",1,"green-trends-icici-bank-sainikpuri","Green Trends & ICICI Bank","Salon and bank",[819.9,-922],2.59,0.64,
+    "The salon is upstairs from ICICI Bank opposite the turn into Fifth Avenue. Cube Logistics sits above the salon.","Green Trends",["ICICI Bank Sainikpuri","Cube Logistics","Green Trends Sainikpuri"]),
+  shop("fifth",2,"bank-of-india-sainikpuri","Bank of India","Bank",[818.67,-922.67],2.59,0.62,
+    "The blue bank frontage is beside Green Trends, with separate steps from the shared scooter court.","Bank of India",["BOI Sainikpuri","Smoky Docky"]),
+  shop("fifth",4,"ilatto-italian-gelato-sainikpuri","ilatto Italian Gelato","Gelateria",[817.7,-924],2.59,0.43,
+    "The gelateria occupies the first floor above the Dry Fruit House storefront opposite Koi.","ilatto",["Dry Fruit House"]),
+  shop("fifth",5,"abc-charcoal-shawarma-sainikpuri","ABC Charcoal Shawarma","Street food",[816.61,-924.61],2.59,0.31,
+    "The black-and-gold shawarma counter faces ECIL Road beside the row of dessert kiosks.","ABC Charcoal Shawarma",["Korean Ice"]),
+  shop("fifth",6,"new-bombay-juice-and-chat-sainikpuri","New Bombay Juice and Chat","Juice shop",[815.17,-924.82],2.59,0.45,
+    "The juice and chaat counter faces the row of street stalls at the Sixth Avenue crossing.","New Bombay Juice",["New Bombay Juice and Chaat"]),
+  shop("fifth",7,"nice-laban-and-bubl-sainikpuri","Nice Laban and BUB’L","Desserts",[813.87,-925.39],2.6,0.24,
+    "The dessert and bubble tea counters stand on the corner opposite Sixth Avenue.","Nice Laban",["BUBL Bubble Tea"]),
+  shop("fifth",8,"idbi-bank-atm-sainikpuri","IDBI Bank ATM","Banking",[811.5,-927.03],2.6,0.67,
+    "The ATM is on the shopping row near the turn into Defence Colony."),
+  shop("fifth",11,"leos-restaurant-sainikpuri","Leo’s Restaurant","Restaurant",[823.03,-920.23],2.59,.44,
+    "A shaded upper balcony overlooks the takeaway counter next to 5th Avenue Bakers.","Leo’s",["Leos Restaurant"]),
+  shop("fifth",12,"raksha-dental-sainikpuri","Raksha Multispeciality Dental Centre","Dental clinic",[826.46,-917.93],2.6,.51,
+    "The clinic shares the street frontage with Vision Expert. The Jawed Habib salon occupies the level above.","Raksha Dental",["Vision Expert Optical","The Jawed Habib","Kautilsoft"]),
+  shop("fifth",13,"ren-yi-sainikpuri","Ren Yi Restaurant","Restaurant",[827.82,-917.66],2.6,.34,
+    "The restaurant sits between the dental centre and Teja’s Dreams Plaza.","Ren Yi",["Pan Panchayat","Sparkles"]),
+  shop("bakery",0,"mr-diy-sainikpuri","MR.DIY","Home goods",[831.61,-919.94],-0.54,0.66,
+    "The store faces the main road near Fourth Avenue. Lifeline Tattoo Studio is in the same building.","MR.DIY",["Mr DIY Sainikpuri","Lifeline Tattoo Studio"]),
+  shop("bakery",1,"the-ladoo-theory-sainikpuri","The Ladoo Theory","Sweets",[835.78,-917.82],-.54,.33,
+    "The sweet shop shares a corner near the bakery strip with The Crumblets.","The Ladoo Theory",["The Crumblets"]),
+  shop("bakery",2,"me-ma-sainikpuri","me & ma","Shopping",[837.64,-916.15],-.54,.32,
+    "The store stands along the main-road shopping row near Fourth Avenue."),
+  shop("bakery",3,"tweety-kids-international-pre-school-sainikpuri","Tweety Kids International Pre-School","Preschool",[843.73,-912.83],-0.54,0.38,
+    "A yellow balcony, green screen and red-paved play court mark the preschool on the north side of the road.","Tweety Kids"),
+  shop("bakery",4,"bowl-co-breakfast-sainikpuri","Bowl&co Breakfast","Breakfast",[842.01,-913.97],-0.54,0.36,
+    "A breakfast spot on the north side of the café row, beside Tweety Kids.","Bowl&co",["Bowl and Co"]),
+  shop("bakery",5,"fundir-sainikpuri","Fundir","Leisure",[843.1,-907.55],2.6,0.39,
+    "Fundir is on the south side of the main road, across from the preschool."),
+  shop("bakery",8,"myst-salon-spa-nail-bar-sainikpuri","MYST Salon Spa & Nail Bar","Salon",[848.76,-904.48],2.61,0.51,
+    "The salon shares its building with Kushal Creations near Office Road.","MYST Salon",["Kushal Creations"]),
+  shop("bakery",11,"markitome-sainikpuri","Markitome","Office",[852.44,-901.86],2.61,0.35,
+    "The digital agency is set back from the road on the approach to Conçu."),
+  shop("armed-forces",0,"paprika-cafe-and-restaurant-sainikpuri","Paprika Cafe and Restaurant","Restaurant",[854.7,-905.95],-0.54,0.42,
+    "A dark screen and rooftop pergola frame the white café near Second Avenue.","Paprika Café",["Sri Aradhya Wedding Silks"]),
+  shop("armed-forces",2,"kandasami-sainikpuri","Kandasami","Textiles",[855.95,-900.36],2.61,0.34,
+    "The silk store has a white compound wall, dark name board and palms by the gate.","Kandasami",["Kandasami Kanjivaram"]),
+  shop("armed-forces",5,"apsara-badam-milk-sainikpuri","Apsara Badam Milk","Street food",[864.28,-900.02],-0.54,0.27,
+    "Apsara and Veeraswamy Meals serve customers from neighbouring stalls on the main road.","Apsara",["Veeraswamy Meals"]),
+  shop("armed-forces",7,"coimbatore-filter-coffee-sainikpuri","Coimbatore Filter Coffee","Coffee shop",[864.02,-895.61],2.61,0.28,
+    "The coffee counter is on the south side of the road near the True Black stretch.","Filter Coffee"),
+  shop("armed-forces",21,"aaru-fine-dine-sainikpuri","Aaru Fine Dine","Restaurant",[868.04,-893.6],2.61,0.35,
+    "Yellow chairs and a glass frontage distinguish the restaurant on the way to Ushodaya.","Aaru"),
+  shop("crossroads",2,"ratnadeep-sainikpuri","Ratnadeep","Supermarket",[876.22,-888.02],2.6,0.74,
+    "The supermarket occupies the northwest end of the glass-fronted shopping complex below 10 Downing Street.","Ratnadeep",["10 Downing Street Sainikpuri"]),
+  shop("crossroads",5,"toni-guy-sainikpuri","TONI&GUY","Salon",[877.79,-886.71],2.6,0.74,
+    "The salon and Hoops share the shopping frontage with Pure O Natural and V2 Fitness Zone.","TONI&GUY",["Pure O Natural","V2 Fitness Zone","Hoops Sainikpuri"]),
+);
+
 export const sainikpuriAvenueBlocks:CitySite[]=Object.entries(blockIndex).map(([key,block])=>({
   key:`sainikpuri-block:${key}` as SainikpuriBlockKey,id:`sainikpuri-block-${key}`,
   name:'',category:'',fact:'',center:block.center as MapPoint,span:24,angle:0,lift:0,radius:20,
-  detailSpan:[52,84],importance:1,footprintIds:block.ids,
+  detailSpan:[52,84],importance:1,footprintIds:block.ids.filter(id=>!shopIds.has(id)),
+  ...(key==='avenue'?{
+    id:'sainikpuri-5th-avenue',name:'Sainikpuri 5th Avenue',category:'Sainikpuri · Streetscape',
+    center:[821.2,-926.1] as MapPoint,pin:[821.2,-926.1] as MapPoint,span:18,angle:2.29,lift:.65,radius:30,importance:4,
+    fact:'Fifth Avenue runs from the café junction by Koi to Third Main Road. Turn east on the main road for 5th Avenue Bakers.',
+    aliases:['5th Avenue','Fifth Avenue','Bakery Line','5th Avenue Sainikpuri'],
+  }:{}),
 }));

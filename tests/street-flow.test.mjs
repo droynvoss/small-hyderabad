@@ -95,3 +95,27 @@ test('nearest bumper wins across vehicle groups and grid insertion order',()=>{
   flow.occupied.add(0,.12,1.54,0,1,.23,.12);
   assert.ok(flow.advance(d,.05,.05)<.005);
 });
+
+test('competing approaches get the next opening even when the first driver stalls',()=>{
+  for(const stuck of [false,true]){
+    const flow=new StreetFlow(),east=driver(-1.35),north=driver(-1.35);
+    let held=false,passed=false;
+    for(let i=0;i<260;i++){
+      flow.begin();
+      for(const car of [east,north]){
+        const crossing=car===north;
+        car.turnX=0;car.turnZ=0;
+        car.limit=stuck&&!crossing&&i<110?0:1;
+        const move=flow.advance(car,.05,.05);
+        car.z+=move;
+        assert.ok(flow.place(car,crossing?0:car.z,.12,crossing?car.z:0,
+          crossing?0:1,crossing?1:0,.21,.11,0,.44,.05));
+        if(crossing&&car.z<0&&car.speed<.25)held=true;
+        if(crossing&&i<110&&car.z>.35)passed=true;
+      }
+      assert.ok(Math.abs(north.z)>=.32||Math.abs(east.z)>=.32);
+    }
+    assert.ok(held&&north.z>1&&east.z>1);
+    if(stuck)assert.ok(passed,'a stalled car cannot keep its turn indefinitely');
+  }
+});

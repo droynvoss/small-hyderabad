@@ -3,9 +3,14 @@ import type {CitySite} from './city-site-places';
 export type FuelKey=`fuel:${string}`;
 export type FuelPlot=[id:string,brand:'bp'|'ioc'|'shell'|'hp',x:number,z:number,turn:number,width:number,depth:number];
 
+// IndianOil's Road No. 3 address fronts the Srinagar Colony approach. The
+// aerial canopy and its service apron replace three generic survey boxes.
+export const rameshwarCanopy='a6239da5-6967-4bd9-b231-31080de4f06e';
+
 // Named fuel footprints from the building tiles. The fitted pads leave the
 // mapped access lanes open, even where a service road cuts across the roof.
 export const fuelPlots:FuelPlot[]=[
+  [rameshwarCanopy,'ioc',-271.64,-249.34,-1.33,2.21,2.32],
   ['4e9af905-d11f-46ab-847d-94bd3ced6e37','bp',-381.6,-346.34,-1.2194,3.95,2.51],
   ['84d2cc16-20c6-448b-acb1-b8b3f81ee760','shell',-236.13,-360.39,0.2794,4,3],
   ['9556c6a5-e98a-421f-81c2-3cf82356a54e','bp',-532.86,-236.66,-0.9073,3.31,2.55],
@@ -21,6 +26,17 @@ export const fuelPlots:FuelPlot[]=[
 ];
 
 export const fuelSites:CitySite[]=fuelPlots.map(([id,,x,z,turn,w,d])=>{
+  if(id===rameshwarCanopy)return {
+    key:`fuel:${id}`,id:'indianoil-rameshwar-banjara-hills',
+    name:'IndianOil – Rameshwar Filling Station',labelText:'IndianOil',
+    category:'Banjara Hills · Fuel station',center:[x,z],span:7.2,angle:1.01,lift:.68,
+    radius:3.2,importance:1,labelSpan:25,detailSpan:[51,123],
+    fact:'Rameshwar Filling Station is beside The Leela at the junction of Road No. 3 and the road to Srinagar Colony.',
+    aliases:['IOCL Banjara Hills','Indian Oil Road No. 3','Indian Oil petrol pump near The Leela','Rameshwar Petrol Pump'],
+    clearTrees:[-273.04,-252,-270.05,-247.9],
+    footprintIds:[id,'52a76450-4135-4089-bf32-cf27e67f6031','51f938f0-e6b7-416d-a031-6a04f5617258'],
+    footprintHeights:[.64,0,0],
+  };
   const dx=(Math.abs(Math.cos(turn))*w+Math.abs(Math.sin(turn))*d)/2;
   const dz=(Math.abs(Math.sin(turn))*w+Math.abs(Math.cos(turn))*d)/2;
   return {key:`fuel:${id}`,id:'fuel-'+id,name:'',category:'Fuel station',fact:'',

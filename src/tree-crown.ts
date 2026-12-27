@@ -7,7 +7,7 @@ import { seededRandom } from './geo.mjs';
 export function groveShape(close:boolean,street:boolean,site=false) {
   type Vertex=[number,number,number,number];
   const vertices:number[]=[],colors:number[]=[];
-  const leaf=new T.Color(street?'#467743':'#396f44'),bark=new T.Color('#694935'),shade=new T.Color('#67795d');
+  const leaf=new T.Color(street?'#467743':'#396f44'),bark=new T.Color('#694935'),shade=new T.Color('#8a996c');
   const rand=seededRandom(street?1402:926);
   function triangle(a:Vertex,b:Vertex,c:Vertex,paint?:T.Color){
     for(const [x,y,z,l] of [a,b,c]){
@@ -33,8 +33,8 @@ export function groveShape(close:boolean,street:boolean,site=false) {
   // A low shade skirt gives the crown a contact patch. Its outside edge
   // tucks back into the ground, avoiding a floating disc on uneven slopes.
   if(close){
-    const skirt=ring(.65,-.016,1,8,.19);
-    for(let i=0;i<8;i++)triangle([0,.038,0,.38],skirt[(i+1)%8],skirt[i],shade);
+    const skirt=ring(street?.24:.65,-.016,1,8,.19);
+    for(let i=0;i<8;i++)triangle([0,.038,0,.65],skirt[(i+1)%8],skirt[i],shade);
   }
   function crown(x:number,y:number,z:number,r:number,h:number,n:number,turn:number){
     const lo=ring(r,y,.68,n,turn),hi=ring(r*.77,y+h*.63,1.27,n,turn+.38);

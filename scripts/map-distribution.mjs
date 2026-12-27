@@ -114,7 +114,7 @@ export function mapDistribution(mirror){
   for(const key of new Set([...streets,...buildings])){
     const base=streets.has(key)?tile('tiles',key):{roads:[],parks:[],buildings:[]};
     if(buildings.has(key))base.buildings=tile('buildings',key).buildings;
-    base.buildings=visibleDistrict(base.buildings,base.roads,rail.get(key),references,undefined,bus.get(key));
+    base.buildings=visibleDistrict(base.buildings,base.roads,rail.get(key),references,undefined,bus.get(key),key);
     if(metroEdges[key])base.metroEdges=metroEdges[key];
     packBuildings(base.buildings,references);
     base.traffic=districtTraffic(base.roads,key,region.meta.tileSize);
@@ -200,7 +200,7 @@ export function surveyDevPlugin(){
         const key=match[1];
         const survey=tile('buildings',key);
         const roads=streets.has(key)?tile('tiles',key).roads:[];
-        survey.buildings=visibleDistrict(survey.buildings,roads,rail.get(key),references,undefined,bus.get(key));
+        survey.buildings=visibleDistrict(survey.buildings,roads,rail.get(key),references,undefined,bus.get(key),key);
         res.setHeader('Content-Type','application/gzip');
         res.end(gzipSync(JSON.stringify(survey),{level:1}));
       });

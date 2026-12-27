@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { StreetDrawing } from './street-drawing.ts';
 import { StreetLife } from './street-life.ts';
 import { movingBuses, parkedBuses, terminalBuses, type BusSpace } from './bus-clearance.ts';
 import { createPedestrianFigures } from './site-pedestrians.ts';
@@ -18,6 +19,7 @@ const {smoothstep,euclideanModulo}=T.MathUtils;
 export class PassengerActivity {
   readonly group=new T.Group();
   readonly street=new StreetLife();
+  readonly drawing=new StreetDrawing();
   private readonly figures=createPedestrianFigures(144);
   private readonly screen=new T.Vector3();
   private readonly projection=new T.Matrix4();

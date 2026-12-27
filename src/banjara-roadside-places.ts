@@ -1,5 +1,5 @@
 import type { CitySite } from './city-site-places';
-import type { Building, Road } from './region';
+import type { Building } from './region';
 import type { MapPoint } from './transit-data';
 import broadwayFootprint from './banjara-bsr-one-footprint.json';
 
@@ -269,7 +269,7 @@ const places = {
   },
   broadway:{
     id:'broadway-banjara-hills',name:'Broadway',category:'Banjara Hills · Department store',
-    center:[-363.58,-223.72],pin:[-362.9,-220.15],span:20,angle:.22,lift:2.77,radius:9,
+    center:[-363.58,-223.72],pin:[-361.31,-220.12],span:6.85,angle:.665,lift:1.23,clearTrees:[-363.28,-220.01,-362.04,-218.51],radius:9,
     importance:4,labelSpan:230,detailSpan:[72,134],footprintIds:['bsr-one-banjara'],footprintHeights:[2.54],
     aliases:['BSR One','Broadway Department Store','Broadway Road 2','Foodstories Hyderabad'],
     fact:'You can do a grocery run here too. Foodstories shares the building with Broadway on Road No. 2.',
@@ -285,8 +285,8 @@ const places = {
     id:'zouq-banjara-hills',name:'Zouq',category:'Banjara Hills · Restaurant',
     center:[-386.0,-215.95],pin:[-386.6,-213.95],span:12,angle:-.23,lift:1.38,radius:4,
     importance:2,labelSpan:104,footprintIds:['94ee382e-2046-435c-a6e3-e48b2f4f613b'],footprintHeights:[1.23],
-    aliases:['Zouq Banjara Hills','Imran Plaza'],
-    fact:'This Turkish restaurant occupies the first floor of Imran Plaza on Road No. 2.',
+    aliases:['Zouq Banjara Hills','Imran Plaza','IDBI Bank Banjara Hills','IDBI Bank Imran Plaza'],
+    fact:'This Turkish restaurant occupies the first floor of Imran Plaza on Road No. 2, above IDBI Bank.',
   },
   karafa:{
     id:'karafa-banjara-hills',name:'Karafa',category:'Banjara Hills · Café',
@@ -374,52 +374,4 @@ export const broadwayMassing:{tilePoint:MapPoint;building:Building}={
   building:{id:'bsr-one-banjara',p:broadwayFootprint as MapPoint[],h:2.54,k:'commercial',facadeColor:'#87979c',facadeMaterial:'glass'},
 };
 
-export function banjaraRoadsideAccess(tile:string,road:Road):Road|undefined {
-  const [first]=road.p,last=road.p.at(-1);
-  if(tile==='-2_-2'&&road.k==='service'&&road.y===1&&first?.join(',')==='-385.1,-211.77'&&last?.join(',')==='-386.91,-215.69'){
-    // This is the driveway along Imran Plaza, at the same grade as its entrance.
-    return {...road,y:undefined,p:[first,[-385.36,-213.50],[-385.74,-214.50]]};
-  }
-  if(road.y)return road;
-  // The narrow lanes beside Central Plaza and Toyota run flush with the walls.
-  if(road.k==='residential'){
-    if(tile==='-1_-2'&&first?.join(',')==='-103.96,-226.97'&&last?.join(',')==='-83.84,-230.32')
-      return {...road,pavement:.405};
-    if(tile==='0_0'&&first?.join(',')==='126.36,41.01'&&last?.join(',')==='124.55,45.95')
-      return {...road,pavement:.432};
-  }
-  if(tile==='-2_1'&&road.k==='service'&&first?.join(',')==='-378.46,368.53'&&last?.join(',')==='-378.48,372.04')
-    return {...road,pavement:.299,p:[first,[-373.86,368.81],[-364.16,369.43],...road.p.slice(2)]};
-  if(tile==='-1_-2'&&road.k==='service'){
-    // The service lane at Satyam skirts the south and north walls.
-    if(first?.join(',')==='-177.14,-355.91'&&last?.join(',')==='-177.27,-360.64')
-      return {...road,pavement:.295,p:[first,[-175.62,-355.665],[-167.65,-355.139],...road.p.slice(2,6),[-174.5,-360.68],last]};
-    // The Marigold drop-off passes under the canopy. Its two parallel
-    // approaches run clear of the room wing and the entrance garden.
-    const start=first?.join(',');
-    if(start==='-117.22,-343.52'&&last?.join(',')==='-105.18,-365.12')
-      return {...road,p:[first,[-111.50,-353.66],[-110.13,-355.63],[-109.65,-356.89],[-108.18,-359.16],[-105.18,-365.12]]};
-    if(start==='-114.25,-348.91'&&last?.join(',')==='-105.18,-365.12')
-      return {...road,pavement:.285,p:[...road.p.slice(0,7),[-114.66,-361.21],[-109.95,-367.6],
-        [-109.65,-367.92],[-109.19,-367.94],[-105.66,-365.61],last]};
-    if(start==='-115.88,-350.52'&&last?.join(',')==='-117.75,-345.72')
-      return {...road,p:[first,[-116.68,-350.15],[-117.53,-349.54],[-117.67,-348.94],last]};
-  }
-  if(tile==='-2_-1'&&road.k==='residential'&&first?.join(',')==='-276.34,-80.03'&&last?.join(',')==='-249.3,-81.77'){
-    // The driveway rounds the clubhouse forecourt before reaching the building.
-    return {...road,p:[...road.p.slice(0,-1),[-254.6,-81.56],[-251.88,-81.12],[-249.30,-81.17]]};
-  }
-  if(tile==='-2_-2'&&road.k==='service'){
-    if(first?.join(',')==='-351.82,-221.16'&&last?.join(',')==='-349.17,-221.6')return;
-    if(first?.join(',')==='-350.79,-220.2'&&last?.join(',')==='-350.97,-221.3')return;
-    if(first?.join(',')==='-364.46,-219.24'&&last?.join(',')==='-359.55,-220.4')return;
-    if(first?.join(',')==='-311.74,-262.85'&&last?.join(',')==='-313.69,-267.36')return {...road,p:road.p.slice(0,4)};
-    if(first?.join(',')==='-345.39,-221.31'&&last?.join(',')==='-347.83,-220.82'){
-      return {...road,p:[last,[-348.76,-222.03],[-348.92,-224.02],[-348.92,-225.37]]};
-    }
-    if(first?.join(',')==='-349.1,-220.56'&&last?.join(',')==='-351.65,-220'){
-      return {...road,p:[[-348.85,-220.57],[-348.98,-222.04],[-349.20,-224.00],[-349.78,-227.70],[-350.09,-229.64],[-350.44,-232.88],[-350.49,-233.64],[-350.77,-233.89],[-353.04,-233.90],[-353.60,-233.54],[-353.33,-230.59],[-353.10,-229.59],[-352.98,-228.73],[-353.04,-225.25],[-352.20,-222.15],[-352.02,-221.49],last]};
-    }
-  }
-  return road;
-}
+export { banjaraRoadsideAccess } from './banjara-access.mjs';

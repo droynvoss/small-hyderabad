@@ -121,3 +121,14 @@ test('16C clears the swept corner without trimming protected or grade-separated 
   const crossing=[0,0,[19960,300,100,0],[0,0]];
   assert.deepEqual([...districtBusPaths([crossing],[['residential',0,'']],200).keys()],['0_0','1_0']);
 });
+
+test('driveway clearance uses the corrected route and protects named sites',()=>{
+  const spill=house('porch',1,.08),shop={...house('store',3,.08),n:'Store'};
+  const drive={...street,k:'service'};
+  const [trimmed,named]=repair([spill,shop],[drive]);
+  assert.ok(trimmed.p[0][1]>=.21);
+  assert.equal(named,shop);
+  const obsolete={k:'service',p:[[-338.02,-229.29],[-338.33,-229.19]]};
+  const infill=house('infill',-338.6,-229.4);
+  assert.equal(visibleDistrict([infill],[obsolete],[],new Set(),undefined,[],'-2_-2')[0],infill);
+});

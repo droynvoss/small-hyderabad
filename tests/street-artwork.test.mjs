@@ -6,7 +6,7 @@ import {loadSource as load} from './load-source.mjs';
 test('street artwork follows the host surfaces across zoom and lighting changes',async t=>{
   const {StreetTerraces,rememberTerrace}=await load('street-terraces');
   const {drawRoads,polygon,flyoverForks}=await load('map-geometry');
-  const {gardenVerges,fitCanopiesNearRoads}=await load('map-road-canopies');
+  const {gardenVerges,fitCanopiesNearRoads,sainikpuriGardens}=await load('map-road-canopies');
   const {paintPlate}=await load('illustrated-material');
 
   await t.test('the inside of a raised slip road clears the barrier without opening a road underneath',()=>{
@@ -27,37 +27,18 @@ test('street artwork follows the host surfaces across zoom and lighting changes'
     assert.ok(!polygon([],p,0,[[[.2,.2],[.7,.2],[.7,.7],[.2,.7]]]));
   });
 
-  await t.test('warm spill stays on the shop edge and follows sloping ground in either winding',()=>{
+  await t.test('terraces add only roof geometry, never a floating skirt across lower windows',()=>{
     for(const reverse of [false,true]){
       const p=[[0,0],[0,2],[2,2],[2,0]];
       if(reverse)p.reverse();
       const lots=new StreetTerraces(),group=new Group();
-      const ground=(x,z)=>.02*x-.03*z;
-      rememberTerrace(group,{k:'commercial',p,h:1},p,1,1,1.2,1,new Color('#d6af90'),12,3,p[0]);
-      const draw=(time,night)=>{
-        lots.consider(group,new Box3(new Vector3(-4,-2,-4),new Vector3(4,3,4)),new Vector3(),time);
-        lots.update(time,18,false,ground,night);
-      };
-      draw(20,0);
-      draw(300,0);
-      const [,contact]=group.children;
-      const day=contact.material.color.r;
-      draw(600,1);
-      assert.equal(group.children.length,2);
-      assert.ok(contact.material.color.r>day);
-      const {position,color}=contact.geometry.attributes;
-      assert.equal(position.count,12);
-      assert.ok(contact.geometry.index.array.every(i=>i<position.count));
-      for(let i=0;i<position.count;i++){
-        const x=position.getX(i),z=position.getZ(i);
-        assert.ok(Math.abs(position.getY(i)-ground(x,z)-.016)<1e-6);
-        if(color.getX(i)>.9){
-          assert.ok(reverse?x>=2:x<=0);
-          assert.ok(z>.4&&z<1.6);
-        }
-      }
-      lots.update(700,120,false,ground,1);
-      assert.ok(group.children.every(m=>!m.visible));
+      rememberTerrace(group,{k:'commercial',p,h:1},p,1,1,1.2,1,new Color('#d6af90'),12,3);
+      lots.consider(group,new Box3(new Vector3(-4,-2,-4),new Vector3(4,3,4)),new Vector3(),20);
+      lots.update(20,18,false);
+      assert.equal(group.children.length,1);
+      const vertices=group.children[0].geometry.getAttribute('position');
+      assert.ok(vertices.count>0);
+      for(let i=0;i<vertices.count;i++)assert.ok(vertices.getY(i)>=1.19);
     }
   });
 
@@ -68,6 +49,14 @@ test('street artwork follows the host surfaces across zoom and lighting changes'
     const road=g.children.find(m=>m.name==='Road residential');
     const marks=g.children.find(m=>m.name==='Road lane markings');
     assert.ok(road&&marks);
+    const {position,kerb}=g.children.find(m=>m.name==='Road shoulder').geometry.attributes;
+    assert.equal(kerb.count,position.count);
+    for(let i=0;i<kerb.count;i+=2){
+      assert.equal(kerb.getX(i)+kerb.getX(i+1),0);
+      assert.equal(kerb.getY(i)+kerb.getY(i+1),0);
+      assert.equal(kerb.getW(i),kerb.getW(i+1));
+      if(kerb.getW(i)>0)assert.ok(i>=2&&kerb.getW(i)>=kerb.getW(i-2));
+    }
     assert.equal(road.geometry.attributes.position.count%2,0);
     assert.equal(road.geometry.attributes.uv,undefined);
     for(const mesh of [road,marks]){
@@ -80,6 +69,11 @@ test('street artwork follows the host surfaces across zoom and lighting changes'
 
   await t.test('verge candidates stay in the tile and respect adjacent carriageways',()=>{
     const lane={k:'residential',p:[[800,-919],[1000,-919]]};
+    const gardens=[...sainikpuriGardens(800,-1000,200)];
+    assert.ok(gardens.filter(t=>Math.hypot(t.x-889,t.z+884)<10).length>75);
+    assert.ok(gardens.every(({x,z})=>Math.abs((x-896.62)*.836+(z+883.37)*.548)>2.4||
+      (z+883.37)*.836-(x-896.62)*.548< -1.7||(z+883.37)*.836-(x-896.62)*.548>3));
+    assert.deepEqual([...sainikpuriGardens(0,0,200)],[]);
     const beds=gardenVerges([lane],800,-1000,200);
     assert.ok(beds.length>5);
     assert.deepEqual(gardenVerges([lane],800,-1000,200),beds);
@@ -163,7 +157,7 @@ test('street artwork follows the host surfaces across zoom and lighting changes'
     });
   });
 
-  await t.test('street terraces prioritize focus and reuse one bounded mesh pair across a zoom reversal',()=>{
+  await t.test('street terraces prioritize focus and reuse the same roof meshes across a zoom reversal',()=>{
     const terraces=new StreetTerraces(),owner=new Group(),paint=new Color('#baad91');
     for(const x of [40,0]){
       const p=[[x,0],[x,2],[x+2,2],[x+2,0]];
@@ -174,38 +168,31 @@ test('street artwork follows the host surfaces across zoom and lighting changes'
     const screen=new Box3(new Vector3(-3,-2,-3),new Vector3(55,4,4));
     const draw=(time,span=16,moving=false)=>{
       if(span<61)terraces.consider(owner,screen,new Vector3(),time);
-      return terraces.update(time,span,moving,()=>0);
+      return terraces.update(time,span,moving);
     };
     draw(10,16,true);
     assert.equal(owner.children.length,0);
     draw(20);
-    assert.equal(owner.children.length,2);
-    const [roof,contact]=owner.children;
+    assert.equal(owner.children.length,1);
+    const [roof]=owner.children;
     assert.ok(roof.geometry.boundingSphere.center.x<3);
-    assert.equal(contact.geometry.index.count,24);
-    assert.equal(contact.material.depthWrite,false);
-    const a=contact.geometry.getAttribute('position');
-    for(let i=1;i<a.count;i+=2){
-      const r=Math.hypot(a.getX(i)-a.getX(i-1),a.getZ(i)-a.getZ(i-1));
-      assert.ok(r>0&&r<.15);
-    }
     draw(40);
-    assert.equal(owner.children.length,4);
+    assert.equal(owner.children.length,2);
     assert.equal(draw(300),false);
     assert.ok(owner.children.every(m=>m.visible));
     draw(400,90);
     assert.ok(owner.children.every(m=>!m.visible));
     draw(520);
-    assert.equal(owner.children.length,4);
+    assert.equal(owner.children.length,2);
     assert.equal(owner.children[0],roof);
     assert.ok(owner.children.every(m=>m.visible));
     let released=0;
     for(const mesh of owner.children)mesh.geometry.addEventListener('dispose',()=>released++);
     draw(4000,90);
     assert.equal(owner.children.length,0);
-    assert.equal(released,4);
+    assert.equal(released,2);
     draw(4010);
-    assert.equal(owner.children.length,2);
+    assert.equal(owner.children.length,1);
     assert.notEqual(owner.children[0],roof);
   });
 });

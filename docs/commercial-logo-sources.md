@@ -533,7 +533,7 @@ The following references guide entrance direction, cladding and signage. Street 
 - Hotel Igloos, Uppal. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4013978,78.5671406&heading=180) showed the red and blue hotel next to CMR. [Hotel address](https://www.google.com/travel/hotels/entity/ChoIp8jwuPPVr663ARoNL2cvMTFsNzQ4bDgwZhAB?gsas=1) matches plot 3-35. The survey labels this frontage as Kotak. The hotel is modeled with typeset lettering.
 - Select Bajaj. [Uppal dealer](https://select-bajaj-uppal-hyderabad.com/), [logo](https://select-bajaj-uppal-hyderabad.com/assets/images/bajaj/bajaj-logo2.svg), [reference for dealership branding](https://img.autocarpro.in/autocarpro/4de4d426-3281-4ad0-b0b2-946963932cf1_Screenshot-From-20250301-112804.png). [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.397805,78.559954&heading=109) verified the Bajaj strip, diagonal gold cladding, circular window and upper Arabian Mandi and OYO signs. Display bikes are stylized with the available two-wheeler asset.
 - Pai International. [Uppal store](https://www.bajajfinserv.in/bmall/pai-international-in-dubba-narasimha-reddy-building-uppal/dsf), [logo](https://www.paiinternational.in/images/logo_70.png), [brand frontage](https://aniportalimages.s3.amazonaws.com/media/details/Img02_1.jpg). The site faces the highway with a side sign toward Select. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3980633,78.5600532&heading=105).
-- Vishal Mega Mart. [Address opposite Anutex](https://www.joonsquare.com/supermarket/vishal-mega-mart-hyderabad-7-boddupal-hyderabad-1), [logo](https://stores.vishalmegamart.com/vishalmms/images/logo.svg), [chain storefront](https://www.hindustantimes.com/ht-img/img/2024/12/13/960x540/Vishal_Mega_Mart_1720597857588_1734067885859.jpg). [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4068396,78.5935714&heading=340).
+- Vishal Mega Mart, Medipally. The panorama shows SFS Gym and Star Fitness Studio above the shop. [Address opposite Anutex](https://www.joonsquare.com/supermarket/vishal-mega-mart-hyderabad-7-boddupal-hyderabad-1), [logo](https://stores.vishalmegamart.com/vishalmms/images/logo.svg), [chain storefront](https://www.hindustantimes.com/ht-img/img/2024/12/13/960x540/Vishal_Mega_Mart_1720597857588_1734067885859.jpg). [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4068396,78.5935714&heading=340).
 - Hotel Sohail. [Restaurant](https://www.district.in/dining/hyderabad/hotel-sohail-malakpet) and [exterior](https://image.wedmegood.com/resized/1000X/uploads/member/862906/1575093612_3.PNG). Peach walls, planter and bike rows, party hall and restaurant lettering. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3727062,78.4992747&heading=180).
 - Fernandez Hospital. [Operator](https://www.fernandezhospital.com/contact-us), [logo](https://www.fernandezhospital.com/build/assets/svg/desktoplogo-1RRA02oz.svg), [Hyderguda frontage](https://cms.fernandezhospital.com/storage/iTB2mMsHccgrHuByUx4JCXfgGgNjeFgOXRhXXBVX.jpg). The second survey polygon is the drop-off canopy. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3981306,78.4828107&heading=69).
 - Aditya Hospital. [Operator](https://www.adityahospital.com/), [logo](https://www.adityahospital.com/wp-content/uploads/2017/11/Adityahospitals.jpg), [front elevation](https://cdn.hexahealth.com/Image/ffe04afb-ffb2-4e32-b418-44929aab85a1.jpg). Striped canopy, green directory panel, peach and glass. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3901409,78.4812911&heading=339).
@@ -634,3 +634,69 @@ The local building tiles provide footprint IDs and outlines. Coordinates link to
 - **People’s Hospital, Pragathi Nagar** [Map](https://www.google.com/maps/search/?api=1&query=17.518466,78.396874) · N. [Listing](https://peopleshospital.org/about-us/). The north entrance has grey window surrounds, a dark sign, small red multispeciality strip, blue detail and shrubs in the panorama. The rooftop logo position is approximate. [peoples logo](https://peopleshospital.org/wp-content/uploads/2023/11/Peoples-Hospital-_-Logo-300x62.png).
 - **Blue Sky Restaurant & Bar** [Map](https://www.google.com/maps/search/?api=1&query=17.506383,78.381544) · N. [Listing](https://magicpin.in/Hyderabad/Nizampet/Restaurant/Bluesky-Bar-And-Restaurant/store/197bcc). The street check showed butter-coloured walls, a brown canopy, a blue triangular entrance on the left and a small white board at right.
 - **KLM Fashion Mall, Kukatpally** [Map](https://www.google.com/maps/search/?api=1&query=17.495119,78.397561) · NE. [Listing](https://www.klmfashionmall.com/near-you/). KLM lists the store in KPHB’s first phase. Interior imagery only. The narrower rear or annex footprint may be the one mapped as KLM. The model faces the lane on the highway side and the elevation is inferred.
+
+## District storefronts and institutions
+
+Artwork for the signs in `src/district-logos.ts` comes from the following brand and institutional sources. The models use street-facing marks only where the signs could be identified. Dimensions are approximate.
+
+- [LIC](https://licindia.in/o/lic-theme/images/lic_logo.png) · `lic-india.png`
+- [AADYA HOSPITAL](https://aadyahospitals.com/wp-content/uploads/2026/03/d8262-logo.webp) · `aadya.webp`
+- [PRINCESS ESRA HOSPITAL](https://www.princessesrahospital.com/wp-content/uploads/2023/12/PEH-Logo-1.png) · `princess-esra.png`
+- [AGROMECH](https://agromech.com/cdn/shop/files/Agrumech_Diya_Celebration_Logo.png?width=360) · `agromech.png`
+- [BVRIT](https://bvrithyderabad.edu.in/wp-content/uploads/2023/07/bvrit-hyderabad-engineering-women-college-logo-2.jpg) · `wd-bvrit.jpg`
+- [THE SLEEP COMPANY](https://thesleepcompany.in/cdn/shop/files/new_logo.png?v=1654687951&width=600) · `wd-sleep.png`
+- [FDDI](https://fddiindia.com/img/logo-FDDI2026.png) · `wd-fddi.png`
+- [AWFIS](https://www.awfis.com/images/logo_black.png) · `awfis.png`
+- [Value Zone](https://rsbretail.com/wp-content/uploads/white-logo-694500bd686bc.webp) · `value-zone.webp`
+
+### District retail frontages
+
+Street View references for the storefronts below. The original brand marks are shared across branches. Building heights, parking spaces, planting and sign dimensions are approximations.
+
+- [Vishal Mega Mart, Attapur](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.353240,78.419275&heading=138&pitch=11) has a pink sign on the blue fascia and a separate upper gym sign.
+- [MedPlus, Nallagandla](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.467654,78.309856&heading=266&pitch=11) has a red upper diagnostics screen above the pharmacy and Domino’s signage.
+- Bajaj Electronics uses a stacked mark at [Pragathi Nagar](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.536036,78.393821&heading=90&pitch=11) and a single line at [Lakdikapul](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.406092,78.464963&heading=313&pitch=11).
+- [Ramraj Cotton and Roman Island](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.440171,78.395147&heading=22&pitch=11) share a storefront east of the old Ramraj map pin, which now shows [ICICI Prudential](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.440468,78.394095&heading=22&pitch=11).
+- [Vijetha](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.472402,78.309261&heading=268&pitch=11) and [Ratnadeep](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.472729,78.309245&heading=268&pitch=11) have adjacent green and blue storefronts on Nallagandla Road.
+- The [Nacharam entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4258821,78.5491495&heading=133) shows Value Zone on the former SPAR building. The [retailer’s outlet list](https://rsbretail.com/valuezone-outlets/) confirms the site. Older SPAR links still open this location.
+
+### Additional Vishal Mega Mart branches
+
+Branch links provide store addresses. The Street View links show the facade references. The Kukatpally store is set back slightly to clear the mapped carriageway.
+
+- [Suchitra](https://stores.vishalmegamart.com/shopping-mart-quthbullapur-hyderabad-30203/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.5029833,78.4696883&heading=31&pitch=16). Jaithra Convention lettering over blue glass, with shade on the left.
+- [Nagaram](https://stores.vishalmegamart.com/shopping-mart-nagaram-hyderabad-30237/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4928063,78.6043710&heading=139&pitch=13). Central stair, paired trees and pale cladding.
+- [Kukatpally](https://stores.vishalmegamart.com/shopping-mart-kukatpally-hyderabad-38518/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4980372,78.3939765&heading=254&pitch=19). Stair tower at left and blue fascia partly screened by trees.
+- [Chandrayangutta](https://stores.vishalmegamart.com/shopping-mart-chandrayangutta-hyderabad-39391/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3081648,78.4752947&heading=290&pitch=18). Dark screen, recessed balconies and ramp to the left of the doorway.
+- [Kothapet](https://stores.vishalmegamart.com/shopping-mart-kothapet-hyderabad-30588/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.3742050,78.5513644&heading=170&pitch=14). Offset pale panels, raised entrance and scooter parking.
+- [Vayupuri](https://stores.vishalmegamart.com/shopping-mart-sainikpuri-hyderabad-30243/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4838457,78.5475612&heading=350&pitch=12). Screened upper gallery, open terrace and scooter forecourt on Sainikpuri Road.
+- [Kapra](https://stores.vishalmegamart.com/shopping-mart-kapra-hyderabad-38013/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4907474,78.5732448&heading=322&pitch=17). Emerald Plaza beside Indian Oil, with pale side panels and ochre balconies.
+- [Balaji Nagar](https://stores.vishalmegamart.com/shopping-mart-sainikpuri-hyderabad-31532/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.5126707,78.5615207&heading=169&pitch=20). Karthik Pride, with fire stair at right and lower parking entry at left.
+- [Moosapet](https://stores.vishalmegamart.com/shopping-mart-moosapet-hyderabad-32535/home) · [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.4694098,78.4182062&heading=178&pitch=22). Anjaneya Nagar corner store with two glazed levels and an exposed metal stair.
+
+## SPC Vision Towers
+
+- [More](https://more.in/) publishes the More wordmark as a vector clipping path. The map uses a transparent raster of that mark. [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.483216,78.541789&heading=180&pitch=13&fov=95) shows the supermarket and upper-floor tenant panels. [Tuition centre address](https://byjus.com/btc/byjus-tuition-centre-sainikpuri-hyderabad/).
+
+## Sainikpuri Fifth Avenue and Bakery Line
+
+- [Defence Colony approach](https://www.google.com/maps/@?api=1&map_action=pano&pano=LhMaZOHeXiqu6WvnHH_phA&heading=210&pitch=8) · [Apollo Pharmacy](https://images.apollo247.in/images/pharmacy_logo.svg), [White Teak](https://www.whiteteakroasters.com/assets/logo.png), [Firefox](https://firefoxlife.com/cdn/shop/files/firefox-logo-white.png?v=1796025510&width=600) and [Specsmakers](https://www.specsmakers.in/cdn/shop/files/SM_New_logo.svg?v=1762949067&width=450).
+- [Fifth Avenue junction](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.48802935,78.542245&heading=210&pitch=6) · [Green Trends](https://www.mygreentrends.in/wp-content/themes/greentrends/images/logo.png) above ICICI Bank, [Bank of India](https://commons.wikimedia.org/wiki/File:Bank_of_India.png) next door and [Dibber](https://www.dibber.in/branches/preschool-sainikpuri-secunderabad) on Fifth Avenue.
+- [Teja’s Dreams Plaza](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.487503,78.543195&heading=210) · [Teja Organics](https://tejaorganics.com/wp-content/uploads/2026/06/logo-final.png), [Naturals](https://naturals.in/assets/naturals_header_logo.png) and Apollo Pharmacy. [MR.DIY](https://www.mrdiy.co.in/public/files/c2b3ccfd8e2497326496785c6d2fddc35a6e01de9557f54e73bbb1cf1236067a.png) across the road.
+- [Kandasami entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.485938,78.545791&heading=210) and [shopping complex](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=17.48486,78.547674&heading=218) · [Kandasami](https://www.kandasami.com/cdn/shop/files/kandasami_logo_1_250x@2x.png?v=1764845174) and [TONI&GUY](https://toniandguyindia.com/wp-content/uploads/2023/01/TG-black.png) use light artwork on dark signs.
+
+- [Sainikpuri–ECIL Road, April 2025](https://www.google.com/maps/@?api=1&map_action=pano&pano=Kp6tTPIHzLiJMa63F66inw&heading=210) and [March 2026](https://www.google.com/maps/@?api=1&map_action=pano&pano=9_pN1HIElH_J87mXFj6YmQ&heading=210) informed the kiosks by Bank of India. The ice cream sign is a small vector tracing from the [Scream frontage](https://www.google.com/maps/@?api=1&map_action=pano&pano=Kp6tTPIHzLiJMa63F66inw&heading=30&pitch=10). [Urban Narratives](https://urbannarratives.in/portfolio-item/koi-co-bar-and-kitchen/) shows Koi & Co’s floor plans and brickwork.
+- [Ratnadeep Select](https://www.ratnadeepselect.com/wp-content/uploads/2026/03/ratnadeep-select-logo.svg) supplies the Select lockup. The supermarket and Select artwork have separate treatments on light and dark panels.
+
+Abids Road, April 2026 Street View (locally drawn storefront lettering)
+
+- [Cherma’s](https://www.google.com/maps/@?api=1&map_action=pano&pano=10NPsbnLHowWQwXz44Mxsg&heading=85&pitch=6) — red serif lettering on the ivory panels.
+- [Bata](https://www.google.com/maps/@?api=1&map_action=pano&pano=HtUC8I-2SocwSSR6lxzqzw&heading=270&pitch=6) — red script below the bank.
+
+Hyderabad high streets and cafés
+
+- [Chutneys, registered device 3789444](https://www.quickcompany.in/trademarks/3789444-chutneys) supplies the script on the outdoor signs. [Inorbit](https://lbb.in/hyderabad/chutneys-south-indian-restaurants/) is an indoor location and shares the mall entrance.
+- [Dadu’s store locator](https://dadus.co.in/pages/store-locator) identifies the branches at Ratan Mahal, Jade Arcade, Sreshta Marvel and A. S. Rao Nagar. They share the burgundy lockup.
+- [Roastery Coffee House](https://roasterycoffee.co.in/banjara-hills-hyderabad/) supplies the horizontal mark for both cafés.
+- [Broadway](https://broadwaylive.in/) and [Hyderabad frontage](https://longstory.co.in/cdn/shop/files/broadway_hyderabad_9de6da1e-a2cb-4190-9f16-4433d8c397d5.avif?v=1771492288&width=1200) inform the separate storefronts at BSR One.
+- [Pista House](https://pistahouse.in/pages/store-locator-1) supplies the bakery mark and branch addresses.

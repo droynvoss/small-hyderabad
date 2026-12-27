@@ -12,7 +12,7 @@ import { golcondaGroundWash } from './golconda-landcover';
 import { qutbGroundWash } from './qutb-landcover';
 import osmaniaGroundWash from './osmania-landcover.json';
 import { rockHills } from './rock-hill-survey';
-import jubileeSurvey from './jubilee-venue-corrections.json';
+import { jubileeSurvey } from './banjara-access.mjs';
 
 const atlasSize = 2048;
 const urbanCellSize = 32;

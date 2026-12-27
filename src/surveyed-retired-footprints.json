@@ -1,4 +1,10 @@
 {
+  "film-nagar-main-road-stairs": ["fd7f7240-9a25-4857-b199-b1ab253908ed"],
+  "roastery-coffee-house-banjara": [
+    "a35f1327-7e35-428d-b890-08b03668927d",
+    "3ce5372d-4b8b-4fa9-9c22-565c554d95d4",
+    "e636bcc2-d55f-47af-87b1-7315acc83a08"
+  ],
   "harsha-toyota-kothaguda": [
     "989a07c1-5022-4fae-9004-dc75b024144b",
     "84a587b6-edac-417a-b1ef-90dd4428295b"
@@ -433,5 +439,40 @@
     "51dc6568-bb6e-4ebd-ad4a-10db0a668fee",
     "0a2bcf9d-fbe3-4058-9665-018352aa2d84",
     "fb74f44e-d5d8-466a-bddd-d50543b50670"
+  ],
+  "spar-hypermarket-nacharam": [
+    "c1c00a52-1678-4d22-81ae-6df17b3531dd",
+    "bc531aa0-16f3-40b9-bf81-a620d69b0eac"
+  ],
+  "vishal-mega-mart-suchitra": [
+    "cd4125f3-bcb4-49b7-929e-3d76a498d03d"
+  ],
+  "vishal-mega-mart-kapra": [
+    "a8cee02d-8be4-40d5-99a9-c54e9a873a86"
+  ],
+  "vishal-mega-mart-moosapet": [
+    "4125b3fc-93a4-4fde-a6f4-1c5ccb9cf513"
+  ],
+  "spc-vision-towers": [
+    "c997018b-7e5a-43d9-acac-846774ffe52f",
+    "ebc666b8-3863-42ed-8fd8-cf920504186a",
+    "b3f4f1ad-0138-4ded-8728-2f40c2a87360"
+  ],
+  "syr-convention": [
+    "771489b7-9d27-45b0-854d-f064a6daa861",
+    "90173bda-aa86-4491-abd3-4be931c31000",
+    "31ad78f6-5aa2-44a3-b081-a6bde239b072",
+    "6e3e0f4f-e6bc-41b5-b25a-a7d880864d17",
+    "20321c6a-0824-4a2d-920c-fc592159b152",
+    "31a3ac83-af63-4fb2-ab02-5deae50cb598",
+    "5919e109-6005-4dc2-be04-ada80d1ab871",
+    "59665509-5252-404a-ae5b-d5eaf5871d2b",
+    "15bb9ae7-01e7-4e31-9818-bad1bf9617d6",
+    "af696887-ab2b-4567-86df-744f3eafd20a",
+    "315da08d-b07f-4285-a003-fed3b7275d9f",
+    "7b98d56c-ee5a-479d-b293-a96105db18c7",
+    "cba86f7f-afe4-4a97-ac8e-410d529e2aca",
+    "634f192a-4e26-40f1-a57e-b46cc38af421",
+    "3f7751e0-db03-4445-92ef-58d6c101339e"
   ]
 }

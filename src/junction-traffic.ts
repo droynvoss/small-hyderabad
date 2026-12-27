@@ -24,7 +24,7 @@ const passengerRoutes:PedestrianRoute[]=[
 type Point=[number,number];
 type Stop=[number,number,number];
 type Route={curve:T.CatmullRomCurve3;period:number;count:number};
-const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.72});
+const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,side:T.DoubleSide});
 applyIllustratedMaterial(paint,.62,'model');
 const pose=new T.Object3D(),tangent=new T.Vector3();
 
@@ -45,9 +45,9 @@ function parkedRank(group:T.Group,b:StationBuilder,variant:number,x:number){
 
 function fleet(group:T.Group,variant:number,route:Route){
   const auto=variant===3;
-  const {body,trim}=roadVehicleGeometry(auto?1:0,0,true);
+  const {body,trim}=roadVehicleGeometry(auto?1:0,auto?0:3,true);
   if(auto){
-    body.scale(.54,.54,.54);trim.scale(.54,.54,.54);
+
     const color=body.getAttribute('color'),ochre=new T.Color('#eba52b');
     for(let i=0;i<color.count;i++)color.setXYZ(i,ochre.r,ochre.g,ochre.b);
   }

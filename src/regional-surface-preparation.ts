@@ -24,13 +24,17 @@ export class RegionalSurfacePreparation<Item> {
     for(const {mesh,bounds} of this.mounted)mesh.visible=this.showMesh(mesh,span)&&view.intersectsBox(bounds);
     if(!this.pending.length)return;
     const ahead=T.MathUtils.clamp(span*.19,18,110);
-    const ranked=this.pending.flatMap(batch=>{
+    // Only a few districts intersect a street view. Avoid creating a
+    // temporary array for every offscreen road and rail batch on each zoom.
+    const ranked:{batch:SurfaceBatch<Item>;visible:boolean;distance:number}[]=[];
+    for(const batch of this.pending){
       const visible=view.intersectsBox(batch.bounds);
-      if(!visible&&(span>950||!view.intersectsBox(this.nearby.copy(batch.bounds).expandByScalar(ahead))))return [];
-      return [{batch,visible,distance:batch.bounds.distanceToPoint(target)}];
-    });
+      if(!visible&&(span>950||!view.intersectsBox(this.nearby.copy(batch.bounds).expandByScalar(ahead))))continue;
+      ranked.push({batch,visible,distance:batch.bounds.distanceToPoint(target)});
+    }
     ranked.sort((a,b)=>Number(b.visible)-Number(a.visible)||a.distance-b.distance);
-    this.queue=ranked.map(entry=>entry.batch);
+    this.queue.length=0;
+    for(const entry of ranked)this.queue.push(entry.batch);
     if(this.work&&(!this.queue.includes(this.work.batch)||ranked[0]?.visible&&!view.intersectsBox(this.work.batch.bounds)))
       this.discardWork();
     this.schedule();

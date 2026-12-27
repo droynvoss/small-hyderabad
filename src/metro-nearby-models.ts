@@ -5,7 +5,7 @@ import { commercialBlock } from './metro-commercial';
 import { stationContextBuilders } from './station-context-models';
 import { doorOn, flutedColumn, gable, yard } from './heritage-district-kit';
 import { equipment, poleLight, roofEdge, facadeMark, walls, word, type Wall } from './hitec-facade';
-import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
+import { frame, oval, rectangularPad, type Ring, type SiteArt } from './site-model-kit';
 import type { ContextSpec, MetroNearbyKey } from './metro-nearby-places';
 import survey from './metro-nearby-survey.json';
 import { esicGrounds, esicRoof } from './esic-grounds';
@@ -37,7 +37,7 @@ const profiles:Partial<Record<ContextSpec['style'],Profile>>={
 };
 
 function frontWall(art:SiteArt,p:Ring,spec:ContextSpec,faces=walls(art,p),shape=frame(p)) {
-  if(spec.id==='hari-hara-kala-bhavan')return faces[0];
+  if(spec.id==='hari-hara-kala-bhavan'||spec.id==='svc-cinemas-chaitanyapuri')return faces[0];
   if(spec.front){
     const dx=spec.front[0]-shape.x,dz=spec.front[1]-shape.z;
     return faces.reduce((best,face)=>face.nx*dx+face.nz*dz+face.length*.052>
@@ -121,6 +121,14 @@ function lettering(art:SiteArt,front:Wall,spec:ContextSpec,y:number,height:numbe
 function entrance(art:SiteArt,front:Wall,floor:number,height:number,profile:Profile,kind:ContextSpec['style']) {
   const [x,,z]=front.point(.50,0,.20);
   const q=yard(art,x,z,Math.atan2(-front.nx,front.nz));
+  if(kind==='mehfil'){
+    // Keep the awning inside the very shallow footway at the counter.
+    front.ledge(.1,.9,floor+.428,floor+.48,.164,profile.trim);
+    front.ledge(.12,.88,floor+.454,floor+.467,.17,'#efddb8');
+    front.panel(.39,.61,floor-.02,floor+.425,'#263a42','glass',.055);
+    for(const t of [.39,.5,.61])front.ledge(t-.005,t+.005,floor-.02,floor+.425,.064,'#e2c3a2');
+    return;
+  }
   if(kind==='esi'){
     const top=floor+.49;
     front.panel(.39,.61,floor-.13,top,'#25576e','glass',.084);
@@ -390,6 +398,12 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
     q.box(0,.07,Math.min(.59,front.length*.19),.028,.21,y+.397,'#d0b18a','lamp');
   }
   if(spec.style==='esi'){esicRoof(art,index,base+height);return;}
+  if(spec.id==='svc-cinemas-chaitanyapuri'){
+    // The centre of the bounding rectangle is beside a cutout in this roof.
+    const [x,,z]=front.point(.5,0,-1.18);
+    equipment(art,frame(rectangularPad(x,z,1,.5,f.angle)),0,0,.86,.43,y+height-.02,.136);
+    return;
+  }
   if(f.w>1.46&&f.d>.83&&spec.style!=='heritage'&&spec.id!=='amsri-central-court'&&spec.id!=='railway-officers-rest-house'){
     equipment(art,f,f.w*.12,-f.d*.15,Math.min(1.31,f.w*.33),Math.min(.61,f.d*.37),y+height-.020,.136);
   }
@@ -617,7 +631,72 @@ function* cityOne(art:SiteArt,spec:ContextSpec) {
   art.glow(...q.at(3.01,0),y+.33,1.48,3);
 }
 
+// The MG Road shop occupies its own shallow street block ahead of the
+// recessed Jade Arcade wing. Set the glazing back to leave a clear pavement.
+function* jadeSweetShop(art:SiteArt,spec:ContextSpec){
+  const {p,h}=spec.parts[0],faces=walls(art,p),front=faces[0];
+  const y=art.floor(243.34,-408.87)+.072;
+  const base=Math.min(...p.map(([x,z])=>art.floor(x,z)),y)-.117;
+  const cream='#fff4da',wine='#841e31',bronze='#c19b60';
+  art.prism(p,base,y-base+h,'#dac8b1','#c7c1ad');
+  roofEdge(art,p,y+h+.02,'#b7a993',.04);
+  for(const [i,face] of faces.entries()){
+    const count=i%2?3:9;
+    for(let row=0;row<3;row++){
+      const low=y+.637+.303*row;
+      for(let j=0;j<count;j++){
+        face.panel((j+.062)/count,(j+.938)/count,low,low+.226,
+          (row+j)%3?'#40616c':'#536f78','glass',.017);
+      }
+      face.ledge(.006,.994,low+.232,low+.272,.037,'#eddec4');
+    }
+  }
+  yield;
+  const at=(t:number,v:number):Ring[number]=>{
+    const [x,,z]=front.point(t,y,v);return [x,z];
+  };
+  art.grade([at(.01,.014),at(.99,.014),at(.99,.441),at(.01,.441)],.043,'#cbbfab');
+  front.panel(.015,.985,y+.02,y+.324,'#253f48','glass',.019);
+  front.ledge(.015,.985,y+.316,y+.618,.066,wine);
+  front.ledge(.379,.621,y+.32,y+.614,.073,cream);
+  facadeMark(front,'DADU’S',.5,y+.467,.706,.292,.084,wine);
+  for(const r of [.331,.596])for(const [a,b] of [[.021,.375],[.625,.979]]){
+    front.panel(a,b,y+r,y+r+.008,bronze,'metal',.07);
+  }
+  for(const side of [-1,1]){
+    const door=.5+side*.028;
+    front.panel(door-.026,door+.026,y+.012,y+.297,'#45605d','glass',.033);
+    front.ledge(door-.002,door+.002,y+.086,y+.191,.056,bronze);
+    for(const t of [.062,.232,.465]){
+      const u=.5+side*t;
+      front.ledge(u-.006,u+.006,y+.014,y+.315,.057,'#9b7041');
+    }
+    for(let j=0;j<2;j++){
+      const mid=.5+side*(.15+j*.196);
+      front.panel(mid-.069,mid+.069,y+.033,y+.129,'#996749','solid',.027);
+      front.panel(mid-.069,mid+.069,y+.241,y+.259,'#fce3a2','window-light',.033);
+      for(let k=-2;k<=2;k++){
+        const u=mid+k*.027;
+        front.panel(u-.012,u+.012,y+.133,y+.17+(k%2?.008:0),k%2?'#e2b363':'#f5dca9','solid',.035);
+      }
+    }
+    const [x,z]=at(.5+side*.444,.202);
+    art.cylinder(x,z,.077,.082,art.floor(x,z)+.045,'#a46e50',8,.091);
+    art.cylinder(x,z,.11,.127,art.floor(x,z)+.127,'#467343',7,.057);
+  }
+  for(let j=0;j<3;j++){
+    const [x,z]=at(.5,.078+j*.042);
+    art.box(x,z,.552,.045,.059-j*.017,art.floor(x,z)+.042,'#867e70',3.113);
+  }
+  for(let i=0;i<4;i++)art.parkVehicle('scooter',...at(.134+i*.046,.26),3.06,.205,.048);
+  art.passengerWalk(front.point(.61,y-.027,.275),front.point(.862,y-.027,.275),1,'stand');
+  art.glow(...at(.5,.125),y+.3,1.46,3.1);
+  art.box(242.46,-408.04,.572,.318,.171,y+h,'#d4c6ac',3.113);
+  art.cylinder(244.39,-408.032,.121,.192,y+h,'#45525c',10);
+}
+
 function* render(art:SiteArt,spec:ContextSpec) {
+  if(spec.id==='dadus-jade-arcade'){yield* jadeSweetShop(art,spec);return;}
   if(spec.style==='esi')yield* esicGrounds(art);
   if(spec.id==='genpact-uppal'){yield* genpactCampus(art,spec.parts);return;}
   if(spec.id==='sita-city-one'){yield* cityOne(art,spec);return;}

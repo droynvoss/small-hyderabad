@@ -39,8 +39,8 @@ export const eastParade={
   vishal:{
     id:"vishal-mega-mart-medipally",name:"Vishal Mega Mart, Medipally",category:"Medipally · Supermarket",
     center:[1364.335,-23.518],span:4.3,angle:0.62,lift:1.64,radius:3.2,importance:3,labelSpan:61,detailSpan:[38,73],
-    aliases:["Vishal Mega Mart","Vishal Mega Mart Boduppal","Vishal Mega Mart Medipalli"],
-    fact:"The store is on Medipally Main Road opposite the Anutex showroom.",
+    aliases:["Vishal Mega Mart","Vishal Mega Mart Boduppal","Vishal Mega Mart Medipalli","Star Fitness Studio Medipally","SFS Gym Medipally"],
+    fact:"Star Fitness Studio occupies the upper floor above the store opposite Anutex.",
     footprintIds:["5c6b692c-391d-42f5-a349-68751985fc97","7133635d-1c7e-48d5-afc3-2fbedc839ab5"],footprintHeights:[1.51,.069],
   },
   sohail:{

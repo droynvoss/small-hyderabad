@@ -37,6 +37,37 @@ export function gardenVerges(roads:Road[],west:number,north:number,size:number) 
   return plots;
 }
 
+// Dense tree-lined side streets north of the ECIL Road shops and the
+// Vayupuri gardens spill behind the first row of buildings. Sample in
+// world space, independently of the road reservoir and tile load order.
+// The same footprint, planting, slope and road tests apply downstream.
+export function* sainikpuriGardens(west:number,north:number,size:number){
+  const left=Math.max(west+1,762),right=Math.min(west+size-1,932);
+  const top=Math.max(north+1,-999),bottom=Math.min(north+size-1,-850);
+  if(left>=right||top>=bottom)return;
+  const spacing=1.13;
+  for(let i=Math.floor(left/spacing);i<=right/spacing;i++){
+    for(let j=Math.floor(top/spacing);j<=bottom/spacing;j++){
+      let seed=Math.imul(i,73856093)^Math.imul(j,19349663);
+      seed=Math.imul(seed^(seed>>>16),0x45d9f3b);
+      const x=(i+.16+(seed&63)*.0107)*spacing,z=(j+.16+((seed>>>6)&63)*.0107)*spacing;
+      if(x<left||x>=right||z<top||z>=bottom)continue;
+      const street=z+925-(x-820)*.597;
+      // The restaurant strip has its own surveyed walks and street trees.
+      if(x<875&&Math.abs(street)<4.25)continue;
+      // Keep the parking bays, entrance stairs and signs unobstructed.
+      const u=(x-896.62)*.836+(z+883.37)*.548,v=(z+883.37)*.836-(x-896.62)*.548;
+      if(Math.abs(u)<3.14&&v> -2.5&&v<3.65)continue;
+      if(x>874&&x<885&&street> -1.35&&street<3.1)continue;
+      const crossroads=((x-891)/20)**2+((z+883)/16)**2;
+      const district=((x-849)/91)**2+((z+932)/74)**2;
+      const density=Math.max(.99-Math.max(0,crossroads-.60)*.72,.72-Math.max(0,district-.56)*.75);
+      if((seed>>>16)/65536>=density)continue;
+      yield {x,z,s:.60+((seed>>>12)&15)*.04,kind:'shade'};
+    }
+  }
+}
+
 export function fitCanopiesNearRoads(roads:Road[],widthOf:(road:Road)=>number) {
   const cellSize=8;
   type Edge={a:number;b:number;dx:number;dz:number;squared:number;buffer:number};
@@ -71,4 +102,27 @@ export function fitCanopiesNearRoads(roads:Road[],widthOf:(road:Road)=>number) {
     }
     return radius;
   };
+}
+
+// Plant the gardens behind the high street in the gaps left by surveyed
+// canopies. Keep the frontage itself free and let the road and lot indices
+// reject candidates against actual surfaces before a tree is instantiated.
+export function* banjaraGardens(west:number,north:number,size:number){
+  if(west>=-173||west+size<=-402||north>=-186||north+size<=-270)return;
+  const route=[[-402,-211],[-370,-210],[-348,-221],[-330,-224],[-316,-230],[-302,-232],
+    [-289,-237],[-272,-245],[-258,-249],[-242,-250],[-225,-247],[-201,-245],[-176,-225]];
+  for(let i=1;i<route.length;i++){
+    const [x,z]=route[i-1],dx=route[i][0]-x,dz=route[i][1]-z,len=Math.hypot(dx,dz);
+    for(let u=.4;u<len;u+=1.17)for(let j=-8;j<=8;j++){
+      if(!j)continue;
+      let seed=Math.imul(Math.floor((x+u)*100),73856093)^Math.imul(j,19349663);
+      seed=Math.imul(seed^(seed>>>16),0x45d9f3b);
+      if((seed&7)<3)continue;
+      const v=j*1.56+Math.sign(j)*1.48+((seed>>6)&31)*.03;
+      const d=u+((seed>>13)&31)*.025;
+      const a=x+(dx*d+dz*v)/len,b=z+(dz*d-dx*v)/len;
+      if(a<west+1||a>=west+size-1||b<north+1||b>=north+size-1)continue;
+      yield {x:a,z:b,s:.49+((seed>>2)&15)*.025,kind:'courtyard'};
+    }
+  }
 }
