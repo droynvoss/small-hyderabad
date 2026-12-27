@@ -4,7 +4,7 @@ import type { TerrainField } from './terrain';
 export type SolarShadowBatch={positions:number[];projection:number[];indices?:number[]};
 export type SolarShadowUniforms={offset:{value:T.Vector2};strength:{value:number}};
 
-const lift=.13;
+const lift=.023;
 const maxReach=22;
 const tipOpacity=.66;
 
@@ -114,7 +114,7 @@ export function createSolarShadowMaterial(uniforms:SolarShadowUniforms) {
       .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
         // Concentrate shade at the wall and let the projected tip soften.
         float contact = smoothstep(.88,1.0,solarShadowOpacity);
-        diffuseColor.a *= shadowStrength * (solarShadowOpacity + .31 * contact);
+        diffuseColor.a *= shadowStrength * (solarShadowOpacity + .09 * contact);
         if (diffuseColor.a <= .001) discard;`);
   };
   return shade;

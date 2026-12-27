@@ -3,7 +3,7 @@ import * as T from 'three';
 import { unpackGzip } from './map-data.mjs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { applyIllustratedMaterial } from './illustrated-material';
-export { prepareRoadModel } from './road-showroom';
+
 import type { Showroom } from './showroom-places';
 
 export type VandeCar='vande-cab'|'vande-coach'|'vande-pantograph';

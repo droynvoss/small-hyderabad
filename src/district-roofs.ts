@@ -9,6 +9,8 @@ const clayTile=new T.Color('#a5806c'),cement=new T.Color('#a8a297'),edge=new T.C
 const tankPaint=new T.Color('#353e42'),tankSide=new T.Color('#4e595b'),tankCap=new T.Color('#657071');
 const cobalt=new T.Color('#195594'),enamel=new T.Color('#54a5c2');
 const collector=new T.Color('#365969'),collectorBlue=new T.Color('#436a7b'),rack=new T.Color('#84959a');
+const vine=new T.Color('#48745a'), leaf=new T.Color('#78954d'),pot=new T.Color('#be704b');
+const shadeCloth=[0x41918c,0xc58161,0x628bb1,0xdeaa66].map(c=>new T.Color(c));
 const plant=new T.Color('#b1bdbb'),vent=new T.Color('#536468');
 
 export function districtRoofColor(building:Building) {
@@ -81,7 +83,7 @@ export function addDistrictRoofDetails(
     const inset=1-Math.min(.085,.064/Math.min(w,d));
     const rim=(scale:number):Ring=>points.map(([a,b])=>[local.x+(a-local.x)*scale,local.z+(b-local.z)*scale]);
     const outside=rim(.994),inside=rim(inset);
-    const cap=top+(office?.063:.047),level=[cap,cap,cap,cap];
+    const cap=top+(office?.063:.055+.012*(seed%3)),level=[cap,cap,cap,cap];
     for(let i=0;i<4;i++){
       const j=(i+1)%4;
       side(outside[i],outside[j],cap,cap,roof);
@@ -100,9 +102,18 @@ export function addDistrictRoofDetails(
   // The parapet's inside edge is at least .81 * .915 of the roof span.
   const flip=seed%2?1:-1,back=seed%5<2?-1:1;
   const u=w*.20*flip,v=d*.14*back;
+  const garden=local.x>670&&local.z< -585;
+  const courtyard=local.z>290&&Math.abs(local.x)<300;
   const high=top+(office?.25:height>1.5?.246:.212);
+  const sunroom=!office&&w>1.05&&d>.77&&seed%7<2;
   solid(panel(u,v,Math.min(office?.53:.34,w*.30),Math.min(office?.46:.28,d*.40)),
-    [high,high,high,high],finish,office?plant:cement);
+    [high,high,high,high],sunroom?shadeCloth[seed%4]:finish,office?plant:cement);
+  // An inset transom and shaded doorway on the inward wall of a stair room.
+  if(sunroom&&(points.length!==4||seed%4===0)){
+    const sideU=u-flip*(Math.min(.34,w*.30)*.5+.001);
+    const p=at(sideU,v-.055),q=at(sideU,v+.055);
+    face([p,q,q,p],[top+.002,top+.002,high-.027,high-.027],collector);
+  }
 
   if(office){
     // Paired plant units with recessed-looking dark grilles.
@@ -112,6 +123,26 @@ export function addDistrictRoofDetails(
       solid(panel(-u,count===1?-v:(i-.5)*Math.min(.42,d*.34),Math.min(.49,w*.29),Math.min(.28,d*.27)),
         [y,y,y,y],vent,plant);
     }
+  }else if(w>1.18&&d>.83&&seed%9<(garden?4:courtyard?1:2)){
+    // A sloping fabric shade, scalloped light and two planted corners.
+    // Open sides let the terrace read through the four posts.
+    const sw=Math.min(.57,w*.29),sd=Math.min(.43,d*.34);
+    const corners=panel(-u,-v,sw,sd),hi=top+.238,lo=hi-.036;
+    for(const [i,p] of corners.entries()){
+      const q=at(-u+(i>=2?1:-1)*(sw*.5-.016),-v+(i===1||i===2?1:-1)*sd*.5);
+      const h=i===1||i===2?lo:hi;
+      side(p,q,h,h,vent);
+    }
+    const cloth=shadeCloth[(seed>>>5)%4];
+    for(let i=0;i<3;i++){
+      const strip=panel(-u+(i-1)*sw/3,-v,sw/3,sd);
+      face(strip,[hi,lo,lo,hi],i===1?cloth.clone().lerp(edge,.48):cloth);
+    }
+    // Planters under the outer edge, well inside the parapet.
+    const x0=-u+sw*.29,z0=-v+sd*.22;
+    side(at(x0-.045,z0),at(x0+.045,z0),top+.072,top+.072,pot);
+    face(panel(x0,z0,.104,.085),Array(4).fill(top+.075),vine);
+    face(panel(x0-.022,z0,.055,.057),[top+.075,top+.085,top+.108,top+.096],leaf);
   }else if(w*d>1.2&&seed%5===2){
     // A split collector tilted towards the south side of the terrace.
     const width=Math.min(w*.3,.49),depth=Math.min(d*.4,.37);
@@ -120,7 +151,7 @@ export function addDistrictRoofDetails(
       const low=top+.036,raised=low+depth*.21;
       solid(p,[raised,low,low,raised],sign===1?collector:collectorBlue,rack);
     }
-  }else if(w*d>1.35&&seed%11===3){
+  }else if(w*d>1.15&&seed%11<(courtyard?5:3)){
     // Laundry in the second service bay. Both posts and the line stay
     // inside the parapet and away from the stair headroom.
     const half=Math.min(w*.128,.25),line=top+.167;
@@ -140,7 +171,7 @@ export function addDistrictRoofDetails(
   }else if(w*d>.62){
     const radius=Math.min(.122,w*.123,d*.16);
     const tank=Array.from({length:7},(_,i)=>at(-u+Math.cos(i*2*Math.PI/7)*radius,-v-Math.sin(i*2*Math.PI/7)*radius));
-    const cap=top+.185;
+    const cap=top+.154+.016*(seed%4);
     solid(tank,Array(7).fill(cap),seed%4===1?enamel:tankCap,seed%4===1?cobalt:seed%3===0?tankPaint:tankSide);
   }
 }

@@ -74,6 +74,8 @@ function requestPlate(){
 const homes=/^(apartments|residential|house|detached|bungalow)$/;
 const trades=/^(retail|commercial|shop|supermarket|mall)$/;
 const plaster=[0xe7c795,0xc9dcd1,0xeddfbe,0xcedce2,0xe1b9ab,0xd4cfb5].map(c=>new Color(c));
+// Pair washed plaster and muted roof colours across a short run of houses.
+const lanePaint=[0xe4a789,0x93c3b7,0xc1cde4,0xf0e3d0,0xefce98,0xa7bfca,0xe8c2bf,0xf2efda].map(c=>new Color(c));
 const millRoof=[0x6d96b2,0xb5b9b6,0x809599,0xc98d72].map(c=>new Color(c));
 
 // An appearance hint only. Never change the footprint, mapped use or number of
@@ -119,7 +121,10 @@ function dressBlock(b:Building,x:number,z:number,h:number,seed:number,wall:Color
     const apartment=kind==='apartments'||(f.floors>=4&&kind!=='bungalow'&&kind!=='detached');
     f.bayWidth=apartment?.34:.29+(seed%4)*.021;
     f.finish=apartment?6:5;
-    wall.lerp(plaster[seed%6],gardens?.54:apartment?.21:.33);
+    const block=(Math.floor(x/6)*31+Math.floor(z/6)*17)>>>0;
+    const row=lanePaint[(block+(seed%5===0?3:0))%lanePaint.length];
+    wall.lerp(plaster[seed%6],gardens?.43:apartment?.21:.30).lerp(row,apartment?.19:.32);
+    if(!b.roofMaterial&&!b.roofColor)roof.lerp(row,.14);
   }
   f.materialKey=f.floors*8+f.finish+(f.materialKey%1);
 }

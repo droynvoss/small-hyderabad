@@ -258,6 +258,16 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
             cityWindowLight = mix(cityWindowLight,light,amount);
           }
           // Keep the wall anchored when moving cameras suppress cast shadows.
+          if(verandah&&frontage<5.0&&fine>.0&&bayTint>=.23&&occlusion<.1){
+            // One continuous painted concrete sunshade beneath the windows,
+            // with a warm top edge and a cool reflected band below.
+            float line=abs(uv.y-.205);
+            float ledge=1.-smoothstep(.022,.044+edge.y,line);
+            float under=1.-smoothstep(.014,.074+edge.y,abs(uv.y-.145));
+            float lengthMask=smoothstep(.02,.115,min(uv.x,1.-uv.x));
+            diffuseColor.rgb=mix(diffuseColor.rgb,paint*vec3(1.17,1.12,1.04),ledge*fine*lengthMask*.83);
+            diffuseColor.rgb*=1.-under*fine*lengthMask*vec3(.32,.25,.15);
+          }
           float footing=1.0-smoothstep(0.0,.29,vFacade.y);
           float soffit=1.0-smoothstep(.04,.22,floors-vFacade.y);
           diffuseColor.rgb*=1.0-resolved*(footing*.38+soffit*.16);
@@ -290,7 +300,15 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           float lip = 1.0-smoothstep(.22,1.14,distancePx);
           float reveal = 1.0-smoothstep(.98,2.28,distancePx);
           float stain = 1.0-smoothstep(.024,.155,min(rim.x,rim.y));
-          float grime = stain*(.175+.22*pigment.b+.10*pigment.g);
+          // Dry pencil strokes break into short marks at the edge of a wash.
+          // Anchor to the roof, and filter thin marks before they can shimmer.
+          float course = dot(vPaintPoint.xz,vec2(6.4,10.6))+.28*pigment.g;
+          float pxWidth = fwidth(course);
+          float hatch=(1.0-smoothstep(.03,.12+pxWidth*.45,abs(fract(course)-.5)))
+            *(1.0-smoothstep(.18,.55,pxWidth))*smoothstep(-.10,.22,pigment.r);
+          float grime = stain*(.145+.20*pigment.b+.09*pigment.g)+hatch*(.12+.23*stain);
+          float glint = (1.0-smoothstep(.0,1.2,abs(distancePx-1.7)))*smoothstep(-.2,.18,pigment.g);
+          diffuseColor.rgb+=coverage*glint*vec3(.17,.126,.068)*paintDaylight;
           diffuseColor.rgb *= 1.0+coverage*((reveal-lip)*.55-grime*.72);
           diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.045,.053,.09),coverage*lip*.86);
         }
