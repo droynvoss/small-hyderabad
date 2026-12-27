@@ -3,6 +3,7 @@ import test from 'node:test';
 import {Group,OrthographicCamera,InstancedMesh,BoxGeometry,MeshBasicMaterial,Matrix4} from 'three';
 import {StreetLife,crossingStep} from '../src/street-life.ts';
 import {cityJunctions,signalCycle,signalPhase} from '../src/road-signals.mjs';
+import {marketPitches} from '../src/street-markets.ts';
 import {BusSpace} from '../src/bus-clearance.ts';
 
 test('walkers clear the junction before green and wait on the same kerb across cycle boundaries',()=>{
@@ -146,4 +147,32 @@ test('custom grounds and water veto roadside pitches as well as walks',()=>{
   assert.deepEqual(autos,[]);
   assert.equal(life.group.children.length,0);
   life.animate({pedestrian:()=>assert.fail('entered a managed site')},0,()=>0,()=>1);
+});
+
+test('street markets follow the outer kerb, leave flyovers clear and light up extra evening counters',()=>{
+  const {camera,tile,mass}=scene(),life=new StreetLife();
+  const road={k:'secondary',p:[[150,-395.7],[181,-395.7]],oneway:1};
+  const layout={edges:[road],localRoads:[],width:()=>.9,cut:()=>false,distanceToRoad:()=>1,exclusions:()=>()=>false};
+  const bounds=[141,-420,190,-366];
+  for(const oneway of [1,-1]){
+    const pitches=marketPitches({...layout,edges:[{...road,oneway}]},bounds);
+    assert.ok(pitches.length>0&&pitches.every(p=>(p.z+395.7)*oneway<0));
+  }
+  assert.equal(marketPitches({...layout,edges:[{...road,y:1}]},bounds).length,0);
+  assert.equal(marketPitches({...layout,cut:()=>true},bounds).length,0);
+  mass.userData.shopEdges=[];
+  Object.assign(tile.userData,{sidewalks:layout,streetBounds:bounds});
+  camera.position.set(165,40,-395.7);
+  camera.lookAt(165,0,-395.7);
+  camera.updateMatrixWorld();
+  function counters(evening){
+    for(let i=0;i<8;i++)life.prepare([tile],camera,()=>0,[],false,undefined,evening);
+    const count=prefix=>life.group.children.reduce((n,m)=>n+(m.visible&&m.name.startsWith(prefix)?m.count:0),0);
+    const total=count('Street vendors');
+    assert.equal(count('Counter lights'),evening?total:0);
+    return total;
+  }
+  const day=counters(false),night=counters(true);
+  assert.ok(day>0&&night>day&&night<=24);
+  assert.equal(counters(false),day);
 });

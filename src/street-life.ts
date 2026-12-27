@@ -5,6 +5,8 @@ import { cityJunctions, signalCycle } from './road-signals.mjs';
 import { movingBuses, parkedBuses, terminalBuses, type BusSpace } from './bus-clearance.ts';
 import type { PassengerActivity } from './passenger-activity';
 import type { Road } from './region';
+import { retailVerge } from './sainikpuri-traffic.ts';
+import { clearPitch, fixedFrontage, marketPitches, StreetMarkets, type Pitch as Vendor } from './street-markets.ts';
 import type { Kerb } from './bus-shelters';
 
 type Ground=(x:number,z:number)=>number;
@@ -29,33 +31,35 @@ function nearWalk(w:Walk,x:number,z:number,r:number){
 // Derive these lazily for close-up tiles only. Keep starts and turns back
 // from junctions and from tile seams where adjacent objects can be missing.
 function vergeWalks({edges,localRoads,width,cut}:Sidewalks,bounds:number[],pitches:Edge[]){
-  const walks:Walk[]=[];
+  const walks:Walk[]=[],frontage:Walk[]=[];
   for(const roads of [edges,localRoads])for(const road of roads){
     if(road.y||!/^(primary|secondary|tertiary|residential|unclassified)$/.test(road.k)||cut(road))continue;
-    const offset=width(road)*.5+.29;
+    // Short shop-to-shop walks fit between driveways. Reserve space for
+    // people along the active frontage before filling quieter side streets.
+    const retail=retailVerge(road),offset=width(road)*.5+(retail ? .24 : .29);
     for(let i=1;i<road.p.length;i++){
       const [a,b]=road.p[i-1],u=road.p[i][0]-a,v=road.p[i][1]-b;
       const length=Math.hypot(u,v);
       if(length<2.8)continue;
-      const dx=u/length,dz=v/length,n=Math.ceil(length/6),half=Math.min(1.9,length/(2*n)-.57);
+      const dx=u/length,dz=v/length,n=Math.ceil(length/(retail?3:6)),half=Math.min(1.9,length/(2*n)-(retail ? .36 : .57));
       for(let j=0;j<n;j++){
         const t=(j+.5)/n,cx=a+u*t,cz=b+v*t;
         if(cx<bounds[0]+3||cx>bounds[2]-3||cz<bounds[1]+3||cz>bounds[3]-3)continue;
         const seed=Math.abs(Math.round(cx*853+cz*317));
         // A few fruit sellers and waiting autos also serve through roads
         // without tagged shopfronts. Fit them with the same kerb checks.
-        if(roads===edges&&seed%7===0&&/^(primary|secondary|tertiary)$/.test(road.k)){
+        if(retail?seed%5===0:roads===edges&&seed%7===0&&/^(primary|secondary|tertiary)$/.test(road.k)){
           const sign=seed%2?1:-1;
           pitches.push({x:cx,z:cz,dx:sign*dx,dz:sign*dz,seed,area:'roadside'});
         }
-        for(const side of [-1,1]){
+        for(const side of retail&&j%2?[1,-1]:[-1,1]){
           const x=cx+side*offset*dz,z=cz-side*offset*dx;
-          walks.push({x,z,dx,dz,half,seed:seed+(side+1)*137});
+          (retail?frontage:walks).push({x,z,dx,dz,half,seed:seed+(side+1)*137});
         }
       }
     }
   }
-  return walks;
+  return frontage.length?frontage.concat(walks):walks;
 }
 
 function clearWalk(w:Walk,tile:T.Object3D,ground:Ground,excluded:GroundTest){
@@ -116,12 +120,25 @@ export function crossingStep(seconds:number,lane:number){
 export class StreetLife {
   readonly group=new T.Group();
   private readonly cache=new WeakMap<Edge,Pitch|null>();
-  private readonly verges=new WeakMap<T.Object3D,{paths:Walk[];excluded:GroundTest}>();
+  private readonly verges=new WeakMap<T.Object3D,{paths:Walk[];excluded:GroundTest;vendors:Vendor[]}>();
   private readonly walks:Walk[]=[];
+  private readonly markets=new StreetMarkets();
+  private readonly sellers:Vendor[]=[];
+  private evening=false;
   private readonly accepted:Pitch[]=[];
   private readonly stamp=new T.Object3D();
   private readonly view=new T.Matrix4();
   private readonly previous=new T.Matrix4();
+  private readonly reprojection=new T.Matrix4();
+  // Map the new orthographic view into the previous selection. Its 8%
+  // overscan covers small pans and wheel ticks without reranking vendors.
+  private withinOverscan(){
+    if(this.previous.equals(this.view))return true;
+    const m=this.reprojection.copy(this.view).invert().premultiply(this.previous).elements;
+    const w=Math.abs(m[0])+Math.abs(m[4])+Math.abs(m[8]);
+    const h=Math.abs(m[1])+Math.abs(m[5])+Math.abs(m[9]);
+    return w>.94&&h>.94&&w+Math.abs(m[12])<1.055&&h+Math.abs(m[13])<1.075;
+  }
   private readonly rankTiles=new WeakSet<T.Object3D>();
   private lastTiles=0;
   private shelterRevision=-1;
@@ -141,6 +158,7 @@ export class StreetLife {
     const stop=(kerb as Kerb)(x,z,dx/len,dz/len);
     if(!stop)return null;
     const u=stop.x,v=stop.z,y=ground(u,v);
+    if(fixedFrontage(u,v))return null;
     if(roadClearance.nearbyDistance(u,v,-Infinity,.39)<.39||this.verges.get(tile)?.excluded(u,v))return null;
     for(const pole of style.lights.userData.poles)if((pole.x-u)**2+(pole.z-v)**2<.19)return null;
     for(const {x:a,z:b} of style.trees.userData.trunks??[])if((a-u)**2+(b-v)**2<.34)return null;
@@ -161,6 +179,7 @@ export class StreetLife {
         if(w.valid===false||Math.abs(w.x*m[0]+w.z*m[8]+m[12])>1.08||
            !this.visible(w.x,w.y??=ground(w.x,w.z),w.z))continue;
         if(!(w.valid??=clearWalk(w,tile,ground,cached.excluded)))continue;
+        for(const p of this.sellers)if(nearWalk(w,p.x,p.z,.38))continue next;
         for(const p of this.accepted)if(nearWalk(w,p.x,p.z,.52))continue next;
         for(const p of this.walks)if((p.x-w.x)**2+(p.z-w.z)**2<(p.half+w.half+.24)**2)continue next;
         if(shelters?.visible){
@@ -173,7 +192,7 @@ export class StreetLife {
     }
   }
 
-  prepare(tiles:T.Object3D[],camera:T.Camera,ground:Ground,autos:Stand[],mobile:boolean,shelters?:T.InstancedMesh){
+  prepare(tiles:T.Object3D[],camera:T.Camera,ground:Ground,autos:Stand[],mobile:boolean,shelters?:T.InstancedMesh,evening=false){
     this.view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     const budget=mobile?8:16;
     const revision=shelters?.visible?shelters.instanceMatrix.version:-1;
@@ -181,11 +200,13 @@ export class StreetLife {
     for(const tile of tiles)if(tile.visible)key=(Math.imul(key,31)+tile.id+tile.children.length*65537)|0;
     // A stopped camera doesn't need to repopulate the same static props
     // every animation frame. Only the people and moving vehicles advance.
-    if(this.group.visible&&this.lastBudget===budget&&this.previous.equals(this.view)&&
+    if(this.group.visible&&!this.markets.pending&&this.evening===evening&&this.lastBudget===budget&&this.withinOverscan()&&
        this.lastTiles===key&&this.shelterRevision===revision)return;
     this.previous.copy(this.view);
     this.lastBudget=budget;this.lastTiles=key;this.shelterRevision=revision;
-    this.accepted.length=autos.length=0;
+    this.accepted.length=autos.length=this.sellers.length=0;
+    this.evening=evening;
+    this.markets.begin(mobile,evening);
     this.group.visible=true;
     let used=0;
     for(const tile of tiles){
@@ -196,7 +217,8 @@ export class StreetLife {
         const source:Sidewalks|undefined=tile.userData.sidewalks;
         if(source){
           const pitches:Edge[]=tile.userData.style.mass.userData.shopEdges??=[];
-          this.verges.set(tile,{paths:vergeWalks(source,bounds,pitches),excluded:source.exclusions()});
+          this.verges.set(tile,{paths:vergeWalks(source,bounds,pitches),excluded:source.exclusions(),
+            vendors:marketPitches(source,bounds)});
         }
         // Rank space around interchange approaches ahead of shopfronts.
         for(const junction of cityJunctions)for(const a of junction.approaches){
@@ -205,6 +227,20 @@ export class StreetLife {
           const edges:Edge[]=tile.userData.style.mass.userData.shopEdges??=[];
           for(const s of [-1,1])edges.unshift({x,z,dx:s*a.dx,dz:s*a.dz,seed:Math.round(Math.abs(x-z)),area:'stand'});
         }
+      }
+      const verges=this.verges.get(tile);
+      if(verges)markets:for(const p of verges.vendors){
+        if(this.markets.full)break;
+        if(p.clear===false||(p.evening&&!evening)||!this.visible(p.x,p.y??=ground(p.x,p.z),p.z))continue;
+        if(!(p.clear??=clearPitch(p,tile,ground,verges.excluded)))continue;
+        const {x,z,dx,dz}=p,y=p.y;
+        for(const s of this.sellers)if((s.x-x)**2+(s.z-z)**2<.49)continue markets;
+        if(shelters?.visible){
+          const m=shelters.instanceMatrix.array;
+          for(let i=0;i<shelters.count*16;i+=16)if((m[i+12]-x)**2+(m[i+14]-z)**2<.92)continue markets;
+        }
+        if(parkedBuses.blocked(x,y,z,dx,dz,.3,.3)||terminalBuses.blocked(x,y,z,dx,dz,.3,.3))continue;
+        if(this.markets.place(p,this.group))this.sellers.push(p);
       }
       for(const batch of tile.children){
         const candidates:Edge[]|undefined=batch.userData.shopEdges;
@@ -220,6 +256,7 @@ export class StreetLife {
           }
           if(!spot||(spot.cart?used:autos.length)>=budget)continue;
           const {x:u,y,z:v,dx,dz}=spot;
+          for(const p of this.sellers)if((p.x-u)**2+(p.z-v)**2<.87)continue next;
           for(const p of this.accepted)if((p.x-u)**2+(p.z-v)**2<1.8)continue next;
           if(shelters?.visible){
             const m=shelters.instanceMatrix.array;
@@ -243,6 +280,7 @@ export class StreetLife {
         }
       }
     }
+    this.markets.finish();
     this.prepareWalks(tiles,ground,mobile?12:24,shelters);
     if(this.carts){
       this.carts.count=used;
