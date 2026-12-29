@@ -25,7 +25,7 @@ function flightWing() {
   return shape;
 }
 
-export async function addPeafowl(group:T.Group,center:MapPoint,art:SiteArt,coverage:SiteCoverage,signal:AbortSignal) {
+export async function addPeafowl(group:T.Group,center:MapPoint,art:SiteArt,coverage:SiteCoverage,signal:AbortSignal,woodland:boolean) {
   const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([
     import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),
   ]);
@@ -37,8 +37,17 @@ export async function addPeafowl(group:T.Group,center:MapPoint,art:SiteArt,cover
   const material=body.material;
   applySiteCoverage(material,coverage,true);
   const feathers=flightWing();
-  const birds=[[-412.13,-194.91,-415.82,-192.18],[-412.71,-195.67,-417.52,-194.15],
-    [-411.51,-190.13,-415.62,-187.29],[-419.63,-188.88,-422.67,-185.53]];
+  // Each short crossing starts and ends on the verge, away from the
+  // joggers. The more distant birds share the park's visibility range.
+  const birds=woodland?[
+    [-466.67,-207.34,-465.13,-208.95],[-519.05,-208.88,-520.3,-207.04],
+    [-499.39,-200.31,-501.05,-198.83],[-480.6,-142.12,-478.81,-143.45],
+    [-461.58,-135.05,-460.18,-136.78],[-442.76,-140.55,-440.53,-140.52],
+    [-459.07,-167.5,-460.18,-165.57],[-415.33,-176.86,-415.82,-174.68],
+  ]:[
+    [-416.38,-195.18,-415.58,-193.1],[-421.48,-196.68,-420.71,-198.77],
+    [-420.88,-181.04,-419.5,-179.28],[-411.12,-192.62,-409.05,-192.52],
+  ];
   const flock=birds.map(([x,z,u,v],i)=>{
     const bird=scene.clone();
     bird.name='KBR peacock';
@@ -53,7 +62,7 @@ export async function addPeafowl(group:T.Group,center:MapPoint,art:SiteArt,cover
     const start=art.floor(x,z),end=art.floor(u,v);
     const bearing=Math.atan2(x-u,z-v);
     return (seconds:number)=>{
-      const phase=(seconds*.1+i/birds.length)%1,back=phase>=.5;
+      const phase=(seconds*(.068+.006*(i%4))+i/birds.length)%1,back=phase>=.5;
       const t=(phase%.5)*2;
       const flight=T.MathUtils.clamp((t-.24)/.64,0,1);
       const height=Math.sin(Math.PI*flight);
@@ -61,7 +70,7 @@ export async function addPeafowl(group:T.Group,center:MapPoint,art:SiteArt,cover
       const progress=T.MathUtils.smootherstep(flight,0,1);
       const path=back?1-progress:progress;
       const ground=T.MathUtils.lerp(start,end,path);
-      bird.position.set(x+(u-x)*path-center[0],ground+.101+height*(1.28+i*.09),z+(v-z)*path-center[1]);
+      bird.position.set(x+(u-x)*path-center[0],ground+.101+height*(1.05+(i%4)*.09),z+(v-z)*path-center[1]);
       bird.rotation.order='YXZ';
       bird.rotation.y=bearing+(back?Math.PI:0)+Math.PI*T.MathUtils.smoothstep(t,.89,1);
       bird.rotation.x=-.52*lift;

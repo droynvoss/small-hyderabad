@@ -1,0 +1,195 @@
+{
+  "nsl-icon-banjara-hills": {
+    "name": "NSL Icon",
+    "category": "Offices and retail",
+    "fact": "The Road No. 12 building in Anand Banjara Colony includes shops and an Awfis coworking centre.",
+    "center": [
+      -308.5,
+      -77.505
+    ],
+    "angle": -0.015,
+    "radius": 3.665,
+    "height": 2.56,
+    "fp": "2f5db095-0519-421f-a199-990379309819",
+    "aliases": [
+      "Awfis NSL Icon"
+    ]
+  },
+  "hill-top-at-7": {
+    "name": "The Hill Top at 7",
+    "category": "Commercial building",
+    "fact": "Funky Monkeys has an indoor play centre on the fourth floor of this commercial building on Road No. 7.",
+    "center": [
+      -258.635,
+      -164.545
+    ],
+    "angle": -2.979,
+    "radius": 3.783,
+    "height": 2.11,
+    "fp": "9a81801f-1f0d-452c-bb1d-8487e7e95c54",
+    "aliases": [
+      "Funky Monkeys Hyderabad",
+      "Hilltop at 7"
+    ]
+  },
+  "telangana-acb-head-office": {
+    "name": "Anti-Corruption Bureau Head Office",
+    "category": "Public office",
+    "fact": "The Telangana Anti-Corruption Bureau has its head office on the lane off Road No. 12 near the Hare Krishna Golden Temple.",
+    "center": [
+      -384.71,
+      -62.56
+    ],
+    "angle": 3.056,
+    "radius": 4.915,
+    "height": 2.23,
+    "fp": "27d16d99-4d81-4bfe-a56e-a20fab3f4cf3",
+    "aliases": [
+      "Telangana ACB",
+      "ACB Headquarters"
+    ]
+  },
+  "avani-apartments-banjara-hills": {
+    "name": "Avani Apartments",
+    "category": "Apartments",
+    "fact": "This apartment block follows the bend of Road No. 10 near Mithila Nagar.",
+    "center": [
+      -300.08,
+      -148.985
+    ],
+    "angle": 2.927,
+    "radius": 3.922,
+    "height": 1.495,
+    "fp": "da2577da-c776-44f8-9d4f-8ebf81bf7f3d"
+  },
+  "pavani-palazzo": {
+    "name": "Pavani Palazzo",
+    "category": "Apartments",
+    "fact": "Pavani Palazzo is an apartment building on Lane No. 3 in the HUDA Heights neighbourhood.",
+    "center": [
+      -465.025,
+      -69.54
+    ],
+    "angle": 1.707,
+    "radius": 3.146,
+    "height": 2.125,
+    "fp": "8d7ad3dd-a95e-4c82-bda9-53ef16df6085"
+  },
+  "grand-ballroom-banjara-hills": {
+    "name": "The Grand Ballroom",
+    "category": "Banquet hall",
+    "fact": "This banquet venue is at 1295, Road No. 12, in Bhavani Nagar.",
+    "center": [
+      -390.53,
+      -88.55
+    ],
+    "angle": 2.656,
+    "radius": 3.291,
+    "height": 2.26,
+    "fp": "bd720179-afc8-4430-8ae1-a9c793b491bc"
+  },
+  "millennium-house-banjara-hills": {
+    "name": "Millennium House",
+    "category": "Offices",
+    "fact": "Millennium House is near the Zaheer Nagar crossroads off Road No. 10.",
+    "center": [
+      -275.31,
+      -113.51
+    ],
+    "angle": -0.055,
+    "radius": 2.49,
+    "height": 1.18,
+    "fp": "208c163c-9dd2-4ef1-a98b-fdc54e06228e"
+  },
+  "ramakrishna-residency-banjara-hills": {
+    "name": "Ramakrishna Residency",
+    "category": "Apartments",
+    "fact": "This apartment block is near Road No. 12 in Banjara Hills.",
+    "center": [
+      -287.92,
+      -67.635
+    ],
+    "angle": 0.268,
+    "radius": 2.814,
+    "height": 1.18,
+    "fp": "21781d73-c5da-4a2c-8098-b84794254967"
+  },
+  "elevate-x-banjara-hills": {
+    "name": "Elevate X",
+    "category": "Furniture showroom",
+    "fact": "The furniture showroom faces Road No. 12 at the corner near Rock Roof Apartments.",
+    "center": [
+      -380.545,
+      -90.655
+    ],
+    "angle": -0.016,
+    "radius": 2.5,
+    "height": 2.25,
+    "fp": "9fc93f8f-7553-4110-a60a-197bfd5a2648",
+    "aliases": [
+      "ElevateX"
+    ]
+  },
+  "yogine-sierra": {
+    "name": "Yogine Sierra",
+    "category": "Apartments",
+    "fact": "The Magna Group’s residential building pairs light stone finishes with wood-toned window surrounds and screened balconies.",
+    "center": [
+      -326.395,
+      -107.12
+    ],
+    "angle": -0.179,
+    "radius": 3.254,
+    "height": 1.81,
+    "fp": "4dfdfc82-4bad-41cf-adb1-b467039c65a8",
+    "aliases": [
+      "Magna Yogine Sierra"
+    ]
+  },
+  "vista-apartments-banjara-hills": {
+    "name": "Vista Apartments",
+    "category": "Apartments",
+    "fact": "The Vista apartment building stands on a lane off Road No. 12, south of KBR Park.",
+    "center": [
+      -421.285,
+      -99.975
+    ],
+    "angle": -1.572,
+    "radius": 1.96,
+    "height": 1.18,
+    "fp": "8b6819b5-3e64-4149-81fb-8cd96dd5c3dd"
+  },
+  "mod-earth-boho-house": {
+    "name": "Mod Earth, The Boho House",
+    "category": "Home décor",
+    "fact": "The Bhavani Nagar store specialises in furniture, home accessories and bohemian interiors.",
+    "center": [
+      -386.465,
+      -96.08
+    ],
+    "angle": 1.677,
+    "radius": 1.595,
+    "height": 0.865,
+    "fp": "5b426b84-5711-48d3-a275-01bd50f5e476",
+    "aliases": [
+      "Mod Earth",
+      "The Boho House"
+    ]
+  },
+  "shreemukh-rock-levelz": {
+    "name": "Shreemukh Rock Levelz",
+    "category": "Apartments",
+    "fact": "The apartments on Gulmohar Avenue have two-level homes with private open-air gardens.",
+    "center": [
+      -303.47,
+      -85.63
+    ],
+    "angle": 1.645,
+    "radius": 5.05,
+    "height": 2.125,
+    "fp": "409ff75b-636d-4f82-8f0f-0d1a67f63a42",
+    "aliases": [
+      "Rock Levelz Gulmohar Avenue"
+    ]
+  }
+}

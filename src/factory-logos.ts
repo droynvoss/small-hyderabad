@@ -1,3 +1,10 @@
+import markfnf from './logos/plant-fnf.webp?no-inline';
+import markgmraero from './logos/plant-gmr-aero.webp?no-inline';
+import markareca from './logos/plant-areca.webp?no-inline';
+import markzinda from './logos/plant-zinda.webp?no-inline';
+import markveer2 from './logos/plant-veeramani.webp?no-inline';
+import markparle from './logos/plant-parle.webp?no-inline';
+import markshalimar from './logos/plant-shalimar.webp?no-inline';
 import gland from './logos/gland.webp?no-inline';
 import toshiba from './logos/toshiba.svg?no-inline';
 import msnLabs from './logos/msn-labs.png?no-inline';
@@ -21,6 +28,20 @@ import vnrvjiet from './logos/vnrvjiet.webp?no-inline';
 
 // Identifying marks belong to the respective companies and institutions.
 export const factoryLogos:Record<string,string>={
+  // Traced from https://cdn.acsdev.in/FNF/Link.png with the entrance arch’s ARENA subtitle.
+  'FNF ARENA':markfnf,
+  // https://www.gmraerotech.in/images/home/aero-tec-logo.png
+  'GMR AERO TECHNIC LIMITED':markgmraero,
+  // https://www.areca.in/images/arecalogo.png
+  'ARECA EMBEDDED SYSTEMS':markareca,
+  // https://zindatilismath.in/cdn/shop/files/Zinda_Tilismath_logo_2025.png?v=1742971661
+  'ZINDA TILISMATH':markzinda,
+  // https://www.veeramanibiscuits.com/images/logo2.png
+  'VEERAMANI':markveer2,
+  // https://www.parleproducts.com/images/parle_logo.webp
+  'PARLE':markparle,
+  // https://www.shalimars.com/badge192.png
+  'SHALIMAR':markshalimar,
   // https://glandpharma.com/images/logo.png
   'GLAND':gland,
   // https://upload.wikimedia.org/wikipedia/commons/0/01/Toshiba_logo.svg

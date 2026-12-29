@@ -1,4 +1,5 @@
 import { myscapeFrontage, yooResidence } from './myscape-road-models';
+import { schoolBeds, schoolCourts, schoolDoor, schoolDrive, schoolElevation, schoolGate, schoolPorch, type School } from './school-courts';
 import { schoolSign } from './school-signs';
 import { skytechCourt } from './office-courts';
 import { compoundGrounds } from './compound-grounds';
@@ -112,13 +113,15 @@ function nvidiaCourt(art:SiteArt){
   }
 }
 
-function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,caption:string,paint:string[]){
+function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,caption:string,paint:string[],school?:School,mainDrive?:Ring){
   const [skin,trim,band]=paint;
   const ground=p.map(([a,b])=>art.floor(a,b)),low=Math.min(...ground)-.055;
   const base=Math.max(...ground)+.044;
   const {style,face}=plan,office=['nvidia','weave','sky'].includes(style),high=levels>=10;
   const pitch=office?.39:high?.319:.351,roof=base+pitch*levels;
-  const sides=walls(art,p),entry=edgeFacing(sides,face[0]-x,face[1]-z);
+  const sides=walls(art,p);
+  const door=mainDrive?schoolDoor(sides,mainDrive,plan.driveWidth?plan.driveWidth*1.21:undefined):undefined;
+  const entry=door?.side??edgeFacing(sides,face[0]-x,face[1]-z);
   art.prism(p,low,base-low,band,'#aeab97',holes);
   art.prism(p,base,roof-base,skin,office?'#979d9c':'#bdb6a6',holes,'architectural');
   roofEdge(art,p,roof+.023,pale,.047);
@@ -142,12 +145,15 @@ function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,captio
         if(high&&!rail)side.panel(0,1,y,y+.052,j%5===0?trim:'#394f57','metal',.025);
         else side.ledge(0,1,y,y+.037,rail?.074:.035,j===0?trim:pale);
       }
+      if(school&&front&&side.length>.58)schoolElevation(side,school,count,y,pitch,j);
       for(let i=0;i<count;i++){
         const a=(i+.13)/count,b=(i+.87)/count;
-        const lobby=front&&j===0&&Math.abs((i+.5)/count-.5)<=.501/count;
+        if(front&&door&&j===0&&a<door.t+door.width*.5/side.length&&b>door.t-door.width*.5/side.length)continue;
+        const lobby=!school&&front&&j===0&&Math.abs((i+.5)/count-.5)<=.501/count;
         const lit=(i*23+j*11+Math.round(x*7)+Math.floor(j/3))%7===0||lobby;
         const sill=y+(lobby?.018:pitch*(rail?.18:.266));
         if(office&&!lit&&(i+j%3)%3===0)side.panel(i/count,(i+1)/count,y+.06,y+pitch-.014,'#547a87','glass',.017);
+        if(school&&lit)side.panel(a,b,sill,y+pitch*.84,glass,'glass',.019);
         if(!office||lit)side.panel(a,b,sill,y+pitch*.84,lit?'#dfbb85':glass,lit?'window-light':'glass',.022);
         if(!high&&!office){
           side.panel((a+b)/2-.016/count,(a+b)/2+.016/count,sill,y+pitch*.84,trim,'metal',.026);
@@ -182,7 +188,9 @@ function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,captio
       if(style==='weave')for(let i=0;i<count;i+=2)side.ledge(i/count,(i+.18)/count,base,roof,.096,trim);
     }
   }
-  if(entry.length>.68){
+  if(school&&door){
+    schoolPorch(art,door,school,base,roof,caption);
+  }else if(!school&&entry.length>.68){
     const w=Math.min(.43,.66/entry.length);
     entry.ledge(.5-w,.5+w,base+.303,base+.35,.154,band);
     entry.panel(.5-w,.5+w,base+.285,base+.303,gold,'lamp',.148);
@@ -266,15 +274,19 @@ function athletic(art:SiteArt,[type,x,z,w,d,degrees]:Court) {
 export function* campusDetails(art:SiteArt,site:CitySite){
   if(site.id==='yoo-hyderabad')return yield* yooResidence(art);
   if(site.id==='district-one-myscape-road')return yield* myscapeFrontage(art);
-  const plan=plans[site.id];
+  const source=plans[site.id];
+  const school=schoolCourts[site.id];
+  const plan=source.paths?.length&&school?{...source,paths:[schoolDrive(site.id,source.paths[0]),...source.paths.slice(1)],
+    driveWidth:site.id==='zphs-kukatpally'?.31:source.driveWidth}:source;
   const {style}=plan;
   if(plan.blocks)yield* compoundGrounds(art,site.id);
-  const paint=colours[style]??schools[Math.abs(Math.round(site.center[0]))%schools.length];
+  const paint=school?.paint??colours[style]??schools[Math.abs(Math.round(site.center[0]))%schools.length];
   const title=style==='nvidia'?'NVIDIA':(site.labelText||site.name).toUpperCase().replace(/[^A-Z0-9 -]/g,'').trim();
   for(const [ring,holes] of plan.lawns??[])if(ring.length>=3)art.grade(ring,.031,style==='kv'||style==='dps'?'#9eae74':'#899f67',holes);
   for(const path of plan.walks??[])art.path(path,.147,.057,'#cfbfa4');
   for(const [ring,holes] of plan.beds??[])if(ring.length>=3)art.grade(ring,.049,'#809960',holes);
-  if(plan.walls)yield* buildFrontage(art,plan.walls,{base:.163,rail:.102,cap:pale,masonry:'#b4a893',
+  const masonry=site.id==='kv-tirumalagiri'?paint[1]:school?.paint[0]??'#b4a893';
+  if(plan.walls)yield* buildFrontage(art,plan.walls,{base:.163,rail:.102,cap:pale,masonry,
     iron:paint[2],pitch:1.52,picketSpacing:.144});
   for(const path of plan.paths??[]){
     const width=plan.driveWidth??.441;
@@ -290,6 +302,7 @@ export function* campusDetails(art:SiteArt,site:CitySite){
     }
     q.box(0,0,w+.12,.098,.105,y,paint[2]);
     q.box(0,0,w-.12,.055,.013,y-.015,gold,'lamp');
+    if(school)schoolGate(art,q,w,y,school);
     const legend=site.id==='prestige-high-fields'?'PRESTIGE HIGH FIELDS':site.id==='the-secunderabad-public-school'?'SPS':title.split(' ').slice(0,2).join(' ');
     // Put the name on the street side of the gate, clear of the campus blocks.
     const gateFaces=walls(art,q.rectangle(0,0,w+.12,.102)).filter(s=>s.length>.46);
@@ -297,13 +310,18 @@ export function* campusDetails(art:SiteArt,site:CitySite){
       const f=edgeFacing(gateFaces,(x+a)/2-site.center[0],(z+b)/2-site.center[1]);
       if(style==='kv'||style==='dps'){
         schoolSign(f,style==='kv'?'KENDRIYA VIDYALAYA':'DELHI PUBLIC SCHOOL',y+.052,.009,w+.12,.124);
+      }else if(school){
+        if(school.gate){
+          const gateName=site.id==='keyes-high-school'?'KEYES EDUCATION SOCIETY':title;
+          word(f,gateName,.5,y+.052,Math.min(.012,w*.89/(4*gateName.length)),pale,false,.008);
+        }
       }else if(legend)word(f,legend,.5,y+.052,Math.min(.015,w*.89/(4*legend.length)),gold,false,.008,'lamp');
     }
     art.glow((x+a)/2,(z+b)/2,y,1.48,3.5);
   }
   for(const [i,part] of (plan.blocks??[]).entries()){
     const caption=!site.key.startsWith('campus-infill:')?'':i===0&&!['high','etern','jasmine'].includes(style)?title:'';
-    yield* facade(art,part,plan,caption,paint);
+    yield* facade(art,part,plan,caption,paint,school,school&&i===0?plan.paths?.[0]:undefined);
   }
   // The residential blocks across the road share the Shaikpet tile,
   // but have independent street-facing entrances and no school branding.
@@ -315,8 +333,13 @@ export function* campusDetails(art:SiteArt,site:CitySite){
   if(style==='nvidia')nvidiaCourt(art);
   for(const surface of plan.courts??[])athletic(art,surface);
   const planting=plan.blocks&&!plan.walls?[]:plan.trees??[];
+  if(school&&plan.paths?.length){
+    const edges=(plan.blocks??[]).map(([p])=>[...p,p[0]]);
+    schoolBeds(art,school,planting,[...edges,...plan.walls??[],...plan.walks??[]],plan.paths[0],plan.driveWidth??.441);
+    yield;
+  }
   for(const [i,[x,z]]of [...planting,...plan.courtTrees??[]].entries()){
-    art.tree(x,z,.625+(i*19%31)*.013,['#567e52','#437157','#698c50','#70844a'][i%4],i%16===5,'canopy');
+    art.tree(x,z,.625+(i*19%31)*.013,['#567e52','#437157','#698c50','#70844a'][i%4],school?.palms?i%4===1:i%16===5,'canopy');
     if(i%18===0)yield;
   }
   for(const [i,[x,z]] of (plan.lights??[]).entries()){

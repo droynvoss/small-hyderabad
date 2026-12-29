@@ -1,6 +1,6 @@
 import { yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, poleLight, walls, word } from './hitec-facade';
-import { kbrMainGate, kbrGateWest, kbrGateEast, kbrVisitorLots, type KbrVisitorLot } from './kbr-visitor-layout';
+import { kbrApproach, kbrMainGate, kbrGateWest, kbrGateEast, kbrVisitorLots, type KbrVisitorLot } from './kbr-visitor-layout';
 import { oval, type SiteArt } from './site-model-kit';
 
 const metal='#485359',stone='#979582',gold='#b9a363',olive='#758458',dust='#aa9e85';
@@ -90,11 +90,16 @@ function* exercisePocket(art:SiteArt){
 export function* buildKbrMainGate(art:SiteArt) {
   const q=yard(art,...kbrMainGate,Math.atan2(kbrGateEast[1]-kbrGateWest[1],kbrGateEast[0]-kbrGateWest[0]));
   const y=q.grade(0,0);
-  // The main path enters through the inner fence, via the branching roadside forecourt.
-  art.grade([[-411.57,-198.03],[-410.83,-197.97],[-410.94,-197.17],[-411.37,-196.71],
-    [-412.24,-197.11],[-412.11,-197.46]],.103,'#b1a48a');
-  art.path([[-411.08,-197.77],[-411.31,-197.16],kbrMainGate,[-411.49,-196.19],[-410.83,-195.50]],.52,.177,'#b9ab90');
-  for(let step=0;step<3;step++)q.box(0,-.27+step*.075,1.29,.36-step*.098,.025*(step+1),y-.013,'#bbb29b');
+  // A single splayed apron connects both seating bays to the loop.
+  art.grade([q.at(-2.13,-1.02),q.at(-2.15,-1.63),q.at(-1.78,-1.84),
+    q.at(-.72,-1.85),q.at(-.37,-2.11),q.at(.37,-2.11),q.at(.74,-1.7),
+    q.at(2.81,-1.6),q.at(3.05,-1.34),q.at(3.05,-.37),q.at(.52,-.32),
+    q.at(.52,0),q.at(-.52,0),q.at(-.52,-.65)],.081,'#b1a48a');
+  art.path(kbrApproach,.56,.162,'#adab8e');
+  art.path(kbrApproach,.44,.179,'#c2b596');
+  const fork=kbrApproach[kbrApproach.length-1];
+  art.grade(oval(...fork,.28,.28,20),.161,'#adab8e');
+  art.grade(oval(...fork,.22,.22,20),.178,'#c2b596');
   for(const side of [-1,1]){
     q.box(side*.69,0,.184,.211,.506,y-.019,stone);
     q.box(side*.69,0,.225,.241,.046,y+.478,'#b6a88a');
@@ -118,15 +123,19 @@ export function* buildKbrMainGate(art:SiteArt) {
   ticket.box(0,-.141,.265,.017,.126,grade+.104,'#626f6a','glass');
   ticket.box(0,-.160,.278,.071,.020,grade+.094,'#948b76');
   word(walls(art,ticket.rectangle(0,0,.423,.30))[0],'TICKETS',.50,grade+.263,.010,'#62584c',false,.012);
-  for(const [x,z,turn] of [[-412.49,-197.50,.33],[-410.44,-197.18,.32],[-407.09,-195.01,.29]])
-    seat(art,x,z,turn);
-  for(const [x,z] of [[-411.35,-198.61],[-410.79,-198.31],[-413.84,-197.41],[-409.66,-196.49]]){
-    const q=yard(art,x,z,.32);
-    art.grade(q.rectangle(0,0,.39,.22),.120,'#a7846f');
-    art.grade(oval(x,z,.151,.075,9,q.angle),.133,olive);
+  // Recess the seating and lamps into bays on the street side of
+  // the jogging track. Keep both gate leaves and the crossing open.
+  for(const [u,v] of [[-1.32,-1.56],[1.32,-1.42],[2.65,-1.32]]){
+    seat(art,...q.at(u,v),q.turn+Math.PI);
   }
-  poleLight(art,-412.72,-197.78,.61);
-  poleLight(art,-409.95,-196.21,.57);
+  for(const [u,v] of [[-.8,-2.53],[.8,-2.53],[-2.48,-1.69],[3.22,-1.34]]){
+    const [x,z]=q.at(u,v);
+    art.grade(oval(x,z,.275,.199,14,q.angle),.069,'#a7846f');
+    art.grade(oval(x,z,.246,.175,14,q.angle),.078,olive);
+    art.tree(x,z,Math.abs(u)>2?.83:.625,'#588247',false,'solid',.072);
+  }
+  poleLight(art,...q.at(-1.94,-1.61),.61);
+  poleLight(art,...q.at(1.99,-1.37),.57);
   yield* exercisePocket(art);
 }
 

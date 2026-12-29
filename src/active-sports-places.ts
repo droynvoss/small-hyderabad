@@ -1,0 +1,35 @@
+import type { CitySite } from './city-site-places';
+
+export type ActiveSportsKey=`active-sports:${'fnf'|'rio'|'smash'|'suchitra'|'galaxy'|'iqbal'|'bmr'}`;
+
+export const activeSportsSites:CitySite[]=[
+  {key:'active-sports:fnf',id:'fnf-arena-janwada',name:'FNF Arena',category:'Janwada · Adventure sports',
+    center:[-2286.25,-127.55],pin:[-2281.28,-125.55],span:22,angle:.83,polar:.59,lift:1.82,radius:16,
+    importance:5,labelSpan:194,detailSpan:[105,181],footprintIds:[],clearTrees:[-2299,-133,-2274,-122],
+    aliases:['Fun and Furious','Fun & Furious Arena','FNF Arena Hyderabad','FNF go karting','FNF Janwada'],
+    fact:'A winding kart circuit runs west of the indoor games hall on Shankarpalli Road. FNF also offers bowling, laser tag, paintball and aerial rides.'},
+  {key:'active-sports:rio',id:'rio-sports-arena',name:'Rio Sports Arena',category:'Saket · Box cricket and football',
+    center:[1159.34,-983.47],span:5.2,angle:-1.31,polar:.87,lift:.94,radius:2.5,importance:3,labelSpan:74,
+    footprintIds:[],clearTrees:[1157.84,-984.71,1160.87,-982.15],aliases:['Rio Sports Arena Sainikpuri'],
+    fact:'The enclosed turf opposite Madduri Swaroopa Gardens hosts box cricket and football, with lights for evening games.'},
+  {key:'active-sports:smash',id:'smash-and-co-pickleball',name:'Smash & Co Pickleball Arena',category:'Neredmet · Pickleball',
+    center:[782.2,-732.84],span:4.75,angle:2.93,polar:.69,lift:.76,radius:2,importance:3,labelSpan:69,
+    footprintIds:[],clearTrees:[781.25,-733.93,783.15,-731.77],aliases:['Smash and Co Pickleball Arena'],
+    fact:'Two side-by-side pickleball courts occupy a compact site by the school lanes in Old Neredmet.'},
+  {key:'active-sports:suchitra',id:'suchitra-badminton-academy',name:'Suchitra Badminton Academy',category:'Suchitra · Indoor sports',
+    center:[93.27,-1070.71],span:7.8,angle:.73,polar:.91,lift:1.34,radius:3.7,importance:3,labelSpan:88,
+    footprintIds:['1395e449-11ef-4679-9e0a-c4a1b691337c'],footprintHeights:[1.18],
+    fact:'Rows of solar panels cover the long badminton hall just north of Suchitra Road.'},
+  {key:'active-sports:galaxy',id:'galaxy-sports-arena',name:'Galaxy Sports Arena',category:'Falaknuma · Indoor sports',
+    center:[32.74,774],span:6.5,angle:1.39,polar:.89,lift:1.25,radius:2.9,importance:3,labelSpan:75,
+    footprintIds:['dd6d45b4-b9bb-4432-bb03-91fad6c66317'],footprintHeights:[1.08],
+    fact:'The covered courts beside the Falaknuma market host badminton and table tennis.'},
+  {key:'active-sports:iqbal',id:'iqbal-cricket-academy',name:'Iqbal Cricket Academy',category:'Yapral · Cricket',
+    center:[875.2,-1064.8],span:10,angle:-.84,polar:.78,lift:.98,radius:6,importance:3,labelSpan:94,
+    footprintIds:[],clearTrees:[870.74,-1066.35,880.3,-1062.56],aliases:['Iqbal Cricket Academy Shaili Gardens'],
+    fact:'Cricket practice nets line the eastern end of this narrow training ground beside D.Y.R. Gardens.'},
+  {key:'active-sports:bmr',id:'bmr-cricket-academy',name:'BMR Cricket Academy',category:'Bairagiguda · Cricket',
+    center:[-930.81,377.8],span:21.7,angle:.37,polar:.67,lift:.95,radius:13,importance:4,labelSpan:140,
+    footprintIds:[],clearTrees:[-938,371.52,-925.46,383.78],aliases:['B M R Cricket Ground','BMR Cricket Ground'],
+    fact:'This cricket ground south of the Musi has a grass outfield and a separate practice area on its eastern side.'},
+];
