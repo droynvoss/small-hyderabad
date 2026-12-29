@@ -6,6 +6,9 @@ import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, gate, lettering, nightEntry, porchStrip, roof } from './streetscape-model-kit';
 import { clearsIndiraWalks, distanceToWalk, indiraLoop, indiraWalks, ntrWalk, pondTrail } from './lower-tank-bund-paths';
 import { cinemaBuilders } from './rtc-cinema-models';
+import { buildBoatClub, buildBundGardens, buildVenkatswamyGarden } from './tank-bund-inlet';
+import { buildRajivGarden } from './rajiv-garden';
+import { buildReflow } from './reflow-model';
 import { buildLumbiniPark } from './lumbini-park-model';
 import { createLowerTankBundActivity } from './lower-tank-bund-activity';
 import survey from './lower-tank-bund-survey.json';
@@ -303,6 +306,11 @@ function* ramakrishna(art:SiteArt) {
 
 export const lowerTankBundBuilders={
   'lower-tank-bund:lumbini':buildLumbiniPark,
+  'lower-tank-bund:club':buildBoatClub,
+  'lower-tank-bund:bund':buildBundGardens,
+  'lower-tank-bund:point':buildVenkatswamyGarden,
+  'lower-tank-bund:rajiv':buildRajivGarden,
+  'lower-tank-bund:reflow':buildReflow,
   'lower-tank-bund:park':indiraPark,
   'lower-tank-bund:snow':snowWorld,
   'lower-tank-bund:stadium':ntrStadium,

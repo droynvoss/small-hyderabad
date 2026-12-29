@@ -170,7 +170,7 @@ export const waterfrontSites=[
       pin:[21.27,18.65],labelSpan:149,clearTrees:[17.10,14.20,26.3,21.95],
       footprintIds:[...waterfront.ravindra,'80089592-c88c-47d4-9f22-91c4d3bae184'],
       aliases:['Ravindra Bharati','Ravindra Bharathi Auditorium','Rabindra Bharati Hyderabad'],footprintHeights:[1.91,.16,.40]}),
-  place('pvStatue','pv-narasimha-rao-statue','P. V. Narasimha Rao Statue','Necklace Rotary · Monument',[14.63,-112.44],14,-.48,.92,4,
+  place('pvStatue','pv-narasimha-rao-statue','P. V. Narasimha Rao Statue','Necklace Rotary · Monument',[14.63,-112.44],4.1,-.18,.49,4,
     'The bronze statue at Necklace Rotary was unveiled in 2021 for the former prime minister’s birth centenary.',{
       importance:3,detailSpan:[44,89],labelSpan:99,clearTrees:[13.38,-113.91,16.11,-110.90],
       aliases:['PV Narasimha Rao Statue','PVNR Statue','P V Narasimha Rao Necklace Rotary']}),

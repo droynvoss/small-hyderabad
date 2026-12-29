@@ -1,24 +1,19 @@
 import type {SiteArt} from './site-model-kit';
 import type {MapPoint} from './transit-data';
 import {profiledWaterLift} from './map-geometry';
-import {northEast,northWest,sailingDock,southShore,westShore} from './durgam-waterfront-paths';
+import {sailingDock} from './durgam-waterfront-paths';
+import {promenade} from './durgam-promenade';
+import {bundSanctuaries} from './durgam-sanctuaries';
+import {lakefront} from './durgam-landings';
 
 export function* buildDurgamWaterfront(art:SiteArt) {
-  for(const [points,width,surface,edge] of [
-    [westShore,.47,'#bca78b','#8e806c'],
-    [southShore,.47,'#bca78b','#8e806c'],
-    [northWest,.37,'#ada193','#7c7e71'],
-    [northEast,.41,'#b9a991','#8e806e'],
-  ] as const){
-    art.path(points,width+.14,.12,edge);
-    art.path(points,width,.141,surface);
-    yield;
-  }
+  yield* promenade(art);
+  yield* lakefront(art);
+  yield* bundSanctuaries(art);
 
   // The approach from Doctor's Colony and the short spur to the launch.
   const approach:MapPoint[]=[[-773.23,-320.31],[-774.5,-319.65],[-775.56,-319.22],[-776.73,-318.87]];
   art.path(approach,.54,.12,'#a39a87');
-  art.path([[-777.18,-315.31],sailingDock.shore],.36,.14,'#baae97');
   const [x,z]=sailingDock.shore;
   const [a,b]=sailingDock.landing;
   const [[west,north],[east,south]]=sailingDock.ends;

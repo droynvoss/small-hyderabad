@@ -8,7 +8,7 @@ import type { Ring, SiteArt } from './site-model-kit';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { indiraLoop, pondTrail, pondLowerTrail, ntrWalk } from './lower-tank-bund-paths';
 
-import { lumbiniEntryPath, lumbiniLanding, lumbiniPool, lumbiniWalk } from './lumbini-layout';
+import { groveWalk, pavilionWalk, playCourtWalk, southWalk, lumbiniEntryPath, lumbiniLanding, lumbiniPool, lumbiniWalk } from './lumbini-layout';
 
 function route3(path:Ring,closed:boolean,center:MapPoint) {
   const local=path.map(([x,z])=>new T.Vector3(x-center[0],0,z-center[1]));
@@ -106,8 +106,14 @@ export function createLowerTankBundActivity(site:CitySite,art:SiteArt,coverage:S
   };
   if(key==='lumbini'){
     routes.push({path:lumbiniEntryPath,count:5,speed:.17,offset:.10},
+      {path:playCourtWalk,count:4,speed:.129,offset:.104,passing:.045},
+      {path:groveWalk,count:6,speed:.157,offset:.104},
       {path:lumbiniWalk.slice(3,14),count:9,speed:.19,offset:.104},
-      {path:lumbiniLanding,count:4,speed:.12,offset:.103});
+      {path:lumbiniLanding,count:4,speed:.12,offset:.103},
+      {path:pavilionWalk,count:5,speed:.13,offset:.105,passing:.045},
+      {path:southWalk,count:6,speed:.14,offset:.105,passing:.045});
+  }else if(key==='rajiv'){
+    routes.push({path:[[71.77,-51.15],[71.77,-47.37],[71.77,-43.75],[71.77,-42.61]],count:3,speed:.112,offset:.065,passing:.04});
   }else if(key==='park'){
     routes.push({path:indiraLoop,count:10,speed:.25,offset:.110,closed:true},
       {path:pondTrail,count:3,speed:.16,offset:.110},{path:pondLowerTrail,count:3,speed:.15,offset:.110});

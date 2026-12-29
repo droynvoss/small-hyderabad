@@ -203,7 +203,8 @@ export function telanganaThalli(art:SiteArt,base:number) {
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  const scale=.00046;
+  // The 17-foot figure occupies 1,143 elevation units above the blue relief.
+  const scale=17*.3048/(10*1143);
   geometry.scale(scale,scale,scale);
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.59,side:T.DoubleSide});
   applyIllustratedMaterial(material,.94,'sculpture');
