@@ -1,5 +1,6 @@
-import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
+import { amrGrounds } from './mall-grounds';
+import { edgeFacing, facadeMark, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { frame, type Ring, type SiteArt } from './site-model-kit';
 
 // Surveyed Overture footprints, checked against the mall roofs in satellite imagery.
 const amr:Ring=[[1008.31,-653.20],[1007.29,-647.17],[1016.58,-645.60],[1017.60,-651.63]];
@@ -51,11 +52,13 @@ export function* amrPlanet(art:SiteArt) {
     front.panel(a+.015,b-.015,y+2.13,y+2.64,'#d1c9b4','solid',.146);
     front.ledge(t-.09,t+.09,y+1.91,y+1.998,.14,'#61696b');
   }
-  front.ledge(.04,.51,y+.56,y+.88,.18,'#354b61');
-  word(front,'AMR PLANET',.266,y+.723,.029,'#e2e9e6',false,.196,'lamp');
-  word(front,'LIFESTYLE',.49,y+2.39,.032,'#586468',false,.160);
+  front.ledge(.24,.665,y+.56,y+.88,.18,'#354b61');
+  word(front,'AMR PLANET',.452,y+.723,.029,'#e2e9e6',false,.196,'lamp');
+  front.panel(.075,.285,y+2.13,y+2.64,'#343238','solid',.15);
+  facadeMark(front,'TRENDS',.18,y+2.39,front.length*.19,.38,.16,'#fff9ea');
+  facadeMark(front,'LIFESTYLE',.49,y+2.39,front.length*.19,.38,.16,'#342829');
   facadeMark(front,'MOVIEMAX',.80,y+2.39,front.length*.18,.394,.160,'#9a3e3d');
-  front.ledge(.105,.91,y+.517,y+.58,.45,'#686d69');
+  front.ledge(.235,.722,y+.517,y+.58,.45,'#686d69');
 
   const roof=y+3.02;
   for(const [u,v,w,d] of [[-3.1,1.37,1.7,1.38],[3.35,-1.64,1.05,1.03],[3.15,1.45,1.41,.93]])
@@ -64,19 +67,7 @@ export function* amrPlanet(art:SiteArt) {
   art.box(...f.at(3.82,0),.023,4.64,.083,roof+.03,'#979b90',f.angle);
   yield;
 
-  // The frontage opens onto Moula Ali Road. Keep both curb cuts clear.
-  const plaza:Ring=[[1017.58,-651.60],[1021.91,-649.23],[1018.48,-645.56],[1017.56,-643.99],[1016.56,-645.59]];
-  art.grade(plaza,.043,'#b6aea0');
-  art.path([[1017.31,-649.95],[1018.34,-649.27],[1019.43,-647.98],[1018.03,-645.35]],.40,.057,'#ccc1af');
-  art.path([[1017.46,-645.18],[1017.90,-644.38],[1018.22,-643.98]],.47,.055,'#aaa69a');
-  art.path([[1019.64,-648.43],[1020.52,-648.83],[1021.29,-648.74]],.51,.053,'#aaa69a');
-  for(const [x,z,a,b] of [[1019.62,-647.37,.30,.61],[1018.77,-646.44,.23,.52],[1018.03,-650.46,.31,.46]]){
-    const ring=oval(x,z,a,b,12,-.57);
-    art.grade(ring,.076,'#6c7d5d');
-    art.path([...ring,ring[0]],.053,.085,'#c5bcaa');
-    art.rock(x,z,a*.86,.15,art.floor(x,z)+.077,'#647958',.7,'canopy');
-  }
-  for(const [x,z] of [[1018.02,-650.06],[1018.64,-646.05]])poleLight(art,x,z,.50);
+  yield* amrGrounds(art,front);
 }
 
 export function* ccplRamachandra(art:SiteArt) {

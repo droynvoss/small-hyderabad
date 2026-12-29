@@ -27,6 +27,9 @@ export const westParcels:WestParcel[]=[
   ["hyderi","Hyderi Design Studio","shop","Hyderi","Hyderi Design Studio Banjara Hills","The design studio is set back from the main shops along Road No. 2.",-448.468,-227.051,-0.359,2.1,1.611,0.8,"febf88f9-34df-4505-a76d-3be90847eec1"],
   ["maruti-arena","Maruti Suzuki ARENA","auto","MARUTI SUZUKI","Varun Motors Arena|Varun Motors Banjara Hills","The Varun Motors ARENA dealership faces KBR Park on Road No. 2, east of its NEXA outlet.",-444.28,-217.765,-0.364,1.906,2.38,2.86,"b76e9fd9-e275-43b9-abc8-9e4c1df59fc2","367a802e-c286-4971-adf7-ba3706ea9eaa"],
   ["coffee-day","Café Coffee Day","cafe","Café Coffee Day","CCD KBR Park|Cafe Coffee Day Road 2","The café sits on the park-facing stretch west of NTR Trust Bhavan.",-427.76,-210.995,-0.362,1.52,1.545,1.32,"ea06a196-9a73-4644-8a65-439476ab3f3f"],
+  // The small shop polygon is part of the same commercial block as the
+  // frontage. Replace both shells so the original cannot bury the glazing.
+  ["coffee-day-telecom-nagar","Café Coffee Day","cafe","Café Coffee Day","CCD Gachibowli|Cafe Coffee Day|CCD Telecom Nagar","The Telecom Nagar café is on plots 3 and 5 in Gachibowli.",-1040.76,-339.355,-2.164,1.105,1.69,.94,"188a4a88-7da2-4b6d-b389-059a9647b5e4","15ad2b6e-c418-4fb6-b4e6-5e6ab390a743"],
   ["falcons-nest","Falcons Nest","stay","","Falcons Nest Hotel and Service Apartment","The serviced apartments are on a quieter lane behind Road No. 2.",-420,-222.46,-3.207,1.644,2.095,2.2,"29885e84-c197-48ad-84a3-3a6a12cc57fb"],
 ];
 
@@ -36,14 +39,15 @@ export function terrace(type:keyof typeof kinds,d:number){
 
 export const westRetailSites:CitySite[]=westParcels.map(parcel=>{
   const [id,title,kind,,aliases,fact,x,z,t,w,d,h,...ids]=parcel;
-  const area=x<-520?'Jubilee Hills':'Banjara Hills';
+  const telecom=id==='coffee-day-telecom-nagar';
+  const area=telecom?'Telecom Nagar':x<-520?'Jubilee Hills':'Banjara Hills';
   const front=d/2-terrace(kind,d);
   return {
-    key:`lvpei-west:${id}`,id:id+'-kbr-corridor',name:title+', '+area,labelText:title,
+    key:`lvpei-west:${id}`,id:telecom?id:id+'-kbr-corridor',name:title+', '+area,labelText:title,
     category:area+' · '+kinds[kind],center:[x,z],pin:[x+Math.sin(t)*front,z+Math.cos(t)*front],
     angle:t+(t>0?.29:-.29),span:Math.max(3.85,h*2.76,w*1.82,d*1.35),radius:Math.hypot(w,d)*.51,
     lift:Math.min(1.21,h*.5),labelSpan:w>2.75?48:24,importance:w>2.75?2:1,
-    detailSpan:w>4?[44,70]:[25,46],aliases:[title+' KBR Park',...aliases.split('|')],fact,
+    detailSpan:w>4?[44,70]:[25,46],aliases:telecom?aliases.split('|'):[title+' KBR Park',...aliases.split('|')],fact,
     footprintIds:ids,footprintHeights:ids.map((_,i)=>i?0:h),
   };
 });

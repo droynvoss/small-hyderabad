@@ -1,3 +1,5 @@
+import { churroltoFascia } from './churrolto-frontage';
+import { premiaGrounds } from './mall-grounds';
 import type { MapPoint } from './transit-data';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
 import { edgeFacing, facadeMark, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
@@ -148,7 +150,7 @@ type OtherSisters='sisterRoad4'|'sisterJubilee'|'sisterKompally';
 const sisterStyle:Record<OtherSisters,{
   paint:string;trim:string;floors:number;facing:MapPoint;board:string;at:number;deck:boolean;
 }>={
-  sisterRoad4:{paint:'#c6bbad',trim:'#b7c3be',floors:2,facing:[-.22,-1],board:'#406784',at:.68,deck:false},
+  sisterRoad4:{paint:'#c6bbad',trim:'#b7c3be',floors:5,facing:[-.22,-1],board:'#406784',at:1.79,deck:false},
   sisterJubilee:{paint:'#a89a89',trim:'#a6aca1',floors:5,facing:[.72,-.69],board:'#596e68',at:1.41,deck:true},
   sisterKompally:{paint:'#a49d90',trim:'#c6b9a5',floors:4,facing:[1,.1],board:'#425b68',at:1.19,deck:false},
 };
@@ -176,8 +178,8 @@ function* otherSisters(art:SiteArt,key:OtherSisters) {
     sign(front,'FORTUNE TOWERS',y+1.40,.06,.94,'#62665e',cream);
     front.ledge(.14,.88,y+.27,y+.35,.118,'#a4715e');
   }else if(key==='sisterRoad4'){
-    const deck=y+.32;
-    front.ledge(.09,.91,y+.75,y+.793,.191,'#587b89');
+    const deck=y+e.at-.36;
+    front.ledge(.09,.91,y+e.at+.07,y+e.at+.113,.191,'#587b89');
     q.box(0,.12,wide+.07,.235,.049,deck-.045,'#babeaf');
     for(const u of [-.39,0,.39]){
       const a=u*wide;
@@ -188,7 +190,7 @@ function* otherSisters(art:SiteArt,key:OtherSisters) {
     q.box(0,.221,wide,.022,.018,deck+.17,'#476c86');
     const [x,z]=q.at(0,.35),entry=q.grade(0,.35);
     art.grade(q.rectangle(0,.20,wide+.05,.42),.038,'#b3a88f');
-    art.path([[x,z],[-254.06,-169.76]],.32,.041,'#a8a79a');
+    art.path([[x,z],[-254.52,-169.03],[-254.68,-170.08]],.25,.041,'#a8a79a');
     for(const u of [-wide*.41,wide*.41]){
       plants(art,q,u,.23,.12);
       q.box(u,.11,.045,.052,.28,entry,'#777d73');
@@ -459,11 +461,11 @@ function* coffeeKompally(art:SiteArt) {
 
 function* premiaMall(art:SiteArt) {
   const part=survey.premiaMall.parts[0],f=frame(part.p),base=art.floor(f.x,f.z);
+  yield* premiaGrounds(art,part.p);
   const station:MapPoint=[-99,-179];
   art.prism(part.p,base-.26,part.h+.26,'#aaada5','#bcbcb1');
-  addMetroFrontage(art,part.p,station,'retail',base,base+part.h,'Next Galleria Mall');
+  addMetroFrontage(art,part.p,station,'retail',base,base+part.h,'Next Premia');
   const front=edgeFacing(walls(art,part.p),1,-.4);
-  sign(front,'NEXT PREMIA',base+part.h*.67,.34,.80,'#5b6e6d',cream,.096);
   for(const t of [.24,.68]) {
     const [x,,z]=front.point(t,base,.32);
     art.glow(x,z,base+.52,2.8,5.2);
@@ -498,8 +500,7 @@ function* churrolto(art:SiteArt) {
   front.panel(.257,.743,opening+.031,opening+.39,'#476267','glass',.084);
   for(const t of [.26,.42,.50,.58,.74])front.panel(t-.008,t+.008,opening,opening+.43,'#48373b','solid',.09);
   front.panel(.30,.71,opening+.065,opening+.13,'#f3cf8f','window-light',.091);
-  front.ledge(.09,.91,y+.91,y+.98,.082,red);
-  word(front,'CHURROLTO',.50,y+.947,.017,trim,false,.087);
+  churroltoFascia(front,y+.899,.193,.094);
   const q=frontYard(art,front,.5,.10),signX=front.length*.45;
   art.grade(q.rectangle(0,.13,front.length*.96,.32),.038,'#b0a194');
   q.box(0,.077,front.length*.60,.17,.028,y+.038,'#c2ad92');
@@ -509,7 +510,7 @@ function* churrolto(art:SiteArt) {
     return q.point(signX+.105*Math.cos(a),.181,y+.55+.105*Math.sin(a));
   }),red);
   const signFace=edgeFacing(walls(art,q.rectangle(signX,.175,.15,.047)),front.nx,front.nz);
-  word(signFace,'C',.50,y+.55,.029,trim,false,.005);
+  facadeMark(signFace,'Churrolto',.5,y+.55,.144,.144,.012,trim,true,'CHURROLTO BADGE');
   roofEdge(art,host.p,y+host.h,'#e1d9c8',.041);
   for(const u of [-.37,.37])art.box(...f.at(u,.11),.051,.054,.28,y+host.h,'#816c53',f.angle);
   for(const v of [-.18,-.04,.10,.24,.38])art.box(...f.at(0,v),.81,.045,.04,y+host.h+.265,'#886e50',f.angle);

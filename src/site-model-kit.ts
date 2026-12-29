@@ -464,12 +464,12 @@ export class SiteArt {
     this.triangles(this.drape(base),color,finish);
   }
 
-  tree(x:number,z:number,height:number,color='#688760',palm=false,finish:Finish='solid') {
-    if(!retiredAnchor(this.site.id,'tree',x,z))this.drawTree(x,z,height,color,palm,finish);
+  tree(x:number,z:number,height:number,color='#688760',palm=false,finish:Finish='solid',lift=0) {
+    if(!retiredAnchor(this.site.id,'tree',x,z))this.drawTree(x,z,height,color,palm,finish,lift);
   }
 
-  private drawTree(x:number,z:number,height:number,color:string,palm:boolean,finish:Finish) {
-    const y=this.floor(x,z);
+  private drawTree(x:number,z:number,height:number,color:string,palm:boolean,finish:Finish,lift:number) {
+    const y=this.floor(x,z)+lift;
     if(palm){
       this.cylinder(x,z,height*.055,height*.82,y,'#8c785b',6,height*.038,finish);
       for(let i=0;i<6;i++){

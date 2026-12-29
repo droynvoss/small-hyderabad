@@ -1,3 +1,4 @@
+import { pistaMark } from './pista-house';
 import { buildFrontage } from './landmark-boundaries';
 import { southIndiaFront, southIndiaStore } from './south-india-front';
 import { league } from './league-grounds';
@@ -128,7 +129,7 @@ function storefront(art:SiteArt,key:StorefrontKey) {
     const inner=faces[2]; // Food court side of the western wing.
     inner.ledge(.28,.57,y+.245,y+.58,.09,'#393627');
     facadeMark(inner,'PISTA HOUSE',.425,y+.412,1.62,.32,.105,'#f6d596');
-    art.signs!.at(-1)!.tenantId='pista-house-tolichowki';
+    Object.assign(art.signs!.at(-1)!,{tenantId:'pista-house-tolichowki',paintMark:pistaMark});
     for(let i=0;i<5;i++)inner.panel(.28+i*.058,.335+i*.058,y+.01,y+.234,'#22505b','glass',.042);
   }
   if(key==='haiku'){

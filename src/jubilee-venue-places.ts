@@ -89,7 +89,7 @@ const places = {
   },
   luna:{
     id:'luna-books-jubilee-hills',name:'Luna Books',category:'Jubilee Hills · Independent bookshop',
-    span:13,angle:-.76,lift:1.08,importance:4,labelSpan:128,aliases:['Luna Bookstore','Luna Bookshop','Luna Books Road 63A'],
+    span:6.3,angle:-.63,lift:1.08,importance:4,labelSpan:128,aliases:['Lune Books','Luna Bookstore','Luna Bookshop','Luna Books Road 63A'],
     fact:'The family-run bookshop occupies two floors of a converted house on Road No. 63A.',
   },
 } satisfies Record<keyof typeof index,Omit<CitySite,'key'|'center'|'radius'|'footprintIds'>>;

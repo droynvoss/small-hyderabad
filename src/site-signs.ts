@@ -6,6 +6,7 @@ export type FacadeSign={
   caption:string; logo?:string|null; backing?:string; tenantId?:string; color:string; lit:boolean;
   // The bottom-left, bottom-right and top-left corners as seen from outside.
   a:Corner; b:Corner; c:Corner;
+  paintMark?:(g:CanvasRenderingContext2D,ratio:number)=>void;
 };
 
 function brightness(hex:string){
@@ -18,10 +19,11 @@ function brightness(hex:string){
 const reverseInk:Record<string,string>={
   RATNADEEP:'#12397e','RATNADEEP SELECT':'#12397e',TATA:'#18479b',VOLKSWAGEN:'#102d5b',
   'STYLE UNION':'#262833','ICICI BANK':'#9b361b','DOMINOS PIZZA':'#006491',
+  'HAMLEYS':'#bf1d26','GALLERIA PUNJAGUTTA':'#b41d24','NEXT PREMIA':'#2e285c','NEXT GALLERIA':'#183567',
   GREENPARK:'#126359','MY HOME':'#383c44',
 };
 const channelLetters=new Set([
-  'CINEPOLIS','HARD ROCK CAFE','WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
+  'DECATHLON','LIFESTYLE','CINEPOLIS','HARD ROCK CAFE','WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
   'COCA COLA','HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3','AWFIS',
   'AIRTEL','SKECHERS','DUCATI','HONEYWELL','HYATT','TOSHIBA','TATA COMMUNICATIONS','CANON',
   'HETERO','AIZANT','ROYAL ENFIELD','INFOSYS','TECH MAHINDRA','H M','ORACLE',
@@ -67,15 +69,15 @@ function distance(a:Corner,b:Corner){
 export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCoverage,origin:Corner=[0,0,0]){
   if(typeof document==='undefined'||!signs.length)return;
   const rows=new Map<string,number>();
-  const labels:{caption:string;logo:string|null;color:string;ratio:number;dark:boolean}[]=[];
-  const slots=signs.map(({caption,logo=caption,color,backing,a,b,c})=>{
+  const labels:{caption:string;logo:string|null;color:string;ratio:number;dark:boolean;paintMark?:FacadeSign["paintMark"]}[]=[];
+  const slots=signs.map(({caption,logo=caption,color,backing,paintMark,a,b,c})=>{
     const ratio=distance(a,b)/distance(a,c);
     const dark=backing?brightness(backing)<151:brightness(color)>190;
     if(backing&&Math.abs(brightness(color)-brightness(backing))<76)color=dark?'#fff9ed':'#163350';
-    const key=logo+'|'+caption+'|'+color+'|'+dark+'|'+ratio.toFixed(2);
+    const key=(paintMark?"vector:":"")+logo+'|'+caption+'|'+color+'|'+dark+'|'+ratio.toFixed(2);
     if(!rows.has(key)){
       rows.set(key,labels.length);
-      labels.push({caption,logo,color,ratio,dark});
+      labels.push({caption,logo,color,ratio,dark,paintMark});
     }
     return rows.get(key)!;
   });
@@ -139,7 +141,11 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
     g.translate(4,i*pitch+4);
     g.scale(width/ratio,height);
     g.clearRect(0,0,ratio,1);
-    if(image){
+    const mark=labels[i].paintMark;
+    if(mark){
+      g.fillStyle=color;
+      mark(g,ratio);
+    }else if(image){
       // Preserve the original aspect ratio and let the actual wall, fins or
       // fascia show through the transparent space between channel letters.
       // Use the printed area of marks delivered on a transparent canvas.
@@ -151,6 +157,7 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
         logo==='BROADWAY'?[73,352,935,375]:
         logo==='KIA'?[0,151,384,82]:logo==='COPART'?[0,124,400,152]:logo==='CMR'?[258,310,564,345]:logo==='RS BROTHERS'?[8,32,284,76]:
         logo==='GRILL-9'?[82,254,271,60]:logo==='GRILL-9 CHEF'?[71,28,296,329]:
+        key==="VAC'S"?[96,57,371,211]:
         logo==='LE VANTAGE'?[55,76,77,32]:logo==='THEORY'?[0,177,606,134]:
         [0,0,image.naturalWidth,image.naturalHeight];
       const aspect=sw/sh;
@@ -205,13 +212,13 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
   }
   labels.forEach((_,i)=>paint(i));
   // A painted inscription must survive even a matching brand name.
-  if(labels.every(label=>label.logo===null))return;
+  if(labels.every(label=>label.logo===null||label.paintMark))return;
   // Preview generation and distant placeholders never load the logo registry.
   void import('./facade-logos').then(({facadeLogos})=>{
     if(disposed)return;
     const byURL=new Map<string,number[]>();
     for(const [i,{logo}] of labels.entries()){
-      if(logo===null)continue;
+      if(logo===null||labels[i].paintMark)continue;
       const url=facadeLogos.get(logo.trim().toUpperCase());
       if(!url)continue;
       if(!byURL.has(url))byURL.set(url,[]);

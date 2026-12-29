@@ -52,7 +52,7 @@ const materials={
   brick:{wall:'#a67360',roof:'#aa9d88',trim:'#bd9f86',glass:'#4e6a6c',floors:2},
   sabha:{wall:'#b9b4a7',roof:'#a7a599',trim:'#cbc8bb',glass:'#517681',floors:2},
   bahrisons:{wall:'#d3c9b5',roof:'#ada491',trim:'#e2d8c2',glass:'#4c6b70',floors:2},
-  luna:{wall:'#d0c5aa',roof:'#afa594',trim:'#e2d7be',glass:'#5f7678',floors:2},
+  luna:{wall:'#f2f2ec',roof:'#c3bfb4',trim:'#f4f4ed',glass:'#5f7678',floors:2},
 };
 const frontages={
   hakimpet:[.66,.75,'',.17,.125,'#9e9883'],
@@ -71,7 +71,7 @@ const frontages={
   sangam:[-.96,-.26,'COFFEE SANGAM',.24,.035,'#9e907a'],
   sabha:[-.08,.99,'SABHA',.125,.08,'#b0afa2'],
   bahrisons:[.51,.86,'BAHRISONS',.11,.20,'#d3c7af'],
-  luna:[-.70,.71,'LUNA',.26,0,'#d5c7af'],
+  luna:[-.70,.71,'LUNA',.26,0,'#f0f0e9'],
 } satisfies Record<JubileeVenue,[dx:number,dz:number,title:string,wall:number,rail:number,color:string]>;
 
 function at(face:Wall,t:number,offset=0):MapPoint {
@@ -196,12 +196,23 @@ function shopWindows(art:SiteArt,front:Wall,y:number,style:Grounds['parts'][numb
     }
   }
   if(style==='luna'){
-    front.ledge(.06,.94,y+.36,y+.426,.156,'#ddd2b9');
-    front.ledge(.11,.90,y+.47,y+.513,.119,'#beb9a5');
-    for(let i=0;i<9;i++){
-      const a=.125+i*.086;
-      front.panel(a,a+.075,y+.526,y+.747,'#698287','glass',.06);
+    const plaster='#f5f5eb';
+    front.ledge(.005,.995,y+.316,y+.486,.164,plaster);
+    front.ledge(.012,.988,y+.477,y+.512,.18,'#dfded4');
+    for(let i=0;i<12;i++){
+      const a=.021+i*.08;
+      front.panel(a,a+.076,y+.513,y+.827,'#234453','glass',.06);
+      front.ledge(a-.004,a+.003,y+.511,y+.831,.071,plaster);
     }
+    front.ledge(.017,.983,y+.695,y+.706,.074,'#d8e3e4');
+    front.ledge(.517,.723,y+.016,y+.323,.059,'#403326');
+    front.panel(.541,.701,y+.036,y+.294,'#1e3337','glass',.065);
+    front.ledge(.674,.68,y+.121,y+.191,.081,'#d9af68');
+    for(let i=0;i<8;i++){
+      const a=.344+i*.021;
+      front.ledge(a,a+.014,y+.036,y+.153,.116,plaster);
+    }
+    front.ledge(.338,.506,y+.069,y+.081,.126,plaster);
   }else if(style==='bahrisons'){
     front.ledge(.02,.98,y+.44,y+.538,.185,'#ded5c3');
     front.ledge(.09,.91,y+.64,y+.668,.16,'#4d5651');
@@ -254,6 +265,7 @@ function* architecture(art:SiteArt,lot:Grounds,key:JubileeVenue) {
         }
         face.ledge(.006,.994,y-.012,y+.027,.083,cream);
       }
+      if(form==='luna'&&face===front)continue;
       windows(face,spec,y+(tower?.32:.112),top-.10,tower||face===front&&civic,j+i*11);
       if(tower){
         const count=Math.ceil(face.length/.28);
@@ -339,18 +351,36 @@ function gatePosts(art:SiteArt,gate:Ring,key:JubileeVenue,color:string,seed:numb
     if(seed===0&&key!=='luna')art.lamp(x,z,y+h+.016);
   }
   if(key==='luna'&&seed===0){
-    const [x,z]=a,ground=art.floor(x,z);
-    const raised:Point3=[x+(b[0]-x)*.55,ground+.66,z+(b[1]-z)*.55];
-    art.beam([x,ground+.29,z],[x,ground+.58,z],.027,'#dbd4ba');
-    art.beam([x,ground+.58,z],[raised[0]-(b[0]-x)*.12,raised[1],raised[2]-(b[1]-z)*.12],.025,'#dbd4ba');
-    art.beam([raised[0]-(b[0]-x)*.12,raised[1],raised[2]-(b[1]-z)*.12],raised,.025,'#dbd4ba');
-    const dx=(b[0]-x)/length,dz=(b[1]-z)/length;
-    const [u,,v]=raised,cy=ground+.51;
-    art.beam(raised,[u,cy+.058,v],.014,'#627c74');
-    art.taperedRod([u-dz*.013,cy,v+dx*.013],[u+dz*.013,cy,v-dx*.013],.095,.095,'#486962',18);
-    const face=walls(art,[[u-dx*.086,v-dz*.086],[u+dx*.086,v+dz*.086],[u+dx*.086+dz*.016,v+dz*.086-dx*.016],
-      [u-dx*.086+dz*.016,v-dz*.086-dx*.016]])[0];
-    word(face,'LUNA',.50,cy,.010,'#f0e6cb',false,.025,'lamp');
+    const dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
+    const x=(a[0]+b[0])*.5,z=(a[1]+b[1])*.5;
+    const ground=art.floor(x,z),r=length*.5;
+    const post=(u:number,h:number):Point3=>[x+dx*u,ground+h,z+dz*u];
+    const arc=(theta:number)=>post(r*Math.cos(theta),.443+r*Math.sin(theta));
+    for(const side of [-1,1])art.beam(post(side*r,.29),post(side*r,.443),.012,'#fbfaf2');
+    for(let i=0;i<20;i++)art.beam(arc(i*Math.PI/20),arc((i+1)*Math.PI/20),.012,'#fbfaf2');
+    const cy=ground+.504;
+    art.beam(arc(Math.PI/2),post(0,.584),.01,'#192d2e');
+    const disk='#143d37';
+    art.taperedRod([x-dz*.014,cy,z+dx*.014],[x+dz*.014,cy,z-dx*.014],.101,.101,disk,32);
+    const rim=(u:number,v:number):MapPoint=>[x+dx*u+dz*v,z+dz*u-dx*v];
+    const faces=walls(art,[rim(-.096,-.014),rim(.096,-.014),rim(.096,.014),rim(-.096,.014)]);
+    for(const face of faces)facadeMark(face,'LUNA',.5,cy,.18,.091,.003,'#ffffff');
+    // Stagger the paving strips along the line from the gate to the door.
+    for(let i=0;i<14;i++){
+      const t=(i+.5)/14;
+      const u=x+.91*t,v=z-.834*t;
+      art.box(u,v,.257,.067,.013,art.floor(u,v)+.059,'#d3c4ab',heading);
+    }
+    for(const side of [-1,1])for(let k=0;k<7;k++){
+      const u=side*(r+.114+k*.044);
+      const [px,pz]=rim(u,-.074);
+      art.rock(px,pz,.054,.083,art.floor(px,pz)+.064,k%2?'#618c39':'#47733b',k,'canopy');
+    }
+    // Open pedestrian gate against the inside return.
+    for(let k=0;k<8;k++){
+      const [px,pz]=rim(-r+.035,-.064-k*.034);
+      art.box(px,pz,.016,.029,.214,art.floor(px,pz)+.055,'#f2f2eb',heading);
+    }
   }
 }
 
