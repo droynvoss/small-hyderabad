@@ -1,4 +1,4 @@
-import { lakeHull, type LakeCraft } from './sagar-boats';
+import { boatService, lakeHull, runningLights, type LakeCraft } from './sagar-boats';
 import { pointInPolygon, project, seededRandom } from './geo.mjs';
 import { poleLight, walls } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -263,7 +263,11 @@ function docks(art:SiteArt) {
       const x=sx+(bx-sx)*along+hu*offset,z=sz+(bz-sz)*along+hv*offset;
       const bow=surface(x-hv*scale,z+hu*scale),stern=surface(x+hv*scale,z-hu*scale);
       const pitch=Math.atan2(stern-bow,2*scale);
-      art.coloredGeometry(lakeHull(kind).scale(scale,scale,scale).rotateX(pitch).rotateY(angle).translate(x,(bow+stern)/2,z));
+      const place=(geometry:ReturnType<typeof lakeHull>)=>
+        geometry.scale(scale,scale,scale).rotateX(pitch).rotateY(angle).translate(x,(bow+stern)/2,z);
+      art.moored(boatService(kind),()=>art.coloredGeometry(place(lakeHull(kind))));
+      const lights=runningLights(kind);
+      if(lights)art.moored('lights',()=>art.coloredGeometry(place(lights),'window-light'));
     };
     boat('launch',.42,.72,.49);
     if(index===0)boat('speedboat',-.36,.54,.295);

@@ -167,6 +167,11 @@ export const mapRegressionCases = [
     spans:[8,4.6],angle:-1.46,polar:.84,time:'day',finishes:['facade-signs','solid'],
   },
   {
+    id:'lumbini-ferry-lights',name:'Evening boats at the Lumbini Park piers',kind:'site',route:'lumbini',
+    at:[86.5,-65.4],model:'lumbini-park',place:'lumbini-park',
+    spans:[42,11],angle:1.05,polar:.84,time:'night',finishes:['navigation-lights'],nightLights:true,
+  },
+  {
     id:'secunderabad-sailing-annexe',name:'Sailing Annexe gate, clubhouse and launch arm at night',kind:'site',route:'sailing-annexe',
     at:[213.9,-233.6],model:'secunderabad-sailing-club',place:'secunderabad-sailing-club',
     spans:[54,35],angle:-1.23,polar:.92,time:'night',finishes:['ground','glass','window-light'],nightLights:true,

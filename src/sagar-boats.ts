@@ -1,18 +1,19 @@
 import * as T from 'three';
+import { createPositionLights } from './aircraft-lights';
 import { architecturalEdges } from './illustrated-material';
 import { FaceInk, illustrateLandmark, inkBuffer } from './landmark-ink';
 
 export type LakeCraft='launch'|'bhagmati'|'cruiser'|'speedboat';
 type Point=[number,number,number];
 
-// Local +Z is forward. Sections follow the waterline from transom to bow.
-// Boats on the pier use the same vertex colours and face boundaries as the
-// moving fleet, batched with the park instead of adding a draw per fitting.
-export function lakeHull(kind:LakeCraft,occupied=false){
+export type BoatHours=import('./solar-paint').SolarLighting['boats'];
+
+export function boatService(kind:LakeCraft){
+  return kind==='launch'||kind==='speedboat'?'lumbini':'sunUp';
+}
+
+function boatParts(){
   const xyz:number[]=[],rgb:number[]=[],ink=new FaceInk(),tint=new T.Color();
-  const white='#fcf7eb',blue='#126da9',navy='#183d60',glass='#275266',orange='#f16a27',black='#26313a';
-  const launch=kind==='launch',fast=kind==='speedboat',bhagmati=kind==='bhagmati';
-  const cruise=!launch&&!fast;
   function face(color:string,a:Point,b:Point,c:Point,d:Point,outline=true){
     if(outline&&architecturalEdges)ink.panels(xyz.length/3);
     xyz.push(...a,...b,...c,...a,...c,...d);
@@ -25,6 +26,64 @@ export function lakeHull(kind:LakeCraft,occupied=false){
     face(color,a[3],a[2],a[1],a[0]);face(color,b[0],b[1],b[2],b[3]);
     for(let i=0;i<4;i++){const j=(i+1)%4;face(color,a[i],a[j],b[j],b[i])}
   }
+  function finish(){
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+    geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+    geometry.computeVertexNormals();
+    if(architecturalEdges)geometry.userData.ink=ink;
+    return geometry;
+  }
+  return {face,box,finish};
+}
+
+// Dimensions are local to the hull. The launch carries warm strips under
+// the canopy, the open boat has low gunwale lights and a lit windscreen rail.
+export function runningLights(kind:LakeCraft,lamps?:Parameters<typeof createPositionLights>[0]){
+  if(boatService(kind)!=='lumbini')return;
+  const {box,finish}=boatParts();
+  const launch=kind==='launch',warm='#ffde93';
+  for(const side of [-1,1]){
+    const nav=side>0?'#ff4637':'#42ffac';
+    lamps?.push({position:launch?[side*.493,.759,.704]:[side*.476,.408,.597],color:nav,size:8});
+    if(launch){
+      box(nav,side*.451,.718,.704,.087,.076,.132);
+      box(warm,side*.445,.661,-.17,.046,.046,1.91);
+      for(let i=0;i<5;i++)box('#fff1bf',side*.397,.602,-.876+i*.358,.026,.12,.044);
+    }else{
+      box(nav,side*.443,.367,.597,.082,.076,.145);
+      box(warm,side*.458,.376,-.617,.04,.036,.965);
+    }
+  }
+  lamps?.push({position:launch?[0,.841,.654]:[0,.566,.253],color:'#fff7d6',size:12},
+    {position:launch?[0,.379,-1.23]:[0,.468,-1.35],color:warm,size:9});
+  if(launch){
+    box('#fff7d6',0,.802,.654,.083,.064,.095);
+    box(warm,0,.344,-1.203,.153,.06,.066);
+  }else{
+    box('#fff7d6',0,.541,.253,.716,.041,.037);
+    box(warm,0,.44,-1.328,.127,.046,.076);
+  }
+  return finish();
+}
+
+export function boatLighting(kind:LakeCraft){
+  const lamps:Parameters<typeof createPositionLights>[0]=[];
+  const geometry=runningLights(kind,lamps);
+  if(!geometry)return;
+  const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({vertexColors:true}));
+  mesh.add(createPositionLights(lamps));
+  return mesh;
+}
+
+// Local +Z is forward. Sections follow the waterline from transom to bow.
+// Boats on the pier use the same vertex colours and face boundaries as the
+// moving fleet, batched with the park instead of adding a draw per fitting.
+export function lakeHull(kind:LakeCraft,occupied=false){
+  const {box,face,finish}=boatParts();
+  const white='#fcf7eb',blue='#126da9',navy='#183d60',glass='#275266',orange='#f16a27',black='#26313a';
+  const launch=kind==='launch',fast=kind==='speedboat',bhagmati=kind==='bhagmati';
+  const cruise=!launch&&!fast;
   function hull(x:number,w:number){
     const stations=[[-1.23,.93,0],[-.85,1,0],[.58,1,.016],[.98,.88,.031],[1.29,.56,.063],[1.49,.074,.094]];
     const deck=cruise?.23:.244;
@@ -148,12 +207,7 @@ export function lakeHull(kind:LakeCraft,occupied=false){
       box('#5f707c',0,.411,-1.326,.23,.068,.198);
     }
   }
-  const geometry=new T.BufferGeometry();
-  geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-  geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-  geometry.computeVertexNormals();
-  if(architecturalEdges)geometry.userData.ink=ink;
-  return geometry;
+  return finish();
 }
 
 export function passengerBoat(kind:LakeCraft){

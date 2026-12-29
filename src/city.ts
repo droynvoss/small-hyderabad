@@ -119,7 +119,7 @@ import { supersededVenueFootprints, venueMassing } from './venue-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { landmarkDeck } from './surprise.mjs';
 import { focusedDetailSpans, framedSiteSpan, labelOrder, officeDetailSpans, overviewLandmarks, placeLeftView, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from './site-prominence.mjs';
-import { setModelNight, setSiteNight, SiteArt, type Ring, type SiteLightAnchor } from './site-model-kit';
+import { setModelNight, setSiteNight, setMooredBoats, SiteArt, type Ring, type SiteLightAnchor } from './site-model-kit';
 import { anandbaghRetired } from './anandbagh-places';
 import { retiredIsbFootprints } from './eastern-and-isb-sites';
 import { retiredZooAviaryFootprints } from './zoo-layout';
@@ -1806,6 +1806,7 @@ export class City {
       if(model.userData.infrastructureActivity)this.infrastructureActivities.push({model,activity:model.userData.infrastructureActivity});
       if(model.userData.workyardActivity)this.workyards.push({model,activity:model.userData.workyardActivity});
       if(night!==(this.mode==='night'))setModelNight(model,this.mode==='night');
+      setMooredBoats(model,this.motion.boatHours,this.layerState.boats);
       const place=places.find(p=>p.id===site.id);
       if(place)for(const mesh of model.children){
         if(mesh.name==='site-activity'||mesh.name==='lamp'||mesh.name==='floodlight'||mesh.name==='uppal-cricket-activity'||mesh.name==='accent-lamp'||mesh.name==='window-light'||mesh.name==='zoo-activity'||mesh.name==='water-park-activity'||mesh.name==='terminal-bus-activity'||mesh.name==='workyard-activity'||mesh.name==='infrastructure-activity')continue;
@@ -3956,14 +3957,14 @@ export class City {
       const {x,z}=this.controls.target;
       activity.group.visible=model.visible&&span<112&&
         Math.hypot(model.position.x-x,model.position.z-z)<span*.85+32;
-      if(activity.group.visible)activity.update(this.simTime,this.layerState.boats,this.mode==='night');
+      if(activity.group.visible)activity.update(this.simTime,this.layerState.boats&&this.motion.boatHours.sunUp,this.mode==='night');
     }
     for(const {model,activity} of this.infrastructureActivities){
       const {x,z}=this.controls.target;
       const nearby=model.visible&&span<145&&
         Math.hypot(model.position.x-x,model.position.z-z)<span*.85+(activity.radius??31);
       const start=model.name==='ntr-gardens'?this.ntrTrainStart:0;
-      if(nearby)activity.update(this.simTime-start,this.mode==='night',this.layerState);
+      if(nearby)activity.update(this.simTime-start,this.mode==='night',this.layerState,this.motion.boatHours.sunUp);
       else activity.group.visible=false;
     }
     this.clouds.seconds.value=this.simTime;
@@ -4723,6 +4724,7 @@ export class City {
       }
     }
     if(layer==='traffic'||layer==='boats'||layer==='trains')this.motion.setLayer(layer,enabled);
+    if(layer==='boats')this.updateMooredBoats();
     if(layer==='trains'&&!enabled){this.releaseTrain();this.railPins.clear();}
     if(layer==='flights'&&this.transportFocus==='city')this.liveFlights.setEnabled(enabled);
     this.onView();
@@ -4961,7 +4963,17 @@ export class City {
     this.setSolarLighting(solarLighting(mode),true);
   }
 
+  private updateMooredBoats(){
+    for(const model of this.siteModels.children)setMooredBoats(model,this.motion.boatHours,this.layerState.boats);
+  }
+
   setSolarLighting(light:SolarLighting,immediate=false) {
+    const previous=this.motion.boatHours;
+    this.motion.boatHours=light.boats;
+    if(previous.sunUp!==light.boats.sunUp||previous.lumbini!==light.boats.lumbini){
+      this.updateMooredBoats();
+      this.needsRender=true;
+    }
     if(light.mode!==this.mode){
       const wasDark=this.mode==='night';
       this.mode=light.mode;

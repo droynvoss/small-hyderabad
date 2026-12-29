@@ -34,5 +34,10 @@ export function solarLighting(preference,now=Date.now()) {
   const warmth=ease(-6,-1,altitude)*(1-ease(4,28,altitude));
   const twilight=ease(-10,-2,altitude)*(1-ease(3,20,altitude));
   const morning=time<solarNoon;
-  return {mode,azimuth,altitude,daylight,warmth,dawn:morning?twilight:0,dusk:morning?0:twilight,sunrise,sunset};
+  // Night previews the evening service even though its sky uses solar midnight.
+  const minutes=(time.getUTCHours()*60+time.getUTCMinutes()+utcOffset)%1440;
+  const lumbini=preference==='night'||(minutes>=9*60&&minutes<21*60);
+  const sunUp=!!sunrise&&!!sunset&&time>=sunrise&&time<sunset;
+  const boats={lumbini,sunUp,lights:lumbini&&!sunUp};
+  return {boats,mode,azimuth,altitude,daylight,warmth,dawn:morning?twilight:0,dusk:morning?0:twilight,sunrise,sunset};
 }

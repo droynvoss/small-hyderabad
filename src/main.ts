@@ -45,6 +45,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const opening=mapOpening($('loading'));
 const modeButtons=document.querySelectorAll<HTMLButtonElement>('button[data-mode]');
 
+let solarTimer:number|undefined;
 function updateLighting(immediate=false) {
   const now=new Date(),light=solarLighting(lighting,now);
   const {mode}=light;
@@ -56,6 +57,15 @@ function updateLighting(immediate=false) {
       mode==='night'?'#252e3e':mode==='sunset'?'#efcfbd':'#f7f2e9');
   }
   city?.setSolarLighting(light,immediate);
+  window.clearTimeout(solarTimer);
+  if(lighting==='auto'&&!document.hidden){
+    // Align the usual sky refresh to the clock, including exact sailing cutoffs.
+    let delay=30_000-(+now%30_000);
+    for(const edge of [light.sunrise,light.sunset]){
+      if(edge&&edge>now)delay=Math.min(delay,+edge-+now);
+    }
+    solarTimer=window.setTimeout(()=>updateLighting(),delay);
+  }
 }
 
 function setTime(preference:LightingPreference,immediate=false) {
@@ -69,7 +79,6 @@ modeButtons.forEach(button=>button.addEventListener('click',()=>{
   saveView();
 }));
 updateLighting();
-setInterval(()=>{if(lighting==='auto'&&!document.hidden)updateLighting();},30_000);
 document.addEventListener('visibilitychange',()=>{if(lighting==='auto'&&!document.hidden)updateLighting();});
 
 function currentView() {

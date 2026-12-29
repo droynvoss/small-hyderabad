@@ -83,9 +83,9 @@ export function createDurgamActivity(site:CitySite,terrain:TerrainField){
       }
     };
   });
-  return {group,radius:site.radius,update(time:number,night:boolean,layers:Record<string,boolean>){
+  return {group,radius:site.radius,update(time:number,night:boolean,layers:Record<string,boolean>,sunUp:boolean){
     group.visible=true;
-    boats.update(time,night,layers);
+    boats.update(time,night,layers,sunUp);
     for(const run of arrays)run(time,night);
   }};
 }

@@ -461,8 +461,8 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
     }
     default:return;
   }
-  return {group,update(time:number,night:boolean,layers:Record<string,boolean>){
-    group.visible=!layer||layers[layer];
+  return {group,update(time:number,night:boolean,layers:Record<string,boolean>,sunUp:boolean){
+    group.visible=!layer||(layers[layer]&&(layer!=='boats'||sunUp));
     if(!group.visible)return;
     lamp.emissiveIntensity=night?1.16:.26;
     update(time,night);
