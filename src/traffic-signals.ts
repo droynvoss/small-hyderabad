@@ -1,6 +1,6 @@
 import * as T from 'three';
 import raw from './traffic-signal-survey.json';
-import {cityJunctions,SignalStops} from './road-signals.mjs';
+import {additionalJunctions,cityJunctions,SignalStops} from './road-signals.mjs';
 
 type Approach=[dx:number,dz:number,side:0|1,setback:number];
 const survey=raw as [number,number,Approach[]][];
@@ -12,7 +12,7 @@ export class TrafficSignals extends SignalStops {
   private night=false;
 
   constructor(elevation:(x:number,z:number)=>number) {
-    super([...cityJunctions,...survey.map(([x,z,legs])=>({
+    super([...cityJunctions,...additionalJunctions,...survey.map(([x,z,legs])=>({
       x,z,approaches:legs.map(([dx,dz,phase,setback])=>({
         x:x+dx*1.32,z:z+dz*1.32,dx,dz,phase,halfWidth:setback-.19,surveyed:true,
       })),

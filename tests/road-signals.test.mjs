@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {cityJunctions,signalPhase,SignalStops} from '../src/road-signals.mjs';
+import {additionalJunctions,cityJunctions,signalPhase,SignalStops} from '../src/road-signals.mjs';
 import {cornerLimit,junctionDemand,localVehicle} from '../src/road-demand.mjs';
 import {StreetFlow} from '../src/street-flow.ts';
 import {parkedBuses,advanceBus,movingBuses} from '../src/bus-clearance.ts';
@@ -18,17 +18,18 @@ test('new crossings follow incoming surface carriageways and use their fitted wi
   const read=name=>JSON.parse(readFileSync(new URL('../public/data/road-'+name+'.json',import.meta.url)));
   const roads=splitRoadJunctions(alignHyderabadFlyovers([...read('centerlines'),...read('connectors')]));
   const width=fitParallelRoads(roads);
-  for(const junction of cityJunctions){
+  for(const junction of [...cityJunctions,...additionalJunctions]){
     assert.equal(new Set(junction.approaches.map(a=>a.phase)).size,2);
     for(const {x,z,dx,dz,halfWidth,twoWay} of junction.approaches){
       const road=roads.find(r=>!r.y&&r.p.some(([u,v],i)=>{
         if(!i)return false;
         const [a,b]=r.p[i-1],length=Math.hypot(a-u,b-v);
-        const along=(x-u)*dx+(z-v)*dz;
+        const sign=directionOf(r)||Math.sign((a-u)*dx+(b-v)*dz);
+        const along=sign===1?(x-u)*dx+(z-v)*dz:(x-a)*dx+(z-b)*dz;
         return along>0&&along<length&&Math.abs((x-u)*dz-(z-v)*dx)<.001&&
-          (a-u)*dx+(b-v)*dz>.999*length;
+          sign*((a-u)*dx+(b-v)*dz)>.999*length;
       }));
-      assert.ok(road,junction.name);
+      assert.ok(road,`${junction.x},${junction.z} approach ${x},${z}`);
       assert.equal(!!twoWay,directionOf(road)===0);
       assert.ok(Math.abs(width(road)/2-halfWidth)<.005);
     }
