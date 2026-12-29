@@ -1,13 +1,14 @@
+import { nexityFront } from './nexity-fronts';
+import { nexityBay } from './nexity-shops';
 import type { MapPoint } from './transit-data';
-import { poleLight, walls, word, type Wall } from './hitec-facade';
+import { facadeMark, poleLight, walls, word, type Wall } from './hitec-facade';
 import { yard } from './heritage-district-kit';
-import { type Point3, type Ring, type SiteArt } from './site-model-kit';
+import type { Point3, Ring, SiteArt } from './site-model-kit';
 import { loftAngle, loftCenter, loftSize, type RaidurgVenueKey } from './raidurg-venue-places';
-import { skylineTowers } from './skyline-site-places';
-import { octaveWaterCourt } from './knowledge-city-grounds';
+import { octaveWaterCourt } from './knowledge-water-court';
 
 const elixir:Ring=[[-879.18,-310.63],[-876.04,-314.55],[-876.36,-314.80],[-876.07,-315.16],[-877.58,-316.39],[-881.01,-312.12]];
-const tower30:Ring=[[-866.923,-290.869],[-863.489,-295.095],[-857.798,-290.021],[-861.233,-285.853]];
+const tower30=nexityBay('nandos').outline;
 const paving='#bdb6a6';
 const stone='#a6a39a';
 const dark='#52615c';
@@ -76,30 +77,74 @@ function* quorum(art:SiteArt) {
   yield;
 }
 
-function* nandos(art:SiteArt) {
-  const face=walls(art,tower30)[0];
-  const y=art.floor(-862.86,-290.45),a=.112,b=.513;
-  face.ledge(a,b,y+.04,y+.655,.089,'#46403b');
-  for(let bay=0;bay<7;bay++){
-    const u=a+(b-a)*bay/7,v=a+(b-a)*(bay+1)/7;
-    face.panel(u+.006,v-.006,y+.105,y+.585,bay===3?'#52666b':'#688285','glass',.100);
-    face.panel(u+.012,v-.012,y+.145,y+.338,bay%2?'#a27c54':'#b28e66','window-light',.105);
-    face.panel(u+.005,v-.005,y+.356,y+.371,'#413d36','metal',.106);
+// Tower 10's courtyard frontage wraps the corner. Use the tower's own
+// plan and grade so the corner glazing meets both sides.
+// https://rmz-static.s3.dualstack.ap-south-1.amazonaws.com/chills_386730a290.webp
+function* chilis(art:SiteArt) {
+  const {outline:tower,start:a,end:b,at:entry}=nexityBay('chilis');
+  const [front,side]=walls(art,tower);
+  const y=art.floor(...entry(.674,.08));
+  const trim='#181d21',woodChair='#5d4936',white='#fffdfa';
+  const angle=Math.atan2(front.nx,front.nz);
+  const at=(t:number,d:number):MapPoint=>{
+    const [x,,z]=front.point(t,0,d);
+    return [x,z];
+  };
+  function windows(wall:Wall,left:number,right:number,bays:number) {
+    wall.ledge(left,right,y-.015,y+.716,.046,trim);
+    for(let i=0;i<bays;i++){
+      const u=left+(right-left)*i/bays,v=left+(right-left)*(i+1)/bays;
+      const glass=i%3===0?'#946e4c':'#866a4b';
+      wall.panel(u+.0016,v-.0016,y+.035,y+.466,glass,'glass',.053);
+      wall.panel(u+.002,v-.002,y+.128,y+.405,i%4===1?'#d09d63':'#b58551','window-light',.057);
+      wall.panel(u+.0016,v-.0016,y+.185,y+.212,'#e1d6b8','solid',.061);
+    }
+    wall.ledge(left,right,y+.466,y+.708,.079,trim);
+    wall.ledge(left,right,y+.709,y+.747,.122,'#848782');
+    for(let i=0;i<bays;i+=2){
+      const t=left+(right-left)*(i+.5)/bays;
+      wall.panel(t-.002,t+.002,y+.706,y+.717,white,'lamp',.125);
+    }
   }
-  fascia(face,a,b,y+.572,'NANDOS','#df6c48','#353837',.032);
-  face.ledge(a,b,y+.528,y+.562,.197,'#4b4e46');
-  for(const t of [.147,.3,.472]) {
-    const [x,,z]=face.point(t,0,.23);
-    wash(art,x,z,y+.524);
-  }
-  for(const t of [.15,.23,.36,.442]) {
-    const [x,,z]=face.point(t,0,.52);
-    table(art,x,z,art.floor(x,z)+.039,.888,t===.23||t===.442?'#9e7157':undefined);
-  }
-  const [x0,,z0]=face.point(.15,0,.43),[x1,,z1]=face.point(.465,0,.43);
-  approach(art,[[x0,z0],[x1,z1]],.54);
+  windows(front,a,b,14);
+  windows(side,0,.238,8);
+  facadeMark(side,'chili’s',.094,y+.589,.51,.159,.086,white,true,'CHILIS WORDMARK');
+  facadeMark(side,"CHILI'S",.202,y+.589,.21,.21,.086,white,true,"CHILI'S");
+  facadeMark(front,'చిల్లీస్',.921,y+.61,.589,.149,.086,white,true,null);
+  facadeMark(front,'chili’s',.785,y+.61,.59,.155,.086,white,true,'CHILIS WORDMARK');
+  facadeMark(front,'Chili’s pepper',.674,y+.61,.216,.154,.086,white,true,'CHILIS PEPPER');
+  for(const t of [.641,.674,.707])front.ledge(t-.003,t+.003,y+.031,y+.462,.071,'#892929');
+  front.ledge(.637,.711,y+.418,y+.46,.074,'#892929');
+  for(const t of [.668,.68])front.ledge(t-.001,t+.001,y+.117,y+.238,.083,'#d5c3a5');
   yield;
+  art.grade([at(a,.004),at(1,.004),at(1,.416),at(a,.416)],.04,'#b6b4a9');
+  // Leave the approach beneath the pepper free of tables and planters.
+  for(const t of [.606,.761,.853,.94]){
+    const [x,z]=at(t,.225),ground=art.floor(x,z)+.044;
+    art.cylinder(x,z,.019,.116,ground,trim,8);
+    art.cylinder(x,z,.096,.017,ground+.115,'#a8764d',10);
+    for(const sign of [-1,1]){
+      const pos=at(t+sign*.019,.225);
+      art.box(...pos,.081,.106,.072,ground,woodChair,angle);
+      art.box(...at(t+sign*.024,.225),.017,.106,.097,ground+.04,woodChair,angle);
+    }
+    if(t!==.761){
+      art.cylinder(x,z,.009,.148,ground+.128,trim,6);
+      art.cylinder(x,z,.172,.042,ground+.272,'#f1ecdd',8,.031);
+      art.cylinder(x,z,.042,.016,ground+.314,white,8,.012);
+    }
+    for(const s of [-1,1]){
+      const [px,pz]=at(t+s*.012,.363),base=art.floor(px,pz)+.044;
+      art.box(px,pz,.175,.074,.086,base,'#28312d',angle);
+      art.rock(px,pz,.085,.086,base+.075,s===1?'#496640':'#53743f',t+s);
+    }
+  }
+  const stand=at(.72,.343),base=art.floor(...stand)+.045;
+  art.box(...stand,.106,.07,.181,base,'#875c3b',angle);
+  art.box(...stand,.128,.089,.016,base+.181,'#523720',angle);
+  for(const t of [.767,.874,.942])art.glow(...at(t,.125),y+.47,.86,1.58);
 }
+
 
 const loftBrick=['#a36951','#ad7157','#9d654e'];
 const loftSteel='#454747';
@@ -411,19 +456,6 @@ function* trueBlackLoft(art:SiteArt) {
   yield;
 }
 
-function* nexityMarketplace(art:SiteArt) {
-  const host=skylineTowers.find(tower=>tower.key==='nexity20');
-  if(!host)return;
-  const y=art.floor(...host.center);
-  const face=walls(art,host.parts[0].outline)[1];
-  loftGroundFront(art,face,.30,.66,y,'THE MARKET PLACE','#ebd2a2','#545b55',.52);
-  for(const t of [.33,.5,.64]){
-    const [x,,z]=face.point(t,0,.20);
-    wash(art,x,z,y+.604,1.45);
-  }
-  yield;
-}
-
 function nexityParkingPortal(art:SiteArt,route:Ring) {
   const [x,z]=route[route.length-1],[fromX,fromZ]=route[route.length-2];
   const turn=Math.atan2(z-fromZ,x-fromX);
@@ -679,9 +711,122 @@ function* knowledgeParkTerrace(art:SiteArt) {
   yield;
 }
 
+// The main lawn sits inside the polygon of service drives between the
+// Loft, the market hall and Tower 30. Keep the middle open for events.
+function* nexityGarden(art:SiteArt){
+  const f=yard(art,...loftCenter,loftAngle);
+  function bed(u:number,v:number,w:number,d:number,r:number,offset:number,tint:string){
+    const ring:MapPoint[]=[];
+    for(let quadrant=0;quadrant<4;quadrant++){
+      const cx=u+(quadrant===0||quadrant===3?1:-1)*(w/2-r);
+      const cz=v+(quadrant<2?1:-1)*(d/2-r);
+      for(let i=0;i<=4;i++){
+        const a=(quadrant+i/4)*Math.PI/2;
+        ring.push(f.at(cx+r*Math.cos(a),cz+r*Math.sin(a)));
+      }
+    }
+    art.grade(ring,offset,tint);
+  }
+  function border(u:number,v:number,w:number,d:number,count:number,seed:number){
+    bed(u,v,w,d,.105,.057,'#416837');
+    for(let i=0;i<count;i++){
+      const k=seed+i*7,s=(i+.5)/count-.5;
+      const p=f.at(u+(w-.13)*s,v+.054*Math.cos(k)),h=.059+.031*Math.sin(k*2);
+      art.rock(...p,.097+.022*Math.sin(k),h,f.grade(u+(w-.13)*s,v)+.062,
+        ['#779a41','#538738','#395f39','#8da64a'][k%4],k);
+      if(i%3===0)art.rock(...p,.041,.043,art.floor(...p)+.07+h,k%2?'#d77755':'#eedb85',k+.3);
+    }
+  }
+  bed(7.13,1.92,3.86,4.04,.36,.029,'#aaa597');
+  bed(7.13,1.92,3.79,3.97,.33,.032,'#d1c6ae');
+  for(const v of [.14,3.7]){
+    for(let i=0;i<16;i++)art.path([f.at(5.56+i*.21,v-.16),f.at(5.56+i*.21,v+.16)],.013,.036,'#ada797');
+  }
+  bed(7.13,1.92,3.17,3.22,.205,.04,'#807f6c');
+  bed(7.13,1.92,3.10,3.15,.17,.045,'#698f3b');
+  for(let i=0;i<7;i++)art.grade(f.rectangle(5.85+i*.427,1.92,.213,2.99),.048,'#71963f');
+  for(const v of [.487,3.35]){
+    for(const u of [6.02,8.24])border(u,v,.83,.21,7,Math.round(10*u+v));
+  }
+  for(const u of [5.71,8.55]){
+    for(const v of [.84,3.0])art.tree(...f.at(u,v),u<7 ? .85 : .72,'#417438');
+    for(const v of [1.33,2.55]){
+      const p=f.at(u,v);
+      seat(art,...p,art.floor(...p)+.052,f.angle+Math.PI/2,.58);
+    }
+    for(const v of [.47,3.36])poleLight(art,...f.at(u,v),.37);
+  }
+  yield;
+  // Soften both sides of the brick building, leaving breaks for the
+  // valet route, True Black terrace and paths out to the garden.
+  // Leave a walk through the planting from the Spire side and at
+  // the corner where the loop drive turns towards the Loft.
+  for(const [u,w] of [[6.28,1.09],[8.27,1.22]]){
+    bed(u,-.606,w,.67,.26,.034,'#739747');
+    border(u,-.766,w-.14,.22,7,Math.round(u*10));
+    art.tree(...f.at(u,-.565),.61,'#497c3d');
+    poleLight(art,...f.at(u+.31,-.408),.30);
+  }
+  bed(-.15,-3.52,8.23,1.91,.38,.028,'#659048');
+  bed(-.33,-3.88,7.67,.68,.295,.035,'#4d7a3d');
+  for(let i=0;i<11;i++){
+    const u=-3.88+.735*i;
+    art.tree(...f.at(u,-3.93+.19*Math.cos(i*4)),.68+.21*Math.sin(i*.9),i%2?'#497841':'#38663e');
+  }
+  for(const u of [-3.15,-1.06,1.04,3.05])border(u,-2.78,1.65,.29,12,Math.round(60+u*10));
+  for(const [u,w] of [[-3.55,1.42],[.09,2.44],[2.88,1.55]]){
+    bed(u,2.945,w,.68,.201,.031,'#699541');
+    border(u,3.14,w-.06,.238,Math.ceil(w*6),Math.round(57+u*10));
+    for(const side of [-1,1])art.tree(...f.at(u+side*(w/2-.31),2.91),.66+side*.074,'#447441');
+  }
+  yield;
+}
+
 function* nexityArtWalk(art:SiteArt) {
+  // The pedestrian court runs from the short return of Tower 10 to Gate 6.
+  // Align the granite inlays and seats with the two rows of terrace windows.
+  const {outline,at:short}=nexityBay('chilis');
+  const long=walls(art,outline)[1];
+  const along=(t:number,d:number):MapPoint=>{
+    const [x,,z]=long.point(t,0,d);
+    return [x,z];
+  };
+  const yaw=Math.atan2(long.nx,long.nz);
+  for(let i=0;i<15;i++){
+    const l=i/15,r=(i+1)/15;
+    art.grade([along(l,.014),along(r,.014),along(r,2.72),along(l,2.72)],.022,i%2?'#bcb7aa':'#c3bdb1');
+    art.grade([along(l,.014),along(l+.002,.014),along(l+.002,2.72),along(l,2.72)],.025,'#928e86');
+  }
+  for(let i=0;i<11;i++){
+    const l=i/11,r=(i+1)/11;
+    art.grade([short(l,.01),short(r,.01),short(r,1.91),short(l,1.91)],.022,i%2?'#bcb7aa':'#c3bdb1');
+    art.grade([short(l,.03),short(l+.002,.03),short(l+.002,1.88),short(l,1.88)],.025,'#918977');
+  }
+  const crossYaw=Math.atan2(long.nz,-long.nx);
+  for(const d of [.56,1.43])art.path([short(.015,d),short(.996,d)],.027,.029,'#938e80');
+  // Offset the benches from the doorway axes of the two shops and lobby.
+  for(const t of [.07,.317,.568,.886]){
+    const p=short(t,1.07),base=art.floor(...p)+.03;
+    raisedBed(art,...p,base,crossYaw,.602,.208);
+    for(const shift of [-.034,0,.034]){
+      const shrub=short(t+shift,1.07);
+      art.rock(...shrub,.108,.119,art.floor(...shrub)+.12,shift?'#598042':'#719748',t+shift);
+    }
+    seat(art,...short(t,.875),base,crossYaw,.52);
+    poleLight(art,...short(t-.067,1.07),.39);
+  }
+  for(const d of [.87,2.18])art.path([along(.02,d),along(.98,d)],.042,.029,'#77736e');
+  for(const f of [.216,.39,.567,.734,.912]){
+    const p=along(f,1.52),base=art.floor(...p)+.04;
+    raisedBed(art,...p,base,yaw,.588,.238);
+    for(const offset of [-.024,0,.024])art.rock(...along(f+offset,1.52),.12,.127,base+.094,'#52763c',f+offset);
+    seat(art,...along(f,1.32),base,yaw,.52);
+    seat(art,...along(f,1.72),base,yaw,.52);
+    poleLight(art,...along(f-.053,1.52),.43);
+  }
+  yield;
   const front=walls(art,tower30)[0];
-  const angle=.888;
+  const angle=Math.atan2(front.nx,front.nz);
   const at=(t:number,offset:number):MapPoint=>{
     const [x,,z]=front.point(t,0,offset);
     return [x,z];
@@ -724,19 +869,28 @@ function* mindspaceGarden(art:SiteArt) {
 
 export const raidurgVenueBuilders:Record<RaidurgVenueKey,(art:SiteArt)=>Generator<void>>={
   'raidurg-venue:quorum':quorum,
-  'raidurg-venue:nandos':nandos,
+  'raidurg-venue:chilis':chilis,
+  'raidurg-venue:icici':art=>nexityFront(art,'icici'),
+  'raidurg-venue:vanlavino':art=>nexityFront(art,'vanlavino'),
+  'raidurg-venue:paul':art=>nexityFront(art,'paul'),
+  'raidurg-venue:nandos':art=>nexityFront(art,'nandos'),
+  'raidurg-venue:radio':art=>nexityFront(art,'radio'),
+  'raidurg-venue:daily':art=>nexityFront(art,'daily'),
+  'raidurg-venue:koko':art=>nexityFront(art,'koko'),
+  'raidurg-venue:pure':art=>nexityFront(art,'pure'),
   'raidurg-venue:loft':loft,
   'raidurg-venue:hosa':hosa,
   'raidurg-venue:fireback':fireback,
   'raidurg-venue:barback':barback,
   'raidurg-venue:one8':one8,
   'raidurg-venue:true-black-loft':trueBlackLoft,
-  'raidurg-venue:nexity-marketplace':nexityMarketplace,
+  'raidurg-venue:nexity-marketplace':art=>nexityFront(art,'marketplace'),
   'raidurg-venue:nexity-access':nexityAccess,
   'raidurg-venue:spire-grounds':spireGrounds,
   'raidurg-venue:prego':prego,
   'raidurg-venue:knowledge-city-court':octaveWaterCourt,
   'raidurg-venue:knowledge-park-terrace':knowledgeParkTerrace,
   'raidurg-venue:nexity-art-walk':nexityArtWalk,
+  'raidurg-venue:nexity-garden':nexityGarden,
   'raidurg-venue:mindspace-garden':mindspaceGarden,
 };

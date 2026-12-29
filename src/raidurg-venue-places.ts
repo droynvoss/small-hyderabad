@@ -1,6 +1,7 @@
+import { nexityStores, marketTenants, type NexityShop } from './nexity-shops';
 import type { CitySite } from './city-site-places';
 
-export type RaidurgVenueKey=`raidurg-venue:${'quorum'|'nandos'|'prego'|'loft'|'hosa'|'fireback'|'barback'|'one8'|'true-black-loft'|'nexity-marketplace'|'nexity-access'|'spire-grounds'|'knowledge-city-court'|'knowledge-park-terrace'|'nexity-art-walk'|'mindspace-garden'}`;
+export type RaidurgVenueKey=`raidurg-venue:${'quorum'|Exclude<NexityShop,'marketplace'>|'prego'|'loft'|'hosa'|'fireback'|'barback'|'one8'|'true-black-loft'|'nexity-marketplace'|'nexity-access'|'spire-grounds'|'knowledge-city-court'|'knowledge-park-terrace'|'nexity-garden'|'nexity-art-walk'|'mindspace-garden'}`;
 
 export const loftCenter:[number,number]=[-873.14,-301.28];
 export const loftAngle=.659;
@@ -11,10 +12,7 @@ export const raidurgVenueSites:CitySite[] = [
     center:[-877.4,-313.7],pin:[-876.88,-315.06],span:15,angle:.90,polar:.79,lift:2.94,radius:3.5,
     labelSpan:79,detailSpan:[54,103],importance:2,footprintIds:[],aliases:['District 150','district150 by Quorum','The Quorum Elixir'],
     fact:'The Quorum spans the fifth and sixth floors of Elixir. Its district150 events and dining space is on level four, reached from Gate 6.'},
-  {key:'raidurg-venue:nandos',id:'nandos-rmz-nexity',name:'Nando’s at RMZ Nexity',category:'RMZ Nexity · Restaurant',
-    center:[-866.21,-292.48],pin:[-866.28,-291.90],span:15,angle:-2.25,polar:.84,lift:.55,radius:3.5,
-    labelSpan:76,detailSpan:[57,106],importance:2,footprintIds:[],aliases:['Nando’s HITEC City','Nandos Nexity','Nandos Tower 30'],
-    fact:'Nando’s faces the shared courtyard from the ground floor of RMZ Nexity’s Tower 30.'},
+  ...nexityStores, ...marketTenants,
   {key:'raidurg-venue:loft',id:'the-loft-rmz-nexity',name:'The Loft at RMZ Nexity',category:'RMZ Nexity · Dining and culture',
     center:loftCenter,pin:[-875.0,-303.70],span:22,angle:-2.23,polar:.81,lift:2.0,radius:8,
     labelSpan:166,detailSpan:[110,181],importance:3,aliases:['RMZ The Loft','The Loft Hyderabad','The Loft Hitec City'],
@@ -43,10 +41,6 @@ export const raidurgVenueSites:CitySite[] = [
     center:[-874.63,-299.97],pin:[-874.66,-299.82],span:16,angle:-.66,polar:.87,lift:.52,radius:5,
     labelSpan:65,detailSpan:[62,113],importance:2,footprintIds:[],aliases:['True Black Nexity','True Black HITEC City'],
     fact:'TRUE BLACK at Nexity pairs dark glazed storefronts with garden seating and orange-accented furniture.'},
-  {key:'raidurg-venue:nexity-marketplace',id:'nexity-marketplace',name:'The Market Place at Nexity',category:'RMZ Nexity · Food hall',
-    center:[-870.68,-293.42],pin:[-870.50,-293.61],span:19,angle:2.43,polar:.83,lift:.54,radius:4,
-    labelSpan:88,detailSpan:[70,120],importance:2,footprintIds:[],aliases:['Nexity Marketplace','The Market Place Tower 20','California Burrito Nexity'],
-    fact:'Nexity’s Tower 20 food hall includes California Burrito among its counters.'},
   {key:'raidurg-venue:nexity-access',id:'rmz-nexity-access-grounds',name:'',category:'',
     center:[-865.79,-285.42],span:38,angle:.68,lift:0,radius:22,
     detailSpan:[83,148],fact:'',footprintIds:[]},
@@ -61,13 +55,17 @@ export const raidurgVenueSites:CitySite[] = [
       '71fb2180-3aa8-46f0-bc8d-239e01a1683b','b275bfc3-763f-45ac-8c27-7829652c840a'],
     fact:'Prego’s Italian restaurant extends onto the Westin’s pool terrace, where curved canopies shade the outdoor tables.'},
   {key:'raidurg-venue:knowledge-city-court',id:'knowledge-city-garden-court',name:'Knowledge City Garden Court',category:'Knowledge City · Shared space',
-    center:[-879.08,-322.43],span:17,angle:2.19,polar:.88,lift:.28,radius:7.5,
+    center:[-876.837,-323.872],span:11,angle:.8774,lift:.28,radius:8.5,
     labelSpan:100,detailSpan:[66,112],importance:2,footprintIds:[],aliases:['Knowledge City Courtyard'],
     fact:'Shallow pools, tree islands and dark stepped platforms run down the garden between Octave and Magma. Steel columns carry the cloud-shaped shade canopies.'},
   {key:'raidurg-venue:knowledge-park-terrace',id:'knowledge-park-amenity-terrace',name:'Knowledge Park Amenity Terrace',category:'Knowledge Park · Shared space',
     center:[-909.75,-285.61],span:18,angle:-.85,polar:.68,lift:1.48,radius:5,
     labelSpan:98,detailSpan:[67,110],importance:2,footprintIds:[],aliases:['Sattva Knowledge Park podium','Knowledge Park amphitheatre','Knowledge Park food court'],
     fact:'The third-floor podium combines stepped seating, landscaped terraces and outdoor dining between the Knowledge Park towers.'},
+  {key:'raidurg-venue:nexity-garden',id:'rmz-nexity-garden',name:'RMZ Nexity Garden',category:'RMZ Nexity · Lawn',
+    center:[-868.68,-295.4],span:7.2,angle:2.80,lift:.18,radius:13,labelSpan:66,detailSpan:[80,128],
+    importance:2,footprintIds:['e376940b-9aa6-417a-b3c9-b78cecabcd08'],aliases:['Nexity Lawn','The Loft Garden','RMZ Garden'],
+    fact:'A rectangular lawn sits between The Loft and Towers 20 and 30, a short walk from the restaurant terraces.'},
   {key:'raidurg-venue:nexity-art-walk',id:'nexity-art-walk',name:'RMZ Nexity Art Walk',category:'RMZ Nexity · Shared space',
     center:[-866.06,-293.36],span:22,angle:-2.25,polar:.76,lift:.58,radius:5,
     labelSpan:99,detailSpan:[66,117],importance:2,footprintIds:[],aliases:['RMZ Nexity Courtyard','Nexity Sculpture Garden','Red Stack Nexity'],

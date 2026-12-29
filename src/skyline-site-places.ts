@@ -101,7 +101,7 @@ export const skylineSites:CitySite[]=[
     key:'deepam',id:'telangana-martyrs-memorial',name:'Telangana Martyrs Memorial',category:'Hussain Sagar · Memorial',
     center:[84.78,-40.77],pin:[83.71,-40.74],angle:-2.48,span:26,lift:4.50,radius:9,
     importance:5,labelSpan:158,labelRequiresModel:true,
-    clearTrees:[77.2,-47.5,89.5,-37.6],
+    clearTrees:[76.75,-46.45,90.57,-37.6],
     aliases:['Amara Deepam','Amara Jyothi','Telangana Amara Jyothi','Tank Bund Martyrs Memorial'],
     fact:'Amara Deepam opened in 2023. Its open stainless-steel diya and 26-metre golden flame commemorate the Telangana statehood movement.',
     footprintIds:[
@@ -109,9 +109,12 @@ export const skylineSites:CitySite[]=[
       '0cd3d7c1-2901-4093-9a0a-2f47bd70f99b','32303fe7-3bd8-4271-a6db-60e22a154615',
       '42731bcb-4e6f-48e3-9dcc-b401cd32617d','bd266b64-b1b5-4a6f-9f7b-287d2e811f84',
       'c9d94c7e-55a5-4d90-8381-1217d0ad0b94','86253355-f930-4deb-87b4-d282498127c8',
-      '077a8160-c87d-4680-b175-ce3161296cc4',
+      '077a8160-c87d-4680-b175-ce3161296cc4','c82b3390-312d-4e0b-ae66-b70c007f2fce',
+      '8e0f0b05-a9a1-4f53-9a79-9b4e8cd017c6','3e98eeca-48b7-4447-b5b6-621e38a7c909',
+      '31c2fb29-43f9-490c-9858-95bb593d718d','26a8be71-0f75-452e-981d-c6a1bb0b968a',
+      'd6c10c3a-5c61-4e81-a9e0-44e2b9800990',
     ],
-    footprintHeights:[.21,.08,.23,.055,.055,.055,.23,.055,.055],
+    footprintHeights:[.21,.08,.23,.055,.055,.055,.23,.055,.055,.23,.06,.06,.06,.06,.06],
   },
   ...skylineTowers.map(({key,id,name,center,angle,parts,fact,aliases}):CitySite=>({
     key,id,name,center,angle,span:key==='orbit'?35:30,radius:11,lift:parts[0].height+.35,
@@ -128,6 +131,8 @@ export const skylineFootprints: {tilePoint:MapPoint;building:Building}[]=skyline
   })));
 export const supersededSkylineFootprints=new Set([
   ...skylineTowers.flatMap(tower=>tower.superseded),
+  // Obsolete cabins inside the paved Tower 10–30 restaurant plaza.
+  'e9d986f0-e76f-472c-81b4-64b00bdbc283','7d95ac4e-ae81-41a5-9d88-9768d5b0e435',
   // Redundant buildings under the NFDB tail, on the loop and across the gate.
   'a18eaa09-c962-42fa-b63e-1e7b54b583eb',
   'c77f2725-d4ea-437f-998c-75239214f81c','af561292-c5e5-4544-933b-c356defebe21',

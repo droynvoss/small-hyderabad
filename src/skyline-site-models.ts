@@ -113,7 +113,14 @@ function* curtainWall(art:SiteArt,outline:Ring,height:number,floors:number,key:T
     }
     if(width>1.5){
       const y=base+level*(podium>2?1.65:1.2);
-      const start=side===0?.17:.32,end=side===0?.83:.68;
+      // Restrict office portals to lobby bays. Full-width canopies and
+      // pillars would intersect the ground-floor shops on these elevations.
+      const lobby=key==='nexity10'?[ [.335,.55],[.27,.478],[.32,.68],[.32,.65] ][side]
+        :key==='nexity20'?[ [.17,.83],null,[.32,.68],[.32,.68] ][side]
+        :key==='nexity30'?[ [.465,.69],[.32,.68],[.12,.40],[.32,.68] ][side]
+        :undefined;
+      if(lobby===null){yield;continue;}
+      const [start,end]=lobby??(side===0?[.17,.83]:[.32,.68]);
       slat(start,end,y,y+.043,side===0?.28:.12,'#bdc1b8');
       art.surface(quad(start+.017,end-.017,y-.035,y-.015,.039),'#d2ba98','lamp');
       for(const t of [start+.045,end-.052]){

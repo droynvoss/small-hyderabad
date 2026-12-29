@@ -102,50 +102,6 @@ function fabricCanopy(art:SiteArt,f:Yard,u:number,v:number,ru:number,rv:number) 
   art.glow(...f.at(u,v),c+.53,1.33,1.7);
 }
 
-export function* octaveWaterCourt(art:SiteArt) {
-  // The water garden follows the long axis between Octave and Magma.
-  const f=yard(art,-878.99,-322.58,-.884);
-  plaza(art,yard(art,...f.at(-.32,-.16),f.turn),7.35,3.42);
-  art.grade(f.rectangle(0,0,4.93,1.50),.050,'#748080');
-  art.water(f.rectangle(0,0,4.79,1.38),.059,'#428494');
-  for(const u of [-1.71,-.01,1.68]){
-    for(const v of [-.43,.43]){
-      const y=f.grade(u,v)+.064;
-      f.box(u,v,1.05,.40,.046,y,'#48545a');
-      f.box(u,v,.85,.29,.023,y+.043,'#778789');
-      f.box(u,v,.67,.18,.036,y+.065,'#555e60');
-      art.cylinder(...f.at(u+.32,v*.68),.009,.102,y,'#d5e4df',7,.016);
-    }
-  }
-  for(const u of [-1.10,.98]){
-    f.box(u,0,.38,.34,.037,f.grade(u,0)+.059,'#dee0d2');
-    f.box(u,0,.26,.23,.034,f.grade(u,0)+.087,'#677b59','canopy');
-    art.tree(...f.at(u,0),.43,grass);
-  }
-  for(const side of [-1,1]){
-    const lawnCenter=side<0?-1.31:1.24;
-    lawnBand(art,f,-.20,lawnCenter,5.74,side<0?.59:.42);
-    art.path([f.at(-2.72,side*.89),f.at(2.72,side*.89)],.16,.050,'#d0ccb9');
-    for(const u of [-2.22,-1.18,-.17,.84,1.91]){
-      plantedBed(art,f,u,side*1.245,.61,.34,(u>.6&&side<0)||(u<-.6&&side>0));
-      if(Math.abs(u)<2)bench(f,u,side*.99,.45);
-    }
-  }
-  for(const u of [-2.99,2.98]){
-    art.path([f.at(u,-1.38),f.at(u,1.38)],.30,.047,'#c8c6b5');
-    for(const v of [-.95,.95])poleLight(art,...f.at(u,v),.45);
-  }
-  const endGarden=yard(art,...f.at(-3.45,0),f.turn+Math.PI/2);
-  for(const v of [-.22,.22])lawnBand(art,endGarden,0,v,1.92,.32);
-  plantedBed(art,endGarden,-.59,.08,.56,.37,true);
-  plantedBed(art,endGarden,.58,-.08,.55,.36,true);
-  art.path([endGarden.at(-1.00,0),endGarden.at(1.00,0)],.21,.062,limestone);
-  const covered=yard(art,...f.at(.20,1.00),.686);
-  membraneWalk(art,covered,0,0,.74,5.18,7);
-  for(const v of [-.37,.30,.91])fabricCanopy(art,f,2.94,v,.43,.34);
-  yield;
-}
-
 function* argusCourt(art:SiteArt) {
   const f=yard(art,-903.73,-314.89,.698);
   plaza(art,f,3.18,4.04);

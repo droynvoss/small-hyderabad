@@ -1,3 +1,4 @@
+import { gardenDining } from './knowledge-garden-layout';
 import type { Place } from './places';
 import type { CitySite } from './city-site-places';
 import type { Building } from './region';
@@ -61,20 +62,6 @@ type CampusRestaurant={
 };
 
 export const knowledgeCityRestaurants:CampusRestaurant[]=[
-  {id:'burma-burma-knowledge-city',name:'Burma Burma Restaurant & Tea Room',sign:'BURMA BURMA',
-    center:[-878.06,-326.92],angle:.877,width:1.35,color:'#72554d',trim:'#ddc3a5',
-    view:{angle:1.76,polar:.84},
-    fact:'The Burmese restaurant and tea room is on the ground floor near Gate 3.'},
-  {id:'baan-phadthai-knowledge-city',name:'Baan Phadthai',sign:'BAAN PHADTHAI',
-    center:[-881.40,-322.91],angle:.877,width:1.28,color:'#5a8393',trim:'#ded1b7',
-    view:{angle:1.98,polar:.83},
-    fact:'The Thai restaurant occupies Octave’s ground-floor Unit 3, reached from Gate 3.'},
-  {id:'toscano-knowledge-city',name:'Toscano at Knowledge City',sign:'TOSCANO',
-    center:[-874.82,-328.61],angle:-.694,width:.91,color:'#81734f',trim:'#e0d4b0',
-    fact:'Toscano occupies a ground-floor restaurant unit in the Knowledge City courtyard.'},
-  {id:'raasta-knowledge-city',name:'Raasta',sign:'RAASTA',
-    center:[-884.20,-320.45],angle:-2.26,width:.67,color:'#4d5b4a',trim:'#d7aa64',base:.23,
-    fact:'Raasta’s entrance terrace looks across the Knowledge City campus.'},
   {id:'manam-chocolate-elixir',name:'Manam Chocolate Beverage Bar',sign:'MANAM',
     center:[-878.05,-312.04],angle:.895,width:1.03,color:'#774f40',trim:'#dbc3a6',
     fact:'Manam’s beverage bar is on the ground floor of Elixir Tower, near Gate 6.'},
@@ -93,6 +80,11 @@ const [subkoLon,subkoLat]=unproject(-876.93,-314.32);
 export const hitecCampusPlaces:Place[]=[
   ...campusPlaces,
   ...restaurantPlaces,
+  ...gardenDining.map<Place>(({id,name,center,angle,fact})=>{
+    const [lon,lat]=unproject(...center);
+    return {id,name,lon,lat,span:9,angle,lift:.58,labelSpan:46,
+      fact,category:'Knowledge City · Dining',description:''};
+  }),
   {id:'subko-district150',name:'Subko at District150',lon:subkoLon,lat:subkoLat,span:18,angle:1.06,polar:.76,lift:2.05,
     labelSpan:58,fact:'Subko is on Elixir’s fourth floor inside District150, reached from the shared Gate 6 entrance.',
     category:'Knowledge City · Cafe',description:''},
