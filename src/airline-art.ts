@@ -88,7 +88,10 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
     shape(color,`M${start} 504 Q${start+210} 359 1860 0 H2048 V512Z`);
   }
   ctx.save();
+  const stored=airline.startsWith('MRO ');
+  if(stored)airline=airline.slice(4);
   switch (airline) {
+    case 'Kingfisher':
     case 'Stored Kingfisher ATR': {
       // Restore the period diving kingfisher beneath the weathering. The
       // atlas runs nose to tail on both sides, so the beak always leads.
@@ -112,8 +115,10 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       }
       mark('KFR',202,326,566,103,'#a12d40');
       rect('#cd833b',1440,339,34,6);rect(white,1440,345,34,6);rect('#548067',1440,351,34,6);
-      title(1390,425,120,'bold 22px Arial',['VT-DKH','#824938']);
-      title(1622,359,70,'bold 16px Arial',['ATR 72','#834d49']);
+      if(airline==='Stored Kingfisher ATR'){
+        title(1390,425,120,'bold 22px Arial',['VT-DKH','#824938']);
+        title(1622,359,70,'bold 16px Arial',['ATR 72','#834d49']);
+      }else title(1622,359,88,'bold 16px Arial',['AIRBUS A320','#834d49']);
       // Fixed streaks under window seals, hinges and the exposed rudder seam.
       shape('#703926','M1983 119L1948 307L1935 313L1944 304Z');
       for(let i=0;i<85;i++){
@@ -279,6 +284,39 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       ctx.rotate(-.82);
       mark('IGO',-77,-17,154,35,blue);
       ctx.restore();
+      break;
+    }
+    case 'Air India 2007': {
+      // The Dreamliner carried a swept sunburst across the fin root and
+      // a much smaller orange sun on each white nacelle.
+      const red='#c31427',gold='#ff953a';
+      coat();
+      shape('#961329','M0 476Q118 455 340 455H1410Q1590 453 1710 431L1480 512H0Z');
+      const tail=new Path2D('M1340 304Q1480 312 1615 311L1810 0H2048V512H1995Q1770 425 1665 372Q1520 307 1340 304Z');
+      ctx.save();
+      ctx.clip(tail);
+      rect(red,1300,0,748,512);
+      ctx.translate(1780,212);
+      for(let i=0;i<12;i++){
+        ctx.save();
+        ctx.rotate(-.96+i*.26);
+        shape(gold,'M0 0L345 -26V26Z');
+        ctx.restore();
+      }
+      dot('#ed3941',0,0,42,36);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(591,126);
+      ctx.scale(1.73,1.05);
+      for(let i=0;i<24;i++){
+        ctx.rotate(Math.PI/12);
+        shape('#f58526','M0 0L58 -4L16 2Z');
+      }
+      dot('#ee6526',0,0,10);
+      ctx.restore();
+      tricolour(174,332);
+      if(side===1)title(278,359,309,'italic 900 36px "Nirmala UI", "Noto Sans Devanagari", sans-serif',['एअर इंडिया',red]);
+      else title(278,359,309,'italic 900 38px Arial, sans-serif',['AIR INDIA',red]);
       break;
     }
     case 'Air India': {
@@ -661,6 +699,18 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       mark('FQA',471,321,483,68,'#064783');
       title(818,422,164,'bold 27px Arial',['C A R G O','#264e72']);
       break;
+  }
+  if(stored){
+    // Sun bleaching, oxidation at panel joints and runs below window seals.
+    // Fixed coordinates keep the wear identical between zoom levels.
+    rect('rgba(222,210,180,.20)',0,306,2048,206);
+    rect('rgba(193,183,164,.25)',1700,0,348,306);
+    for(let i=0;i<48;i++){
+      const x=245+30*i;
+      rect('rgba(89,73,57,.22)',x,400,2+(i%4),9+(37*i)%46);
+      if(i%6===0)rect('rgba(99,86,67,.16)',x,318,3,152);
+    }
+    for(let i=0;i<240;i++)rect('rgba(114,88,64,.15)',(i*173)%2048,316+(i*41)%164,3+i%11,2+i%5);
   }
   ctx.restore();
 }

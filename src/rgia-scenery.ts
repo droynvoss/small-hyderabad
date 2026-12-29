@@ -5,7 +5,7 @@ import { roundedGroundPath, standGuidance } from './airport-taxi';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
 import { facadeMark, poleLight, roofEdge, walls, word } from './hitec-facade';
-import { rgiaApronIslands, airsideBusRoute, rgiaBusRamps, rgiaParkingPads, rgiaPadPoint as atPad, freightAngle as turn, rgiaCargoBuildings, rgiaCargoDrives, rgiaDisplayStands, rgiaRemoteGates, rgiaFreightSurfaces, rgiaNavigationEquipment, rgiaTower } from './rgia-layout';
+import { rgiaApronIslands, airsideBusRoute, rgiaBusRamps, rgiaParkingPads, rgiaPadPoint as atPad, freightAngle as turn, rgiaCargoBuildings, rgiaCargoDrives, rgiaDisplayStands, maintenanceStands, rgiaRemoteGates, rgiaFreightSurfaces, rgiaNavigationEquipment, rgiaTower } from './rgia-layout';
 import { SiteArt } from './site-model-kit';
 import type { TerrainField } from './terrain';
 import type { Airport, MapPoint } from './transit-data';
@@ -13,6 +13,7 @@ import { distanceToAirportSegment, rgiaRotaries } from './rgia-airfield';
 import { rgiaWoods } from './rgia-woodland';
 import { applyIllustratedMaterial } from './illustrated-material';
 import * as T from 'three';
+import {applySiteCoverage,type SiteCoverage} from './site-detail-fade';
 
 const paint='#e4c77f',rubber='#414b4b',steel='#687a7c',rail='#a3a99c';
 
@@ -282,7 +283,7 @@ function cargoRotary(art:SiteArt) {
 
 // One instanced trunk batch and one crown batch per grove. Preserve the
 // original seeded tree positions, understory, orientation and layer switch.
-function* addAirportWoodland(art:SiteArt,group:T.Group) {
+function* addAirportWoodland(art:SiteArt,group:T.Group,coverage:SiteCoverage) {
   const random=seededRandom(712605);
   const canopy=['#365f39','#426a40','#446b43','#557748','#587b47','#6c814f'];
   const understory=['#3f663a','#4a7040','#5f7848','#738451'];
@@ -290,6 +291,7 @@ function* addAirportWoodland(art:SiteArt,group:T.Group) {
   const trunk=new T.CylinderGeometry(1,1,1,6),crown=new T.IcosahedronGeometry(1,0);
   const material=new T.MeshStandardMaterial({roughness:1});
   applyIllustratedMaterial(material,.96,'foliage');
+  applySiteCoverage(material,coverage,true);
   const pose=new T.Object3D(),tint=new T.Color();
   for(const {outline,spacing,scale} of rgiaWoods){
     const xs=outline.map(p=>p[0]),zs=outline.map(p=>p[1]);
@@ -403,7 +405,7 @@ function eastApron(art:SiteArt){
   airsideTransfer(art);
 }
 
-export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary:MapPoint[]) {
+export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary:MapPoint[],coverage:SiteCoverage={value:1}) {
   const art=new SiteArt({id:'rgia-airside',center:[0,0]},terrain,34);
   airfieldLandscape(art,airport);
   yield;
@@ -442,7 +444,7 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
   eastApron(art);
   yield;
   const guidance=standGuidance(airport.aprons,airport.taxiways);
-  for(const stand of rgiaDisplayStands){
+  for(const stand of [...rgiaDisplayStands,...maintenanceStands]){
     const q=yard(art,...stand.p,-stand.heading);
     const gate=rgiaRemoteGates.find(g=>g.stand===stand.p);
     const wide=gate?.remote&&gate.wide;
@@ -482,9 +484,9 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
     yield;
   }
   const group=new T.Group();
-  yield* art.finishBatches(group,{value:1});
+  yield* art.finishBatches(group,coverage);
   group.add(rescueFleet(art));
-  yield* addAirportWoodland(art,group);
+  yield* addAirportWoodland(art,group,coverage);
   const cargo=createCargoTrucks(freight,art.floor);
   const transfer=transferBuses(art);
   cargo.group.add(...transfer.buses);

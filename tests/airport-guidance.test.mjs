@@ -12,6 +12,31 @@ import {flightPose,flightPoseBetween,pavedLink,flightTrackArea,observeFlight} fr
 import {unproject} from '../src/geo.mjs';
 
 const field=surveyedRgiaAirport(JSON.parse(readFileSync(new URL('../public/data/transit.json',import.meta.url))).airport);
+test('Hakimpet keeps the runway and stands clear and lights the same strip at night',async()=>{
+  const {hakimpetRunway,hakimpetCenter,hakimpetStands,hakimpetClearance}=await load('hakimpet-airfield');
+  const {secondaryRunwayLights,setRunwayLights}=await load('airport-pavement');
+  const {roads}=JSON.parse(readFileSync(new URL('../public/data/region.json',import.meta.url)));
+  const strip=roads.find(r=>r.k==='runway'&&r.p[0][1]<-1500);
+  assert.deepEqual(strip.p.slice().reverse(),hakimpetRunway);
+  const overlaps=hakimpetClearance(roads);
+  const footprint=([x,z],depth)=>[[x-.2,z-depth],[x+.2,z-depth],[x+.2,z+depth],[x-.2,z+depth]];
+  assert.ok(overlaps(footprint(hakimpetCenter,12)));
+  for(const stand of hakimpetStands)assert.ok(overlaps(footprint(stand,.25)));
+  assert.ok(!overlaps(footprint([480,-1580],.5)));
+  const lights=secondaryRunwayLights(hakimpetRunway,()=>1);
+  const points=lights.geometry.getAttribute('position');
+  for(const end of hakimpetRunway){
+    assert.ok(Array.from({length:points.count},(_,i)=>[points.getX(i),points.getZ(i)])
+      .some(([x,z])=>Math.hypot(x-end[0],z-end[1])<.5));
+  }
+  setRunwayLights(lights,'night',172);
+  assert.ok(lights.visible&&lights.material.uniforms.brightness.value===1);
+  setRunwayLights(lights,'night',650);
+  assert.equal(lights.visible,false);
+  lights.geometry.dispose();
+  lights.material.dispose();
+});
+
 test('RGIA builds guidance only at visible zoom and reuses it on return',async t=>{
   const {createRgiaPavement}=await load('airport-pavement');
   const {group,update}=createRgiaPavement(field,{bounds:[-2640,-2520,2640,2520],surfaceSegments:512,sampleSurface:()=>0});

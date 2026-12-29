@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createCanvas, Path2D } from '@napi-rs/canvas';
-import { rgiaDisplayStands, rgiaTerminalParking } from '../src/rgia-layout.ts';
+import { maintenanceStands, rgiaDisplayStands, rgiaTerminalParking } from '../src/rgia-layout.ts';
 import { airlineLivery, isFreighter, paintAircraft } from '../src/aircraft-livery.ts';
 import { parseFlightSnapshot } from '../api/live-flights.mjs';
 import { spinSkyhawkPropeller } from '../src/light-aircraft.ts';
-import { loadAirframeMeshes, aircraftExtent, aircraftTypeName, createObservedAircraft, createPaintedAircraft, createStoredKingfisherGeometry, standDimensions } from '../src/observed-aircraft.ts';
+import { loadAirframeMeshes, aircraftExtent, aircraftTypeName, createMaintenanceAircraft, createObservedAircraft, createPaintedAircraft, createStoredKingfisherGeometry, standDimensions } from '../src/observed-aircraft.ts';
 
 async function loadMeshes(t){
   t.mock.method(globalThis,'fetch',async url=>new Response(readFileSync('public'+url)));
@@ -165,7 +165,7 @@ test('RGIA carriers share a two-sided paint texture without adding another skin'
   }
 });
 
-test('every occupied RGIA stand has a current operator, a donor mesh and two-sided paint',async t=>{
+test('RGIA stands use current operators and keep maintenance exhibits separate',async t=>{
   await loadPaintedMeshes(t);
   for(const code of ['JAI','IAC','KFR'])assert.equal(airlineLivery(code),undefined);
   const stands=[...rgiaTerminalParking.map(({type,airline})=>[type,airline]),
@@ -180,6 +180,23 @@ test('every occupied RGIA stand has a current operator, a donor mesh and two-sid
     material.dispose();
     geometry.dispose();
   }
+
+  const active=createPaintedAircraft('B738',true,'SEJ');
+  for(const [i,{p,aircraft:[type,finish]}] of maintenanceStands.entries()){
+    const model=createMaintenanceAircraft(type,finish);
+    assert.ok(model.material.map,finish);
+    assert.notEqual(model.material.map,active.material.map);
+    assert.equal(model.lights.visible,false);
+    const {wing,half}=standDimensions(type);
+    assert.ok(p[0]+wing < -137.375 && p[1]+half < 1902.1,finish+' outside maintenance bay');
+    for(const other of maintenanceStands.slice(0,i)){
+      assert.ok(Math.abs(p[0]-other.p[0])>wing+standDimensions(other.aircraft[0]).wing,finish);
+    }
+    model.material.dispose();
+    model.geometry.dispose();
+  }
+  active.material.dispose();
+  active.geometry.dispose();
 });
 
 test('domestic equipment fallback keeps cargo windowless and the Q400 distinct from the ATR',async t=>{
