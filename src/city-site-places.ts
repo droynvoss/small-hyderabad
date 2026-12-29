@@ -166,6 +166,7 @@ export type CitySite = {
   category: string;
   center: MapPoint;
   pin?: MapPoint;
+  offsetLabel?: boolean;
   span: number;
   angle: number;
   polar?: number;

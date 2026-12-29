@@ -97,8 +97,8 @@ export const facadeViews:Readonly<Record<string,FacadeView>>={
   // Oblique sightlines around adjacent buildings at the standard isometric pitch.
   // Look across the entrance grove from inside the park. Keep both pins in the portrait crop.
   'lumbini-park':{angle:1.18,frontage:[77.35,-55.8,16,14.4],compactFrontage:[74.4,-56.9,16,14.4]},
-  'reflow-lumbini':{angle:.32,frontage:[73.23,-57.23,4.6,2.65]},
-  'hyderabad-chai-adda':{angle:.72,frontage:[73.63,-57.44,4.6,2.65]},
+  'reflow-lumbini':{angle:-1.19,frontage:[72.86,-56.89,3.45,2.49]},
+  'hyderabad-chai-adda':{angle:-1.46,frontage:[72.98,-56.23,2.65,1.87]},
   'dadus-jade-arcade':{angle:-2.25,frontage:[243.35,-408.94,4.25,3.8],labelLift:62},
   'jama-masjid-pyaro-miya':{angle:1.423},
   'masjid-nizam-e-mohammedi':{angle:-0.264},

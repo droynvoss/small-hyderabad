@@ -1022,7 +1022,7 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
   padding: 3px 6px;
   background: color-mix(in srgb,var(--paper) 94%,transparent);
 }
-.map-pin:is(.overview-landmark,.regional-landmark,.offset-station-pin)::after {
+.map-pin:is(.overview-landmark,.regional-landmark,.offset-station-pin,.offset-place-pin)::after {
   top: var(--pin-origin,100%);
   height: var(--pin-tail,5px);
   transform: rotate(var(--pin-heading,0rad));

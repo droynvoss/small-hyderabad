@@ -402,7 +402,7 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'telephone-bhavan':['bsnl-bhavan','secretariat'],
   'secretariat':['telangana-thalli-statue','brkr-bhavan','ntr-ghat','lumbini-park','telangana-martyrs-memorial','ravindra-bharathi'],
   'brkr-bhavan':['bsnl-bhavan','shapoorji-towers','secretariat','telangana-martyrs-memorial','lumbini-park'],
-  'lumbini-park':['reflow-lumbini','telangana-martyrs-memorial','buddha','secretariat','ntr-gardens','rajiv-gandhi-statue'],
+  'lumbini-park':['reflow-lumbini','hyderabad-chai-adda','telangana-martyrs-memorial','buddha','secretariat','ntr-gardens','rajiv-gandhi-statue'],
   'hyderabad-boat-club':['lumbini-park','g-venkatswamy-statue','hussain-sagar'],
   'g-venkatswamy-statue':['konda-laxman-bapuji','sarvai-papanna-goud','hyderabad-boat-club'],
   'konda-laxman-bapuji':['sarvai-papanna-goud','g-venkatswamy-statue','lumbini-park'],

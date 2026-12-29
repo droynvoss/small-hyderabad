@@ -1,17 +1,15 @@
-import type { CitySite } from './city-site-places';
+import { apronBend, apronCorner, chaiPoint, reflowPoint, reflowTurn as turn } from './lumbini-layout';
 import type { MapPoint } from './transit-data';
 import type { Point3, SiteArt } from './site-model-kit';
 
-// Built Lumbini Park unit, not the alternative design layout.
-// https://3d.loocafe.com/?unit=reflow — local metres along the frontage
-// The long side runs SW–NE, with the doors facing SE into Lumbini Park.
-export function* buildReflow(art:SiteArt,_survey:unknown,site:CitySite){
-  const [x,z]=site.center;
-  const turn=Math.PI*2/3,c=Math.cos(turn),s=Math.sin(turn);
-  const at=(u:number,v:number):MapPoint=>[x+(s*u-c*v)/10,z+(c*u+s*v)/10];
-  // Keep the pavers level even where the surrounding plaza slopes to the lake.
-  const corners=[-7.5,12].flatMap(u=>[-2.2,5.4].map(v=>art.floor(...at(u,v))));
-  const ground=Math.max(...corners,art.floor(x,z))+.078;
+// Both fronts look west across the parking area. Local u goes south
+// along the pavement, v out towards the Secretariat, in metres.
+const c=Math.cos(turn),s=Math.sin(turn);
+const local=([x,z]:MapPoint)=>(u:number,v:number):MapPoint=>[x+(s*u-c*v)/10,z+(c*u+s*v)/10];
+const walk=local(reflowPoint),tea=local(chaiPoint);
+const shell='#202f3d',rib='#314051',orange='#ed6527',steel='#bec9c9',white='#fff8e7';
+
+function frontage(art:SiteArt,at:typeof walk,ground:number){
   const pt=(u:number,v:number,h:number):Point3=>{
     const [a,b]=at(u,v);
     return [a,ground+h/10,b];
@@ -25,45 +23,76 @@ export function* buildReflow(art:SiteArt,_survey:unknown,site:CitySite){
     (art.signs??=[]).push({caption,logo,color,backing,lit:true,
       a:pt(u-w/2,v,h),b:pt(u+w/2,v,h),c:pt(u-w/2,v,h+height)});
   };
-  const shell='#202f3d',rib='#314051',orange='#ed6527',steel='#bec9c9',white='#fff8e7';
+  return {pt,box,round,sign};
+}
 
-  // A continuous walk behind the planted kerb, with open ends at the
-  // entrance and tea stand. Batch the interlocking paving by colour.
-  box(2.25,1.6,-.96,19.5,7.6,.96,'#c2b6a4','ground');
-  // Carry the same staggered courses along the walk on both sides.
-  // Meet the terrain-following pavement without a raised lip at either end.
-  const paver=(u:number,v:number,lift=.0012):Point3=>{
-    const [a,b]=at(u,v);
-    const blend=Math.min(1,Math.max(0,-7.5-u,u-12)/8);
-    return [a,ground+lift+blend*(art.floor(a,b)+.07-ground),b];
+// A continuous apron between the parking bays and the park entrance.
+// The two buildings share a level pad. The ends follow the slope down
+// to the parking court. Batch the paving courses by colour.
+function apronLevel(art:SiteArt){
+  return Math.max(...[-8,0,9,19].flatMap(u=>[-3,11].map(v=>art.floor(...walk(u,v)))))+.084;
+}
+
+export function parkingWalk(art:SiteArt){
+  const ground=apronLevel(art);
+  // Cross sections run from the park rail to the parking bays. Follow
+  // the curve around the garden corner, then meet the inset drive squarely.
+  const rows:[number,MapPoint,MapPoint][]=[
+    [-26,apronBend,apronCorner],
+    [-12,walk(-12,-3),walk(-12,11)],
+    [26,walk(26,-3),walk(26,11)],
+    [38,[74.10,-53.60],[72.77,-53.42]],
+    [45,[74.29,-52.90],[72.99,-52.79]],
+    [50,[74.49,-52.41],[73.13,-52.32]],
+    [54,[74.67,-52.02],[73.25,-51.95]],
+    [57,[74.86,-51.74],[73.43,-51.72]],
+    [59,[75.05,-51.56],[73.61,-51.56]],
+    [61,[75.05,-51.36],[73.74,-51.36]],
+    [63,[75.05,-51.16],[73.78,-51.16]],
+    [74,[75.05,-50.06],[73.78,-50.06]],
+    [80,[74.77,-49.42],[73.78,-49.42]],
+  ];
+  // Sample both edges once per course. The tile, border and band faces
+  // share vertices, so no large backing quad can cut through a sloped row.
+  const section=(u:number)=>{
+    const i=Math.max(1,rows.findIndex(([at])=>at>=u));
+    const [a,near,far]=rows[i-1],[b,nextNear,nextFar]=rows[i];
+    const f=(u-a)/(b-a);
+    const x=near[0]+f*(nextNear[0]-near[0]),z=near[1]+f*(nextNear[1]-near[1]);
+    const dx=far[0]+f*(nextFar[0]-far[0])-x,dz=far[1]+f*(nextFar[1]-far[1])-z;
+    const slope=Math.min(1,Math.max(0,(-8-u)/18,(u-19)/19));
+    const vertex=(t:number):Point3=>{
+      const px=x+dx*t,pz=z+dz*t;
+      const y=slope?ground+slope*(art.floor(px,pz)+.084-ground):ground;
+      return [px,y,pz];
+    };
+    return columns.map(vertex);
   };
-  // Fill the joints on the two sloped transitions and fade the brick
-  // colours into the plaza stone over the last four metres.
-  for(const start of [-15.5,12]){
-    art.surface([paver(start,1.5,0),paver(start,4.97,0),paver(start+8,4.97,0),paver(start+8,1.5,0)],'#c2b6a4','ground');
-  }
-  const palette=['#b87962','#b3aaa0','#938f87','#bc8f78','#b7afa2','#a29d91','#bfa48f','#bcb3a3','#b2aa9b','#c2b19e','#c0b6a5','#bdb3a3'];
+  const columns=[0,.016,.049,...Array.from({length:11},(_,j)=>(.9+j*1.22)/14),.951,.984,1];
+  const palette=['#b6a699','#c7bcaa','#bb9a83','#a88270','#ad9987','#d6c9af'];
   const paving=palette.map(()=>[] as Point3[][]);
-  for(let row=0;row<18;row++){
-    const extension=row>=9&&row<=16?16:0;
-    for(let col=-extension;col<38+extension;col++){
-      const u=-7.23+(col+.5*(row%2))*.505,v=-1.9+row*.41;
-      if(Math.abs(u)<5.85&&Math.abs(v)<1)continue;
-      const fade=Math.min(3,Math.floor(Math.max(0,-col,col-37)/4));
-      paving[fade*3+(row+col+18)%3].push([paver(u-.243,v-.09),paver(u-.243,v+.09),paver(u,v+.294),
-        paver(u+.243,v+.09),paver(u+.243,v-.09),paver(u,v-.294)]);
+  let start=section(rows[0][0]);
+  const course=(u:number,end:number,band:boolean)=>{
+    const finish=section(end);
+    for(let j=0;j<columns.length-1;j++){
+      const side=Math.min(j,columns.length-2-j);
+      const field=(u+j*3+28)%7;
+      const index=side<3?(j<3&&u>=59&&u<74?0:side===1?3:5)
+        :band?3:field<4?1:field===4?2:4;
+      paving[index].push([start[j],start[j+1],finish[j+1],finish[j]]);
     }
+    start=finish;
+  };
+  for(let u=rows[0][0];u<rows[rows.length-1][0];u++){
+    if(u%5===0)course(u,u+.18,true);
+    course(u,u+1,false);
   }
   paving.forEach((faces,i)=>art.surfaces(faces,palette[i],'ground'));
-  box(.1,4.91,.01,13.2,.78,.12,'#806847','ground');
-  for(let i=0;i<22;i++){
-    const u=-6.2+.6*i;
-    box(u,5.28,.01,.6,.21,.25,white);
-    box(u+.26,5.29,.008,.075,.23,.26,orange);
-    art.rock(...at(u,4.83),.025,.036,ground+.014,i%2?'#63874b':'#46774a',i,'canopy');
-  }
-  yield;
+}
 
+export function* buildReflow(art:SiteArt){
+  const ground=apronLevel(art);
+  const {pt,box,round,sign}=frontage(art,walk,ground);
   // 40 ft high cube with rolled edges, ribbed steel, and cargo door locks.
   box(0,0,0,12.2,2.44,2.9,shell);
   for(const h of [0,2.78])box(0,0,h,12.24,2.48,.12,orange);
@@ -105,7 +134,7 @@ export function* buildReflow(art:SiteArt,_survey:unknown,site:CitySite){
     for(let i=0;i<9;i++)box(2.48,side*1.32,1.92+i*.074,.82,.032,.031,rib);
     for(const u of [-.96,.56])box(u,side*1.25,.035,.32,.033,.061,shell);
   }
-  sign('ReFLow',.83,1.3,1.97,1.68,.45,'#ff7621',shell);
+  sign('ReFlow',.83,1.3,1.97,1.68,.45,'#ff7621',shell);
   box(.83,1.27,1.74,1.44,.05,.21,'#13181c');
   sign('WATER SYSTEMS',.83,1.31,1.78,1.21,.14,white,shell);
   for(const u of [-.28,1.94]){
@@ -169,40 +198,61 @@ export function* buildReflow(art:SiteArt,_survey:unknown,site:CitySite){
   for(const h of [.24,.79])box(4.55,2.38,h,2.73,.055,.055,orange);
   yield;
 
-  // The open kiosk has an orange frame that leans out over the serving ledge.
-  box(9,-.99,.01,3.6,.12,2.81,shell);
-  box(9,.06,2.81,3.71,2.29,.11,shell);
+  chaiAdda(art,ground);
+}
+
+// The kiosk has its own mapped pin, south and slightly west of ReFlow.
+// Counter and lightbox reference https://maps.app.goo.gl/THQY3Y23aYERCuD59
+function chaiAdda(art:SiteArt,ground:number){
+  const {pt,box,round,sign}=frontage(art,tea,ground);
+  const wood='#492f29',trim='#16714c',ink='#121d25',cyan='#62e4fb';
+  box(0,-1.12,0,4.72,.14,2.88,wood);
+  box(0,.15,2.83,4.96,2.74,.13,ink);
   for(const side of [-1,1]){
-    const u=9+side*1.76;
-    box(u,.03,.01,.09,2.04,2.8,shell);
-    art.beam(pt(u,1.07,.04),pt(u,1.54,2.77),.007,orange);
-    art.beam(pt(u,1.54,2.77),pt(u,1.03,2.77),.007,orange);
+    const u=side*2.31;
+    box(u,0,0,.12,2.22,2.84,wood);
+    art.beam(pt(u,1.08,.04),pt(u,1.53,2.81),.008,orange);
+    box(u*.96,1.08,.91,.056,.09,1.53,trim);
   }
-  box(9,1.54,2.73,3.59,.08,.08,orange);
-  box(9,1.06,.02,3.58,.075,.086,orange);
-  box(9,1.02,.10,3.44,.27,.89,'#8f5338');
-  for(let i=0;i<15;i++)box(7.4+i*.228,1.165,.11,.033,.021,.88,'#70412f');
-  box(9,1.02,.98,3.5,.64,.074,steel);
-  box(9,1.04,2.90,3.47,.1,.42,'#18252c');
-  sign('HYDERABAD CHAI ADDA',9,1.1,2.958,3.31,.31,white,shell);
-  box(9,.85,2.74,2.75,.12,.07,white,'lamp');
-  art.glowAt(pt(9,1.41,2.56),.79,.61);
+  box(0,1.49,2.81,4.89,.08,.068,orange);
+  box(0,1.54,2.814,4.72,.026,.032,'#ffe3b4','lamp');
+  for(let i=-2;i<=2;i++)box(i*.91,1.28,2.796,.16,.16,.036,white,'lamp');
+  box(0,1.28,2.96,4.63,.16,.61,ink);
+  sign('HYDERABADI CHAI ADDA',0,1.37,3.035,4.53,.452,cyan,ink);
+  box(0,1.03,.01,4.52,.24,.97,wood);
+  for(let i=-27;i<=27;i++)box(i*.081,1.16,.01,.032,.025,.96,'#32272a');
+  box(0,1.02,.979,4.54,.59,.072,trim);
+  box(0,1.04,1.051,4.49,.534,.026,steel);
+  box(0,1.49,.002,4.59,.66,.067,'#ae714f');
+  // Backlit circular medallion and the illustrated menu strip.
+  art.taperedRod(pt(0,1.176,.53),pt(0,1.211,.53),.036,.036,cyan,24);
+  sign('Chai',0,1.22,.368,.619,.325,'#bf4828',cyan);
+  sign('ADDA',0,1.22,.262,.23,.081,ink,cyan);
+  box(0,1.02,2.08,4.46,.086,.58,'#ede0c4','floodlit');
+  for(let i=-2;i<=2;i++){
+    const u=i*.88;
+    art.taperedRod(pt(u-.245,1.07,2.36),pt(u-.245,1.09,2.36),.015,.015,
+      ['#6e3d27','#3e6b78','#a9552e','#ce8a3d','#734330'][i+2],12);
+    for(let j=0;j<5;j++)box(u+.13,1.071,2.515-j*.07,.36-(j%2)*.07,.018,.022,j?'#977e6a':wood);
+  }
+  art.glowAt(pt(0,1.48,2.51),.82,.63);
   for(const h of [1.18,1.88]){
-    box(9,-.66,h,3.1,.49,.068,'#a86b49');
-    for(let i=0;i<9;i++)round(7.69+i*.32,-.62,h+.07,.115,.27,[white,'#dc8f36','#a75138'][i%3]);
+    box(0,-.66,h,3.97,.49,.068,'#a86b49');
+    for(let i=-5;i<=5;i++)round(i*.32,-.62,h+.07,.115,.27,[white,'#dc8f36','#a75138'][(i+6)%3]);
   }
-  // Tea urn, tap, plates, cups, and a pair of biscuit jars.
-  round(7.71,1,1.055,.239,.59,steel);
-  round(7.71,1,1.645,.25,.085,white,.12);
-  round(7.71,1,1.73,.05,.066,shell);
-  box(7.71,1.27,1.24,.059,.18,.064,shell);
-  for(const u of [9.98,10.31]){
-    round(u,1,1.055,.142,.32,'#e4b36a');
-    round(u,1,1.375,.15,.04,'#b73e27');
+  for(const u of [-1.52,-1.08,-.64]){
+    round(u,1,1.08,.178,.49,steel);
+    round(u,1,1.57,.185,.04,white,.12);
+    round(u,1,1.61,.045,.043,ink);
+    box(u,1.22,1.18,.052,.13,.06,ink);
   }
-  for(const u of [8.2,8.41,9.55]){
-    round(u,1.18,1.06,.067,.14,white,.087);
-    round(u,1.18,1.2,.073,.01,'#954d25');
+  for(const u of [1.14,1.52,1.89]){
+    round(u,1,1.08,.137,.32,'#dbab66');
+    round(u,1,1.4,.15,.035,'#b73e27');
+  }
+  for(const u of [.12,.35,.58]){
+    round(u,1.18,1.08,.067,.14,white,.087);
+    round(u,1.18,1.22,.073,.01,'#954d25');
   }
 
   function person(u:number,v:number,shirt:string,forward:number){
@@ -218,13 +268,13 @@ export function* buildReflow(art:SiteArt,_survey:unknown,site:CitySite){
     round(u,v,1.45,.163,.25,skin,.18);
     round(u,v,1.68,.183,.115,'#322b2a',.119);
   }
-  person(8.82,.39,'#e6c484',1);
-  person(8.47,1.78,'#428886',-1);
-  person(9.45,1.86,'#d55e3b',-1);
-  person(10.86,2.38,'#596890',1);
-  round(10.99,2.75,1.16,.054,.125,white,.075);
+  person(-.18,.39,'#e6c484',1);
+  person(-.76,1.99,'#428886',-1);
+  person(.85,2.04,'#d55e3b',-1);
+  person(1.86,2.38,'#596890',1);
+  round(1.99,2.75,1.16,.054,.125,white,.075);
   art.pedestrianRoutes=[
-    {path:[at(-6.32,3.58),at(6.28,3.58),at(8.78,3.25),at(9.12,2.53)],count:3,speed:.103,offset:.002,level:ground,passing:.05},
-    {path:[at(11.31,4.98),at(11.5,3.02),at(11.37,1.77),at(10.4,1.74)],count:1,speed:.078,offset:.002,level:ground},
+    {path:[walk(-6.32,3.58),walk(6.28,3.58),tea(-2.1,3.29),tea(-.07,2.55)],count:3,speed:.103,offset:.002,level:ground,passing:.05},
+    {path:[tea(4,3.35),tea(3.03,1.96),tea(1.54,1.98)],count:1,speed:.078,offset:.002,level:ground},
   ];
 }

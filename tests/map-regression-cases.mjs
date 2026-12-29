@@ -162,6 +162,11 @@ export const mapRegressionCases = [
     spans:[29.6],angle:.47,polar:.84,time:'day',finishes:['ground','glass','canopy'],
   },
   {
+    id:'lumbini-parking-walk',name:'Shared ReFlow and Hyderabadi Chai Adda frontage',kind:'site',route:'lumbini',
+    at:[72.98,-56.23],model:'reflow-lumbini',place:'hyderabad-chai-adda',
+    spans:[8,4.6],angle:-1.46,polar:.84,time:'day',finishes:['facade-signs','solid'],
+  },
+  {
     id:'secunderabad-sailing-annexe',name:'Sailing Annexe gate, clubhouse and launch arm at night',kind:'site',route:'sailing-annexe',
     at:[213.9,-233.6],model:'secunderabad-sailing-club',place:'secunderabad-sailing-club',
     spans:[54,35],angle:-1.23,polar:.92,time:'night',finishes:['ground','glass','window-light'],nightLights:true,

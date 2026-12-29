@@ -221,6 +221,8 @@ export type TimeMode='day'|'sunset'|'night';
 export type { TransportFocus } from './transit-data';
 type MapTarget={box:T.Box3;place:Place;visible:()=>boolean;mesh?:T.Object3D};
 const airshowPickSpan=55;
+// Keep a neighbouring storefront's leader to one side of the primary pin.
+const storefrontLabelOffsets=[[-78,-34],[78,-34],[-84,0],[84,0],[0,40]];
 const overviewLabelOffsets=[
   [0,-24],[-34,-16],[34,-16],[0,-42],[-63,-10],[63,-10],[-35,-38],[35,-38],
   [-75,-30],[75,-30],[0,-63],[-97,-3],[97,-3],[-125,30],[125,30],[0,44],[-45,44],[45,44],[0,68],[-147,-16],[147,-16],
@@ -235,7 +237,7 @@ const stationLabelOffsets=[
   [-78,-27],[78,-27],[-78,0],[78,0],[-78,27],[78,27],[-27,-81],[27,-81],[-27,81],[27,81],
   [-55,-56],[55,-56],[-55,70],[55,70],[-104,-18],[104,-18],[-102,22],[102,22],
 ];
-type Label={element:HTMLElement;lastOpacity?:string;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;campus?:{switchSpan:number;kind:'campus'|'building'}};
+type Label={element:HTMLElement;lastOpacity?:string;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;offsetLabel?:boolean;campus?:{switchSpan:number;kind:'campus'|'building'}};
 type SiteDetail={site:CitySite;near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3;loading?:boolean;retryAt?:number;lastSeen?:number};
 type CloseArtwork={span:number;load?:()=>Promise<T.Group>;group?:T.Group};
 type MetroDetail={station:Station;coverage:SiteCoverage;model?:T.Group};
@@ -3183,7 +3185,7 @@ export class City {
       let button=site?undefined:this.placeButton(p,title,station,root);
       this.labels.push({
         get element(){return button??=city.placeButton(p,title,station,city.labelRoot);},
-        position:pin,priority:true,id:p.id,max,w:title.length*6+(station?29:23),station,
+        position:pin,priority:true,id:p.id,max,offsetLabel:site?.offsetLabel,w:title.length*6+(station?29:23),station,
         // The district anchor sits on Keyes High School. Hand over to campus pins up close.
         min:p.id==='central-secunderabad'?67:undefined,
         regionRank:campus?.kind==='campus'?4.5:regionRank,overview,requiredSite,campus,strictMax:p.labelSpan!==undefined,
@@ -3393,7 +3395,7 @@ export class City {
       }
       if(!fits(u,v)){
         show=false;
-        const offsets=metroPin?metroLabelOffsets:railPin?stationLabelOffsets:offsetPin?overviewLabelOffsets:[];
+        const offsets=metroPin?metroLabelOffsets:railPin?stationLabelOffsets:offsetPin?overviewLabelOffsets:l.offsetLabel?storefrontLabelOffsets:[];
         for(const [dx,dy] of offsets){
           if((!metroPin&&baseY+dy>height-90)||!fits(baseX+dx,baseY+dy))continue;
           u=baseX+dx;v=baseY+dy;show=true;break;
@@ -3413,7 +3415,11 @@ export class City {
       const alpha=opacity.toFixed(2);
       if(l.lastOpacity!==alpha){element.style.opacity=alpha;l.lastOpacity=alpha;}
       element.style.transform=`translate(${u}px, ${v}px) translate(-50%, -100%)`;
-      if(offsetPin||networkPin&&(u!==x||v!==y)){
+      // A kiosk sharing its parent model can sit within one label width.
+      // Displace the pill only, keeping its leader on the model.
+      const shifted=u!==x||v!==y;
+      if(l.offsetLabel)element.classList.toggle('offset-place-pin',shifted);
+      if(offsetPin||(networkPin||l.offsetLabel)&&shifted){
         const below=v>y,anchorY=v-(below?h:0);
         const length=Math.hypot(u-x,y-anchorY);
         element.style.setProperty('--pin-origin',below?'0':'100%');

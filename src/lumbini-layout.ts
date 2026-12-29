@@ -1,6 +1,14 @@
 import type { MapPoint } from './transit-data';
 import type { Ring } from './site-model-kit';
 
+// The two fronts share a setback on the parking side of the park rail.
+export const reflowPoint:MapPoint=[72.97533,-57.26078];
+export const reflowTurn=.20;
+// Shared end of the parking-side pavement and the park's north return.
+export const apronCorner:MapPoint=[71.29,-59.99];
+export const apronBend:MapPoint=[72.7,-59.68];
+export const chaiPoint:MapPoint=[reflowPoint[0]+Math.sin(reflowTurn),reflowPoint[1]+Math.cos(reflowTurn)];
+
 export const lumbiniPool:MapPoint=[86.65,-55.85];
 export const lumbiniWalk:Ring=[
   [75.13,-59.11],[75.45,-59.11],[77.04,-57.7],[78.26,-57.24],[78.72,-57.11],[79.55,-57.15],[80.98,-57.9],
@@ -16,7 +24,7 @@ export const lumbiniPiers:Ring[]=[
 export const lumbiniFerryBerth:MapPoint=[85.13,-67.30];
 export const gibraltarFerryBerth:MapPoint=[111.57,-117.57];
 export const lumbiniEntryPath:Ring=[
-  [74.66,-50.83],[75.54,-50.83],[76.51,-50.91],[77.26,-51.30],[78.02,-51.78],[78.51,-52.4],
+  [75.05,-50.83],[75.54,-50.83],[76.51,-50.91],[77.26,-51.30],[78.02,-51.78],[78.51,-52.4],
   [80.38,-53.2],[80.86,-54.42],[80.98,-57.9],
 ];
 
@@ -30,10 +38,10 @@ export const southWalk:Ring=[
   lumbiniEntryPath[5],[79.15,-50.54],[80.14,-49.1],[81.41,-48.55],[85,-48.26],
   [89.06,-48.32],[91.86,-48.7],lumbiniWalk[17],
 ];
-// The grove is inside the ticket gate. Start the walk under the canopy.
+// The internal path stays east of the rail separating it from the public walk.
 export const groveWalk:Ring=[
-  lumbiniEntryPath[1],[75.9,-51.51],pavilionWalk[1],[74.7,-53.94],[73.38,-54.52],
-  [72.35,-55.16],[71.79,-56.2],[71.17,-57.48],[71.42,-59.93],[72.76,-63.65],
+  pavilionWalk[1],[74.95,-53.91],[74.74,-54.56],[74.39,-55.46],[74.06,-57.2],
+  [73.71,-58.54],[72.99,-59.71],[72.60,-61.12],[72.76,-63.65],
 ];
 export const playCourtWalk:Ring=[
   pavilionWalk[1],[76.5,-53.38],[77.62,-53.12],[78.12,-53.12],[78.83,-53.35],
@@ -45,7 +53,7 @@ export const gardenWalks:Ring[]=[
   [[82.17,-53.06],[84.16,-53.29],[87.82,-53.25],[90.36,-53.11],lumbiniWalk[16]],
   [pavilionWalk[2],lumbiniWalk[2]],
   [lumbiniWalk[0],[74.51,-59.19],pavilionWalk[3]],
-  [groveWalk[3],[74.49,-55.44],[74.88,-56.25],pavilionWalk[2]],
+  [groveWalk[3],[74.95,-56.25],pavilionWalk[2]],
   [lumbiniEntryPath[6],[82.17,-53.06],[82.15,-56.29],[82.63,-58.19],lumbiniWalk[7]],
   [southWalk[3],[81.61,-50.73],[82.17,-53.06]],
   [lumbiniWalk[7],lumbiniLanding[0]],
