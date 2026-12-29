@@ -36,7 +36,8 @@ export class RegionalSurfacePreparation<Item> {
     this.view.copy(view);
     this.span=span;
     for(const {mesh,bounds} of this.mounted)mesh.visible=this.showMesh(mesh,span)&&view.intersectsBox(bounds);
-    if(!this.pending.length)return;
+    // Camera updates still cull mounted meshes. Re-rank pending batches once work can resume.
+    if(!this.pending.length||!this.budget())return;
     if(this.destination&&Math.hypot(target.x-this.destination[0],target.z-this.destination[1])<12)this.destination=undefined;
     const ahead=T.MathUtils.clamp(span*.19,18,110);
     // Only a few districts intersect a street view. Avoid creating a

@@ -1048,16 +1048,23 @@ export class City {
     return this.mobileViewport&&(this.mobileInputActive||this.animation!==undefined);
   }
   private denseDesktopOverview(span:number) {
-    return !this.mobileViewport&&this.transportFocus==='city'&&span>=240&&span<635
+    return !this.mobileViewport&&span>=240&&span<635
       &&this.tiles.root.visible&&this.tiles.root.children.length>=6;
   }
-  private surfacePreparationBudget=()=>this.mobileArtworkBusy||
-    (this.cameraMotionActive&&this.denseDesktopOverview(this.getSpan()))?0:this.cameraMotionActive?1:3;
+  private get crossingDistricts(){
+    const flight=this.animation;
+    if(!flight||flight.arrival)return false;
+    // Begin settling once the network fits, during the slow tail of the ease.
+    return ((this.camera.top-this.camera.bottom)/flight.toZoom>=750&&this.camera.zoom>flight.toZoom*1.12)||
+      flight.to.distanceToSquared(this.controls.target)>14400;
+  }
+  private surfacePreparationBudget=()=>this.mobileArtworkBusy||this.crossingDistricts||
+    (this.zoomSettling&&this.tiles.root.children.length>0)?0:this.cameraMotionActive?1:3;
   private usesDayDistrictDetail(span:number) {
     return this.mode==='day'&&this.transportFocus==='city'&&span>=250;
   }
   private usesDistrictOverview(span:number) {
-    return this.mobileViewport&&span>=540&&this.transportFocus==='city';
+    return span>=540&&(this.mobileViewport&&this.transportFocus==='city'||this.cameraMotionActive);
   }
   private waitForDetail(duringCameraMotion=false) {
     const busy=duringCameraMotion?this.cameraMotionActive:this.mobileArtworkBusy;
@@ -1069,7 +1076,7 @@ export class City {
     }
     return this.detailWait.promise;
   }
-  private waitForMobileDetail=()=>this.waitForDetail(this.zoomSettling);
+  private waitForMobileDetail=()=>this.waitForDetail(this.zoomSettling||this.crossingDistricts);
   private waitForSiteDetail=()=>this.waitForDetail(true);
   private waitForDistrictDetail() {
     // Keep fetching the first blocks during a flight. Once the target block
@@ -1131,11 +1138,16 @@ export class City {
       }
       return false;
     };
-    const finish=()=>{
+    const finish=():Promise<void>|undefined=>{
+      // Reading linked uniforms can block on outstanding GPU commands.
+      // Do that work off the critical path of zoom and navigation frames.
+      const delay=waitForMotion();
+      if(delay)return delay.then(finish);
       if(!this.disposed&&!gl.isContextLost()){
         // Three.js normally queries active uniforms and attributes on first draw.
         // Populate those caches after linking while the mesh is still off screen.
         for(const program of programs){
+          if(this.readyPrograms.has(program.program))continue;
           program.getUniforms();
           program.getAttributes();
           this.readyPrograms.add(program.program);
@@ -3233,7 +3245,7 @@ export class City {
     this.drawMinimap();
   }
   private drawMinimap() {
-    if(this.minimapFrame!==undefined)return;
+    if(this.minimapFrame!==undefined||this.crossingDistricts)return;
     this.minimapFrame=requestAnimationFrame(()=>{
       this.minimapFrame=undefined;
       const {x,z}=this.controls.target,span=this.getSpan();
@@ -3252,6 +3264,17 @@ export class City {
   private updateLabels() {
     const {x:width,y:height}=this.viewportSize;
     const previous=this.visibleLabels,visible=this.nextVisibleLabels;
+    if(this.crossingDistricts){
+      // Intermediate neighbourhoods are on screen for only a few frames.
+      // Avoid laying out their labels or forcing a dock measurement on click.
+      for(const label of previous){
+        label.element.style.visibility='hidden';
+        label.element.classList.remove('selected');
+      }
+      previous.clear();
+      this.trainLabelObstacles.length=0;
+      return;
+    }
     const span=this.getSpan(),tier=zoomTier(span);
     const focusKind=this.transportFocus==='metro'||this.transportFocus==='rail'?this.transportFocus:undefined;
     const localLandmarks=this.transportFocus==='city'||span<180;
@@ -3422,6 +3445,9 @@ export class City {
     this.tracks.visible=!this.deckSections&&span<(this.transportFocus==='metro'?105:1850);
     this.groundRail.visible=span<2400;
     this.railDetail.visible=span<178;
+    // Metro bounds come from the route centre lines. The deck overlay can
+    // wait until it will actually be drawn, after the tab click has painted.
+    if(this.transportFocus==='metro'&&span>=105&&!this.crossingDistricts)this.buildTransitHighlights('metro');
     for(const kind of ['metro','rail'] as const){
       const {near,far}=this.transitHighlights[kind],active=this.transportFocus===kind;
       near.visible=active&&(kind==='rail'||span>=105)&&span<=750;
@@ -3454,7 +3480,7 @@ export class City {
     const overview=this.usesDistrictOverview(span);
     // At district scale, keep the surveyed roof silhouettes and taller walls.
     // The detailed meshes still take over before façades become legible.
-    this.overviewBuildings=this.transportFocus==='city'&&districtOverview(span,height,this.mobileViewport,this.overviewBuildings);
+    this.overviewBuildings=(this.transportFocus==='city'||this.cameraMotionActive)&&districtOverview(span,height,this.mobileViewport,this.overviewBuildings);
     const nearby=span<84&&this.tiles.root.visible;
     for(const tile of this.tiles.root.children){
       if(!tile.visible)continue;
@@ -3614,6 +3640,18 @@ export class City {
   }
   // Three schedules its next frame *after* the callback returns. One failed
   // update during a scene switch must not permanently stop all interaction.
+  // Avoid queuing obsolete views behind a slow GPU. Input and camera
+  // interpolation keep running. Never hold a settled or arrival frame.
+  private motionFence?:WebGLSync;
+  private waitingForDraw(time:number,moving:boolean){
+    const fence=this.motionFence;
+    if(!fence)return false;
+    const gl=this.renderer.getContext() as WebGL2RenderingContext;
+    if(moving&&time-this.lastRender<54&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)return true;
+    gl.deleteSync(fence);
+    this.motionFence=undefined;
+    return false;
+  }
   private lastFrameError=-Infinity;
   private safeTick=(time:number)=>{
     try{this.tick(time);}
@@ -3704,7 +3742,8 @@ export class City {
     // Avoid rescaling for isolated wheel ticks or an ordinary smooth pan.
     // Hold one buffer size through a slow gesture and its inertial tail.
     const moving=this.cameraMotionActive;
-    const reduce=moving&&(this.motionRaster||(span>220||this.animation!==undefined)&&
+    if(this.waitingForDraw(time,moving&&!arrived&&!arrival))return;
+    const reduce=moving&&(this.motionRaster||this.crossingDistricts||(span>220||this.animation!==undefined)&&
       frame>.032&&frame<.25&&time-this.lastRender<250);
     const bufferChanged=reduce!==this.motionRaster||(!moving&&this.updateOverviewRaster(span));
     if(reduce!==this.motionRaster){
@@ -3760,13 +3799,13 @@ export class City {
       else this.crossingDetails?.pause();
       if(this.groundRail.visible)this.railwayPreparation?.update(this.viewFrustum,this.controls.target,span);
       else this.railwayPreparation?.pause();
-      if(this.railDetail.visible&&!this.mobileInputActive){
+      if(this.railDetail.visible&&!this.mobileInputActive&&!moving){
         if(this.railDetailPreparation)this.railDetailPreparation.update(this.viewFrustum,this.controls.target,span);
         else this.scheduleRailDetail();
       }else this.railDetailPreparation?.pause();
       if(this.railHighlightPreparation)for(const level of ['near','far'] as const){
         const preparation=this.railHighlightPreparation[level];
-        if(this.transitHighlights.rail[level].visible)preparation.update(this.viewFrustum,this.controls.target,span);
+        if(this.transitHighlights.rail[level].visible&&!this.crossingDistricts)preparation.update(this.viewFrustum,this.controls.target,span);
         else preparation.pause();
       }
     }
@@ -3873,10 +3912,11 @@ export class City {
     this.roadSignals.update(this.roadTime,this.mode==='night',span);
     const passengers=this.passengerFrame(span);
     const busMode=this.transportFocus==='bus';
+    if(busMode&&!moving&&span<600)this.warmBusCorridor();
     const streetView=this.transportFocus==='city'&&this.layerState.traffic&&span<(this.mobileViewport?82:105);
     this.motion.roadsReady=this.roadsReady(span);
     if(busMode||streetView||this.buses?.tracking){
-      if(this.buses)this.positionBuses(span,passengers);
+      if(this.buses&&!(busMode&&this.crossingDistricts&&!this.buses.tracking))this.positionBuses(span,passengers);
       if(!this.busUnavailable&&(!this.buses||this.southernBuses)&&(busMode||time>=this.roadTrafficAfter&&!this.cameraMotionActive)){
         // Include the whole projected street viewport with room to pan.
         const edge=this.controls.target.z-span*Math.max(1,this.viewportSize.x/this.viewportSize.y)*1.6;
@@ -3957,7 +3997,7 @@ export class City {
     const railMode=this.transportFocus==='rail';
     const cityMode=this.transportFocus==='city';
     const metroMode=this.transportFocus==='metro';
-    this.railPins.position(this.motion,this.camera,width,height,railMode||metroMode||cityMode&&span<RAIL_OVERVIEW_SPAN,
+    this.railPins.position(this.motion,this.camera,width,height,!this.crossingDistricts&&(railMode||metroMode||cityMode&&span<RAIL_OVERVIEW_SPAN),
       this.trainLabelObstacles,this.mobileViewport?44:24,span>=480,metroMode);
     if(time>=this.nextTransitStatusAt){
       this.nextTransitStatusAt=time+500;
@@ -3974,6 +4014,10 @@ export class City {
       this.edgeFocus=edge;
     }
     this.renderer.render(this.scene,this.camera);
+    if(this.motionRaster){
+      const gl=this.renderer.getContext() as WebGL2RenderingContext;
+      this.motionFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)??undefined;
+    }
     this.needsRender=!!this.terminalSections||!!this.deckSections&&span<1850||!!this.monumentSections&&span<1250||addedPlane||regionalWaterChanged||districtWaterFading||expansionFading;
     // Leave the first map reveal to paint before indexing traffic routes.
     if(this.roadTrafficAfter===Infinity){
@@ -4011,7 +4055,7 @@ export class City {
     // The bus overview briefly exposes both remote extensions. Let the user
     // pick a route before competing for bandwidth and building distant roads.
     // Direct approaches below bypass this delay.
-    if((this.mobileViewport&&this.transportFocus==='bus'||this.transportFocus==='city')&&this.cameraMotionActive)
+    if(this.cameraMotionActive)
       this.expansionLoadAfter=time+1200;
     let fading=false;
     for(const {area,box} of this.expansionBounds){
@@ -4194,7 +4238,7 @@ export class City {
   private updateDrawingBuffer() {
     const {x:width,y:height}=this.viewportSize;
     if(!width||!height)return;
-    const limit=this.motionRaster?Math.min(1.12,devicePixelRatio*.86):this.mobileViewport?(this.overviewRaster?1:1.5):1.75;
+    const limit=this.motionRaster?Math.min(1,devicePixelRatio*.76):this.mobileViewport?(this.overviewRaster?1:1.5):1.75;
     // Bound GPU fill and multisample memory on high-DPI tablets. The DOM
     // still paints controls and labels at native resolution.
     const ratio=Math.min(devicePixelRatio,limit,this.mobileViewport?Math.max(1,Math.sqrt(1_600_000/(width*height))):Infinity);
@@ -4679,7 +4723,7 @@ export class City {
   }
   setTransportFocus(mode:TransportFocus) {
     if(this.transportFocus!==mode||mode==='city'){this.releaseAircraft();this.releaseTrain();}
-    if(mode==='metro'||mode==='rail')this.buildTransitHighlights(mode);
+    if(mode==='rail')this.buildTransitHighlights(mode);
     this.transportFocus=mode;
     this.metroControls=undefined;
     if(mode!=='aircraft')this.awaitingAircraft=false;
@@ -4827,14 +4871,13 @@ export class City {
     this.gestureZoom=undefined;
     const intent=this.cameraIntent;
     const loading=this.loadBuses();
-    this.warmBusCorridor();
     await loading;
     if(this.southernBuses&&!this.busUnavailable)await this.loadBuses();
     if(this.cameraIntent!==intent||this.gestureZoom)return;
     if(!this.buses||this.transportFocus!=='bus'||this.disposed)return;
     const {bounds}=this.buses;
     const center=bounds.getCenter(new T.Vector2()),size=bounds.getSize(new T.Vector2());
-    const aspect=this.container.clientWidth/Math.max(this.container.clientHeight,1);
+    const aspect=this.viewportSize.x/Math.max(this.viewportSize.y,1);
     this.flyTo(center.x,center.y,Math.max((size.x+80)/aspect,size.y+120),false,0,undefined,ISOMETRIC_POLAR);
   }
 
@@ -4845,7 +4888,7 @@ export class City {
     this.releaseAircraft();
     this.releaseTrain();
     const center=bounds.getCenter(new T.Vector2()),size=bounds.getSize(new T.Vector2());
-    const aspect=Math.max(.2,this.container.clientWidth/Math.max(1,this.container.clientHeight));
+    const aspect=Math.max(.2,this.viewportSize.x/Math.max(1,this.viewportSize.y));
     const span=Math.max((size.x+260)/aspect,(size.y+220)*.74,1150);
     this.selected='rail-network';
     this.labelsDirty=true;
@@ -4984,7 +5027,7 @@ export class City {
     const strength=this.sunPaint.shadow*(.245+this.sunPaint.solar.w*.13);
     // District-scale shadows add overdraw while their silhouettes are tiny.
     // Restore the same shadows once the camera settles.
-    const districtMotion=this.cameraMotionActive&&this.transportFocus==='city'&&
+    const districtMotion=this.cameraMotionActive&&
       (this.sceneSpan>=540||this.denseDesktopOverview(this.sceneSpan));
     // At street scale the visible shadow batches are small. Keep the feet
     // of the buildings anchored while dragging instead of flashing to flat.
@@ -5028,6 +5071,7 @@ export class City {
     this.requestArtwork(view.place?this.selectedArtworkSiteId:undefined,view.span,frame);
   }
   dispose() {
+    this.waitingForDraw(0,false);
     if(this.roadTrafficTimer!==undefined)window.clearTimeout(this.roadTrafficTimer);
     this.detailWait?.resume();
     this.mapInputAbort.abort();

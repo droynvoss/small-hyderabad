@@ -109,6 +109,9 @@ export class RegionTiles {
     const endSpan=flight?(camera.top-camera.bottom)/flight.toZoom:span;
     const passingThrough=!!flight&&(endSpan>=limit||span>Math.max(size,endSpan*1.5)
       ||Math.hypot(target.x-flight.to.x,target.z-flight.to.z)>size*.6);
+    // Keep the departure tiles attached during a flyover. Three culls them
+    // outside the frustum. Reconcile the cache once we reach the destination.
+    if(passingThrough&&this.passingThrough)return;
     if(q===this.shape&&focus===this.focus&&passingThrough===this.passingThrough)return;
     this.passingThrough=passingThrough;
     this.focus=focus;

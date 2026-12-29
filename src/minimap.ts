@@ -22,7 +22,11 @@ export class Minimap {
     const width = this.canvas.clientWidth, height = this.canvas.clientHeight;
     if (!width || !height) return;
     const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
-    const frame = [scope, width, height, pixelRatio, x, z, angle, span].join(',');
+    // Camera damping can move the marker by thousandths of a canvas pixel.
+    // Quantize the cache key only. Actual marker coordinates stay precise.
+    const step = Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]) / (4*pixelRatio*Math.max(width,height));
+    const frame = [scope, width, height, pixelRatio, Math.round(x/step), Math.round(z/step),
+      Math.round(angle*pixelRatio*Math.max(width,height)*2), Math.round(span/step)].join(',');
     if (frame === this.frame) return;
 
     // Keep both minimap canvases CPU-backed to avoid GPU raster context loss beside the WebGL map.
