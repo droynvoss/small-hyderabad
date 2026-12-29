@@ -427,7 +427,7 @@ export async function buildAirportDetail<T>(steps:Generator<void,T>,signal:Abort
   }
 }
 
-export function* createAirportLandside(terrain:TerrainField,signal:AbortSignal) {
+export function* createAirportLandside(terrain:TerrainField,signal:AbortSignal,coverage={value:1}) {
   const art=new SiteArt({id:'airport-landside',center:[-380,1852]},terrain,26);
   const zones:ParkingBlock[]=[
     {west:-408.37,east:-381.48,north:1850.41,south:1856.52,zone:'D1'},
@@ -474,8 +474,8 @@ export function* createAirportLandside(terrain:TerrainField,signal:AbortSignal) 
   art.passengerWalk([-373.04,art.floor(-373.04,1859.21)+.13,1859.21],
     [-368.13,art.floor(-368.13,1859.31)+.13,1859.31],7,'airport');
   const group=new Group();
-  yield* art.finishBatches(group,{value:1});
-  if(art.parkedVehicles)installParking(group,art.parkedVehicles,{value:1},signal);
+  yield* art.finishBatches(group,coverage);
+  if(art.parkedVehicles)installParking(group,art.parkedVehicles,coverage,signal);
   karts.group.position.copy(group.position).negate();
   group.add(karts.group);
   return {group,karts};

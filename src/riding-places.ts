@@ -10,6 +10,7 @@ export const shops={
   hitex:[-941,-654.91,-1.49,1.01,1.32,.27,1.58,'644da6e4-7102-4916-a3ec-7330d82b2fe6'],
   garage:[959.79,669.05,-1.95,1.29,1.22,.27,1.04,'b4e04aae-bfd0-4255-90f1-5c0393785431'],
   begumpet:[128.85,-424.07,1.455,2.5,2.36,.43,2.21,'566f5aaa-eec1-4a11-a9f1-a9ddb528351b'],
+  pure:[879.04,-881.13,.107,1.92,2.15,.36,2.17,'cb2e1fba-477d-47cb-abe4-d997fc435b64'],
   sainikpuri:[881.55,-880.74,-.146,1.78,1.05,.23,.91,'14047daf-ad52-4c1e-a332-a3325bec3630'],
   kukatpally:[-490.96,-819.65,2.483,4.07,1.27,.27,1.29,'60c3f676-cc9a-4802-bf25-17462a7225cf'],
   kondapur:[-1077.94,-769.86,1.67,1.94,1.79,.32,1.5,'9e587a2a-1e24-499f-81c5-1ffda35ad77a'],
@@ -32,12 +33,12 @@ function shop(key:Shop,name:string,area:string,fact:string,aliases:string[]=[]):
   const court=courts[key]??[];
   const gear=name.startsWith('Dynamic'),cafe=key==='flower',kamala=key==='begumpet';
   const center:MapPoint=[x,z],pin:MapPoint=[x+Math.sin(turn)*(d/2-setback),z+Math.cos(turn)*(d/2-setback)];
-  return {key:`riding:${key}`,id:cafe?'little-flower-sainikpuri':gear?'dynamic-ryderz-'+(key==='garage'?'lb-nagar':key==='jubilee'?'jubilee-hills':key):'ktm-'+key,
-    name,category:area+' · '+(cafe?'Ice cream lounge':gear?'Motorcycle gear':kamala?'Showrooms':'Motorcycle showroom'),
-    center,pin,angle:turn+(key==='madhapur'?-.31:.23),lift:Math.min(h*.51,.82),span:Math.max(3.6,w*2.15,h*2.98),radius:Math.hypot(w,d)*.56,
-    labelSpan:kamala?46:29,importance:1,detailSpan:[24,42],footprintIds:[id,...court],footprintHeights:[h,...court.map(()=>0)],
+  return {key:`riding:${key}`,id:key==='pure'?'pure-ortho-sainikpuri':cafe?'little-flower-sainikpuri':gear?'dynamic-ryderz-'+(key==='garage'?'lb-nagar':key==='jubilee'?'jubilee-hills':key):'ktm-'+key,
+    name,category:area+' · '+(key==='pure'?'Orthopaedic clinic':cafe?'Ice cream lounge':gear?'Motorcycle gear':kamala?'Showrooms':'Motorcycle showroom'),
+    center,pin,angle:turn+(key==='madhapur'?-.31:.23),lift:Math.min(h*.51,.82),span:key==='sainikpuri'?2.93:key==='pure'?4.82:Math.max(3.6,w*2.15,h*2.98),radius:Math.hypot(w,d)*.56,
+    labelSpan:key==='sainikpuri'?0:kamala?46:29,importance:1,detailSpan:[24,42],footprintIds:[id,...court],footprintHeights:[h,...court.map(()=>0)],
     clearTrees:key==='sainikpuri'?[880.49,-880.34,882.33,-879.19]:undefined,fact,
-    aliases:[...aliases,...(gear?['Dynamic Riderz '+area,'Dynamic Riders '+area]:cafe?[]:['KTM Husqvarna '+area,'KTM showroom '+area])]};
+    aliases:[...aliases,...(gear?['Dynamic Riderz '+area,'Dynamic Riders '+area]:cafe||key==='pure'?[]:['KTM Husqvarna '+area,'KTM showroom '+area])]};
 }
 export const ridingSites=[
   shop('flower','Little Flower Artisanal Ice Cream','Sainikpuri','A black staircase and a painted wall frame the plant-lined entrance to this Defence Colony ice cream lounge.',
@@ -47,7 +48,9 @@ export const ridingSites=[
   shop('garage','Dynamic Ryderz LB Nagar','LB Nagar','Look for the workshop bay on Road No. 5 in Chandrapuri Colony.',['DR Garage','Dynamic Ryderz L B Nagar']),
   shop('begumpet','KTM, Triumph and VinFast Begumpet','Rasoolpura','At Kamala Towers, Triumph and KTM share the first floor above the VinFast showroom.',
     ['KTM Begumpet','Triumph Begumpet','KTM Rasoolpura','Triumph Rasoolpura','VinFast Rasoolpura','VinFast Nanesh Automotives Begumpet','Kamala Towers','KTM Husqvarna Begumpet']),
-  shop('sainikpuri','KTM Sainikpuri','Sainikpuri','Two levels of motorcycles look out over Sainikpuri X Road in Vayupuri.'),
+  shop('pure','PURE Hospitals Ortho','Sainikpuri','Vertical silver fins shade the clinic next to Vasudha Automotives.',['Pure Ortho','Pure Hospitals Sainikpuri']),
+  shop('sainikpuri','KTM Sainikpuri','Sainikpuri','KTM occupies the upper showroom above Chetak. Vasudha Yamaha shares the building with Subway on the corner.',
+    ['Vasudha Automotives','Yamaha Sainikpuri','Chetak Sainikpuri','Subway Sainikpuri']),
   shop('kukatpally','KTM Kukatpally','Kukatpally','The orange showroom faces the Mumbai Highway opposite Metro Cash & Carry.'),
   shop('kondapur','KTM Kondapur','Kondapur','KTM motorcycles are displayed above the blue Varun Bajaj fascia.',['Varun Bajaj Kondapur']),
   shop('uppal','KTM Uppal','Uppal','A two-storey glazed showroom at Anne Emporio, opposite Nalla Cheruvu.',['Anne Emporio']),

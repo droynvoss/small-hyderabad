@@ -16,10 +16,52 @@ export const lumbiniPiers:Ring[]=[
 export const lumbiniFerryBerth:MapPoint=[85.13,-67.30];
 export const gibraltarFerryBerth:MapPoint=[111.57,-117.57];
 export const lumbiniEntryPath:Ring=[
-  [70.26,-53.24],[72.20,-53.25],[73.6,-53.51],[75.21,-53.08],[76.52,-53.63],[77.77,-54.71],[78.72,-57.11],
+  [74.66,-50.83],[75.54,-50.83],[76.51,-50.91],[77.26,-51.30],[78.02,-51.78],[78.51,-52.4],
+  [80.38,-53.2],[80.86,-54.42],[80.98,-57.9],
 ];
 
+// The pavilion walk and the south walk form a continuous perimeter circuit.
+// Keep the pedestrian routes and the clearance checks on these same points.
+export const pavilionWalk:Ring=[
+  lumbiniEntryPath[3],[75.66,-53.1],[75.51,-57.26],[73.66,-60.28],[72.76,-63.65],
+  [74.46,-62.8],[75.38,-61.58],[76.06,-60.56],[79.57,-59.36],[81.8,-59.48],lumbiniWalk[7],
+];
+export const southWalk:Ring=[
+  lumbiniEntryPath[5],[79.15,-50.54],[80.14,-49.1],[81.41,-48.55],[85,-48.26],
+  [89.06,-48.32],[91.86,-48.7],lumbiniWalk[17],
+];
+// The grove is inside the ticket gate. Start the walk under the canopy.
+export const groveWalk:Ring=[
+  lumbiniEntryPath[1],[75.9,-51.51],pavilionWalk[1],[74.7,-53.94],[73.38,-54.52],
+  [72.35,-55.16],[71.79,-56.2],[71.17,-57.48],[71.42,-59.93],[72.76,-63.65],
+];
+export const playCourtWalk:Ring=[
+  pavilionWalk[1],[76.5,-53.38],[77.62,-53.12],[78.12,-53.12],[78.83,-53.35],
+  [79.43,-53.53],[79.93,-53.65],lumbiniEntryPath[6],
+];
+export const gardenWalks:Ring[]=[
+  pavilionWalk,southWalk,playCourtWalk,
+  [lumbiniEntryPath[2],[76.88,-50.06],[77.53,-49.32],[78.24,-49.29],southWalk[1]],
+  [[82.17,-53.06],[84.16,-53.29],[87.82,-53.25],[90.36,-53.11],lumbiniWalk[16]],
+  [pavilionWalk[2],lumbiniWalk[2]],
+  [lumbiniWalk[0],[74.51,-59.19],pavilionWalk[3]],
+  [groveWalk[3],[74.49,-55.44],[74.88,-56.25],pavilionWalk[2]],
+  [lumbiniEntryPath[6],[82.17,-53.06],[82.15,-56.29],[82.63,-58.19],lumbiniWalk[7]],
+  [southWalk[3],[81.61,-50.73],[82.17,-53.06]],
+  [lumbiniWalk[7],lumbiniLanding[0]],
+  [lumbiniWalk[8],lumbiniLanding[2]],
+  [lumbiniWalk[11],lumbiniLanding[5]],
+  groveWalk,
+];
 export const lumbiniFootprints=[
+  // Replace the old placeholder blocks at the pavilion, service gate and auditorium.
+  'e90fe6a1-e92a-4b3e-93a7-6fcab72acb89','de18017f-6541-4842-8b84-21c937df5cf7',
+  '3104b78c-e071-49e5-a76e-46441d5664fc','fb7b85d7-db05-407d-bb4c-319b590fba72',
+  '4f82fd9b-9b2d-4ecd-a978-29ef016cb519','4af02bfd-5ab3-42f4-8780-fab8ad1b3d08',
+  '549a456d-5724-449b-b69f-8cd3b083a462','ef68065b-0d04-455e-85bb-2305c0e99095',
+  'aeaa7d43-3b36-4271-99c4-b4680a9db486','3f9559db-56ed-47ab-8ba9-f8eaed3730c2',
+  '2a85df4e-ea5d-4f89-bd5f-e7e695292626','25cb029b-8325-46df-bea4-5a2d09c90726',
+  'fa2c90d3-e540-43f3-b790-103ed0b46a30',
   '4b6d5ecd-0473-4e47-b5ce-7b3091aabc49','c5442a08-b3fc-4927-a4f3-8dbfc0077fc6',
   'f0938929-e427-4a8e-a00d-97a0580986a6','2aa6c0ae-8f19-453e-8175-806aa0c82e93',
   'ccb987a9-eb5b-4261-b935-50f32ab44ec5','54e77630-30f1-4a85-b226-ea63bdeeeeb5','0dc7aebb-bd93-47ad-9daf-11debf79714b',

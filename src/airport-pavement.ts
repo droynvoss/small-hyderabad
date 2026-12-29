@@ -218,15 +218,7 @@ function* buildGuidance(field:Field,group:T.Group,{paths,crossings,mesh,elevatio
   const details=new T.Group();
   details.name='runway and apron markings';
   const white:number[]=[],yellow:number[]=[];
-  const positions:number[]=[],colors:number[]=[],sizes:number[]=[],seen=new Set<string>();
-  const addLight:AddLight=([x,z],color,size)=>{
-    const key=`${Math.round(x*2)}:${Math.round(z*2)}:${color}`;
-    if(seen.has(key))return;
-    seen.add(key);
-    positions.push(x,elevationAt(x,z)+.164,z);
-    colors.push(...new T.Color(color).toArray());
-    sizes.push(size);
-  };
+  const {addLight,finish}=airportLights(elevationAt,.164);
   const papis:MapPoint[][]=[];
   const axes=field.runways.map(runway=>axis(runway.ends));
   // Keep yellow exit curves clear of the white designation and threshold
@@ -307,6 +299,25 @@ function* buildGuidance(field:Field,group:T.Group,{paths,crossings,mesh,elevatio
     details.add(paint);
     yield;
   }
+  const edges=finish();
+  group.add(edges);
+  return {group,details,edges,signs};
+}
+
+function airportLights(elevationAt:(x:number,z:number)=>number,lift:number){
+  const positions:number[]=[],colors:number[]=[],sizes:number[]=[],seen=new Set<string>();
+  const addLight:AddLight=([x,z],color,size)=>{
+    const key=`${Math.round(x*2)}:${Math.round(z*2)}:${color}`;
+    if(seen.has(key))return;
+    seen.add(key);
+    positions.push(x,elevationAt(x,z)+lift,z);
+    colors.push(...new T.Color(color).toArray());
+    sizes.push(size);
+  };
+  return {addLight,finish:()=>lightPoints(positions,colors,sizes)};
+}
+
+function lightPoints(positions:number[],colors:number[],sizes:number[]){
   // All lights on the airfield share one point geometry and one draw call.
   const geometry=new T.BufferGeometry()
     .setAttribute('position',new T.Float32BufferAttribute(positions,3))
@@ -322,7 +333,7 @@ function* buildGuidance(field:Field,group:T.Group,{paths,crossings,mesh,elevatio
       void main(){
         lens=color;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
-        gl_PointSize=lensSize*extent*clamp(3.8+projectionMatrix[1][1]*64.0,4.1,12.0);
+        gl_PointSize=lensSize*extent*clamp(4.6+projectionMatrix[1][1]*64.0,4.8,11.0);
       }
     `,
     fragmentShader:`
@@ -330,9 +341,9 @@ function* buildGuidance(field:Field,group:T.Group,{paths,crossings,mesh,elevatio
       varying vec3 lens;
       void main(){
         float radius=length(gl_PointCoord-.5)*2.0;
-        float core=1.0-smoothstep(.18,.48,radius);
-        float halo=1.0-smoothstep(.30,1.0,radius);
-        gl_FragColor=vec4(mix(lens,vec3(1.0),core*.22),brightness*max(core,halo*haloStrength));
+        float core=1.0-smoothstep(.16,.53,radius);
+        float halo=1.0-smoothstep(.15,1.0,radius);
+        gl_FragColor=vec4(mix(lens,vec3(1.0),core*.22),brightness*mix(core,1.0,halo*haloStrength));
         #include <colorspace_fragment>
       }
     `,
@@ -340,21 +351,41 @@ function* buildGuidance(field:Field,group:T.Group,{paths,crossings,mesh,elevatio
   const edges=new T.Points(geometry,material);
   edges.name='runway and taxiway lights';
   edges.visible=false;
-  group.add(edges);
-  return {group,details,edges,signs};
+  return edges;
+}
+
+// Secondary fields have runway edges and threshold lights, but no simulated
+// precision indicators or instrument guidance.
+export function secondaryRunwayLights(ends:[MapPoint,MapPoint],elevationAt:(x:number,z:number)=>number){
+  const {addLight,finish}=airportLights(elevationAt,.225);
+  const {at,length}=axis(ends);
+  for(let n=3;n<length;n+=6)for(const side of [-1,1])addLight(at(n,side*2),'#ffedc1',.88);
+  for(const sign of [-1,1])for(let i=-4;i<=4;i++){
+    const end=sign===1?0:length;
+    addLight(at(end+sign*.25,i*.46),'#ff6746',.9);
+    addLight(at(end+sign*1.62,i*.46),'#78ffae',1.05);
+  }
+  return finish();
 }
 
 const lightRange=540;
 export function setAirportPavementLighting(field:Completed<ReturnType<typeof buildGuidance>>,mode:string,span:number) {
+  field.signs.visible=span<270;
+  setRunwayLights(field.edges,mode,span);
+}
+
+export function setRunwayLights(edges:ReturnType<typeof lightPoints>,mode:string,span:number){
   const night=mode==='night', sunset=mode==='sunset';
   const reach=lightRange;
   const fade=T.MathUtils.smoothstep(reach-span,0,90);
-  field.edges.visible=fade>0;
-  field.signs.visible=span<270;
-  const {brightness,haloStrength,lensSize}=field.edges.material.uniforms;
+  edges.visible=fade>0;
+  const {brightness,haloStrength,lensSize}=edges.material.uniforms;
   brightness.value=fade*(night?1:sunset?.92:.87);
-  haloStrength.value=night?.29:sunset?.16:.025;
-  lensSize.value=night?1:sunset?1.12:1.26;
+  // Keep a crisp coloured core at field scale, without overexposing the
+  // closely spaced threshold bars when zoomed in to individual aircraft.
+  const overview=T.MathUtils.smoothstep(span,25,150);
+  haloStrength.value=night?.57:sunset?.34:.09;
+  lensSize.value=night?1.28+.48*overview:sunset?1.19+.35*overview:1.08+.21*overview;
 }
 
 export function createRgiaPavement(airport:Airport,terrain:TerrainField,nextFrame?:()=>void) {

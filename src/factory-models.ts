@@ -41,6 +41,12 @@ const finishes:Record<Factory,Finish>={
 const ivory='#f6f3df';
 
 function signage(face:Wall,caption:string,top:number,accent:string){
+  if(caption==='VEERAMANI'){
+    const h=Math.min(.412,face.length*.24),half=h*1.42/face.length;
+    face.ledge(.5-half,.5+half,top-h*1.16,top+.01,.083,'#fffafa');
+    facadeMark(face,caption,.5,top-h*.55,h*2.45,h,.095,'#b71c21');
+    return;
+  }
   if(caption==='COCA COLA'){
     // Fit the script to the plaque at its actual 3.19:1 aspect ratio.
     const height=Math.min(.46,face.length*.72/3.19),half=height*1.84/face.length;

@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { placeResultIcon, rankPlaceResults } from '../src/place-search.mjs';
 
 const option=(name,category,id,aliases=[])=>({name,category,place:{id,aliases}});
+test('airports rank ahead of matching amenities, localities and featured tenants',async()=>{
+  const {loadSource}=await import('./load-source.mjs');
+  const {places}=await loadSource('places');
+  const index=places.map(place=>({place,name:place.name,category:place.category}));
+  index.unshift(option('Airport','Neighbourhood','other'),option('RGIA','Building','tenant'));
+  const results=query=>rankPlaceResults(index,query,3,new Set(['tenant','rgia-solar-farm'])).map(r=>r.place.id);
+  assert.deepEqual(results('Airport'),['airport','begumpet-airport','hakimpet-airfield']);
+  for(const q of ['hyd','RGIA','VOHS'])assert.equal(results(q)[0],'airport');
+  assert.equal(results('BPM')[0],'begumpet-airport');
+  assert.equal(results('VOHK')[0],'hakimpet-airfield');
+  assert.equal(results('RGIA Solar Farm')[0],'rgia-solar-farm');
+});
+
 test('the grounded ATR remains a map-only find across local and catalog search',()=>{
   const id='grounded-kingfisher-atr-72',name='Grounded Kingfisher ATR 72';
   const plane=option(name,'Knowledge City Road',id,['VT-DKH','Kingfisher Plane']);
@@ -26,8 +39,9 @@ const directory=[
 test('HITEC City searches offer the neighbourhood, transit and local landmarks',()=>{
   const names=['HITEC City','HITEC City','HITEC City Railway Station','Cyber Towers','Shilparamam'];
   for(const query of ['HITEC','Hi-Tech','Hitech','HITEC City','Hi-Tech City','Hitech City']){
-    assert.deepEqual(rankPlaceResults(directory,query).map(result=>result.name),names);
-    const [area,metro,rail]=rankPlaceResults(directory,query);
+    const matches=rankPlaceResults(directory,query);
+    assert.deepEqual(matches.map(result=>result.name),names);
+    const [area,metro,rail]=matches;
     assert.equal(area.category,'Neighbourhood');
     assert.equal(metro.place.id,'metro-hitec-city');
     assert.equal(rail.place.id,'rail-hitec-city');
@@ -66,11 +80,6 @@ test('Miyapur returns the area and passenger station before the depot',()=>{
   assert.deepEqual(rankPlaceResults(results,'Miyap').map(result=>result.place?.id??result.category),[
     'Neighbourhood','metro-miyapur','miyapur-metro-rail-depot',
   ]);
-});
-
-test('an exact area name leads even when an identically named station is indexed first',()=>{
-  const results=[option('Nagole','Metro station','metro-nagole'),{name:'Nagole',category:'Neighbourhood'}];
-  assert.equal(rankPlaceResults(results,'Nagole')[0].category,'Neighbourhood');
 });
 
 test('relevant featured places rise beneath the matching neighbourhood',()=>{

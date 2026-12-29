@@ -24,6 +24,7 @@ import { manuuNeighbourhoodSites } from './manuu-neighbourhood-places';
 import { manuuCampusSites } from './manuu-campus-places';
 import { skylineSites } from './skyline-site-places';
 import { hitecFillSites } from './hitec-fill-places';
+import { bundPaving, bundPlinths } from './memorial-measurements';
 import { ambedkarMeasurements, districtHeritageSites } from './heritage-district-places';
 import { westernAndStationSites } from './western-and-station-sites';
 import { lakesideAndCitySites } from './lakeside-and-city-sites';
@@ -299,9 +300,9 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({marredpallyBuilders,forecourtActivity})=>({builders:marredpallyBuilders,createActivity:forecourtActivity,batchSize:16}))
     .catch(error=>{marredpallyModels=undefined;throw error;});
   if(key==='durgam-waterfront')return durgamWaterfrontModels??=Promise.all([
-    import('./durgam-waterfront-model'),import('./infrastructure-activity'),
-  ]).then<SiteModels>(([{buildDurgamWaterfront},{createInfrastructureActivity}])=>({
-    builders:{'durgam-waterfront':buildDurgamWaterfront},createInfrastructureActivity,batchSize:20,
+    import('./durgam-waterfront-model'),import('./durgam-fountains'),
+  ]).then<SiteModels>(([{buildDurgamWaterfront},{createDurgamActivity}])=>({
+    builders:{'durgam-waterfront':buildDurgamWaterfront},createInfrastructureActivity:createDurgamActivity,batchSize:20,
   })).catch(error=>{durgamWaterfrontModels=undefined;throw error;});
   if(key==='bus:jbs')return jbsBusModels??=import('./jbs-frontage')
     .then<SiteModels>(({jbsWithFrontage,createTerminalBuses,createJbsFrontageActivity})=>({
@@ -325,7 +326,7 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({tenHeritageBuilders,tenHeritageSurvey,createTenHeritageActivity})=>({
       builders:tenHeritageBuilders,survey:tenHeritageSurvey,createActivity:createTenHeritageActivity}))
     .catch(error=>{tenHeritageModels=undefined;throw error;});
-  if(key==='ten-public:nims'||key==='ten-public:nin')return tenPublicModels??=import('./ten-public-models')
+  if(key==='ten-public:nims'||key==='ten-public:nin'||key.startsWith('tarnaka:'))return tenPublicModels??=import('./ten-public-models')
     .then<SiteModels>(({tenPublicBuilders})=>({builders:tenPublicBuilders}))
     .catch(error=>{tenPublicModels=undefined;throw error;});
   if(key==='icrisat-campus')return icrisatModel??=import('./icrisat-model')
@@ -401,6 +402,36 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({anandbaghBuilders})=>({builders:anandbaghBuilders}));
   if(key.startsWith('kompally:'))return import('./kompally-models')
     .then<SiteModels>(({kompallyBuilders})=>({builders:kompallyBuilders}));
+  if(key.startsWith('kbr-nw:'))return import('./kbr-nw-models')
+    .then<SiteModels>(({kbrNorthWestBuilders})=>({builders:kbrNorthWestBuilders}));
+  if(key.startsWith('kbr-ne:'))return import('./kbr-ne-models')
+    .then<SiteModels>(({kbrNorthEastBuilders})=>({builders:kbrNorthEastBuilders}));
+  if(key.startsWith('kbr-se:'))return import('./kbr-se-models')
+    .then<SiteModels>(({kbrSouthEastBuilders})=>({builders:kbrSouthEastBuilders}));
+  if(key.startsWith('kbr-infill:'))return import('./kbr-infill-models')
+    .then<SiteModels>(({kbrInfillBuilders})=>({builders:kbrInfillBuilders}));
+  if(key.startsWith('luna-west:'))return import('./luna-west-models')
+    .then<SiteModels>(({lunaWestBuilders})=>({builders:lunaWestBuilders}));
+  if(key.startsWith('luna-cafes:'))return import('./luna-cafes-models')
+    .then<SiteModels>(({lunaCafeBuilders})=>({builders:lunaCafeBuilders}));
+  if(key.startsWith('jubilee-dining:'))return import('./jubilee-dining-models')
+    .then<SiteModels>(({jubileeDiningBuilders})=>({builders:jubileeDiningBuilders}));
+  if(key.startsWith('churrolto-neighbour:'))return import('./churrolto-neighbours-models')
+    .then<SiteModels>(({neighbourBuilders})=>({builders:neighbourBuilders}));
+  if(key.startsWith('banjara-dining:'))return import('./banjara-dining-models')
+    .then<SiteModels>(({banjaraDiningBuilders})=>({builders:banjaraDiningBuilders}));
+  if(key.startsWith('luna-east:'))return import('./luna-east-models')
+    .then<SiteModels>(({lunaEastBuilders})=>({builders:lunaEastBuilders}));
+  if(key.startsWith('industrial-works:'))return import('./industrial-works-models')
+    .then<SiteModels>(({industrialWorksBuilders})=>({builders:industrialWorksBuilders}));
+  if(key.startsWith('active-sports:'))return import('./active-sports-models')
+    .then<SiteModels>(({activeSportsBuilders})=>({builders:activeSportsBuilders}));
+  if(key.startsWith('small-works:'))return import('./small-works-models')
+    .then<SiteModels>(({smallWorksBuilders})=>({builders:smallWorksBuilders}));
+  if(key.startsWith('local-hall:'))return import('./local-halls-models')
+    .then<SiteModels>(({localHallBuilders})=>({builders:localHallBuilders}));
+  if(key.startsWith('academy:'))return import('./academy-models')
+    .then<SiteModels>(({academyBuilders})=>({builders:academyBuilders}));
   if(key.startsWith('factory:'))return import('./factory-models')
     .then<SiteModels>(({factoryBuilders})=>({builders:factoryBuilders}));
   if(key.startsWith('estate:'))return import('./estate-models')
@@ -772,6 +803,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
   if(!build||!survey)throw new Error(`Missing artwork for ${site.id}`);
   const art=new SiteArt(site,terrain,site.id==='shilparamam-madhapur'?14:models.batchSize,models.centerBatches);
   const sculptureName:PaintedAsset|undefined=site.key==='ambedkar'?'ambedkar':
+    site.key==='lower-tank-bund:bund'?'papanna':
     site.key==='marredpally:elephant'?'elephant-statue':
     site.key==='neighborhood-landmark:masab'?'masab-seated-buddha':undefined;
   let sculpture:Awaited<ReturnType<typeof loadPaintedAsset>>|undefined;
@@ -784,12 +816,13 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       if(signal.aborted)return;
     }
     // Leave time for input and a repaint while assembling the prioritized site.
-    let deadline=performance.now()+9;
+    const slice=4;
+    let deadline=performance.now()+slice;
     const resumeDetail=async()=>{
       await (waitForDetail?.()??yieldToBrowser());
       const afterYield=waitForDetail?.();
       if(afterYield)await afterYield;
-      deadline=performance.now()+9;
+      deadline=performance.now()+slice;
     };
     for(const _ of build(art,survey,site,Boolean(sculpture))){
       if(performance.now()>=deadline)await resumeDetail();
@@ -845,7 +878,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
       waters.push(water);
       return mesh;
     });
-    deadline=performance.now()+9;
+    deadline=performance.now()+slice;
     for(const _ of batches){
       if(performance.now()>=deadline)await resumeDetail();
       if(signal.aborted){
@@ -925,6 +958,11 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
         figure.rotation.y=Math.PI-.043;
         figure.scale.setScalar(ambedkarMeasurements.figure);
         figure.position.y=art.floor(...site.center)+ambedkarMeasurements.plinth;
+      }else if(sculptureName==='papanna'){
+        figure.name='papanna-mounted-bronze';
+        figure.rotation.y=.15;
+        figure.scale.setScalar(bundPlinths.papanna.figure);
+        figure.position.y=art.floor(...site.center)+bundPaving+bundPlinths.papanna.plinth;
       }else if(sculptureName==='elephant-statue'){
         figure.name='aoc-elephant-statue';
         figure.rotation.y=aocElephant.bearing;

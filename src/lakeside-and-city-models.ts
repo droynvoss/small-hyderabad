@@ -242,12 +242,20 @@ function* shadab(art:SiteArt) {
 
 function* nimrah(art:SiteArt) {
   const store:Ring=[[99.94,486.31],[100.63,486.41],[100.65,487.77],[99.97,487.71]];
-  const [x,z]=middle(store),base=art.floor(x,z)-.026,top=base+.58;
-  art.prism(store,base,.58,'#d3cfc3','#a39f92');
+  const [x,z]=middle(store),base=art.floor(x,z)-.026,top=base+.94;
+  art.prism(store,base,.94,'#d3cfc3','#a39f92');
   roofEdge(art,store,top,'#d5cdbb',.035);
   const face=edgeFacing(walls(art,store),1,-.16);
-  face.ledge(.02,.97,base+.32,base+.38,.082,'#d8d4c7');
-  sign(face,'NIMRAH',base+.46,'#ad3b37','#f4e9d9');
+  face.panel(0,1,base+.509,base+.896,'#302e32','solid',.044);
+  facadeMark(face,'NIMRAH',.5,base+.767,1.02,.168,.06,'#e64338');
+  facadeMark(face,'CAFE & BAKERY',.5,base+.598,.96,.084,.06,'#fff4dc');
+  face.panel(.01,.99,base+.381,base+.504,'#ffefd6','solid',.05);
+  facadeMark(face,'SINCE 1993',.5,base+.447,.44,.046,.062,'#ac352a',false);
+  for(let i=0;i<16;i++){
+    const color=i%2?'#fdf0dd':'#ce4537',a=i/16,b=(i+1)/16;
+    face.ledge(a,b,base+.32,base+.355,.193,color);
+    face.panel(a,b,base+.281,base+.326,color,'solid',.194);
+  }
   face.panel(.055,.945,base+.046,base+.30,'#655f51','solid',.043);
   face.panel(.07,.94,base+.062,base+.137,'#c1ad8f','glass',.077);
   face.panel(.09,.91,base+.145,base+.165,'#d7b779','lamp',.082);

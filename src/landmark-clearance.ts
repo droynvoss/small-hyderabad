@@ -1,4 +1,5 @@
 import type { Road } from './region';
+import { kbrApproach, kbrInnerFork, kbrJoggingCrossing, kbrWestTurn } from './kbr-visitor-layout';
 
 // Source planting and parking anchors superseded by detailed ground floors.
 // Match only the affected instance, never an entire courtyard or its perimeter.
@@ -86,6 +87,28 @@ const modeledOfficeDrives=new Set([
 ]);
 
 export function landmarkLane(road:Road):Road|undefined{
+  // The old diagonal walk cuts through Bapu Ghat's rear fence. The
+  // memorial model joins its own entry court, museum and stepwell.
+  if(road.k==='path'&&road.p[0]?.[0]===-541.47&&road.p[0][1]===355.11)return;
+  // KBR's mapped service triangle crosses the pedestrian forecourt.
+  // Preserve the through service lane, and join the outer jogging track
+  // and both woodland branches to the same axis as the detailed gate.
+  if(!road.y&&road.p.length>=2){
+    const [x,z]=road.p[0];
+    if(x>=-414&&x<=-400&&z>=-200&&z<=-192){
+      const [u,v]=road.p.at(-1)!;
+      if(road.k==='service'&&(
+        (x===-409.06&&z===-199.21&&u===-411.33&&v===-196.8)||
+        (x===-411.33&&z===-196.8&&u===-410.57&&v===-199.87)))return;
+      if(road.k==='footway'){
+        if(x===-411.33&&z===-196.8&&u===-411.5&&v===-196.17)return {...road,p:kbrApproach};
+        if(x===-411.33&&z===-196.8&&u===-418.35&&v===-200)return {...road,p:[kbrJoggingCrossing,...road.p.slice(1)]};
+        if(x===-400&&z===-192.07&&u===-411.33&&v===-196.8)return {...road,p:[...road.p.slice(0,-1),kbrJoggingCrossing]};
+        if(x===-413.95&&z===-196.9&&u===-411.5&&v===-196.17)return {...road,p:[...road.p.slice(0,-1),kbrWestTurn,kbrInnerFork]};
+        if(x===-411.5&&z===-196.17&&u===-419.23&&v===-149.23)return {...road,p:[kbrInnerFork,...road.p.slice(1)]};
+      }
+    }
+  }
   // Spire's model supplies the raised span and steps. Retain both level walks.
   if(road.k==='footway'&&road.p.length===2){
     const [[x,z],[a,b]]=road.p;
@@ -100,6 +123,23 @@ export function landmarkLane(road:Road):Road|undefined{
     return {...road,k:'service',y:undefined,p:[road.p[0],junction,...road.p.slice(1,-1),junction]};
   }
   if(road.y||road.p.length<2)return road;
+  // Lumbini Park supplies connected, draped paths and a pedestrian south
+  // gate. Retire only their original tile strokes, never the through roads.
+  const [x,z]=road.p[0];
+  if(x>74&&x<89&&z<-38&&z>-62){
+    const [u,v]=road.p.at(-1)!;
+    // The statue garden's paved drop-off replaces the old hairpin and its stub.
+    if(road.k==='service'){
+      if((x===75.29&&z===-39.57&&u===75.29&&v===-39.57)||
+         (x===75.32&&z===-38.9&&u===75.29&&v===-39.57))return;
+      if(x===75.39&&z===-45.67&&u===92.41&&v===-46.8)
+        return {...road,p:[[75.94,-46.56],...road.p.slice(1)]};
+    }
+    if((road.k==='footway'&&x===87.97&&z===-59.74&&u===88.17&&v===-61.18)||
+       (road.k==='path'&&x===75.13&&z===-59.11&&u===93.02&&v===-49.58)||
+       (road.k==='pedestrian'&&u===89.1&&v===-62.73&&((x===88.17&&z===-61.18)||(x===84.45&&z===-61.63)))||
+       (road.k==='service'&&x===74.92&&z===-46.18&&u===74.28&&v===-49.31))return;
+  }
   if(road.k==='footway'&&gardenPaths.has(road.p[0].join(',')))return;
   if(road.k==='service'){
     if(road.p[0][0]<-1418&&road.p[0][0]>-1424){

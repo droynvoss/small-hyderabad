@@ -1,9 +1,10 @@
+import { kbrApproach, kbrEastTurn, kbrInnerFork, kbrWestTurn } from './kbr-visitor-layout';
 import type { CitySite } from './city-site-places';
 import { createPedestrians, type PedestrianRoute } from './site-pedestrians';
 import type { SiteArt } from './site-model-kit';
 import type { SiteCoverage } from './site-detail-fade';
 import sanjeevaiah from './sanjeevaiah-walks.json';
-import {southShore, westShore} from './durgam-waterfront-paths';
+import {northEast, northWest, southShore, westShore} from './durgam-waterfront-paths';
 
 const routes:Record<string,PedestrianRoute[]>={
   kbr:[
@@ -11,9 +12,8 @@ const routes:Record<string,PedestrianRoute[]>={
       [-459.11,-166.51],[-462.72,-167.28],[-466.64,-168.56],[-471.68,-168.63],[-477.95,-171.27]],count:10,speed:.124,offset:.168},
   ],
   'west-discovery:kbr-gate':[
-    {path:[[-411.08,-197.77],[-411.31,-197.16],[-411.60,-196.44],[-411.50,-196.17],
-      [-413.45,-196.60],[-413.95,-196.90]],count:3,speed:.115,offset:.181},
-    {path:[[-411.5,-196.17],[-410.8,-195.46],[-410.46,-193.18],[-410.11,-191.78],
+    {path:[...kbrApproach,kbrWestTurn,[-413.45,-196.60],[-413.95,-196.90]],count:3,speed:.115,offset:.181},
+    {path:[kbrInnerFork,kbrEastTurn,[-410.46,-193.18],[-410.11,-191.78],
       [-410.53,-189.49],[-410.75,-178.44],[-411,-173.5],[-410.92,-168.38]],count:12,speed:.127,offset:.181},
     {path:[[-413.45,-196.6],[-421.22,-189.24],[-433.12,-176.16],[-439.15,-170.4],
       [-443.54,-168.16],[-444.67,-167.24]],count:16,speed:.121,offset:.168},
@@ -27,7 +27,9 @@ const routes:Record<string,PedestrianRoute[]>={
   ],
   'durgam-waterfront':[
     {path:westShore,count:6,speed:.112,offset:.146},
-    {path:southShore,count:5,speed:.109,offset:.146},
+    {path:southShore,count:14,speed:.109,offset:.146},
+    {path:northWest,count:9,speed:.121,offset:.146},
+    {path:northEast,count:13,speed:.112,offset:.146},
   ],
   'sanjeevaiah-park':[
     {path:sanjeevaiah.promenade as PedestrianRoute['path'],count:7,speed:.117,offset:.123},
@@ -39,13 +41,14 @@ export function createParkWalkers(site:CitySite,art:SiteArt,coverage:SiteCoverag
   const paths=routes[site.key];
   if(!paths)return;
   const walkers=createPedestrians(art,site.center,coverage,paths);
-  if(site.key!=='west-discovery:kbr-gate')return {...walkers,maxSpan:102};
+  if(site.key==='durgam-waterfront')return {...walkers,maxSpan:102,radius:site.radius};
+  if(site.key!=='west-discovery:kbr-gate'&&site.key!=='kbr')return {...walkers,maxSpan:102};
 
   let moveBirds:((time:number)=>void)|undefined;
-  void import('./kbr-peafowl').then(({addPeafowl})=>addPeafowl(walkers.group,site.center,art,coverage,signal))
+  void import('./kbr-peafowl').then(({addPeafowl})=>addPeafowl(walkers.group,site.center,art,coverage,signal,site.key==='kbr'))
     .then(update=>{moveBirds=update;})
     .catch(error=>{if(!signal.aborted)console.warn('Could not load KBR peafowl',error);});
-  return {group:walkers.group,maxSpan:86,focus:site.center,radius:40,update(time:number){
+  return {group:walkers.group,maxSpan:site.key==='kbr'?102:86,focus:site.center,radius:site.key==='kbr'?site.radius:40,update(time:number){
     walkers.update(time);
     moveBirds?.(time);
   }};

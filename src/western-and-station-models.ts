@@ -1,7 +1,8 @@
+import { dslGrounds } from './mall-grounds';
 import { aquila } from './aquila';
 import { roadTwo, roadTwoGrounds } from './road-two';
 import { doorOn } from './heritage-district-kit';
-import { edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, type Ring, type SiteArt } from './site-model-kit';
 import { westernProfiles, type WesternAndStationKey } from './western-and-station-sites';
 import type { MapPoint } from './transit-data';
@@ -151,11 +152,12 @@ function* maitri(art:SiteArt) {
 }
 
 function* dsl(art:SiteArt) {
+  yield* dslGrounds(art,westernSurvey.dsl[0].p);
   for(const [part,{p,at}] of westernSurvey.dsl.entries()){
     const y=art.floor(...at),f=frame(p),floors=part===0?6:9,height=part===0?3.30:4.65;
     const frontage=walls(art,p),front=edgeFacing(frontage,.07,-1),west=edgeFacing(frontage,-1,0);
     art.prism(p,y-.22,height+.22,'#9da6a4','#b0b5aa');
-    for(const [index,face] of frontage.entries()){
+    for(const face of frontage){
       const shop=part===0&&(face===front||face===west);
       for(let floor=0;floor<floors;floor++){
         const h=y+floor*height/floors;
@@ -174,7 +176,8 @@ function* dsl(art:SiteArt) {
         for(const [i,t] of [.18,.36,.54,.78].entries()){
           face.panel(t-.052,t+.052,y+.035,y+1.72,i%2===0?'#bb784e':'#aa6b4d','metal',.062);
         }
-        face.ledge(.06,.94,y+.61,y+.72,.36,cream);
+        if(face===west)face.ledge(.31,.811,y+.61,y+.72,.36,cream);
+        else face.ledge(.06,.94,y+.61,y+.72,.36,cream);
         for(const t of [.22,.49,.75]){
           const [x,,z]=face.point(t,y,.56);
           art.uplight(x,z,3.54,11.2);
@@ -184,7 +187,9 @@ function* dsl(art:SiteArt) {
         const signs=[['CINEPOLIS','#bbc0a5'],['LIFESTYLE','#caad82'],['MAX','#b6c5c3']] as const;
         for(const [i,[name,ink]] of signs.entries()){
           const h=y+1.00+i*.43;
-          signage(face,name,h,1.55,ink,index%2===0?'#697779':'#5b6666');
+          const half=Math.min(.45,.86/face.length);
+          face.ledge(.5-half,.5+half,h-.19,h+.19,.103,name==='MAX'?'#fbf7e9':name==='CINEPOLIS'?'#1b284a':'#654939');
+          facadeMark(face,name,.5,h,half*face.length*1.8,.31,.117,ink);
         }
         signage(face,'DSL VIRTUE MALL',y+height-.31,2.65,'#e0c59b','#77817c');
       }

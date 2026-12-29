@@ -11,6 +11,20 @@ export class RegionalSurfacePreparation<Item> {
   private readonly nearby=new T.Box3();
   private readonly view=new T.Frustum();
   private span=Infinity;
+  private destination?:[number,number];
+  private readonly linking=new Set<T.Box3>();
+
+  prefetch(x:number,z:number){
+    this.destination=[x,z];
+  }
+  private covers(bounds:T.Box3,x:number,z:number){
+    return x>=bounds.min.x&&x<=bounds.max.x&&z>=bounds.min.z&&z<=bounds.max.z;
+  }
+  waitingAt(x:number,z:number){
+    for(const batch of this.queue)if(this.covers(batch.bounds,x,z))return true;
+    for(const box of this.linking)if(this.covers(box,x,z))return true;
+    return false;
+  }
   private readonly mounted:{mesh:T.Mesh;bounds:T.Box3}[]=[];
 
   constructor(private pending:SurfaceBatch<Item>[],private parent:T.Group,
@@ -22,12 +36,17 @@ export class RegionalSurfacePreparation<Item> {
     this.view.copy(view);
     this.span=span;
     for(const {mesh,bounds} of this.mounted)mesh.visible=this.showMesh(mesh,span)&&view.intersectsBox(bounds);
-    if(!this.pending.length)return;
+    // Camera updates still cull mounted meshes. Re-rank pending batches once work can resume.
+    if(!this.pending.length||!this.budget())return;
+    if(this.destination&&Math.hypot(target.x-this.destination[0],target.z-this.destination[1])<12)this.destination=undefined;
     const ahead=T.MathUtils.clamp(span*.19,18,110);
     // Only a few districts intersect a street view. Avoid creating a
     // temporary array for every offscreen road and rail batch on each zoom.
     const ranked:{batch:SurfaceBatch<Item>;visible:boolean;distance:number}[]=[];
     for(const batch of this.pending){
+      if(this.destination&&this.covers(batch.bounds,...this.destination)){
+        ranked.push({batch,visible:true,distance:-1}); continue;
+      }
       const visible=view.intersectsBox(batch.bounds);
       if(!visible&&(span>950||!view.intersectsBox(this.nearby.copy(batch.bounds).expandByScalar(ahead))))continue;
       ranked.push({batch,visible,distance:batch.bounds.distanceToPoint(target)});
@@ -35,7 +54,7 @@ export class RegionalSurfacePreparation<Item> {
     ranked.sort((a,b)=>Number(b.visible)-Number(a.visible)||a.distance-b.distance);
     this.queue.length=0;
     for(const entry of ranked)this.queue.push(entry.batch);
-    if(this.work&&(!this.queue.includes(this.work.batch)||ranked[0]?.visible&&!view.intersectsBox(this.work.batch.bounds)))
+    if(this.work&&(!this.queue.includes(this.work.batch)||ranked[0]?.visible&&this.queue[0]!==this.work.batch&&!view.intersectsBox(this.work.batch.bounds)))
       this.discardWork();
     this.schedule();
   }
@@ -67,7 +86,8 @@ export class RegionalSurfacePreparation<Item> {
           // Let other batches progress while the driver links the program.
           const group=work.group;
           group.visible=false;
-          const reveal=()=>{group.visible=true;this.changed();};
+          this.linking.add(work.batch.bounds);
+          const reveal=()=>{this.linking.delete(work.batch.bounds);group.visible=true;this.changed();};
           void prepared.then(reveal,reveal);
         }
         this.parent.add(work.group);

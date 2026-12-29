@@ -6,9 +6,30 @@ const cream='#f4eee0',slate='#33444e',jade='#265568',white='#fffaf1';
 const colours:Record<string,string>={
   'ICICI BANK':'#9b381b','HDFC BANK':'#154d92','IDFC FIRST Bank':'#5f1518',
   'Indian Overseas Bank':'#235292',NEXA:'#1c2123','MARUTI SUZUKI':'#184786',
-  'Café Coffee Day':'#b63030',BBLUNT:'#1a2125',TRENDS:'#193967','The Clay Pot':'#874835',
+  BBLUNT:'#1a2125',TRENDS:'#193967','The Clay Pot':'#874835',
   Hyderi:'#694b38',Aakaaraa:'#493b3d',
 };
+
+// The street sign uses a red quotation mark with CCD on it. The square
+// projecting sign reverses the same shape out of red, without the initials.
+function coffeeDayMark(g:CanvasRenderingContext2D,ratio:number,blade=false){
+  const scale=blade?.55:1;
+  g.save();
+  g.translate((ratio-.72*scale)/2,blade?.16:0);
+  g.scale(scale,scale);
+  g.fillStyle=blade?'#fff':'#bb0024';
+  g.fill(new Path2D('M.06 0 H.66 Q.72 0 .72 .06 V.615 Q.72 .68 .66 .68 H.29 Q.37 .81 .66 .835 L.63 .986 Q.62 1 .59 1 Q0 .94 0 .51 V.06 Q0 0 .06 0 Z'));
+  g.fillStyle='#fff';
+  g.textAlign='center';
+  if(blade){
+    g.font='bold .143px Georgia, serif';
+    g.fillText('CAFÉ COFFEE DAY',.36,1.27,ratio*1.58);
+  }else{
+    g.font='bold .32px Georgia, serif';
+    g.fillText('CCD',.36,.577,.633);
+  }
+  g.restore();
+}
 
 function* build(art:SiteArt,plot:WestParcel):Generator<void>{
   const [id,,kind,brand,,,x,z,t,w,d,h]=plot;
@@ -42,8 +63,9 @@ function* build(art:SiteArt,plot:WestParcel):Generator<void>{
       a:point(u-width/2,.049,r+.007),b:point(u+width/2,.049,r+.007),c:point(u-width/2,.049,r+height-.007)});
   }
   const office=kind==='office',dealer=kind==='auto',cafe=kind==='cafe',clinic=kind==='care';
-  const wall=office?'#cbd1cf':clinic?'#ecebe0':cafe?'#d8b991':dealer?'#dbdfe0':'#d7cebd';
-  const trim=office?'#bd483c':clinic?'#37888d':cafe?'#7c4930':dealer?colours[brand]:slate;
+  const ccd=brand==='Café Coffee Day';
+  const wall=ccd?'#deddd5':office?'#cbd1cf':clinic?'#ecebe0':cafe?'#d8b991':dealer?'#dbdfe0':'#d7cebd';
+  const trim=ccd?'#252a2e':office?'#bd483c':clinic?'#37888d':cafe?'#7c4930':dealer?colours[brand]:slate;
   const apron=-.036,base=Math.min(...[-1,1].flatMap(i=>[court,-length].map(v=>art.floor(...at(i*w/2,v)))))-y-.05;
   const reveal=dealer?.557:office?.32:Math.min(.17,length*.28);
   const retail=dealer?.66:office?.48:.455;
@@ -89,7 +111,45 @@ function* build(art:SiteArt,plot:WestParcel):Generator<void>{
     }
   }
   box(0,.044,.316,Math.min(w-.06,clinic?.84:.454),clinic?.32:.174,.026,trim,'metal');
-  if(brand){
+  if(ccd){
+    const width=w*.968,badge=Math.min(.196,w*.148);
+    if(id==='coffee-day'){
+      const run=1.04,low=art.floor(...at(0,court+run))+.06;
+      art.path([at(0,court),at(0,court+run)],.55,.063,'#dfc9ae');
+      for(let j=0;j<6;j++){
+        const across=court+(j+.5)*.076;
+        const top=y+apron+(low-y-apron)*(j+1)/7;
+        const floor=art.floor(...at(0,across));
+        if(top>floor+.06)art.box(...at(0,across),.62,.077,top-floor, floor,'#efe2cc',t);
+      }
+    }
+    box(0,.031,.358,width,.051,.184,'#141519');
+    const blade=w*.47;
+    box(blade,.029,.57,.017,.067,.082,trim);
+    box(blade,.147,.556,.014,.201,.19,'#ac0220');
+    const signs=art.signs??=[];
+    signs.push({
+      caption:'CCD',paintMark:coffeeDayMark,color:white,lit:true,
+      a:point(-badge/2,.077,.309),b:point(badge/2,.077,.309),c:point(-badge/2,.077,.309+badge/.72),
+    });
+    for(const side of [-1,1]){
+      const caption=side<0?'కేఫ్ కాఫీ డే':'CAFÉ COFFEE DAY';
+      const start=side<0?-width*.465:width*.106,end=side<0?-width*.106:width*.465;
+      signs.push({caption,color:white,lit:true,
+        a:point(start,.061,.399),b:point(end,.061,.399),c:point(start,.061,.48),
+        paintMark(g,ratio){
+          g.font=side<0?'bold .85px "Nirmala UI", "Noto Sans Telugu", sans-serif':'bold .89px Georgia, serif';
+          g.textAlign='center';
+          g.fillText(caption,ratio/2,.798,ratio*.96);
+        },
+      });
+      const u=blade+side*.009;
+      signs.push({caption:'Café Coffee Day',color:white,lit:true,
+        a:point(u,.147+side*.1,.557),b:point(u,.147-side*.1,.557),c:point(u,.147+side*.1,.745),
+        paintMark:(g,ratio)=>coffeeDayMark(g,ratio,true),
+      });
+    }
+  }else if(brand){
     const height=clinic ? .211 : dealer||brand==='IDFC FIRST Bank' ? .165 : .134;
     sign(brand,0,retail-.09,Math.min(w*.83,dealer?1.48:Math.max(.463,brand.length*.061)),height);
   }
@@ -175,7 +235,7 @@ function* build(art:SiteArt,plot:WestParcel):Generator<void>{
       box(a,.042,.495,.146,.078,.015,'#ffefd3','window-light');
     }
   }
-  if(cafe)for(let k=-4;k<=4;k++)box(k*w*.098,.088,.334,w*.098,.193,.022,k%2?cream:trim);
+  if(cafe&&!ccd)for(let k=-4;k<=4;k++)box(k*w*.098,.088,.334,w*.098,.193,.022,k%2?cream:trim);
   if(clinic&&court>.57)for(const k of [-1,1])art.tree(...at(k*(w/2-.242),.269),.462,'#466b3b');
 
   box(0,-length/2,h,w,length,.017,'#d4d0c3');

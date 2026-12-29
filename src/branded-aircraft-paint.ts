@@ -69,6 +69,12 @@ export function applyReferenceLivery(geometry:BufferGeometry,material:MeshLamber
   const whiteU=continuous?.05:.75,whiteV=continuous?.96:.625;
   for(let i=0;i<p.count;i++)uv.setXY(i,whiteU,whiteV);
   for(const {part,start,count,side,glazing} of sections){
+    if(part==='rim'&&airline==='MRO Air India 2007'){
+      // Tint the actual surrounds so the red outlines stay on the glazing.
+      const surround=new Color('#a32634');
+      for(let i=start;i<start+count;i++)if(p.getZ(i)<half*.81)
+        colors.setXYZ(i,surround.r,surround.g,surround.b);
+    }
     if(glazing){
       uv.array.set(glazing,start*2);
       for(let i=start;i<start+count;i++)colors.setXYZ(i,1,1,1);

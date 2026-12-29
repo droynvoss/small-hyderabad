@@ -5,6 +5,38 @@ export const kbrMainGate:MapPoint=[-411.60,-196.44];
 export const kbrGateWest:MapPoint=[-412.52,-196.76];
 export const kbrGateEast:MapPoint=[-410.68,-196.12];
 
+// One centreline for pavement, the low-detail tile and walkers. Split
+// the two trails *after* the open gate leaves, clear of the ticket office.
+export const kbrRoadEnd:MapPoint=[-410.49,-199.72];
+export const kbrJoggingCrossing:MapPoint=[-411.363,-197.12];
+export const kbrInnerFork:MapPoint=[-411.891,-195.603];
+export const kbrApproach:Ring=[kbrRoadEnd,kbrJoggingCrossing,kbrMainGate,kbrInnerFork];
+export const kbrWestTurn:MapPoint=[-412.603,-195.931];
+export const kbrEastTurn:MapPoint=[-410.795,-195.463];
+
+// Complete the missing eastern leg of the jogging loop from its tile
+// footways. Omit the repeated point where the two tiles meet.
+const eastTrack:Ring=[
+  [-424.59,-108.36],[-421.86,-110.78],[-421,-112.26],[-420.44,-114.24],[-416.56,-124.63],
+  [-415.4,-126.93],[-413.65,-129.14],[-411.59,-133.39],[-409.7,-135.26],[-406.6,-136.36],
+  [-404.13,-137.93],[-401.95,-138.81],[-400,-140.11],[-398.66,-141],[-396.99,-141.8],
+  [-393.51,-142.99],[-391.73,-142.98],[-390.72,-142.8],[-388.59,-141.53],[-384.33,-139.55],
+  [-383.85,-139.53],[-383.42,-140.18],[-383.97,-140.7],[-382.74,-142.94],[-381.29,-144.62],
+  [-380.8,-145.84],[-381.47,-148.32],[-381.66,-149.96],[-381.3,-154.11],[-381.23,-156.65],
+  [-381.37,-158.56],[-382.26,-159.74],[-384.56,-160.66],[-384.98,-162.14],[-385.22,-164.38],
+  [-385.16,-169.48],[-385.55,-173.83],[-389.06,-180.9],[-391.46,-184.37],[-393.34,-186.28],
+  [-400,-192.07],[-401.85,-193.28],[-405.09,-194.93],[-410.54,-196.46],kbrJoggingCrossing,
+];
+
+export function kbrTrails(paths:Ring[]){
+  return paths.map((path,i)=>{
+    if(i===1)return [kbrJoggingCrossing,...path.slice(1),...eastTrack];
+    if(i===7)return [...path.slice(0,-1),kbrWestTurn,kbrInnerFork];
+    if(i===9)return [kbrInnerFork,kbrEastTurn,[-410.46,-193.18] as MapPoint,...path.slice(2)];
+    return path;
+  });
+}
+
 type VisitorLot = {
   center:MapPoint; angle:number; rotary?:boolean; bike?:boolean; unpaved?:boolean; charger?:boolean;
   area:Ring; entry:Ring; walk:Ring; stalls:MapPoint;

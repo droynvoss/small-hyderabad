@@ -1,3 +1,5 @@
+import { punjaguttaGrounds } from './mall-grounds';
+import { punjaguttaFront } from './galleria-fronts';
 import { compoundGrounds } from './compound-grounds';
 import { buildKbrMainGate, buildKbrVisitorLot } from './kbr-visitor-models';
 import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
@@ -98,31 +100,23 @@ function* galleria(art:SiteArt) {
   const base=art.floor(-156.2,-266.45)-.18,top=base+3.89;
   const outline=galleriaOutline,site=frame(outline);
   art.prism(outline,base,top-base,'#c0c0b7','#babbae');
-  const edges=walls(art,outline),front=edgeFacing(edges,1,.2),entrance=edgeFacing(edges,.3,1);
+  yield* punjaguttaGrounds(art,outline);
+  const edges=walls(art,outline),front=edgeFacing(edges,1,-.4);
+  const cinema=edges[20]; // Short return towards the station walkway.
   for(const face of edges){
     if(face.length<.45)continue;
-    const publicSide=face===front||face===entrance||face.nx>.44;
-    face.panel(0,1,base+.12,base+.74,publicSide?'#56696d':'#8f9185',publicSide?'glass':'solid',.029);
-    for(const level of [.77,1.61,2.45,3.30]){
-      face.ledge(.012,.988,base+level,base+level+.118,.11,'#bdbeb4');
-      face.panel(.01,.99,base+level+.16,base+level+.42,'#979e9e','metal',.046);
-      face.panel(.015,.985,base+level+.46,base+level+.53,'#c4c6ba','metal',.077);
-    }
-    if(publicSide){
-      curtainWall(face,base+.98,3,.72,.12,.91,'#708994');
-      face.ledge(.075,.91,base+.74,base+.85,.46,'#c3c2b3');
-      face.panel(.09,.89,base+.775,base+.796,'#e0c99b','lamp',.48);
+    if(face===front||face===cinema||face.nx>.44){
+      punjaguttaFront(face,base,face===front,face===cinema);
+    }else{
+      face.panel(0,1,base+.12,base+.74,'#8f9185','solid',.029);
+      for(const level of [.77,1.61,2.45,3.30]){
+        face.ledge(.012,.988,base+level,base+level+.118,.11,'#bdbeb4');
+        face.panel(.01,.99,base+level+.16,base+level+.42,'#979e9e','metal',.046);
+      }
     }
     yield;
   }
-  front.panel(.035,.975,top-.70,top-.17,'#464f55','metal',.045);
-  facadeMark(front,'NEXT GALLERIA',.50,top-.43,front.length*.74,.475,.118,'#ece7da');
-  word(entrance,'PVR',.59,top-.37,.075,'#d9ba76',false,.065,'lamp');
-  const [entryX,,entryZ]=front.point(.57,base,.44);
-  for(const offset of [-.22,.20]){
-    const [x,,z]=front.point(.57+offset,base,.27);
-    art.box(x,z,.10,.13,.70,art.floor(x,z),'#aaab9f');
-  }
+  const [entryX,,entryZ]=front.point(.75,base,.44);
   art.glow(entryX,entryZ,base+.66,2.5,4.6);
   roofEdge(art,outline,top+.045,'#afafa2');
   equipment(art,site,-1.7,-.3,.91,1.12,top,.22);

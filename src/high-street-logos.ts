@@ -1,6 +1,5 @@
 import brand0 from './logos/peter-england.webp?no-inline';
 import brand1 from './logos/raymond.svg?no-inline';
-import brand2 from './logos/pista-house.svg?no-inline';
 import brand3 from './logos/biba.webp?no-inline';
 import brand4 from './logos/bantia.webp?no-inline';
 import brand5 from './logos/indian-terrain.webp?no-inline';
@@ -15,7 +14,6 @@ import brand12 from './logos/swiss-castle.webp?no-inline';
 export const highStreetLogos={
   'PETER ENGLAND':brand0,
   'RAYMOND':brand1,
-  'PISTA HOUSE':brand2,
   'BIBA':brand3,
   'BANTIA':brand4,
   'INDIAN TERRAIN':brand5,

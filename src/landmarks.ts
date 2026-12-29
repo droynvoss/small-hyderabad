@@ -3,6 +3,7 @@ import { standDimensions } from './observed-aircraft';
 import { contactPiers, rgiaTerminalParking } from './rgia-layout';
 import { yard } from './heritage-district-kit';
 import { applyFlagWind, expandFlagBounds, flagClothGeometry } from './flag-cloth';
+import { buddhaHeight } from './memorial-measurements';
 import * as T from 'three';
 import { installSigns } from './site-signs';
 import { places } from './places';
@@ -418,6 +419,8 @@ function buddha(parent:T.Group){
   }
   disc(parent,.547,.045,0,.724,0,cap,.515,24);
   const figure=new T.Group();figure.name='buddha-figure';figure.position.y=.77;figure.rotation.y=Math.PI/2;parent.add(figure);
+  // The low-detail crown is 1.857 units above the feet before scaling.
+  figure.scale.setScalar(buddhaHeight/1.857);
   for(const x of [-.084,.081])orb(figure,x,.035,.065,.072,.031,.122,lit);
   const robe=new T.LatheGeometry([[.13,0],[.19,.069],[.196,.23],[.197,.52],[.202,.80],
     [.21,1.03],[.227,1.21],[.238,1.37],[.22,1.47],[.142,1.525],[.092,1.538]]

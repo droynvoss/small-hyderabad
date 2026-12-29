@@ -1,3 +1,4 @@
+import { roundBank } from './lake-banks';
 import { eastParadeFront } from './east-parade-models';
 import { panjaguttaFront } from './panjagutta-row-models';
 import { northFrontage } from './north-frontage';
@@ -65,9 +66,9 @@ function frontage(art:SiteArt,part:Part,at:MapPoint,i:number,label?:string) {
   if(f.w>1.3&&f.d>.8)equipment(art,f,0,.2,Math.min(.54,f.w*.26),Math.min(.40,f.d*.32),top,.12);
 }
 
-const shore:Ring=[[913.62,-1019.81],[913.96,-1008.87],[930.89,-998.94],[926.92,-990.83],
+const shore:Ring=roundBank([[913.62,-1019.81],[913.96,-1008.87],[930.89,-998.94],[926.92,-990.83],
   [930.89,-980.63],[929.88,-944.12],[940.97,-936.21],[944.54,-967.25],[953.15,-998.79],
-  [960.54,-1008.53],[965.6,-1018.61],[962.21,-1027.04],[952.57,-1035.04],[939.04,-1037.63],[923.83,-1043.43]];
+  [960.54,-1008.53],[965.6,-1018.61],[962.21,-1027.04],[952.57,-1035.04],[939.04,-1037.63],[923.83,-1043.43]],3.2);
 const bund:Ring=[[943.12,-935.52],[944.47,-942.72],[946.44,-953.58],[948.18,-964.16],[950.35,-974.13],
   [952.96,-985.25],[955.26,-993.32],[958.30,-1000.02],[963.31,-1008.31],[967.84,-1018.15],[966.61,-1024.07]];
 
@@ -91,7 +92,6 @@ function* lake(art:SiteArt) {
     }
     yield;
   }
-  art.path([[931.21,-999.1],[937.14,-1011.05],[942.44,-1022.47],[947.34,-1033.48],[949.2,-1037.37]],.52,.086,'#a49a77');
   art.path(bund,1.35,.067,'#a59b7d');
   art.path(bund,.68,.091,walkway);
   art.lakeWalk(bund,.091);
@@ -104,7 +104,7 @@ function* lake(art:SiteArt) {
       const u=px+nx*shift,v=pz+nz*shift;
       if(pointInPolygon(u,v,shore))continue;
       if(j%4===0)art.rock(u,v,.24+random()*.16,.13,art.floor(u,v)+.028,'#a6a38a',i+j);
-      else if(i<6||i>10) {
+      else if(px<943||pz<-1018) {
         const y=art.floor(u,v)+.031;
         for(const d of [-.14,.06,.16])art.beam([u+d,y,v],[u+d*1.21,y+.18+random()*.17,v+.037],.026,
           ['#75845c','#83936b','#9a9c6c'][j%3]);

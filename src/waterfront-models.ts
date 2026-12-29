@@ -1,3 +1,4 @@
+import { bronzeFigure } from './rajiv-bronze';
 import { lakeCityBuildings } from './lake-city-buildings';
 import { facadeMark, poleLight, walls, word } from './hitec-facade';
 import { ravindraBharathi } from './ravindra-bharathi-model';
@@ -264,41 +265,63 @@ function* ntrGhat(art:SiteArt,_survey:unknown,site:CitySite) {
 
 function* pvStatue(art:SiteArt,_survey:unknown,site:CitySite) {
   const [x,z]=site.center,y=art.floor(x,z);
+  // Join the outer plaza to the bend in the lakeside walk, leaving the
+  // bollards around the inner memorial and the approach to the tablets clear.
+  art.grade([[13.18,-114.12],[14.53,-114.15],[15.61,-111.95],[15.98,-110.97],
+    [14.86,-111.03],[13.58,-111.65],[13.21,-112.51]],.038,'#659553');
+  art.path([[15.36,-112.45],[15.9,-112.32]],.31,.065,'#c5baa5');
+  for(const [a,b] of [[13.54,-113.42],[14.25,-113.79],[15.41,-111.39]] as Ring)
+    art.tree(a,b,.82,'#50845b',true);
+  for(const [start,end] of [[.49,1.59],[3.14,4.99]]){
+    const bed:Ring=Array.from({length:14},(_,i)=>{
+      const t=start+(end-start)*i/13;
+      return [x+1.025*Math.cos(t),z+.95*Math.sin(t)];
+    });
+    art.path(bed,.15,.062,'#486c43');
+    bed.forEach(([a,b],i)=>{
+      const floor=art.floor(a,b);
+      art.rock(a,b,.085,.064,floor+.092,'#477448',i,'canopy');
+      if(i%2===0)art.rock(a,b,.045,.025,floor+.158,i%4?'#cd6845':'#edad55');
+    });
+  }
   const base=oval(x,z,.92,.86,28,.05);
   art.grade(base,.056,'#bfb7a5');
-  art.cylinder(x,z,.553,.092,y+.044,'#87908a',6,.536);
-  art.cylinder(x,z,.476,.278,y+.134,'#738080',6,.347);
-  art.cylinder(x,z,.369,.05,y+.412,'#a39a86',6,.345);
-  const f=siteFrame(art,site.center,-2.69),brown='#806549',lit='#9e7b52',dark='#67573f';
-  f.box(0,-.456,.167,.014,.112,.180,'#c1a577');
-  for(const u of [-.056,.058])f.box(u,.012,.081,.111,.038,.459,dark);
-  for(const [u,top] of [[-.061,-.039],[.063,.032]]){
-    art.taperedRod(f.point(u,0,.484),f.point(top,0,.676),.032,.039,brown,8);
+  // Octagonal granite drum with recessed light panels and bronze tablets.
+  // Budget 12 feet for the pedestal above the plaza. Reports of the whole
+  // monument vary between 26 and 28 feet. Match the upper estimate.
+  const plinth=12*.3048/10,ground=y+.056;
+  const level=(h:number)=>ground+h*plinth;
+  const facing=-.45,step=Math.PI/4;
+  const tier=(radius:number,low:number,h:number,side:string,top=side)=>
+    art.prism(oval(x,z,radius,radius,8,facing+step/2),level(low),level(low+h)-level(low),side,top);
+  tier(.337,0,.11,'#50575a','#818682');
+  tier(.313,.11,.09,'#a7a39a','#bfbba9');
+  tier(.292,.20,.06,'#525956');
+  tier(.281,.26,.68,'#4e5453');
+  tier(.289,.94,.04,'#6e736e','#96978b');
+  tier(.293,.98,.02,'#454d4c');
+  for(let i=0;i<8;i++){
+    const angle=facing+i*step,c=Math.cos(angle),s=Math.sin(angle);
+    const panel=(r:number,w:number,d:number,h:number,low:number,color:string)=>
+      art.box(x+s*r,z+c*r,w,d,level(low+h)-level(low),level(low),color,angle);
+    panel(.26,.189,.006,.66,.27,'#d0cbbb');
+    panel(.264,.151,.005,.54,.326,'#655e51');
+    panel(.267,.141,.002,.515,.338,'#948671');
+    panel(.269,.086,.002,.017,.756,'#514c45');
+    for(let line=0;line<12;line++){
+      panel(.269,line%4===3?.072:.116,.0015,.005,.7-line*.027,'#716653');
+    }
   }
-  const contour=(u:number,v:number,h:number,w:number,d:number,a:number,color:string)=>{
-    const [x,z]=f.at(u,v);
-    art.ellipsoid(x,z,y+h,w,d,a,color,-f.turn);
-  };
-  contour(0,0,.695,.106,.100,.056,brown);
-  contour(0,0,.751,.111,.084,.060,lit);
-  contour(-.006,-.005,.874,.054,.072,.049,lit);
-  contour(-.009,-.010,.919,.049,.023,.046,dark);
-  contour(-.046,0,.874,.017,.021,.016,lit);
-  contour(.042,0,.873,.014,.019,.014,lit);
-  contour(0,-.047,.868,.019,.025,.011,lit);
-  art.taperedRod(f.point(-.080,0,.795),f.point(-.121,.011,.677),.030,.024,brown,7);
-  art.taperedRod(f.point(-.121,.011,.677),f.point(-.114,-.025,.617),.023,.019,lit,7);
-  art.taperedRod(f.point(.081,0,.793),f.point(.122,.008,.699),.029,.023,brown,7);
-  art.taperedRod(f.point(.122,.008,.699),f.point(.078,-.044,.68),.022,.017,lit,7);
-  for(const s of [-1,1]){
-    art.beam(f.point(s*.029,-.047,.824),f.point(s*.043,-.057,.738),.018,'#b09063');
-    art.beam(f.point(s*.043,-.057,.738),f.point(s*.033,-.043,.664),.015,'#b09063');
-  }
-  const rail=oval(x,z,.83,.77,32);
-  for(let i=0;i<rail.length-4;i++){
-    const [u,v]=rail[i],[a,b]=rail[(i+1)%rail.length],p=art.floor(u,v),q=art.floor(a,b);
-    art.beam([u,p+.235,v],[a,q+.235,b],.021,'#657b68');
-    art.cylinder(u,v,.014,.18,p+.053,'#657b68',7);
+  bronzeFigure(art,x,ground+plinth,z,'rao',facing);
+  yield;
+  // Slim steel posts with a slack chain on each bay, clear of the tablets.
+  const rail=oval(x,z,.64,.60,20);
+  for(const [i,[u,v]] of rail.entries()){
+    const [a,b]=rail[(i+1)%rail.length],p=art.floor(u,v),q=art.floor(a,b);
+    art.cylinder(u,v,.006,.119,p+.055,'#9fa9a7',6);
+    art.cylinder(u,v,.012,.007,p+.17,'#c1c2b5',8);
+    const chain=(t:number):Point3=>[u+t*(a-u),p+t*(q-p)+.167-.105*t*(1-t),v+t*(b-v)];
+    for(let j=0;j<4;j++)art.beam(chain(j/4),chain((j+1)/4),.0035,'#737674');
   }
   art.uplight(x-.65,z-.38,2.8,5.5);art.uplight(x+.37,z+.62,2.6,5.1);
   yield;

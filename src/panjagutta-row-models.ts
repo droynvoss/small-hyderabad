@@ -12,19 +12,21 @@ const fronts={
   puma:[3,.98,black,red,2],wood:[0,1.39,'#b49a74','#284a35',3],
   samsung:[1,.41,'#d7d2c6',black,2],bajaj:[3,.61,white,red,3],
   smart:[2,.46,white,'#1580a1',3],ratna:[2,.81,white,'#235991',4],
-  reliance:[3,1.28,white,red,4],kotak:[2,.61,'#d2cec5',red,3],
+  reliance:[3,1.28,white,red,4],kotak:[1,.445,'#d2cec5',red,3],
   hut:[0,.88,'#b99678','#b6202e',3],mosque:[3,.49,white,blue,2],
 } as const;
 
 function arrival(art:SiteArt,key:Shop,q:Yard,w:number,d:number,y:number){
   const bank=key==='kotak';
-  art.grade(q.rectangle(0,d/2,w,d),.052,'#cabea8');
+  // At the Road 12 corner the kerb runs diagonally across the setback.
+  const end=(u:number)=>bank?d+.158*u:d;
+  art.grade([-w/2,w/2,w/2,-w/2].map((u,i)=>q.at(u,i<2?0:end(u))),.052,'#cabea8');
   const half=Math.min(.366,w*.221);
   for(let i=0;i<3;i++)q.box(0,.073+i*.045,half*2,.045,.082-i*.022,y+.051,white);
   for(const side of [-1,1]){
     const x=side*(w/2-.035);
-    q.box(x,d*.49,.042,d*.97,.082,y+.053,bank?black:'#e5dbc6');
-    for(const v of [.12,d-.075])q.box(x,v,.055,.057,.14,y+.053,silver);
+    q.box(x,end(x)*.49,.042,end(x)*.97,.082,y+.053,bank?black:'#e5dbc6');
+    for(const v of [.12,end(x)-.075])q.box(x,v,.055,.057,.14,y+.053,silver);
     if(w>1.16){
       const u=side*(w/2-.137);
       q.box(u,.12,.137,.153,.079,y+.051,'#a09779');
@@ -34,10 +36,15 @@ function arrival(art:SiteArt,key:Shop,q:Yard,w:number,d:number,y:number){
   if(bank||key==='ratna'){
     const a=w*.49,g=bank?.38:.312;
     for(const side of [-1,1]){
-      const n=side*(a+g)/2;
-      q.box(n,d-.041,a-g,.03,.045,y+.051,'#ccc1af');
-      q.box(n,d-.041,a-g,.018,.018,y+.18,black);
-      for(let i=0;i<=9;i++)q.box(side*(g+(a-g)*i/9),d-.041,.014,.014,.108,y+.09,black);
+      const rail=(u:number,h:number):[number,number,number]=>{
+        const [x,z]=q.at(u,end(u)-.041);
+        return [x,y+h,z];
+      };
+      for(const [h,w] of [[.074,.038],[.189,.018]])art.beam(rail(side*a,h),rail(side*g,h),w,h===.074?'#ccc1af':black);
+      for(let i=0;i<=9;i++){
+        const u=side*(g+(a-g)*i/9);
+        q.box(u,end(u)-.041,.014,.014,.108,y+.09,black);
+      }
     }
   }
   if(w>1.28&&d>.75){
@@ -47,7 +54,7 @@ function arrival(art:SiteArt,key:Shop,q:Yard,w:number,d:number,y:number){
     art.parkVehicle('car',...q.at(u-(u-half)/count*.5,v-.226),q.turn+Math.PI/2,.385,.062,'#476379');
     if(w>1.55)poleLight(art,...q.at(-u,d-.12),.42);
   }
-  if(w>1.12&&d>.44)art.parkVehicle('scooter',...q.at(-w*.32,d*.59),q.turn+.25,.174,.061,'#823b35');
+  if(!bank&&w>1.12&&d>.44)art.parkVehicle('scooter',...q.at(-w*.32,end(-w*.32)*.59),q.turn+.25,.174,.061,'#823b35');
   art.glow(...q.at(0,.2),y+.362,.47,1.58);
 }
 
@@ -116,12 +123,23 @@ function shopfront(art:SiteArt,key:Shop,f:Wall,faces:Wall[],y:number,h:number,tr
     facadeMark(s,'LG',.255,y+.312,.237,.134,.061,white);
     return;
   }
-  if(key==='smart'||key==='ratna'||key==='kotak'){
-    const bank=key==='kotak',clinic=key==='smart';
-    const name=bank?'KOTAK':clinic?'SMARTVISION':'RATNADEEP';
+  if(key==='kotak'){
+    band(.009,.991,.45,.669,trim);
+    band(.226,.774,.464,.657,white,.069);
+    logo('KOTAK',.5,.561,.512,.177,blue);
+    for(let i=0;i<9;i++)for(let j=0;j<3;j++){
+      const t=.054+i*.1,v=.706+j*.277;
+      f.panel(t,t+.096,y+v,y+v+.27,(i+j)%4?'#45748b':'#568398','glass',.022);
+    }
+    band(.089,.912,1.229,1.263,white,.085);
+    return;
+  }
+  if(key==='smart'||key==='ratna'){
+    const clinic=key==='smart';
+    const name=clinic?'SMARTVISION':'RATNADEEP';
     band(.006,.994,.449,.831,trim);
-    if(bank||clinic)band(.152,.848,.481,.803,'#ffffff',.068);
-    logo(name,.5,.639,bank?.513:clinic?.618:.775,.309,clinic||bank?blue:white);
+    if(clinic)band(.152,.848,.481,.803,'#ffffff',.068);
+    logo(name,.5,.639,clinic?.618:.775,.309,clinic?blue:white);
     const floors=key==='ratna'?2:1;
     for(let j=0;j<floors;j++){
       const base=.867+j*.415;

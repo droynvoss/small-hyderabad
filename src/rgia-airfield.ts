@@ -272,6 +272,10 @@ export function airportPavementClearance(airport:Airport) {
   const routes=[...rgiaCargoDrives.map(p=>({p,halfWidth:.52})),
     ...airport.runways.map(({p,width})=>({p,halfWidth:width/2})),
     ...airport.taxiways.map(p=>({p,halfWidth:.95}))];
+  return pavedRouteClearance(routes);
+}
+
+export function pavedRouteClearance(routes:{p:MapPoint[];halfWidth:number}[]){
   const segments=routes.flatMap(({p,halfWidth})=>p.slice(1).map((b,i)=>({a:p[i],b,halfWidth})));
   return (ring:MapPoint[])=>{
     const west=Math.min(...ring.map(p=>p[0])),east=Math.max(...ring.map(p=>p[0]));

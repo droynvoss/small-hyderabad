@@ -108,7 +108,10 @@ export class RegionTiles {
     // The destination itself is prefetched separately by flyTo.
     const endSpan=flight?(camera.top-camera.bottom)/flight.toZoom:span;
     const passingThrough=!!flight&&(endSpan>=limit||span>Math.max(size,endSpan*1.5)
-      ||Math.hypot(target.x-flight.to.x,target.z-flight.to.z)>size/4);
+      ||Math.hypot(target.x-flight.to.x,target.z-flight.to.z)>size*.6);
+    // Keep the departure tiles attached during a flyover. Three culls them
+    // outside the frustum. Reconcile the cache once we reach the destination.
+    if(passingThrough&&this.passingThrough)return;
     if(q===this.shape&&focus===this.focus&&passingThrough===this.passingThrough)return;
     this.passingThrough=passingThrough;
     this.focus=focus;
@@ -220,6 +223,7 @@ export class RegionTiles {
   }
   private nextWork() {
     const entry=this.focus;
+    if(this.destination?.data&&!this.destination.object&&this.wanted.has(this.destination))return {entry:this.destination,detail:false};
     if(entry?.data&&!entry.detail&&this.wanted.has(entry)){
       if(!entry.object)return {entry,detail:false};
       if(this.detailed)return {entry,detail:true};

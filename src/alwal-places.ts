@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import { holyTrinityFootprints } from './bolarum-massing';
 import footprints from './alwal-footprints.json';
 
-type AlwalSite = 'holy'|'joseph'|'anns'|'temple'|'loyola'|'old'|'kotha'|'mceme'|'mceme-docca'|'mceme-theatre';
+type AlwalSite = 'hanuman'|'ganesh'|'sai'|'devi'|'holy'|'joseph'|'anns'|'temple'|'loyola'|'old'|'kotha'|'mceme'|'mceme-docca'|'mceme-theatre';
 export type AlwalKey = `alwal:${AlwalSite}`;
 
 export const supersededMcemeFootprints=[
@@ -29,11 +29,28 @@ export const alwalSites:CitySite[]=[
     clearTrees:[570.6,-1237.4,578.8,-1226.6],footprintIds:footprints.anns,
     aliases:['St Anns Bolarum','St Ann’s Convent Bolarum','St Anns School Bollarum'],
     fact:'The Bolarum campus includes St. Ann’s High School and Junior College, with classroom wings around open grounds.'},
+  {key:'alwal:hanuman',id:'hanuman-mandir-alwal',name:'Hanuman Mandir',category:'Alwal · Temple',
+    center:[469.58,-1076.95],angle:1.31,span:5.3,lift:1.34,radius:3,importance:2,detailSpan:[52,105],labelSpan:62,
+    footprintIds:['1c0477ce-993a-45c2-a5da-aa179519490e','d6107224-58c9-40e2-b7fc-ace174542fe3'],aliases:['Anjaneya Swamy Temple Alwal'],
+    fact:'The Hanuman and Ganesh temples stand next to each other near the junction on the approach to Alwal.'},
+  {key:'alwal:ganesh',id:'sree-ganesh-temple-alwal',name:'Sree Ganesh Temple',category:'Alwal · Temple',
+    center:[469.27,-1075.6],angle:-0.25,span:5.3,lift:1.34,radius:3,importance:2,detailSpan:[52,105],labelSpan:62,
+    footprintIds:['96fe9710-28be-4bd9-bac0-af72410e0450'],aliases:['Sri Ganesh Temple Alwal'],
+    fact:'The smaller of the two neighbouring shrines sits at the corner, just south of Hanuman Mandir.'},
+  {key:'alwal:sai',id:'sri-sai-baba-temple-alwal',name:'Sri Sai Baba Temple',category:'Alwal · Temple',
+    center:[467.1,-1065.06],angle:-0.03,span:5.3,lift:1.34,radius:3,importance:2,detailSpan:[52,105],labelSpan:62,
+    footprintIds:['50dd0686-219f-40ce-b5e0-ce765d01a8b2'],aliases:['Saibaba Temple Alwal'],
+    fact:'The temple stands on a narrow triangular island where the neighbourhood roads meet.'},
+  {key:'alwal:devi',id:'vaishno-devi-mandir-alwal',name:'Vaishno Devi Mandir',category:'Alwal · Temple',
+    center:[442.9,-1049.3],angle:-0.13,span:5.3,lift:1.34,radius:3,importance:2,detailSpan:[52,105],labelSpan:62,
+    footprintIds:['e3af6a9e-eb69-452b-a1c7-e77215e49cde'],aliases:['Vaisho Devi Mandir'],
+    fact:'This neighbourhood shrine in the Venkatapuram area of Alwal is dedicated to Vaishno Devi.'},
   {key:'alwal:temple',id:'venkateswara-swamy-temple-old-alwal',name:'Sri Venkateswara Swamy Temple',category:'Old Alwal · Temple',
-    center:[469,-1114.6],pin:[468.55,-1114.95],span:16,angle:-1.57,lift:1.63,radius:8,importance:3,detailSpan:[65,147],labelSpan:190,
-    clearTrees:[467.2,-1116.9,471.5,-1112.9],footprintIds:footprints.temple,
-    aliases:['Old Alwal Balaji Temple','Maharaja Chandulal Temple','Temple Alwal','Sri Balaji Venkateswara Swamy Temple'],
-    fact:'Maharaja Chandulal, a diwan of Hyderabad, built this temple. Its walled court contains a carved gopuram and a shrine to Venkateswara.'},
+    center:[469,-1114.6],pin:[468.55,-1114.95],span:8.2,angle:-1.17,lift:1.63,radius:8,importance:3,detailSpan:[65,147],labelSpan:190,
+    clearTrees:[466.35,-1116.9,471.5,-1112.1],
+    footprintIds:[...footprints.temple,'530aae31-6590-479f-8e00-735797bfe464'],
+    aliases:['Sri Gundam Balaji','Gundam Balaji Temple','Sri Venkateshwara Swamy Temple Alwal','Old Alwal Balaji Temple','Maharaja Chandulal Temple','Temple Alwal','Sri Balaji Venkateswara Swamy Temple'],
+    fact:'Maharaja Chandulal, a diwan of Hyderabad, built this temple. The precinct is also home to the older Gundam Balaji shrine.'},
   {key:'alwal:loyola',id:'loyola-academy-old-alwal',name:'Loyola Academy',category:'Old Alwal · College',
     center:[220,-1121],pin:[213.5,-1116],span:65,angle:.73,lift:2.1,radius:35,importance:4,detailSpan:[117,226],labelSpan:272,
     clearTrees:[207.5,-1118.4,216.6,-1110.9],footprintIds:footprints.loyola,

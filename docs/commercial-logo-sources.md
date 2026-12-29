@@ -64,6 +64,7 @@ These marks identify real places and businesses on the map. Trademarks belong to
 | LEONS | [leons.webp](https://img1.wsimg.com/isteam/ip/a3df0084-b888-4771-ae8e-96bba91ded74/blob.png) |
 | BURGER KING | [burgerking.webp](https://www.burgerking.in/logo.png) |
 | CROMA | [croma.svg](https://media-ik.croma.com/Croma%20Assets/CMS/Category%20icon/Final%20icon/Croma_Logo_acrkvn.svg) |
+| CAFÉ COFFEE DAY | Red quotation mark, projecting sign and CCD fascia drawn from the supplied brand and storefront references and [Telecom Nagar address](https://www.cafecoffeeday.com/store-locator/andhra-pradesh/hyderabad/gachibowli) |
 | DECATHLON | [decathlon.svg](https://www.decathlon.in/) |
 | DELOITTE | [deloitte.svg](https://www.deloitte.com/content/dam/assets-shared/logos/svg/a-d/deloitte.svg) |
 | DLF CYBER CITY | [dlf.svg](https://www.dlf.in/images/logo.svg) |
@@ -216,7 +217,7 @@ The artwork is stored locally. Small signs use cropped emblems or wordmarks with
 | GVK One and GSM Mall | [GVK One](https://gvkone.com/) and [GSM Mall](https://gsmmall.co.in/). Main wordmarks at the crown, omitting small slogans. |
 | LuLu Mall and Hypermarket | [Hyderabad mall](https://www.hyderabad.lulumall.in/) and [LuLu Hypermarket](https://www.luluhypermarket.in/). Separate rooftop and shop fascia marks. |
 | Aparna Neo Mall | [Mall website](https://aparnaneomall.com/). Upper corner sign with the dark blue fascia. |
-| Next Galleria and Miniso | [Next Galleria](https://nextgalleriamalls.com/), including its retailer directory. |
+| Galleria Punjagutta, Next Premia, Next Musarambagh and Miniso | The operator’s [Punjagutta](https://nextgalleriamalls.com/galleria-punjagutta.php), [Irrum Manzil](https://nextgalleriamalls.com/premia.php) and [Musarambagh](https://nextgalleriamalls.com/musarambagh.php) galleries supply the mall wordmarks and exterior references. The atlas uses WebP versions of the operator’s marks. Tenant panels use the [Hamleys](https://www.hamleys.in/) wordmark and existing retailer artwork. |
 | The Chennai Shopping Mall and MovieMax | [Store website](https://thechennaishoppingmall.com/) and [MovieMax](https://www.moviemax.co.in/static/img/movie_max_logo_app.f31c479.png). |
 | DMart and MedPlus | [DMart corporate identity](https://www.dmartindia.com/) with [vector logo](https://en.wikipedia.org/wiki/File:DMart_Logo.svg) and [MedPlus](https://www.medplusindia.com/images/medplus_logo.svg). |
 | Pantaloons, Trends and Centro | [Pantaloons](https://imagescdn.pantaloons.com/img/app/brands/pantaloons/pantaloons-logo-v2.svg), [Reliance Retail](https://relianceretail.com/reliance-trends.html) and [Centro](https://centro.style/). Light lettering on dark or coloured panels. |
@@ -342,7 +343,7 @@ The block outlines come from the local building survey. Access courts and sign p
 
 ### Secunderabad, Uppal and the northeast
 
-The [Tivoli courtyard photo](https://x.com/movie__maniac/status/1995368554208862623) informed the star marquee, ticket counter, shopfronts and billboard spacing. The miniature uses redrawn lettering and original playbill illustrations. The movie selection is illustrative.
+The [Tivoli courtyard photo](https://x.com/movie__maniac/status/1995368554208862623) informed the star marquee, ticket counter, shopfronts and billboard spacing. The marquee uses redrawn lettering. The seven small posters are an illustrative retrospective, not a show schedule. The theatrical artwork belongs to its respective owners. Sources in display order are [Mayabazar](https://en.wikipedia.org/wiki/File:Mayabazar.jpg), [Magadheera](https://en.wikipedia.org/wiki/File:Magadheera_Poster.jpg), [Eega](https://en.wikipedia.org/wiki/File:Eega_poster.jpg), [Baahubali 2](https://en.wikipedia.org/wiki/File:Baahubali_2_The_Conclusion_poster.jpg), [RRR](https://en.wikipedia.org/wiki/File:RRR_Poster.jpg), [Pushpa](https://en.wikipedia.org/wiki/File:Pushpa_-_The_Rise_(2021_film).jpg) and [Kalki 2898 AD](https://en.wikipedia.org/wiki/File:Kalki_2898_AD.jpg).
 
 The local survey provides the plots. Street frontage, planting and parking layouts are approximate. References include the [OU post office](https://www.osmania.ac.in/post-office.php), [Chennai Shopping Mall](https://thechennaishoppingmall.com/), [McDonald’s](https://www.swiggy.com/city/hyderabad/mcdonalds-as-rao-ecil-rest23721), [DMart](https://helptravelindia.com/listings/dmart-kushaiguda-hyderabad/), [Bantia](https://bantia.in/pages/contact), [Maruti Suzuki ARENA](https://www.arenaofuppal.com/), [South India Shopping Mall](https://www.southindiaeshop.com/pages/our-stores), [CMR](https://www.cmrshoppingmall.in/storelocator/index/view/id/23/), [Ratnadeep](https://magicpin.in/Hyderabad/Diamond-Point/Grocery/Ratnadeep-Supermarket/store/5b7335) and [Sai Vani](https://www.saivanihospital.com/).
 
@@ -699,4 +700,5 @@ Hyderabad high streets and cafés
 - [Dadu’s store locator](https://dadus.co.in/pages/store-locator) identifies the branches at Ratan Mahal, Jade Arcade, Sreshta Marvel and A. S. Rao Nagar. They share the burgundy lockup.
 - [Roastery Coffee House](https://roasterycoffee.co.in/banjara-hills-hyderabad/) supplies the horizontal mark for both cafés.
 - [Broadway](https://broadwaylive.in/) and [Hyderabad frontage](https://longstory.co.in/cdn/shop/files/broadway_hyderabad_9de6da1e-a2cb-4190-9f16-4433d8c397d5.avif?v=1771492288&width=1200) inform the separate storefronts at BSR One.
+- [HMDA](https://www.hmda.gov.in/wp-content/uploads/2020/07/hmda_logo.png) is the reference for the compact Charminar and wordmark on the [ReFlow unit](https://3d.loocafe.com/?unit=reflow) in Lumbini Park.
 - [Pista House](https://pistahouse.in/pages/store-locator-1) supplies the bakery mark and branch addresses.

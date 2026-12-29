@@ -4,7 +4,7 @@ import { pointInPolygon, seededRandom } from './geo.mjs';
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import type { SiteSurvey } from './heritage-site-models';
 import type { MapPoint } from './transit-data';
-import { kbrEastGateFence, kbrNorthGateFence, kbrWestParkingFence } from './kbr-visitor-layout';
+import { kbrTrails, kbrEastGateFence, kbrNorthGateFence, kbrWestParkingFence } from './kbr-visitor-layout';
 import { inKbrPilot } from './kbr-pilot-area';
 import { buildFrontage } from './landmark-boundaries';
 import { moulaCourts,qadam } from './moula-hill-precincts';
@@ -486,15 +486,24 @@ function parkPeafowl(art:SiteArt,x:number,z:number,angle:number,male:boolean,hei
 function *kbr(art:SiteArt,geo:SiteSurvey) {
   const forest=geo.grounds![0], random=seededRandom(19641024), waters=geo.water!;
   const canopy=['#667f59','#71885d','#789064','#698660','#82956d','#8a9d73'];
-  for(const [i,path] of geo.paths!.entries()){
+  const trails=kbrTrails(geo.paths!);
+  for(const [i,path] of trails.entries()){
     art.path(path,i<2?.58:.31,.165,i<2?'#adab8e':'#b7ab8d');
     if(i<2)art.path(path,.31,.182,'#c2b596');
+    // End caps fill the triangular gaps where independently surveyed
+    // branches meet at an angle.
+    for(const [x,z] of [path[0],path[path.length-1]]){
+      const r=i<2?.29:.155;
+      art.grade(oval(x,z,r,r,16),.164,i<2?'#adab8e':'#b7ab8d');
+    }
     if(i<4){
-      for(let n=3;n<path.length-1;n+=i<2?9:6){
+      for(let n=3;n<geo.paths![i].length-1;n+=i<2?9:6){
         const [x,z]=path[n],a=path[n-1],b=path[n+1];
         const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
         if(len<.3||!pointInPolygon(x,z,forest))continue;
         const bx=x-dz/len*.68,bz=z+dx/len*.68,y=art.floor(bx,bz);
+        if(!pointInPolygon(bx,bz,forest)||waters.some(w=>pointInPolygon(bx,bz,w))||
+          trails.some((p,j)=>distance2(bx,bz,p)<(j<2?.54:.4)**2))continue;
         const angle=-Math.atan2(dz,dx);
         art.box(bx,bz,.38,.115,.051,y+.16,'#938369',angle);
         art.box(bx,bz,.38,.044,.115,y+.195,'#a39376',angle);
@@ -508,7 +517,7 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
     [-422.4,-183.8,-1.50,false],[-440.4,-173.0,2.44,true],[-442.1,-171.4,1.48,false],
   ] as const){
     if(pointInPolygon(x,z,forest)&&waters.every(water=>!pointInPolygon(x,z,water))&&
-      geo.paths!.every(path=>distance2(x,z,path)>.22)){
+      trails.every(path=>distance2(x,z,path)>.22)){
       parkPeafowl(art,x,z,angle,male);
     }
   }
@@ -562,7 +571,7 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
     const x=-575+random()*180,z=-238+random()*148;
     const cover=Math.sin(x*.13-z*.035)+Math.cos(z*.17+x*.16);
     if(cover<-.54||!pointInPolygon(x,z,forest)||waters.some(w=>pointInPolygon(x,z,w)))continue;
-    if((x-f.x)**2+(z-f.z)**2<42||geo.paths!.some(p=>distance2(x,z,p)<.65))continue;
+    if((x-f.x)**2+(z-f.z)**2<42||trails.some(p=>distance2(x,z,p)<.65))continue;
     if(planted%13===0){
       const r=.47+random()*1.21;
       art.rock(x,z,r,r*.38,art.floor(x,z)-.09,'#aaa18e',x);
@@ -577,7 +586,7 @@ function *kbr(art:SiteArt,geo:SiteSurvey) {
   for(let i=0;i<240&&eastTrees<76;i++){
     const x=-397+edgeShade()*17.3,z=-182+edgeShade()*47;
     const height=.58+edgeShade()*.98;
-    if(!pointInPolygon(x,z,forest)||geo.paths!.some(path=>distance2(x,z,path)<1.02))continue;
+    if(!pointInPolygon(x,z,forest)||trails.some(path=>distance2(x,z,path)<1.02))continue;
     if(x>-382.15&&z>-154.52&&z<-148.55)continue;
     art.tree(x,z,height,canopy[eastTrees%canopy.length],eastTrees%27===0);
     if(++eastTrees%12===0)yield;

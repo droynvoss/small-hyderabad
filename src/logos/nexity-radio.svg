@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="56" viewBox="0 0 336 56">
+  <defs>
+    <path id="letters" d="M6 52V6h13q12 0 12 12T19 30H6m13 0 13 22M43 52 56 6h3l13 46M47 38h21M86 6v44h10q14 0 14-15V21q0-15-14-15ZM128 5v47m17-33q0-13 12-13t12 13v18q0 13-12 13t-12-13ZM221 6v44h12q12 0 12-11t-12-11h-12 12q11 0 11-11T233 6ZM257 52l13-46h3l13 46m-25-14h21m18 14V6h13q12 0 12 12t-12 12h-13m13 0 13 22"/>
+  </defs>
+  <g fill="none" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <use xlink:href="#letters" stroke="#ee384b" stroke-width="9"/>
+    <use xlink:href="#letters" stroke="#ffe3bf" stroke-width="3.3" stroke-linecap="round" stroke-dasharray=".1 6"/>
+  </g>
+</svg>

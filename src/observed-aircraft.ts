@@ -1,4 +1,5 @@
 import { applyIllustratedMaterial } from './illustrated-material.ts';
+import { applyReferenceLivery } from './branded-aircraft-paint.ts';
 import { isFreighter, paintAircraft } from './aircraft-livery.ts';
 import { airframeCode, eJet, helicopterCode } from './aircraft-kind.ts';
 import { helicopterGeometry, attachRotors } from './helicopter-model.ts';
@@ -320,6 +321,20 @@ export function createStoredKingfisherGeometry() {
     geometry.setIndex(indices);
   }
   return geometry;
+}
+
+// Storage paint has its own atlas. Do not tint a cached live or gate aircraft.
+export function createMaintenanceAircraft(type:string,finish:string){
+  const model=createObservedAircraft(type,true,finish==='Blue Dart Aviation');
+  const {geometry,material}=model;
+  const {airframe,sections}=geometry.userData;
+  if(airframe&&sections)applyReferenceLivery(geometry,material,'MRO '+finish,airframe,sections,
+    finish==='Blue Dart Aviation'?'#445987':'#b34642');
+  material.color.set('#e2ded2');
+  material.emissiveIntensity=.06;
+  model.lights.visible=false;
+  applyIllustratedMaterial(material,.43,'model');
+  return model;
 }
 
 // Use one mesh and artwork selection for live reports, airport animations and stands.

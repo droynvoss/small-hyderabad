@@ -1,3 +1,13 @@
+import mytvs from './logos/mytvs.webp?no-inline';
+import meil from './logos/meil.webp?no-inline';
+import stanpumps from './logos/stanpumps.webp?no-inline';
+import glspharma from './logos/glspharma.webp?no-inline';
+import orovell from './logos/orovell.svg?no-inline';
+import thyssenkrupp from './logos/thyssenkrupp.svg?no-inline';
+import kreative from './logos/kreative.webp?no-inline';
+import vrl from './logos/vrl.svg?no-inline';
+import granules from './logos/granules.webp?no-inline';
+import hamleys from './logos/hamleys.png?no-inline';
 import daram from './logos/daram.webp?no-inline';
 import asvins from './logos/asvins.webp?no-inline';
 import winvision from './logos/winvision.webp?no-inline';
@@ -28,7 +38,7 @@ import kala from './logos/kalamandir.png?no-inline';
 import rsBrothers from './logos/rs-brothers.webp?no-inline';
 import cmr from './logos/cmr-patny.png?no-inline';
 import tivoli from './logos/tivoli.svg?no-inline';
-import tivoliBills from './logos/tivoli-playbills.svg?no-inline';
+import tivoliBills from './logos/tivoli-playbills.jpg?no-inline';
 import prasads from './logos/prasads.svg?no-inline';
 import deep from './logos/prasads-deep.webp?no-inline';
 import odyssey from './logos/prasads-odyssey.webp?no-inline';
@@ -44,7 +54,9 @@ import spencers from './logos/spencers.webp?no-inline';
 import gvkOne from './logos/gvk-one.webp?no-inline';
 import luluMall from './logos/lulu-mall.webp?no-inline';
 import luluHyper from './logos/lulu-hyper.webp?no-inline';
-import nextGalleria from './logos/next-galleria.webp?no-inline';
+import nextGalleria from './logos/mall-logo-next.webp?no-inline';
+import galleria from './logos/mall-logo-galleria.webp?no-inline';
+import premia from './logos/premia-logo.webp?no-inline';
 import gsmMall from './logos/gsm-mall.webp?no-inline';
 import aparnaNeo from './logos/aparna-neo.webp?no-inline';
 import miniso from './logos/miniso.webp?no-inline';
@@ -70,6 +82,24 @@ import nissan from './logos/nissan.svg?no-inline';
 import supraja from './logos/supraja.jpeg?no-inline';
 
 export const retailLogos:Record<string,string>={
+  // https://mytvs.in/Tvs_Logo.webp
+  'MYTVS':mytvs,
+  // https://meil.in/sites/default/files/meil_logo_old_update_24.png
+  'MEIL':meil,
+  // https://cdn.prod.website-files.com/66d8c1102a3a5de0ffbccc37/66d8c65ac9adcd2db9a3ed00_stanpumps%20logo.png
+  'STANPUMPS':stanpumps,
+  // https://glspharma.com/wp-content/uploads/2026/07/cropped-cropped-logo-1.png
+  'GLS PHARMA':glspharma,
+  // https://www.orovell.com/assets/logo-wordmark-gold.svg
+  'OROVELL':orovell,
+  // https://ucpcdn.thyssenkrupp.com/img/logos/thyssenkrupp/tk_primary_logo.svg
+  'THYSSENKRUPP':thyssenkrupp,
+  // https://kreativeorganics.com/logo.png
+  'KREATIVE ORGANICS':kreative,
+  // https://www.vrlgroup.in/Images/application/app_logo.svg
+  'VRL LOGISTICS':vrl,
+  // https://www.granulesindia.com/assets/company/nav-logo.png
+  'GRANULES INDIA':granules,
   'DARAM':daram,
   'ASVINS':asvins,
   'WIN VISION':winvision,
@@ -100,7 +130,7 @@ export const retailLogos:Record<string,string>={
   'GVK ONE':gvkOne,
   'LULU MALL':luluMall,
   'LULU HYPERMARKET':luluHyper,
-  'NEXT GALLERIA':nextGalleria,
+  'HAMLEYS':hamleys,'NEXT GALLERIA':nextGalleria,'GALLERIA PUNJAGUTTA':galleria,'NEXT PREMIA':premia,
   'GSM MALL':gsmMall,
   'APARNA NEO MALL':aparnaNeo,
   'MINISO':miniso,

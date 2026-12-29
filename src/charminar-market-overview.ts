@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { atMarketStation, kamanLaneHeight, marketFootprintEdges, marketLaneHeight,
-  marketPlaza, marketPlazaHeight, marketRoutes, marketRouteStations, roadwayAt, routePaint } from './charminar-market-layout';
+  pedestrianAprons, marketPlaza, marketPlazaHeight, marketRoutes, marketRouteStations, roadwayAt, routePaint } from './charminar-market-layout';
 import { applyIllustratedMaterial } from './illustrated-material';
 import { buffer, conformSurface, polygon } from './map-geometry';
 import blockIndex from './old-city-block-index.json';
@@ -32,6 +32,7 @@ export function createMarketOverview(terrain:TerrainField,buildings:readonly Bui
   const approach=new T.Color(routePaint.kaman);
   const marketEdge=new T.Color(routePaint.bazaarEdge);
   const kamanEdge=new T.Color(routePaint.kerb);
+  for(const apron of pedestrianAprons)append(apron,.13,plaza);
   append(marketPlaza,marketPlazaHeight,plaza);
   // The already loaded tile uses the same footprint IDs as the close artwork.
   const outlines=buildings.filter(({id})=>id&&footprintIds.has(id));

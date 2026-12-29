@@ -628,7 +628,7 @@ async function run() {
           if(fixture.clearEntrance){
             await until(async()=>{
               const samples=await tab.call('aviaryMetrics',fixture.clearEntrance);
-              return samples.every(sample=>sample.roof===null);
+              return samples?.every(sample=>sample.roof===null);
             },fixture.name+' entrance free of old buildings');
           }
           if(fixture.sightlines&&span===fixture.spans.at(-1)){
@@ -698,7 +698,7 @@ async function run() {
             if(fixture.time==='night')assert.ok(deck.nightLights,'The skywalk lights are missing after dark');
           }
           if(fixture.kind==='aviary'){
-            const points=await tab.call('aviaryMetrics',fixture.buildingProbes);
+            const points=await until(()=>tab.call('aviaryMetrics',fixture.buildingProbes),fixture.name+' surrounding buildings');
             for(const point of points)assert.equal(point.roof,null,point.point.join(', ')+' intersects a base-layer roof');
           }
           if(fixture.kind==='expansion'){
@@ -790,7 +790,18 @@ async function run() {
             await tab.call('setTransportFocus','city');
           }
         }
-        if(fixture.kind==='overview')await overviewCheck(tab,fixture);
+        if(fixture.kind==='overview'){
+          await overviewCheck(tab,fixture);
+          const {polar}=await tab.call('cityOverview');
+          for(const id of ['rmz-nexity-garden','knowledge-city-garden-court']){
+            await tab.call('selectPlace',id);
+            const view=await until(async()=>{
+              const state=await tab.call('cityOverview');
+              return state.selected===id&&!state.animating&&state;
+            },id+' selection');
+            assert.ok(Math.abs(view.polar-polar)<.001,id+' changed the camera tilt');
+          }
+        }
         if(fixture.kind==='road')await roadCheck(tab,fixture);
         if(fixture.kind==='card')await cardCheck(tab,fixture);
         if(fixture.access)await stationAccessCheck(tab,fixture);

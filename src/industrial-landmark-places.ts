@@ -22,6 +22,9 @@ const entries:Record<IndustrialLandmark,Entry>={
   reddy:['dr-reddys-fto-3-bachupally','Dr. Reddy’s FTO-3','Bachupally · Pharmaceutical manufacturing',
     'FTO-3 is a formulations manufacturing unit at Survey No. 41 in Bachupally. It is part of the company’s larger campus along Bollaram Road.',
     ['Dr Reddys FTO 3','Dr Reddy’s Laboratories Bachupally','FTO III Bachupally','Formulations Hyderabad Plant FTO 3'],34,-1.44,1.2],
+  parle:['parle-g-saidabad','Parle-G Biscuit Factory','Saidabad · Food manufacturing',
+    'The factory stands along the lane north of Erra Kunta in Sayeedabad Colony.',
+    ['Parle G Factory','Parle Products Saidabad','Parle Biscuit Factory'],11,2.69,.92],
   dairy:['vijaya-dairy-lalapet','Vijaya Bhavan and Milk Products Factory','Lalapet · Dairy works',
     'Vijaya Bhavan fronts the Lalapet dairy campus, the historic home of the cooperative’s Hyderabad milk products factory.',
     ['Vijaya Dairy','Lalapet Vijaya Dairy','Vijaya Bhavan','Vijaya Milk Products Factory','Tarnaka Dairy'],37,1.18,.85],
@@ -36,7 +39,7 @@ const entries:Record<IndustrialLandmark,Entry>={
     ['Ravi Foods Unit 2','Ravi Foods Unit II','Dukes Factory Kattedan','Dukes Ravi Foods','Dukes Gaganpahad'],32,1.15,.72],
   gmr:['gmr-aero-technic-hangars','GMR Aero Technic Hangars','Shamshabad · Aircraft maintenance',
     'The airport’s maintenance base overhauls commercial aircraft. The complex includes a wide-body hangar and a dedicated paint hangar.',
-    ['GMR Aero Technic','GAT Hangars','GMR Aircraft Maintenance','RGIA MRO','GMR MRO Hyderabad'],46,.35,1.25],
+    ['GMR Aero Technic','GAT Hangars','GMR Aircraft Maintenance','RGIA MRO','GMR MRO Hyderabad'],38,.35,1.25],
 };
 
 type Layout={center:MapPoint;radius:number;footprints:[string,number][];angle?:number;retiredFootprints?:string[]};

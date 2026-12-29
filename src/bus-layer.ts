@@ -217,14 +217,14 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     lastStop=-1;
     inspect();
   }
-  function hide(){
+  function hide(preserveSelection=false){
     for(const button of buttons.values())button.remove();
     buttons.clear();pending.clear();layoutFrame=0;
     group.visible=false;
     movingBuses.clear();
     previous.clear();visible.clear();denied.clear();
     lastFilter=-Infinity;
-    release();
+    if(!preserveSelection)release();
   }
   const vicinity=new T.Box2();
   function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace,passengers?:import('./passenger-activity').PassengerActivity,hold?:import('./bus-clearance').CrossingHold){
@@ -364,8 +364,10 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
           if(!at)continue;
           const {x,y,z,dx,dz}=at;
           // Retry on the next frame when passing street traffic clears.
-          if(street?.blocked(x,y,z,dx,dz,half+.09,.14))continue;
-          if(hold?.(x,z,dx,dz,half,true,y)||movingBuses.blocked(x,y,z,dx,dz,half+.18,.14)||!busFits(at,half,clearance)){
+          // A blocked lane delays admission, but must not cancel a tracked
+          // trip as we cross from the overview into street-level traffic.
+          if(street?.blocked(x,y,z,dx,dz,half+.09,.14)||hold?.(x,z,dx,dz,half,true,y)||
+            movingBuses.blocked(x,y,z,dx,dz,half+.18,.14)||!busFits(at,half,clearance)){
             if(trip===selected){
               found=true;
               target.set(x,y,z);

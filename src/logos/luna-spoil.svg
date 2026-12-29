@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="190" viewBox="0 0 640 190">
+  <g fill="none" stroke="#fffcf5" stroke-width="12">
+    <path d="M104 58Q104 39 80 39H33Q10 39 10 53Q10 65 32 66H82Q105 66 105 80Q105 96 81 96H32Q10 96 10 79"/>
+    <path d="M158 102V39H223Q246 39 246 57Q246 75 223 75H158"/>
+    <rect x="304" y="39" width="91" height="57" rx="22"/>
+    <path d="M463 33V102M568 33V96H633"/>
+  </g>
+  <path d="M307 22L323 8H378L394 22Z" fill="#d7333b"/>
+  <path d="M6 121H634" stroke="#c9b4b3" stroke-width="4"/>
+  <text x="320" y="177" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="42" fill="#ee5255" textLength="618" lengthAdjust="spacingAndGlyphs">T H E  L O U N G E</text>
+</svg>

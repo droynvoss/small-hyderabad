@@ -192,7 +192,7 @@ function skin(art:SiteArt,rings:number,segments:number,point:(row:number,angle:n
 
 export function* buildAmaraDeepam(art:SiteArt) {
   const f=sculptureSite(art,'deepam',-.035);
-  const grounds:Ring=[[-3.40,1.78],[4.49,1.89],[5.30,-.32],[5.36,-5.67],[-7.05,-5.54],[-6.55,-4.62],[-5.40,-2.38],[-4.3,-1.17]];
+  const grounds:Ring=[[-7.75,-5.49],[-7.54,-4.31],[-6.86,-2.13],[-5.82,-.65],[-4.43,.86],[-3.3,1.61],[-1.73,2.46],[.2,2.89],[5.64,2.89],[5.64,-5.46]];
   art.grade(f.ring(grounds),.055,'#b9b8ab');
   art.prism(f.oval(.02,.06,2.78,1.90,64),f.y-.12,.46,'#b2b4ab','#d1cfc2');
   art.prism(f.oval(.02,.01,1.98,1.19,48),f.y+.31,.53,'#777f7d','#b9baac');
@@ -258,34 +258,108 @@ export function* buildAmaraDeepam(art:SiteArt) {
     return tint.copy(amber).lerp(gold,shade).lerp(lightGold,rim*.65+.08);
   },'gold');
 
-  const beds=[[-5.15,-3.77],[-3.58,-3.77],[-1.93,-3.77],[1.38,-3.77],[3.70,-3.77],[-4.18,-1.68],[3.79,-1.32]];
-  for(const [u,v] of beds){
-    art.grade(f.ring([[u-.64,v-.75],[u+.64,v-.75],[u+.64,v+.75],[u-.64,v+.75]]),.069,'#6f8555');
-    art.grade(f.ring([[u-.43,v-.53],[u+.43,v-.53],[u+.43,v+.53],[u-.43,v+.53]]),.088,'#ada690');
-    art.grade(f.oval(u,v,.30,.36,22),.091,'#849365');
-    for(const d of [-.45,.45]){
-      const [x,z]=f.at(u+d,v-.55);
-      art.rock(x,z,.095,.15,art.floor(x,z),'#67845d',u);
+  // Three formal lawns and paired shade halls either side of the water
+  // axis. Work in the same rotated frame as the lamp and its terrace.
+  const paving='#ddc7a3',kerb='#cabb9e',hedge='#4e754a';
+  const rect=(u:number,v:number,w:number,d:number)=>f.ring([
+    [u-w/2,v-d/2],[u+w/2,v-d/2],[u+w/2,v+d/2],[u-w/2,v+d/2]]);
+  const garden=(u:number,v:number,w:number,d:number)=>{
+    art.grade(rect(u,v,w,d),.074,paving);
+    art.grade(rect(u,v,w-.14,d-.14),.081,'#77a55c');
+    art.grade(rect(u,v,w-.42,d-.49),.087,'#579057');
+    for(const side of [-1,1]){
+      const a=side*(w/2-.12),b=side*(d/2-.12);
+      f.box(u+a,v,.081,d-.17,.096,.066,hedge);
+      f.box(u,v+b,w-.28,.082,.096,.066,hedge);
+      for(const t of [-1,1]){
+        const [x,z]=f.at(u+side*(w/2-.24),v+t*(d/2-.25));
+        art.cylinder(x,z,.098,.142,art.floor(x,z)+.088,'#436848',8,.082);
+        art.rock(x,z,.091,.063,art.floor(x,z)+.228,'#e49a5d',t);
+      }
+    }
+    art.grade(f.oval(u,v,.18,.18,12),.092,'#d2c6a2');
+    art.cylinder(...f.at(u,v),.091,.17,f.y+.09,'#44724e',10,.06);
+  };
+  for(const u of [-3.78,-1.91,1.89])garden(u,-3.55,1.55,2.41);
+  for(const u of [-3.75,3.72])garden(u,-1.46,1.46,1.18);
+  for(const u of [-5.74,4.13]){
+    art.grade(rect(u,-3.55,1.81,2.91),.076,kerb);
+    for(const du of [-.69,.69]){
+      for(const dv of [-1.14,-.38,.38,1.14]){
+        f.box(u+du,-3.55+dv,.079,.079,.57,.071,'#e9d7b4');
+        f.box(u+du,-3.55+dv,.12,.12,.093,.08,'#9a856e');
+      }
+      f.box(u+du,-3.55,.092,2.57,.087,.564,'#a69178');
+    }
+    f.box(u,-3.55,1.72,2.72,.075,.64,'#aa9172');
+    f.box(u,-3.55,1.69,2.69,.054,.715,'#ede1c7');
+    for(let j=-3;j<=3;j++)f.box(u,-3.55+j*.386,1.66,.019,.016,.77,'#cebd9e');
+    art.glowAt(f.model(u,-3.55,.49),1.64,1.15);
+  }
+  yield;
+
+  art.grade(rect(0,-3.83,.96,3.01),.079,kerb);
+  art.water(rect(0,-3.83,.74,2.82),.095,'#438a91');
+  for(const side of [-1,1]){
+    art.path(f.ring([[side*.75,-5.17],[side*.75,-2.03]]),.33,.091,paving);
+    for(const v of [-4.88,-4.16,-3.44,-2.72]){
+      f.box(side*.43,v,.064,.084,.039,.094,'#fff2c9');
+      art.box(...f.at(side*.43,v),.043,.048,.024,f.y+.132,'#f4cc88',0,'lamp');
     }
   }
-  for(const u of [-5.89,4.18]){
-    f.box(u,-3.03,1.20,1.85,.07,.38,'#e0dbcc');
-    for(const du of [-.48,.48])for(const dv of [-.78,.78]){
-      f.box(u+du,-3.03+dv,.058,.058,.37,.025,'#b8aea1');
-      const [x,z]=f.at(u+du,-3.03+dv);
-      art.lamp(x,z,f.y+.33);
+  for(let i=0;i<8;i++){
+    const [x,z]=f.at(0,-4.89+i*.338);
+    art.cylinder(x,z,.039,.058,art.floor(x,z)+.093,'#b2c6bb',8);
+    art.cylinder(x,z,.018,.14+.094*Math.sin(i*Math.PI/7),art.floor(x,z)+.15,'#acdbe4',6,.009,'floodlit');
+  }
+  // Continuous perimeter, interrupted at the public approach and service gates.
+  const approach:Ring=[[-7.24,-5.95],[-7.12,-4.49],[-6.43,-2.27],[-5.51,-.92],[-4.14,.48],[-3.15,1.22],[-1.65,2.08],[.25,2.42],[2.42,2.42],[3.18,2.08],[3.18,-.5]];
+  art.path(f.ring(approach),.66,.071,kerb);
+  art.path(f.ring(approach),.50,.083,'#a59e92');
+  const perimeter:Ring[]=[
+    [[-7.75,-5.49],[-7.54,-4.31],[-6.86,-2.13],[-5.82,-.65],[-4.43,.86],[-3.3,1.61],[-1.73,2.46],[.2,2.89],[5.64,2.89],[5.64,.42]],
+    [[5.64,-.5],[5.64,-5.46],[.55,-5.46]],
+    [[-.55,-5.46],[-6.75,-5.46]],
+  ];
+  for(const edge of perimeter){
+    for(let j=1;j<edge.length;j++){
+      const [u,v]=edge[j-1],[a,b]=edge[j],n=Math.ceil(Math.hypot(u-a,v-b)/.71);
+      for(let i=0;i<n;i++){
+        const p=(t:number,h:number)=>f.model(mix(u,a,t/n),mix(v,b,t/n),h);
+        art.beam(p(i,.08),p(i+1,.08),.094,'#bcaa92',.071);
+        art.beam(p(i,.20),p(i+1,.20),.018,'#496467');
+        art.beam(p(i,0),p(i,.24),.056,'#e6d4b0');
+      }
     }
   }
-  art.grade(f.ring([[-.66,-5.10],[.12,-5.10],[.12,-2.21],[-.66,-2.21]]),.076,'#789495');
-  for(const v of [-4.85,-4.45,-4.07,-3.69,-3.31,-2.93,-2.55]){
-    const [x,z]=f.at(-.27,v);
-    art.cylinder(x,z,.047,.028,art.floor(x,z)+.079,'#bebba7',10);
+  art.path(f.ring([[3.19,-.03],[6.46,-.03]]),.51,.092,'#cdbda4');
+  art.path(f.ring([[0,-5.86],[0,-5.21]]),.96,.089,paving);
+  // Low planting along the entrance keeps the sightline to the flame open.
+  for(const side of [-1,1]){
+    const v=side<0?-1.06:1.23;
+    art.grade(rect(4.66,v,1.33,side<0?1.33:1.77),.081,'#709456');
+    for(let i=0;i<5;i++){
+      const [x,z]=f.at(5.18,side*(.6+i*.302));
+      art.tree(x,z,.53+(i%2)*.19,'#517d55');
+    }
   }
-  for(const u of [-5.24,4.97])for(const v of [-5.15,-4.47,-1.08]){
-    const [x,z]=f.at(u,v),y=art.floor(x,z);
-    art.cylinder(x,z,.027,.37,y,'#888d83',8);
-    art.lamp(x,z,y+.37);
+  for(const [u,v] of [[-7.16,-2.18],[-6.72,-1.48],[-6.21,-.81],[-5.67,-.26],
+    [-5.01,.39],[-4.3,.96],[-3.54,1.52],[-2.83,1.9],[-2.03,2.36]]){
+    const [x,z]=f.at(u,v);
+    art.tree(x,z,.68+.14*Math.cos(u*4),'#4f8158');
   }
+  for(const u of [-6.79,-4.79,-.97,.98,3.08,5.28]){
+    const [x,z]=f.at(u,-5.06);
+    art.cylinder(x,z,.019,.35,art.floor(x,z)+.074,'#637475',8);
+    art.box(x,z,.061,.061,.052,art.floor(x,z)+.414,'#f1d395',0,'lamp');
+  }
+  for(let i=0;i<6;i++){
+    f.box(0,-1.96-i*.067,1.27,.076,.269-i*.039,.062,'#d5c9ae');
+  }
+  art.pedestrianRoutes=[
+    {path:f.ring([[-6.56,-5.27],[-.77,-5.27],[-.77,-2.26]]),count:3,speed:.108,offset:.097,passing:.046},
+    {path:f.ring([[.72,-2.21],[.72,-5.27],[4.87,-5.27]]),count:3,speed:.116,offset:.098,passing:.046},
+  ];
   for(const [u,v] of [[-1.97,.96],[.62,1.31],[1.93,-.76],[-1.84,-1.03]]){
     const [x,z]=f.at(u,v);
     art.uplight(x,z,3.8,6);

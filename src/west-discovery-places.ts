@@ -68,7 +68,7 @@ export const westDiscoverySites = [
     key:'west-discovery:kbr-gate',id:'kbr-park-main-gate',name:'KBR National Park Main Gate',category:'Banjara Hills · Park entrance',
     center:kbrMainGate,span:14,angle:2.94,polar:1.15,lift:.76,radius:9,importance:3,labelSpan:113,
     aliases:['KBR Park Gate','KBR main entrance','KBR Park visitor entrance'],
-    clearTrees:[-413.05,-198.02,-409.99,-195.54],
+    clearTrees:[-413.38,-199.31,-408.4,-195.29],
     fact:'Blue-and-gold ironwork and peacock sculptures mark the Road No. 2 entrance. The forecourt connects to the outer jogging track and inner woodland paths.',
     footprintIds:['4deaed7c-89b7-48d0-bafe-9a94f4f1ac87'],footprintHeights:[.32],
   },

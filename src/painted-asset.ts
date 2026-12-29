@@ -15,7 +15,7 @@ export type SpecialLhbAsset='lhb-shatabdi'|'lhb-eog'|'lhb-vistadome'|'lhb-humsaf
 
 export type PaintedAsset = 'elephant-statue'|'elephant'|'giraffe'|'tiger'|'hippo'|'rickshaw'|'scooter'
   |'lion'|'lioness'|'bear'|'deer'|'rhino'|'leopard'|'gaur'|'hyena'|'macaque'
-  |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'ambedkar'|'masab-seated-buddha'|'hussain-sagar-buddha'|'ktm-duke-390'|'ktm-450-exc'|'ktm-790-adventure'|'bus'|'bus-express'|'cab'|'truck'|'wap4'|'lhb'|'icf-sleeper'|'icf-general'
+  |'otter'|'crocodile'|'ostrich'|'rhea'|'pelican'|'ambedkar'|'papanna'|'masab-seated-buddha'|'hussain-sagar-buddha'|'ktm-duke-390'|'ktm-450-exc'|'ktm-790-adventure'|'bus'|'bus-express'|'cab'|'truck'|'wap4'|'lhb'|'icf-sleeper'|'icf-general'
   |VandeAsset|SpecialLhbAsset|ShowroomAsset;
 
 type PaintedMesh={geometry:T.BufferGeometry;material:T.MeshStandardMaterial};
@@ -117,7 +117,7 @@ export async function loadPaintedAsset(name:PaintedAsset):Promise<PaintedMesh> {
     // The last waiter can take the source mesh. Earlier waiters get a mesh
     // they can deform or dispose independently. There is no resident template.
     const result=pending.consumers===1?shared:{geometry:shared.geometry.clone(),material:copyMaterial(shared.material)};
-    const sculpture=name==='ambedkar'||name==='elephant-statue'||name==='masab-seated-buddha'||name==='hussain-sagar-buddha';
+    const sculpture=name==='papanna'||name==='ambedkar'||name==='elephant-statue'||name==='masab-seated-buddha'||name==='hussain-sagar-buddha';
     applyIllustratedMaterial(result.material,sculpture?1.16:.88,sculpture?'sculpture':'model');
     return result;
   }finally{

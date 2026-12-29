@@ -1,7 +1,8 @@
 import { hospitalBadge } from './hospital-signs';
 import { compoundGrounds } from './compound-grounds';
 
-import { pointInPolygon, seededRandom } from './geo.mjs';
+import { cinema, mall } from './west-multiplexes';
+import { pointInPolygon } from './geo.mjs';
 import { wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
@@ -51,7 +52,7 @@ const finishes:Record<string,Finish>={
 const profiles:Record<string,string>={
   'honer-aquantis':'aquantis','honer-vivantis':'vivantis','manjeera-diamond-towers':'diamond',
   'aparna-sarovar':'sarovar','aparna-sarovar-zenith':'zenith','aparna-sarovar-zicon':'zicon',
-  'aparna-sarovar-towers':'sarovar','aparna-neo-mall':'gar','primark-cygnus':'cygnus','primark-inspira':'inspira',
+  'aparna-sarovar-towers':'sarovar','primark-cygnus':'cygnus','primark-inspira':'inspira',
   'my-home-sayuk':'sayuk','my-home-tridasa':'tridasa','manthan-school-tellapur':'school',
   'meru-international-school-tellapur':'school','tifr-hyderabad':'tifr',
 
@@ -66,7 +67,7 @@ const profiles:Record<string,string>={
 const captions:Record<string,string>={
   'honer-aquantis':'HONER AQUANTIS','honer-vivantis':'HONER VIVANTIS','manjeera-diamond-towers':'MANJEERA DIAMOND',
   'aparna-sarovar':'APARNA SAROVAR','aparna-sarovar-zenith':'SAROVAR ZENITH','aparna-sarovar-zicon':'SAROVAR ZICON',
-  'aparna-sarovar-towers':'SAROVAR TOWERS','aparna-neo-mall':'APARNA NEO MALL','primark-cygnus':'CYGNUS','primark-inspira':'PRIMARK INSPIRA',
+  'aparna-sarovar-towers':'SAROVAR TOWERS','primark-cygnus':'CYGNUS','primark-inspira':'PRIMARK INSPIRA',
   'my-home-sayuk':'MY HOME SAYUK','my-home-tridasa':'MY HOME TRIDASA','manthan-school-tellapur':'MANTHAN',
   'meru-international-school-tellapur':'MERU','tifr-hyderabad':'TIFR HYDERABAD',
 
@@ -263,7 +264,7 @@ function *complex(art:SiteArt,s:Survey,id:string){
       if(face.length<.32)continue;
       towerFacades(face,y,f,p,i,open);
       if(id==='uoh-library'&&face.length>1.2)arches(art,face,y,.13,'#e8e8df');
-      if(id==='tifr-hyderabad'||id==='aparna-neo-mall'){
+      if(id==='tifr-hyderabad'){
         face.panel(.06,.94,y+h*.43,top-.095,p.glass,'glass',.042);
         const bays=Math.max(4,Math.round(face.length/.31));
         for(let n=1;n<bays;n++){
@@ -289,9 +290,6 @@ function *complex(art:SiteArt,s:Survey,id:string){
           const side=face.textDirection;
           facadeMark(face,'MRNH',.5-side*.33,level,.38,.38,.138,paper,true,'MRNH');
           facadeMark(face,name,.5+side*.069,level,face.length*.614,.236,.14,'#fffef2',true,null);
-        }else if(id==='aparna-neo-mall'){
-          face.ledge(.62,.93,top-.82,top-.115,.109,'#243b71');
-          facadeMark(face,name,.775,top-.466,face.length*.28,.58,.121,'#ffce12');
         }else{
           const level=id==='uoh-library'?.93:f>12?.695:.57;
           if(name==='MERU'){
@@ -396,71 +394,6 @@ function *office(art:SiteArt,s:Survey){
   yield* compoundGrounds(art,'npci-puppalaguda','NPCI');
   yield;
 }
-function *cinema(art:SiteArt,s:Survey){
-  const block=s.blocks[0],mass=building(art,block,2.47,'#e1ded2','#b5b4a9');
-  const {faces,y,top}=mass,face=edgeFacing(faces,1,.03);
-  const edgePoints:Ring=[.11,.32,.57,.81,.95].map(t=>{
-    const [x,,z]=face.point(t,0,.63);
-    return [x,z];
-  });
-  art.path(edgePoints,.31,.072,'#bab6a7');
-  for(const t of [.02,.17,.88,.98]){
-    const [x,,z]=face.point(t,0,.55);
-    art.box(x,z,.075,.075,.21,art.floor(x,z),'#7a7771');
-  }
-  for(const side of faces){
-    side.ledge(.015,.985,top-.081,top-.026,.057,'#d1cdbc');
-    const random=seededRandom(Math.round(side.length*138));
-    for(let i=0;i<202;i++){
-      const x=.020+random()*.960,base=y+1.08+random()*1.25,w=(.013+random()*.022)/side.length;
-      side.panel(x-w,x+w,base,base+.014+(i%3)*.01,i%3===0?'#b5afa0':'#c8c3b6','solid',.025);
-    }
-  }
-  for(let i=0;i<29;i++){
-    const a=.08+i*.031,b=a+.032;
-    const curve=1.31*Math.sin(Math.min(1,(i+1)/12)*Math.PI/2);
-    face.panel(a,b,y+.065,y+.071+curve,'#454e47','glass',.036);
-    if(i>8&&i%8===2)face.panel(a+.005,b-.002,y+.11,y+1.14,'#ba9b5c','metal',.072);
-  }
-  canopy(art,face,y+1.38,.55,.31,'#e5ded0');
-  label(face,'ALLU CINEMAS',y+1.615,'#c3a46e',.57);
-  for(const [i,shed] of s.blocks.slice(1).entries()){
-    const mass=building(art,shed,.86,'#989b96','#9d9f9c');
-    const q=yard(art,mass.f.x,mass.f.z,-mass.f.angle);
-    for(let k=-4;k<=4;k++)q.box(k*mass.f.w/11,0,.033,mass.f.d*.93,.027,mass.top,'#bbb9ac');
-    canopy(art,edgeFacing(mass.faces,.2,-1),mass.y+.53,.6,.22);
-    if(i===0)yield;
-  }
-  yield* compoundGrounds(art,'allu-cinemas');
-}
-function *mall(art:SiteArt,s:Survey){
-  const mass=building(art,s.blocks[0],2.63,'#bbb5a8','#a8a49b');
-  const {faces,y,top}=mass,face=edgeFacing(faces,0,1);
-  for(const side of faces){
-    side.panel(.023,.978,y+.11,y+.67,'#667e83','glass',.023);
-    side.panel(.02,.98,y+.72,y+.83,'#696c69');
-    side.ledge(.02,.98,top-.15,top-.079,.095,'#546e86');
-  }
-  face.panel(.04,.60,y+1.19,top-.17,'#b8b9b3');
-  face.panel(.62,.97,y+.87,top-.18,'#526077');
-  face.ledge(.65,.945,y+1.06,top-.35,.047,'#b16756');
-  for(let i=0;i<9;i++){
-    const x=.07+(i%5)*.095+(i>4?.021:0),h=y+(i>4?1.35:2.05);
-    face.ledge(x,x+.063,h,h+.34,.058,['#b87b64','#69849a','#c0ad73'][i%3]);
-    face.panel(x+.01,x+.054,h+.10,h+.295,['#d4b294','#879ba8','#8f686c'][i%3],'solid',.066);
-  }
-  canopy(art,face,y+.83,.39,.49);
-  lobby(face,y,.69,'#516e78');
-  face.ledge(.336,.661,top-.33,top+.198,.121,'#f4eee3');
-  facadeMark(face,'GSM MALL',.499,top-.061,face.length*.294,.42,.135,'#eb6c28');
-  label(face,'INOX',y+1.01,'#84a3ca',.265);
-  label(face,'CENTRO',y+1.72,'#e2c389',.797);
-  yield* compoundGrounds(art,'gsm-mall','GSM');
-  const f=mass.f;
-  for(const side of [-1,1])equipment(art,f,side*.83,.12,.57,.85,top,.18);
-  yield;
-}
-
 function* healthCity(art:SiteArt) {
   // Keep the access-road and building clearances traced into the survey.
   for(const line of healthSurvey.boundary as Ring[]){
@@ -564,7 +497,7 @@ export function drawWestSite(art:SiteArt,id:string){
   if(id==='uoh-idrc')return idrc(art);
   if(id==='uoh-amphitheatre')return amphitheatre(art);
   const s=surveys[id];
-  return id==='npci-puppalaguda'?office(art,s):id==='allu-cinemas'?cinema(art,s):id==='gsm-mall'?mall(art,s):complex(art,s,id);
+  return id==='npci-puppalaguda'?office(art,s):id==='allu-cinemas'?cinema(art,s):id==='gsm-mall'||id==='aparna-neo-mall'?mall(art,s,id):complex(art,s,id);
 }
 export function westCampusBuilder(art:SiteArt,_survey:unknown,site:CitySite) {
   return drawWestSite(art,site.id);

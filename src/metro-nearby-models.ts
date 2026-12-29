@@ -1,3 +1,5 @@
+import { musarambaghGrounds } from './mall-grounds';
+import { musarambaghFront } from './galleria-fronts';
 import { compoundGrounds } from './compound-grounds';
 import { schoolSign } from './school-signs';
 import { hospitalBadge } from './hospital-signs';
@@ -75,10 +77,7 @@ function lettering(art:SiteArt,front:Wall,spec:ContextSpec,y:number,height:numbe
     return;
   }
   if(spec.id==='next-galleria-musarambagh'){
-    const middle=y+height*.76,rise=Math.min(.71,height*.3),width=rise*1.68;
-    const half=Math.min(.42,(width+.12)/front.length*.5);
-    front.ledge(.5-half,.5+half,middle-rise*.56,middle+rise*.56,.096,'#303451');
-    facadeMark(front,'NEXT GALLERIA',.5,middle,width,rise,.114,'#fff8eb');
+    musarambaghFront(front,y);
     return;
   }
   if(spec.id==='dmart-lb-nagar'||sign==='CHENNAI SHOPPING MALL'){
@@ -323,7 +322,7 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
   art.prism(p,footing,height+(base-footing),profile.wall,profile.roof);
   roofEdge(art,p,base+height,profile.trim,.063);
   for(const [side,face] of faces.entries()){
-    if((custom||hall||bawarchi&&index===0)&&face===front)continue;
+    if((custom||hall||spec.id==='next-galleria-musarambagh'||bawarchi&&index===0)&&face===front)continue;
     if(spec.id==='amsri-central-court'&&face.length>1){
       for(let floor=0;floor<8;floor++){
         const low=base+.09+floor*.353;
@@ -338,7 +337,42 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
       }
     }else facadeWall(face,side,base,height,profile,spec.style);
   }
-  if(hall){
+  if(spec.id==='railway-recruitment-board'){
+    // The short projecting bay is already against the approach road.
+    // Recess the entry in the adjacent wing instead of extending a porch.
+    const wing=faces[0];
+    wing.panel(.018,.982,y+.215,y+.39,'#f8f0d8','solid',.032);
+    facadeMark(wing,'RAILWAY RECRUITMENT BOARD',.5,y+.306,wing.length*.88,.121,.048,'#233d60',false,null);
+    wing.ledge(.31,.69,y+.013,y+.209,.036,'#44493d');
+    for(let i=0;i<16;i++)wing.ledge(.32+i*.023,.325+i*.023,y+.019,y+.209,.049,'#afa68d');
+  }else if(spec.id==='musheerabad-police-station'){
+    // The nameboard spans a freestanding gate below the elevated metro.
+    const [x,,z]=front.point(.5,0,.51);
+    const gate=yard(art,x,z,Math.atan2(-front.nx,front.nz));
+    const lintel=walls(art,gate.rectangle(0,0,1.01,.048))[2];
+    front.panel(.32,.68,y+.01,y+.349,'#243644','glass',.038);
+    front.ledge(.294,.706,y+.35,y+.38,.115,'#fff2df');
+    for(const u of [-.411,.411]){
+      gate.box(u,0,.081,.085,.433,y-.017,'#8b8885');
+      gate.box(u,0,.093,.094,.044,y+.405,'#eee7d9');
+    }
+    lintel.ledge(0,1,y+.444,y+.598,.019,'#242637');
+    lintel.ledge(0,1,y+.44,y+.459,.021,'#b72e32');
+    facadeMark(lintel,'ముషీరాబాద్ పోలీస్ స్టేషన్',.5,y+.564,.58,.05,.027,'#ffffff',false,null);
+    facadeMark(lintel,'MUSHEERABAD POLICE STATION',.5,y+.497,.931,.059,.027,'#ffffff',false,null);
+  }else if(spec.id==='sr-nagar-police-station'){
+    front.ledge(.006,.994,y,y+height,.06,'#657d94');
+    for(let i=0;i<8;i++)for(let j=0;j<5;j++){
+      const a=.314+i*.084,h=y+.052+j*.246;
+      front.panel(a,a+.081,h,h+.24,j%2?'#436584':'#486b88','glass',.067);
+    }
+    front.ledge(.507,.801,y+.017,y+.405,.077,'#1b323f');
+    front.ledge(.457,.856,y+.401,y+.455,.228,'#dbcdbb');
+    for(const t of [.457,.824])front.ledge(t,t+.032,y+.017,y+.417,.221,'#ded9cb');
+    for(const [name,h] of [['SR NAGAR',.926],['POLICE STATION',.833]] as const)
+      facadeMark(front,name,.157,y+h,.628,.081,.079,'#fff9ed',false,null);
+    for(let i=0;i<11;i++)front.ledge(.346+i*.06,.36+i*.06,y+1.244,y+1.284,.203,'#363f48');
+  }else if(hall){
     // The auditorium opens onto the long northern edge facing the main road.
     const cream='#edd7a1',bronze='#8a5338';
     front.panel(0,1,base,base+height,cream);
@@ -391,7 +425,7 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
     const wordMark=index===1?'OP BLOCK':'GANDHI MEDICAL COLLEGE';
     word(front,wordMark,.50,y+.66,Math.min(.051,front.length/(wordMark.length*6.3)),'#e4dbc8',false,.032,'lamp');
   }
-  if(spec.style==='mall'&&index===0){
+  if(spec.style==='mall'&&index===0&&spec.id!=='next-galleria-musarambagh'){
     const [x,,z]=front.point(.73,y,.041);
     const q=yard(art,x,z,Math.atan2(-front.nx,front.nz));
     q.box(0,0,Math.min(.68,front.length*.22),.12,.33,y+.34,'#a17d6c');
@@ -699,6 +733,7 @@ function* render(art:SiteArt,spec:ContextSpec) {
   if(spec.id==='dadus-jade-arcade'){yield* jadeSweetShop(art,spec);return;}
   if(spec.style==='esi')yield* esicGrounds(art);
   if(spec.id==='genpact-uppal'){yield* genpactCampus(art,spec.parts);return;}
+  if(spec.id==='next-galleria-musarambagh')yield* musarambaghGrounds(art,spec.parts[0].p);
   if(spec.id==='sita-city-one'){yield* cityOne(art,spec);return;}
   if(spec.style==='tower'){tower(art,spec);return;}
   if(spec.style==='arena'){arena(art,spec);return;}

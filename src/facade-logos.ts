@@ -21,9 +21,19 @@ import { roasteryLogos } from './roastery-logos';
 import { broadwayLogos } from './broadway-logos';
 import { highStreetLogos } from './high-street-logos';
 import { commercialLogos } from './commercial-logos';
+import { industrialWorksLogos } from './industrial-works-logos';
+// Street-facing white lettering from https://lunabooks.in/cdn/shop/files/Luna_COLOR.png
+import lunaBooks from './logos/luna-books.webp?no-inline';
+import { westMultiplexLogos } from './west-multiplex-logos';
+import { jubileeDiningLogos } from './jubilee-dining-logos';
+import { neighbourLogos } from './churrolto-neighbours-logos';
+import { banjaraDiningLogos } from './banjara-dining-logos';
+import { lunaEastLogos } from './luna-east-logos';
+import { lunaWestLogos } from './luna-west-logos';
+import { lunaCafeLogos } from './luna-cafes-logos';
 import { factoryLogos } from './factory-logos';
 
-export const facadeLogos=new Map(Object.entries({...commercialLogos,...highStreetLogos,...chutneysLogos,...roasteryLogos,...broadwayLogos,...eastRetailLogos,...lvpeiLogos,...techCorridorLogos,...factoryLogos,...hospitalLogos,...retailLogos,
+export const facadeLogos=new Map(Object.entries({...commercialLogos,...highStreetLogos,...chutneysLogos,...roasteryLogos,...broadwayLogos,...eastRetailLogos,...lvpeiLogos,...techCorridorLogos,...industrialWorksLogos,...factoryLogos,...hospitalLogos,...retailLogos,
   ...districtLogos,...bakeryShopLogos,...defenceShopLogos,
   ...northAvenueLogos,...eastAvenueLogos,...westAvenueLogos,
-  ...schoolLogos,...kbrRowLogos,...northParadeLogos,...eastParadeLogos,...westParadeLogos,...frontageLogos,IKEA:ikea}));
+  ...schoolLogos,...kbrRowLogos,...northParadeLogos,...eastParadeLogos,...westParadeLogos,...frontageLogos,...westMultiplexLogos,...jubileeDiningLogos,...banjaraDiningLogos,...neighbourLogos,...lunaEastLogos,...lunaWestLogos,...lunaCafeLogos,LUNA:lunaBooks,IKEA:ikea}));

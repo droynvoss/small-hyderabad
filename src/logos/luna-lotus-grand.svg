@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="88" viewBox="0 0 1200 88">
+  <defs>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#64512b"/><stop offset=".32" stop-color="#a48140"/>
+      <stop offset=".6" stop-color="#714c1e"/><stop offset="1" stop-color="#af8641"/>
+    </linearGradient>
+  </defs>
+  <text x="600" text-anchor="middle" y="79" font-family="Times New Roman,serif" font-size="109" font-weight="bold" fill="url(#brass)" textLength="1190" lengthAdjust="spacingAndGlyphs">LOTUS GRAND JUBILEE</text>
+</svg>

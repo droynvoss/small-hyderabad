@@ -1,3 +1,4 @@
+import { pistaMark } from './pista-house';
 import { yard } from './heritage-district-kit';
 import { schoolSign } from './school-signs';
 import { pointInPolygon } from './geo.mjs';
@@ -971,6 +972,7 @@ function* westOffices(art:SiteArt,key:keyof typeof west){
       lobby.ledge(.77,.92,top-.60,top-.08,.133,'#302e2a');
       lobby.ledge(.065,.267,y+.79,y+1.24,.112,'#3c3226');
       facadeMark(lobby,'PISTA HOUSE',.166,y+1.015,lobby.length*.19,.41,.125,'#fdd489');
+      Object.assign(art.signs!.at(-1)!,{tenantId:'pista-house-preston-prime',paintMark:pistaMark});
       facadeMark(lobby,'PVR',.845,top-.34,1.06,.36,.15,'#f6ce75');
       // Keep the basement entrance on the short service elevation,
       // separate from the shallow pedestrian forecourt and the PVR sign.

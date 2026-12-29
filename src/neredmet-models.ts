@@ -1,3 +1,4 @@
+import {balaAnjaneya,neighbourhoodTemple,vimana} from './shrine-tower';
 import {exterior,frame,type Point3,type Ring,type SiteArt} from './site-model-kit';
 import {masonryBoundary,rectangle} from './bolarum-landscape';
 import {edgeFacing,roofEdge,walls,word} from './hitec-facade';
@@ -119,10 +120,10 @@ function gate(art:SiteArt,a:MapPoint,b:MapPoint,style:'school'|'kali'|'moodu'){
     sign(art,center,angle,length*.83,ground+h+.026,style==='moodu'?'MOODU GULLU':'HYDERABAD KALIBARI',paint[0]);
     art.glow(...center,ground+h-.08,1.32,2.9);
   }
-  const half=style==='moodu'?1:.5;
+  const half=style==='moodu'?.26:.33;
   for(let i=1;i<Math.round(length/.054);i++){
     const t=i/Math.round(length/.054);
-    if(half===.5&&t>.33&&t<.67)continue;
+    if(t>half&&t<1-half)continue;
     const p=at(t),high=(style==='moodu'?.31:.23)+Math.sin(t*Math.PI)*.05;
     art.box(...p,.012,.013,high,art.floor(...p)+.036,style==='moodu'?'#774644':'#6d736b',angle);
   }
@@ -213,7 +214,7 @@ function* kalibari(art:SiteArt) {
 
 function* moodu(art:SiteArt){
   const q=survey.moodu;
-  const f=frame(q.roof),y=art.floor(f.x,f.z)+.59;
+  const paints=['#c55840','#21897b','#ad4c71'];
   art.grade(q.court,.034,'#bda98c');
   for(const [j,part] of q.shrine.entries()){
     const {top,sides}=block(art,part,['#b2855c','#b88f60','#ad8059'][j],['#a87c63','#b58d60','#a2735c'][j]);
@@ -221,14 +222,22 @@ function* moodu(art:SiteArt){
     art.arch(x,z,top-part.h+.027,.15,.23,angle,'#69524b',true);
     art.glow(x,z,top-.13,1.35,2.3);
     const {at:[u,v]}=part;
-    art.box(u,v,.19,.22,.048,top,'#cbad81');
-    art.cylinder(u,v,.041,.105,top+.04,'#b9a369',8,.012);
+    const color=paints[j];
+    roofEdge(art,part.p,top-.033,'#ffe3b0',.039);
+    vimana(art,u,v,top,.43,angle,color,j===1?'#a84839':'#337584',j===1?4:3);
+    // Short porches leave a separate roofline and a clear approach for each door.
+    const base=top-part.h;
+    for(const t of [.14,.86]){
+      const [a,,b]=face.point(t,base,.214);
+      art.cylinder(a,b,.028,part.h-.04,base,color,8);
+      for(const h of [.035,part.h-.085])art.box(a,b,.074,.074,.045,base+h,'#fbd498',angle);
+    }
+    const [a,,b]=face.point(.5,base,.143);
+    art.box(a,b,face.length*.97,.296,.038,top-.046,color,angle);
+    art.box(a,b,face.length*.99,.302,.014,top-.011,'#ffd69e',angle);
+    art.path([[a,b],[789.52,-740.48],[789.23,-740.79]],.149,.048,'#e5cfa8');
+    yield;
   }
-  for(const u of exterior(q.roof)){
-    const floor=art.floor(...u);
-    art.cylinder(...u,.028,y-floor,floor,iron,6);
-  }
-  art.prism(q.roof,y,.043,'#70888f','#7b939d');
   const gateLine=along(q.front[0],q.front[1]);
   const from=gateLine.at(.26),to=gateLine.at(.70);
   gate(art,from,to,'moodu');
@@ -239,7 +248,10 @@ function* moodu(art:SiteArt){
     art.dome(...p,.098,.17,g+.75,colors[(i+1)%3]);
     art.cylinder(...p,.024,.068,g+.891,'#b8a173',8,.012);
   }
-  yield* masonryBoundary(art,survey.walls.moodu,'grounds');
+  const [west,east]=q.front;
+  yield* masonryBoundary(art,[[from,west,[788.16,-738.77],[790.94,-739.09],[790.62,-740.98],east,to]],'grounds');
+  light(art,788.81,-740.38);
+  light(art,790.35,-740.56);
   yield* trees(art,survey.treeList.moodu);
 }
 
@@ -314,6 +326,14 @@ function* easternLake(art:SiteArt,key:'lake'|'banda'){
 }
 
 export const neredmetBuilders:Record<NeredmetKey,(art:SiteArt)=>Generator<void>>={
+  'neredmet:kasi':art=>neighbourhoodTemple(art,784.02,-747.35,.73,2.23,1.72,'#e2cf9e','#688ca3',3),
+  'neredmet:ganesh':art=>neighbourhoodTemple(art,835.84,-738.04,0.61,0.94,-1.63,'#ffe0af','#b34f43',2),
+  'neredmet:mata':art=>neighbourhoodTemple(art,851.58,-709.68,1.28,0.69,-0.05,'#ffdfaf','#c74336',3),
+  'neredmet:shirdi':art=>neighbourhoodTemple(art,793.12,-694.62,1.12,1.43,1.54,'#fff5e3','#f3dfb0',3),
+  'neredmet:ram':art=>neighbourhoodTemple(art,763.06,-915.77,2.58,4.78,0.985,'#ffe3a7','#4a8a8e',4),
+  'neredmet:vinayaka':art=>neighbourhoodTemple(art,804.43,-660.78,1.5,1.37,-0.28,'#fadaa6','#479088',3),
+  'neredmet:hanuman':art=>neighbourhoodTemple(art,772.89,-854.11,1.16,1.95,-0.03,'#f4bd84','#d76323',3),
+  'neredmet:bala':balaAnjaneya,
   ...safilgudaFrontageBuilders,
   'neredmet:safilguda-canopy':safilgudaCanopy,'neredmet:safilguda-banks':safilgudaBanks,'neredmet:safilguda-walk':safilgudaWalkDetail,
   'neredmet:safilguda-retail':safilgudaRetailDetail,

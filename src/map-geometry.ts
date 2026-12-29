@@ -7,7 +7,7 @@ import { gachibowliPiers, gachibowliWidthAt, isGachibowliDeck } from './gachibow
 import { flyoverWidthAt } from './hyderabad-flyovers.mjs';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { pointInPolygon } from './geo.mjs';
-import { isCharminarPlazaRoad } from './charminar-pedestrian.mjs';
+import { isCharminarPlazaRoad, replacedMarketRoad } from './charminar-pedestrian.mjs';
 import { medianPiers } from './flyover-furniture';
 import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
 import { applyIllustratedMaterial } from './illustrated-material';
@@ -461,6 +461,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const grade=road.y??0;
     const y=.055;
     const width=roadWidth(centerline);
+    if(replacedMarketRoad(centerline)||replacedMarketRoad(road))continue;
     const pavedSquare=isCharminarPlazaRoad(road);
     const path=paint.priority===0;
     if(districtOverview&&(main||path))continue;

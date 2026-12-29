@@ -11,6 +11,13 @@ export type MarketStation = {
   distance:number;
 };
 
+export const pedestrianAprons:Ring[]=[
+  [[100.7,485.23],[104.46,485.37],[102.45,490.96],[100.81,500.05],[100.04,500.51],
+    [97.78,500.25],[99.87,490.75],[100.68,487.74]],
+  [[105.22,482.63],[112.29,484.02],[112.07,485.08],[105.16,483.91]],
+  [[103.06,477.36],[104.02,477.62],[104.69,480.68],[102.4,480.08],[101.23,480.15]],
+];
+
 export const marketPlaza=paths.circle as Ring;
 export const marketPlazaHeight=.148;
 export const marketLaneHeight=.137;

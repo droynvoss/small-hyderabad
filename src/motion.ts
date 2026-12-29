@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { METRES_PER_MAP_UNIT, pointInPolygon, project, seededRandom } from './geo.mjs';
 import { metroCar, metroPitch, metroPivot, metroDoorPitch, metroUnit } from './metro-car';
-import { TrainLights, metroLightBounds, trainLightBounds } from './train-lights';
+import { inCharminarWalk } from './charminar-pedestrian.mjs';
+import { TrainLights, metroLightBounds, trainLightBounds, markSaloonGlass, lightSaloon } from './train-lights';
 import type { MetroTimetable, Route as TransitRoute } from './transit-data';
 import type { TransportFocus } from './transit-data';
 import { pavementWidth, smoothRoad } from './road-layout.mjs';
@@ -924,12 +925,13 @@ function expressFormation({service}:ExpressRun):readonly ExpressRollingStock[] {
     consist==='lhb'?'lhb':i<3||i>=coaches-3?'icf-general':'icf-sleeper')];
 }
 
-function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
+function buildTrains(routes: readonly Route[],tracks:TrackIndex,night:{value:number}): Train[] {
   const result: Train[] = [];
   if (!routes.length) return result;
   const overviewMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   const metroGeometries=routes.some(route=>route.kind==='metro')?[metroCar(-1),metroCar(0),metroCar(1)]:[];
   const railGeometries=[commuterParts(-1),commuterParts(0),commuterParts(1),commuterParts(0,true)];
+  for(const geo of railGeometries)markSaloonGlass(geo,'mmts');
   const railWidth=Math.max(...railGeometries.map(geometry=>{
     geometry.computeBoundingBox();
     const {min,max}=geometry.boundingBox!;
@@ -944,6 +946,7 @@ function buildTrains(routes: readonly Route[],tracks:TrackIndex): Train[] {
     const modelGeometries = metro ? metroGeometries : railGeometries;
     const mat = material();
     applyIllustratedMaterial(mat,.62,'model');
+    if(!metro)lightSaloon(mat,night);
     const metroDemoCount = route.id === 'metro-green' ? 1 : 2;
     const metroCapacity = Math.max(metroDemoCount, METRO_SLOTS[route.id ?? ''] ?? 0);
     const defaultCapacity = metro?metroCapacity:MMTS_CAPACITY;
@@ -988,6 +991,7 @@ export class CityMotion {
   readonly root = new THREE.Group();
   private readonly groups: Record<MotionLayer, THREE.Group> = {traffic:new THREE.Group(),boats:new THREE.Group(),trains:new THREE.Group()};
   private readonly enabled: Record<MotionLayer, boolean> = {traffic:true,boats:true,trains:true};
+  roadsReady=true;
   private readonly streetFlow=new StreetFlow();
   private fleet:RoadFleet[]=[];
   private lamps?:RoadLamps;
@@ -1123,7 +1127,7 @@ export class CityMotion {
     for(const {formation} of express)for(const kind of formation!){
       this.expressCapacity.set(kind,(this.expressCapacity.get(kind)??0)+1);
     }
-    this.addTrains([...buildTrains(routes,this.railTracks),...express]);
+    this.addTrains([...buildTrains(routes,this.railTracks,this.trainLights.night),...express]);
     this.setMetroTimetable(metroTimetable);
   }
 
@@ -1229,7 +1233,7 @@ export class CityMotion {
 
   setMmtsTimetable(timetable: MetroTimetable) {
     const paths = timetable.paths?.filter(route=>route.kind==='rail'&&![1,-1].some(direction=>this.metroSlots.has(metroKey(route.id,direction)))) ?? [];
-    this.addTrains(buildTrains(paths,this.railTracks));
+    this.addTrains(buildTrains(paths,this.railTracks,this.trainLights.night));
     // At multi-platform terminals with spare berths, clear the line and wait
     // on the assigned platform, preserving the published arrival on cards.
     for(const directions of Object.values(timetable.routes))for(const {byService} of directions){
@@ -1267,7 +1271,8 @@ export class CityMotion {
       performance.now()<(this.retryExpressStockAt.get(kind)??0))return;
     this.loadingExpressStock.add(kind);
     void loadExpressModel(kind).then(async ({geometry,material,length})=>{
-      const lights=trainLightBounds(geometry);
+      const lights=trainLightBounds(kind);
+      if(markSaloonGlass(geometry,kind))lightSaloon(material,this.trainLights.night);
       raisePaintedCollector(geometry,kind);
       const mesh=new THREE.InstancedMesh(geometry,material,this.expressCapacity.get(kind)!);
       enableServiceFade(mesh);
@@ -1628,7 +1633,7 @@ export class CityMotion {
       this.trafficSource=undefined;
     }
     if(!this.groups.traffic.visible)this.trafficChanged=true;
-    this.groups.traffic.visible = city && this.enabled.traffic && span < 1150;
+    this.groups.traffic.visible = this.roadsReady && city && this.enabled.traffic && span < 1150;
     // Begin preparing boats one zoom step before the lake traffic becomes visible.
     if(this.boatRoutes&&city&&this.enabled.boats&&span<1650)this.prepareBoats();
     this.groups.boats.visible = city && this.enabled.boats && this.boatsReady && span < 1350;
@@ -1669,6 +1674,7 @@ export class CityMotion {
     const dx=to[0]-from[0],dz=to[1]-from[1];
     const progress=(distance-start)/(end-start);
     const centreX=from[0]+dx*progress,centreZ=from[1]+dz*progress;
+    if(inCharminarWalk(centreX,centreZ))return;
     // Lane offsets are at most a quarter of a map unit. Reject centres
     // outside that envelope before sampling joints or precise road heights.
     // Keep a short look-ahead margin so distant candidates can sleep
@@ -2219,6 +2225,7 @@ export class CityMotion {
         if(!train.fade){
           const fade=train.fade={value:coverage,material:((train.parts[0].body as THREE.Mesh).material as THREE.Material).clone()};
           applyIllustratedMaterial(fade.material as THREE.MeshLambertMaterial,.62,'model');
+          if(commuter)lightSaloon(fade.material,this.trainLights.night);
           applySiteCoverage(fade.material,fade,true);
           for(const {body} of train.parts)(body as THREE.Mesh).material=fade.material;
         }
@@ -2247,7 +2254,7 @@ export class CityMotion {
           body.updateMatrix();
           const {batch}=express;
           serviceMatrix(batch.mesh,batch.count++,body.matrix,coverage);
-          if(night&&coverage>.55)this.trainLights.add(body,express.front,lightGround,express.lights,true);
+          if(night&&coverage>.55)this.trainLights.add(body,express.front,lightGround,express.lights);
           target?.add(body,express.length);
           if(highlighted)this.highlightRail(body,.54*EXPRESS_CAR_SCALE,express.length+.032);
           continue;
@@ -2264,7 +2271,7 @@ export class CityMotion {
         body.scale.set(dimensions.width,(commuter?scale:1)*dimensions.height,dimensions.length);
         if(night&&coverage>.55&&this.trainLights.group.visible){
           body.updateMatrix();
-          this.trainLights.add(body,offset===train.parts[0].offset,lightGround,commuter?undefined:metroLightBounds,false,deckLift);
+          this.trainLights.add(body,offset===train.parts[0].offset,lightGround,commuter?undefined:metroLightBounds,deckLift);
         }
         target?.add(body,coachSpacing*dimensions.length);
         if(highlighted)this.highlightRail(body,.71*body.scale.x,coachSpacing*dimensions.length);

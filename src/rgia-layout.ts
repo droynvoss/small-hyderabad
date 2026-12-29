@@ -177,11 +177,16 @@ export const rgiaDisplayStands:readonly DisplayStand[]=[
   {label:'75',p:[-276.8,1903.9],heading:-Math.PI/2,aircraft:['B38M','AKJ']},
   {label:'81',p:[-252.3,1904.32],heading:-Math.PI/2,aircraft:['B77L','BOX']},
   ...rgiaRemoteStands,
-  {label:'MRO',p:[-161.2,1897.85],heading:0},
-  {label:'MRO',p:[-154.1,1897.85],heading:0},
-  {label:'MRO',p:[-146.8,1897.85],heading:0,aircraft:['B789','AIC']},
-  {label:'MRO',p:[-139.2,1897.85],heading:0},
 ];
+
+// Representative static MRO aircraft. Keep historic operators out of live lookups.
+// The eastern bay stops short of the curved paint hangar at x = -137.375.
+export const maintenanceStands=[
+  {label:'MRO',p:[-161.2,1898],heading:0,aircraft:['B738','SpiceJet']},
+  {label:'MRO',p:[-154.4,1898],heading:0,aircraft:['B752','Blue Dart Aviation']},
+  {label:'MRO',p:[-147.1,1898],heading:0,aircraft:['B788','Air India 2007']},
+  {label:'MRO',p:[-140.25,1898],heading:0,aircraft:['A320','Kingfisher']},
+] satisfies DisplayStand[];
 
 // Aircraft silhouettes traced from the terminal apron mosaic. Aircraft types
 // and liveries are representative because the image does not identify the fleet.

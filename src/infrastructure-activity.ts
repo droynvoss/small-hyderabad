@@ -468,5 +468,5 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
     update(time,night);
   }};
 }
-export type InfrastructureActivity=NonNullable<ReturnType<typeof createInfrastructureActivity>>;
+export type InfrastructureActivity=NonNullable<ReturnType<typeof createInfrastructureActivity>>&{radius?:number};
 

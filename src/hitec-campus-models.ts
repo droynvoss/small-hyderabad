@@ -417,7 +417,6 @@ function* knowledgeParkingApproaches(art:SiteArt) {
   // The north gates serve the Nova loop and the Octave–Magma drive separately.
   parkingLane(art,[[-879.21,-337.93],[-880.27,-336.62],[-886.95,-328.22],[-887.46,-328.04],[-890.1,-330.17]],.32);
   parkingLane(art,[[-875.41,-337.98],[-876.70,-336.61],[-885.02,-326.17],[-890.95,-318.85]],.35);
-  shelteredDrive(art,-872.89,-328.94,.698,.74,4.42);
   parkingSign(art,-879.32,-336.35,.698,'P');
   parkingSign(art,-876.41,-335.79,.698);
   yield;

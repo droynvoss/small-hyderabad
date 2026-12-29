@@ -257,6 +257,7 @@ test('selected storefronts frame the signed wall in portrait and landscape',asyn
   const {SiteArt}=await load('site-model-kit');
   const {facadeViews}=await load('facade-views');
   for(const [id,caption] of [
+    ['dadus-jade-arcade','DADU’S'],
     ['coffee-cup-sainikpuri','THE COFFEE CUP'],['coffee-cup-kompally','THE COFFEE CUP'],
     ['coffee-cup-secunderabad','THE COFFEE CUP'],['c-gusta-sainikpuri','C! GUSTA'],
     ['chennai-shopping-mall-kphb','CHENNAI SHOPPING MALL'],['mehfil-nizampet','MEHFIL'],
@@ -271,7 +272,13 @@ test('selected storefronts frame the signed wall in portrait and landscape',asyn
     assert.equal(signs.length,1,id);
     const [{a,b,c}]=signs;
     const {angle,frontage:[x,z,span,width]}=facadeViews[id];
-    assert.ok(Math.cos(angle-Math.atan2(a[2]-b[2],b[0]-a[0]))>.7,id);
+    const jade=id==='dadus-jade-arcade';
+    assert.ok(Math.cos(angle-Math.atan2(a[2]-b[2],b[0]-a[0]))>(jade?.55:.7),id);
+    if(jade){
+      // At Minerva's near wall, both ends of Dadu's sign must project
+      // west of the building. A head-on camera hides the whole entrance.
+      for(const [u,,v] of [a,b])assert.ok(u+(-411.66-v)*Math.tan(angle)<241.15);
+    }
     for(const aspect of [.48,1.55]){
       const frame=Math.max(span,width/aspect);
       for(const [u,y,v] of [a,b,c]){

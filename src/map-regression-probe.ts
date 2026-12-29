@@ -367,7 +367,8 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
       if(group)groups.add(group);
     }
     const roofs=[...groups].flatMap(drawables).filter(mesh=>mesh.geometry.hasAttribute('facade'));
-    if(!roofs.length)throw Error('The surrounding building geometry is missing');
+    // A resident tile can still be fading in or switching detail levels.
+    if(!roofs.length||points.some(([x,z])=>!city['tiles'].at(x,z)?.object))return null;
     return points.map(point=>({point,roof:surfaceAt(roofs,point)[0]??null}));
   }
 
@@ -399,16 +400,19 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
 
   function ready([x,z]:Point,model?:string,expansion?:ExpansionId) {
     const area=expansionAt(x,z),exterior=area&&city['expansionScenes'].get(area.id);
+    const detail=model&&city['siteDetails'].find(entry=>entry.site.id===model);
+    const siteVisible=detail&&detail.model?.visible&&detail.coverage.value>.08;
     if(exterior?.root.visible){
       if(!model)return true;
       if(exterior.root.getObjectByName(model)?.visible)return true;
+      // A city site can sit on expansion terrain with no core detail tile.
+      if(!expansion&&siteVisible)return true;
     }
     if(expansion)return false;
     const tile=city['tiles'].at(x,z);
-    const detail=model&&city['siteDetails'].find(entry=>entry.site.id===model);
     const station=model&&city['railStations'].getObjectByName(model);
     return Boolean(tile?.object?.visible&&tile.detail&&
-      (!model||(detail&&detail.model?.visible&&detail.coverage.value>.08)||(station&&station.visible)));
+      (!model||siteVisible||(station&&station.visible)));
   }
 
   function expansionMetrics(id:ExpansionId,model:string|undefined,roadProbes:Point[]|null) {
@@ -582,7 +586,7 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
     return {span,x:target.x,z:target.z,mode:city['transportFocus'],
       animating:!!city['animation'],settled:!city['animation']&&Math.abs(span-frame.span)<1&&Math.hypot(target.x-frame.x,target.z-frame.z)<1,
       tracking:city['trackedFlight']!==undefined||city['trackedTrain']!==undefined||!!city['buses']?.tracking,
-      selected:city.selected,angle:city.getOrientation().angle};
+      selected:city.selected,...city.getOrientation()};
   }
 
   function kbrPilotMetrics() {

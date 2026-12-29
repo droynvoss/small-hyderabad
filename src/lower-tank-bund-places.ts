@@ -3,21 +3,48 @@ import type { MapPoint } from './transit-data';
 import { lowerTankBund } from './city-site-footprint-index.json';
 import { lumbiniFootprints } from './lumbini-layout';
 
-type Landmark='lumbini'|'park'|'snow'|'stadium'|'math'|'sandhya'|'devi'|'sudarshan'|'saptagiri'|'mayuri'|'odeon';
+type Landmark='club'|'bund'|'point'|'rajiv'|'reflow'|'lumbini'|'park'|'snow'|'stadium'|'math'|'sandhya'|'devi'|'sudarshan'|'saptagiri'|'mayuri'|'odeon';
 export type LowerTankBundKey=`lower-tank-bund:${Landmark}`;
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,
   lift:number,radius:number,fact:string,extra:Partial<CitySite>={}):CitySite {
-  const footprints=key==='lumbini'?lumbiniFootprints:key==='park'||key==='stadium'?[]:lowerTankBund[key];
+  const footprints=key==='lumbini'?lumbiniFootprints:key==='rajiv'?['c06c6039-1e9c-459d-bdfe-73c077f61d44']:key==='club'||key==='bund'||key==='point'||key==='reflow'||key==='park'||key==='stadium'?[]:lowerTankBund[key];
   return {key:`lower-tank-bund:${key}`,id,name,category,center,span,angle,lift,radius,polar:.89,
     importance:3,detailSpan:[46,110],labelSpan:105,fact,footprintIds:footprints,...extra};
 }
 
 export const lowerTankBundSites=[
   place('lumbini','lumbini-park','Lumbini Park','Hussain Sagar · Park',[82.75,-55.0],42,-2.30,1.15,19,
-    'T. Anjaiah Lumbini Park has a lakeside laser auditorium and two boat landings for trips to the Buddha statue.',{
-      pin:[82.2,-57.2],importance:5,detailSpan:[93,190],labelSpan:195,clearTrees:[69.3,-64.2,95.9,-47.1],
+    'Walk past the floral clock and fountains of T. Anjaiah Lumbini Park to the lakeside laser auditorium and the boats to the Buddha statue.',{
+      pin:[82.2,-57.2],importance:5,detailSpan:[93,190],labelSpan:195,clearTrees:[69.3,-66.6,96.45,-47.1],
       aliases:['T Anjaiah Lumbini Park','Lumbini Park Laser Show','Lumbini Park Boating','Lumbini Park Jetty']}),
+  place('club','hyderabad-boat-club','The Hyderabad Boat Club','Hussain Sagar · Boat club',[93.77,-57.91],5.9,-.40,.79,10,
+    'Founded in 1932, the club has a ship-shaped clubhouse with curved balconies overlooking Hussain Sagar.',{
+      detailSpan:[93,190],labelSpan:68,aliases:['HBC','Hyderabad Boat Club']}),
+  place('bund','sarvai-papanna-goud','Sardar Sarvai Papanna Goud Statue','Tank Bund · Memorial',[93.61,-39.07],3.7,1.28,.54,11,
+    'An equestrian monument to Sardar Sarvai Papanna Goud stands between the entrance lane and the lake.',{
+      aliases:['Sardar Sarvayi Papanna','Papadu'],labelSpan:35,detailSpan:[93,190],clearTrees:[92.1,-47.86,103.26,-37.72],
+      footprintIds:['f24ce2a4-6489-436d-9b9c-99b630c91f10','71d17a1f-7dea-4842-aed1-abbf5f5df355',
+        '9ac49f1b-2b3c-4d2e-8dfb-a1a196c8419c','61edbd4c-dd4e-47d3-8c29-5dfa3b32091d',
+        '25775c33-ddba-4316-b8fe-9b5550948f91','fb874164-ca42-4280-8bfc-724d445bb0b7',
+        'd574d0bd-8028-419c-8b8f-8720b696f5c9','2ffa237c-ffd7-4e2c-b984-ccb31c1ca3cd']}),
+  place('bund','konda-laxman-bapuji','Konda Laxman Bapuji Statue','Tank Bund · Memorial',[96.18,-39.54],3.8,-.26,.45,1.4,
+    'This lakeside memorial honours freedom fighter and Telangana statehood campaigner Konda Laxman Bapuji.',{
+      artworkSiteId:'sarvai-papanna-goud',labelSpan:22,aliases:['Konda Lakshman Bapuji']}),
+  place('point','g-venkatswamy-statue','G. Venkatswamy Statue','Tank Bund · Memorial garden',[107.66,-46.66],5.6,.72,.54,10,
+    'A bronze statue of Gaddam Venkataswamy, known as Kaka, stands in a wooded garden overlooking the inlet.',{
+      aliases:['Kaka statue','G Venkataswamy','Gaddam Venkataswamy'],detailSpan:[93,190],labelSpan:65,
+      clearTrees:[100.2,-53.64,112.98,-40.52]}),
+  place('rajiv','rajiv-gandhi-statue','Rajiv Gandhi Statue','NTR Marg · Memorial garden',[71.77,-41.80],4.5,-2.74,.58,10,
+    'A bronze statue of former Prime Minister Rajiv Gandhi stands at the southern end of the formal lawns opposite the Secretariat.',{
+      clearTrees:[69.65,-51.5,76.62,-39.43],detailSpan:[93,190],labelSpan:74,
+      aliases:['Rajiv Gandhi Statue Park','Rajiv Gandhi Memorial NTR Marg']}),
+  place('reflow','reflow-lumbini','ReFlow','Lumbini Park · Public restroom',[72.97533,-57.26078],4.6,.32,.48,2.2,
+    'This solar-powered public restroom treats water on site for reuse. Look for the orange trim beside Hyderabad Chai Adda on NTR Marg.',{
+      detailSpan:[78,112],labelSpan:46,aliases:['LooCafe','Loo Cafe','ReFlow Water Systems','ReFlow public bathroom','Lumbini Park toilets']}),
+  place('reflow','hyderabad-chai-adda','Hyderabad Chai Adda','Lumbini Park · Tea kiosk',[73.75475,-57.71078],4.6,.72,.42,.36,
+    'A small tea counter under the trees beside ReFlow, across NTR Marg from the Secretariat.',{
+      artworkSiteId:'reflow-lumbini',labelSpan:0,aliases:['Chai Adda Lumbini Park']}),
   place('park','indira-park','Indira Park','Lower Tank Bund · Park',[188,-109],84,.94,1.15,45,
     'The public park has a rock garden, a boating pond, a skating rink and the Panchatatva therapeutic walking garden.',{
       pin:[199,-98],importance:5,detailSpan:[105,190],labelSpan:240,clearTrees:[183.5,-104.1,208.4,-85.1],
