@@ -1,3 +1,4 @@
+import { smoothLake } from './lake-banks';
 import type { MapPolygon } from './region';
 import type { Ring } from './site-model-kit';
 import { jubileeSurvey } from './banjara-access.mjs';
@@ -49,5 +50,5 @@ export function neighborhoodWaterways(water:MapPolygon[]):MapPolygon[] {
   }),...jubileeSurvey.rockGarden.water,
     {n:'Ramanthapur Pedda Cheruvu',k:'water',p:ramanthapurWater},
     {n:'Bathukamma Kunta',k:'water',p:bathukammaWater},
-    {n:'Masab Cheruvu',k:'water',p:masabWater}];
+    {n:'Masab Cheruvu',k:'water',p:masabWater}].map(smoothLake);
 }
