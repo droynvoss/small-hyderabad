@@ -14,6 +14,10 @@ function place(key:Precinct,entry:Omit<CitySite,'key'|'footprintIds'>):CitySite 
 // These imported footprints extend past the parcel edge into the mapped pavement.
 export const retiredPrecinctFootprints=[
   ...footprints.lal,
+  // Bapu Ghat's rear lawn, baoli approach and parking court.
+  '1f58410d-ae20-4db2-8584-ea1e2399aa63',
+  'ccde4b79-cfac-41bd-9806-3aaf27f6ffca',
+  'e294f3ad-b577-4f31-806a-34aeb99468ba',
   // Covered portions of the Pahadi Shareef stairway use open, modeled roofs.
   'f556b352-f362-463d-aabe-c66a4c2da92e',
   '090983ce-6ae7-44a1-91d1-888d1401661d',
@@ -37,7 +41,7 @@ export const precincts:CitySite[]=[
   place('bapu',{
     id:'bapu-ghat',name:'Bapu Ghat',category:'Langar Houz · Gandhi memorial',
     center:[-547.78,362.12],span:24,angle:.48,polar:.89,lift:.92,radius:16,importance:6,detailSpan:[97,158],labelSpan:185,
-    clearTrees:[-550.26,358.37,-545.45,362.87],aliases:['Mahatma Gandhi Digital Museum','Bapu Ghat Museum','Bapu Ghat Baoli'],
+    clearTrees:[-558.13,357.94,-543.1,367.47],aliases:['Mahatma Gandhi Digital Museum','Bapu Ghat Museum','Bapu Ghat Baoli'],
     fact:'The memorial to Mahatma Gandhi stands near the meeting of the Musi and the Esa. Its grounds include a digital museum and a historic stepwell.',
   }),
   place('lal',{

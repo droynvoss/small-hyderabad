@@ -87,6 +87,9 @@ const modeledOfficeDrives=new Set([
 ]);
 
 export function landmarkLane(road:Road):Road|undefined{
+  // The old diagonal walk cuts through Bapu Ghat's rear fence. The
+  // memorial model joins its own entry court, museum and stepwell.
+  if(road.k==='path'&&road.p[0]?.[0]===-541.47&&road.p[0][1]===355.11)return;
   // KBR's mapped service triangle crosses the pedestrian forecourt.
   // Preserve the through service lane, and join the outer jogging track
   // and both woodland branches to the same axis as the detailed gate.
