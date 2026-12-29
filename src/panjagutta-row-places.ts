@@ -26,7 +26,7 @@ export const panjaguttaShops={
   },
   kotak:{
     id:"kotak-bank-banjara-hills-road-12",name:"Kotak Mahindra Bank, Road No. 12",category:"Banjara Hills · Bank",
-    center:[-284.5,-51.2],span:6.1,angle:0.443,lift:1.73,radius:4.3,importance:3,labelSpan:81,detailSpan:[49,94],
+    center:[-284.5,-51.2],span:5.35,angle:-.99,polar:.93,lift:1.73,radius:4.3,importance:3,labelSpan:81,detailSpan:[49,94],
     aliases:["Kotak Bank","Kotak Mahindra Banjara Hills"],
     fact:"The Banjara Hills Road No. 12 branch stands on the corner at 8-2-682/B-5.",
     footprintIds:["cdcdbdab-d227-484a-b396-da55bb28d2dd"],footprintHeights:[1.6],

@@ -2,7 +2,7 @@ import type {CitySite} from './city-site-places';
 import footprints from './neredmet-footprints.json';
 import frontage from './safilguda-frontage-footprints.json';
 
-type NeredmetLandmark='park'|'kalibari'|'dav'|'bridge'|'moodu'|'lake'|'banda';
+type NeredmetLandmark='kasi'|'ganesh'|'mata'|'shirdi'|'ram'|'vinayaka'|'hanuman'|'bala'|'park'|'kalibari'|'dav'|'bridge'|'moodu'|'lake'|'banda';
 type NeredmetStreet='west'|'village'|'north';
 type FrontageKey=keyof typeof frontage;
 type LakePilotKey='safilguda-canopy'|'safilguda-banks'|'safilguda-walk'|'safilguda-retail';
@@ -36,6 +36,38 @@ function lakefront(key:FrontageKey):CitySite {
 }
 
 export const neredmetSites:CitySite[]=[
+  {key:'neredmet:kasi',id:'kasi-viswanadha-neredmet',name:'Kasi Viswanadha Temple',category:'Old Neredmet · Temple',
+    center:[784.02,-747.35],angle:1.72,span:5.2,lift:1.42,radius:4,importance:3,detailSpan:[62,119],labelSpan:86,
+    footprintIds:['7ccb93dd-b511-4693-b6c0-9a36ac36ff6f'],aliases:['Kashi Vishwanath Temple Neredmet'],
+    fact:'This Shiva shrine stands near the old police station stop, a short walk north of Moodu Gullu.'},
+  {key:'neredmet:ganesh',id:'ganesh-temple-deen-dayal-nagar',name:'Ganesh Temple',category:'Deen Dayal Nagar · Temple',
+    center:[835.84,-738.04],angle:-1.63,span:5.2,lift:1.42,radius:4,importance:3,detailSpan:[62,119],labelSpan:86,
+    footprintIds:['393229ff-7e1d-4645-bd7b-e504859c010c'],aliases:['Ganapati Mandir Neredmet'],
+    fact:'The little neighbourhood Ganesh shrine occupies a narrow plot east of Old Neredmet.'},
+  {key:'neredmet:mata',id:'santhoshi-mata-temple',name:'Santhoshi Mata Temple',category:'Santoshi Mata Colony · Temple',
+    center:[851.58,-709.68],angle:-0.05,span:5.2,lift:1.42,radius:4,importance:3,detailSpan:[62,119],labelSpan:86,
+    footprintIds:['1ecf0373-e2d3-4cdb-acbe-54e0c1460cf2'],aliases:['Santoshi Mata Temple'],
+    fact:'The nearby Santhosimata Temple bus stops take their name from this shrine.'},
+  {key:'neredmet:shirdi',id:'chinna-shirdi-sansthan',name:'Chinna Shirdi Sansthan',category:'Safilguda · Temple',
+    center:[793.12,-694.62],angle:1.54,span:5.2,lift:1.42,radius:4,importance:3,detailSpan:[62,119],labelSpan:86,
+    footprintIds:['632ce046-c833-45f9-a8e6-2897a13e6289'],aliases:['Chinna Shirdi Sai Baba Temple'],
+    fact:'The Sai Baba temple lies between two neighbourhood lanes north of Safilguda Lake.'},
+  {key:'neredmet:ram',id:'ramalayam-temple-hilltop',name:'Ramalayam Temple',category:'Hilltop Colony · Temple',
+    center:[763.06,-915.77],angle:0.985,span:7.3,lift:1.42,radius:4,importance:3,detailSpan:[62,119],labelSpan:86,
+    footprintIds:['075cbf2c-a26d-4a55-8ea8-f1a5b8d5f6da'],aliases:['Sri Rama Temple Ramalayam Park'],
+    fact:'Ramalayam Temple stands beside its namesake park in the residential streets north of Neredmet.'},
+  {key:'neredmet:vinayaka',id:'sri-vinayaka-temple-safilguda',name:'Sri Vinayaka Temple',category:'Safilguda · Temple',
+    center:[804.43,-660.78],angle:-0.28,span:5.2,lift:1.42,radius:4,importance:3,detailSpan:[62,119],labelSpan:86,
+    footprintIds:['71d7ce15-1e2b-4623-bd9e-1905ce18946d'],aliases:['Vinayaka Temple Safilguda'],
+    fact:'The shrine is tucked behind the road that skirts the north side of Safilguda Lake.'},
+  {key:'neredmet:hanuman',id:'hanuman-temple-neredmet',name:'Hanuman Temple',category:'Neredmet · Temple',
+    center:[772.89,-854.11],angle:-0.03,span:5.2,lift:1.42,radius:4,importance:3,detailSpan:[62,119],labelSpan:86,
+    footprintIds:['51fcbac0-7511-4395-8ff7-3d310a627046'],aliases:['Neredmet Hanuman Mandir'],
+    fact:'The Hanuman shrine is near Neredmet railway station, between the railway and the neighbourhood streets.'},
+  {key:'neredmet:bala',id:'bala-anjaneya-neredmet',name:'Sri Bala Anjaneya Swamy Temple',category:'Neredmet · Temple',
+    center:[759.93,-744.86],angle:-.47,span:5.2,lift:1.42,radius:4,importance:3,detailSpan:[62,119],labelSpan:86,
+    footprintIds:['8fbf94de-fb7c-4064-a097-4b827a268b32'],aliases:['Bala Anjaneya Swami Temple'],
+    fact:'The shrine to Hanuman occupies a corner plot west of the three temples at Moodu Gullu.'},
   lakefront('waterside'),lakefront('big-town'),
   {key:'neredmet:park',id:'safilguda-mini-tank-bund',name:'Safilguda Lake',category:'Safilguda · Lake and park',
     center:[751.8,-642.8],pin:[753.1,-631.7],angle:.88,lift:.9,span:58,radius:42,detailSpan:[167,261],labelSpan:350,importance:4,
@@ -59,8 +91,9 @@ export const neredmetSites:CitySite[]=[
     clearTrees:[766.25,-861.7,769.85,-856.8],footprintIds:footprints.bridge,aliases:['Neredmet X Roads','Neredmet FoB','Neredmet Cross Roads bus stop','Neredmet pedestrian overbridge'],
     fact:'Opened in 2022, this covered pedestrian bridge crosses the busy Neredmet junction near the bus stop.'},
   {key:'neredmet:moodu',id:'moodu-gullu-neredmet',name:'Moodu Gullu',category:'Old Neredmet · Temple compound',
-    center:[789.75,-739.55],pin:[789.35,-740.59],angle:-2.86,lift:1.04,span:14,radius:7,detailSpan:[67,142],labelSpan:130,importance:3,
-    clearTrees:[787.9,-741.5,791.3,-738.3],footprintIds:footprints.moodu,aliases:['Moodu Gullu Old Neredmet','Nalla Pochamma Muthyalamma Mahakali Temple','Three Temples Neredmet'],
+    center:[789.75,-739.55],pin:[789.35,-740.59],angle:-3.05,lift:1.23,span:4.9,radius:7,detailSpan:[67,142],labelSpan:130,importance:3,
+    clearTrees:[787.9,-741.5,791.3,-738.3],footprintIds:[...footprints.moodu,'a43879b6-f406-4dab-9809-6d1b21e255d5'],
+    aliases:['Sri Nalla Pochamma Temple','Sri Muthyalamma Temple','Sri Mahakali Temple','Moodu Gullu','Muudu Gudulu','Moodu Gudi','Moodu Gullu Old Neredmet','Nalla Pochamma Muthyalamma Mahakali Temple','Three Temples Neredmet'],
     fact:'Moodu Gullu means three temples. The Dinakar Nagar compound groups shrines to Nalla Pochamma, Muthyalamma and Mahakali behind a painted entrance.'},
   {key:'neredmet:lake',id:'ramakrishnapuram-lake',name:'Ramakrishnapuram Lake',category:'R.K. Puram · Lake',
     center:[734,-785],pin:[729.3,-780.1],angle:.64,lift:.64,span:62,radius:51,detailSpan:[160,267],labelSpan:340,importance:4,

@@ -1,12 +1,12 @@
 import { replacedStreetFootprints } from './city-life-places';
-import { sideKaman } from './old-city-places';
+import { merchants, sideKaman } from './old-city-places';
 import { buildCharminarMarketGround, createMarketPedestrians } from './charminar-market-ground';
 import { buildGulzarHouz } from './charminar-gulzar-art';
 import { buildKhursheedJah } from './khursheed-jah-model';
 import type { CitySite } from './city-site-places';
 import { pointInPolygon } from './geo.mjs';
 import { clock, doorOn, yard } from './heritage-district-kit';
-import { edgeFacing, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { facadeMark, edgeFacing, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { drawLaadFront, drawLaadRoof, frontageFace, laadFrontage } from './laad-bazaar-frontage';
 import { OldCityPaint } from './old-city-painted-surfaces';
 import { drawRouteFront, drawRouteTerrace, routeFrontage, routePalette } from './old-city-route-facades';
@@ -22,7 +22,7 @@ type Part={p:Ring;h:number};
 type Frontage=Part&{id:string;f:MapPoint;k:'market'|'street'|'lane'|'arcade';overhang?:number};
 const data={...survey,paths} as unknown as {
   zones:Frontage[][];paths:Record<keyof typeof paths,Ring>;
-  devdi:Part;chowkMosque:Part;nizamia:Part[];farasha:Part;
+  devdi:Part;chowkMosque:Part;farasha:Part;
 };
 const wallsColor=['#bcb6aa','#bcaa96','#c2b0a5','#b6bcb4','#c3b9a8','#b9aa91','#b3b0a6','#c5ae96'];
 const roofColor=['#a7a298','#aba598','#ada397','#a0a399','#b1aa9d'];
@@ -130,14 +130,51 @@ function arcadeFacade(art:SiteArt,face:Wall,y:number,height:number,seed:number) 
   }
 }
 
+const shopfronts=new Map(merchants.map(item=>[item[0],item]));
+function merchantFront(art:SiteArt,face:Wall,y:number,top:number,shop:typeof merchants[number]){
+  const [,name,,,trade]=shop,cloth=trade==='cloth',bangles=trade==='bangles';
+  const paint=cloth?'#98484b':bangles?'#405c80':trade==='zari'?'#34736b':'#713957';
+  const palette=['#ecbc55','#b83951','#609fa2','#e08d63','#69476c'];
+  const sill=y+.188,h=Math.min(top-.074,sill+.312);
+  face.panel(.01,.99,sill,h,'#39323a','solid',.011);
+  face.ledge(.02,.98,sill-.035,sill,.078,'#b89a73');
+  const count=Math.max(4,Math.floor(face.length/.061));
+  for(let j=0;j<count;j++){
+    const t=(j+.5)/count;
+    if(Math.abs(t-.51)<.12)continue;
+    const [x,,z]=face.point(t,sill,.033);
+    if(cloth||trade==='zari'){
+      face.panel(t-.43/count,t+.43/count,sill+.019,h-.086,palette[j%5],'solid',.031);
+      face.panel(t-.43/count,t+.43/count,sill+.056,sill+.069,'#efc57d','solid',.034);
+    }else if(bangles){
+      for(let k=0;k<5;k++)art.cylinder(x,z,.023,.031,sill+.038+k*.031,palette[(k+j)%5],8);
+    }else{
+      art.rock(x,z,.027,.037,sill+.071,'#f9efe3');
+      art.cylinder(x,z,.024,.014,sill+.088,'#efc156',8);
+    }
+  }
+  for(const t of [.03,.36,.64,.97])face.panel(t-.012,t+.012,sill,h,'#eed7ac','solid',.051);
+  face.ledge(0,1,h-.082,h-.067,.114,paint);
+  face.panel(0,1,h-.067,h,paint,'solid',.039);
+  if(name==='Butterfly Bangles'||name==='Shahezad Designer')
+    facadeMark(face,name.toUpperCase(),.5,h-.033,Math.min(face.length*.88,.74),.046,.043,'#fff1cd');
+  for(let i=0;i<Math.floor((top-h)/.254);i++){
+    const v=h+i*.254;
+    face.panel(.1,.9,v+.045,v+.215,'#495d63','glass',.01);
+    for(const t of [.28,.5,.72])face.panel(t-.013,t+.013,v+.042,v+.22,'#d6b98f','solid',.018);
+    face.ledge(.06,.94,v+.214,v+.237,.048,paint);
+  }
+}
+
 function* streetBlock(art:SiteArt,index:number) {
   const paint=new OldCityPaint();
   const parts=index===1?[...data.zones[index],...kamanInfill as unknown as Frontage[]]:data.zones[index];
   for(const [i,b] of parts.entries()){
     if(replacedStreetFootprints.has(b.id))continue;
     const c=middle(b.p),y=art.floor(...c)-.053,top=y+b.h;
-    const pilot=laadFrontage(b.id);
-    const route=b.h>=.43?routeFrontage(index,b.id,c,b.f,b.k):undefined;
+    const shop=index===0?shopfronts.get(b.id):undefined;
+    const pilot=shop?undefined:laadFrontage(b.id);
+    const route=!shop&&b.h>=.43?routeFrontage(index,b.id,c,b.f,b.k):undefined;
     const colors=route&&routePalette(route);
     const plaster=pilot?.paint.wall??colors?.wall??wallsColor[(i*7+index*3)%wallsColor.length];
     const roof=pilot?.paint.roof??colors?.roof??roofColor[(i+index*2)%roofColor.length];
@@ -148,7 +185,8 @@ function* streetBlock(art:SiteArt,index:number) {
     const market=b.k==='market';
     const featured=index<2&&isMarketFront(b.f);
     const arcade=b.k==='arcade'&&b.h>.47&&face.length>.35;
-    if(pilot)drawLaadFront(art,face,top,pilot);
+    if(shop)merchantFront(art,face,y,top,shop);
+    else if(pilot)drawLaadFront(art,face,top,pilot);
     else if(route&&face.length>.26)drawRouteFront(art,paint,face,y,top,route,b.overhang??.14);
     else if(arcade)arcadeFacade(art,face,y,b.h,i);
     else if(b.h>.42&&face.length>.28&&b.k!=='lane')streetShop(art,face,y+.039,i+index,market,b.overhang,featured);
@@ -156,7 +194,7 @@ function* streetBlock(art:SiteArt,index:number) {
     for(const wall of faces){
       if(wall.length<.25)continue;
       const front=wall===face;
-      if((pilot||route&&face.length>.26)&&front)continue;
+      if((shop||pilot||route&&face.length>.26)&&front)continue;
       const bays=Math.min(8,Math.max(1,Math.round(wall.length/.30)));
       const start=front?(arcade?2:b.k==='lane'?0:1):0;
       for(let row=start;row<floors;row++){
@@ -321,33 +359,79 @@ function* chowk(art:SiteArt) {
 }
 
 function* nizamia(art:SiteArt) {
-  art.grade(data.paths.nizamiaGround,.109,'#b2a99c');
-  // The west façade and the second cross-wing form an H around two tree courts.
-  const turn=-1.39,cx=105.58,cz=495.94;
-  const s=yard(art,cx,cz,turn),y=s.grade(0,0)-.046;
+  const s=yard(art,105.58,495.94,-1.39);
   const stone='#c9c1ad',plaster='#e4dcc4',roof='#8e8d80',shadeStone='#a79b83';
+  // Keep the west retaining wall behind the stalls. Only the central steps
+  // descend onto the pedestrian street. The service entrance is on the south.
+  const terrace=s.grade(0,-3.68)+.373,y=terrace-.024;
+  const boundary=data.paths.nizamiaGround.slice();
+  boundary[8]=s.at(4.34,-3.68);
+  boundary[9]=s.at(-4.90,-3.68);
+  art.prism(boundary,terrace-.53,.53,'#937b66','#c8b99d',[],'ground');
+  for(let i=1;i<boundary.length;i++){
+    const [x,z]=boundary[i-1],[u,v]=boundary[i];
+    const n=Math.ceil(Math.hypot(x-u,z-v)/.49);
+    const point=(j:number,h:number):[number,number,number]=>[x+(u-x)*j/n,terrace+h,z+(v-z)*j/n];
+    if(i===9)continue;
+    for(let j=0;j<n;j++){
+      const [a,g,b]=point(j,0);
+      if(i===1&&j<2)continue;
+      art.cylinder(a,b,.053,.238,g,plaster,6);
+      art.beam(point(j,.056),point(j+1,.056),.112,'#b69e81',.074);
+      art.beam(point(j,.154),point(j+1,.154),.088,'#617273',.032);
+      art.beam(point(j,.206),point(j+1,.206),.026,plaster,.061);
+    }
+  }
+  for(const side of [-1,1]){
+    const end=side===1?4.34:4.90;
+    const width=end-.44,mid=side*(.44+width/2);
+    s.box(mid,-3.68,width,.084,.16,terrace,'#c4ad8f');
+    for(const h of [-.08,.16,.285])s.box(mid,-3.68,width,.096,.024,terrace+h,plaster);
+    for(let i=0;i<=9;i++){
+      const u=side*(.44+i*width/9);
+      s.box(u,-3.68,.085,.108,.34,terrace,plaster);
+      s.box(u,-3.68,.106,.13,.025,terrace+.34,shadeStone);
+      if(i<9)for(let j=1;j<6;j++)s.box(u+side*j*width/54,-3.68,.012,.025,.129,terrace+.163,'#424e50');
+    }
+    s.box(side*.46,-3.68,.136,.17,.5,terrace,'#c4a682');
+    s.box(side*.46,-3.68,.171,.198,.036,terrace+.486,plaster);
+    art.dome(...s.at(side*.46,-3.68),.072,.102,terrace+.522,plaster);
+    art.beam(s.point(side*.388,-4.26,s.grade(0,-4.26)+.232),s.point(side*.388,-3.65,terrace+.096),.032,shadeStone,.038);
+  }
+  const pathLevel=s.grade(0,-4.29)+.13;
+  for(let i=0;i<12;i++){
+    const rise=(i+1)*(terrace-pathLevel)/12;
+    s.box(0,-4.255+i*.05,.81,.051,rise+.043,pathLevel-.043,i%2?'#decdb3':'#d8c7ad');
+  }
+  s.box(0,-3.202,.84,.963,.014,terrace,'#ebd8b9');
+  for(let i=0;i<3;i++)s.box(0,-2.887+i*.051,.693,.054,.037*(i+1),terrace+.012,stone);
+  yield;
+  // Align the connecting corridors with the inner faces of the two wings.
   const quarters=[
     s.rectangle(0,-2.00,5.22,1.12),
-    s.rectangle(0,-.18,.98,2.65),
+    s.rectangle(0,-.4275,.98,2.025),
     s.rectangle(0,1.19,5.78,1.21),
-    s.rectangle(0,2.39,.86,1.88),
+    s.rectangle(0,2.404,.86,1.218),
   ];
   for(const [i,p] of quarters.entries()){
     const h=i===3?.86:1.12;
     art.prism(p,y,h,i===0?stone:'#b7ab98',roof);
     roofEdge(art,p,y+h,plaster,.066);
     for(const face of walls(art,p)){
+      // Omit the occluded elevations at the T joints.
+      if((i===1||i===3)&&face.length<1)continue;
       const bays=Math.max(1,Math.min(15,Math.round(face.length/.33)));
       face.ledge(0,1,y+.542,y+.578,.057,plaster);
       for(let row=0;row<2;row++)for(let n=0;n<bays;n++){
         const t=(n+.5)/bays;
+        if((i===0||i===2)&&face.length>4&&Math.abs(t-.5)*face.length<.57)continue;
         doorOn(art,face,t,y+.12+row*.436,Math.min(.226,face.length/bays*.74),row===0?.293:.323,
           plaster,window,'pointed',(n+row+i)%9===3);
       }
     }
     yield;
   }
-  const facade=s.rectangle(0,-2.52,5.17,.12),center=s.rectangle(0,-2.41,.77,.70);
+  const center=s.rectangle(0,-2.41,.77,.70);
   art.prism(center,y,1.37,stone,plaster);
   const portal=edgeFacing(walls(art,center),-1,-.18);
   doorOn(art,portal,.5,y+.16,.53,.76,plaster,'#615d50','pointed',true);
@@ -364,37 +448,91 @@ function* nizamia(art:SiteArt) {
       art.dome(a,b,.056,.089,drum+.295,plaster);
     }
   }
-  const shopFront=edgeFacing(walls(art,facade),-1,-.18);
   for(let i=0;i<29;i++){
     const u=(i-14)*.171;
     if(Math.abs(u)>.40)s.box(u,-2.558,.057,.062,.087,y+1.126,plaster);
   }
   fascia(portal,'NIZAMIA',y+.973,'#666f72','#dcccb5',.10);
-  for(const [u,v] of [[-1.38,-.61],[1.72,-.53],[-1.13,2.28],[1.76,2.42]])
-    art.tree(...s.at(u,v),1.32,'#77845c');
-  for(const u of [-2.03,-.87,.87,2.03]){
-    const [x,z]=s.at(u,-2.92);
-    art.glow(x,z,y+.47,2.3,9.5);
-  }
-  // The small stalls face the pedestrian way below the hospital frontage.
-  for(const side of [-1,1])for(let i=0;i<6;i++){
-    const u=side*(.49+.34*i),p=s.rectangle(u,-3.56,.301,.345);
-    if(!pointInPolygon(...s.at(u,-3.56),data.paths.nizamiaGround))continue;
-    const g=s.grade(u,-3.56);
-    art.prism(p,g+.104,.205,'#95836a',shade[(i+3)%shade.length]);
-    const front=edgeFacing(walls(art,p),shopFront.nx,shopFront.nz);
-    streetShop(art,front,g+.076,i+22,false);
-    s.box(u,-3.61,.326,.482,.033,g+.405,i%4===2?'#c2a45f':'#648695');
-  }
-  for(const part of data.nizamia){
-    const c=middle(part.p),y=art.floor(...c)-.049;
-    const dx=c[0]-cx,dz=c[1]-cz;
-    const u=dx*Math.cos(turn)+dz*Math.sin(turn);
-    const v=-dx*Math.sin(turn)+dz*Math.cos(turn);
-    if(Math.abs(u)<3.62&&v>-3.30&&v<3.36)continue;
-    art.prism(part.p,y,part.h,'#b9b0a1','#a3a498');
-    roofEdge(art,part.p,y+part.h,lime,.041);
+  // Separate rear ranges follow the courtyard axes. The old diagonal
+  // survey fragments cut through both the cross-wing and the perimeter.
+  const ranges=[
+    [-6.38,-.84,1.69,1.04,.68],[-6.48,1.23,1.68,1.93,.91],
+    [-6.03,4.72,2.58,1.14,.83],[-3.14,4.93,2.19,1.11,.68],
+    [1.29,5.07,3.13,1.16,.91],[5.41,.72,2.25,1.28,.79],[5.59,3.8,1.94,.87,.61],
+  ];
+  for(const [i,[u,v,w,d,h]] of ranges.entries()){
+    const p=s.rectangle(u,v,w,d);
+    art.prism(p,terrace,h,i%2?'#c7b395':'#c1b7a3',roof);
+    roofEdge(art,p,terrace+h,plaster,.048);
+    for(const face of walls(art,p)){
+      const n=Math.floor(face.length/.298);
+      face.ledge(0,1,terrace+h-.081,terrace+h-.049,.036,plaster);
+      for(let j=0;j<n;j++)for(let row=0;row<2;row++){
+        const sill=terrace+h*(row*.45+.086);
+        if(j===Math.floor(n/2)&&!row&&face.length>1.5)
+          doorOn(art,face,(j+.5)/n,terrace+.01,.177,h*.385,plaster,'#544740','round');
+        else face.panel((j+.22)/n,(j+.78)/n,sill,sill+.24*h,'#455460',(j+i+row)%6===0?'window-light':'glass',.021);
+      }
+    }
+    s.box(u+w*.24,v,.34,.21,.104,terrace+h,'#bcb398');
+    s.box(u+w*.24,v,.38,.24,.028,terrace+h+.104,plaster);
     yield;
+  }
+  // Service drive from the south entrance, raised beds, shade courts.
+  s.box(-5.95,-1.79,3.79,.532,.008,terrace,'#9d9687');
+  s.box(-4.29,.85,.53,5.81,.01,terrace,'#9d9687');
+  s.box(-.52,3.49,7.54,.52,.011,terrace,'#9d9687');
+  s.box(3.35,1.14,.34,5.21,.012,terrace,'#e3d1b5');
+  s.box(1.865,-2.984,3.29,.208,.009,terrace,'#e3d1b5');
+  s.box(-2.235,-2.984,4.067,.208,.009,terrace,'#e3d1b5');
+  s.box(3.35,-2.19,.34,1.59,.012,terrace,'#e3d1b5');
+  s.box(3.75,-2.97,.72,.68,.044,terrace,'#e1c9aa');
+  s.box(3.75,-2.97,.62,.58,.022,terrace+.044,'#7da45b');
+  // Continuous sloped drive between the low road and the service gate.
+  const low=s.grade(-8.53,-1.79)+.103,high=terrace+.008;
+  art.surface([s.point(-8.53,-2.056,low),s.point(-7.785,-2.056,high),
+    s.point(-7.785,-1.524,high),s.point(-8.53,-1.524,low)],'#9d9687');
+  // Return the parapet to the two gate piers without leaving a break
+  // on the skewed section of the southern boundary.
+  for(const [v,end] of [[-2.056,-2.20],[-1.524,-1.253]]){
+    s.box(-7.82,(v+end)*.5,.076,Math.abs(end-v),.212,terrace,stone);
+    s.box(-7.82,(v+end)*.5,.094,Math.abs(end-v),.026,terrace+.212,plaster);
+    art.surface([s.point(-8.53,v,low),s.point(-7.785,v,high),s.point(-7.785,v,low-.01)],shadeStone);
+    art.beam(s.point(-8.53,v,low),s.point(-7.785,v,high),.048,plaster,.042);
+    s.box(-7.80,v,.107,.107,.44,terrace,stone);
+    s.box(-7.80,v,.144,.144,.034,terrace+.44,plaster);
+  }
+  for(const u of [-3.12,-1.62,1.62,3.12]){
+    const [x,z]=s.at(u,-3.46);
+    art.cylinder(x,z,.022,.39,terrace,'#345654',8,.014);
+    art.cylinder(x,z,.047,.071,terrace+.39,'#ffe6b2',8,.052,'lamp');
+    art.cylinder(x,z,.068,.059,terrace+.461,'#345654',8,.008);
+    art.glow(x,z,terrace+.425,1.65,4.2);
+    for(const offset of [-.15,.15])s.box(u+offset,-3.28,.041,.091,.051,terrace,'#574f48');
+    s.box(u,-3.28,.394,.109,.021,terrace+.05,'#946544');
+    s.box(u,-3.329,.394,.012,.067,terrace+.074,'#81583f');
+  }
+  for(const [u,v,w,d] of [[-1.64,-.41,1.79,1.62],[1.64,-.41,1.79,1.62],[-3.34,.02,1.03,4.34],
+    [4.19,1.97,.91,.87],[5.76,2.38,1.78,1.39],[-1.71,2.47,2.15,.97],[1.67,2.47,2.07,.97],
+    [-5.08,.86,.66,4.57],[-6.44,2.94,1.62,.87],[-1.21,4.91,1.15,1.55]]){
+    s.box(u,v,w,d,.038,terrace,'#ded2b3');
+    s.box(u,v,w-.081,d-.081,.017,terrace+.038,'#79a760');
+    const count=Math.ceil(Math.max(w,d)/1.21);
+    for(let j=0;j<count;j++){
+      const t=(j+.5)/count-.5;
+      const [x,z]=s.at(u+(w>d?t*w:0),v+(w>d?0:t*d));
+      art.tree(x,z,1.46+.17*Math.cos(j+u),j%2?'#47804b':'#547a40');
+    }
+  }
+  // Fabric roofs stand at street level, outside the raised compound.
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+    const u=side*(.74+.34*i),p=s.rectangle(u,-3.964,.305,.31);
+    const g=s.grade(u,-3.964)+.132;
+    art.prism(p,g-.019,.215,'#9c7754',shadeStone);
+    const front=edgeFacing(walls(art,p),-1,-.18);
+    front.panel(.063,.937,g+.046,g+.188,'#564642','solid',.012);
+    for(let j=0;j<5;j++)front.panel(.08+j*.17,.22+j*.17,g+.066,g+.17,shade[(i+j)%shade.length],'solid',.021);
+    s.box(u,-4.006,.332,.428,.03,g+.209,['#468088','#c68d42','#a1463f','#4b6891'][i%4]);
   }
 }
 

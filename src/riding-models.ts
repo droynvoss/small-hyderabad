@@ -50,7 +50,7 @@ function* build(art:SiteArt,key:Shop){
   box(0,-depth+.015,0,w-.07,.03,h,ivory);
   // Surveyed depth of the gap to the pavement. At the other sites
   // the front edge already meets the sidewalk or service lane.
-  const gaps:Partial<Record<Shop,number>>={flower:.72,hitex:1.48,sainikpuri:.91,kondapur:1.03,
+  const gaps:Partial<Record<Shop,number>>={flower:.72,hitex:1.48,pure:1.14,sainikpuri:.91,kondapur:1.03,
     nagole:.88,uppal:1.08,madhapur:.54,kukatpally:.46};
   const gap=gaps[key];
   if(gap){
@@ -70,6 +70,40 @@ function* build(art:SiteArt,key:Shop){
     }
     if(width>1.1)for(let i=0;i<3;i++)
       box(mid-width*.5+.19+.129*i,set+gap-.157,end,.008,.242,.002,ivory);
+  }
+  if(key==='pure'){
+    box(0,-depth/2,0,w-.06,depth-.06,h,'#b2b4ad');
+    box(0,.002,.012,w-.08,.026,h-.027,'#374c59','glass');
+    for(let row=0;row<5;row++){
+      const r=.34+row*.36;
+      box(0,.018,r,w,.07,.045,'#bbbcb7');
+      for(let col=-2;col<=2;col++){
+        box(col*.36,.018,r+.046,.245,.02,.23,'#6e8794','glass');
+        box(col*.36,.033,r+.047,.012,.02,.23,'#c4cbcc');
+      }
+    }
+    for(let i=-33;i<=33;i++)box(i*.028,.069,.36,.009,.078,h-.36,'#e0dfd5');
+    box(0,.052,h,1.93,.138,.047,steel);
+    box(0,.113,.37,.714,.05,.19,'#fff9ee');
+    sign('PURE ORTHO',0,.141,.39,.676,.144,blue,ivory);
+    box(0,.117,.297,.713,.223,.03,'#cecabe');
+    for(const u of [-.31,-.156,0,.156,.31])box(u,.022,0,.015,.016,.3,steel);
+    for(const u of [-.74,.74]){
+      box(u,.15,0,.16,.16,.093,'#887863');
+      art.tree(...at(u,.15),.77,'#58834d');
+    }
+    for(const u of [-.59,.59]){
+      const p=at(u,.78);
+      art.parkVehicle('car',...p,turn+Math.PI*.5,.41,y-art.floor(...p)-.04,ivory);
+    }
+    for(let j=-4;j<=4;j++){
+      const u=j*.18;
+      if(Math.abs(j)>1)continue;
+      box(u,1.21,-.043,.172,.129,.058,'#9b846d');
+      art.rock(...at(u,1.21),.105,.078,y+.06,j%2?'#497644':'#718839',0,'canopy');
+    }
+    yield;
+    return;
   }
   const top=levels*step;
   if(h-top>.015){
@@ -105,7 +139,53 @@ function* build(art:SiteArt,key:Shop){
     const fascia=(u:number,width:number,color:string)=>box(u,.007,lintel,width,.057,band,color);
     const mark=(label:string,u:number,width:number,color:string,bg:string)=>
       sign(label,u,.037,lintel+.011,width,band-.022,color,bg);
-    if(cafe){
+    if(key==='sainikpuri'){
+      const yamaha='#263c97',aqua='#118aa8';
+      // Party walls continue behind the shared curtain wall.
+      for(const u of [-.10,.55])box(u,-.185,r,.027,.39,step,ivory);
+      fascia(-.495,.79,level?ivory:yamaha);
+      if(level){
+        mark('YAMAHA',-.693,.348,'#d04432',ivory);
+        mark('VASUDHA AUTOMOTIVES',-.288,.348,'#b93f32',ivory);
+        box(-.495,.038,lintel,.79,.006,.009,'#bf3528');
+        fascia(.225,.65,orange);
+        mark('KTM',.225,.246,ink,orange);
+        fascia(.72,.34,ivory);
+      }else{
+        mark('YAMAHA RACING',-.495,.46,ivory,yamaha);
+        fascia(.225,.65,aqua);
+        mark('CHETAK',.225,.386,ivory,aqua);
+        fascia(.72,.34,'#161914');
+        mark('SUBWAY',.72,.301,ivory,ink);
+        box(.72,-.26,.022,.30,.06,.136,'#886948');
+        box(.72,-.259,.159,.31,.089,.013,ivory);
+        for(const u of [-.48,.22,.713]){
+          box(u,.016,.126,.009,.016,.071,ivory);
+          for(let j=0;j<3;j++)box(u,.102-j*.025,-.014,.236,.026,.016+j*.008,'#cabfac');
+        }
+        for(const u of [-.684,-.352])box(u,.117,0,.038,.03,.296,yamaha);
+        box(-.518,.117,.27,.37,.034,.064,yamaha);
+        sign('YAMAHA RACING',-.518,.137,.277,.30,.048,ivory,yamaha);
+        box(-.785,.468,-.035,.071,.059,.65,yamaha);
+        box(-.69,.468,.554,.306,.061,.098,yamaha);
+        sign('YAMAHA RACING',-.69,.501,.564,.285,.077,ivory,yamaha);
+        for(const u of [-.64,-.50,-.366,.08,.364]){
+          art.parkVehicle('scooter',...at(u,-.171),turn+.83,.19,y+.018-art.floor(...at(u,-.171)));
+        }
+        for(const u of [-.634,-.486,-.29,.39,.579]){
+          const p=at(u,.63+u*.09);
+          art.parkVehicle('scooter',...p,turn+1.12+u*.56,.193,art.floor(...at(0,1.14))+.022-art.floor(...p));
+        }
+        const tree=at(-.114,.35);
+        art.cylinder(...tree,.034,1.27,y,'#684f39',8,.021);
+        for(let j=0;j<6;j++){
+          const a=j*1.047,p=at(-.114+.21*Math.cos(a),.35+.208*Math.sin(a));
+          art.beam(point(-.114,.35,.78),[p[0],y+1.31,p[1]],.031,'#75543d',.033);
+          art.rock(...p,.236,.191,y+1.31+.049*Math.cos(a),j%2?'#497e3d':'#36713f',a,'canopy');
+        }
+        art.tree(...at(-.816,.194),1.54,'#508545',true,'canopy');
+      }
+    }else if(cafe){
       fascia(0,w,'#f7dfbd');
       mark('LITTLE FLOWER',.089,.60,'#85352c','#f7dfbd');
       // Painted mural, street stair and outdoor seating.
@@ -173,7 +253,7 @@ function* build(art:SiteArt,key:Shop){
       fascia(0,w,ink);
       box(0,.038,lintel+.02,w,.008,.016,orange);
     }
-    if(!level){
+    if(!level&&key!=='sainikpuri'){
       const du=(w-.08)/bays;
       const door=(w-.08)*.5-du*1.5;
       box(door,.018,.115,.009,.014,.078,ivory);
@@ -188,6 +268,7 @@ export const ridingBuilders=Object.fromEntries((Object.keys(shops) as Shop[]).ma
 
 export async function addRidingDetails(model:T.Group,art:SiteArt,coverage:SiteCoverage,signal:AbortSignal,site:CitySite){
   const key=site.key.slice(7) as Shop;
+  if(key==='pure')return;
   const {w,at,y,turn,cafe,gear,tower,bajaj,levels,step}=plot(art,key);
   const glass=new T.MeshBasicMaterial({color:'#70b3ca',transparent:true,opacity:.15,depthWrite:false,side:T.DoubleSide});
   applySiteCoverage(glass,coverage,true);
@@ -204,13 +285,14 @@ export async function addRidingDetails(model:T.Group,art:SiteArt,coverage:SiteCo
     const asset=await loadPaintedAsset(name).catch(()=>undefined);
     if(!asset)return;
     if(signal.aborted){disposePaintedAsset(asset);return;}
-    const width=tower?w/2:w,n=gear?1:Math.max(2,Math.floor((width-.1)/.324));
-    const floor=tower||bajaj?1:0;
+    const shared=key==='sainikpuri';
+    const width=shared?.65:tower?w/2:w,n=gear?1:Math.max(2,Math.floor((width-.1)/.324));
+    const floor=tower||bajaj||shared?1:0;
     const mesh=new T.InstancedMesh(asset.geometry,asset.material,n*(levels-floor));
     const pose=new T.Object3D();
     pose.scale.setScalar(.1);
     for(let j=floor;j<levels;j++)for(let k=0;k<n;k++){
-      const u=(tower?(i?-1:1)*w/4:0)+(width-.113)*((k+.5)/n-.5);
+      const u=(shared?.225:tower?(i?-1:1)*w/4:0)+(width-.113)*((k+.5)/n-.5);
       const [a,b]=at(u,gear?-.093:-.162);
       pose.rotation.y=turn+(i?1:-1)*Math.PI/2+(gear?1.44:j?.82:-.76)+(k%3-1)*.17;
       pose.position.set(a-model.position.x,y+j*step+(gear?.016:.018)-asset.geometry.boundingBox!.min.y*.1,b-model.position.z);

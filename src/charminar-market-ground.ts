@@ -2,7 +2,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, Object3D 
 import survey from './old-city-survey.json';
 import kamanInfill from './old-city-kaman-infill.json';
 import { atMarketStation as at, gulzarLanding, kamanLaneHeight, marketFootprintEdges, marketLaneHeight as marketHeight,
-  marketPlaza as circle, marketPlazaHeight as plazaHeight, marketRoutes, marketRouteStations, roadwayAt,
+  pedestrianAprons, marketPlaza as circle, marketPlazaHeight as plazaHeight, marketRoutes, marketRouteStations, roadwayAt,
   routePaint } from './charminar-market-layout';
 import type { Point3, SiteArt } from './site-model-kit';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
@@ -71,6 +71,33 @@ function pavingMesh(art:SiteArt) {
       art.coloredGeometry(geometry,'ground');
     },
   };
+}
+
+function hawker(art:SiteArt,x:number,z:number,index:number,balloons=false){
+  const g=art.floor(x,z)+.133;
+  const paints=['#c93642','#f6bb47','#3da9ab','#c25f94','#457db2','#f48840'];
+  person(art,[x-.17,z+.04],.134,index,1.7);
+  if(balloons){
+    for(let i=0;i<9;i++){
+      const a=i*2.4,u=x-.17+.117*Math.sin(a),v=z+.04+.121*Math.cos(a),h=g+.42+i*.026;
+      art.beam([x-.15,g+.123,z+.04],[u,h,v],.004,'#f6e3c3',.004);
+      art.rock(u,v,.061,.079,h,paints[i%6],a);
+    }
+    return;
+  }
+  art.box(x,z,.193,.38,.091,g+.045,'#9a5836',.18);
+  for(const d of [-.133,.133])for(const s of [-1,1])
+    art.rock(x+.18*d+s*.094,z+d,.04,.043,g+.027,'#343335');
+  for(let k=0;k<6;k++)for(let j=0;j<3;j++){
+    const v=(k-2.5)*.061;
+    art.cylinder(x+.18*v+(j-1)*.057,z+v,.026,.029,g+.136,paints[(j+k+index)%6],8);
+    art.cylinder(x+.18*v+(j-1)*.057,z+v,.017,.003,g+.165,'#874825',8);
+  }
+  for(let j=0;j<8;j++){
+    const v=(j-3.5)*.055;
+    art.box(x+.18*v,z+v,.321,.055,.022,g+.326,j%2?'#feedce':paints[index%6],.18);
+  }
+  for(const d of [-.17,.17])art.cylinder(x+.18*d-.074,z+d,.008,.2,g+.134,'#453c39',5);
 }
 
 function person(art:SiteArt,[x,z]:MapPoint,offset:number,seed:number,angle:number) {
@@ -205,6 +232,22 @@ function* layRoute(art:SiteArt,route:(typeof marketRoutes)[number],edges:ReturnT
 }
 
 export function* buildCharminarMarketGround(art:SiteArt) {
+  for(const apron of pedestrianAprons)art.grade(apron,.13,routePaint.plaza);
+  for(const off of [-.06,.06]){
+    art.path([[101.04+off,485.75],[100.17+off,490.75],[98.07+off,500.25]],.065,.139,'#b67a56');
+    art.path([[103.97+off,485.8],[102.13+off,490.88],[100.48+off,500]],.065,.139,'#b67a56');
+  }
+  for(let i=0;i<9;i++){
+    if(i===4)continue;
+    const x=98.14+i*.283;
+    art.cylinder(x,500.12+(x-99)*.16,.029,.152,art.floor(x,500.12)+.131,'#5b5a51',8);
+  }
+  for(const [i,[x,z]] of [[103.54,486.17],[103.18,487.02],[102.99,487.54],
+    [102.51,488.84],[102.27,489.46],[101.07,488.29],[101.73,491.48],
+    [101.45,492.27],[100.52,497.27],[100.46,498.16],[106.34,483.91]].entries()){
+    hawker(art,x,z,i,i===3||i===5||i===9);
+    if(i%3===2)yield;
+  }
   art.grade(circle,plazaHeight,routePaint.plaza);
   for(const scale of [.64,.77,.90,.957]){
     const rim=circle.map(([x,z]):MapPoint=>[102.42+(x-102.42)*scale,483.03+(z-483.03)*scale]);

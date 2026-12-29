@@ -87,6 +87,8 @@ export const raoSites:CitySite[]=shops.map(([id,title,kind,,,alias,x,z,angle,w,d
     id:id+'-as-rao-nagar',key:`as-rao:${id}`,name:title+', A. S. Rao Nagar',labelText:title,
     category:'A. S. Rao Nagar · '+categories[kind],center:[x,z],
     pin:[x+depth*Math.sin(angle),z+depth*Math.cos(angle)],angle:angle+(id==='titan-world'?-.38:angle>0?.24:-.24),
+    // One old streetside tree grows through the Ratnadeep entrance landing.
+    clearTrees:id==='ratnadeep'?[946.16,-855.79,946.79,-855.06]:undefined,
     radius:Math.hypot(w,d)*.53,lift:Math.min(.89,h*.49),span:Math.max(3.55,h*2.73,w*1.73),
     importance:prominent?2:1,labelSpan:prominent?36:22,detailSpan:[24,44],
     aliases:[title+' AS Rao Nagar',...(alias?[alias,alias+' AS Rao Nagar']:[])],

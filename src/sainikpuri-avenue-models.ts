@@ -490,6 +490,29 @@ function* koi(art:SiteArt) {
   yield;
 }
 
+// The illuminated window sheets stop behind the dark paired doors. Offsets
+// follow the wall normal so the pulls, sill and transom stay on the facade.
+function shopDoors(face:Wall,t:number,sill:number,head:number,width:number,color:string){
+  const half=width*.5/face.length,bar=.012/face.length;
+  face.ledge(t-half,t+half,sill,head,.055,color);
+  for(const side of [-1,1]){
+    const x=t+side*half*.5;
+    face.panel(x-half*.5+bar*.66,x+half*.5-bar*.66,sill+.014,head-.019,
+      side<0?'#264452':'#355361','glass',.059);
+    face.panel(x-half*.5+bar*.66,x+half*.5-bar*.66,sill+.102,sill+.108,'#999f9e','solid',.061);
+    const u=t+side*bar*1.58;
+    face.ledge(u-bar*.34,u+bar*.34,sill+.073,sill+.146,.071,'#e7e0cc');
+  }
+  face.ledge(t-half-.005,t+half+.005,sill-.009,sill+.009,.083,'#a6a398');
+}
+
+function stairRail(art:SiteArt,face:Wall,t:number,foot:number,rise:number,run:number){
+  const top=face.point(t,foot+rise,.072),bottom=face.point(t,foot,run-.012);
+  const handle=([x,h,z]:Point3):Point3=>[x,h+.107,z];
+  for(const p of [top,bottom])art.beam(p,handle(p),.012,'#87918d');
+  art.beam(handle(top),handle(bottom),.013,'#b9bdb9');
+}
+
 function* blueTokai(art:SiteArt) {
   const f=siteFrame(786.04,-947.03,-.55);
   const outer=flat(art,f,1.16,1.87,1.54,'#a7755d','#aeab9d');
@@ -514,7 +537,11 @@ function* blueTokai(art:SiteArt) {
   }
   sideWindows(outer,y+.23,4,.31);
   roof(art,outer,'#ab9688');
-  entryGlow(art,front,.44,y+.49,.17);
+  shopDoors(front,.238,y+.258,y+.537,.217,'#5b453a');
+  stairRail(art,front,.048,y+.026,.23,.31);
+  stairRail(art,front,.398,y+.026,.23,.31);
+  edgeLight(art,front,.064,.375,y+.543,.067,'#ffc98c',.008);
+  entryGlow(art,front,.238,y+.49,.17);
   yield;
 }
 
@@ -535,6 +562,10 @@ function* styleUnion(art:SiteArt) {
   }
   lettering(front,'STYLE UNION',y+.747,'#e8f0ef',.046,.52,.053);
   front.ledge(.46,.89,y+.506,y+.543,.21,'#596560');
+  shopDoors(front,.636,y+.15,y+.496,.32,'#2d3434');
+  stairRail(art,front,.174,y+.034,.115,.21);
+  stairRail(art,front,.903,y+.034,.115,.21);
+  edgeLight(art,front,.46,.89,y+.51,.215,'#ffdd68',.009);
   entryGlow(art,front,.63,y+.324,.28);
   sideWindows(outer,y+.34,3,.38);
   roof(art,outer,'#525b58');
@@ -542,7 +573,8 @@ function* styleUnion(art:SiteArt) {
   art.box(x,z,.20,.17,.024,floor+.043,'#a29c91',f.angle);
   art.box(x,z,.137,.096,.12,floor+.063,'#777e72',f.angle);
   art.box(x,z,.156,.11,.024,floor+.180,'#818877',f.angle);
-  parkedCar(art,f,.80,1.31,'#bfc3bb');
+  // Parallel bay across the narrow landing, alongside the utility cabinet.
+  art.parkVehicle('car',...f.at(.52,1.197),-f.angle,.381,.048,'#bfc3bb');
   yield;
 }
 
@@ -551,7 +583,7 @@ function* zudio(art:SiteArt) {
   const outer=flat(art,f,3.19,2.41,1.83,'#b9ada1','#aba79f');
   const {front,grade:y,top}=outer;
   forecourt(art,front,.61,.02,.98,'#a19c93');
-  parkedCar(art,f,1.09,1.59,'#94966f');
+  art.parkVehicle('car',...f.at(1.09,1.658),Math.PI/2-f.angle,.39,.048,'#94966f');
   stairs(front,.09,.92,y+.042,.123,.22,'#555654',3);
   front.ledge(.013,.984,y+.12,top-.051,.037,'#35404a');
   for(const [low,high,color] of [[.15,.52,'#f0dfb9'],[.59,.94,'#eacfa6'],
@@ -563,7 +595,12 @@ function* zudio(art:SiteArt) {
   front.ledge(.025,.975,y+1.332,y+1.385,.056,'#35404a');
   facadeMark(front,'CULT FIT',.76,y+1.359,.37,.048,.067,'#fffbed');
   canopy(art,front,.095,.925,y+.522,.257,'#596168',10);
-  for(const t of [.20,.79])entryGlow(art,front,t,y+.355,.32,3.5);
+  for(const t of [.23,.74]){
+    shopDoors(front,t,y+.166,y+.504,.32,'#313d47');
+    entryGlow(art,front,t,y+.355,.32,3.5);
+  }
+  for(const t of [.105,.48,.897])stairRail(art,front,t,y+.042,.123,.22);
+  for(const t of [.36,.56])raisedPlanter(art,...toPoint(front,t,.422),f.angle,.386);
   sideWindows(outer,y+.16,4,.36);
   roof(art,outer,'#96948c');
   yield;
@@ -574,13 +611,18 @@ function* shoppersStop(art:SiteArt) {
   const outer=flat(art,f,4.73,3.30,1.84,'#c4c0b5','#bfc0b4');
   const {front,grade:y,top}=outer;
   forecourt(art,front,.72,.01,.99,'#aaa79b');
+  // Carry the pedestrian approach out between the two parking courts.
+  art.grade(f.rect(-.095,2.654,2.41,.573),.034,'#aba394');
+  for(const u of [-.88,-.51,-.14,.23,.60,.97])art.path([f.at(u,2.37),f.at(u,2.93)],.008,.046,'#928d82');
+  for(const v of [2.54,2.74])art.path([f.at(-1.28,v),f.at(1.10,v)],.007,.045,'#928d82');
   art.grade(f.rect(-1.78,2.69,.98,.60),.036,'#a39d8e');
   art.grade(f.rect(1.64,2.73,1.08,.73),.036,'#a39d8e');
   for(const side of [-1,1]){
     for(let i=0;i<3;i++){
       const u=side*(1.28+i*.31);
       art.path([f.at(u,2.41),f.at(u,2.93)],.014,.05,'#c7c4b2');
-      if(i===1||i===2)parkedCar(art,f,u+side*.12,2.65,i===1?'#c7c9c0':'#434f56');
+      if(i>0)art.parkVehicle('car',...f.at(u+side*.12,2.65),Math.PI/2-f.angle,.401,.046,
+        i===1?'#c7c9c0':'#434f56');
     }
   }
   stairs(front,.13,.84,y+.043,.137,.258,'#8d8d82',4);
@@ -617,6 +659,10 @@ function* shoppersStop(art:SiteArt) {
     const [x,z]=toPoint(front,t,.328);
     raisedPlanter(art,x,z,f.angle,.25);
   }
+  shopDoors(front,.355,y+.181,y+.468,.391,'#424844');
+  shopDoors(front,.693,y+.181,y+.468,.285,'#424844');
+  for(const t of [.148,.528,.827])stairRail(art,front,t,y+.043,.137,.258);
+  edgeLight(art,front,.092,.673,y+.481,.237,'#edce9d',.008);
   entryGlow(art,front,.36,y+.37,.34,3.15);
   entryGlow(art,front,.70,y+.37,.29,2.8);
   roof(art,outer,'#aaa99f');
@@ -1480,9 +1526,14 @@ function* starbucks(art:SiteArt) {
   lettering(front,'OESTER',y+1.122,'#e2e9e1',.014,.504,.109);
   sideWindows(outer,y+.19,4,.32);
   roof(art,outer,'#a9ada2');
-  const q=siteFrame(...toPoint(front,.24,.48),2.58);
-  parkedCar(art,q,0,0,'#515b61');
-  for(const t of [.125,.89])raisedPlanter(art,...toPoint(front,t,.35),2.58,.17);
+  shopDoors(front,.288,y+.15,y+.441,.223,'#233f37');
+  shopDoors(front,.756,y+.15,y+.441,.214,'#746044');
+  for(const t of [.07,.491,.58,.933])stairRail(art,front,t,y+.044,.104,.29);
+  const heading=Math.atan2(front.nz,front.nx);
+  // Align the parking bay parallel to the street and between the two
+  // entrances. The street wall returns just inside the western lot edge.
+  art.parkVehicle('car',...toPoint(front,.521,.821),heading-Math.PI/2,.362,.048,'#515b61');
+  for(const t of [.125,.89])raisedPlanter(art,...toPoint(front,t,.474),Math.PI/2-heading,.17);
   // The shared motor court remains open between the side returns.
   yield* buildFrontage(art,[
     [[881.99,-886.30],[881.54,-885.65],[880.88,-884.50],[882.33,-883.53],[883.04,-884.52],
@@ -1537,7 +1588,13 @@ function* ushodaya(art:SiteArt) {
     art.beam([x,gateFloor+.081,z],[x,gateFloor+.236,z],.008,'#555f54');
   }
   art.beam([gateHinge[0],gateFloor+.225,gateHinge[1]],[gateTip[0],gateFloor+.084,gateTip[1]],.012,'#4e594c');
-  parkedCar(art,siteFrame(...toPoint(front,.81,.218),1.10),0,0,'#b9b9ae');
+  shopDoors(front,.535,y+.074,y+.346,.306,'#36604e');
+  for(const t of [.428,.642])stairRail(art,front,t,y+.025,.048,.20);
+  // Parallel parking stays between the service apron and the glass.
+  const heading=Math.atan2(front.nz,front.nx);
+  art.parkVehicle('car',...toPoint(front,.81,.238),heading-Math.PI/2,.385,.048,'#b9b9ae');
+  for(const t of [.176,.249,.322])
+    art.parkVehicle('scooter',...toPoint(front,t,.24),heading,.175,.049);
   entryGlow(art,front,.52,y+.272,.20,2.1);
 }
 

@@ -1,3 +1,4 @@
+import { neighbourhoodTemple, vimana } from './shrine-tower';
 import { pointInPolygon, seededRandom } from './geo.mjs';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -241,6 +242,17 @@ function* venkateswara(art:SiteArt){
   for(const [i,p] of survey.temple.entries()){
     const h=i===0?.46:i===2?.40:i===6?.62:.28+(i%3)*.08,base=lowest(art,p)-.045;
     art.prism(p,base,h,i===0?'#e8d0a4':i===6?'#c2ac87':'#d8c9a9',i===1||i===2?'#7299aa':'#bfb395');
+    if(i===0||i===1||i===6){
+      const {x,z}=frame(p);
+      vimana(art,x,z,base+h,i===0?.46:i===1?.52:.68,i===6?0:.17,i===0?'#e6b343':i===1?'#488d90':'#ba6a45','#f8da97',i===0?4:3);
+    }
+    if(i===3||i===4||i===7){
+      const side=edgeFacing(walls(art,p),-1,0);
+      for(const t of [.18,.5,.82]){
+        const [u,,v]=side.point(t,0,.01);
+        art.arch(u,v,base+.075,side.length*.23,h-.105,Math.atan2(side.nx,side.nz),'#6c5841',false);
+      }
+    }
     roofEdge(art,p,base+h-.021,i===0?'#eddbaf':'#a9ae99',.058);
     yield;
   }
@@ -268,7 +280,23 @@ function* venkateswara(art:SiteArt){
   art.box(a,b,.23,.24,.074,low+.044,'#a19779');
   art.cylinder(a,b,.027,.63,low+.12,'#c3a262',9,.014);
   art.dome(a,b,.038,.070,low+.71,'#d6b467');
-  compoundWall(art,[[467.39,-1113.35],[467.85,-1112.28],[469.55,-1112.02],[471.19,-1112.49]],.29,'#c4ae8b');
+  // The old generic U-shaped building buried the entrance court.
+  art.grade([[466.57,-1115.03],[467.95,-1114.78],[468.3,-1113.22],[466.25,-1112.88]],.036,'#dac8aa');
+  stoneWalk(art,[[466.57,-1115.16],[gx,gz]],.38);
+  for(const [u,v] of [[466.85,-1113.45],[467.13,-1114.02]]){
+    const floor=art.floor(u,v);
+    art.box(u,v,1.07,.38,.084,floor,'#aea18c',.18);
+    for(const k of [-2,-1,0,1,2])for(const sign of [-1,1]){
+      const dx=k*.23,dz=sign*.132;
+      art.cylinder(u+.984*dx+.179*dz,v-.179*dx+.984*dz,.033,.29,floor+.08,'#daba89',8);
+    }
+    art.box(u,v,1.14,.42,.06,floor+.365,'#af684a',.18);
+    yield;
+  }
+  compoundWall(art,[[466.51,-1114.76],[466.18,-1112.87],[467.81,-1112.53],[469.55,-1112.27],[471.19,-1112.34],[471.37,-1116.72],[469.25,-1116.97],[469,-1115.7],[466.58,-1116.12],[466.54,-1115.49]],.19,'#d8b480');
+  gardenTree(art,467.72,-1112.97,.83,114,'flower');
+  gardenTree(art,470.95,-1114.98,.92,96);
+  gardenTree(art,468.92,-1112.64,.72,54,'palm');
   for(const [i,[x,z]] of [[467.95,-1113.37],[468.64,-1113.17],[469.56,-1113.41]].entries())shrub(art,x,z,.103,51+i,true);
   art.uplight(gx+front.nx*.58,gz+front.nz*.58,2.1,8);
 }
@@ -362,6 +390,10 @@ function* lakeside(art:SiteArt,ring:Ring,bund:Ring,old:boolean){
 }
 
 export const alwalBuilders:Record<Exclude<AlwalKey,`alwal:mceme${string}`>,(art:SiteArt)=>Generator>={
+  'alwal:hanuman':art=>neighbourhoodTemple(art,469.58,-1076.95,1.02,1.23,1.31,'#f2bf7c','#cd5227',4),
+  'alwal:ganesh':art=>neighbourhoodTemple(art,469.27,-1075.6,1.26,.65,-.25,'#f5da9c','#21847e',3),
+  'alwal:sai':art=>neighbourhoodTemple(art,467.06,-1065.08,2.23,.65,-.03,'#fff2da','#d99836',2),
+  'alwal:devi':art=>neighbourhoodTemple(art,442.9,-1049.3,2.08,1.61,-.13,'#f5e9dc','#b5312b',4),
   'alwal:holy':holyTrinity,'alwal:joseph':stJoseph,'alwal:anns':stAnns,'alwal:temple':venkateswara,'alwal:loyola':loyola,
   'alwal:old':art=>lakeside(art,survey.old,oldBund,true),'alwal:kotha':art=>lakeside(art,survey.kotha,kothaBund,false),
 };
