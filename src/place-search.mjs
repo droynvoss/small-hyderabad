@@ -38,32 +38,49 @@ function mapOnly(result,name){
   return result.place?.id==='grounded-kingfisher-atr-72'||name==='grounded kingfisher atr 72';
 }
 
+// Rows are immutable once appended. Keep the normalized fields across
+// keystrokes without retaining discarded result objects.
+const searchTerms=new WeakMap();
+function termsFor(result){
+  let terms=searchTerms.get(result);
+  if(!terms){
+    const name=normalizePlaceName(result.name),category=normalizePlaceName(result.category);
+    const full=name+' '+category;
+    terms={name,category,full,stationLabel:category.endsWith(' station')?full:'',
+      aliases:result.place?.aliases?.map(normalizePlaceName)??[]};
+    searchTerms.set(result,terms);
+  }
+  return terms;
+}
+
 export function rankPlaceResults(index,query,limit=8,featured,loadFallback) {
   const typed=normalizePlaceName(query), area=neighbourhoodAliases.get(typed)??typed;
   if(!typed)return [];
   const guide=neighbourhoodGuides.get(area);
   const byId=guide?new Map(guide.map((id,i)=>[id,i])):undefined;
-  const matches=index.flatMap(result=>{
-    const name=normalizePlaceName(result.name);
-    if(mapOnly(result,name))return [];
-    const category=normalizePlaceName(result.category);
+  // Keep general airport searches navigable even when a tenant is featured.
+  const airports=typed==='airport'?['airport','begumpet-airport','hakimpet-airfield']:
+    typed==='rgia'||typed==='hyd'?['airport']:typed==='bpm'?['begumpet-airport']:undefined;
+  const priority=id=>airports.indexOf(id)+1||4;
+  const matches=[];
+  for(const result of index){
+    const {name,category,stationLabel,aliases,full}=termsFor(result);
+    if(mapOnly(result,name))continue;
     if(guide){
-      if(name===area&&category==='neighbourhood')return [{result,rank:0}];
       const id=result.place?.id;
       const priority=byId.get(id);
-      if(priority!==undefined)return [{result,rank:priority+(featured?2:1)}];
-      if(featured?.has(id)&&(name+' '+category).includes(area))return [{result,rank:8}];
-      return [];
+      if(name===area&&category==='neighbourhood')matches.push({result,rank:0});
+      else if(priority!==undefined)matches.push({result,rank:priority+(featured?2:1)});
+      else if(featured?.has(id)&&full.includes(area))matches.push({result,rank:8});
+      continue;
     }
-    const aliases=result.place?.aliases?.map(normalizePlaceName)??[];
-    const stationLabel=category.endsWith(' station')?name+' '+category:'';
     const rank=name===typed?(category==='neighbourhood'?-1:result.place?0:2):stationLabel===typed?0:aliases.includes(typed)?1:
       name.startsWith(typed)?(category==='neighbourhood'?2.5:stationLabel?2.75:3):
       stationLabel.startsWith(typed)?3.5:aliases.some(alias=>alias.startsWith(typed))?4:
       name.includes(typed)?5:aliases.some(alias=>alias.includes(typed))?6:
-      (name+' '+category).includes(typed)?7:Infinity;
-    return Number.isFinite(rank)?[{result,rank}]:[];
-  });
+      full.includes(typed)?7:Infinity;
+    if(Number.isFinite(rank))matches.push({result,rank});
+  }
   // Let ordinary catalog results precede transfer yards even when local
   // matches already fill the list. Keep remote token matches intact.
   const deferred=({result,rank})=>rank>1&&isWasteFacility(result.name);
@@ -71,6 +88,10 @@ export function rankPlaceResults(index,query,limit=8,featured,loadFallback) {
     for(const result of loadFallback())if(!mapOnly(result,normalizePlaceName(result.name)))matches.push({result,rank:9});
   }
   return matches.sort((a,b)=>{
+    if(airports){
+      const order=priority(a.result.place?.id)-priority(b.result.place?.id);
+      if(order)return order;
+    }
     const exact=Number(b.rank<=1)-Number(a.rank<=1);
     const promoted=featured?Number(featured.has(b.result.place?.id))-Number(featured.has(a.result.place?.id)):0;
     // A featured substring must not crowd a matching name or alias out of

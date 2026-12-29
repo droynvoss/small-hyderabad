@@ -320,8 +320,17 @@ function showMapDetail(title:string,category:string,note:string,nearby:string[] 
   heading.textContent=title;
   $('map-detail-type').textContent=category;
   $('map-detail-type').hidden=!category;
-  $('map-detail-text').textContent=note;
-  $('map-detail-text').hidden=!note;
+  const blurb=$('map-detail-text');
+  blurb.textContent=note;
+  if(placeId==='reflow-lumbini'){
+    const link=document.createElement('a');
+    link.href='https://loocafe.com/';
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.textContent='LooCafe';
+    blurb.append(' Learn more at ',link,'.');
+  }
+  blurb.hidden=!note;
   const shortcuts=$('map-detail-nearby');
   const wasInShortcuts=shortcuts.contains(document.activeElement);
   shortcuts.scrollLeft=0;
@@ -569,20 +578,26 @@ function buildSearchIndex(transit:TransitData) {
   featured.update(featuredPlaces);
 }
 
+// The local index grows as districts load. Index each addition once, and
+// keep the de-duplication of remote suggestions local to each response.
+const localKeys=new Set<string>();
+const mappedNames=new Map<string,Result[]>();
+let indexedRows=0;
 function searchRows(rows:SearchRow[]) {
-  const seen=new Set(searchIndex.map(place=>`${normalize(place.name)}:${place.category}`));
-  const mappedNames=new Map<string,Result[]>();
-  for(const result of searchIndex){
+  while(indexedRows<searchIndex.length){
+    const result=searchIndex[indexedRows++];
+    localKeys.add(`${normalize(result.name)}:${result.category}`);
     if(!result.place)continue;
     for(const label of [result.name,...(result.place.aliases??[])]){
       const name=normalize(label),matches=mappedNames.get(name);
       if(matches)matches.push(result);else mappedNames.set(name,[result]);
     }
   }
+  const seen=new Set<string>();
   const results:Result[]=[];
   for(const {name,category,x,z} of rows){
     const normalized=normalize(name.replace(/\uFFFDs\b/g,"'s")),key=`${normalized}:${category}`;
-    if(seen.has(key))continue;
+    if(localKeys.has(key)||seen.has(key))continue;
     const [lon,lat]=unproject(x,z);
     if((category==='Building'||category==='Park or area'||category==='Water')&&mappedNames.get(normalized)?.some(match=>{
       // A campus tenant can be several buildings away from the entrance pin.

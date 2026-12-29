@@ -24,12 +24,16 @@ test('legacy École Centrale links retain their camera with Mahindra University 
   const view={lon:78.435,lat:17.569,span:23,angle:-2.4,polar:.955,time:'day',place:'mahindra-ecole-centrale'};
   assert.deepEqual(decodeView(encodeView(view)),{...view,place:'mahindra-university'});
 });
-test('legacy overhead links retain their other settings and restore at an oblique angle',()=>{
+test('legacy overhead links respect the same camera limits for every landmark',()=>{
   const view={lon:78.475,lat:17.4156,span:110,angle:.5,polar:.25,time:'night',place:'buddha'};
   const restored=decodeView(encodeView(view));
   assert.deepEqual(restored,view);
   assert.equal(clampMapPolar(restored.polar),MIN_MAP_POLAR);
   assert.equal(clampMapPolar(1.35),MAX_MAP_POLAR);
   assert.equal(clampMapPolar(.8),.8);
+
+  for(const place of ['knowledge-city-garden-court','rmz-nexity-garden','buddha']){
+    assert.equal(decodeView(encodeView({...view,place,polar:.04})),null);
+  }
   assert.equal(clampMapPolar(NaN),ISOMETRIC_POLAR);
 });
