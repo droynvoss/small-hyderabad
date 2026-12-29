@@ -36,7 +36,7 @@ function shop(key:Shop,name:string,area:string,fact:string,aliases:string[]=[]):
   return {key:`riding:${key}`,id:key==='pure'?'pure-ortho-sainikpuri':cafe?'little-flower-sainikpuri':gear?'dynamic-ryderz-'+(key==='garage'?'lb-nagar':key==='jubilee'?'jubilee-hills':key):'ktm-'+key,
     name,category:area+' · '+(key==='pure'?'Orthopaedic clinic':cafe?'Ice cream lounge':gear?'Motorcycle gear':kamala?'Showrooms':'Motorcycle showroom'),
     center,pin,angle:turn+(key==='madhapur'?-.31:.23),lift:Math.min(h*.51,.82),span:key==='sainikpuri'?2.93:key==='pure'?4.82:Math.max(3.6,w*2.15,h*2.98),radius:Math.hypot(w,d)*.56,
-    labelSpan:kamala?46:29,importance:1,detailSpan:[24,42],footprintIds:[id,...court],footprintHeights:[h,...court.map(()=>0)],
+    labelSpan:key==='sainikpuri'?0:kamala?46:29,importance:1,detailSpan:[24,42],footprintIds:[id,...court],footprintHeights:[h,...court.map(()=>0)],
     clearTrees:key==='sainikpuri'?[880.49,-880.34,882.33,-879.19]:undefined,fact,
     aliases:[...aliases,...(gear?['Dynamic Riderz '+area,'Dynamic Riders '+area]:cafe||key==='pure'?[]:['KTM Husqvarna '+area,'KTM showroom '+area])]};
 }

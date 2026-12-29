@@ -7,7 +7,7 @@ import { frame, rectangularPad, type SiteArt, type Ring, type Point3 } from './s
 
 type Block={p:Ring,n:number,front:number,core:[number,number,number],depth:number};
 type Layout={blocks:Block[],paint:keyof typeof palettes,office:boolean,trees:number[][],beds:Ring[][],
-  rails:Ring[],paths:[Ring,number][],parking:[number,number,number][]};
+  plots?:Ring[],courts?:[number,number,number][],rails:Ring[],paths:[Ring,number][],parking:[number,number,number][]};
 const layouts=survey as unknown as Record<string,Layout>;
 
 // Render each development as one destination, keeping the separate block outlines
@@ -96,7 +96,8 @@ function entrance(face:Wall,base:number,step:number,depth:number,trim:string,wal
 function elevation(face:Wall,block:Block,base:number,step:number,layout:Layout,id:string,entry:boolean){
   const {length,point,panel,ledge,art}=face;
   if(length<.205)return;
-  const [rhythm,bayWidth,trim,wall=palettes[layout.paint][0]]=treatments[id]??['paired',.48,palettes[layout.paint][1]];
+  const [rhythm,bayWidth,trim,wall=palettes[layout.paint][0]]=treatments[id]??
+    [layout.plots?(block.n>=9?'loggia':block.n>=5?'stilt':'paired'):'paired',.48,palettes[layout.paint][1]];
   const curtain=rhythm==='curtain',arcade=rhythm==='arcade',modern=curtain||rhythm==='ribbon'||rhythm==='frame';
   const glass=id.startsWith('phoenix-285')?'#20465c':palettes[layout.paint][2];
   const reflected=curtain?'#49788c':'#63818a';
@@ -328,8 +329,40 @@ function approaches(art:SiteArt,layout:Layout,trim:string){
   }
 }
 
+// Divided estates use a separate gate and drive per parcel. Public lanes
+// between them keep their original road surface and pedestrian access.
+function* community(art:SiteArt,layout:Layout){
+  for(const rim of layout.plots!){
+    art.grade(rim,.026,'#d6d0bd');
+    yield;
+  }
+  for(const rail of layout.rails){
+    for(const [x,z] of [rail[0],rail[rail.length-1]]){
+      const y=art.floor(x,z)+.027;
+      art.box(x,z,.13,.13,.243,y,'#b99f81');
+      art.box(x,z,.16,.16,.028,y+.243,'#f5edd7');
+      art.cylinder(x,z,.043,.055,y+.271,'#ede4bf',8);
+    }
+  }
+  for(const [x,z,r] of layout.courts??[]){
+    art.grade(rectangularPad(x,z,r*1.4,r*1.4,0),.046,'#709658');
+    art.path([[x-r*.7,z],[x+r*.7,z]],.144,.056,'#d2ba94');
+    for(const sign of [-1,1]){
+      const u=x+sign*r*.37,v=z+sign*r*.34;
+      art.tree(u,v,r*.76,'#558245',false);
+      const a=x-sign*r*.31,b=z+sign*r*.26;
+      const floor=art.floor(a,b);
+      art.box(a,b,.24,.071,.034,floor+.085,'#aa794e');
+      for(const dx of [-.087,.087])art.box(a+dx,b,.027,.058,.05,floor+.04,'#595b58');
+    }
+    art.uplight(x,z,r*.7,2);
+    yield;
+  }
+}
+
 function* build(art:SiteArt,id:string,heights:number[]){
   const layout=layouts[id];
+  if(layout.plots)yield* community(art,layout);
   const treatment=treatments[id];
   const wall=treatment?.[3]??palettes[layout.paint][0];
   for(const [outer,...holes] of layout.beds)art.grade(outer,.032,'#659957',holes);
@@ -343,7 +376,9 @@ function* build(art:SiteArt,id:string,heights:number[]){
   yield;
   for(const [i,block] of layout.blocks.entries()){
     const [x,z]=block.core;
-    const base=art.floor(x,z),height=heights[i],top=base+height;
+    const base=art.floor(x,z);
+    // Source roof IDs and the rebuilt wings need not correspond one to one.
+    const height=layout.plots?block.n*.32:heights[i],top=base+height;
     const foot=Math.min(base,...block.p.map(([u,v])=>art.floor(u,v)))-.035;
     art.prism(block.p,foot,top-foot,wall,'#cbc8be');
     const faces=walls(art,block.p);
