@@ -1,3 +1,4 @@
+import { nutritionGrounds, tarnakaBuilders } from './tarnaka-models';
 import { hospitalBadge } from './hospital-signs';
 import { addDistrictTree } from './district-tree-art';
 import { buildFrontage } from './landmark-boundaries';
@@ -341,6 +342,7 @@ function* nims(art:SiteArt){
 }
 
 function* nationalNutrition(art:SiteArt){
+  yield* nutritionGrounds(art);
   const peach='#c7917d', dark='#596267', roofTone='#c1b1a3', angle=-.43;
   const style={band:'punched',pitch:.54,colors:['#54666b','#728489','#576f70'],frame:'#997968'} as const;
   for(const [part,h,paint] of [
@@ -410,6 +412,7 @@ function* nationalNutrition(art:SiteArt){
 }
 
 export const tenPublicBuilders = {
+  ...tarnakaBuilders,
   'ten-public:nims':nims,
   'ten-public:nin':nationalNutrition,
 } satisfies Partial<Record<TenPublicKey,(art:SiteArt)=>Generator<void>>>;

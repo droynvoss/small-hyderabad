@@ -326,7 +326,7 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({tenHeritageBuilders,tenHeritageSurvey,createTenHeritageActivity})=>({
       builders:tenHeritageBuilders,survey:tenHeritageSurvey,createActivity:createTenHeritageActivity}))
     .catch(error=>{tenHeritageModels=undefined;throw error;});
-  if(key==='ten-public:nims'||key==='ten-public:nin')return tenPublicModels??=import('./ten-public-models')
+  if(key==='ten-public:nims'||key==='ten-public:nin'||key.startsWith('tarnaka:'))return tenPublicModels??=import('./ten-public-models')
     .then<SiteModels>(({tenPublicBuilders})=>({builders:tenPublicBuilders}))
     .catch(error=>{tenPublicModels=undefined;throw error;});
   if(key==='icrisat-campus')return icrisatModel??=import('./icrisat-model')

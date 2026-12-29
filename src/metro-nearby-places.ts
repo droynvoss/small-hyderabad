@@ -140,7 +140,7 @@ export const metroNearbyLinks:Record<string,string[]>={
   'stadium':['rajiv-gandhi-cricket-stadium','nsl-arena-tower-1'],
   'ngri':['csir-ngri','genpact-uppal'],
   'habsiguda':['shivam-complex-habsiguda','ccmb-habsiguda','iict-tarnaka'],
-  'tarnaka':['karachi-bakery-tarnaka','eflu-tarnaka','vijaya-dairy-lalapet'],
+  'tarnaka':['railway-degree-college','kim-fung-tarnaka','axis-tarnaka','sangeetha-tarnaka','aradhana-tarnaka','smart-tarnaka','karachi-bakery-tarnaka','eflu-tarnaka','vijaya-dairy-lalapet'],
   'mettuguda':['railway-recruitment-board','lallaguda-carriage-workshop'],
   'secunderabad-east':['archana-arcade','ranjit-residency','amsri-central-court','railway-officers-rest-house','rail-secunderabad-junction','rathifile-bus-station'],
   'parade-grounds':['hari-hara-kala-bhavan','parade-grounds','cmr-patny','kalamandir-patny','navketan-complex'],
