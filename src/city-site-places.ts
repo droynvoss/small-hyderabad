@@ -24,6 +24,21 @@ import { gachibowliSportsSites, type GachibowliSportsKey } from './gachibowli-sp
 import { hitexApproachSites, type HitexApproachKey } from './hitex-approach-places';
 import { anandbaghSites, type AnandbaghKey } from './anandbagh-places';
 import { kompallySites, type KompallyKey } from './kompally-places';
+import { kbrNorthWestSites, type KbrNorthWestKey } from './kbr-nw-places';
+import { kbrNorthEastSites, type KbrNorthEastKey } from './kbr-ne-places';
+import { kbrSouthEastSites, type KbrSouthEastKey } from './kbr-se-places';
+import { kbrInfillSites, type KbrInfillKey } from './kbr-infill-places';
+import { lunaWestSites, type LunaWestKey } from './luna-west-places';
+import { lunaCafeSites, type LunaCafeKey } from './luna-cafes-places';
+import { jubileeDiningSites, type JubileeDiningKey } from './jubilee-dining-places';
+import { neighbourSites, type NeighbourKey } from './churrolto-neighbours-places';
+import { banjaraDiningSites, type BanjaraDiningKey } from './banjara-dining-places';
+import { lunaEastSites, type LunaEastKey } from './luna-east-places';
+import { industrialWorksSites, type IndustrialWorksKey } from './industrial-works-places';
+import { activeSportsSites, type ActiveSportsKey } from './active-sports-places';
+import { smallWorksSites, type SmallWorksKey } from './small-works-places';
+import { localHallSites, type LocalHallKey } from './local-halls-places';
+import { academySites, type AcademyKey } from './academy-places';
 import { factorySites, type FactoryKey } from './factory-places';
 import { estateSites, type EstateKey } from './estate-places';
 import { westLandscapeSites, type WestLandscapeKey } from './west-landscape-places';
@@ -135,7 +150,7 @@ import { tradingSites, type StreetKey } from './commercial-places';
 import { frontageSites, type FrontageKey } from './minister-road-places';
 export type CitySiteKey = HighRiseKey|CentralDistrictKey|NorthDistrictKey|`ecil-area:ed-${EastDistrictKey}`|WestDistrictKey
   |NorthAvenueKey|`ecil-area:ea-${EastAvenueKey}`|`jubilee-venue:wa-${WestAvenueVenue}`
-  |FuelKey|AnandbaghKey|KompallyKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
+  |FuelKey|AnandbaghKey|KompallyKey|KbrNorthWestKey|KbrNorthEastKey|KbrSouthEastKey|KbrInfillKey|LunaWestKey|LunaCafeKey|LunaEastKey|NeighbourKey|BanjaraDiningKey|JubileeDiningKey|IndustrialWorksKey|ActiveSportsKey|SmallWorksKey|LocalHallKey|AcademyKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
@@ -174,6 +189,21 @@ export const citySites: CitySite[] = [
   ...anandbaghSites,
   ...kompallySites,
   ...factorySites,
+  ...kbrNorthWestSites,
+  ...kbrNorthEastSites,
+  ...kbrSouthEastSites,
+  ...kbrInfillSites,
+  ...lunaWestSites,
+  ...lunaCafeSites,
+  ...lunaEastSites,
+  ...jubileeDiningSites,
+  ...banjaraDiningSites,
+  ...neighbourSites,
+  ...industrialWorksSites,
+  ...activeSportsSites,
+  ...smallWorksSites,
+  ...localHallSites,
+  ...academySites,
   ...estateSites,
   ...frontageSites,
   ...tradingSites,
@@ -205,11 +235,60 @@ export const citySites: CitySite[] = [
   },
   {
     key:'durgam-waterfront',id:'durgam-cheruvu-waterfront',name:'Durgam Cheruvu Walkway',category:'Lakeside park · Sailing',
-    center:[-796.5,-290.5],pin:[-777.25,-315.45],span:112,angle:.23,polar:.79,lift:0,radius:72,
-    detailSpan:[135,235],importance:1,labelSpan:190,
+    center:[-796.5,-290.5],pin:[-804.82,-345.7],span:128,angle:.23,polar:.79,lift:0,radius:72,
+    detailSpan:[149,240],importance:1,labelSpan:185,
     fact:'On the Doctor’s Colony shore, the Water School teaches people to sail small boats called dinghies.',
     aliases:['Durgam Cheruvu Walking Track','Durgam Cheruvu Lakefront Park','Secret Lake Park','Water School','Yacht Club of Hyderabad'],
     footprintIds:[],
+  },
+  {
+    key:'durgam-waterfront',artworkSiteId:'durgam-cheruvu-waterfront',id:'durgam-cheruvu-boating-club',
+    name:'Durgam Cheruvu Boating Club',category:'Madhapur · Boating',center:[-780.15,-319.55],
+    pin:[-780.66,-318.59],span:12.5,angle:-.61,polar:.83,lift:.5,radius:4,labelSpan:125,
+    fact:'The boarding pontoon and the sailing dock share the sheltered Doctor’s Colony bank, north of the cable bridge.',
+    aliases:['Durgam Cheruvu Boating Point','Secret Lake Boating'],footprintIds:[],
+  },
+  {
+    key:'durgam-waterfront',artworkSiteId:'durgam-cheruvu-waterfront',id:'durgam-cheruvu-view-point',
+    name:'Durgam Cheruvu View Point',category:'Madhapur · Lake overlook',center:[-782.53,-323.53],
+    pin:[-782.68,-323.55],span:11,angle:-.71,polar:.82,lift:.31,radius:4,labelSpan:86,
+    fact:'The path loops around a square basin beside the boating club, with views across the water towards Inorbit Mall.',
+    aliases:['Durgam Cheruvu Viewpoint','Secret Lake View Point'],footprintIds:[],
+  },
+  {
+    key:'durgam-waterfront',artworkSiteId:'durgam-cheruvu-waterfront',id:'durgam-cheruvu-fountains',
+    name:'Durgam Cheruvu Musical Fountains',category:'Lakefront Park · Light show',center:[-781.16,-340.14],
+    span:10.5,angle:1.47,polar:1,lift:1.62,radius:4,labelSpan:110,
+    fact:'The northern fountain sits off the park beside LastHouse. Switch to Night to see its coloured jets and reflections.',
+    aliases:['Durgam Cheruvu Water Fountains','Durgam Cheruvu Light Show'],footprintIds:[],
+  },
+  {
+    key:'durgam-waterfront',artworkSiteId:'durgam-cheruvu-waterfront',id:'durgam-cheruvu-west-fountain',
+    name:'Durgam Cheruvu West Fountain',category:'Secret Lake · Light show',center:[-823.89,-263.48],
+    span:14,angle:-.16,polar:.92,lift:1.62,radius:4,labelSpan:102,
+    fact:'This floating fountain extends out from a wooded point along the western walking track.',
+    aliases:['Durgam Cheruvu Southern Fountain'],footprintIds:[],
+  },
+  {
+    key:'durgam-waterfront',artworkSiteId:'durgam-cheruvu-waterfront',id:'durgam-cheruvu-rock-viewpoint',
+    name:'Durgam Cheruvu Hill View Point',category:'Rai Durg · Granite ridge',center:[-842.36,-244.1],
+    pin:[-843.9,-243.1],span:24,angle:-.75,polar:.9,lift:3.2,radius:5,labelSpan:98,
+    fact:'Granite outcrops break through the woodland on the hillside above the southwestern shore.',
+    aliases:['Durgam Cheruvu Rock Viewpoint'],footprintIds:[],
+  },
+  {
+    key:'durgam-waterfront',artworkSiteId:'durgam-cheruvu-waterfront',id:'durgam-cheruvu-katta-maisamma-temple',
+    name:'Durgam Cheruvu Katta Maisamma Temple',category:'Madhapur · Temple',
+    center:[-810.91,-232.17],span:3.55,angle:-.36,polar:.98,lift:.53,radius:1.15,labelSpan:42,
+    fact:'A short path leads through the trees to a painted shrine on the south bank. Flower garlands frame the entrance.',
+    aliases:['Katta Maisamma Temple Durgam Cheruvu','Durgam Cheruvu Katta Mysamma','Katta Maisamma Gudi'],footprintIds:[],
+  },
+  {
+    key:'durgam-waterfront',artworkSiteId:'durgam-cheruvu-waterfront',id:'masjid-e-qutub-shahi-durgam-cheruvu',
+    name:'Masjid-e-Qutub Shahi',category:'Durgam Cheruvu · Mosque',
+    center:[-811.84,-235.75],pin:[-812.29,-236.61],span:6.35,angle:1.15,polar:.93,lift:.91,radius:2.25,labelSpan:54,
+    fact:'The mosque sits close to the water where the southern walking track bends around a rocky point.',
+    aliases:['Durgam Cheruvu Mosque','Masjid e Qutb Shahi Madhapur','Qutub Shahi Masjid Durgam Cheruvu'],footprintIds:[],
   },
   {
     key:'bhooja',id:'my-home-bhooja',name:'My Home Bhooja',category:'HITEC City · Residences',

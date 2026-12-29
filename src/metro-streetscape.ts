@@ -1,3 +1,4 @@
+import { premiaFront } from './galleria-fronts';
 import { edgeFacing, equipment, walls, word } from './hitec-facade';
 import { pointInPolygon } from './geo.mjs';
 import { frame, type Ring, type SiteArt } from './site-model-kit';
@@ -21,7 +22,7 @@ export function addMetroFrontage(art:SiteArt,outline:Ring,station:MapPoint,style
   const f=frame(outline);
   const faces=walls(art,outline);
   if(!faces.length)return;
-  const galleria=name==='Next Galleria Mall'||name==='PVR Icon';
+  const galleria=name==='Next Premia'||name==='PVR Icon';
   const [body,trim,glaze,accent]=galleria?['#a4a9a4','#d4d0c6','#638389','#676e6e']:styles[style];
   const front=edgeFacing(faces,station[0]-f.x,station[1]-f.z);
   const height=top-base;
@@ -60,6 +61,10 @@ export function addMetroFrontage(art:SiteArt,outline:Ring,station:MapPoint,style
       }
     }else if(galleria){
       for(const face of faces.filter(face=>face.length>.62)){
+        if(face===front&&name==='Next Premia'){
+          premiaFront(front,base);
+          continue;
+        }
         face.panel(.01,.99,base+.60,top-.065,body,'solid',.038);
         const atrium=face===front||face.length>2.4;
         for(let floor=0;floor<4;floor++){
@@ -72,10 +77,11 @@ export function addMetroFrontage(art:SiteArt,outline:Ring,station:MapPoint,style
           }
         }
       }
-      const at=base+height*.61;
-      const caption=name==='PVR Icon'?'PVR ICON':'NEXT GALLERIA';
-      front.panel(.11,.88,at-.12,at+.13,'#657175','solid',.10);
-      word(front,caption,.5,at,Math.min(.040,front.length*.68/(caption.length*4)),'#ede7d6',false,.108);
+      if(name==='PVR Icon'){
+        const at=base+height*.61;
+        front.panel(.11,.88,at-.12,at+.13,'#657175','solid',.10);
+        word(front,'PVR ICON',.5,at,Math.min(.040,front.length*.68/32),'#ede7d6',false,.108);
+      }
     }else if(busy){
       const fascia=base+Math.min(.94,height*.65);
       front.ledge(.03,.97,fascia,fascia+.18,.082,accent);

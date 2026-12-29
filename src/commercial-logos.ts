@@ -1,3 +1,20 @@
+// Nexity corner badge from District. The two illuminated marks on the
+// longer wall follow RMZ’s exterior photograph (see raidurg-venue-models).
+// https://b.zmtcdn.com/data/brand_creatives/logos/f21bc0d732f8e4b6ee7b49b11ff651de_1738565620.png
+import chilis from './logos/chilis-nexity.jpg?no-inline';
+import chilisWord from './logos/chilis-nexity-word.svg?no-inline';
+import chilisPepper from './logos/chilis-nexity-pepper.svg?no-inline';
+// Ground-floor marks from nandosindia.com/svgs, images.dailyobjects.com/marche/icons,
+// purehomeandliving.com, kokorestaurants.com and californiaburrito.in/images/logo.png.
+import nandos from './logos/nexity-nandos.webp?no-inline';
+import barci from './logos/nexity-barci.webp?no-inline';
+import dailyObjects from './logos/nexity-daily.webp?no-inline';
+import pureLiving from './logos/nexity-pure.webp?no-inline';
+import koko from './logos/nexity-koko.webp?no-inline';
+import burrito from './logos/nexity-cal.webp?no-inline';
+import paulNexity from './logos/nexity-paul.svg?no-inline';
+import radioBar from './logos/nexity-radio.svg?no-inline';
+import hmda from './logos/hmda.svg?no-inline';
 import pumaCat from './logos/puma-cat.webp?no-inline';
 import samsung from './logos/samsung.webp?no-inline';
 import woodland from './logos/woodland.png?no-inline';
@@ -48,6 +65,10 @@ import littleFlower from './logos/little-flower-ice.svg?no-inline';
 import vinfastV from './logos/vinfast-v.svg?no-inline';
 import vinfast from './logos/vinfast.svg?no-inline';
 import husqvarnaMoto from './logos/husqvarna-moto.svg?no-inline';
+import pureOrtho from './logos/pure-ortho.svg?no-inline';
+import yamaha from './logos/yamaha.svg?no-inline';
+import yamahaRacing from './logos/yamaha-racing.svg?no-inline';
+import chetak from './logos/chetak.svg?no-inline';
 import ktm from './logos/ktm.webp?no-inline';
 import cinepolis from './logos/cinepolis.webp?no-inline';
 import novotel from './logos/novotel.webp?no-inline';
@@ -157,6 +178,9 @@ import bata from './logos/bata.svg?no-inline';
 import cherma from './logos/cherma.svg?no-inline';
 
 export const commercialLogos:Record<string,string>={
+  NANDOS:nandos,'NANDOS BARCI':barci,DAILYOBJECTS:dailyObjects,'PURE HOME LIVING':pureLiving,
+  KOKO:koko,'CALIFORNIA BURRITO':burrito,'PAUL NEXITY':paulNexity,'RADIO BAR NEXITY':radioBar,
+  "CHILI'S":chilis,'CHILIS WORDMARK':chilisWord,'CHILIS PEPPER':chilisPepper,
   'BATA':bata,'CHERMA’S':cherma,
   'WEWORK':krisheWeWork,
   'LE MÉRIDIEN':leMeridien,
@@ -196,6 +220,8 @@ export const commercialLogos:Record<string,string>={
   'VOLKSWAGEN':vw,
   'MERCEDES-BENZ':benz,
   'TOYOTA':toyota,
+  'HMDA':hmda,
+  'PURE ORTHO':pureOrtho,'YAMAHA':yamaha,'YAMAHA RACING':yamahaRacing,'CHETAK':chetak,
   'KTM':ktm,
   'DYNAMIC RYDERZ':dynamicRyderz,
   'LITTLE FLOWER':littleFlower,

@@ -46,7 +46,7 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
     lift:tall*.49+.24,radius:radius+4,
     ...(site.id==='peddamma-temple'&&{angle:1.29,clearTrees:[-643.2,-288.2,-634,-282.6] as [number,number,number,number]}),
     ...(site.id==='white-house-begumpet'&&{center:[-85.42,-342.38] as MapPoint,angle:-1.86,polar:.61,span:17}),
-    ...(site.id==='dadus-jade-arcade'&&{angle:3.12,polar:.72,span:5.65,lift:.79,labelText:'Dadu’s'}),
+    ...(site.id==='dadus-jade-arcade'&&{angle:-2.25,span:4.25,lift:.79,labelText:'Dadu’s'}),
     ...(site.id==='gagan-vihar'&&{angle:-.97}),
     ...(site.id==='jala-soudha'&&{angle:1.92}),
     ...(site.id==='ranjit-residency'&&{angle:-1.05,polar:.74}),

@@ -171,6 +171,16 @@ async function loadGroundPaint(id:ExpansionId,signal:AbortSignal,file='terrain-p
   catch {return undefined;}
 }
 
+// The cinema now owns the forecourt and soundstage yard. Route the
+// southern service lane through the parking opening, clear of the lobby.
+const alluAccess:RoadCorrections={
+  'service:-1294.51,170.44:-1290.42,168.68':[],
+  'service:-1283.49,168.29:-1282.06,168.21':[],
+  'service:-1282.06,168.21:-1281.36,168.19':[[[-1282.11,168.44],[-1281.36,168.19]]],
+  'service:-1280.38,187.43:-1283.32,169.14':[[[-1280.38,187.43],[-1280.58,185.38],
+    [-1279.55,184.64],[-1279.02,183.71],[-1282.22,174.65],[-1281.66,172.62],[-1282.17,171.96]]],
+};
+
 function applyRoadCorrections(roads:Road[],corrections?:RoadCorrections):Road[] {
   if(!corrections)return roads;
   return roads.flatMap(road=>{
@@ -186,7 +196,8 @@ export async function buildExpansion(area:Expansion,cityTerrain:TerrainField,hoo
     area.extendsTerrain?loadTerrainField(`extensions/${area.id}/terrain.json`,signal,8,48,cityTerrain,releaseQuery(area.id)):cityTerrain,
     loadGroundPaint(area.id,signal),
     area.extendsTerrain?loadGroundPaint(area.id,signal,'terrain-annual.webp'):undefined,
-    area.id==='iit-hyderabad'?import('./iit-hyderabad-road-corrections.json').then(module=>module.default):undefined,
+    area.id==='iit-hyderabad'?import('./iit-hyderabad-road-corrections.json').then(module=>module.default):
+      area.id==='reservoirs'?alluAccess:undefined,
     area.id==='iit-hyderabad'?import('./iit-hyderabad-landcover.json').then(module=>module.default as Landcover):undefined,
   ]);
   if(area.extendsTerrain)await cityPaintReady;
@@ -268,6 +279,10 @@ export class ExpansionScene {
     this.gradeAt=createRoadGrades(manifest.roads);
     this.landBatchData=regionalRoadBatches(manifest.roads,terrain.elevationRange);
     this.motion=new CityMotion({roads:manifest.roads,elevationRange:terrain.elevationRange});
+    // Extensions contribute road traffic only. The city owns the trains
+    // and Hussain Sagar boats, including their wake meshes and shaders.
+    this.motion.setLayer('boats',false);
+    this.motion.setLayer('trains',false);
     this.motion.setElevationSampler(this.elevation);
     this.motion.setRoadSamplers(this.roadY,(x,z,y,range)=>{
       const tile=this.tiles.at(x,z)?.object;

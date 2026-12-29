@@ -17,6 +17,12 @@ const publicApproaches=new Map([
   ['niloufer-banjara-hills',[-393.56,-94.85]],['niloufer-himayatnagar',[229.01,61.43]],
   ['niloufer-lakdikapul',[-23.16,58.78]],['niloufer-red-hills',[-24.62,47.65]],
   ['niloufer-hitec-city',[-932.91,-321.37]],['cafe-niloufer-attapur',[-374.05,192]],
+  ['kotak-bank-banjara-hills-road-12',[-286.31,-50.05]],
+  ['churrolto-banjara-hills',[-187.32,-168.08]],
+  ['churrolto-sainikpuri',[897.4,-939.4]],
+  // Plaza approaches between the Nexity towers, independent of map pins.
+  ['chilis-rmz-nexity',[-870.9,-288.46]],['nandos-rmz-nexity',[-867.15,-292.78]],
+  ['icici-bank-rmz-nexity',[-872.99,-285.91]],
   ['kamal-watch-banjara-east',[-177.7,-215.2]],
 ]);
 const issues=[],tiles=new Map();
@@ -171,6 +177,8 @@ try{
   const {customSites}=await load('custom-sites');
   const {citySites}=await load('city-site-places');
   const tenants=new Map(citySites.filter(s=>s.artworkSiteId).map(s=>[s.id,s]));
+  const {gardenDining}=await load('knowledge-garden-layout');
+  for(const shop of gardenDining)tenants.set(shop.id,{...shop,artworkSiteId:'knowledge-city-garden-court'});
   const {siteModules}=await load('city-site-models');
   // The stored ATR uses the live fleet's lazy mesh library. Node's fetch
   // cannot read Vite's local file URL, so preload it before surveying sites.

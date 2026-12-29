@@ -43,7 +43,11 @@ export function drawSecondaryAirfields(roads:Road[],terrain:TerrainField,builtIn
     if(road.k!=='runway'&&road.k!=='taxiway')continue;
     if(road.p.length<2||builtIn.some(([x,z,r])=>road.p.every(p=>Math.hypot(p[0]-x,p[1]-z)<r)))continue;
     if(road.k==='taxiway'){
-      strip(taxi,road.p,1.24,.064,{maxSegment:4});
+      // The secondary field includes closed pavement outlines as well as
+      // centre lines. Stroking the former draws hollow rectangular loops.
+      const first=road.p[0],last=road.p.at(-1)!;
+      if(road.p.length>3&&first[0]===last[0]&&first[1]===last[1])polygon(taxi,road.p,.062,road.holes);
+      else strip(taxi,road.p,1.24,.064,{maxSegment:4});
       continue;
     }
     const a=road.p[0],b=road.p.at(-1)!,length=Math.hypot(b[0]-a[0],b[1]-a[1]);
