@@ -152,6 +152,16 @@ export const mapRegressionCases = [
     clearEntrance:[[-179.10,-160.9],[-177.82,-156.48],[-172.34,-150.24]],
   },
   {
+    id:'hill-county-approach',name:'Hill County south gate and villa approach',kind:'site',route:'townships',
+    at:[-959.22,-1351.88],model:'hill-county-nizampet',place:'hill-county-nizampet',
+    spans:[114,22],angle:.91,polar:.86,time:'night',finishes:['ground','glass','lamp'],nightLights:true,
+  },
+  {
+    id:'my-home-navadweepa-grounds',name:'My Home Navadweepa grounds and apartment blocks',kind:'site',route:'townships',
+    at:[-876.205,-472.512],model:'my-home-navadweepa',place:'my-home-navadweepa',
+    spans:[29.6],angle:.47,polar:.84,time:'day',finishes:['ground','glass','canopy'],
+  },
+  {
     id:'secunderabad-sailing-annexe',name:'Sailing Annexe gate, clubhouse and launch arm at night',kind:'site',route:'sailing-annexe',
     at:[213.9,-233.6],model:'secunderabad-sailing-club',place:'secunderabad-sailing-club',
     spans:[54,35],angle:-1.23,polar:.92,time:'night',finishes:['ground','glass','window-light'],nightLights:true,

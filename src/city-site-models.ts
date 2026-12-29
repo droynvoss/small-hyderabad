@@ -247,6 +247,8 @@ async function loadLifeModels():Promise<SiteModels>{
 }
 let infillModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('township:'))return import('./township-models')
+    .then<SiteModels>(({townshipModels})=>townshipModels(key as import('./township-places').TownshipKey));
   if(key.startsWith('high-rise:'))return highRiseModels??=import('./high-rise-models')
     .then<SiteModels>(({highRiseBuilders})=>({builders:highRiseBuilders,batchSize:16,centerBatches:true}))
     .catch(error=>{highRiseModels=undefined;throw error;});

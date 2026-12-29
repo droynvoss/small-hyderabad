@@ -87,6 +87,9 @@ const modeledOfficeDrives=new Set([
 ]);
 
 export function landmarkLane(road:Road):Road|undefined{
+  // The spur ends at the walking loop around Hill County's cricket field.
+  if(road.k==='residential'&&road.p[0]?.[0]===-945.78&&road.p[0][1]===-1362.69&&road.p.at(-1)?.[0]===-949.26)
+    return {...road,p:[...road.p.slice(0,-1),[-948.82,-1357.96]]};
   // The old diagonal walk cuts through Bapu Ghat's rear fence. The
   // memorial model joins its own entry court, museum and stepwell.
   if(road.k==='path'&&road.p[0]?.[0]===-541.47&&road.p[0][1]===355.11)return;

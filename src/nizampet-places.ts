@@ -13,9 +13,10 @@ const tiles=index as unknown as Record<string,Ownership&{center:MapPoint;radius:
 export const nizampetSites:CitySite[]=[
   {
     key:'nizampet:hill',id:'hill-county-nizampet',name:'Hill County, Nizampet',category:'Nizampet · Residential township',
-    center:[-932.9,-1385.1],pin:[-937.6,-1379.7],span:109,angle:.23,polar:.86,
-    radius:68,lift:4.1,detailSpan:[159,286],labelSpan:405,importance:5,
-    fact:'The township includes 326 independent houses and 11 apartment towers. The Downtown Club has pools, indoor courts and a raised terrace overlooking the gardens.',
+    center:[-932.9,-1385.1],pin:[-937.6,-1379.7],span:114,angle:.91,polar:.86,
+    clearTrees:[-960.1,-1372.5,-943.5,-1349.6],
+    radius:73,lift:4.1,detailSpan:[159,286],labelSpan:405,importance:5,
+    fact:'Villa streets lead to the Downtown Club, its pool and the gardens between eleven towers. A cricket lawn and outdoor courts lie near the south gate.',
     aliases:['Hill County','Maytas Hill County','Hill County Bachupally','Hill County Apartments','The Downtown Club','Hill County Villas'],
     ...footprints(tiles.hill),
   },

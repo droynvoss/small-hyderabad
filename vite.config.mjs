@@ -139,7 +139,7 @@ export default defineConfig(async ({ command, mode }) => {
               'kbr-row-places.ts','begumpet-row-places.ts','panjagutta-row-places.ts','western-and-station-sites.ts','factory-places.ts','estate-places.ts','industrial-landmark-places.ts','fuel-places.ts','waterfront-places.ts'].includes(file)) return 'map-west-site-catalog';
             // Keep the independent neighbourhood lists cacheable separately
             // from the shared site registry and the renderer.
-            if (/^(?:academy|kbr-(?:infill|nw|ne|se)|local-halls|industrial-works|small-works|sainikpuri-avenue|as-rao|neredmet|high-street|jubilee-dining|banjara-dining|luna-(?:east|west|cafes)|district)-(?:places\.ts|index\.json)$/.test(file))
+            if (/^(?:academy|kbr-(?:infill|nw|ne|se)|local-halls|township|industrial-works|small-works|sainikpuri-avenue|as-rao|neredmet|high-street|jubilee-dining|banjara-dining|luna-(?:east|west|cafes)|district)-(?:places\.ts|index\.json)$/.test(file))
               return 'map-neighbourhood-catalog';
             if (file==='old-city-block-index.json'||file==='secunderabad-block-index.json')return 'map-site-footprints';
             if (file==='city-site-places.ts') return 'map-site-catalog';
