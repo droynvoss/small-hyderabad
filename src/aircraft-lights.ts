@@ -69,6 +69,16 @@ export function createAircraftLights(lamps:AircraftLamp[]) {
   return points;
 }
 
+// Reuse the same screen-space lens and shader for steady marine lights.
+export function createPositionLights(lamps:Omit<AircraftLamp,'kind'>[]){
+  const lights=createAircraftLights(lamps.map(lamp=>({...lamp,kind:'position'})));
+  lights.name='Navigation lights';
+  lights.material.uniforms.brightness.value=.94;
+  lights.material.uniforms.haloStrength.value=.43;
+  lights.visible=true;
+  return lights;
+}
+
 export function setAircraftLighting(lights:ReturnType<typeof createAircraftLights>,mode:AircraftLightMode,
   phase:FlightPhase,now:number,flashOffset:number) {
   lights.visible=true;

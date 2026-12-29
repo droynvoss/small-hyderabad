@@ -1,3 +1,4 @@
+import type { BoatHours } from './sagar-boats';
 import { siteTree } from './tree-crown';
 import * as T from 'three';
 import { retiredAnchor } from './landmark-clearance';
@@ -44,6 +45,13 @@ const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
 const up=new T.Vector3(0,1,0);
 const beamTemplate=new T.BoxGeometry().toNonIndexed();
 const beamRotation=new T.Matrix4(),beamNormalMatrix=new T.Matrix3(),beamNormal=new T.Vector3();
+
+type Mooring={mesh:T.Mesh;hours:keyof BoatHours};
+
+export function setMooredBoats(model:T.Object3D,schedule:BoatHours,enabled:boolean){
+  const moorings:Mooring[]|undefined=model.userData.moorings;
+  if(moorings)for(const {mesh,hours} of moorings)mesh.visible=enabled&&schedule[hours];
+}
 
 export function setSiteNight(models:T.Group,night:boolean) {
   for(const group of models.children)setModelNight(group,night);
@@ -120,7 +128,7 @@ function outlined(finish:Finish){
   return finish==='solid'||finish==='architectural'||finish==='glass'||finish==='metal'||finish==='lime-plaster'||finish==='granite';
 }
 
-type SiteBatch={finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[];rooms?:number[];ink?:FaceInk}};
+type SiteBatch={hours?:keyof BoatHours;finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[];rooms?:number[];ink?:FaceInk}};
 
 // One value per pane, shared by both triangles. Adjacent bays borrow
 // their occupancy from a wider room, with a separate dimmer per window.
@@ -269,14 +277,23 @@ export class SiteArt {
     piece.setIndex(new T.BufferAttribute(index,1));
   }
 
+  // Keep moored hulls in the site's spatial batches, separate from permanent pier geometry.
+  private hours?:keyof BoatHours;
+  moored(hours:keyof BoatHours,draw:()=>void){
+    const previous=this.hours;
+    this.hours=hours;
+    try{draw();}finally{this.hours=previous;}
+  }
+
   private batch(finish:Finish,sumX:number,sumZ:number):SiteBatch {
     let key:string=finish;
     if(this.batchSize){
       const cell=(sum:number)=>Math.floor(sum*.5/this.batchSize+this.batchOffset);
       key=finish+':'+cell(sumX)+':'+cell(sumZ);
     }
+    if(this.hours)key+=':'+this.hours;
     let batch=this.batches.get(key);
-    if(!batch)this.batches.set(key,batch={finish,pieces:[]});
+    if(!batch)this.batches.set(key,batch={finish,hours:this.hours,pieces:[]});
     return batch;
   }
 
@@ -621,8 +638,9 @@ export class SiteArt {
             applySiteCoverage(material,coverage,true);
           }
           const mesh=new T.Mesh(geometry,material);
-          mesh.name=finish;
-          mesh.visible=finish!=='window-light';
+          mesh.name=batch.hours==='lights'?'navigation-lights':finish;
+          mesh.visible=finish!=='window-light'&&!batch.hours;
+          if(batch.hours)(group.userData.moorings??=[]).push({mesh,hours:batch.hours});
           if(finish==='canopy')(group.userData.districtCanopies??=[]).push(mesh);
           group.add(mesh);
         }

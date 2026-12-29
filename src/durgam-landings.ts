@@ -41,16 +41,18 @@ function jetty(art:SiteArt){
     rail(art,[a,bank,-321.42],[a,y+.008,z-.44]);
   }
   // Small twin-hull pedal boats alongside the floating pontoon.
-  for(const [i,tint] of ['#e8ad39','#4dadd2','#d46657','#4f9b90'].entries()){
-    const u=x+(i-1.5)*.39,v=z+.69,h=art.floor(u,v)+profiledWaterLift+.024;
-    for(const s of [-1,1]){
-      art.box(u+s*.074,v,.056,.305,.055,h-.025,ivory);
-      art.box(u+s*.074,v,.06,.271,.031,h+.021,tint);
-      art.box(u+s*.041,v-.045,.065,.021,.063,h+.043,tint);
+  art.moored('sunUp',()=>{
+    for(const [i,tint] of ['#e8ad39','#4dadd2','#d46657','#4f9b90'].entries()){
+      const u=x+(i-1.5)*.39,v=z+.69,h=art.floor(u,v)+profiledWaterLift+.024;
+      for(const s of [-1,1]){
+        art.box(u+s*.074,v,.056,.305,.055,h-.025,ivory);
+        art.box(u+s*.074,v,.06,.271,.031,h+.021,tint);
+        art.box(u+s*.041,v-.045,.065,.021,.063,h+.043,tint);
+      }
+      art.box(u,v,.167,.198,.033,h,'#617c84');
+      art.box(u,v+.084,.17,.058,.025,h+.033,tint);
     }
-    art.box(u,v,.167,.198,.033,h,'#617c84');
-    art.box(u,v+.084,.17,.058,.025,h+.033,tint);
-  }
+  });
 }
 
 export function* lakefront(art:SiteArt){

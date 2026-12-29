@@ -57,3 +57,27 @@ test('automatic sky weights change smoothly and presets represent the local sola
   assert.ok(Math.abs(after.warmth-before.warmth)<.002);
 });
 
+
+test('Lumbini hours use IST, while other boats follow the local sunrise and sunset',()=>{
+  const hours=date=>solarLighting('auto',date).boats;
+  const closed={lumbini:false,sunUp:false,lights:false};
+  const early={...closed,sunUp:true};
+  const day={...early,lumbini:true};
+  const lit={lumbini:true,sunUp:false,lights:true};
+  for(const month of ['06','12']){
+    const at=time=>Date.parse('2026-'+month+'-21T'+time+'+05:30');
+    const {sunrise,sunset}=solarLighting('auto',at('12:00'));
+    assert.deepEqual(hours(+sunrise-1),closed);
+    assert.deepEqual(hours(sunrise),early);
+    assert.deepEqual(hours(at('08:59:59')),early);
+    assert.deepEqual(hours(at('09:00')),day);
+    assert.deepEqual(hours(+sunset-1),day);
+    assert.deepEqual(hours(sunset),lit);
+    assert.deepEqual(hours(at('20:59:59')),lit);
+    assert.deepEqual(hours(at('21:00')),closed);
+    assert.deepEqual(hours(at('00:00')),closed);
+    assert.deepEqual(solarLighting('day',at('22:00')).boats,day);
+    assert.deepEqual(solarLighting('sunset',at('22:00')).boats,day);
+    assert.deepEqual(solarLighting('night',at('12:00')).boats,lit);
+  }
+});

@@ -299,16 +299,18 @@ function* waterfront(art:SiteArt){
   for(const u of [-.34,.34]){
     art.beam(launch.point(u,-.39,from[1]+.023),launch.point(u,.72,to[1]+.023),.047,'#cebea5');
   }
-  for(const [i,[x,z]] of sailingBerths.entries()){
-    const q=yard(art,x,z,-.48);
-    const y=water+.021;
-    art.ellipsoid(x,z,y,.20,.057,.081,'#d9d8c8',q.angle);
-    art.ellipsoid(x,z,y+.033,.147,.028,.052,['#a26b57','#547d91','#79a69b'][i],q.angle);
-    q.box(-.025,0,.037,.144,.023,y+.061,'#bfb8a2');
-    q.box(.06,0,.011,.011,.232,y+.063,'#c2c8bd','metal');
-    const [u,v]=q.at(-.22,.067);
-    art.beam([u,y+.013,v],[u-.097,water+.052,v-.24],.007,'#a39b86');
-  }
+  art.moored('sunUp',()=>{
+    for(const [i,[x,z]] of sailingBerths.entries()){
+      const q=yard(art,x,z,-.48);
+      const y=water+.021;
+      art.ellipsoid(x,z,y,.20,.057,.081,'#d9d8c8',q.angle);
+      art.ellipsoid(x,z,y+.033,.147,.028,.052,['#a26b57','#547d91','#79a69b'][i],q.angle);
+      q.box(-.025,0,.037,.144,.023,y+.061,'#bfb8a2');
+      q.box(.06,0,.011,.011,.232,y+.063,'#c2c8bd','metal');
+      const [u,v]=q.at(-.22,.067);
+      art.beam([u,y+.013,v],[u-.097,water+.052,v-.24],.007,'#a39b86');
+    }
+  });
   for(const [i,[x,z]] of sailingCourses.flatMap((course,n)=>n===0?[course[1],course[3],course[6]]:[course[0],course[3],course[7]]).entries()){
     art.cylinder(x,z,.057,.099,water-.016,i%2===1?'#c58c46':'#bc694d',10,.039);
     art.cylinder(x,z,.020,.042,water+.077,'#e4b067',8,.017);

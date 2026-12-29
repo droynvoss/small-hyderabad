@@ -354,3 +354,31 @@ test('canopies retain their position and fade across zoom without adding a pass 
     geometry.dispose();material.dispose();
   }
 });
+
+test('moored boats and lights follow their service independently of the pier',async()=>{
+  const {make}=await scene();
+  const {setMooredBoats,setModelNight}=await load('site-model-kit');
+  const {boatService,lakeHull,runningLights}=await load('sagar-boats');
+  const art=make();
+  art.box(0,0,1,1,1,0,'#eee');
+  for(const kind of ['launch','speedboat','cruiser','bhagmati']){
+    art.moored(boatService(kind),()=>art.coloredGeometry(lakeHull(kind)));
+    const lights=runningLights(kind);
+    assert.equal(!!lights,kind==='launch'||kind==='speedboat');
+    if(lights)art.moored('lights',()=>art.coloredGeometry(lights,'window-light'));
+  }
+  const model=art.finish({value:1});
+  const check=(sunUp,lumbini,enabled,expected)=>{
+    setMooredBoats(model,{sunUp,lumbini,lights:lumbini&&!sunUp},enabled);
+    setModelNight(model,!sunUp);
+    const seen=model.userData.moorings.filter(m=>m.mesh.visible).map(m=>m.hours);
+    assert.deepEqual(seen.sort(),expected);
+    assert.equal(model.children.filter(m=>m.visible).length,expected.length+1);
+  };
+  check(true,false,true,['sunUp']);
+  check(true,true,true,['lumbini','sunUp']);
+  check(false,true,true,['lights','lumbini']);
+  check(false,false,true,[]);
+  check(false,true,false,[]);
+  model.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});
+});

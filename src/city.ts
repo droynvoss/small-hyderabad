@@ -119,7 +119,7 @@ import { supersededVenueFootprints, venueMassing } from './venue-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import { landmarkDeck } from './surprise.mjs';
 import { focusedDetailSpans, framedSiteSpan, labelOrder, officeDetailSpans, overviewLandmarks, placeLeftView, siteBuildPriority, siteDetailSpans, siteImportance, siteLabelSpan, zoomTier } from './site-prominence.mjs';
-import { setModelNight, setSiteNight, SiteArt, type Ring, type SiteLightAnchor } from './site-model-kit';
+import { setModelNight, setSiteNight, setMooredBoats, SiteArt, type Ring, type SiteLightAnchor } from './site-model-kit';
 import { anandbaghRetired } from './anandbagh-places';
 import { retiredIsbFootprints } from './eastern-and-isb-sites';
 import { retiredZooAviaryFootprints } from './zoo-layout';
@@ -221,6 +221,8 @@ export type TimeMode='day'|'sunset'|'night';
 export type { TransportFocus } from './transit-data';
 type MapTarget={box:T.Box3;place:Place;visible:()=>boolean;mesh?:T.Object3D};
 const airshowPickSpan=55;
+// Keep a neighbouring storefront's leader to one side of the primary pin.
+const storefrontLabelOffsets=[[-78,-34],[78,-34],[-84,0],[84,0],[0,40]];
 const overviewLabelOffsets=[
   [0,-24],[-34,-16],[34,-16],[0,-42],[-63,-10],[63,-10],[-35,-38],[35,-38],
   [-75,-30],[75,-30],[0,-63],[-97,-3],[97,-3],[-125,30],[125,30],[0,44],[-45,44],[45,44],[0,68],[-147,-16],[147,-16],
@@ -235,7 +237,7 @@ const stationLabelOffsets=[
   [-78,-27],[78,-27],[-78,0],[78,0],[-78,27],[78,27],[-27,-81],[27,-81],[-27,81],[27,81],
   [-55,-56],[55,-56],[-55,70],[55,70],[-104,-18],[104,-18],[-102,22],[102,22],
 ];
-type Label={element:HTMLElement;lastOpacity?:string;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;campus?:{switchSpan:number;kind:'campus'|'building'}};
+type Label={element:HTMLElement;lastOpacity?:string;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;offsetLabel?:boolean;campus?:{switchSpan:number;kind:'campus'|'building'}};
 type SiteDetail={site:CitySite;near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3;loading?:boolean;retryAt?:number;lastSeen?:number};
 type CloseArtwork={span:number;load?:()=>Promise<T.Group>;group?:T.Group};
 type MetroDetail={station:Station;coverage:SiteCoverage;model?:T.Group};
@@ -1804,6 +1806,7 @@ export class City {
       if(model.userData.infrastructureActivity)this.infrastructureActivities.push({model,activity:model.userData.infrastructureActivity});
       if(model.userData.workyardActivity)this.workyards.push({model,activity:model.userData.workyardActivity});
       if(night!==(this.mode==='night'))setModelNight(model,this.mode==='night');
+      setMooredBoats(model,this.motion.boatHours,this.layerState.boats);
       const place=places.find(p=>p.id===site.id);
       if(place)for(const mesh of model.children){
         if(mesh.name==='site-activity'||mesh.name==='lamp'||mesh.name==='floodlight'||mesh.name==='uppal-cricket-activity'||mesh.name==='accent-lamp'||mesh.name==='window-light'||mesh.name==='zoo-activity'||mesh.name==='water-park-activity'||mesh.name==='terminal-bus-activity'||mesh.name==='workyard-activity'||mesh.name==='infrastructure-activity')continue;
@@ -3183,7 +3186,7 @@ export class City {
       let button=site?undefined:this.placeButton(p,title,station,root);
       this.labels.push({
         get element(){return button??=city.placeButton(p,title,station,city.labelRoot);},
-        position:pin,priority:true,id:p.id,max,w:title.length*6+(station?29:23),station,
+        position:pin,priority:true,id:p.id,max,offsetLabel:site?.offsetLabel,w:title.length*6+(station?29:23),station,
         // The district anchor sits on Keyes High School. Hand over to campus pins up close.
         min:p.id==='central-secunderabad'?67:undefined,
         regionRank:campus?.kind==='campus'?4.5:regionRank,overview,requiredSite,campus,strictMax:p.labelSpan!==undefined,
@@ -3393,7 +3396,7 @@ export class City {
       }
       if(!fits(u,v)){
         show=false;
-        const offsets=metroPin?metroLabelOffsets:railPin?stationLabelOffsets:offsetPin?overviewLabelOffsets:[];
+        const offsets=metroPin?metroLabelOffsets:railPin?stationLabelOffsets:offsetPin?overviewLabelOffsets:l.offsetLabel?storefrontLabelOffsets:[];
         for(const [dx,dy] of offsets){
           if((!metroPin&&baseY+dy>height-90)||!fits(baseX+dx,baseY+dy))continue;
           u=baseX+dx;v=baseY+dy;show=true;break;
@@ -3413,7 +3416,11 @@ export class City {
       const alpha=opacity.toFixed(2);
       if(l.lastOpacity!==alpha){element.style.opacity=alpha;l.lastOpacity=alpha;}
       element.style.transform=`translate(${u}px, ${v}px) translate(-50%, -100%)`;
-      if(offsetPin||networkPin&&(u!==x||v!==y)){
+      // A kiosk sharing its parent model can sit within one label width.
+      // Displace the pill only, keeping its leader on the model.
+      const shifted=u!==x||v!==y;
+      if(l.offsetLabel)element.classList.toggle('offset-place-pin',shifted);
+      if(offsetPin||(networkPin||l.offsetLabel)&&shifted){
         const below=v>y,anchorY=v-(below?h:0);
         const length=Math.hypot(u-x,y-anchorY);
         element.style.setProperty('--pin-origin',below?'0':'100%');
@@ -3950,14 +3957,14 @@ export class City {
       const {x,z}=this.controls.target;
       activity.group.visible=model.visible&&span<112&&
         Math.hypot(model.position.x-x,model.position.z-z)<span*.85+32;
-      if(activity.group.visible)activity.update(this.simTime,this.layerState.boats,this.mode==='night');
+      if(activity.group.visible)activity.update(this.simTime,this.layerState.boats&&this.motion.boatHours.sunUp,this.mode==='night');
     }
     for(const {model,activity} of this.infrastructureActivities){
       const {x,z}=this.controls.target;
       const nearby=model.visible&&span<145&&
         Math.hypot(model.position.x-x,model.position.z-z)<span*.85+(activity.radius??31);
       const start=model.name==='ntr-gardens'?this.ntrTrainStart:0;
-      if(nearby)activity.update(this.simTime-start,this.mode==='night',this.layerState);
+      if(nearby)activity.update(this.simTime-start,this.mode==='night',this.layerState,this.motion.boatHours.sunUp);
       else activity.group.visible=false;
     }
     this.clouds.seconds.value=this.simTime;
@@ -4717,6 +4724,7 @@ export class City {
       }
     }
     if(layer==='traffic'||layer==='boats'||layer==='trains')this.motion.setLayer(layer,enabled);
+    if(layer==='boats')this.updateMooredBoats();
     if(layer==='trains'&&!enabled){this.releaseTrain();this.railPins.clear();}
     if(layer==='flights'&&this.transportFocus==='city')this.liveFlights.setEnabled(enabled);
     this.onView();
@@ -4955,7 +4963,17 @@ export class City {
     this.setSolarLighting(solarLighting(mode),true);
   }
 
+  private updateMooredBoats(){
+    for(const model of this.siteModels.children)setMooredBoats(model,this.motion.boatHours,this.layerState.boats);
+  }
+
   setSolarLighting(light:SolarLighting,immediate=false) {
+    const previous=this.motion.boatHours;
+    this.motion.boatHours=light.boats;
+    if(previous.sunUp!==light.boats.sunUp||previous.lumbini!==light.boats.lumbini){
+      this.updateMooredBoats();
+      this.needsRender=true;
+    }
     if(light.mode!==this.mode){
       const wasDark=this.mode==='night';
       this.mode=light.mode;

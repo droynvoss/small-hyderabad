@@ -72,3 +72,34 @@ test('club and temple grounds clear the detailed walls, including recessed corne
     }
   }
 });
+
+test('township plans match the directory and leave the gate openings clear',()=>{
+  const catalog=load('township-index');
+  const owners=new Set();
+  for(const group of ['courts','east','south']){
+    const plans=load('township-'+group);
+    const entries=catalog.filter(row=>row.group===group);
+    assert.deepEqual(Object.keys(plans).sort(),entries.map(row=>row.id).sort());
+    for(const {id,ids,heights} of entries){
+      assert.equal(ids.length,heights.length,id);
+      for(const footprint of ids){
+        assert.ok(!owners.has(footprint),id+' shares '+footprint);
+        owners.add(footprint);
+      }
+      const {walls,gates,trees,villas,blocks}=plans[id];
+      assert.ok(walls.length&&trees.length&&(villas.length||blocks.length),id);
+      for(const run of walls){
+        assert.ok(run.length>=2,id);
+        for(let i=1;i<run.length;i++){
+          const [x,z]=run[i],[a,b]=run[i-1];
+          assert.ok(Math.hypot(a-x,b-z)>=.127,id+' wall segment shorter than a post');
+        }
+      }
+      for(const [[x,z],[a,b]] of gates){
+        const middle=[(x+a)/2,(z+b)/2];
+        const half=Math.hypot(x-a,z-b)/2;
+        assert.ok(walls.every(run=>distance(middle,run)>=half-.01),id+' blocked entrance');
+      }
+    }
+  }
+});

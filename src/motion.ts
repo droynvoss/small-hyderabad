@@ -19,7 +19,7 @@ import { enableServiceFade, serviceMatrix } from './service-fade';
 import { applySiteCoverage } from './site-detail-fade';
 import { MetroLine, metroSetNumbers, metroRunKey, stationDepartures, metroTurnPlan,turnbackPosition,type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
 import { applyIllustratedMaterial } from './illustrated-material';
-import { passengerBoat } from './sagar-boats';
+import { boatLighting, boatService, passengerBoat, type BoatHours, type LakeCraft } from './sagar-boats';
 import { planLane, StreetFlow, type StreetDriver } from './street-flow';
 import { miniature,carCount,bikeCount,lightRoadTrim } from './road-miniatures';
 import { createBusGeometry } from './road-vehicle-art';
@@ -74,7 +74,7 @@ type Train = { fade?:{value:number;material:THREE.Material}; railHalfLength?:num
 type RailRun = {trip:ActiveMetroTrip;key:string;endsAt:number;arrival?:{stop:number;time:number}};
 type ScheduleLeg = { from: number; to: number; end: number; travel: number };
 type Schedule = { legs: ScheduleLeg[]; duration: number };
-type Boat = { path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group; ferryStop?:number; lights:THREE.Mesh };
+type Boat = { kind:LakeCraft; path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group; ferryStop?:number; lights?:THREE.Mesh };
 
 // Shared with the visual track build. Heights refer to the bottom of rolling stock.
 export const METRO_TRAIN_HEIGHT = 1.55;
@@ -636,20 +636,14 @@ function buildBoats(lake?: number[][]): Boat[] {
     const ferryStop=ferry?path.lengths[pointsInWater?60:5]:undefined;
     const body = new THREE.Group();
     const kind=(['launch','bhagmati','cruiser','speedboat'] as const)[index];
-    const cruise=kind==='bhagmati'||kind==='cruiser';
-    const x=cruise?.46:kind==='launch'?.421:.394;
-    const y=cruise?.716:kind==='launch'?.721:.379;
-    const lights=new THREE.Mesh(partsMesh([
-      box(.048,.043,.057,x,y,.628,'#ff6253'),box(.048,.043,.057,-x,y,.628,'#6ae6a9'),
-      box(.042,.038,.042,0,cruise?1.215:kind==='launch'?.795:.547,cruise?.71:.245,'#fff5c6'),
-      box(.087,.044,.039,0,cruise?.649:kind==='launch'?.226:.417,kind==='speedboat'?-1.42:-1.238,'#ffe4af'),
-    ]),new THREE.MeshBasicMaterial({vertexColors:true}));
-    body.add(passengerBoat(kind),lights);
+    const lights=boatLighting(kind);
+    body.add(passengerBoat(kind));
+    if(lights)body.add(lights);
     body.name=['Lumbini–Gibraltar ferry','Bhagmati','Lake cruise boat','Hussain Sagar speedboat'][index];
     const wake = boatWake();
     const size=[.49,.81,.75,.295][index];
     body.scale.setScalar(size);
-    models.push({path,size,speed:[1.7,1.33,1.45,2.85][index],offset:[.089,.13,.10,.7][index],wake,model:body,ferryStop,lights});
+    models.push({kind,path,size,speed:[1.7,1.33,1.45,2.85][index],offset:[.089,.13,.10,.7][index],wake,model:body,ferryStop,lights});
   }
   return models;
 }
@@ -1021,6 +1015,7 @@ export class CityMotion {
   private circuits?:StreetCircuits;
   private trafficSource?:readonly Road[];
   private pendingRoads?:Generator<void,RoadFleet[]>;
+  boatHours:BoatHours={lumbini:false,sunUp:false,lights:false};
   private boats:Boat[]=[];
   private boatRoutes?:()=>Boat[];
   private readonly trains: Train[];
@@ -1635,8 +1630,9 @@ export class CityMotion {
     if(!this.groups.traffic.visible)this.trafficChanged=true;
     this.groups.traffic.visible = this.roadsReady && city && this.enabled.traffic && span < 1150;
     // Begin preparing boats one zoom step before the lake traffic becomes visible.
-    if(this.boatRoutes&&city&&this.enabled.boats&&span<1650)this.prepareBoats();
-    this.groups.boats.visible = city && this.enabled.boats && this.boatsReady && span < 1350;
+    const boating=city&&this.enabled.boats&&(this.boatHours.sunUp||this.boatHours.lumbini);
+    if(this.boatRoutes&&boating&&span<1650)this.prepareBoats();
+    this.groups.boats.visible=boating&&this.boatsReady&&span<1350;
     this.groups.trains.visible = city ? this.enabled.trains && span < 1800 : this.focus!=='bus';
     if (!this.groups.traffic.visible && !this.groups.boats.visible && !this.groups.trains.visible) return;
     camera.updateMatrixWorld();
@@ -1947,7 +1943,7 @@ export class CityMotion {
   private updateBoats(time: number, span: number, mode: string) {
     const distantScale = 1 + 0.5 * THREE.MathUtils.smoothstep(span, 115, 480);
     for (const [index,boat] of this.boats.entries()) {
-      const visible = this.intersectsTerrain(boat.path.bounds);
+      const visible=this.boatHours[boatService(boat.kind)]&&this.intersectsTerrain(boat.path.bounds);
       boat.model.visible = boat.wake.visible = visible;
       if (!visible) continue;
       const distance=boatDistance(boat,time);
@@ -1959,9 +1955,9 @@ export class CityMotion {
       boat.model.position.y += water;
       // Keep the transom in the water even at the crest of the ripple.
       boat.model.rotateZ(.018*Math.sin(time*1.31+index));
-      boat.model.rotateX(index===3?-.046+.012*Math.sin(time*2.7):.009*Math.cos(time*1.54+index));
+      boat.model.rotateX(boat.kind==='speedboat'?-.046+.012*Math.sin(time*2.7):.009*Math.cos(time*1.54+index));
       boat.model.scale.setScalar(scale);
-      boat.lights.visible=mode==='night';
+      if(boat.lights)boat.lights.visible=this.boatHours.lights;
       boat.wake.position.copy(boat.model.position).setY(water + 0.042);
       boat.wake.quaternion.copy(boat.model.quaternion);
       boat.wake.scale.set(scale,1,scale);

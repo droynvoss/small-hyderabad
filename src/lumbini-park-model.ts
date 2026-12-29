@@ -1,9 +1,10 @@
-import { lakeHull, type LakeCraft } from './sagar-boats';
+import { boatService, lakeHull, runningLights, type LakeCraft } from './sagar-boats';
 import { pointInPolygon, project, seededRandom } from './geo.mjs';
 import { poleLight, walls } from './hitec-facade';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { lettering } from './streetscape-model-kit';
-import { gardenWalks, lumbiniEntryPath, lumbiniLanding, lumbiniPiers, lumbiniPool, lumbiniWalk } from './lumbini-layout';
+import { parkingWalk } from './reflow-model';
+import { apronBend, apronCorner, gardenWalks, lumbiniEntryPath, lumbiniLanding, lumbiniPiers, lumbiniPool, lumbiniWalk } from './lumbini-layout';
 import { distanceToWalk } from './lower-tank-bund-paths';
 
 const park:Ring=[
@@ -170,7 +171,7 @@ function gardenDetails(art:SiteArt){
     const a=.38+i*.142;
     return [78.01+.87*Math.cos(a),-50.58+.87*Math.sin(a)];
   }));
-  flowers(Array.from({length:9},(_,i)=>[72.96+i*.119,-56.32-i*.069]));
+  flowers(Array.from({length:9},(_,i)=>[73.95+i*.025,-56.26+i*.121]));
   for(const [x,z,turn] of [[75.88,-55.15,1.53],[75.88,-54.55,1.53],
     [77.64,-57.11,-.36],[78.21,-56.91,-.28],[80.41,-54.19,-1.95]]){
     const y=art.floor(x,z);
@@ -262,7 +263,11 @@ function docks(art:SiteArt) {
       const x=sx+(bx-sx)*along+hu*offset,z=sz+(bz-sz)*along+hv*offset;
       const bow=surface(x-hv*scale,z+hu*scale),stern=surface(x+hv*scale,z-hu*scale);
       const pitch=Math.atan2(stern-bow,2*scale);
-      art.coloredGeometry(lakeHull(kind).scale(scale,scale,scale).rotateX(pitch).rotateY(angle).translate(x,(bow+stern)/2,z));
+      const place=(geometry:ReturnType<typeof lakeHull>)=>
+        geometry.scale(scale,scale,scale).rotateX(pitch).rotateY(angle).translate(x,(bow+stern)/2,z);
+      art.moored(boatService(kind),()=>art.coloredGeometry(place(lakeHull(kind))));
+      const lights=runningLights(kind);
+      if(lights)art.moored('lights',()=>art.coloredGeometry(place(lights),'window-light'));
     };
     boat('launch',.42,.72,.49);
     if(index===0)boat('speedboat',-.36,.54,.295);
@@ -284,10 +289,10 @@ function docks(art:SiteArt) {
   }
 }
 
-// The approach runs up the east edge of the statue garden. Beyond the
-// gate the fence turns around the entrance court, leaving the grove inside.
-const westCourt:Ring=[[69.82,-54.13],[71.13,-54.13],[72.32,-53.77],[73.37,-53.54],[74.41,-52.61],
-  [75.53,-52.15],[76.7,-51.99],[77.18,-51.4],[76.66,-50.16],[75.87,-49.57],
+// The shaded parking forecourt is accessible from NTR Marg without
+// passing the ticket gate. The park rail follows the back of the pavement.
+const westCourt:Ring=[[69.82,-60.05],apronCorner,apronBend,[73.48,-58.41],
+  [74.46,-53.41],[75.05,-51.59],[76.7,-51.99],[77.18,-51.4],[76.66,-50.16],[75.87,-49.57],
   [74.58,-49.55],[73.63,-51.29],[69.82,-51.29]];
 const southWall:Ring=[[75.05,-50.02],[75.48,-49.7],[76.02,-49.21],[76.55,-48.16],
   [76.64,-47.52],[91.14,-47.57],[92.48,-49.45]];
@@ -296,7 +301,7 @@ const clubWall:Ring=[[96.46,-53.78],[95.78,-55.1],[95.4,-57.5],[94.15,-59.14],[9
   [92.76,-58.82],[89.91,-61.51],[89.32,-62.48]];
 const westWall:Ring=[[84.46,-62.18],[81.37,-60.32],[78.26,-60.18],[76.94,-60.81],
   [76.33,-62.38],[77.89,-64.15],[77.76,-65.13],[74.41,-65.17],[69.88,-66.35],
-  [69.82,-61.74],[69.86,-54.07],[71.25,-54.07],[72.91,-53.59],[74.35,-52.54],[75.05,-51.59]];
+  ...westCourt.slice(0,6)];
 const rails=[westWall,southWall,eastWall,clubWall,[[85.12,-62.51],[85.97,-62.96],[87.12,-63.25],[88.85,-62.88]] as Ring];
 
 function* parkEdges(art:SiteArt){
@@ -324,21 +329,24 @@ function* parkEdges(art:SiteArt){
 function parkCourts(art:SiteArt){
   // Parking is outside the gate, between NTR Marg and the wooded apron.
   art.grade(westCourt,.058,'#bbae97');
-  art.grade([[69.85,-53.85],[71.23,-53.85],[72.97,-53.26],[73.42,-52.24],
-    [73.43,-51.33],[69.85,-51.33]],.069,'#918d85');
+  // Paved drop kerb through the verge and a flush landing at the fan gate.
+  art.grade([[69.53,-54.05],[69.92,-54.05],[69.92,-52.49],[69.54,-52.49]],.066,stone);
+  art.grade([[69.85,-53.85],[71.23,-53.85],[72.61,-53.42],[73.36,-51.88],
+    [73.58,-51.33],[69.85,-51.33]],.069,'#a39d91');
   for(let j=0;j<=10;j++){
     const a=70.08+j*.309;
     art.path([[a,-51.47],[a,-52.05]],.016,.078,'#d9d3bc');
-    if(j!==1&&j!==7&&j<10)art.parkVehicle('car',a+.154,-51.76,1.57,.434,.081,
+    if(j===0||j===3||j===7||j===8)art.parkVehicle('car',a+.154,-51.76,1.57,.434,.081,
       ['#e1ded5','#9f493b','#454d5c','#aeb4b9'][j%4]);
   }
-  art.path([[69.72,-52.75],[71.56,-52.75],[72.83,-52.57],[73.61,-52.32],[74,-51.86],[74.12,-51.18],[74.36,-50.83],lumbiniEntryPath[0]],.32,.087,stone);
+  // Level access from the parking court through the break in the garden rail.
+  art.grade([[71.56,-51.60],[71.98,-51.60],[71.98,-51.06],[71.56,-51.06]],.081,stone);
   for(let j=0;j<10;j++){
+    if(j===6||j===7)continue;
     const a=70.12+j*.263;
     art.cylinder(a,-52.42,.023,.17,art.floor(a,-52.42)+.071,'#53635e',8);
   }
-  // Join the tilted tile courses to both forks of the promenade.
-  art.path([[71.79,-56.2],[73.15,-56.95],[74.87,-57.97],[75.51,-57.26]],.36,.07,stone);
+  parkingWalk(art);
   // Gate forecourt and queuing rails alongside the ticket booth.
   for(let i=0;i<4;i++){
     const b=-51.55+i*.137;
@@ -365,23 +373,25 @@ function parkCourts(art:SiteArt){
   }
   art.path([[77.24,-48.29],[77.53,-49.32]],.21,.086,stone);
   art.path([[94.78,-50.42],[93.79,-50.84],[92.84,-50.75]],.22,.082,stone);
-  // A dark, broad canopy screens the road behind the kiosks. Allow
-  // daylight on the doors and service counter from the SE.
+  // Open tree pits along the edge of the apron.
+  for(const [x,z] of [[70.35,-59.67],[71.02,-59.35],[71.13,-58.74],[71.42,-58.12],[72.03,-54.81],[72.21,-54.13],[72.41,-53.69]] as Ring){
+    art.grade(oval(x,z,.217,.217,12),.069,'#d8c9ae');
+    art.grade(oval(x,z,.172,.172,12),.074,'#857953');
+  }
+  // Mature trees frame the public walk. Leave the counter and doors
+  // visible from the Secretariat and keep trunks off the paved strip.
   const grove:Ring=[
-    [70.35,-57.43],[70.85,-58.1],[70.54,-59.16],[70.97,-60.08],[71.93,-60.6],[72.68,-60.07],
-    [71.93,-59.42],[72.85,-59.22],[73.64,-59.18],[74.24,-58.57],[73.33,-58.31],
-    [72.41,-58.28],[71.66,-58.56],[71.8,-57.57],[71.25,-57.23],[70.49,-56.43],
-    [71.09,-56.05],[70.97,-55.26],[71.96,-54.77],[72.69,-54.17],[73.84,-54.57],
-    [74.08,-53.59],[74.88,-53.23],[74.53,-52.93],[76.26,-55.99],[77.31,-56.29],
-    [78.4,-56.42],[79.3,-56.33],[80.02,-54.36],[79.13,-52.94],[78.59,-52.88],
-    [76.44,-52.86],[76.92,-52.42],[76.49,-49.8],[78.79,-49.02],
-    [70.39,-55.67],[70.49,-54.72],[71.28,-54.64],[71.64,-55.46],[72.19,-54.37],
-    [72.99,-54.03],[73.73,-53.49],[72.27,-55.87],[72.68,-55.48],[74.18,-55.93],
-    [74.51,-56.4],[74.38,-58.88],[73.95,-59.85],[72.3,-58.91],[73.05,-55.08],
+    [70.35,-59.67],[71.17,-60.19],[71.02,-59.35],[71.13,-58.74],[71.42,-58.12],
+    [72.03,-59.89],[72.63,-60.37],[73.46,-59.53],[74.1,-59.08],[74.65,-58.77],
+    [73.27,-58.17],[73.40,-57.69],[73.47,-57.06],[73.69,-56.42],[73.74,-55.83],
+    [73.83,-55.16],[73.95,-54.56],[74.14,-53.99],[74.31,-53.28],[74.84,-52.69],
+    [72.03,-54.81],[72.21,-54.13],[72.41,-53.69],[73.02,-58.82],[74.41,-53.69],
+    [74.74,-57.86],[74.64,-56.93],[75.08,-55.49],[75.13,-54.52],
+    [76.26,-55.99],[77.31,-56.29],[78.4,-56.42],[79.3,-56.33],[80.02,-54.36],
+    [79.13,-52.94],[78.59,-52.88],[76.44,-52.86],[76.92,-52.42],[76.49,-49.8],[78.79,-49.02],
   ];
   grove.forEach(([a,b],i)=>{
-    const foreground=a>72.12&&a<74.6&&b>-56.5&&b<-54.65;
-    const height=foreground?.63+.055*(i%4):1.11+.13*((i*7)%5);
+    const height=1.08+.135*((i*7)%5);
     art.tree(a,b,height,['#305b49','#436e4c','#48794a','#326554'][i%4]);
   });
 }
@@ -434,7 +444,7 @@ export function* buildLumbiniPark(art:SiteArt){
     art.path(walk,i<=1?.51:i===2?.43:.335,.091,edge);
     art.path(walk,i<=1?.44:i===2?.36:.28,.103,stone);
   }
-  for(const [x,z] of [[71.8,-56.69],[73.33,-54.19],[74.63,-50.33],[75.99,-52.52],[77.28,-57.13],[80.56,-58.1],[84.75,-61.25],[87.42,-62.42],
+  for(const [x,z] of [[71.54,-57.78],[72.42,-54.45],[73.94,-50.33],[75.99,-52.52],[77.28,-57.13],[80.56,-58.1],[84.75,-61.25],[87.42,-62.42],
     [89.76,-60.48],[92.03,-57.28],[92.78,-51.84],[76.95,-49.22]] as Ring)poleLight(art,x,z,.49);
   entrance(art);gardenDetails(art);playground(art);bullRide(art);docks(art);
   yield;
