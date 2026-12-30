@@ -4,19 +4,34 @@ import { seededRandom } from './geo.mjs';
 // A broad, stepped crown replaces the thin stem and round ball silhouette.
 // Both levels share the same trunk, shoulders, palette and crown height.
 // Extra sprays are baked once per prototype, never animated per tree.
-export function groveShape(close:boolean,street:boolean,site=false) {
+export function groveShape(close:boolean,street:boolean,site=false,form:'standard'|'rain'|'flower'='standard') {
   type Vertex=[number,number,number,number];
   const vertices:number[]=[],colors:number[]=[];
-  const leaf=new T.Color(street?'#467743':'#396f44'),bark=new T.Color('#694935'),shade=new T.Color('#8a996c');
+  // Keep the blue-green shadow and the yellow-green tips in separate
+  // pigments. Scaling a single green left the underside almost black.
+  const spreading=form!=='standard',flower=form==='flower';
+  const deep=new T.Color(street?'#35744c':'#2c654e');
+  const light=new T.Color(street?'#89b65c':'#78a259');
+  const bark=new T.Color('#75523a'),shade=new T.Color('#8a9c7e');
+  const guides:T.Vector3[]=[];
+  const smooth=new Map<Vertex,T.Vector3>();
   const rand=seededRandom(street?1402:926);
   function triangle(a:Vertex,b:Vertex,c:Vertex,paint?:T.Color){
-    for(const [x,y,z,l] of [a,b,c]){
+    for(const v of [a,b,c]){
+      const [x,y,z,l]=v;
       vertices.push(x,y,z);
       if(paint)colors.push(paint.r*l,paint.g*l,paint.b*l);
-      else colors.push(leaf.r*l*(.60+.66*y),leaf.g*l,leaf.b*l*(1.32-.47*y));
+      else {
+        const sun=T.MathUtils.smoothstep(l,.12,1.1);
+        const mix=(soil:number,tip:number)=>T.MathUtils.lerp(soil,tip,sun);
+        colors.push(mix(deep.r,light.r),mix(deep.g,light.g),mix(deep.b,light.b));
+        let guide=smooth.get(v);
+        if(!guide)smooth.set(v,guide=new T.Vector3());
+        guides.push(guide);
+      }
     }
   }
-  const trunk=street?.46:.34;
+  const trunk=spreading?.33:street?.395:.325;
   const ring=(radius:number,y:number,tone:number,n:number,angle:number):Vertex[]=>Array.from({length:n},(_,i)=>{
     const a=i*Math.PI*2/n+angle;
     return [Math.cos(a)*radius,y,Math.sin(a)*radius,tone];
@@ -33,35 +48,77 @@ export function groveShape(close:boolean,street:boolean,site=false) {
   // A low shade skirt gives the crown a contact patch. Its outside edge
   // tucks back into the ground, avoiding a floating disc on uneven slopes.
   if(close){
-    const skirt=ring(street?.24:.65,-.016,1,8,.19);
-    for(let i=0;i<8;i++)triangle([0,.038,0,.65],skirt[(i+1)%8],skirt[i],shade);
+    if(spreading){
+      // Split the bole into two tapering forks below the umbrella.
+      for(const sign of [-1,1]){
+        const tip:Vertex=[sign*.49,.56,sign*.12,1.2];
+        const base=ring(.063,.25,1,3,.2);
+        for(let i=0;i<3;i++)triangle(base[i],tip,base[(i+1)%3],bark);
+      }
+    }
+    const sides=spreading?6:8;
+    const skirt=ring(street?.51:.69,-.019,1,sides,.19);
+    skirt.forEach((v,i)=>{v[0]*=.9+.1*Math.sin(i*1.84);v[2]*=.84+.16*Math.cos(i*2.1);});
+    for(let i=0;i<sides;i++)triangle([0,.026,0,.71],skirt[(i+1)%sides],skirt[i],shade);
   }
-  function crown(x:number,y:number,z:number,r:number,h:number,n:number,turn:number){
-    const lo=ring(r,y,.68,n,turn),hi=ring(r*.77,y+h*.63,1.27,n,turn+.38);
+  function crown(x:number,y:number,z:number,r:number,h:number,n:number,turn:number,blooms=false){
+    const lo=ring(r,y,.27,n,turn),hi=ring(r*.79,y+h*.63,.66,n,turn+.46);
     for(const v of [...lo,...hi]){
       const scale=.83+rand()*.17;
       v[0]=x+v[0]*scale;v[1]+=h*(rand()-.5)*.28;v[2]=z+v[2]*scale;
-      v[3]*=.84+rand()*.30;
+      v[3]*=.82+rand()*.34;
     }
     join(lo,hi);
-    const summit:Vertex=[x-.13*r,y+h,z+.12*r,1.62],base:Vertex=[x,y-.48*h,z,.42];
+    const summit:Vertex=[x-.19*r,y+h,z+.09*r,1],base:Vertex=[x,y-.42*h,z,.04];
     for(let i=0;i<n;i++){
       const j=(i+1)%n;
+      // Break the roll of the top into pairs of lighter brush-like facets.
+      const glint=i===0||i===1;
       triangle(summit,hi[j],hi[i]);
+      if(glint)for(let k=colors.length-9;k<colors.length;k+=3){
+        colors[k]*=1.17;colors[k+1]*=1.095;
+      }
+      if(blooms&&i!==2){
+        // Ochre and vermilion bracts catch light on the highest sprays.
+        for(let k=colors.length-9;k<colors.length-6;k+=3){
+          colors[k]=.89;colors[k+1]=.22;colors[k+2]=.046;
+        }
+      }
       if(close||site)triangle(base,lo[i],lo[j]);
       else if(i>0&&j>0)triangle(lo[0],lo[i],lo[j]);
     }
   }
   const shoulder=trunk+.112;
-  crown(0,shoulder,0,.99,1-shoulder,5,.16);
-  if(close||site)for(let i=0;i<(site?1:5);i++){
-    const a=i*2.4,r=.50+rand()*.09;
-    crown(r*Math.cos(a),shoulder-.04+rand()*.21,r*Math.sin(a),.41,.23+rand()*.07,4,a);
+  if(spreading&&close){
+    // Interlocking lobes leave notches of sky along the silhouette. The
+    // central spray is raised, so its top is visible between the shoulders.
+    crown(-.051,.61,.042,.60,.39,4,.26,flower);
+    for(let i=0;i<5;i++){
+      const a=i*1.25664+.21+rand()*.21,w=.411+rand()*.102,r=.995-w;
+      const bottom=.485+rand()*.11;
+      crown(Math.cos(a)*r,bottom,Math.sin(a)*r,w,.285+rand()*.084,4,a,flower&&(i===1||i===4));
+    }
+  }else crown(0,shoulder,0,.99,1-shoulder,5,.16,flower);
+  if(!spreading&&(close||site))for(let i=0;i<(site?1:5);i++){
+    const a=i*Math.PI*.4+(rand()-.5)*.31;
+    const width=.33+rand()*.16,r=.985-width;
+    const y=shoulder+(i%2?.14:-.025)+rand()*.067;
+    crown(r*Math.cos(a),y,r*Math.sin(a),width,Math.min(1-y,.20+rand()*.14),4,a);
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geometry.computeVertexNormals();
+  // Blend normals only within each spray. Its small facets catch
+  // light together but stay distinct where two sprays overlap.
+  const normals=geometry.getAttribute('normal'),start=normals.count-guides.length;
+  const normal=new T.Vector3();
+  guides.forEach((g,i)=>g.add(normal.fromBufferAttribute(normals,i+start)));
+  for(const g of smooth.values())g.normalize();
+  guides.forEach((g,i)=>{
+    normal.fromBufferAttribute(normals,i+start).lerp(g,.69).normalize();
+    normals.setXYZ(i+start,normal.x,normal.y,normal.z);
+  });
   return geometry;
 }
 

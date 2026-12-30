@@ -1,3 +1,4 @@
+import { illustratedQuarter } from './illustrated-quarter';
 import { groveShape } from './tree-crown';
 import * as T from 'three';
 import { seededRandom } from './geo.mjs';
@@ -164,26 +165,24 @@ function vergeShape(close:boolean,flowers:boolean){
     }
     block(0,.48,.22,.25,.027,'#dcad76');
   }
-  const trunk=new T.Color('#70452f');
-  for(let i=0;i<5;i++){
-    const a=i*2*Math.PI/5,b=(i+1)*2*Math.PI/5;
-    for(const [t,y] of [[a,0],[a,.64],[b,.64],[b,.64],[b,0],[a,0]]){
-      pos.push(.075*Math.cos(t),y,.075*Math.sin(t));colors.push(trunk.r,trunk.g,trunk.b);
-    }
-  }
-  for(let k=0;k<(close?6:2);k++){
-    const angle=k*2.4,r=k===0?0:.38;
-    const c=new T.Color(k===0?'#437539':flowers?'#fa5629':k%2?'#91b747':'#669842');
-    for(let i=0;i<facet.length;i+=3){
-      const y=facet[i+1],t=y>.25?1.38:y<-.22?.57:1;
-      pos.push(r*Math.cos(angle)+facet[i]*(k?.49:.87), (k?.78:.64)+y*(k?.21:.33),r*Math.sin(angle)+facet[i+2]*(k?.5:.84));
-      colors.push(c.r*t,c.g*t,c.b*(t*.77+.23));
-    }
+  // Integrate a street tree into the planter. Keep flowers on the outer
+  // tips of individual sprays, with the green crown visible behind them.
+  const tree=groveShape(close,true);
+  const leaves=tree.getAttribute('color'),height=tree.getAttribute('position');
+  const start=pos.length;
+  const flowersAt=new T.Color('#ee7943');
+  for(let i=0;i<height.count;i++){
+    pos.push(height.getX(i)*.92,height.getY(i),height.getZ(i)*.92);
+    if(flowers&&height.getY(i)>.78&&height.getX(i)**2+height.getZ(i)**2>.23){
+      colors.push(flowersAt.r,flowersAt.g,flowersAt.b);
+    }else colors.push(leaves.getX(i),leaves.getY(i),leaves.getZ(i));
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.computeVertexNormals();
+  geo.getAttribute('normal').array.set(tree.getAttribute('normal').array,start);
+  tree.dispose();
   return geo;
 }
 
@@ -199,7 +198,7 @@ function canopyShape(type:number,close:boolean) {
   let shape=canopyPrototypes.get(key);
   if(!shape){
     if(type>=12){
-      shape=groveShape(close,type===13);
+      shape=groveShape(close,type>=13,false,type===15?'flower':type===14?'rain':'standard');
       canopyPrototypes.set(key,shape);
       return shape.clone();
     }
@@ -240,7 +239,8 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
     const detailedShrub=dry&&(close||tree.kind==='understory')&&seed%7===0;
     // Dense survey stands use the same stepped silhouette at both scales.
     // Reserve the high triangle botanical specimens for individual plantings.
-    const shapeId=grove||coverage?12:garden?13:
+    const shade=garden&&tree.s>.36&&illustratedQuarter(tree.x,tree.z);
+    const shapeId=grove||coverage?12:shade?(seed%13===0?15:14):garden?13:
       tree.kind==='verge'?(seed%9===0?11:10):tree.kind==='sandalwood'?9:
       detailedTree?6:detailedShrub?7:close&&mature&&seed%11<5?8:kind+(scanned?3:0);
     const id=coverage||grove||garden||trees.length>120||close&&shapeId<10?[Math.floor(tree.x/cell),Math.floor(tree.z/cell),shapeId].join(':'):String(shapeId);
@@ -263,15 +263,20 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
       const {x,z,s,h,kind}=tree;
       const seed=Math.abs(Math.round(x*183+z*227));
       const wood=kind==='forest'||kind==='wood';
-      const tone=kind==='shade'?.56+(seed%31)*.012:type>=12?.72+(seed%31)*.017:(wood?.81:.87)+(seed%29)*.007;
+      const tone=kind==='shade'?.76+(seed%31)*.009:type>=12?.83+(seed%31)*.011:(wood?.81:.87)+(seed%29)*.007;
       o.position.set(x,terrain(x,z),z);
       o.rotation.y=tree.angle??seed*2.39996;
       const radius=coverage&&kind==='scrub'?s*.74:s;
       o.scale.set(radius,h,radius*(type>=12?.83+(seed%19)*.009:.86+(seed%19)*.012));
       o.updateMatrix();
       instances.setMatrixAt(index,o.matrix);
-      const warmth=type===12?.5+.21*Math.sin(x*.18+z*.09)+.12*Math.sin(z*.25-x*.11)+(seed%13-6)*.035:(seed%13)/12;
-      instances.setColorAt(index,c.setRGB(tone*(.82+.57*warmth),tone,tone*(1.12-.43*warmth)));
+      // Coherent patches of warm and cool foliage on both sides of a lane.
+      // World coordinates keep the palette continuous at tile boundaries.
+      const warmth=type>=12?.5+.23*Math.sin(x*.18+z*.09)+.14*Math.sin(z*.25-x*.11)+(seed%13-6)*.024:(seed%13)/12;
+      if(type===15)c.setRGB(1.08,tone,1.01);
+      else if(type>=12)c.setRGB(tone*(.57+.89*warmth),tone,tone*(1.35-.67*warmth));
+      else c.setRGB(tone*(.82+.57*warmth),tone,tone*(1.12-.43*warmth));
+      instances.setColorAt(index,c);
     }
     group.add(instances);
     yield;

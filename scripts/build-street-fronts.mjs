@@ -3,7 +3,7 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
 
-const atlas=createCanvas(512,512),c=atlas.getContext('2d');
+const atlas=createCanvas(512,768),c=atlas.getContext('2d');
 function rect(x,y,w,h,fill){
   c.fillStyle=fill;c.fillRect(x,y,w,h);
 }
@@ -112,6 +112,18 @@ function shop([text,colour,kind]){
   rect(3,0,122,19,colour);rect(3,18,122,1,gold);
   rect(1,19,126,2,'#302932');
   if(kind==='sweets')for(let x=6;x<124;x+=6)dot(x,18,1.4,ivory);
+  // Small enamel shop symbols, not names for unsurveyed businesses.
+  if(!text){
+    if(kind==='cafe'){
+      rect(55,6,16,9,ivory);dot(72,10,4,ivory);dot(72,10,2,colour);
+      rect(51,16,25,1.5,gold);
+    }else if(kind==='sweets'){
+      for(let j=-1;j<=1;j++)dot(64+7*j,10+Math.abs(j)*2,3.5,ivory);
+    }else{
+      rect(51,8,26,8,ivory);rect(54,6,20,8,gold);rect(63,5,2,10,colour);
+    }
+    return;
+  }
   c.font=(kind==='arches'||kind==='cafe'?'bold 16px Georgia':'bold 16px Arial');
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=ivory;
   c.fillText(text,64,10,111);
@@ -161,9 +173,105 @@ function balcony(i){
   rect(0,53,128,3,ivory);rect(0,57,128,3,'#a28c77');
 }
 
-for(let i=0;i<32;i++){
+// Five more street scenes. Keep the highlights chunky enough to read
+// when a complete bay is little more than twenty pixels wide.
+function pane(x,y,w,h,frame){
+  rect(x-2,y-2,w+4,h+4,frame);
+  rect(x,y,w,h,'#293b48');
+  rect(x+2,y+3,w-4,h-4,'#436473');
+  rect(x+3,y+3,w*.29,h-4,'#62818a');
+  rect(x+w*.48,y,2,h,frame);
+  rect(x,y+6,w,1.5,frame);
+  rect(x,y,w,3,'rgba(20,28,39,.5)');
+}
+function screen(x,y,w,h){
+  rect(x,y,w,h,'#b9704d');
+  for(let a=x+3;a<x+w-3;a+=6)for(let b=y+3;b<y+h-2;b+=6){
+    rect(a,b,4,3,'#613c38');rect(a,b+3,4,1,'#e9a467');
+  }
+}
+function flowers(x,y,n){
+  rect(x-5,y-7,n*7+5,9,'#9c5445');
+  rect(x-6,y-9,n*7+7,3,'#db8758');
+  for(let i=0;i<n;i++){
+    const a=x+i*7,b=y-10-(i*11)%7;
+    dot(a,b,6,'#405d47');dot(a+1,b-3,4,'#85a35d');
+    if(i%3!==2)dot(a-2,b-1,2,i%3?'#f38276':'#ffcd77');
+  }
+}
+// Grilled gates, brick breeze blocks, timber fins, low garden parapets.
+function garden(i,upper){
+  const plaster=['#efdfbd','#c7dad1','#f1e8d9'][i];
+  const wood=['#385f62','#834535','#734834'][i];
+  rect(0,0,128,64,plaster);
+  rect(4,9,120,46,'#947d6d');
+  rect(6,12,116,42,'#c4afa0');
+  pane(11,15,32,36,ivory);
+  pane(53,14,38,38,wood);
+  if(i===2){
+    for(let x=97;x<=120;x+=4)rect(x,7,2.8,49,wood);
+  }else screen(96,11,24,45);
+  if(upper){
+    rect(6,33,116,2,ivory);
+    for(let x=8;x<120;x+=8)rect(x,35,2,16,wood);
+    rect(5,47,118,8,plaster);
+    rect(5,46,118,2,ivory);
+    if(i===2)flowers(64,53,7);else flowers(17,53,4+i*2);
+  }else{
+    rect(8,15,37,43,wood);
+    for(let y=18;y<57;y+=5)rect(10,y,33,2,shadow);
+    rect(37,27,2,15,gold);
+    rect(47,39,77,17,plaster);rect(45,38,79,3,ivory);
+    flowers(52,55,4);plant(109,55);
+  }
+  rect(0,56,128,8,'#a09387');rect(2,54,124,3,ivory);
+  rect(0,6,128,6,'rgba(39,36,48,.25)');
+  rect(0,2,128,5,plaster);
+}
+function gallery(i){
+  // Abids: recessed teak shutters, pale stone arcade and stepped cornice.
+  const plaster=['#edc486','#f3d2ae','#e4b496'][i];
+  rect(0,0,128,64,plaster);
+  rect(0,7,128,5,'#986853');
+  for(let x=8;x<120;x+=38){
+    if(i===1)pane(x+1,15,32,31,ivory);
+    else{
+      arch(x,11,34,38,ivory);arch(x+3,14,28,34,i?'#663931':'#294f53');
+      for(let y=29;y<46;y+=4)rect(x+4,y,26,2,shadow);
+      rect(x+16,15,2,32,stone);
+    }
+  }
+  rect(4,36,120,3,ivory);
+  for(let x=7;x<124;x+=7)rect(x,38,3,13,ivory);
+  rect(0,49,128,5,ivory);
+  rect(0,54,128,3,'#976751');
+  rect(0,57,128,4,plaster);
+  for(let x=7;x<120;x+=19)rect(x,55,5,5,ivory);
+}
+function storey(i){
+  // Glass studios in the hills, shaded loggias along Fifth Avenue.
+  const trim=i<2?'#b88257':'#ebe4cb';
+  rect(0,0,128,64,i<2?'#e3d3c0':'#d2d6c6');
+  rect(3,9,122,43,shadow);
+  for(let x=9;x<117;x+=38)pane(x,14,34,35,trim);
+  if(i===0||i===3)for(let x=6;x<40;x+=5)rect(x,8,3,44,'#a86f4b');
+  if(i>1)screen(96,8,24,44);
+  rect(4,39,120,12,'#486a6a');rect(4,37,120,2,ivory);
+  for(let x=6;x<123;x+=19)rect(x,39,2,12,trim);
+  flowers(i%2?9:60,54,7);
+  rect(0,52,128,3,ivory);rect(0,55,128,4,'#85736b');
+}
+
+const avenue=[['','#326457','cafe'],['','#986348','sweets'],['','#56687b','books']];
+for(let i=0;i<48;i++){
   c.save();c.translate((i%4)*128,Math.floor(i/4)*64);
-  if(i<5)home(i);else if(i<29)shop(shops[i-5]);else balcony(i);
+  if(i<5)home(i);
+  else if(i<29)shop(shops[i-5]);
+  else if(i<32)balcony(i);
+  else if(i<35)shop(avenue[i-32]);
+  else if(i<41)garden((i-35)%3,i>=38);
+  else if(i<44)gallery(i-41);
+  else storey(i-44);
   c.restore();
 }
 writeFileSync(new URL('../src/street-fronts.webp',import.meta.url),atlas.toBuffer('image/webp',100));

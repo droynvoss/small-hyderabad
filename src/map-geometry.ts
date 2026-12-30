@@ -568,7 +568,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
 }
 
 
-function waterwayWidth(water:MapPolygon) {
+export function waterwayWidth(water:MapPolygon) {
   return water.k==='river'?2.5:water.k==='canal'?1.25:.63;
 }
 

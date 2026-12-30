@@ -139,6 +139,15 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
 
           float shadow = seam*(office ? .10 : .055) + sillShade*.19;
           vec3 colored = paint * (1.0 - shadow);
+          // A coloured stair bay running vertically through a row of rooms.
+          // Keep its limewash reveal broad enough for the neighbourhood view.
+          if (verandah && frontage<5.0 && seed<.74 && resolved>0.0) {
+            float pilaster = abs(fract(vFacade.x*.25 + floor(seed*5.0)*.25)-.5);
+            float strip = 1.0-smoothstep(.097,.12+edge.x*.25,pilaster);
+            vec3 clay = seed<.25 ? vec3(.57,.258,.16) : seed<.51
+              ? vec3(.146,.339,.35) : vec3(.71,.493,.255);
+            colored = mix(colored,clay,strip*.57);
+          }
           vec3 ink = mix(paint*.71, vec3(.179,.209,.222), finish == 1.0 ? .39 : .22);
           colored = mix(colored, ink, max(trim*.58, lintel*.64));
           colored = mix(colored, glaze, aperture*(office ? .87 : .83));
@@ -229,27 +238,41 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           }
           // Reuse the existing wall triangles and their bay count. Explicit gradients
           // prevent the mip level jumping where a long shop row wraps to a new bay.
-          if(frontage >= 5.0 && (!shop || vFacade.y < 1.0) && streetPlateReady > .5 && facadeDetail > .0 && edge.y < .32){
+          bool arcadeRow = frontage>=10.0 && frontage<13.0;
+          bool hillside = frontage>=19.0 && frontage<22.0;
+          bool illustratedRow = (arcadeRow || hillside || frontage>=34.0) && vFacade.y<3.0;
+          if(frontage >= 5.0 && (!shop || illustratedRow || vFacade.y<1.0)
+             && streetPlateReady > .5 && facadeDetail > .0 && edge.y < .32){
             float bays = max(1.0,floor(fract(vFacade.z)*1024.0+.5));
-            float repeats = max(1.0,floor(bays/(shop?5.0:7.0)+.5));
+            // Keep the street vignettes close to their drawn proportions.
+            bool gardenHouse = frontage<8.0 && seed<.80;
+            float span = illustratedRow ? 3.4 : gardenHouse ? 4.5 : shop ? 5.0 : 7.0;
+            float repeats = max(1.0,floor(bays/span+.5));
             bool balcony = vFacade.y >= 1.0;
             vec2 scale = vec2(repeats/bays,balcony?1.0:1.0/.88);
+            // The upper galleries of each block sit directly above their
+            // associated shop bays. Change neighbouring bays, not the building.
             float slot = frontage - 5.0;
-            // The last row also holds villa, apartment and arched galleries.
-            if (balcony) slot = frontage < 8.0 ? 29.0 : frontage+22.0;
-            // Cycle through the district's three trades on longer arcades.
+            float unit = floor(vFacade.x*scale.x);
             if (shop) {
-              float trade = mod(frontage-10.0,3.0);
-              slot += mod(trade+floor(vFacade.x*scale.x),3.0) - trade;
-            }
-            vec2 tile = vec2(mod(slot,4.0),7.0-floor(slot/4.0));
+              float trade = mod(frontage-10.0+unit,3.0);
+              slot += trade - mod(frontage-10.0,3.0);
+              if (frontage>=34.0) slot+=3.0; // skip the original balcony row
+              if (balcony) slot=arcadeRow?41.0+trade:hillside?44.0+mod(trade,2.0):46.0+mod(trade,2.0);
+            } else if (gardenHouse) {
+              slot = frontage+30.0+(balcony?3.0:0.0);
+            } else if (balcony) slot = frontage < 8.0 ? 29.0 : frontage+22.0;
+            vec2 tile = vec2(mod(slot,4.0),11.0-floor(slot/4.0));
             float u = fract(vFacade.x*scale.x);
             if(balcony && mod(floor(vFacade.y)+floor(seed*5.0),2.0)>0.5) u = 1.0-u;
             vec2 local = vec2(u,balcony ? uv.y : max(0.0,(vFacade.y-.12)*scale.y));
-            vec2 atlas = vec2(.25,.125);
+            vec2 atlas = vec2(.25,1.0/12.0);
             vec2 coord = (tile + clamp(local,vec2(.03,.06),vec2(.97,.94)))*atlas;
             vec3 front = textureGrad(streetPlate,coord,wallDx*scale*atlas,wallDy*scale*atlas).rgb;
             float amount = facadeDetail * (1.0-smoothstep(.11,.32,edge.y));
+            // Leave a trace of each lot's underlying limewash in the pale
+            // plaster, while keeping the window recesses and shop art rich.
+            front *= mix(vec3(1.0),vec3(.6)+paint*.62,smoothstep(.25,.72,front.r));
             diffuseColor.rgb = mix(diffuseColor.rgb,front,amount);
             float signLight = shop ? mix(.32,.78,smoothstep(.60,.77,vFacade.y)) : .08;
             // Restrict apartment light to the dark recessed glazing behind the rail.

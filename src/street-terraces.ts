@@ -2,10 +2,11 @@ import * as T from 'three';
 import type { Building } from './region';
 import type { Ring } from './site-model-kit';
 import { addDistrictRoofDetails } from './district-roofs';
+import { addStreetBays } from './street-bays';
 import { buffer } from './map-geometry';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 
-type Terrace={building:Building;points:Ring;top:number;height:number;color:number;seed:number;profile:number};
+type Terrace={building:Building;points:Ring;top:number;height:number;color:number;seed:number;profile:number;floors:number;front?:number[]};
 type Cell={lots:Terrace[];bounds:T.Box3;mesh?:T.Mesh;built?:boolean;last:number;start:number;fade:SiteCoverage};
 const cells=new WeakMap<T.Group,Map<number,Cell>>();
 const size=20;
@@ -13,7 +14,7 @@ const size=20;
 // Defer geometry until street zoom. Store references to the same rings as
 // the wall mesh, so corrected parcels and retired footprints stay in sync.
 export function rememberTerrace(group:T.Group,building:Building,points:Ring,x:number,z:number,
-  top:number,height:number,roof:T.Color,seed:number,profile:number) {
+  top:number,height:number,roof:T.Color,seed:number,profile:number,floors=1,front?:number[]) {
   if(points.length<4||points.length>13||building.holes?.length||height<.30)return;
   const col=Math.floor(x/size),row=Math.floor(z/size),key=row*4096+col;
   let grid=cells.get(group);
@@ -28,8 +29,8 @@ export function rememberTerrace(group:T.Group,building:Building,points:Ring,x:nu
     min.x=Math.min(min.x,u);min.z=Math.min(min.z,v);
     max.x=Math.max(max.x,u);max.z=Math.max(max.z,v);
   }
-  min.y=Math.min(min.y,top);max.y=Math.max(max.y,top+.3);
-  cell.lots.push({building,points,top,height,color:roof.getHex(T.LinearSRGBColorSpace),seed,profile});
+  min.y=Math.min(min.y,top-height-.26);max.y=Math.max(max.y,top+.3);
+  cell.lots.push({building,points,top,height,color:roof.getHex(T.LinearSRGBColorSpace),seed,profile,floors,front});
 }
 
 // The wall shader and sun projection own ground shading. A separate outline
@@ -44,6 +45,7 @@ function build(cell:Cell,group:T.Group){
     const start=positions.length;
     addDistrictRoofDetails(positions,colors,facades,lot.points,0,lot.top,
       roof.setHex(lot.color,T.LinearSRGBColorSpace),lot.seed,undefined,lot.building,lot.height,lot.profile);
+    addStreetBays(positions,colors,lot.points,lot.building,lot.top,lot.height,lot.floors,lot.seed,lot.front,group.userData.roadClearance);
     if(positions.length===start)continue;
     if(++count===46)break;
   }

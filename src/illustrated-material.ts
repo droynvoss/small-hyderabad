@@ -20,7 +20,7 @@ export function gradeLawnTint(tint:T.Color){
   if(g-r<.04||b>.34||r<=b||g<=.22||g-b<=.08)return;
   const mix=T.MathUtils.smoothstep(g,.22,.36)*T.MathUtils.smoothstep(g-b,.08,.16);
   // Compress the highlights but retain differences between neighbouring plots.
-  const green=.22+(g-.22)*.35;
+  const green=.22+(g-.22)*.42;
   tint.g=T.MathUtils.lerp(g,green,mix);
   tint.r=T.MathUtils.lerp(r,Math.min(r,green*.30+r*.08),mix);
   tint.b=T.MathUtils.lerp(b,green*.25+b*.18,mix);
@@ -37,7 +37,7 @@ export function gradeMapColor(shader:Parameters<T.Material['onBeforeCompile']>[0
       float mapLuma = dot(mapRGB, vec3(.2126,.7152,.0722));
       float darkest = min(mapRGB.r,min(mapRGB.g,mapRGB.b));
       float brightest = max(mapRGB.r,max(mapRGB.g,mapRGB.b));
-      float mapChroma = min(.18, min(darkest/max(.001,mapLuma-darkest),
+      float mapChroma = min(.26, min(darkest/max(.001,mapLuma-darkest),
                                      (1.0-brightest)/max(.001,brightest-mapLuma)));
       gl_FragColor.rgb += max(0.0,mapChroma) * (mapRGB-vec3(mapLuma));
     #endif
@@ -58,6 +58,28 @@ function pigmentField(columns:number,rows:number,random:()=>number) {
   };
 }
 
+// Short, overlapping gouache marks in the wash channel. Wrap the tips
+// across both seams before mip generation. Grain shared with water, road
+// stone and heritage masonry stays independent of these broader marks.
+function scumble(pixels:Uint8Array,size:number) {
+  const random=seededRandom(93871);
+  for(let i=0;i<144;i++){
+    const x=Math.floor(random()*size),y=Math.floor(random()*size);
+    const reach=3+Math.floor(random()*7),slope=(random()-.5)*.42;
+    const pigment=(random()-.5)*150;
+    for(let j=-reach;j<=reach;j++){
+      const taper=1-j*j/(reach*reach);
+      const column=(x+j+size)%size;
+      for(let k=-3;k<=3;k++){
+        const weight=1-Math.abs(k-j*slope)/(1+taper);
+        if(weight<=0)continue;
+        const offset=4*(((y+k+size)%size)*size+column)+3;
+        pixels[offset]=T.MathUtils.clamp(pixels[offset]+weight*taper*pigment,0,255);
+      }
+    }
+  }
+}
+
 export function paintPlate() {
   if (pigmentPlate) return pigmentPlate;
   const size=64;
@@ -75,6 +97,7 @@ export function paintPlate() {
     pixels[offset+2]=255*T.MathUtils.clamp(.5+(mineral-.5)*1.25,0,1);
     pixels[offset+3]=255*(.65*wash+.35*fibre);
   }
+  scumble(pixels,size);
   pigmentPlate=new T.DataTexture(pixels,size,size,T.RGBAFormat);
   pigmentPlate.name='Paint grain';
   pigmentPlate.wrapS=pigmentPlate.wrapT=T.RepeatWrapping;
@@ -150,7 +173,7 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
           vec2 washUV = mat2(.88,-.48,.48,.88) * paintUv * vec2(.046,.085);
           vec2 wash = texture2D(paintPlate, washUV).ga - .5;
           float gathered = smoothstep(.02,.23,wash.x + wash.y*.27);
-          fleck += wash.x * .24 + (wash.y * .13 - gathered * .052);
+          fleck += wash.x * .16 + wash.y * .27 - gathered * .057;
         `:''}
         vec3 groundInk = ${local?'vec3(.973, .997, 1.045)':'vec3(.928, .966, 1.044)'};
         vec3 sunPigment = ${local?'vec3(1.021, 1.007, .985)':'vec3(1.024, 1.012, .982)'};
@@ -196,9 +219,9 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
         float stroke = 1.0 - smoothstep(.032, .11 + strokePixel*.52, abs(fract(strokePhase+.5)-.5));
         stroke *= (1.0 - smoothstep(.19,.44,strokePixel)) * smoothstep(-.01,.15,wash.y);
         vec3 shaded = max(vec3(0.0),outgoingLight-totalEmissiveRadiance);
-        vec3 ink = shaded * vec3(.61,.74,.98) * (1.0-stroke*.26) + vec3(.014,.018,.034);
+        vec3 ink = shaded * vec3(.68,.79,.99) * (1.0-stroke*.19) + vec3(.016,.022,.039);
         float highlight = sunlight*paintDaylight*paintStrength;
-        outgoingLight += shaded * vec3(.22,.135,.045)*highlight;
+        outgoingLight += shaded * vec3(.15,.103,.04)*highlight;
         outgoingLight = mix(outgoingLight,ink+totalEmissiveRadiance,inkCoverage);
         // Lift grey masonry and flat concrete in linear light. Preserve
         // dark window reveals, coloured finishes and white roof highlights.
@@ -207,7 +230,7 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
                      - min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
         float stone = smoothstep(.17,.34,value)*(1.0-smoothstep(.49,.84,value))
                     * (1.0-smoothstep(.065,.25,spread));
-        outgoingLight += vec3(1.0,1.015,1.04)*stone*(.078+.076*upper)*paintDaylight*paintStrength;
+        outgoingLight += vec3(1.0,1.015,1.04)*stone*(.064+.032*upper)*paintDaylight*paintStrength;
       }
       #include <opaque_fragment>
     `);
