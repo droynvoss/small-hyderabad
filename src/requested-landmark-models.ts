@@ -9,7 +9,7 @@ import { requestedFootprintIndex, type RequestedLandmarkKey } from './requested-
 import { rectangularPad, exterior, frame, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { deckLight, towerCrane } from './tower-crane';
 import { stadiumMast } from './stadium-lighting';
-import { kmitPlayground } from './kmit-grounds';
+import { keshavCampus } from './keshav-campus';
 import type { MapPoint } from './transit-data';
 import geometry from './requested-landmark-footprints.json';
 import { academyCampus, imaratEntrance, infinityCampus, maxQCampus } from './southern-campus-models';
@@ -645,72 +645,7 @@ function* gvk(art:SiteArt) {
 
 function *kmit(art:SiteArt) {
   const {parts,grounds}=landmarkFootprints('kmit');
-  const northCourt:Ring=[[272.53,72.29],[276.96,73.61],[275.29,77.97],[271.57,76.86]];
-  art.grade(northCourt,.126,'#cdb894');
-  art.grade(grounds!,.109,'#c7b291');
-  const playground=kmitPlayground;
-  art.grade(playground,.118,'#bfa97d');
-  art.path([...playground,playground[0]],.13,.127,'#d5c19c');
-  art.path([[266.03,86.16],[266.57,85.21],[267.74,84.76],[269.05,85.09]],.27,.131,'#d1c2a6');
-  court(art,264.95,86.43,1.88,2.75,-.19,'#638b76');
-  art.grade(rectangularPad(264.95,86.43,1.05,1.62,-.19),.090,'#68858b');
-  for(const z of [85.91,86.95])art.grade(oval(264.95,z,.26,.208,16,-.19),.094,'#b69a62');
-  const middleLine=rectangularPad(264.95,86.43,1.60,.021,-.19);
-  art.grade(middleLine,.101,'#e3d8bd');
-  for(const side of [-1,1]){
-    const z=86.43+side*1.23,x=264.95-side*.235,g=art.floor(x,z)+.085;
-    art.cylinder(x,z,.018,.36,g,'#777c70',7);
-    art.box(x,z,.15,.025,.079,g+.31,'#dfd7c2',-.19);
-  }
-  court(art,264.15,89.88,2.11,2.79,-.19,'#aa8269');
-  art.path([[272.1,75.66],[275.8,76.78]],.30,.135,'#d7c3a7');
-  art.path([[269.05,85.09],[271.1,85.38],[273.95,85.9],[275.55,86.1]],.34,.126,'#c9bca4');
-  art.path([[272.6,76.92],[274.08,77.42],[276.18,78.13],[277.14,78.28]],.33,.124,'#cbbaa0');
-  for(const [index,part] of parts.entries()){
-    const f=frame(part.p),y=art.floor(f.x,f.z),top=y+part.h;
-    const apron=Math.min(y-.09,...exterior(part.p).map(p=>art.floor(...p)-.07));
-    const redRoof=index===2||index===4;
-    art.prism(part.p,apron,top-apron,index>5?'#c8bcad':'#d8c9ae',redRoof?'#a27662':'#b6ae9a',part.holes);
-    const faces=walls(art,part.p),facade=edgeFacing(faces,index===1?-.25:-.15,index===1?1:-1);
-    for(const side of faces){
-      const bays=Math.max(1,Math.round(side.length/.42)),levels=part.h>.8?Math.round(part.h/.41):1;
-      for(let i=0;i<bays;i++)for(let k=0;k<levels;k++){
-        const step=(part.h-.13)/levels,h=y+.12+k*step,lit=(i+2*k+index)%7===1;
-        side.panel((i+.17)/bays,(i+.80)/bays,h,h+step*.54,'#677979','glass');
-        if(lit)side.panel((i+.20)/bays,(i+.77)/bays,h+.015,h+step*.49,'#d7b481','window-light',.022);
-        side.ledge(i/bays,(i+.95)/bays,h-.045,h-.018,.046,'#ad8974');
-      }
-      side.ledge(0,1,top-.10,top-.045,.065,redRoof?'#a9876c':'#c2b299');
-    }
-    if(index===1){
-      facade.ledge(.18,.86,y+.61,y+.76,.52,'#d9d0b9');
-      facade.ledge(.16,.88,y+.045,y+.13,.63,'#a7977f');
-      facade.panel(.25,.74,y+.15,y+.58,'#5c5c50','glass',.046);
-      for(const t of [.24,.41,.63,.80]){
-        const [x,,z]=facade.point(t,y,.43);art.cylinder(x,z,.049,.57,y+.105,'#e2d5b9',9);
-        art.cylinder(x,z,.071,.048,y+.105,'#d3bfa1',9);
-      }
-      const [x,,z]=facade.point(.50,y,1.1),at=art.floor(x,z)+.12;
-      art.box(x,z,.24,.25,.18,at,'#a79d87');
-      art.cylinder(x,z,.046,.21,at+.18,'#66594e',8,.051);
-      art.ellipsoid(x,z,at+.413,.046,.060,.042,'#715e50');
-      word(facade,'SARDAR PATEL AUDITORIUM',.52,y+.69,Math.min(.023,facade.length/142),'#6f5547',false,.536);
-    }else if(index===0){
-      facade.ledge(.24,.69,y+.55,y+.64,.33,'#b6a091');
-      word(facade,'KMIT',.47,y+.76,.040,'#774b42',false,.045);
-    }
-    if(index===0||index===1||index===2){
-      const [x,,z]=facade.point(.61,y,.69);art.uplight(x,z,3.7,9);
-    }
-    roofEdge(art,part.p,top+.03,redRoof?'#ad806c':'#c6b99f');
-    if(f.w>2.4&&f.d>1.7&&index>5)equipment(art,f,0,0,.62,.51,top+.03,.09);
-    yield;
-  }
-  for(const [x,z] of [[269.25,84.88],[272.52,86.56],[275.13,87.44],[274.09,76.95],[272.01,75.99]] as MapPoint[])poleLight(art,x,z,.41);
-  for(const [x,z] of [[271.4,86.67],[275.62,87.29],[275.86,74.21],[272.45,76.34]] as MapPoint[]){
-    art.box(x,z,.50,.26,.065,art.floor(x,z)+.12,'#a49982',-.28);
-    art.box(x,z,.42,.20,.018,art.floor(x,z)+.187,'#71845e',-.28);
-  }
+  yield* keshavCampus(art,grounds!,parts);
 }
 
 function *stadium(art:SiteArt) {

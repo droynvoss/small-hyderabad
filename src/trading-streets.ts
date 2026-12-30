@@ -5,10 +5,24 @@ export const tradingStreets={
   cafes:[
     [820.8,-938], // 5th Avenue
     [799,-936], // Defence Colony
-  ],
-  snacks:[
     [824,-922], // 5th Avenue Bakers
     [855,-903], // Armed Forces Officers Colony
+    [896.6,-883.4], // Shoppers Stop, Sainikpuri X Roads
+    [928.9,-871.8], // Netaji Nagar Cross Road
+    [-549.4,-251.7], // Road 63A, Grano and Daak
+    [-534.3,-298.4], // Theory Cafe Jubilee Hills
+    [-574.2,-334.9], // Road 10, The Spicy Venue
+  ],
+  arcades:[
+    [106.1,147.7], // Jagdish Market
+    [121,180.1], // Abids to MJ Market Road
+    [-656.7,-325.3], // Road 36, SV Square
+    [-679.6,-348.2], // Road 36, PBN Square
+  ],
+  books:[
+    [119.97,134.51], // Abids Road beyond the hand-built book walk
+  ],
+  snacks:[
     [165.4,-395.7], // Sindhi Colony Food Street
     [-1144.6,-491.4], // Streets Of Korea DLF
     [-11.1,268.6], // Mahalaxmi Tiffin Centre
@@ -31,7 +45,6 @@ export const tradingStreets={
     [-469.6,573.3], // Cinepolis Mantra Mall
     [-171.1,-357.9], // Aaa Cinemas Ameerpet
     [-369.4,370.8], // Asian M Cube Mall Attapur
-    [-534.3,-298.4], // Theory Cafe Jubilee Hills
     [-1239.7,-998], // Jsr Mall Madinaguda
     [-486.7,-549.7], // Vijetha Cinema Borabanda
     [-39.9,-358.7], // St Francis College For Women
@@ -246,7 +259,6 @@ export const tradingStreets={
     [531.8,-847.4], // Lal Bazar
     [1133.4,826.3], // Rhythu Bazar Road
     [327.2,-164.8], // Bangladesh Cloth Market Road
-    [121,180.1], // Abids to MJ Market Road
     [-176.2,-326.7], // MCH Market road
     [331.6,-141], // Mandi Galli
     [5.8,352], // Akbar Bazaar Street

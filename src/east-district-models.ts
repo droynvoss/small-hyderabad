@@ -1,3 +1,4 @@
+import { venkatadriCinema } from './dilsukhnagar-cinemas';
 import { districtGrounds } from './district-grounds';
 import margins from './east-district-grounds.json';
 import { facadeMark, roofEdge, walls, type Wall } from './hitec-facade';
@@ -18,7 +19,6 @@ const front={
   martKukatpally:[0,0.41,5],
   martChandrayangutta:[0,0.56,6],
   martKothapet:[3,1.21,4],
-  venkatadri:[1,1.51,1],
   jn:[0,1.07,2],
   mec:[1,2.38,5],
   bharath:[1,0.44,1],
@@ -45,7 +45,6 @@ const front={
   aurora:[1,1.01,4],
   swetha:[1,0.67,1],
   anr:[1,1.19,1],
-  kmec:[3,0.86,2],
   pmr:[4,0.799,1],
   ayyappa:[0,0.67,1],
   ddbank:[0,0.43,2],
@@ -62,7 +61,6 @@ const front={
 const cream='#faf4e4',silver='#c5cece',grey='#626569',blue='#214778',navy='#172e41',
   glass='#275369',gold='#ebb65d',wine='#922833',pink='#d97666',jade='#228382';
 const cinema={
-  venkatadri:['#295e8a',cream],
   indra:['#464250',gold],
   suresh:['#a5573e',cream],
   sridevi:['#525961','#ffde61'],
@@ -128,7 +126,7 @@ function skandagiri(art:SiteArt,q:Yard,y:number){
   art.glow(...q.at(0,.41),y+.146,1.24,3.1);
 }
 
-function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
+function street(art:SiteArt,k:keyof typeof front,f:Wall,q:Yard,y:number,h:number){
   const w=f.length;
   const sill=(a:number,b:number,lo:number,hi:number,c:string,d=.046)=>f.ledge(a,b,y+lo,y+hi,d,c);
   const panes=(a:number,b:number,lo:number,hi:number,n:number,c=glass)=>{
@@ -333,7 +331,7 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
   }
   panes(.035,.965,.017,.31,Math.max(5,Math.round(w/.239)));
   const canopy=Math.min(.274,front[k][1]*.62);
-  const extent=k==='kmec'?.084:k==='anr'?.148:.284;
+  const extent=k==='anr'?.148:.284;
   sill(.5-extent,.5+extent,.305,.356,grey,canopy);
   for(let i=-3;i<=3;i++)q.box(i*w*extent*.27,canopy-.012,.021,.019,.021,y+.297,'#ffda85','lamp');
   for(const x of [-1,1])q.box(x*.144,.058,.017,.042,.274,y+.016,silver);
@@ -421,7 +419,7 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
   }
   if(k in cinema){
     const [color,ink]=cinema[k as keyof typeof cinema];
-    const top=h-(k==='indra'||k==='venkatadri'?.207:.124);
+    const top=h-(k==='indra'?.207:.124);
     sill(.006,.994,.36,h,color,.049);
     sill(.006,.994,h-.043,h+.011,ink,.058);
     if(k==='indra'){
@@ -437,11 +435,10 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
       for(let j=0;j<6;j++)f.panel(.151+j*.117,.261+j*.117,y+.43,y+top-.064,navy,'glass',.065);
       for(const t of [.081,.918])sill(t-.021,t+.021,.393,top,ink,.081);
     }else{
-      // Poster cases with a lit trim and small abstract artwork.
-      for(const t of (k==='indra'?[.138,.862]:[.24,.5,.76])){
-        const u=k==='indra'?.091:.113;
+      for(const t of [.138,.862]){
+        const u=.091;
         sill(t-u,t+u,.427,top-.056,cream,.079);
-        f.panel(t-u+.009,t+u-.009,y+.445,y+top-.08,t===.5?wine:navy,'glass',.087);
+        f.panel(t-u+.009,t+u-.009,y+.445,y+top-.08,navy,'glass',.087);
         art.surface([[t-u+.009,.445],[t+.012,top-.313],[t+u-.009,.445]].map(([a,b])=>f.point(a,y+b,.095)),t<.5?gold:jade);
       }
     }
@@ -528,10 +525,10 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
     facadeMark(f,'VALUE ZONE',.625,y+1.301,1.14,.414,.11,cream);
     return;
   }
-  if(k==='kmec'||k==='aurora'){
+  if(k==='aurora'){
     // White teaching blocks, with an inset portico and a small identifier.
-    const kmec=k==='kmec',rise=(h-.454)/(kmec?1:3),columns=kmec?23:11;
-    for(let row=0;row<(kmec?1:3);row++){
+    const rise=(h-.454)/3,columns=11;
+    for(let row=0;row<3;row++){
       const low=.401+row*rise;
       for(let j=0;j<columns;j++){
         const a=(j+.168)/columns,b=(j+.832)/columns;
@@ -542,10 +539,10 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
       }
     }
     for(const s of [-1,1]){
-      for(const u of [.47,.697])q.box(s*u,.199,.09,.119,.302,y+.023,kmec?wine:cream);
-      if(!kmec)for(let j=0;j<3;j++)q.box(s*(1.146+j*.39),.097,.083,.207,.306,y+.018,cream);
+      for(const u of [.47,.697])q.box(s*u,.199,.09,.119,.302,y+.023,cream);
+      for(let j=0;j<3;j++)q.box(s*(1.146+j*.39),.097,.083,.207,.306,y+.018,cream);
     }
-    if(!kmec)q.box(-1.06,-.478,.762,.511,.102,y+h,'#bd6747');
+    q.box(-1.06,-.478,.762,.511,.102,y+h,'#bd6747');
     q.box(0,.22,1.63,.339,.096,y+.313,cream);
     for(const u of [-.57,-.19,.19,.57])q.box(u,.388,.292,.021,.024,y+.324,'#fae7c4','lamp');
     return;
@@ -590,7 +587,7 @@ function street(art:SiteArt,k:Key,f:Wall,q:Yard,y:number,h:number){
   }
 }
 
-function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
+function court(art:SiteArt,k:keyof typeof front,q:Yard,width:number,d:number){
   // Cinemas share their frontage with small neighbouring shops.
   const half=width*(k==='indra'?.303:.455);
   const w=2*half;
@@ -617,10 +614,10 @@ function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
       martKukatpally:0.083,
       martChandrayangutta:0.255,
       martKothapet:0.362,
-      venkatadri:.55,jn:.468,mec:.799,bharath:.057,colours:.083,pariwaar:.085,vijaya:1.73,
+      jn:.468,mec:.799,bharath:.057,colours:.083,pariwaar:.085,vijaya:1.73,
       skanda:.149,suresh:.17,narayana:.093,indra:.281,amberpet:.067,sridevi:.3,spar:.32,
       avinash:.153,festival:.24,siddhartha:2.215,tapasya:2.857,osmania:.201,
-      kapra:.698,vision:.176,indus:.479,aurora:1.049,swetha:.202,anr:1.165,kmec:.105,
+      kapra:.698,vision:.176,indus:.479,aurora:1.049,swetha:.202,anr:1.165,
       ayyappa:.212,ddbank:.085,dyr:.175,gyana:.105,shabari:.068,more:.226,saibaba:.165,
       pulse:.082,jarus:.217,mekala:1.799,pai:.096,
     };
@@ -653,7 +650,7 @@ function court(art:SiteArt,k:Key,q:Yard,width:number,d:number){
       shrub(art,...q.at(u,.146+j*.24),strip*.385,seed+j+s,true);
     }
     if(d>.59&&w>1.5&&!(k==='martSuchitra'&&s>0)&&k!=='martKapra'&&k!=='martMoosapet'&&k!=='martVayupuri'){
-      gardenTree(art,...q.at(u,d-.229),k==='mec'?1.14:.763,seed+s,k==='mec'||k==='skanda'||k==='aurora'||k==='kmec'?'palm':'shade');
+      gardenTree(art,...q.at(u,d-.229),k==='mec'?1.14:.763,seed+s,k==='mec'||k==='skanda'||k==='aurora'?'palm':'shade');
     }
   }
   if(d>.74){
@@ -705,6 +702,7 @@ function northWing(art:SiteArt){
 }
 
 function* districtBuilding(art:SiteArt,k:Key){
+  if(k==='venkatadri')return yield* venkatadriCinema(art,survey[k] as Ring);
   districtGrounds(art,margins[k]);
   yield;
   const [edge,d,levels]=front[k];

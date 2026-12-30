@@ -14,7 +14,7 @@ import { northAvenueSites, type NorthAvenueKey } from './north-avenue-places';
 import { eastAvenueSites, type EastAvenueKey } from './east-avenue-places';
 import { westAvenueSites, type WestAvenueVenue } from './west-avenue-places';
 import { campusInfill, campusSupplements, type InfillKey } from './campus-infill-places';
-import { cityLifeSites, cityLifeFootprints, type CityLifeKey } from './city-life-places';
+import { southTenants, abidsShopSites, cityLifeSites, cityLifeFootprints, type CityLifeKey } from './city-life-places';
 import precinctOwnership from './surveyed-precinct-ownership.json';
 import { sailingAnnexeSite } from './sailing-annexe-layout';
 import { hotelSites, type HotelSiteKey } from './hotel-district-places';
@@ -61,6 +61,15 @@ import { kukatpallySites, type KukatpallyKey } from './kukatpally-places';
 import { workyardSites, type WorkyardKey } from './workyard-places';
 import type { MahindraSurroundsKey } from './mahindra-surrounds-places';
 import { nizampetSites, type NizampetKey } from './nizampet-places';
+import { metroStreetSites, type MetroStreetKey } from './metro-street-places';
+import { blueMetroSites, type BlueMetroKey } from './blue-metro-places';
+import { eastMetroSites, type EastMetroKey } from './east-metro-places';
+import { kompallyMoreSites, type KompallyMoreKey } from './kompally-more-places';
+import { trimulgherrySites, type TrimulgherryKey } from './trimulgherry-places';
+import { suchitraSites, type SuchitraKey } from './suchitra-places';
+import { raamSites, type RaamKey } from './raam-places';
+import { bowenpallySites, type BowenpallyKey } from './bowenpally-places';
+import { westMetroSites, type WestMetroKey } from './west-metro-places';
 import { kotiAbidsSites, type KotiAbidsKey } from './koti-abids-places';
 import { musiSites, type MusiKey } from './musi-places';
 import type { MapPoint } from './transit-data';
@@ -149,14 +158,14 @@ import { jubileeVenues, type JubileeVenueKey } from './jubilee-venue-places';
 
 import { tradingSites, type StreetKey } from './commercial-places';
 import { frontageSites, type FrontageKey } from './minister-road-places';
-export type CitySiteKey = TownshipKey|HighRiseKey|CentralDistrictKey|NorthDistrictKey|`ecil-area:ed-${EastDistrictKey}`|WestDistrictKey
+export type CitySiteKey = 'keshav-engineering'|'keshav-smarak'|TownshipKey|HighRiseKey|CentralDistrictKey|NorthDistrictKey|`ecil-area:ed-${EastDistrictKey}`|WestDistrictKey
   |NorthAvenueKey|`ecil-area:ea-${EastAvenueKey}`|`jubilee-venue:wa-${WestAvenueVenue}`
   |FuelKey|AnandbaghKey|KompallyKey|KbrNorthWestKey|KbrNorthEastKey|KbrSouthEastKey|KbrInfillKey|LunaWestKey|LunaCafeKey|LunaEastKey|NeighbourKey|BanjaraDiningKey|JubileeDiningKey|IndustrialWorksKey|ActiveSportsKey|SmallWorksKey|LocalHallKey|AcademyKey|FactoryKey|EstateKey|FrontageKey|StreetKey|'mind14'|InfillKey|CityLifeKey|JubileeVenueKey|HillsPublicSiteKey| 'bhooja'|'tombs'|'fort'|'palace'|'museum'|'zoo'|'iskcon'|'stadium'|'parade'|'club'
   |'my-home-abhra'|'ktm-showroom'|'ramalayam'|'durgam-waterfront'|'sanjeevaiah-park'|'sunnam-cheruvu'|ShowroomKey|MarredpallyKey|InorbitKey|DecemberLandmarkKey|WestDiscoveryKey|TenHeritageKey|TenPublicKey|IcrisatKey|NampallyKey|LakdikapulKey|EastCorridorKey|AocKey
   |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|FinancialPrecinctKey|OuterDistrictKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey|EastLaneKey|HeritageLaneKey|MarketLaneKey|CinemaDistrictKey|ShrineDistrictKey|RecreationDistrictKey|GardenDistrictKey|RidingKey|RaoKey|HighStreetKey|WestRetailKey|MidRetailKey|EastRetailKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|MetroStreetKey|BlueMetroKey|EastMetroKey|WestMetroKey|BowenpallyKey|RaamKey|SuchitraKey|TrimulgherryKey|KompallyMoreKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey|EastLaneKey|HeritageLaneKey|MarketLaneKey|CinemaDistrictKey|ShrineDistrictKey|RecreationDistrictKey|GardenDistrictKey|RidingKey|RaoKey|HighStreetKey|WestRetailKey|MidRetailKey|EastRetailKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -212,6 +221,7 @@ export const citySites: CitySite[] = [
   ...tradingSites,
   ...campusInfill,
   ...cityLifeSites,
+  ...abidsShopSites,...southTenants,
   ...showroomSites,...ridingSites,...raoSites,...highStreetSites,
   ...westRetailSites,...midRetailSites,...eastRetailSites,
   ...hillsPublicSites,
@@ -560,6 +570,15 @@ export const citySites: CitySite[] = [
   ...secunderabadLocalLandmarks,
   ...oldCitySites,
   ...musiSites,
+  ...metroStreetSites,
+  ...blueMetroSites,
+  ...eastMetroSites,
+  ...westMetroSites,
+  ...bowenpallySites,
+  ...raamSites,
+  ...suchitraSites,
+  ...trimulgherrySites,
+  ...kompallyMoreSites,
   ...kotiAbidsSites,
   ...nizampetSites,
   ...workyardSites,
@@ -595,6 +614,78 @@ export const citySites: CitySite[] = [
   ...neighbourhoodSites,
   ...metroNearbySites,
   ...requestedLandmarks,
+  {
+    key:'keshav-engineering',id:'keshav-memorial-engineering-college',name:'Keshav Memorial Engineering College',
+    category:'Kachawanisingaram · Engineering college',labelText:'KMEC',importance:3,labelSpan:191,
+    center:[1672,95.35],pin:[1673.31,90.4],span:23,angle:-.154,lift:1.22,radius:19,clearTrees:[1661.2,88,1679.4,107.6],
+    aliases:['Keshav Memorial Engineering College(KMEC)','Administration Block Kmec','KMEC'],
+    fact:'KMEC faces the playing fields at Kachawanisingaram. The drive past the basketball court leads to the neighbouring Neil Gogte Institute of Technology.',
+    footprintIds:[
+      '47665ff9-b496-47ba-9d98-5d8472f79808',
+      '17a0f299-038a-4080-a867-4aeb7e76378f',
+      '7128a1e3-bc30-429c-97e2-98dca00aec90',
+      '90be2f36-6d8f-4885-9d61-7d5fddc4015b',
+      'ba38afe9-e962-4a45-8e82-c08b87963d8f',
+      '5c49483e-329f-44a6-9efe-cae6d82a7bb4',
+      'db9d011a-ef53-4bb8-8a3f-f3125852a4ab',
+      'c6e82904-449f-4827-88c3-b3efd5d9a9c1',
+      '1e6d65e5-7b8d-4d39-a4bd-a673f052a085',
+      '8629defc-11c4-4501-8636-1e461bf10a70',
+      '18581260-34f1-498d-a2a8-26fe0a15ff0c',
+      '75434f36-910a-4f54-bf82-0406a2b66d7c',
+      'c12f659c-5f65-471b-83b3-8cfe0a6b476a',
+      '959ac78c-cb11-48f6-93bb-51fd2cd47151',
+      '417124e4-c6fe-4432-b420-ee250817c098',
+      '6f9e3efd-a091-40ab-94a0-3b58dff71930',
+      'f8044504-d3a7-403b-bb33-3bfc7664d485',
+      '9dce37e9-d9ee-4ccc-bb64-cdd6c2a2748e',
+      '79c6fa61-8d1d-4a0d-8b1f-761f7d59587e',
+      'b5e67467-53eb-4e86-91f3-5947f26ca69e',
+      '0dbc8300-914a-429f-a0c1-9196d0c3bb66',
+      'b71b5590-e2fa-4660-8369-0a8d82a0e86a',
+      '523a2193-bd6f-424d-aa20-11e6f6dc814e',
+      'd71c5cec-c406-4849-aefb-bc18ff5aa950',
+      'c0fa2f9f-ed30-4e07-ab15-d383b1d65905',
+      '61a674e7-30f0-4966-bfcf-4fa5938326d9',
+      '64010e92-ff76-4be5-a497-14a3bc4d604f',
+      '2666c042-c4b4-4f8b-b63d-8103ce5e8087',
+      '20d7db15-c63c-4c69-b4b5-8d57f3c809ac',
+      '5b3d026e-ebae-409d-a6fb-eb02bf03a18e',
+      '2276d966-25d2-40b3-add9-9cec8177c1fe',
+      '4c120203-7d68-40e1-8315-c903d2e8923d',
+    ],
+    footprintHeights:[1.06,1.06,1.46,1.46,1.46,.55,.56,...Array(25).fill(0)],
+  },{
+    key:'keshav-engineering',id:'neil-gogte-institute-of-technology',artworkSiteId:'keshav-memorial-engineering-college',
+    name:'Neil Gogte Institute of Technology',labelText:'NGIT',category:'Kachawanisingaram · Engineering college',
+    center:[1666.1,104.9],pin:[1666.1,105.7],span:14,angle:2.99,lift:1.61,radius:6.3,labelSpan:98,importance:3,
+    aliases:['NGIT','Neil Gogte College','NGIT Uppal'],footprintIds:[],
+    fact:'The open galleries of NGIT overlook a tree-lined loop drive. The workshop stands beyond the main gate, beside the shared canteen.',
+  },{
+    key:'keshav-smarak',id:'keshav-smarak-junior-college',name:'Keshav Smarak Junior College',
+    category:'Barkatpura · Junior college',center:[325.33,129.16],pin:[325.3,128.35],angle:-2.63,span:6.45,lift:1.98,radius:4.3,
+    importance:3,aliases:['KSJC','Keshav Smarak College Barkatpura'],detailSpan:[58,95],labelSpan:48,
+    fact:'The junior college at Barkatpura Chaman is part of the Keshav Memorial Educational Society. It offers science and commerce courses.',
+    footprintIds:['37d8e015-e386-4a00-8d9c-1931c2c77b1c','57ceb916-27b1-481c-845b-960ba800b1e6'],footprintHeights:[1.79,1.79],
+  },
+  {
+    key:'requested-landmark:kmit',artworkSiteId:'kmit-narayanaguda',id:'kmics-narayanaguda',
+    name:'Keshav Memorial Institute of Commerce and Sciences',labelText:'KMICS',category:'Narayanaguda · College',
+    center:[274,75.17],pin:[274.12,78.14],span:14,angle:2.955,lift:1.42,radius:6,labelSpan:48,
+    aliases:['KMICS','Keshav Memorial Institute of Commerce & Sciences'],
+    fact:'The main college building faces a planted quadrangle with the law college on one side and the postgraduate block across the court.',
+    footprintIds:[],
+  },{
+    key:'requested-landmark:kmit',artworkSiteId:'kmit-narayanaguda',id:'keshav-memorial-law-college',
+    name:'Keshav Memorial College of Law',labelText:'KM College of Law',category:'Narayanaguda · Law college',
+    center:[271.98,74.53],pin:[272.02,73.37],span:10,angle:1.265,lift:1.22,radius:4,labelSpan:26,
+    aliases:['Keshav Memorial Law College','KMCL'],fact:'The long western wing looks into the courtyard of the educational society.',footprintIds:[],
+  },{
+    key:'requested-landmark:kmit',artworkSiteId:'kmit-narayanaguda',id:'sardar-patel-auditorium',
+    name:'Sardar Patel Auditorium',category:'Narayanaguda · Auditorium',
+    center:[272.56,82.97],span:11.6,angle:.07,lift:1.47,radius:5,labelSpan:48,
+    aliases:['Sardar Patel Hall KMIT'],fact:'A statue of Sardar Patel stands at the columned entrance, facing the path from the sports ground.',footprintIds:[],
+  },
   ...heritageAdditionSites,
   ...newLandmarkSites,
   ...neighborhoodLandmarks,

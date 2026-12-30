@@ -6,6 +6,7 @@ import type { CitySiteKey } from './city-site-places';
 import type { HillsPublicSite } from './hills-public-sites-places';
 import type { MapPoint } from './transit-data';
 import { pointInPolygon, seededRandom } from './geo.mjs';
+import { ucoMark } from './uco-mark';
 import { facadeMark, poleLight } from './hitec-facade';
 import { gardenIron, ironBoundary } from './landmark-boundary-kit';
 import { parkingSpaces } from './landmark-parking';
@@ -441,7 +442,8 @@ function* offices(art:SiteArt,lot:Ground,name:'krish'|'vimbri'|'rock'|'dse'){
     outer.front.ledge(.48,.94,grade+.38,grade+.52,.090,'#aa443c');
     lettering(front,'HONEYWELL',grade+.455,'#f6dbcd',.045,.72,.102);
     outer.front.ledge(.54,.92,grade+.61,grade+.72,.055,'#d6b749');
-    lettering(front,'UCO BANK',grade+.67,'#305466',.019,.72,.063,false);
+    facadeMark(front,'UCO BANK',.72,grade+.67,Math.min(.53,front.length*.34),.105,.078,'#00609e',true,null);
+    front.art.signs!.at(-1)!.paintMark=ucoMark;
   }
   const entry=nightEntry(art,front,office?'#c9c8bd':apartments?'#cabfa9':school?'#d6bf9c':'#6d6d6b',
     school?.31:.25,.48);

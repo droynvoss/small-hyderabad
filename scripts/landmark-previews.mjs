@@ -7,6 +7,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 
 const selected=new Set([
+  'alwal:loyola',
   'campus-infill:yoo-hyderabad','campus-infill:district-one-myscape-road',
   'continental','paradigm','cyientIT','financial-precinct:capgemini',
   'aquilaA','aquilaB','nilayam','saved:league','civic:imh','civic:unani','civic:tims','civic:kvBegumpet','district:medicover-financial-district',
@@ -174,7 +175,7 @@ try{
     previews[id]={blocks,land,roads,trees,faces};
   }
   for(const site of citySites){
-    if(selected.has(site.key)||Object.hasOwn(estateAdditions,site.key)||/^(factory|estate|anandbagh|kompally):/.test(site.key)){
+    if(selected.has(site.key)||Object.hasOwn(estateAdditions,site.key)||/^(factory|estate|anandbagh|kompally|bowenpally|raam|suchitra|trimulgherry|kompally-more):/.test(site.key)){
       await record(site,false);
       selected.delete(site.key);
     }

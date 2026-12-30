@@ -358,13 +358,13 @@ function gatePosts(art:SiteArt,gate:Ring,key:JubileeVenue,color:string,seed:numb
     const arc=(theta:number)=>post(r*Math.cos(theta),.443+r*Math.sin(theta));
     for(const side of [-1,1])art.beam(post(side*r,.29),post(side*r,.443),.012,'#fbfaf2');
     for(let i=0;i<20;i++)art.beam(arc(i*Math.PI/20),arc((i+1)*Math.PI/20),.012,'#fbfaf2');
-    const cy=ground+.504;
-    art.beam(arc(Math.PI/2),post(0,.584),.01,'#192d2e');
+    const cy=ground+.510;
+    art.beam(arc(Math.PI/2),post(0,.634),.01,'#192d2e');
     const disk='#143d37';
-    art.taperedRod([x-dz*.014,cy,z+dx*.014],[x+dz*.014,cy,z-dx*.014],.101,.101,disk,32);
+    art.taperedRod([x-dz*.014,cy,z+dx*.014],[x+dz*.014,cy,z-dx*.014],.128,.128,disk,32);
     const rim=(u:number,v:number):MapPoint=>[x+dx*u+dz*v,z+dz*u-dx*v];
-    const faces=walls(art,[rim(-.096,-.014),rim(.096,-.014),rim(.096,.014),rim(-.096,.014)]);
-    for(const face of faces)facadeMark(face,'LUNA',.5,cy,.18,.091,.003,'#ffffff');
+    const faces=walls(art,[rim(-.124,-.014),rim(.124,-.014),rim(.124,.014),rim(-.124,.014)]);
+    for(const face of faces)facadeMark(face,'LUNA',.5,cy,.232,.117,.003,'#ffffff');
     // Stagger the paving strips along the line from the gate to the door.
     for(let i=0;i<14;i++){
       const t=(i+.5)/14;

@@ -1,5 +1,6 @@
+import { grandHotelPlan, sagarHomeoPlan, southAbidsPlan } from './new-landmark-places';
 import { clock, doorOn, flutedColumn, gable, openArch, yard, type Yard } from './heritage-district-kit';
-import { edgeFacing, roofEdge, walls, word } from './hitec-facade';
+import { edgeFacing, facadeMark, roofEdge, walls, word } from './hitec-facade';
 import { oval, type Ring, type SiteArt } from './site-model-kit';
 import { buildFrontage } from './landmark-boundaries';
 import { addDistrictTree } from './district-tree-art';
@@ -65,52 +66,186 @@ export function* sardarMahal(art:SiteArt) {
 }
 
 export function* grandHotel(art:SiteArt) {
-  const q=yard(art,127.02,189.99,-2.081),y=q.grade(0,0);
-  const outline:Ring=[[127.41,191.59],[128.57,190.93],[127.21,188.51],[125.37,189.56],
-    [125.78,190.29],[126.46,189.91]];
-  art.prism(outline,y-.12,.99,'#c8bb9f','#817868',[],'architectural');
-  const front=edgeFacing(walls(art,outline),.88,-.49);
-  front.panel(.012,.988,y+.063,y+.416,'#4e4c41','glass');
-  front.panel(.01,.99,y+.439,y+.601,'#c6c3ac','solid',.043);
-  front.panel(.02,.98,y+.632,y+.831,'#44473d','glass',.012);
-  for(const t of [.19,.36,.54,.72,.88]){
-    front.panel(t-.018,t+.018,y+.032,y+.455,'#9f8f77','solid',.065);
-    front.panel(t-.024,t+.024,y+.111,y+.259,'#8f504d','solid',.075);
-    front.ledge(t-.036,t+.038,y+.069,y+.101,.079,'#c6b599');
+  const front=edgeFacing(walls(art,grandHotelPlan),.84,-.55);
+  const [cx,,cz]=front.point(.5,0);
+  const y=art.floor(cx,cz);
+  const q=yard(art,cx,cz,Math.atan2(front.nx,-front.nz));
+  const cream='#edd9b7',ivory='#f6ead3',red='#8f2826',timber='#694132',iron='#464a42';
+  // Set the glass and timber doors back under the gallery. The outer
+  // column line, not the dark recess, is the street-level footprint.
+  const inside:Ring=grandHotelPlan.map(([x,z],i)=>i===1||i===2?[x-front.nx*.102,z-front.nz*.102]:[x,z]);
+  art.prism(inside,y-.12,.946,'#d7bc96','#9b8a71',[],'architectural');
+  const doors=edgeFacing(walls(art,inside),front.nx,front.nz);
+  const bays=7;
+  for(let i=0;i<bays;i++){
+    const a=i/bays,b=(i+1)/bays,t=(i+.5)/bays;
+    doors.panel(a+.008,b-.008,y+.043,y+.386,'#3e352f','solid');
+    doors.panel(a+.018,b-.018,y+.058,y+.353,i===3?'#44342a':'#355055','glass',.019);
+    if(i!==3){
+      doors.panel(t-.003,t+.003,y+.055,y+.353,timber,'solid',.022);
+      doors.panel(a+.017,b-.017,y+.054,y+.105,timber,'solid',.023);
+    }
+    doors.panel(a+.018,b-.018,y+.31,y+.324,'#c5935e','window-light',.024);
+    front.panel(a+.004,b-.004,y+.572,y+.829,'#2c3634','glass',.002);
+    for(let j=1;j<5;j++){
+      const p=(i+j/5)/bays;
+      front.panel(p-.0017,p+.0017,y+.594,y+.831,iron,'metal',.012);
+    }
   }
-  front.ledge(.01,.99,y+.598,y+.627,.091,'#80715c');
-  front.ledge(.01,.99,y+.719,y+.741,.091,'#a1947f');
-  for(let i=0;i<16;i++){
-    const a=i/16,b=(i+1)/16;
-    art.beam(front.point(a,y+.606,.095),front.point(b,y+.731,.095),.012,'#ad9c83');
-    art.beam(front.point(a,y+.731,.097),front.point(b,y+.606,.097),.012,'#ad9c83');
+  for(let i=0;i<=bays;i++){
+    const t=.012+.976*i/bays;
+    const u=(.5-t)*front.length;
+    q.box(u,.031,.063,.135,.367,y+.035,cream);
+    q.box(u,.031,.076,.148,.105,y+.037,red);
+    q.box(u,.031,.079,.15,.036,y+.365,ivory);
+    front.panel(t-.008,t+.008,y+.578,y+.822,cream,'solid',.018);
   }
-  word(front,'GRAND HOTEL',.54,y+.520,.039,'#ddab37',false,.061);
-  word(front,'EST 1935',.17,y+.480,.017,'#82504b',false,.060);
-  const side=edgeFacing(walls(art,outline),.49,.88);
-  side.panel(.05,.95,y+.439,y+.594,'#b9b9a8','solid',.035);
-  word(side,'GRAND HOTEL',.50,y+.518,.026,'#e0ae43',false,.049);
-  word(side,'FAMILY DINING',.50,y+.457,.013,'#435f79',false,.049);
-  for(const at of [.13,.31,.52,.72,.91]){
-    const [x,,z]=front.point(at,y,.10);
-    art.lamp(x,z,y+.432);
-    art.glow(x,z,y+.357,1.13,2.35);
+  front.ledge(.002,.998,y+.398,y+.568,.049,ivory);
+  front.ledge(.002,.998,y+.387,y+.403,.058,red);
+  front.ledge(.002,.998,y+.568,y+.596,.046,cream);
+  facadeMark(front,'GRAND HOTEL',.5,y+.482,1.36,.118,.061,red,false,null);
+  facadeMark(front,'EST. 1935',.16,y+.48,.337,.045,.061,red,false,null);
+  // Handrails, balusters and a fine diagonal grille behind the eaves.
+  for(const h of [.614,.707])front.ledge(.005,.995,y+h,y+h+.015,.046,iron);
+  for(let i=0;i<21;i++){
+    const a=i/21,b=(i+1)/21;
+    art.beam(front.point(a,y+.622,.038),front.point(b,y+.71,.038),.008,iron);
+    art.beam(front.point(a,y+.71,.037),front.point(b,y+.622,.037),.008,iron);
   }
+  for(let i=0;i<bays;i++){
+    const t=(i+.5)/bays;
+    // The small downlights are recessed into the fascia soffit.
+    front.panel(t-.011,t+.011,y+.389,y+.403,'#ffdfad','lamp',.060);
+    if(i%2===1)art.glowAt(front.point(t,y+.343,.069),.98,1.7);
+  }
+  yield;
 
-  // The corrugated roof and the smaller gable over the long shaded veranda.
-  gable(art,q,0,-.36,2.79,1.17,y+.866,.119,'#7b6b59','#615c50',.18);
-  const a=front.point(.01,y+.891,.005),b=front.point(.99,y+.891,.005);
-  const c=front.point(.99,y+.794,.269),d=front.point(.01,y+.794,.269);
-  art.surface([a,b,c,d],'#71604e');
-  art.beam(d,c,.027,'#a0856e');
-  for(let i=0;i<22;i++){
-    const f=(i+.5)/22;
-    art.beam(front.point(f,y+.891,.010),front.point(f,y+.795,.268),.008,'#98816b');
+  // Pitch both ends within the surveyed rear wall. The smaller red
+  // canopy carries a raised central pediment and stops short of the road.
+  gable(art,q,0,.325,2.68,.50,y+.827,.102,'#ad7952','#83604b',.16);
+  const tile='#af4d32',ridge='#d67a4f',cap='#7e352a';
+  const edge=(t:number)=>front.point(t,y+.762,.206);
+  const top=(t:number)=>front.point(t,y+.861,-.008);
+  art.surface([top(.002),top(.998),edge(.998),edge(.002)],tile);
+  art.beam(edge(.002),edge(.998),.023,cap);
+  for(let i=0;i<=42;i++){
+    const t=.004+.992*i/42;
+    art.beam(top(t),edge(t),.008,i%3?ridge:'#bf603c');
   }
-  const stepLine:Ring=[front.point(.05,0,.036),front.point(.97,0,.036)].map(([x,,z])=>[x,z]);
-  const paving:Ring=[...stepLine, ...[front.point(.97,0,.18),front.point(.05,0,.18)].map(([x,,z])=>[x,z] as [number,number])];
-  art.grade(paving,.038,'#a9a08c');
-  art.path(stepLine,.16,.034,'#a8a292');
+  const left=edge(.41),right=edge(.59),peak=front.point(.5,y+.927,.206);
+  art.surface([left,peak,right],cream);
+  art.surface([left,peak,top(.5),top(.41)],tile);
+  art.surface([right,top(.59),top(.5),peak],tile);
+  for(const p of [left,right])art.beam(p,peak,.019,cap);
+  art.beam(peak,top(.5),.015,ridge);
+
+  // Secondary elevation faces Street No. 5. Leave the party wall blank.
+  const side=edgeFacing(walls(art,inside),-.55,-.84);
+  for(const t of [.19,.51,.82]){
+    side.panel(t-.105,t+.105,y+.127,y+.32,'#5c5144','glass');
+    side.panel(t-.105,t+.105,y+.617,y+.763,'#414949','glass');
+    side.ledge(t-.119,t+.119,y+.766,y+.786,.055,tile);
+    side.ledge(t-.119,t+.119,y+.104,y+.127,.039,ivory);
+  }
+  side.ledge(.012,.988,y+.398,y+.568,.034,ivory);
+  facadeMark(side,'GRAND HOTEL',.5,y+.482,.794,.081,.043,red,false,null);
+  // Continuous tiled strip from the recessed doors to the kerb.
+  for(let j=0;j<2;j++)for(let i=0;i<21;i++){
+    const at=(u:number,v:number):[number,number]=>{
+      const [x,,z]=front.point(u/21,0,v*.119-.103);
+      return [x,z];
+    };
+    art.grade([at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)],.038,(i+j)%2?'#d0b495':'#ead7bd');
+  }
+  yield;
+}
+
+export function* sagarHomeo(art:SiteArt) {
+  const face=edgeFacing(walls(art,sagarHomeoPlan),.78,-.63);
+  const [x,,z]=face.point(.5,0),q=yard(art,x,z,Math.atan2(face.nx,-face.nz));
+  const y=q.grade(0,0),blue='#104489',silver='#deddd1';
+  q.box(0,.34,.58,.68,.13,y-.093,'#b6a38f');
+  q.box(0,.564,.58,.23,.472,y+.037,'#ddcdb3');
+  for(const u of [-.276,.276])q.box(u,.225,.028,.45,.464,y+.037,silver);
+  q.box(0,.34,.58,.68,.104,y+.451,silver);
+  roofEdge(art,sagarHomeoPlan,y+.553,'#cdc1aa',.022);
+  q.box(0,.5,.216,.19,.087,y+.555,'#c6b9a6');
+  // The branch photographs show a glass counter on the visitor's left
+  // and floor-to-ceiling cabinets flanking the passage to the clinic.
+  for(const s of [-1,1]){
+    q.box(s*.231,.255,.055,.374,.30,y+.039,'#80888e');
+    for(let i=0;i<4;i++){
+      q.box(s*.202,.255,.022,.356,.039,y+.067+i*.067,['#dad6be','#b4c9ca','#d4b297','#ece2d5'][i]);
+      q.box(s*.197,.255,.033,.369,.009,y+.11+i*.067,silver);
+    }
+    q.box(s*.231,.02,.05,.051,.345,y+.037,silver);
+  }
+  q.box(-.104,.201,.096,.312,.124,y+.04,'#779394');
+  q.box(-.104,.201,.106,.316,.009,y+.164,'#d4e6df');
+  q.box(.033,.434,.135,.014,.266,y+.04,'#76523f');
+  q.box(0,-.026,.548,.053,.042,y,'#ccbba4');
+  q.box(0,-.075,.559,.045,.022,y,'#ab9882');
+  face.ledge(.005,.995,y+.341,y+.528,.038,blue);
+  facadeMark(face,'SAGAR HOMOEO STORES',.5,y+.434,.536,.177,.044,'#ffffff',true,'SAGAR HOMOEO STORES');
+  face.ledge(0,1,y+.525,y+.546,.077,silver);
+  for(const t of [.15,.85])face.panel(t-.04,t+.04,y+.322,y+.34,'#ffdda0','lamp',.016);
+  art.glowAt(face.point(.5,y+.272,.014),.68,1.08);
+  yield;
+}
+
+export function* southAbids(art:SiteArt){
+  const faces=walls(art,southAbidsPlan),front=edgeFacing(faces,-.84,.55);
+  const [x,,z]=front.point(.5,0),q=yard(art,x,z,Math.atan2(front.nx,-front.nz));
+  const y=q.grade(0,0),white='#fcf9ec',red='#b62a37',dark='#242c30',bronze='#b08b5f';
+  art.prism(southAbidsPlan,y-.12,1.71,'#d1c7b6','#c9bfae',[],'architectural');
+  roofEdge(art,southAbidsPlan,y+1.59,white,.029);
+  for(const face of faces.slice(1)){
+    for(let floor=0;floor<4;floor++){
+      const h=y+.09+floor*.38;
+      for(let i=0;i<Math.round(face.length/.44);i++){
+        const span=1/Math.round(face.length/.44),t=(i+.5)*span;
+        face.panel(t-.31*span,t+.31*span,h,h+.21,'#4d6269','glass');
+        face.ledge(t-.36*span,t+.36*span,h+.21,h+.227,.041,white);
+      }
+      face.ledge(.01,.99,h+.255,h+.28,.022,'#ece1d0');
+    }
+    yield;
+  }
+  // Recessed entrance with brass mullions, display plinths and a row of
+  // woven silk colours behind the ground-floor windows.
+  front.ledge(.007,.993,y+.038,y+1.564,.025,dark);
+  for(let i=0;i<12;i++){
+    const a=i/12,b=(i+1)/12,t=(i+.5)/12;
+    front.panel(a+.01,b-.01,y+.059,y+.389,i===5||i===6?'#463933':'#385860','glass',.033);
+    front.ledge(a+.006,a+.011,y+.047,y+.402,.048,i<3?dark:bronze);
+    if(i<3||i===5||i===6)continue;
+    const fill=['#ca6340','#cc9e41','#22897b','#b13353'][i%4];
+    front.panel(t-.022,t+.022,y+.096,y+.242,fill,'solid',.041);
+    front.panel(t-.022,t+.022,y+.109,y+.118,'#ffd678','metal',.045);
+  }
+  front.ledge(.005,.25,y+.382,y+.56,.055,'#15191e');
+  facadeMark(front,'SAMSUNG',.128,y+.475,.72,.114,.063,'#ffffff');
+  front.ledge(.25,.99,y+.39,y+.569,.062,red);
+  front.ledge(.25,.99,y+.383,y+.401,.195,bronze);
+  front.ledge(.017,.983,y+.571,y+1.558,.052,white);
+  facadeMark(front,'SOUTH INDIA SHOPPING MALL',.5,y+1.09,2.26,.86,.061,'#343c3c');
+  for(const t of [.092,.908]){
+    front.ledge(t-.068,t+.068,y+.61,y+1.516,.067,red);
+    // Tall textile campaign panels flank the centre board.
+    const u=(v:number)=>t+v*.06;
+    front.panel(u(-1),u(1),y+.658,y+1.472,'#efe0b9','solid',.073);
+    const p=(v:number,h:number)=>front.point(u(v),y+h,.077);
+    art.surface([p(-.72,.694),p(-.22,1.206),p(.23,1.206),p(.67,.694)],t<.5?'#b03a56':'#186a61');
+    art.beam(p(-.21,1.20),p(.43,.9),.028,'#f2b854');
+    art.beam(p(-.63,.728),p(.58,.728),.018,'#ebb462');
+    art.beam(p(.01,1.228),p(.01,1.316),.081,'#8e5741');
+  }
+  for(let i=0;i<3;i++)q.box(0,-.135+i*.045,.676,.045,.017*(i+1),y,'#ccbaa5');
+  for(const t of [.31,.50,.69,.91])art.glowAt(front.point(t,y+.357,.093),1.19,1.18);
+  for(const u of [-.95,.86]){
+    q.box(u,.78,.51,.354,.142,y+1.59,'#ebe3d5');
+    for(let j=-2;j<=2;j++)q.box(u+j*.084,.78,.052,.285,.014,y+1.732,'#707572');
+  }
   yield;
 }
 

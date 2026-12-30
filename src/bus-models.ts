@@ -1,3 +1,4 @@
+import { konarkCinema } from './dilsukhnagar-cinemas';
 import { reserveBay } from './bus-clearance';
 import { movingJbsBays, movingMgbsBays } from './bus-activity';
 import { mgbsApron, mgbsOutdoorBays, mgbsTerminalWalk } from './mgbs-layout';
@@ -386,24 +387,7 @@ function* ganesh(art:SiteArt) {
 }
 
 function* konark(art:SiteArt) {
-  const outline=busOutlines.konark,shape=frame(outline);
-  const q=yard(art,shape.x,shape.z,-shape.angle),base=q.grade(0,0);
-  art.prism(outline,base+.028,.94,'#b8ada0','#a09e96');
-  roofEdge(art,outline,base+.958,'#d0c6b3');
-  const facade=q.rectangle(2.08,.04,.069,2.55);
-  const face=walls(art,facade)[1];
-  art.prism(facade,base+.06,1.07,'#aa8e83','#d1c2ac');
-  face.panel(.06,.95,base+.61,base+.970,'#626a68','solid',.009);
-  word(face,'KONARK',.5,base+.767,.058,'#ead5b9',false,.022,'lamp');
-  word(face,'70MM',.50,base+.641,.032,'#eadac3',false,.023);
-  q.box(2.26,.045,.41,2.40,.095,base+.407,'#76564e');
-  for(const v of [-.74,-.23,.28,.79]){
-    q.box(2.116,v,.032,.37,.285,base+.111,'#495959','glass');
-    q.box(2.29,v,.097,.098,.026,base+.40,'#ffe0b0','lamp');
-  }
-  equipment(art,shape,-.55,.18,.68,.46,base+.97,.12);
-  art.uplight(...q.at(2.56,.17),2.4,5.3);
-  yield;
+  yield* konarkCinema(art,busOutlines.konark);
 }
 
 function* aditya(art:SiteArt) {

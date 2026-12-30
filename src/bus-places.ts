@@ -39,8 +39,8 @@ export const busOutlines={
   nilgiri:[[-207.51,-354.06],[-215.26,-353.08],[-214.86,-349.92],[-207.11,-350.90]],
   gurdwara:[[156.26,287.4],[153.02,285.25],[152.48,286.14],[153.16,287.04],[155.47,288.59]],
   ganesh:[[411.34,-328.57],[412.18,-328.70],[412.28,-326.98],[411.96,-326.38],[411.33,-326.51]],
-  konark:[[628.87,411.75],[628.12,411.74],[628.05,414.52],[628.98,414.63],[628.95,414.39],
-    [630.32,414.53],[630.3,414.76],[632.28,414.99],[632.31,414.75],[632.68,414.75],[632.77,411.78],
+  konark:[[628.87,411.75],[628.12,411.74],[628.05,414.32],[628.98,414.41],[628.95,414.33],
+    [630.32,414.53],[630.3,414.57],[632.28,414.777],[632.31,414.75],[632.68,414.75],[632.77,411.78],
     [632.4,411.79],[632.38,411.64],[628.87,411.59]],
   aditya:[[-194.08,-354.81],[-198.6,-355.59],[-200.46,-346.86],[-195.74,-346.11]],
 } satisfies Record<string,Ring>;
@@ -104,10 +104,10 @@ export const busSites:CitySite[]=[
     footprintHeights:[.52,1.30],
   },{
     key:'bus:konark',id:'konark-cinema-dilsukhnagar',name:'Konark Cinema',category:'Dilsukhnagar · Cinema',
-    center:[630.67,413.24],span:14,angle:1.35,lift:.90,radius:5,importance:2,detailSpan:[36,80],labelSpan:98,
+    center:[631.24,413.16],span:8.9,angle:1.42,lift:2.12,radius:5,importance:2,detailSpan:[36,80],labelSpan:98,
     fact:'Konark 70mm is a single-screen cinema in Sai Ram Nagar, south of the highway and within walking distance of the metro.',
     aliases:['Konark Theatre','Konark 70mm','Asian Mukta A2 Konark'],
-    footprintIds:['b26fe59c-3133-44d8-a883-5963b90b83c2'],footprintHeights:[.95],
+    footprintIds:['b26fe59c-3133-44d8-a883-5963b90b83c2'],footprintHeights:[1.34],
   },{
     key:'bus:aditya',id:'aditya-trade-centre',name:'Aditya Trade Centre',category:'Ameerpet · Offices and hotel',
     center:[-197.24,-350.85],span:22,angle:-1.41,lift:2.9,radius:8,importance:4,detailSpan:[56,134],labelSpan:187,

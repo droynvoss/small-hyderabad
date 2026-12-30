@@ -1,4 +1,8 @@
 import { mgbsStationId } from './mgbs-layout';
+import { blueMetroLinks } from './blue-metro-places';
+import { eastMetroLinks } from './east-metro-places';
+import { westMetroLinks } from './west-metro-places';
+import { metroStreetIndex } from './metro-street-places';
 import { metroNearbyLinks } from './metro-nearby-places';
 import { hitecCampusPlaces } from './hitec-campus-places';
 import { hitecOffices } from './hitec-office-data';
@@ -576,13 +580,23 @@ export const nearbyStationLandmarks:Record<string,string[]>={
   'rail-kacheguda':['kacheguda-station-road','kacheguda-rail-museum','shri-shyam-mandir-kacheguda','hotel-tourist-plaza-kacheguda'],
   'kacheguda-station-road':['rail-kacheguda','kacheguda-rail-museum','shri-shyam-mandir-kacheguda','hotel-tourist-plaza-kacheguda'],
 };
-for(const [station,nearby] of Object.entries(metroNearbyLinks)){
+function linkStation(station:string,nearby:string[],prioritise=false){
   const id='metro-'+station;
-  nearbyStationLandmarks[id]=[...new Set([...nearby,...(nearbyStationLandmarks[id]??[])])];
+  const current=nearbyStationLandmarks[id]??[];
+  nearbyStationLandmarks[id]=[...new Set(prioritise?[...nearby,...current]:[...current,...nearby])];
   for(const place of nearby){
     const connections=nearbyStationLandmarks[place]??=[];
     if(!connections.includes(id))connections.push(id);
   }
+}
+
+for(const [station,nearby] of Object.entries(metroNearbyLinks))linkStation(station,nearby,true);
+
+// Keep the curated highlights first and make the added blocks discoverable
+// from both their station and the place itself.
+for(const [place,,station] of metroStreetIndex)linkStation(station,[place]);
+for(const links of [blueMetroLinks,eastMetroLinks,westMetroLinks]){
+  for(const [station,nearby] of Object.entries(links))linkStation(station,nearby);
 }
 
 export function detailedRailPlace(site:RailStationSite):Place {

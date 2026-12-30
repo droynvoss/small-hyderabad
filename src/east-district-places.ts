@@ -3,7 +3,7 @@ import type { CitySite } from './city-site-places';
 export const eastDistrict = {
   venkatadri: {
     id:"venkatadri-theatre-dilsukhnagar",name:"Venkatadri Theatre",category:"Dilsukhnagar · Cinema",
-    center:[620.65,412.374],span:7.61,angle:3.308,lift:2.12,radius:3.92,importance:3,labelSpan:103,
+    center:[620.55,411.43],span:9.2,angle:3.29,lift:2.12,radius:3.92,importance:3,labelSpan:103,
     footprintIds:["47159582-a1a4-48d0-8180-85bf68740a30"],footprintHeights:[1.94],aliases:["Venkatadri 70mm","Venkatadri Cinema"],
     fact:"A blue cinema frontage and a broad poster panel overlook the forecourt off Venkatadri Theatre Road.",
   },
@@ -163,12 +163,6 @@ export const eastDistrict = {
     center:[889.223,-220.72],span:10.47,angle:-2.22,lift:1.64,radius:5.88,importance:3,labelSpan:155,
     footprintIds:["d6659807-dbd4-4695-9749-2328c851164f","23d90f4e-263b-467e-8dae-6bf8e31d82c7","0cce7386-c698-4435-a59d-68eef917420a"],footprintHeights:[1.46,1.46,1.46],aliases:["ANR Garden Function Hall","ANR Gardens"],
     fact:"The convention centre is beside Ramakrishna Cine Studios in Nacharam.",
-  },
-  kmec: {
-    id:"keshav-memorial-engineering-college",name:"Keshav Memorial Engineering College",category:"Kachawanisingaram · Engineering college",
-    center:[1672.99,89.684],span:13.07,angle:-0.154,lift:1.24,radius:6.41,importance:3,labelSpan:191,
-    footprintIds:["47665ff9-b496-47ba-9d98-5d8472f79808","17a0f299-038a-4080-a867-4aeb7e76378f"],footprintHeights:[1.06,1.06],aliases:["Keshav Memorial Engineering College(KMEC)","Administration Block Kmec","KMEC"],
-    fact:"The white academic blocks of KMEC stand on the Kachawanisingaram campus.",
   },
   pmr: {
     id:"pmr-convention-nagole",name:"PMR Convention",category:"Nagole · Convention centre",

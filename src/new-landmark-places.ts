@@ -2,7 +2,7 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { errumOfficeHeight } from './street-landmark-layout';
 
-type Landmark = 'sardar' | 'grand' | 'rock' | 'velodrome' | 'wetland' | 'khazana' |
+type Landmark = 'sardar' | 'grand' | 'sagar-homeo' | 'south-abids' | 'rock' | 'velodrome' | 'wetland' | 'khazana' |
   'daira' | 'james' | 'kumandan' | 'cairns' | 'kondapur' | 'errum' | 'shalibanda' | 'health-museum' |
   'errum-office' | 'amr-planet' | 'ccpl';
 export type NewLandmarkKey = `new-landmark:${Landmark}`;
@@ -51,6 +51,27 @@ export const retiredNewLandmarkFootprints=[
   'd546ee46-24d7-457f-a189-ccbcbb9429ae',
 ];
 
+// Keep the Bank Street shopfronts parallel to the corrected bus route.
+// The original front corners project over the carriageway. Retain the
+// rear party walls and the L-shaped kitchen wing towards Street No. 5.
+const grandId='d1e9d188-5050-4e2c-8751-ac349000789c';
+export const grandHotelPlan:MapPoint[]=[
+  [127.41,191.59],[128.014,191.217],[126.528,188.939],[125.37,189.56],[125.78,190.29],[126.46,189.91],
+];
+// The clinic's map pin is in the traffic lane. Use the little shop
+// opposite Sagar Plaza, recessed behind the Bank Street kerb.
+const sagarId='683c5b94-a88d-4af0-b60b-11baf3579cf4';
+export const sagarHomeoPlan:MapPoint[]=[[132.794,197.407],[133.159,197.858],[132.63,198.286],[132.265,197.835]];
+// The two street elevations meet at the Hanuman Tekdi corner.
+const southId='849f845b-d7e0-443c-8a96-2aac93a40290';
+export const southAbidsPlan:MapPoint[]=[[130.033,190.431],[128.013,187.33],[129.83,186.22],[131.144,189.79]];
+export const grandHotelFootprints:Record<string,MapPoint[]>={
+  [grandId]:grandHotelPlan,
+  [southId]:southAbidsPlan,
+  [sagarId]:sagarHomeoPlan,
+  '1d00d460-1f03-43a3-863f-6f75a9e7c000':[[128.10,192.81],[128.876,192.374],[128.139,191.243],[127.424,191.638]],
+};
+
 export const newLandmarkSites:CitySite[]=[
   place('sardar','sardar-mahal','Sardar Mahal','Charminar · Heritage palace',[120.11,490.76],19,.52,1.38,9,5,
     'This palace stands east of Charminar. Its arched openings and verandas enclose a courtyard approached from the bazaar.',
@@ -63,10 +84,16 @@ export const newLandmarkSites:CitySite[]=[
       'ea5b3351-2633-4c8a-b42b-280297d8c9fb','0341bbc3-73df-4de7-abe0-8308b189519f',
       '346b3abc-2a0c-4b3f-bfe5-292d34eb2e48',
     ],{pin:[120.54,488.13],clearTrees:[117.35,487.12,123.26,493.72]}),
-  place('grand','grand-hotel-abids','Grand Hotel','Abids · Restaurant',[127.07,190.02],12,.72,.75,5,4,
-    'Grand Hotel opened in 1935. Its gold lettering sits below a shaded first-floor veranda on Abids Road.',
+  place('grand','grand-hotel-abids','Grand Hotel','Abids · Restaurant',[127.07,190.02],12,2.81,.94,5,4,
+    'Grand Hotel opened in 1935. A tiled awning shades its first-floor veranda, above a long row of shopfront pillars.',
     ['Grand Hotel Abids','Grand Hotel Restaurant','Grand Hotel Since 1935','Grand Hotel Biryani'],
-    ['d1e9d188-5050-4e2c-8751-ac349000789c'],{pin:[127.9,189.76]}),
+    [grandId],{pin:[127.27,190.08]}),
+  place('sagar-homeo','sagar-homeo-abids','Sagar Homeo Stores & Clinic','Abids · Shop and clinic',[132.712,197.847],9,2.01,.58,1,3,
+    'At 412 Bank Street, a narrow shop opposite Sagar Plaza has a long glass counter and a clinic at the back.',
+    ['Sagar Homoeo Stores','Sagar Homeo Clinic Abids'],[sagarId],{pin:[132.976,197.633],footprintHeights:[.565]}),
+  place('south-abids','south-india-shopping-mall-abids','South India Shopping Mall, Abids','Abids · Fashion',[129.77,188.39],11,-1.02,1.64,3,3,
+    'This fashion store faces Grand Hotel across Bank Street, with tall advertising panels framing its white sign.',
+    ['South India Mall Abids','South India Shopping Mall Bank Street'],[southId],{pin:[129.02,188.88],footprintHeights:[1.59]}),
   place('rock','mushroom-rock-uoh','Mushroom Rock','University of Hyderabad · Granite formation',[-1335.51,-402.14],27,.42,.7,14,4,
     'A broad granite cap balances on a narrower base in the wooded campus and is one of Hyderabad’s listed natural rock formations.',
     ['Mushroom Rocks','Mushroom Rock Gachibowli','HCU Mushroom Rock','UoH Mushroom Rock'],[],

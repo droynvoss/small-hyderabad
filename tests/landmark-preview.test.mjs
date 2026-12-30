@@ -20,7 +20,7 @@ test('updated landmarks use the same overview while loading, zoomed out and afte
   const fade={value:0};
   previews.register({id:'unrelated',center:[0,0]},fade);
   assert.equal(previews.replaces(fade),false);
-  const changes=sites.filter(s=>/^(factory|estate|kompally|anandbagh):/.test(s.key)||regionalWorks.includes(s)||hitecOffices.includes(s));
+  const changes=sites.filter(s=>s.key==='alwal:loyola'||/^(factory|estate|kompally|bowenpally|raam|suchitra|trimulgherry|kompally-more|anandbagh):/.test(s.key)||regionalWorks.includes(s)||hitecOffices.includes(s));
   for(const site of changes)assert.ok(data[site.id],site.id);
   for(const id of ['deloitte-towers','tcs-deccan-park','icici-bank-towers','amazon-hyd13','prestige-skytech'])
     assert.ok(data[id]?.blocks.length,id);
