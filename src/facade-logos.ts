@@ -1,3 +1,5 @@
+// Academy crest from loyolaacademy.edu.in.
+import loyolaCrest from './logos/loyola-academy.webp?no-inline';
 import { bakeryShopLogos } from './bakery-shop-logos';
 import { defenceShopLogos } from './defence-shop-logos';
 import { districtLogos } from './district-logos';
@@ -31,9 +33,20 @@ import { banjaraDiningLogos } from './banjara-dining-logos';
 import { lunaEastLogos } from './luna-east-logos';
 import { lunaWestLogos } from './luna-west-logos';
 import { lunaCafeLogos } from './luna-cafes-logos';
+// White Canara lockup from canarabank.bank.in and clinic mark from swarupeye.com.
+import canara from './logos/canara-bank.png?no-inline';
+import swarup from './logos/swarup-eye.svg?no-inline';
+import { blueMetroLogos } from './blue-metro-logos';
+import { kompallyLogos } from './kompally-logos';
+import { kompallyMoreLogos } from './kompally-more-logos';
+import { trimulgherryLogos } from './trimulgherry-logos';
+import { suchitraLogos } from './suchitra-logos';
+import { raamLogos } from './raam-logos';
+import { bowenpallyLogos } from './bowenpally-logos';
+import { westMetroLogos } from './west-metro-logos';
 import { factoryLogos } from './factory-logos';
 
-export const facadeLogos=new Map(Object.entries({...commercialLogos,...highStreetLogos,...chutneysLogos,...roasteryLogos,...broadwayLogos,...eastRetailLogos,...lvpeiLogos,...techCorridorLogos,...industrialWorksLogos,...factoryLogos,...hospitalLogos,...retailLogos,
+export const facadeLogos=new Map(Object.entries({'LOYOLA CREST':loyolaCrest,'CANARA BANK':canara,'SWARUP EYE':swarup,...commercialLogos,...highStreetLogos,...chutneysLogos,...roasteryLogos,...broadwayLogos,...eastRetailLogos,...lvpeiLogos,...techCorridorLogos,...industrialWorksLogos,...blueMetroLogos,...westMetroLogos,...bowenpallyLogos,...raamLogos,...suchitraLogos,...trimulgherryLogos,...kompallyMoreLogos,...kompallyLogos,...factoryLogos,...hospitalLogos,...retailLogos,
   ...districtLogos,...bakeryShopLogos,...defenceShopLogos,
   ...northAvenueLogos,...eastAvenueLogos,...westAvenueLogos,
   ...schoolLogos,...kbrRowLogos,...northParadeLogos,...eastParadeLogos,...westParadeLogos,...frontageLogos,...westMultiplexLogos,...jubileeDiningLogos,...banjaraDiningLogos,...neighbourLogos,...lunaEastLogos,...lunaWestLogos,...lunaCafeLogos,LUNA:lunaBooks,IKEA:ikea}));

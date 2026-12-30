@@ -141,6 +141,8 @@ import ratnadeep from './logos/ratnadeep.svg?no-inline';
 import reliance from './logos/reliance.webp?no-inline';
 import royalenfield from './logos/royalenfield.svg?no-inline';
 import safran from './logos/safran.webp?no-inline';
+// https://www.axis.bank.in/assets/images/logo.svg (white on burgundy)
+import axisBank from './logos/axis-bank.svg?no-inline';
 import sbi from './logos/sbi.svg?no-inline';
 import shoppers from './logos/shoppers.svg?no-inline';
 import skechers from './logos/skechers.svg?no-inline';
@@ -174,14 +176,45 @@ import virtusa from './logos/virtusa.svg?no-inline';
 import hyatt from './logos/hyatt.svg?no-inline';
 import sheraton from './logos/sheraton.svg?no-inline';
 
+// Abids Road and Bank Street. Local copies, loaded by the sign atlas on demand.
+// ablbl.in/wp-content/uploads/2025/10/{van,allen-solly}.png
+import vanHeusen from './logos/van-heusen.webp?no-inline';
+import allenSolly from './logos/allen-solly.webp?no-inline';
+// jkb.bank.in/sites/default/files/images/logo.png
+import jkBank from './logos/jk-bank.webp?no-inline';
+// barbequenation.com/icons/logo.svg, static.clovia.com/static/mob/images/new-logo-clovia.png
+import barbequeNation from './logos/barbeque-nation.svg?no-inline';
+import clovia from './logos/clovia.webp?no-inline';
+// essensualssalon.in/wp-content/uploads/2022/11/brand-no-canvas-2-removebg-preview-1.png
+import essensuals from './logos/essensuals.webp?no-inline';
+// Wikimedia Commons, File:Kohler_logo.svg and File:Bata.svg
+import kohler from './logos/kohler.svg?no-inline';
 import bata from './logos/bata.svg?no-inline';
 import cherma from './logos/cherma.svg?no-inline';
 
+// Orient Estate. Source artwork from samsonite.in (reversed for charcoal),
+// vipbags.com/cdn/shop/files/Logo_1.png and lumosdentalcare.com (new-logo-4).
+import samsoniteAbids from './logos/abids-samsonite.svg?no-inline';
+import vipAbids from './logos/abids-vip.webp?no-inline';
+import lumosAbids from './logos/abids-lumos.webp?no-inline';
+// Official storefront marks from linktr.ee/cosmoshyderabad, linktr.ee/narsinghindia,
+// vigneshwarasilks.com, unlimitedstores.vmartretail.com, icat.ac.in and flechazo.in.
+import eastCosmos from './logos/east-metro-cosmos.webp?no-inline';
+import eastNarsingh from './logos/east-metro-narsingh.webp?no-inline';
+import eastSilks from './logos/east-metro-silks.svg?no-inline';
+import eastUnlimited from './logos/east-metro-unlimited.webp?no-inline';
+// https://www.arena-multimedia.com/images/logo-arena-w.png
+import eastArena from './logos/east-metro-arena.webp?no-inline';
+import eastIcat from './logos/east-metro-icat.webp?no-inline';
+import eastFlechazo from './logos/east-metro-flechazo.webp?no-inline';
+
 export const commercialLogos:Record<string,string>={
+  'SAMSONITE':samsoniteAbids,'VIP':vipAbids,'LUMOS':lumosAbids,
   NANDOS:nandos,'NANDOS BARCI':barci,DAILYOBJECTS:dailyObjects,'PURE HOME LIVING':pureLiving,
   KOKO:koko,'CALIFORNIA BURRITO':burrito,'PAUL NEXITY':paulNexity,'RADIO BAR NEXITY':radioBar,
   "CHILI'S":chilis,'CHILIS WORDMARK':chilisWord,'CHILIS PEPPER':chilisPepper,
-  'BATA':bata,'CHERMA’S':cherma,
+  'BATA':bata,'CHERMA’S':cherma,'VAN HEUSEN':vanHeusen,'ALLEN SOLLY':allenSolly,'J&K BANK':jkBank,
+  'BARBEQUE NATION':barbequeNation,CLOVIA:clovia,ESSENSUALS:essensuals,KOHLER:kohler,
   'WEWORK':krisheWeWork,
   'LE MÉRIDIEN':leMeridien,
   'HSBC':hsbc,
@@ -307,6 +340,7 @@ export const commercialLogos:Record<string,string>={
   'ROYAL ENFIELD':royalenfield,
   'SAFRAN':safran,
   'SBI':sbi,
+  'AXIS BANK':axisBank,
   'SHOPPERS STOP':shoppers,
   'SKECHERS':skechers,
   'SKYROOT':skyroot,
@@ -338,4 +372,11 @@ export const commercialLogos:Record<string,string>={
   'VIRTUSA':virtusa,
   'HYATT':hyatt,
   'SHERATON':sheraton,
+  'COSMOS':eastCosmos,
+  'NARSINGH':eastNarsingh,
+  'VIGNESHWARA SILKS':eastSilks,
+  'UNLIMITED':eastUnlimited,
+  'ICAT':eastIcat,
+  'FLECHAZO':eastFlechazo,
+  'ARENA ANIMATION':eastArena,
 };
