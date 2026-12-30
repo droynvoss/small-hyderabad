@@ -250,7 +250,9 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
       sections?.push({part:'tip',start:offset,count,side});
       offset+=count;
     }
-    wingLights(side,tip,r*.27,half*.23);
+    // The C295 lamps sit at the winglet root, below the upturned tip.
+    if(code==='C295')tip=[side*13.4*units,center+1.33*units,2.16*units];
+    wingLights(side,tip,r*.27,code==='C295'?3.21*units:half*.23);
   }
   const noseZ=sections?standDimensions(code).noseWheel:half*.59;
   const kingAir=imported.userData.source==='BE20';

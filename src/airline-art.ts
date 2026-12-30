@@ -228,9 +228,22 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
     case 'Indian Air Force': {
       coat('#859099','#89949d');
       const ink='#272e35';
-      title(485,350,294,'bold 29px sans-serif',[side===1?'भारतीय वायु सेना':'INDIAN AIR FORCE',ink]);
+      // White crew and rear jump-door outlines, service band and black latch.
+      ctx.save();
+      ctx.lineWidth=4;
+      ctx.strokeStyle='#eff0ec';
+      for(const [x,y,w,h] of [[374,351,54,89],[1412,342,73,111]]){
+        ctx.beginPath();
+        ctx.roundRect(x,y,w,h,14);
+        ctx.stroke();
+        rect(ink,x+8,y+h*.56,12,3);
+      }
+      ctx.restore();
+      dot(ink,401,374,10,9);
+      rect('#a14639',807,306,5,167);
+      title(469,350,298,'bold 29px sans-serif',[side===1?'भारतीय वायु सेना':'INDIAN AIR FORCE',ink]);
       for(const [color,r] of [['#e98139',24],[white,16],['#277947',9]] as const)
-        dot(color,1464,379,r*1.49,r);
+        dot(color,1552,364,r*1.49,r);
       break;
     }
     case 'Aeroflot': {
