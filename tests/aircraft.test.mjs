@@ -581,3 +581,44 @@ test('a temporary mesh download failure does not poison later loads',async t=>{
   assert.equal(mesh.userData.source,'B737');
   mesh.dispose();
 });
+
+test('C295 reports use a high-wing transport with two six-bladed propellers and preserve stronger reports',async t=>{
+  await loadPaintedMeshes(t);
+  const report={callsign:'SWAC1',aircraftType:null,category:'A3'};
+  assert.equal(displayAirframe(report),'C295');
+  assert.equal(displayAirframe({...report,aircraftType:'AT76'}),'AT76');
+  assert.equal(displayAirframe({...report,callsign:'SWAC2'}),null);
+  assert.equal(airlineLivery('SWAC1').airline,'Indian Air Force');
+  assert.equal(aircraftTypeName('C295W'),'Airbus C295');
+  const model=createPaintedAircraft('C295',false,'SWAC1');
+  const {geometry,material}=model,box=geometry.boundingBox;
+  assert.equal(geometry.userData.source,'C295');
+  assert.ok(geometry.userData.airframe.highWing);
+  assert.equal(geometry.userData.airframe.engines,'prop');
+  assert.ok(Math.abs((box.max.x-box.min.x)/.109-27.59)<.12);
+  assert.ok(Math.abs((box.max.z-box.min.z)/.109-24.5)<.12);
+  const props=model.children.filter(m=>m.isMesh);
+  assert.equal(props.length,2);
+  assert.equal(props[0].position.x,-props[1].position.x);
+  assert.equal(props[0].geometry,props[1].geometry);
+  assert.ok(material.map);
+  geometry.dispose();material.dispose();
+});
+
+test('Aeroflot ICAO and IATA reports share the painted 777 with explicit equipment taking priority',async t=>{
+  await loadPaintedMeshes(t);
+  for(const callsign of ['SU289','AFL289']){
+    assert.equal(airlineLivery(callsign).airline,'Aeroflot');
+    assert.equal(displayAirframe({callsign,aircraftType:null}),'B77W');
+    assert.equal(displayAirframe({callsign,aircraftType:'A359'}),'A359');
+  }
+  const model=createPaintedAircraft('B77W',false,'AFL289');
+  assert.equal(model.geometry.userData.source,'B77W');
+  const canvas=model.material.map.image,ctx=canvas.getContext('2d');
+  for(const offset of [0,512]){
+    const sample=(x,y)=>ctx.getImageData(x/2,(y+offset)/2,1,1).data;
+    const belly=sample(980,454),fin=sample(1980,240);
+    assert.ok(belly[2]>belly[0]*2&&fin[0]>fin[2]*2);
+  }
+  model.geometry.dispose();model.material.dispose();
+});
