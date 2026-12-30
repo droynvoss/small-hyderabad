@@ -97,11 +97,12 @@ function stores(face:Wall,y:number,signs:string[],tones:string[]){
 function* street(art:SiteArt,key:'west'|'east') {
   const west=key==='west',walks=west?westWalks:eastWalks;
   for(const [i,p] of survey[key].entries()){
-    const building=block(art,part(p),i===1?'#cfcbbe':'#bdb7a8','#bdbbb3',west?[-.64,.78]:[.30,.95]);
+    const kala=!west&&i===0;
+    const building=block(art,part(p),kala?'#cfcbbe':'#bdb7a8','#bdbbb3',west?[-.64,.78]:[.30,.95]);
     const {front,grade,top}=building;
     roof(art,building,'#b4b2a8');
-    const row=west?(i===0?['TRAVELS','TICKETS','PARCEL']:i===1?['PLAZA','PHARMACY','TEA']:['TRAVEL','TOURS']):
-      i===1?['KALA BHAVAN']:['CAFE','STORES','OFFICES'];
+    const row=west?(i===0?['TRAVELS','TICKETS','PARCEL']:['TRAVEL','TOURS']):
+      kala?['KALA BHAVAN']:['CAFE','STORES','OFFICES'];
     stores(front,grade,row,west?['#786951','#8c8050','#647d82']:['#8d6f58','#737d65','#6d7e83']);
     if(top-grade>1)yield* curtain(building,2,{band:'punched',pitch:.37,frame:'#b0aca0',colors:glass},.59,.16);
     else{

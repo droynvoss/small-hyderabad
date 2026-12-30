@@ -28,14 +28,35 @@ const links:Record<string,MapPoint[][]> = {
   'metro-parade-grounds':[[[343.12,-425.57],[343.56,-432.22],[344.2,-437.21]]],
 };
 
-function cover(art:SiteArt,s:Frame,side:number,center:number,len:number,edge:number,y:number,width:number) {
+// Visible photovoltaic banks on the two shoulders of the vaulted roof.
+// The interchanges have their own structures. Keep bare sheet roofs elsewhere.
+const solarStations=new Set([
+  'miyapur','jntu-college','kphb-colony','kukatpally','erragadda','esi-hospital','s-r-nagar',
+  'panjagutta','khairatabad','lakdi-ka-pul','assembly','nampally','gandhi-bhavan','malakpet',
+  'new-market','musarambagh','dilsukh-nagar','chaitanyapuri','victoria-memorial','l-b-nagar',
+  'stadium','habsiguda','tarnaka','rasoolpura','prakash-nagar','madhura-nagar','madhapur',
+  'hitec-city','raidurg','secunderabad-west'
+].map(id=>'metro-'+id));
+
+function cover(art:SiteArt,s:Frame,side:number,center:number,len:number,edge:number,y:number,width:number,solar:boolean) {
   const ribs=[[0,0],[.23,.19],[.48,.23],[.72,.18],[1,.035]];
   const point=(u:number,v:number,h:number)=>s.point(side*(edge+u*width),v,y+h);
   for(let i=1;i<ribs.length;i++){
     const [a,ay]=ribs[i-1],[b,by]=ribs[i];
     for(let j=0;j<7;j++){
       const v=center+len*(j/7-.5),end=v+len/7;
-      art.surface([point(a,v,ay),point(b,v,by),point(b,end,by),point(a,end,ay)],(i+j)%6===0?'#9eb6bc':shell,'metal');
+      art.surface([point(a,v,ay),point(b,v,by),point(b,end,by),point(a,end,ay)],solar?(j%3?'#e7e3d4':'#dadbd2'):(i+j)%6===0?'#b5c9ca':'#c8d7d6','metal');
+    }
+    if(solar&&(i===2||i===3)){
+      // Follow each roof slope. Gaps between modules reveal the light metal ribs.
+      const corner=(t:number,v:number)=>point(a+(b-a)*t,center+len*v,ay+(by-ay)*t+.021);
+      for(const [offset,span,count] of [[-.477,.126,4],[-.314,.628,20],[.351,.126,4]]){
+        for(let k=0;k<count;k++){
+          const l=offset+span*k/count,r=l+span/count-.013/len;
+          art.surface([corner(.07,l),corner(.93,l),corner(.93,r),corner(.07,r)],
+            k%5===1?'#405b70':i===2?'#294659':'#345568','metal');
+        }
+      }
     }
     for(const v of [center-len*.5,center+len*.5])art.beam(point(a,v,ay),point(b,v,by),.037,fascia);
   }
@@ -78,8 +99,11 @@ function stairs(art:SiteArt,s:Frame,arm:StationArm,edge:number,floor:number,trim
       art.beam(s.point(u,v,y),s.point(u,v,y+.55),.027,steel);
     }
   }
-  art.surface([s.point(x-.33,z,floor+.53),s.point(x+.33,z,floor+.53),
-    s.point(x+.33,landingZ,base+.59),s.point(x-.33,landingZ,base+.59)],shell,'metal');
+  const canopy=(u:number,t:number)=>s.point(x+u,z+dir*riseLength*t,floor+.53+(base+.06-floor)*t);
+  for(const [a,b] of [[-.33,-.23],[-.23,.23],[.23,.33]]){
+    art.surface([canopy(a,0),canopy(b,0),canopy(b,1),canopy(a,1)],a===-.23?'#9abec6':shell,a===-.23?'roof-glazing':'metal');
+  }
+  for(let i=1;i<=5;i++)art.beam(canopy(-.33,i/5),canopy(.33,i/5),.015,fascia);
   s.box(x,landingZ+dir*.18,.74,.47,.051,base-.049,'#b1b4a6');
   s.box(x,landingZ,.59,.07,.12,base+.42,trim);
   art.glow(gx,gz,base+.49,2.45,4.6);
@@ -169,7 +193,7 @@ function* stationPlatform(art:SiteArt,station:Station,platform:MetroPlatform,tri
     s.box(edge*side,center,.064,length*.98,.083,level+.078,fascia);
     s.box(edge*side,center,.067,length*.84,.083,level+.506,trim);
     const roof=level+(upper||!wide?.77:.56);
-    cover(art,s,side,center,length*.94,.34,roof,edge-.20);
+    cover(art,s,side,center,length*.94,.34,roof,edge-.20,solarStations.has(station.id));
     yield;
     for(let bay=0;bay<16;bay++){
       const v=center+length*(bay+.5-8)/18;

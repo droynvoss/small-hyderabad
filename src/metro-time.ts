@@ -246,6 +246,45 @@ export class MetroLine {
   }
 }
 
+// Keep calls briefly after a set leaves its final stop. The next visible
+// frame can also reconstruct recent calls from trains already in motion.
+export class MetroArrivals {
+  private second=-Infinity;
+  readonly calls=new Map<string,number[]>();
+  reset(){this.second=-Infinity;this.calls.clear();}
+
+  update(now:number,slots:ReadonlyMap<string,readonly (ActiveMetroTrip|undefined)[]>,lines:ReadonlyMap<string,Pick<MetroLine,'station'>>){
+    const second=Math.floor(now);
+    if(second===this.second)return;
+    if(second<this.second)this.reset();
+    this.second=second;
+    for(const [id,times] of this.calls){
+      while(times.length&&now-times[0]>90)times.shift();
+      if(!times.length)this.calls.delete(id);
+    }
+    for(const [key,trains] of slots){
+      const line=lines.get(key.slice(0,key.lastIndexOf(':')));
+      if(!line)continue;
+      for(const active of trains){
+        if(!active)continue;
+        const {trip,epochSeconds}=active;
+        // The first stop boards only. Never turn a turnback into an arrival.
+        for(let i=1;i<trip.stops.length;i++){
+          const [arrival,,at]=trip.stops[i],time=epochSeconds+trip.start+arrival;
+          if(time>now)break;
+          if(now-time>90)continue;
+          const id=line.station(at),times=this.calls.get(id);
+          if(!times)this.calls.set(id,[time]);
+          else if(!times.some(t=>Math.abs(time-t)<10)){
+            times.push(time);
+            times.sort((a,b)=>a-b);
+          }
+        }
+      }
+    }
+  }
+}
+
 export function metroRunKey(line:string,active:ActiveMetroTrip) {
   const {start,stops}=active.trip;
   return line+':'+(active.epochSeconds+start)+':'+stops[0][2]+':'+stops.at(-1)![2];

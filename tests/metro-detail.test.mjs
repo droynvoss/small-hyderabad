@@ -214,3 +214,88 @@ test('metro street frontages own their footprints and open towards the selected 
     assert.ok(vertices>0,id);
   }
 });
+
+test('metro neighbourhoods have one label, one footprint owner and a street-facing focus',async()=>{
+  const {citySites}=await loadSource('city-site-places');
+  const {places,nearbyStationLandmarks}=await loadSource('places');
+  const {walls}=await loadSource('hitec-facade');
+  const {siteModules}=await loadSource('city-site-models');
+  const stationIds=new Set(stations.map(s=>s.id));
+  const plans={};
+  for(const prefix of ['metro-street','east-metro','west-metro','blue-metro']){
+    plans[prefix]=await load('src/'+prefix+(prefix==='blue-metro'?'-plan':'-plans')+'.json');
+  }
+  const ids=new Map();
+  for(const site of citySites)for(const ref of site.footprintIds)ids.set(ref,(ids.get(ref)??0)+1);
+  for(const site of citySites){
+    const [prefix,key]=site.key.split(':');
+    if(!Object.hasOwn(plans,prefix))continue;
+    const {shell,front,site:lot,gate}=plans[prefix][key];
+    const face=walls(null,shell)[front];
+    const {id,angle}=site;
+    assert.ok(Math.sin(angle)*face.nx+Math.cos(angle)*face.nz>.45,id+' focus behind facade');
+    assert.equal(places.filter(p=>p.id===id).length,1,id);
+    const links=nearbyStationLandmarks[id]??[];
+    assert.ok(links.some(s=>stationIds.has(s)&&nearbyStationLandmarks[s].includes(id)),id);
+    for(const ref of site.footprintIds){
+      assert.equal(ids.get(ref),1,id);
+      assert.ok(!survey.frontages[ref],id);
+    }
+    const [models]=await siteModules(site);
+    assert.equal(typeof models.builders[site.key],'function',id);
+    if(id==='canara-bank-narayanaguda'){
+      assert.ok(face.nz<-.9);
+      assert.ok(lot[gate][1]<site.center[1]&&lot[(gate+1)%lot.length][1]<site.center[1]);
+    }
+  }
+});
+
+test('Keshav Memorial shares its artwork, owns its grounds and retains the east driveway',async()=>{
+  const {gunzipSync}=await import('node:zlib');
+  const {pointInPolygon}=await import('../src/geo.mjs');
+  const {requestedLandmarks}=await loadSource('requested-landmark-places');
+  const {citySites}=await loadSource('city-site-places');
+  const {kmitAccess}=await loadSource('kmit-grounds');
+  const campus=requestedLandmarks.find(s=>s.id==='kmit-narayanaguda');
+  const {parts,grounds}=(await load('src/requested-landmark-footprints.json')).kmit;
+  const tile=async folder=>JSON.parse(gunzipSync(await readFile(new URL(
+    '../public/data/'+folder+'/1_0.json.gz',import.meta.url))).toString());
+  const {buildings}=await tile('buildings');
+  for(const {p} of parts)assert.ok(p.every(([x,z])=>pointInPolygon(x,z,grounds)));
+  for(const b of buildings){
+    if(!b.p.some(([x,z])=>x>261&&x<285&&z>69&&z<95&&pointInPolygon(x,z,grounds)))continue;
+    assert.ok(campus.footprintIds.includes(b.id),'unclaimed campus building '+b.id);
+  }
+  for(const id of ['kmics-narayanaguda','keshav-memorial-law-college','sardar-patel-auditorium']){
+    const spot=citySites.find(s=>s.id===id);
+    assert.equal(spot.artworkSiteId,campus.id);
+    assert.ok(pointInPolygon(...spot.center,grounds));
+  }
+  const {roads}=await tile('tiles');
+  const kept=roads.flatMap(kmitAccess);
+  assert.equal(kept.length,roads.length-6);
+  const east=kept.find(r=>r.p.at(-1)[0]===284.23&&r.p.at(-1)[1]===89.52);
+  assert.deepEqual(east.p[0],[280.12,84.3]);
+  for(const r of roads)if(r.k!=='service')assert.equal(kmitAccess(r),r);
+});
+
+test('KMEC and NGIT replace only their own infill, lanes and sports grounds',async()=>{
+  const {gunzipSync}=await import('node:zlib');
+  const {pointInPolygon}=await import('../src/geo.mjs');
+  const {citySites}=await loadSource('city-site-places');
+  const {engineeringGrounds, collegeLane, collegePitch}=await loadSource('kmit-grounds');
+  const campus=citySites.find(s=>s.id==='keshav-memorial-engineering-college');
+  const ngit=citySites.find(s=>s.id==='neil-gogte-institute-of-technology');
+  assert.equal(ngit.artworkSiteId,campus.id);
+  assert.ok(Math.cos(ngit.angle)<-.95&&Math.cos(campus.angle)>.95);
+  const readTile=async folder=>JSON.parse(gunzipSync(await readFile(new URL(
+    '../public/data/'+folder+'/8_0.json.gz',import.meta.url))).toString());
+  const {buildings}=await readTile('buildings');
+  const within=buildings.filter(b=>b.p.some(([x,z])=>pointInPolygon(x,z,engineeringGrounds)));
+  assert.deepEqual(new Set(campus.footprintIds),new Set(within.map(b=>b.id)));
+  const {roads,parks}=await readTile('tiles');
+  assert.equal(roads.filter(collegeLane).length,13);
+  assert.equal(parks.filter(collegePitch).length,3);
+  const approach=roads.find(r=>r.k==='residential'&&r.p.some(([x,z])=>x===1672.3&&z===108.24));
+  assert.ok(approach&&!collegeLane(approach));
+});

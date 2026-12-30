@@ -83,3 +83,39 @@ test('a passenger keeps their appearance when an earlier walker leaves the batch
   }
   assert.deepEqual(draw([{...path,from:[3,0,0]},path],1),draw([path],0));
 });
+
+test('stair passengers follow actual calls, clear the platform and reset on rewind',async()=>{
+  const {MetroArrivals}=await import('../src/metro-time.ts');
+  const arrivals=new MetroArrivals(),trip={start:100,stops:[[0,10,0],[60,80,1],[110,130,2]]};
+  const active={trip,epochSeconds:86400};
+  const lines=new Map([['metro-test',{station:i=>'s'+i}]]);
+  const slots=new Map([['metro-test:1',[active]],['metro-test:-1',[active]],['mmts:1',[active]]]);
+  arrivals.update(86559,slots,lines);
+  assert.equal(arrivals.calls.size,0);
+  arrivals.update(86561,slots,lines);
+  assert.deepEqual([...arrivals.calls],[['s1',[86560]]]);
+  arrivals.update(86611,slots,lines);
+  arrivals.update(86618,new Map(),lines);
+  assert.deepEqual(arrivals.calls.get('s2'),[86610]);
+  arrivals.update(86703,new Map(),lines);
+  assert.equal(arrivals.calls.size,0);
+  arrivals.update(86563,slots,lines);
+  arrivals.update(86540,slots,lines);
+  assert.equal(arrivals.calls.size,0);
+
+  const people=new PassengerActivity(),station=new Group();
+  station.userData.passengerWalks=[{kind:'stairs',from:[0,1,0],to:[0,0,2],count:3}];
+  const draw=age=>{
+    people.begin(age,camera,false,20,true,Date.UTC(2026,0,5,6));
+    people.stationWave(station,age);
+    people.finish();
+    return people.group.visible?count(people):0;
+  };
+  assert.equal(draw(5),0);
+  assert.equal(draw(14),3);
+  const start=location(people);
+  assert.equal(draw(22),3);
+  const end=location(people);
+  assert.ok(end.y<start.y&&end.z>start.z&&end.z<=2);
+  assert.equal(draw(35),0);
+});
