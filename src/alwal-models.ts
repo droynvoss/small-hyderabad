@@ -1,16 +1,17 @@
+import { loyolaCampus } from './loyola-campus';
 import { neighbourhoodTemple, vimana } from './shrine-tower';
-import { pointInPolygon, seededRandom } from './geo.mjs';
+import { pointInPolygon } from './geo.mjs';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
-import { frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
+import { frame, middle, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { compoundWall, courtPaving, gardenTree, plantedBed, shrub, stoneWalk } from './alwal-scenery';
-import { annsWalk, holyWalk, kothaBund, loyolaWalk, oldBund } from './alwal-walks';
+import { annsWalk, holyWalk, kothaBund, oldBund } from './alwal-walks';
 import type { AlwalKey } from './alwal-places';
 import type { MapPoint } from './transit-data';
 import raw from './alwal-survey.json';
 
 const survey=raw as {
   holy:{center:MapPoint};joseph:{body:Ring};anns:Ring[];
-  temple:Ring[];loyola:Ring[];loyolaPaths:Ring[];old:Ring;kotha:Ring;
+  temple:Ring[];loyola:Ring[];old:Ring;kotha:Ring;
 };
 const cream='#e8e3ce',wall='#d1ccb6',trim='#ede7d3',tile='#a37159',tileLight='#bd856a',plinth='#b8b8a4';
 const rect=(x:number,z:number,w:number,d:number,angle=0):Ring=>{
@@ -302,57 +303,8 @@ function* venkateswara(art:SiteArt){
 }
 
 function* loyola(art:SiteArt){
-  const roofTints=['#8b9d8e','#adb5a6','#acb9a7','#beb491','#98a594','#9cab96','#a8b59e'];
-  for(const [i,outline] of survey.loyola.entries()){
-    const h=[1.49,1.36,1.18,.91,.71,1.15,.90,1.14,1.04,.63,.91,.92][i];
-    academic(art,outline,h,i===0?'LOYOLA ACADEMY':i===1?'LIBRARY':'',i===1?'library':'college',roofTints[i%roofTints.length]);
-    yield;
-  }
-  for(const [i,path] of survey.loyolaPaths.entries()){
-    art.path(path,i===0?.38:.31,.037,'#b4a994');yield;
-  }
-  const main=survey.loyola[0],front=edgeFacing(walls(art,main),.51,.86),facing=Math.atan2(front.nx,front.nz);
-  const [ax,,az]=front.point(.50,0,.12),yg=art.floor(ax,az);
-  const portico=rect(ax,az,.83,.46,facing);
-  art.prism(portico,yg+.7,.17,'#dcd1bd','#a6b1a1');
-  art.arch(ax+front.nx*.24,az+front.nz*.24,yg+.17,.65,.55,facing,'#efe3c8',false);
-  art.arch(ax+front.nx*.255,az+front.nz*.255,yg+.19,.47,.42,facing,'#69817b',false,'glass');
-  for(let i=0;i<4;i++){
-    const step=.28+i*.10;
-    art.box(ax+front.nx*step,az+front.nz*step,1.04,.15,.16-i*.037,yg,'#bcb9aa',facing);
-  }
-  const [ex,ez]=[240.66,-1114.48],ey=art.floor(ex,ez);
-  for(const side of [-1,1]){
-    art.box(ex+side*.67,ez,.26,.29,.66,ey,'#b1876c',-.45);
-    art.box(ex+side*.67,ez,.34,.35,.075,ey+.64,'#d4cbb1',-.45);
-  }
-  const gate=rect(ex,ez,1.66,.237,-.45);
-  art.prism(gate,ey+.68,.145,'#557996','#65879e');
-  word(edgeFacing(walls(art,gate),-.35,.94),'LOYOLA ACADEMY',.5,ey+.74,.017,'#ede8d5',false,.015,'lamp');
-  const plaza:MapPoint=[221.9,-1124.26];
-  courtPaving(art,...plaza,1.87,2.09,-.51);
-  stoneWalk(art,loyolaWalk,.42);
-  const grounds:Ring=[[204.11,-1138.3],[209.7,-1135.8],[206.56,-1129.78],[201.12,-1132.5]];
-  const f=frame(grounds);
-  art.grade(grounds,.028,'#9d9f73');
-  const line=rect(f.x,f.z,f.w*.87,f.d*.83,f.angle);
-  art.path([...line,line[0]],.024,.038,'#e1d5b2');
-  art.path([f.at(0,-f.d*.41),f.at(0,f.d*.41)],.020,.038,'#e1d5b2');
-  const circle=oval(f.x,f.z,.54,.54,18);
-  art.path([...circle,circle[0]],.018,.039,'#e1d5b2');
-  for(const [i,[x,z]] of [[214.49,-1111.35],[218.28,-1121.05],[220.54,-1123.07],[223.74,-1124.24],[225.11,-1121.22],[227.18,-1121.68],[224.9,-1129.59],[230.74,-1126.45],[213.41,-1129.69],[210.37,-1128.4]].entries()){
-    gardenTree(art,x,z,.82+i%4*.19,141+i,i%3===1?'flower':'shade');
-    if(i%2===0)poleLight(art,x+.32,z+.20,.61);
-  }
-  plantedBed(art,222.28,-1124.66,.38,.35,93);
-  for(const [i,p] of [[225.76,-1120.97],[223.72,-1122.0],[219.60,-1121.45],[216.64,-1118.88],[217.44,-1119.34],[227.34,-1123.72],[226.80,-1124.1],[235.28,-1119.59],[236.34,-1118.4]].entries())
-    shrub(art,...p as MapPoint,.15,253+i,i%3===0);
-  const random=seededRandom(982);
-  for(const [x,z] of [[237.10,-1117.49],[234.59,-1116.70],[237.52,-1115.94],[227.41,-1121.82],[216.33,-1122.25],[209.6,-1124.25],[209.4,-1132.46],[204.59,-1126.39],[211.38,-1128.45],[219.15,-1131.46],[219.1,-1127.22]]){
-    if(!survey.loyola.some(ring=>pointInPolygon(x,z,ring)))gardenTree(art,x,z,.91+random()*.41,Math.floor(random()*129),random()<.20?'palm':'shade');
-  }
+  yield* loyolaCampus(art,survey.loyola,academic);
 }
-
 
 function* lakeside(art:SiteArt,ring:Ring,bund:Ring,old:boolean){
   const tints=old?['#758758','#81936a','#819265']:['#778558','#698052','#85916b'];

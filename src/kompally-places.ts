@@ -1,7 +1,8 @@
 import type { CitySite } from './city-site-places';
 import survey from './kompally-survey.json';
+import corridor from './kompally-index.json';
 
-export type KompallyKey=`kompally:${keyof typeof survey}`;
+export type KompallyKey=`kompally:${string}`;
 // The cinema, Hyndava and Shree follow OSM ways 722762248, 357337796
 // and 722762249. RD is the compound beside the cinema (596476960).
 const venues:Omit<CitySite,'footprintIds'>[]=[
@@ -26,3 +27,20 @@ const venues:Omit<CitySite,'footprintIds'>[]=[
 ];
 export const kompallySites:CitySite[]=venues.map(v=>({...v,
   footprintIds:survey[v.key.slice(9) as keyof typeof survey].ids}));
+
+// Keep survey geometry in the lazy model bundle. One record owns every raw
+// footprint in a compound, including service sheds and obsolete roof scraps.
+for(const entry of corridor){
+  const school=entry.id==='st-martins-engineering-dulapally';
+  const housing=entry.category.endsWith('Gated community');
+  kompallySites.push({
+    ...entry,key:`kompally:${entry.id}`,center:entry.center as CitySite['center'],
+    ...(entry.id==='yamaha-kompally'?{span:4.9,center:[249.21,-1428.16] as [number,number],lift:.58,radius:5}:{}),
+    importance:school?4:housing?3:2,labelSpan:school?210:housing?120:70,
+    detailSpan:school?[85,148]:housing?[65,110]:[49,93],
+    aliases:school?['SMEC','St Martins Engineering College Doolapally']:
+      entry.id==='spg-grand-kompally'?['McDonalds Kompally','Pizza Hut NCL Habitats','NCL Shambhu']:
+      entry.id==='endala-malla-reddy'?['Raaga Grand Kompally']:
+      entry.id==='siva-sivani-kompally'?['SSIM','Siva Sivani'] : undefined,
+  });
+}

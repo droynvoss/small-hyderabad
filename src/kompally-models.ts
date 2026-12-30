@@ -3,6 +3,7 @@ import { parking } from './campus-landscape';
 import { yard } from './heritage-district-kit';
 import { edgeFacing, facadeMark, roofEdge, walls } from './hitec-facade';
 import type { Ring, SiteArt } from './site-model-kit';
+import { corridorBuilders } from './kompally-corridor';
 import survey from './kompally-survey.json';
 
 type Venue=keyof typeof survey;
@@ -165,4 +166,4 @@ function* shree(art:SiteArt){
   avenue(art,258.22,-1508.95,261.1,-1508.29,5,true);
   avenue(art,262.85,-1507.72,263.69,-1507.54,2);
 }
-export const kompallyBuilders={'kompally:cine':cinema,'kompally:rd':rd,'kompally:hyndava':hyndava,'kompally:shree':shree};
+export const kompallyBuilders={...corridorBuilders,'kompally:cine':cinema,'kompally:rd':rd,'kompally:hyndava':hyndava,'kompally:shree':shree};

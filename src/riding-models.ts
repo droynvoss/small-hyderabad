@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { displayBike } from './motorcycle-gallery';
 import type { CitySite } from './city-site-places';
 import { shops,type Shop } from './riding-places';
 import type { Point3, SiteArt } from './site-model-kit';
@@ -169,7 +170,9 @@ function* build(art:SiteArt,key:Shop){
         box(-.785,.468,-.035,.071,.059,.65,yamaha);
         box(-.69,.468,.554,.306,.061,.098,yamaha);
         sign('YAMAHA RACING',-.69,.501,.564,.285,.077,ivory,yamaha);
-        for(const u of [-.64,-.50,-.366,.08,.364]){
+        displayBike(art,...at(-.705,-.144),y+.018,turn-.39,'r15','#224dde');
+        displayBike(art,...at(-.305,-.144),y+.018,turn+Math.PI+.39,'mt15','#19acbd');
+        for(const u of [.08,.364]){
           art.parkVehicle('scooter',...at(u,-.171),turn+.83,.19,y+.018-art.floor(...at(u,-.171)));
         }
         for(const u of [-.634,-.486,-.29,.39,.579]){
