@@ -329,6 +329,23 @@ export function* campusDetails(art:SiteArt,site:CitySite){
     const face:MapPoint=i<2?[-671,-44]:[-671,-25];
     yield* facade(art,block,{style:'residence',face},'',i%2?colours.residence:colours.high);
   }
+  if(site.id==='little-flower-high-school'){
+    // Solar runs on the west and north wings, coloured canopy over the
+    // court, seen from Chirag Ali Lane (17.39372, 78.47475).
+    const roof=Math.max(...plan.blocks![0][0].map(([x,z])=>art.floor(x,z)))+.044+.351*3;
+    for(const [x,z,n,angle] of [[101.08,122.06,8,.062],[101.6,128.65,4,.074],[105.85,126.46,3,.086]]){
+      for(let i=0;i<n;i++){
+        const side=n===8;
+        const cx=x+i*(side?.427:.025),cz=z+i*(side?-.027:.357);
+        art.box(cx,cz,side?.408:.67,side?.54:.336,.033,roof+.024,'#324f67',angle);
+      }
+    }
+    const court=yard(art,103.15,126.08,-.082);
+    for(const x of [-.72,.72])for(let i=-2;i<=2;i++)
+      court.box(x,i*.83,.032,.032,.441,court.grade(x,i*.83),'#e9d7b0');
+    const y=court.grade(0,0)+.451;
+    for(let i=0;i<9;i++)court.box((i-4)*.167,0,.165,3.83,.038,y+.012*(4-Math.abs(i-4)),i<2||i>6?'#b95e50':'#438688');
+  }
   if(style==='sky')yield* skytechCourt(art);
   if(style==='nvidia')nvidiaCourt(art);
   for(const surface of plan.courts??[])athletic(art,surface);

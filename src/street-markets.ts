@@ -1,12 +1,16 @@
 import * as T from 'three';
 import { applyIllustratedMaterial } from './illustrated-material.ts';
 import { hawkerModel, type HawkerKind } from './hawker-models.ts';
+import { cityJunctions } from './road-signals.mjs';
+import { ScooterRows } from './street-scooters.ts';
 import { tradingStreets } from './trading-streets.ts';
 import type { Road } from './region';
 
 type Profile=keyof typeof tradingStreets;
 const mix:Record<Profile,HawkerKind[]>={
   cafes:['juice','chai','chaat','fruit','dosa'],
+  arcades:['flowers','juice','chai','fruit'],
+  books:['books','chai','books','juice'],
   snacks:['dosa','chai','juice','chaat','dosa'],
   shops:['juice','fruit','chai','chaat'],
   produce:['fruit','flowers','fruit','juice','chai'],
@@ -20,8 +24,8 @@ type Sidewalks={
   distanceToRoad:(x:number,z:number,r:number)=>number;
 };
 type Ground=(x:number,z:number)=>number;
-export type Pitch={x:number;z:number;dx:number;dz:number;kind:HawkerKind;evening:boolean;
-  y?:number;clear?:boolean};
+export type Pitch={x:number;z:number;dx:number;dz:number;kind:HawkerKind|'scooters';evening:boolean;
+  y?:number;clear?:boolean;yaw?:number};
 const reach=11;
 const step=.78;
 
@@ -37,7 +41,7 @@ export function fixedFrontage(x:number,z:number){
 
 // Keep a compact group to one side of a road. Leave gaps between sellers
 // at side streets, driveways and bends. Nothing is placed on an elevated link.
-export function marketPitches({edges,localRoads,width,cut}:Sidewalks,bounds:number[]){
+export function marketPitches({edges,localRoads,width,cut}:Sidewalks,bounds:number[],promenades?:Set<Road['p'][number]>){
   const [west,north,east,south]=bounds;
   const nearby=centres.filter(p=>p.x>=west-reach&&p.x<=east+reach&&p.z>=north-reach&&p.z<=south+reach);
   const pitches:Pitch[]=[];
@@ -63,10 +67,17 @@ export function marketPitches({edges,localRoads,width,cut}:Sidewalks,bounds:numb
         if(local&&Math.abs(lateral)>3.1)continue;
         const seed=Math.abs(Math.round(cx*719+cz*181+x*67+z*117));
         const busy=profile==='snacks'||profile==='produce'||profile==='cafes';
+        const shopping=profile==='cafes'||profile==='arcades'||profile==='books';
+        // Keep the segment start by reference. One mapped road can run
+        // through many blocks beyond the shopfronts.
+        if(shopping)promenades?.add(road.p[i-1]);
         const vendors=mix[profile];
         for(let j=0;lo+step*j<=hi;j++){
           const slot=(j+seed)%7;
-          if(slot>=(busy?4:3))continue;
+          // Reserve breaks in the canopies for short rows of customers’
+          // scooters. Use the same surveyed road side and full-site vetoes.
+          const parking=shopping&&slot===5;
+          if(!parking&&slot>=(busy?4:3))continue;
           // Left-hand traffic places the public footpath on the left.
           const side=road.oneway?Math.sign(road.oneway):(Math.floor((j+seed)/7)%2===0?1:-1);
           const dx=tx*side,dz=tz*side,d=lo+step*j;
@@ -75,8 +86,8 @@ export function marketPitches({edges,localRoads,width,cut}:Sidewalks,bounds:numb
           // The Koi entrance and the opposite bank of permanent kiosks
           // have their own parking, service counter and footpaths.
           if(fixedFrontage(a,b))continue;
-          const kind=vendors[(j+seed)%vendors.length];
-          pitches.push({x:a,z:b,dx,dz,kind,evening:slot>=2&&(profile==='snacks'||profile==='cafes'||kind==='chaat')});
+          const kind=parking?'scooters':vendors[(j+seed)%vendors.length];
+          pitches.push({x:a,z:b,dx,dz,kind,evening:!parking&&slot>=2&&(profile==='snacks'||profile==='cafes'||kind==='chaat')});
         }
       }
     }
@@ -90,11 +101,13 @@ export function clearPitch(p:Pitch,tile:T.Object3D,ground:Ground,excluded:(x:num
   const {style,sidewalks,roadClearance}=tile.userData;
   const {x,z,dx,dz}=p,y=ground(x,z);
   if(sidewalks.distanceToRoad(x,z,.32)<.32||roadClearance.nearbyDistance(x,z,-Infinity,.34)<.34||excluded(x,z))return false;
+  for(const junction of cityJunctions)for(const a of junction.approaches)
+    if((x-a.x)**2+(z-a.z)**2<(a.halfWidth+.55)**2)return false;
   for(const pole of style.lights.userData.poles)if((pole.x-x)**2+(pole.z-z)**2<.18)return false;
   for(const trunk of style.trees.userData.trunks??[])if((trunk.x-x)**2+(trunk.z-z)**2<.39)return false;
   for(const s of [-.22,.22])for(const t of [-.22,.22]){
     const a=x+dx*s-dz*t,b=z+dz*s+dx*t;
-    if(Math.abs(ground(a,b)-y)>.018||excluded(a,b))return false;
+    if(Math.abs(ground(a,b)-y)>.018||excluded(a,b)||fixedFrontage(a,b))return false;
   }
   return true;
 }
@@ -130,6 +143,7 @@ function counterLight(){
 }
 
 export class StreetMarkets {
+  private readonly scooters=new ScooterRows();
   private spill?:T.InstancedMesh;
   private evening=false;
   private batches=new Map<HawkerKind,ReturnType<typeof makeBatch>>();
@@ -144,19 +158,21 @@ export class StreetMarkets {
     this.limit=mobile?14:capacity;
     this.pending=this.baking=false;
     this.count=0;
+    this.scooters.begin(mobile);
     for(const {stalls} of this.batches.values())stalls.count=0;
   }
 
-  get full(){return this.count>=this.limit;}
+  full(kind:Pitch['kind']){return kind==='scooters'?this.scooters.full:this.count>=this.limit;}
 
   place(p:Pitch,group:T.Group){
-    let batch=this.batches.get(p.kind);
-    if(!batch){
-      // Only build one new prototype per frame on entering a busy market.
+    // Only build one new prototype per frame on entering a busy market.
+    if(p.kind==='scooters'?!this.scooters.ready:!this.batches.has(p.kind)){
       if(this.baking){this.pending=true;return false;}
       this.baking=true;
-      this.batches.set(p.kind,batch=makeBatch(p.kind,group));
     }
+    if(p.kind==='scooters')return this.scooters.place(p,group);
+    let batch=this.batches.get(p.kind);
+    if(!batch)this.batches.set(p.kind,batch=makeBatch(p.kind,group));
     const {stalls}=batch;
     this.pose.position.set(p.x,p.y!+.014,p.z);
     this.pose.rotation.y=Math.atan2(-p.dz,p.dx);
@@ -171,6 +187,7 @@ export class StreetMarkets {
   }
 
   finish(){
+    this.scooters.finish();
     if(this.spill){
       this.spill.visible=this.evening&&this.count>0;
       this.spill.count=this.count;

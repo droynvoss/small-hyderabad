@@ -17,7 +17,7 @@ import { neredmetRailBridgeLift } from './rk-puram';
 import { gibraltarFerryBerth, lumbiniFerryBerth } from './lumbini-layout';
 import { enableServiceFade, serviceMatrix } from './service-fade';
 import { applySiteCoverage } from './site-detail-fade';
-import { MetroLine, metroSetNumbers, metroRunKey, stationDepartures, metroTurnPlan,turnbackPosition,type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
+import { MetroArrivals, MetroLine, metroSetNumbers, metroRunKey, stationDepartures, metroTurnPlan,turnbackPosition,type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
 import { applyIllustratedMaterial } from './illustrated-material';
 import { boatLighting, boatService, passengerBoat, type BoatHours, type LakeCraft } from './sagar-boats';
 import { planLane, StreetFlow, type StreetDriver } from './street-flow';
@@ -986,6 +986,7 @@ export class CityMotion {
   private readonly groups: Record<MotionLayer, THREE.Group> = {traffic:new THREE.Group(),boats:new THREE.Group(),trains:new THREE.Group()};
   private readonly enabled: Record<MotionLayer, boolean> = {traffic:true,boats:true,trains:true};
   roadsReady=true;
+  roadCoverageAt?:(x:number,z:number)=>number;
   private readonly streetFlow=new StreetFlow();
   private fleet:RoadFleet[]=[];
   private lamps?:RoadLamps;
@@ -1034,6 +1035,7 @@ export class CityMotion {
   private readonly expressCapacity=new Map<ExpressRollingStock,number>();
   private readonly loadingExpressStock=new Set<ExpressRollingStock>();
   private readonly retryExpressStockAt=new Map<ExpressRollingStock,number>();
+  private readonly arrivals=new MetroArrivals();
   private readonly metroSlots = new Map<string,(ActiveMetroTrip | undefined)[]>();
   private readonly trainBounds = new THREE.Sphere();
   private readonly trainPose = new THREE.Object3D();
@@ -1219,6 +1221,7 @@ export class CityMotion {
         for(const trip of trips)trip.motionStops=trip.stops.map(([a,d,at])=>[a,d,line.platform(at).at]);
       }
     }
+    this.arrivals.reset();
     this.metroTimetable = timetable;
     this.turns=timetable?metroTurnPlan(timetable):new Map();
     this.metroNumbers=timetable?metroSetNumbers(timetable,this.turns):new Map();
@@ -1519,6 +1522,12 @@ export class CityMotion {
     stations:ReadonlyMap<string,{model?:THREE.Group;coverage:{value:number}}>,target:THREE.Vector3,range:number){
     if(!this.groups.trains.visible)return;
     const now=this.transportTime/1000;
+    this.arrivals.update(now,this.metroSlots,this.metroLines);
+    for(const [id,calls] of this.arrivals.calls){
+      const station=stations.get(id);
+      if(!station?.model?.visible||station.coverage.value<.92)continue;
+      for(const call of calls)people.stationWave(station.model,now-call);
+    }
     const door=metroDoorPitch*metroUnit*METRO_CAR_SCALE.length;
     for(const train of this.trains){
       if(train.kind!=='metro'||!train.line)continue;
@@ -1840,6 +1849,8 @@ export class CityMotion {
           continue;
         }
         if(!this.frustum.intersectsSphere(VEHICLE_BOUNDS))continue;
+        const pavement=this.roadCoverageAt?.(MODEL.position.x,MODEL.position.z)??1;
+        if(!pavement)continue;
         // A through trip recycles only while invisible. Never sample the
         // straight line between the two remote ends for steering or slope.
         const edgeDistance=path.closed?Infinity:Math.min(distance,path.length-distance);
@@ -1885,7 +1896,7 @@ export class CityMotion {
         }
         if(!simplifiedPose||close&&path.roads[segment-1].y)this.tiltRoadVehicle(path,distance,lane,fleetIndex,size);
         else MODEL.position.y+=.012;
-        const opacity=coverage*(vehicle.near?infillOpacity:1)*(edgeDistance>=3?1:THREE.MathUtils.smoothstep(edgeDistance,.4,3));
+        const opacity=coverage*pavement*(vehicle.near?infillOpacity:1)*(edgeDistance>=3?1:THREE.MathUtils.smoothstep(edgeDistance,.4,3));
         if(fleet.coverage.array[count]!==Math.fround(opacity)){
           fleet.coverage.array[count]=opacity;
           dirty=true;
@@ -1903,7 +1914,9 @@ export class CityMotion {
       if(fleetIndex===1&&span<48){
         for(const {x,y,z,dx,dz} of this.autoStands){
           if(count>=capacity)break;
-          if(fleet.coverage.array[count]!==1){fleet.coverage.array[count]=1;dirty=true;}
+          const alpha=this.roadCoverageAt?.(x,z)??1;
+          if(!alpha)continue;
+          if(fleet.coverage.array[count]!==Math.fround(alpha)){fleet.coverage.array[count]=alpha;dirty=true;}
           MODEL.position.set(x,y,z);
           MODEL.rotation.set(0,Math.atan2(dx,dz),0);
           MODEL.scale.setScalar(scale);

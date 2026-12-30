@@ -1,3 +1,4 @@
+import { drawChiragLane, drawHollywood, drawOrient } from './abids-south';
 import {abidsFront} from './abids-art';
 import { edgeFacing, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { buildFrontage } from './landmark-boundaries';
@@ -57,6 +58,7 @@ function* building(art:SiteArt,[kind,h,p,front,holes,label]:Block,id:string,inde
   const score=(face:typeof faces[number])=>(index<5?-1:1)*face.nx+.01*face.length;
   const entry=rowShop?faces.reduce((a,b)=>score(b)>score(a)?b:a):edgeFacing(faces,front[0]-f.x,front[1]-f.z);
   if(rowShop&&index===0)h=1.08;
+  if(rowShop&&index===12)h=1.12;
   const levels=p.map(q=>art.floor(...q)),low=Math.min(...levels)-.08,base=Math.max(...levels)+.062;
   const mint=kind==='mint',hall=kind==='hall',shop=kind==='shop',residence=kind==='hostel';
   const farm=kind==='farm',college=kind==='college'||kind==='ashram';
@@ -292,6 +294,9 @@ function grounds(art:SiteArt,id:string,plan:Plan){
 }
 
 export function* buildNeighbourhood(art:SiteArt,site:CitySite){
+  if(site.key==='city-life:karimabad')return yield* drawChiragLane(art);
+  if(site.key==='city-life:orient-estate')return yield* drawOrient(art);
+  if(site.key==='city-life:hollywood')return yield* drawHollywood(art);
   const plan=plans[site.id];
   for(const [i,p] of (plan.lawns??[]).entries())
     art.grade(p,.068+i*.018,site.id==='gandhi-hospital'?'#bfaa86':site.id==='jntuh'?'#bfa578':i?'#79985c':'#879d68',plan.pond?[plan.pond]:[]);

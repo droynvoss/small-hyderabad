@@ -22,7 +22,7 @@ test('district terraces stay on the host roof and share its draw batch',async()=
     assert.ok(facades.every(v=>v===0));
     for(let i=0;i<positions.length;i+=3){
       const x=positions[i],y=positions[i+1],z=positions[i+2];
-      assert.ok(y>=top&&Number.isFinite(y));
+      assert.ok(y>=top&&y<=top+.30&&Number.isFinite(y));
       assert.ok(pointInPolygon(x,z,points),'terrace detail protrudes beyond roof');
     }
     return positions;
@@ -36,6 +36,14 @@ test('district terraces stay on the host roof and share its draw batch',async()=
         assert.ok(n>0&&n<=54,'unexpected rooftop triangle count');
         shapes.add(n);
       }
+    }
+  }
+  for(const [x,z] of [[912,-883],[-582,-292],[160,193]]){
+    const points=ring.map(([u,v])=>[u-1200+x,v+600+z]);
+    for(let seed=0;seed<35;seed++){
+      const roof=draw(points,seed);
+      assert.ok(roof.length>0&&roof.length<=54*9);
+      assert.deepEqual(roof,draw(points,seed));
     }
   }
   assert.ok(shapes.size>=6);

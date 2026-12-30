@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { RoadClearance } from '../src/road-clearance.ts';
 import { Color } from 'three';
-import { appendAwning, neighbourhoodStyle, streetFace } from '../src/neighbourhood-facades.ts';
+import { appendAwning, frontageRoads, neighbourhoodStyle, streetFace } from '../src/neighbourhood-facades.ts';
 
 const districts=[
   ['abids',129,173],['dilsukh',635,409],['ameerpet',-186,-364],['jubilee',-582,-292],
-  ['kphb',-719,-974],['begum',59,345],['banjara',-294,-155],['old',111,508],
+  ['kphb',-719,-974],['begum',59,345],['banjara',-294,-155],['old',111,508],['sainikpuri',912,-883],
 ];
 function parcel([id,x,z],k='commercial'){
   const p=[[x-1,z-1],[x-1,z+1],[x+1,z+1],[x+1,z-1],[x-1,z-1]];
@@ -69,5 +69,46 @@ test('fabric shades stay on the building side of the road and avoid junctions an
     assert.ok(positions[i]>s.roadX+.54&&positions[i]<=x-1);
     assert.ok(positions[i+1]>.2&&positions[i+1]<.4);
     assert.ok(Math.abs(positions[i+2]-z)<1);
+  }
+});
+
+test('garden district entries turn toward the closer lane without adding a phantom shop',()=>{
+  for(const area of [districts[3],districts[8]]){
+    const {p,x,z,road,style}=parcel(area,'yes');
+    const lane={k:'residential',p:[[x-7,z+1.6],[x+7,z+1.6]]};
+    const home=style([road,lane]);
+    assert.equal(home.face,p[1]);
+    assert.equal(home.roadZ,z+1.6);
+    assert.ok(home.profile>=5&&home.profile<10);
+    assert.equal(home.awning,false);
+    assert.equal(style([road,lane],{facadeMaterial:'stone'}),undefined);
+    assert.equal(style([road,lane],{facadeColor:'#ff7700'}),undefined);
+    assert.equal(style([road,{...lane,y:1}]).face,p[0]);
+  }
+});
+
+test('quiet residential lanes orient garden houses without changing the traffic graph',()=>{
+  const main=[],{style,road}=parcel(districts[8],'house');
+  const local={...road,k:'residential'};
+  const edges=frontageRoads(main,[local,{...local,y:1}],800,-1000,200);
+  assert.deepEqual(edges,[local]);
+  assert.equal(style(edges).roadX,local.p[0][0]);
+  assert.equal(main.length,0);
+  assert.equal(frontageRoads(main,[local],0,0,200),main);
+});
+
+test('station districts draw from existing shop bays and keep stitched awnings in one batch',()=>{
+  for(const area of [['rtc',337,-24],['habsiguda',808,-164],['malakpet',371,337],['miyapur',-961,-1016]]){
+    const {style,p,id}=parcel(area);
+    const s=style();
+    assert.equal(s.id,id);
+    assert.ok(s.profile>=10&&s.profile<=36);
+    const pos=[],colors=[],uv=[];
+    appendAwning({...s,awning:true},12,p[0],p[1],0,0,1.2,3,pos,colors,uv,new RoadClearance([{p,h:1}],()=>0));
+    assert.equal(pos.length,9*12*3);
+    assert.equal(pos.length,colors.length);
+    assert.equal(uv.length/4,pos.length/3);
+    assert.ok(pos.every(Number.isFinite));
+    assert.notDeepEqual(colors.slice(0,3),colors.slice(36,39));
   }
 });

@@ -225,6 +225,41 @@ export function drawAirlineArt(ctx: CanvasRenderingContext2D, airline: string, s
       mark('AXB',290,335,364,29,orange);
       break;
     }
+    case 'Indian Air Force': {
+      coat('#859099','#89949d');
+      const ink='#272e35';
+      // White crew and rear jump-door outlines, service band and black latch.
+      ctx.save();
+      ctx.lineWidth=4;
+      ctx.strokeStyle='#eff0ec';
+      for(const [x,y,w,h] of [[374,351,54,89],[1412,342,73,111]]){
+        ctx.beginPath();
+        ctx.roundRect(x,y,w,h,14);
+        ctx.stroke();
+        rect(ink,x+8,y+h*.56,12,3);
+      }
+      ctx.restore();
+      dot(ink,401,374,10,9);
+      rect('#a14639',807,306,5,167);
+      title(469,350,298,'bold 29px sans-serif',[side===1?'भारतीय वायु सेना':'INDIAN AIR FORCE',ink]);
+      for(const [color,r] of [['#e98139',24],[white,16],['#277947',9]] as const)
+        dot(color,1552,364,r*1.49,r);
+      break;
+    }
+    case 'Aeroflot': {
+      const blue='#103467',orange='#ff812b';
+      coat(blue,'#c6cfd8');
+      shape(orange,'M0 402 Q186 424 440 422 H1350 Q1630 422 1774 181 L1920 0 H2048 V512 H0Z');
+      shape(blue,'M0 408 Q186 430 440 428 H1350 Q1630 428 1781 181 L1927 0 H2048 V512 H0Z');
+      shape(white,'M1510 411 Q1695 357 1836 176 Q1940 54 2048 42 V243 Q1837 268 1510 411Z');
+      shape('#16489b','M1545 408 Q1710 356 1857 206 Q1955 112 2048 110 V268 Q1844 273 1545 408Z');
+      shape('#db2b3d','M1570 405 Q1750 340 1885 239 Q1968 175 2048 175 V300 Q1840 283 1570 405Z');
+      title(270,348,360,'italic bold 47px Arial',[side===1?'AEROFLOT':'АЭРОФЛОТ',blue]);
+      title(294,363,238,'bold 14px Arial',[side===1?'Russian Airlines':'Российские авиалинии',blue]);
+      for(const [i,c] of [white,'#16489b','#db2b3d'].entries())rect(c,206,341+6*i,37,6);
+      shape(white,'M482 98 H714 L663 115 H507Z M518 122 H652 L598 138 H538Z');
+      break;
+    }
     case 'Emirates': {
       const gold='#b98d44',red='#d51b30';
       coat();

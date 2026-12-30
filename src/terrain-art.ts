@@ -149,7 +149,31 @@ function paintAirportWoodland(context:CanvasRenderingContext2D,bounds:readonly n
 type GroundWash=readonly {outline:MapPolygon["p"];holes?:MapPolygon["holes"];color:string}[];
 const universityWashBounds=[-1670,-763,-1240,-305];
 
+// Thin, feathered washes in the existing land atlas. Let the tree-lined
+// residential plots read as green groups and the market lanes as warm stone.
+function paintNeighbourhoods(context:CanvasRenderingContext2D,bounds:readonly number[]){
+  const [west,north,east,south]=bounds;
+  context.save();
+  context.setTransform(atlasSize/(east-west),0,0,atlasSize/(south-north),0,0);
+  for(const [x,z,radius,paint] of [
+    [119,135,49,'rgba(220,178,123,.25)'],
+    [-612,-281,112,'rgba(133,151,87,.32)'],
+    [-556,-241,58,'rgba(185,143,96,.18)'],
+    [825,-932,123,'rgba(108,154,97,.35)'],
+    [891,-883,49,'rgba(140,161,112,.23)'],
+  ] as const){
+    const u=x-west,v=z-north;
+    const wash=context.createRadialGradient(u,v,0,u,v,radius);
+    wash.addColorStop(0,paint);
+    wash.addColorStop(1,paint.slice(0,paint.lastIndexOf(','))+',0)');
+    context.fillStyle=wash;
+    context.fillRect(u-radius,v-radius,radius*2,radius*2);
+  }
+  context.restore();
+}
+
 function paintHeritageGround(context:CanvasRenderingContext2D,bounds:readonly number[],universityWash?:GroundWash) {
+  paintNeighbourhoods(context,bounds);
   paintGroundWash(context,bounds,[-746,202,-646,283],golcondaGroundWash);
   paintGroundWash(context,bounds,[-770,73,-685,139],qutbGroundWash);
   paintGroundWash(context,bounds,[598,-225,780,94],osmaniaGroundWash,.92);

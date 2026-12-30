@@ -86,7 +86,8 @@ const saved={
   mama:['mama-mia-italia-sainikpuri','Mama Mia Italia','Sainikpuri','Restaurant','The pizza restaurant is on Hi-Tension Road in the Saibaba Officers’ Colony area.'],
   haiku:['haiku-banjara-hills','HAIKU, The Asian Kitchen','Banjara Hills','Restaurant','This pan-Asian restaurant occupies the upper floor above Good Earth on Road No. 12.'],
   mekong:['mekong-avasa','Mekong','Madhapur','Restaurant','Mekong is the pan-Asian restaurant inside the Avasa hotel in HUDA Techno Enclave.'],
-  uday:['uday-cafe-abids','UDAY cafe','Abids','Café','Uday Café serves tiffin on Hanuman Tekdi Road in Abids.'],
+  uday:['uday-cafe-abids','Uday Café','Abids','Café','Hanumanth Rao opened Uday Café in 1963. The little blue-fronted restaurant in Abids serves North Indian and Chinese dishes.'],
+  kohler:['kohler-showroom-abids','Kohler Showroom, Abids','Abids','Showroom','A glass-fronted bath fittings showroom beside Uday Café on Hanuman Tekdi Road.'],
   roys:['roys-pizzeria-karkhana','Roy’s Pizzeria','Karkhana','Pizzeria','This pizzeria is on Road No. 1 in Sri Ram Enclave, behind Navjeevan Hospital.'],
   ice:['ice-spice-yousuf-tekri','Ice & Spice','Toli Chowki','Restaurant','Look for this Middle Eastern restaurant in the Yousuf Tekri food court.'],
   sama:['sama-indian-kitchen','sa.ma – The Indian Kitchen','Film Nagar','Restaurant','The Film Nagar restaurant is in MLA Colony.'],
@@ -103,6 +104,7 @@ const saved={
 
 const savedViews:Partial<Record<SavedKey,[span:number,angle:number,lift:number,radius:number]>>={
   sarath:[45,.98,3.45,20],lastHouse:[13,-1.31,.68,6],mekong:[24,.90,4.32,7],moya:[18,.65,1.83,6],
+  uday:[8,.16,.50,2],kohler:[8,.25,.88,2],
   mazuri:[13,2.29,.91,5],southIndiaMall:[23,.93,2.72,8],league:[27,.53,1.22,15],
   haveli:[13,.47,1.46,4],raymond:[19,.65,1.53,7],mehboob:[17,.52,1.57,7],
 };

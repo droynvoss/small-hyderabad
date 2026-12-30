@@ -142,6 +142,9 @@ export default defineConfig(async ({ command, mode }) => {
             if (/^(?:academy|kbr-(?:infill|nw|ne|se)|local-halls|township|industrial-works|small-works|sainikpuri-avenue|as-rao|neredmet|high-street|jubilee-dining|banjara-dining|luna-(?:east|west|cafes)|district)-(?:places\.ts|index\.json)$/.test(file))
               return 'map-neighbourhood-catalog';
             if (file==='old-city-block-index.json'||file==='secunderabad-block-index.json')return 'map-site-footprints';
+            // Keep station and north corridor edits from invalidating the entire shared site list.
+            if (/^(?:metro-street|blue-metro|east-metro|west-metro|bowenpally|kompally-more|suchitra|trimulgherry|raam)-(?:places\.ts|index\.json|pins\.json)$/.test(file))
+              return 'map-corridor-catalog';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';
             if (file==='sunnam-cheruvu-layout.ts') return 'map-west-site-catalog';

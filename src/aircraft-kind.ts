@@ -29,6 +29,7 @@ function routeModel(route:NonNullable<Flight['route']>){
 }
 
 const equipment:Record<string,string>={
+  'C295W':'C295','C-295':'C295','C-295W':'C295','B777':'B77W','777':'B77W',
   'DH4':'DH8D','Q400':'DH8D','AT7':'AT76','AT5':'AT75','AT4':'AT42',
   '737':'B737','738':'B738','739':'B739','73H':'B738','73G':'B737','7M8':'B38M','7M9':'B39M',
   '318':'A318','319':'A319','31N':'A19N','320':'A320','321':'A321','32N':'A20N','32Q':'A21N','330':'A333','332':'A332','333':'A333','339':'A339',
@@ -47,6 +48,11 @@ export function displayAirframe(report:Flight,previous?:string) {
   if(report.category==='A7')return 'HELI';
   if(report.category==='A1')return 'C172';
   if(report.category==='A2')return 'E35L';
+  // Visual proxies only for the observed services when equipment is missing.
+  // Never override a type report or extend the guess across the whole fleet.
+  const call=report.callsign?.replaceAll(' ','').toUpperCase();
+  if(call==='SWAC1'&&report.category!=='A5')return 'C295';
+  if(call==='AFL289'||call==='SU289')return 'B77W';
   const route=report.route&&routeModel(report.route);
   if(route)return route;
   if(report.category==='A5')return 'B77W';

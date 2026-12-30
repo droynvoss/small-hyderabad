@@ -6,15 +6,16 @@ import type { MapPoint } from './transit-data';
 import { frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import { facadeMark, edgeFacing, equipment, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { doorOn, flutedColumn, gable, yard, type Yard } from './heritage-district-kit';
+import { udayFootprint } from './uday-footprint';
 import index from './saved-place-index.json';
 import data from './saved-place-survey.json';
 
 type Key=Exclude<keyof typeof index,'sarath'>;
 type Part={p:Ring;h:number};
-const survey=data as unknown as Record<Key,{parts:Part[];street?:MapPoint}>;
+const survey=data as unknown as Record<Exclude<Key,'uday'|'kohler'>,{parts:Part[];street?:MapPoint}>;
 const warm='#d5b07c',darkGlass='#536a6c',cream='#e9d9bf';
 
-type StorefrontKey='golmorich'|'gopal'|'milk'|'mama'|'haiku'|'uday'|'roys'|'ice'|'sama'|'alWadi'|'moya'|'paasa'|'southIndiaMall'|'korea';
+type StorefrontKey='golmorich'|'gopal'|'milk'|'mama'|'haiku'|'roys'|'ice'|'sama'|'alWadi'|'moya'|'paasa'|'southIndiaMall'|'korea';
 type Storefront={
   title:string;wall:string;trim:string;sign:string;roof:string;style:'counter'|'glazed'|'shutter';
   level?:number;floors?:number;slats?:boolean;
@@ -25,7 +26,6 @@ const store:Record<StorefrontKey,Storefront>={
   milk:{title:'CHATTU RAM YADAV',wall:'#c6b694',trim:'#557d81',sign:'#eadbaf',roof:'#a89e83',style:'counter'},
   mama:{title:'MAMA MIA ITALIA',wall:'#dbd8c7',trim:'#4b667f',sign:'#ebddbd',roof:'#b18669',style:'glazed'},
   haiku:{title:'HAIKU',wall:'#a79b8a',trim:'#434e4d',sign:'#e2cfb6',roof:'#aaa18d',style:'glazed',floors:2,level:1,slats:true},
-  uday:{title:'UDAY CAFE',wall:'#cfbd9d',trim:'#866349',sign:'#f0dcb1',roof:'#a69a81',style:'counter'},
   roys:{title:'ROYS PIZZERIA',wall:'#a79c89',trim:'#755d51',sign:'#e9d6b4',roof:'#969690',style:'glazed'},
   ice:{title:'ICE AND SPICE',wall:'#c1b399',trim:'#648285',sign:'#e7d2b2',roof:'#a38e74',style:'counter'},
   sama:{title:'SA MA',wall:'#c3b598',trim:'#73806b',sign:'#ecdfc2',roof:'#a88468',style:'glazed',slats:true},
@@ -164,6 +164,60 @@ function* food(art:SiteArt,key:StorefrontKey) {
     for(let i=0;i<6;i++)q.box(-.40+i*.16,v,.034,.56,.033,y+.42,'#d7cebb');
     table(art,q,0,v,y+.048);
   }
+  yield;
+}
+
+function* uday(art:SiteArt) {
+  const y=art.floor(159.86,179.54),blue='#255699',wood='#78432b';
+  art.grade([[159.56,179.71],[160.18,179.69],[160.2,180.0],[159.56,180.06]],.018,'#c5b59c');
+  art.prism(udayFootprint,y-.24,.69,blue,'#a05636');
+  const face=walls(art,udayFootprint)[0];
+  const p=face.point;
+  for(let i=1;i<18;i++)art.beam(p(i/18,y+.452,.012),p(i/18,y+.452,-.516),.007,'#c4734b');
+  face.ledge(0,1,y+.428,y+.451,.025,'#953f25');
+  face.ledge(.31,.69,y+.012,y+.041,.075,'#aa927a');
+  face.panel(.335,.665,y+.041,y+.277,wood);
+  face.panel(.36,.64,y+.042,y+.261,'#29242a','solid',.016);
+  face.panel(.36,.427,y+.042,y+.261,'#af6f47','solid',.021);
+  for(const t of [.08,.72]){
+    face.panel(t,t+.2,y+.21,y+.273,'#ecdfc7');
+    face.panel(t+.01,t+.19,y+.215,y+.269,'#172943','glass',.016);
+    for(let j=1;j<4;j++)face.panel(t+.05*j-.004,t+.05*j+.004,y+.215,y+.269,cream,'metal',.02);
+  }
+  for(let i=0;i<15;i++)art.surface([p(i/15,y+.313,.014),p((i+.5)/15,y+.284,.014),p((i+1)/15,y+.313,.014)],'#f6f1dc');
+  face.ledge(.025,.975,y+.317,y+.424,.032,'#11387b');
+  facadeMark(face,'UDAY-CAFE',.5,y+.379,.48,.066,.038,'#ffe059',true,null);
+  face.panel(.19,.81,y+.332,y+.337,'#e78238','solid',.038);
+  // Keep the bench and two-wheelers off the doorway and through pavement.
+  face.ledge(.028,.27,y+.064,y+.075,.055,'#795c46');
+  for(const t of [.05,.25])art.beam(p(t,y+.018,.043),p(t,y+.065,.043),.009,'#3c4248');
+  for(const x of [160.04,160.14])art.parkVehicle('scooter',x,179.88,1.35,.175,.023);
+  yield;
+}
+
+function* kohler(art:SiteArt) {
+  const y=art.floor(159.04,179.50),metal='#484c50';
+  const plot:Ring=[[158.59,179.76],[159.49,179.73],[159.46,179.04],[158.59,179.06]];
+  art.prism(plot,y-.24,1.04,'#9fa4aa','#cec8b9');
+  const face=walls(art,plot)[0];
+  // The apron fans out to meet the bend in front of the showroom.
+  const kerb=(t:number):MapPoint=>[158.59+.9*t,180.29-.22*t];
+  const edge=(t:number):MapPoint=>[158.59+.9*t,179.76-.03*t];
+  for(let i=0;i<14;i++){
+    const a=i/14,b=(i+1)/14;
+    art.grade([edge(a),edge(b),kerb(b),kerb(a)],.018,i%2?'#e0d8ca':'#b06c59');
+  }
+  for(let i=0;i<3;i++)face.ledge(.05,.95,y+.018+i*.021,y+.039+i*.021,.13-i*.04,'#d8d5cb');
+  face.panel(.04,.96,y+.081,y+.573,'#405a64','glass');
+  for(let i=0;i<=6;i++){
+    const t=.05+.15*i;
+    face.ledge(t-.007,t+.007,y+.081,y+.573,.027,'#9da8ac');
+  }
+  face.ledge(.04,.96,y+.399,y+.417,.035,metal);
+  for(const t of [.47,.53])face.panel(t-.005,t+.005,y+.16,y+.23,cream,'metal',.03);
+  face.ledge(0,1,y+.57,y+.799,.045,metal);
+  for(const t of [0,.938])face.ledge(t,t+.062,y+.018,y+.799,.059,'#747980');
+  facadeMark(face,'KOHLER',.5,y+.687,.61,.133,.053,'#f4f5f2');
   yield;
 }
 
@@ -467,6 +521,7 @@ const storefrontBuilders=Object.fromEntries((Object.keys(store) as StorefrontKey
 
 export const savedPlaceBuilders={
   ...storefrontBuilders,
+  'saved:uday':uday,'saved:kohler':kohler,
   'saved:mazuri':mazuri,
   'saved:lastHouse':lastHouse,'saved:aqeeq':aqeeq,'saved:mekong':avasa,
   'saved:league':league,'saved:raymond':raymond,'saved:haveli':haveli,'saved:mehboob':mansion,

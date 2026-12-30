@@ -38,7 +38,7 @@ export function applyRoadFinish(material:MeshStandardMaterial|MeshLambertMateria
       float grain=grit*(1.+closeUp*.62);
       float finish=roadAsphalt*(.063*worn-.096*repair-.19*gutter)
         +(1.-roadAsphalt)*(.10-.22*gutter+.12*stone.z);
-      diffuseColor.rgb*=vec3(1.01,1.005,.993)*(1.+grain+closeUp*finish);
+      diffuseColor.rgb*=mix(vec3(1.01,1.005,.993),vec3(1.15,1.075,1.),roadAsphalt)*(1.+grain+closeUp*finish);
     `);
   };
   material.customProgramCacheKey=()=>'road-finish';

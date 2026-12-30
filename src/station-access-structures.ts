@@ -53,6 +53,7 @@ export function stairFlight(art:SiteArt,foot:MapPoint,head:MapPoint,level:number
   const steps=Math.max(8,Math.round((level-base)/.033));
   if(level-base<.14)return;
   const staircaseWidth=escalators?width*.48:width,staircaseX=(staircaseWidth-width)*.5;
+  if(staircaseWidth>=.26)art.passengerWalk(s.point(staircaseX,length,level+.014),s.point(staircaseX,0,base+.014),2,'stairs');
   const laneWidths=(width-staircaseWidth)/Math.max(1,escalators);
   for(let i=0;i<steps;i++){
     const y=base+(level-base)*(i+1)/steps;

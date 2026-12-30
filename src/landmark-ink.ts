@@ -111,8 +111,8 @@ export function applyFaceInk(material:Surface){
         float stain = 1.0-smoothstep(1.0,6.0,inset);
         diffuseColor.rgb *= 1.0+coverage*((bevel-rim)*(.22+.25*upper)
             -stain*(.10+.09*pigment.b+.08*pigment.g));
-        vec3 ink = min(vec3(.045,.053,.09),diffuseColor.rgb*vec3(.32,.37,.49));
-        diffuseColor.rgb = mix(diffuseColor.rgb,ink,coverage*rim*.82);
+        vec3 ink = min(vec3(.075,.088,.134),diffuseColor.rgb*vec3(.38,.44,.56));
+        diffuseColor.rgb = mix(diffuseColor.rgb,ink,coverage*rim*(.74+.09*pigment.g));
         }
       `).replace('#include <opaque_fragment>',`
         // A cleared mask marks an authored edge. Unmarked crowns, rocks

@@ -21,8 +21,9 @@ function crosses([x,z],[u,v],[a,b],[c,d]){
 
 test('Kompally venue walls leave the existing street approaches open',async t=>{
   const {SiteArt,kompallyBuilders,kompallySites}=await loadSites(t);
-  assert.equal(kompallySites.length,4);
-  for(const site of kompallySites){
+  const venues=kompallySites.filter(s=>Object.hasOwn(survey,s.key.slice(9)));
+  assert.equal(venues.length,4);
+  for(const site of venues){
     const {lot}=survey[site.key.slice(9)];
     const art=new SiteArt(site,{sampleSurface:()=>0,surfaceGrids:[]});
     art.audit={boundaries:[],drives:[]};
@@ -43,4 +44,34 @@ test('Kompally venue walls leave the existing street approaches open',async t=>{
     }
     art.dispose();
   }
+});
+
+test('corridor sites claim separate footprints and keep their planting inside their plots',async t=>{
+  const {SiteArt,kompallyBuilders,kompallySites}=await loadSites(t);
+  const {bowenpallyBuilders}=await load('bowenpally-models');
+  const {bowenpallySites}=await load('bowenpally-places');
+  const plans=Object.assign({},...['kompally-streets','kompally-grounds','bowenpally-plans'].map(
+    name=>JSON.parse(readFileSync('src/'+name+'.json','utf8'))));
+  const ids=new Set(),claims=new Set();
+  const builders={...kompallyBuilders,...bowenpallyBuilders};
+  for(const site of [...kompallySites,...bowenpallySites]){
+    assert.ok(!ids.has(site.id),site.id);
+    ids.add(site.id);
+    for(const id of site.footprintIds){
+      assert.ok(!claims.has(id),site.id+' shares '+id);
+      claims.add(id);
+    }
+    const key=site.key.split(':')[1];
+    if(Object.hasOwn(survey,key))continue;
+    const art=new SiteArt(site,{sampleSurface:()=>0,surfaceGrids:[]});
+    const trees=[];
+    art.drawTree=(x,z)=>trees.push([x,z]);
+    for(const step of builders[site.key](art))void step;
+    if(key!=='tennis'){
+      const lot=plans[key].lot??plans[key].site;
+      for(const [x,z] of trees)assert.ok(pointInPolygon(x,z,lot),site.id+' tree at '+[x,z]);
+    }
+    art.dispose();
+  }
+  assert.equal(ids.size,Object.keys(builders).length);
 });

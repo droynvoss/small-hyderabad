@@ -1,6 +1,7 @@
+import { abidsParcelBuilders } from './abids-parcels';
 import { buildGoldenThreshold } from './golden-threshold';
 import { archedWing, clock, cross, doorOn, flutedColumn, gable, yard, type Yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
+import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import { retainedShop, kotiStreetBlocks, type KotiAbidsKey, type KotiStreet } from './koti-abids-places';
@@ -347,8 +348,31 @@ function* stGeorge(art:SiteArt) {
   poleLight(art,...tower.at(.54,.70),.68);
 }
 
+function boundary(art:SiteArt,a:MapPoint,b:MapPoint){
+  const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  const n=Math.ceil(length/.67),angle=Math.atan2(-dz,dx);
+  for(let i=0;i<n;i++){
+    const x=a[0]+dx*(i+.5)/n,z=a[1]+dz*(i+.5)/n,y=art.floor(x,z);
+    art.box(x,z,length/n,.045,.107,y,'#cbbb99',angle);
+    art.box(x,z,length/n,.036,.019,y+.169,'#414d48',angle);
+    for(let j=0;j<5;j++){
+      const k=(j-2.5)/5/n;
+      art.box(x+dx*k,z+dz*k,j?.013:.053,j?.013:.053,.112,y+.103,j?'#465850':'#f2dfbb',angle);
+    }
+  }
+}
 function* tajMahal(art:SiteArt) {
   const [main,dining]=plans.hotel, y=elevation(art,main.p);
+  const yard:Ring=[[124.08,146.11],[124.94,145.35],[125.57,144.79],[126.55,143.91],
+    [128.88,146.16],[127.7,147.6],[127.48,149.2],[126.46,150.88],[123.58,148.82],[123.32,147.46]];
+  for(let j=0;j<yard.length;j++)if(j!==1&&j!==9)boundary(art,yard[j],yard[(j+1)%yard.length]);
+  art.grade(yard,.031,'#d8c5a8',[main.p,dining.p]);
+  art.path([[125.25,145.07],[125.44,145.88],[126.41,146.91]],.48,.045,'#c4997d');
+  art.path([[123.7,146.78],[124.68,147.49]],.47,.046,'#c4997d');
+  for(const [x,z,h] of [[124.03,146.44,.82],[123.76,148.17,.87],[126.41,144.32,.81],[127.76,145.05,.55],[127.11,148.37,.64]]){
+    art.cylinder(x,z,.142,.084,art.floor(x,z)+.036,'#b78460',10);
+    art.tree(x,z,h,'#528351',false,'canopy');
+  }
   const mint='#a4b19b', trim='#dbd3b7', terracotta='#a8644f';
   windowGrid(art,main,y,mint,trim,3,.37);
   const front=edgeFacing(walls(art,main.p),-1,.2);
@@ -366,7 +390,8 @@ function* tajMahal(art:SiteArt) {
   const [dx,dz]=middle(dining.p), yd=elevation(art,dining.p);
   archedWing(art,dining.p,yd,dining.h,'#abb5a0',trim,1);
   const food=edgeFacing(walls(art,dining.p),-1,0);
-  caption(food,'TAJ MAHAL HOTEL',yd+.63,'#788873',limestone,.91,.075);
+  food.ledge(.035,.965,yd+.49,yd+.742,.075,'#29554a');
+  facadeMark(food,'TAJ MAHAL HOTEL',.5,yd+.618,food.length*.852,.164,.085,'#fff1cf',true,null);
   awning(art,food,.13,.88,yd+.383,.173,[terracotta,'#dcc4a2'],11);
   for(const t of [.28,.52,.72]){
     const [x,,z]=food.point(t,yd,.15);
@@ -457,47 +482,104 @@ function* centenaryMuseum(art:SiteArt) {
   yield;
 }
 
+// Gunfoundry's entrance is beside the curved bay on Abids Road. The inner
+// service court stays open. Continue the courses around the turn without
+// embedding a second cylinder through the roof.
 function* stateBank(art:SiteArt) {
-  const [bank]=plans.bank, y=elevation(art,bank.p);
-  const cream='#d4c8ad', ribs='#b7a78c', shadow='#706457';
-  art.prism(bank.p,y-.20,2.10,cream,'#b9ae96',bank.holes);
-  const edges=walls(art,bank.p);
-  const front=edgeFacing(edges,.71,-.65);
-  for(const [i,face] of edges.entries()){
-    if(face.length<.27)continue;
-    face.ledge(0,1,y+.04,y+.208,.045,'#9e8f7a');
-    face.ledge(0,1,y+1.74,y+1.88,.060,ribs);
-    if(face===front)continue;
-    const n=Math.max(1,Math.min(11,Math.round(face.length/.54)));
-    for(let j=0;j<n;j++){
-      const t=(j+.5)/n;
-      doorOn(art,face,t,y+.42,.16,.64,ribs,j%4===2?'#c8a477':'#656759','round',j%4===2);
-      face.ledge(t-.27/n,t+.27/n,y+1.21,y+1.51,.025,ribs);
-      face.panel(t-.20/n,t+.20/n,y+1.245,y+1.463,'#737870','glass',.03);
-      if(i%3===0)face.ledge(t+.38/n,t+.48/n,y+.27,y+1.68,.045,ribs);
+  const [bank]=plans.bank,y=elevation(art,bank.p);
+  const cream='#e5d5bf',pale='#fff1d6',rib='#c6ab90',glass='#394542';
+  const curve:Ring=Array.from({length:8},(_,i)=>{
+    const t=-.438-i*.176;
+    return [109.894+1.137*Math.cos(t),113.838+1.137*Math.sin(t)];
+  });
+  const plan:Ring=[...bank.p.slice(0,15),...curve,[109.41,112.98],[109.43,112.66],[105.15,112.74],...bank.p.slice(21)];
+  art.prism(plan,y-.12,2.02,cream,'#c8b799',bank.holes);
+  const court:Ring=[[105.09,112.543],[110.99,112.46],[114.53,119.38],[111.62,119.78],
+    [110.02,116.14],[109.25,116.07],[109.19,119.24],[105.33,119.31],[105.32,115.42],[105.09,115.39]];
+  art.grade(court,.03,'#d6c6ad',[plan]);
+  const faces=walls(art,plan);
+  for(const [i,f] of faces.entries()){
+    const curved=i>=15&&i<22;
+    const street=curved||i===13||i===14||i===24;
+    if(f.length<.12)continue;
+    f.ledge(0,1,y+.023,y+.176,.035,'#998471');
+    f.ledge(0,1,y+1.78,y+1.86,.068,rib);
+    f.ledge(0,1,y+1.86,y+1.915,.081,pale);
+    if(curved){
+      f.ledge(-.014,1.014,y+1.91,y+2.17,.025,cream);
+      f.ledge(-.028,1.028,y+2.167,y+2.234,.079,pale);
+      f.ledge(-.014,1.014,y+2.232,y+2.338,.05,'#22417e');
+      f.panel(.04,.96,y+.162,y+1.78,glass,'glass');
+      for(let k=1;k<5;k++)f.panel(.03,.97,y+.14+.322*k,y+.177+.322*k,rib,'solid',.03);
+      f.ledge(.005,.23,y+.12,y+1.842,.071,pale);
+      if(i===21)f.ledge(.78,1,y+.12,y+1.842,.071,pale);
+      continue;
     }
+    if(f.length<.25)continue;
+    if(street){
+      // Pairs of tall, stone-framed grilles and a rusticated plinth.
+      f.ledge(0,1,y+.16,y+.391,.032,'#bc9979');
+      for(const h of [.21,.285,.362])f.ledge(0,1,y+h,y+h+.012,.038,'#916f55');
+      const count=Math.max(1,Math.round(f.length/.77));
+      for(let j=0;j<count;j++){
+        const t=(j+.5)/count;
+        if(i===13&&t>.638)continue;
+        f.ledge(t-.237/count,t+.237/count,y+.388,y+1.73,.053,pale);
+        for(const b of [.418,1.197]){
+          f.panel(t-.193/count,t+.193/count,y+b,y+b+.487,glass,'glass',.06);
+          for(const d of [-.062,.062])f.panel(t+(d-.01)/count,t+(d+.01)/count,y+b,y+b+.487,rib,'solid',.065);
+          for(let k=1;k<4;k++)f.panel(t-.19/count,t+.19/count,y+b+.123*k,y+b+.123*k+.012,rib,'solid',.066);
+        }
+      }
+      continue;
+    }
+    const n=Math.max(1,Math.round(f.length/.526));
+    for(let j=0;j<n;j++){
+      const a=(j+.16)/n,b=(j+.84)/n;
+
+      for(let k=0;k<4;k++){
+        const base=y+.199+k*.393;
+        f.panel(a,b,base+.037,base+.303,glass,'glass');
+        if((i+2*j+k)%6===0)f.panel(a,b,base+.037,base+.303,'#ffc983','window-light',.016);
+        f.panel((j+.48)/n,(j+.52)/n,base+.031,base+.313,cream,'solid',.02);
+        f.ledge(a,b,base+.31,base+.339,.043,rib);
+      }
+    }
+
   }
-  const x=109.155,z=114.95,r=.68;
-  art.cylinder(x,z,r,2.13,y,cream,24);
-  art.cylinder(x,z,r+.085,.104,y+2.10,ribs,24);
-  art.cylinder(x,z,r+.092,.071,y+2.19,'#545d63',24);
-  art.cylinder(x,z,r+.060,.055,y+2.26,'#9a8b72',24);
-  for(const [i,face] of walls(art,oval(x,z,r,r,18)).entries()){
-    if(face.nx<.13&&face.nz>0)continue;
-    face.ledge(.05,.95,y+1.73,y+1.99,.018,ribs);
-    face.panel(.24,.77,y+.396,y+1.65,i%4===0?warm:shade,i%4===0?'lamp':'glass',.019);
-    face.ledge(.04,.17,y+.30,y+2.01,.048,ribs);
+  yield;
+  const entry=faces[13],t=.832;
+  const [cx,,cz]=entry.point(t,y);
+  const angle=Math.atan2(entry.nx,entry.nz);
+  for(let i=0;i<5;i++){
+    const d=.463-.075*i;
+    art.box(cx+entry.nx*d,cz+entry.nz*d,1.25-i*.038,.109,.05+i*.035,y+.017,'#bbab92',angle);
   }
-  front.ledge(.13,.87,y+.09,y+.94,.058,shadow);
-  front.panel(.26,.74,y+.10,y+.74,'#685647','solid',.072);
-  for(let j=0;j<5;j++){
-    const [a,,b]=front.point(.17+j*.165,y,.103);
-    flutedColumn(art,a,b,y+.11,.66,.037,'#9b826c',ribs);
+  entry.ledge(.679,.985,y+.027,y+1.71,.054,cream);
+  entry.ledge(.69,.974,y+.189,y+1.09,.095,'#895949');
+  entry.panel(.72,.944,y+.2,y+.967,'#262327','glass',.103);
+  for(const u of [.712,.952]){
+    const [x,,z]=entry.point(u,y,.126);
+    flutedColumn(art,x,z,y+.15,.894,.059,'#946551',pale);
+    doorOn(art,entry,u,y+1.376,.129,.264,rib,glass,'round');
   }
-  front.ledge(.09,.91,y+.94,y+1.055,.178,ribs);
-  caption(front,'SBI',y+1.214,'#465f7c','#d4e7ee',.58,.065);
-  for(const t of [.25,.52,.76])doorOn(art,front,t,y+1.398,.113,.195,ribs,'#60594d','round');
-  wallWash(art,front,y,3.9,.19);
+  entry.ledge(.691,.973,y+1.092,y+1.373,.11,'#faf2df');
+  facadeMark(entry,'SBI',t,y+1.232,.732,.234,.121,'#244778');
+  entry.ledge(.662,.997,y+1.718,y+1.803,.147,pale);
+  const outside:Ring=[court[0],court[1],[111.87,114.22]];
+  for(const [a,b] of [[outside[0],outside[1]],[outside[1],outside[2]],[[112.66,115.905],court[2]],[court[2],court[3]],
+    [court[3],court[4]],[court[6],court[7]],[court[7],[105.32,116.81]],[[105.09,114.95],court[0]]] as [MapPoint,MapPoint][]){
+    boundary(art,a,b);
+  }
+  for(const [x,z] of [[112.82,116.9],[113.23,117.84],[113.74,118.89]]){
+    art.cylinder(x,z,.144,.079,art.floor(x,z)+.029,'#9a7960',10);
+    art.tree(x,z,1.14,'#58804b',false,'canopy');
+  }
+  for(const [x,z] of [[106.01,116.07],[107.65,117.81],[106.09,117.96]]){
+    art.box(x,z,.77,.44,.17,y+1.9,'#c2b59f');
+    for(let j=0;j<3;j++)art.box(x-.24+j*.24,z,.18,.35,.03,y+2.07,'#76828a');
+  }
+  wallWash(art,entry,y,3.9,.29);
   yield;
 }
 
@@ -562,6 +644,7 @@ function* streetBlock(art:SiteArt,key:KotiStreet) {
 }
 
 export const kotiAbidsBuilders:Record<KotiAbidsKey,(art:SiteArt)=>Generator>={
+  ...abidsParcelBuilders,
   'koti-abids:golden':buildGoldenThreshold,'koti-abids:clock':schoolClock,'koti-abids:gate':hashmatGate,'koti-abids:gokul':gokulChaat,
   'koti-abids:palace':kingKothi,'koti-abids:george':stGeorge,'koti-abids:hotel':tajMahal,
   'koti-abids:foundry':gunfoundry,'koti-abids:museum':centenaryMuseum,'koti-abids:bank':stateBank,

@@ -35,6 +35,8 @@ import tanishq from './logos/tanishq.png?no-inline';
 import greenpark from './logos/greenpark.svg?no-inline';
 import marigold from './logos/marigold.svg?no-inline';
 import kala from './logos/kalamandir.png?no-inline';
+// Public branch sign from https://www.sagarhomeo.com/logo-navbar.webp
+import sagarHomeo from './logos/sagar-homeo.jpg?no-inline';
 import rsBrothers from './logos/rs-brothers.webp?no-inline';
 import cmr from './logos/cmr-patny.png?no-inline';
 import tivoli from './logos/tivoli.svg?no-inline';
@@ -109,6 +111,7 @@ export const retailLogos:Record<string,string>={
   'VIVO':vivo,
   'BHIMA':bhima,
   'KLM FASHION MALL':klmMall,'NISSAN':nissan,'SUPRAJA HOSPITALS':supraja,
+  'SAGAR HOMOEO STORES':sagarHomeo,
   'KALAMANDIR':kala,'RS BROTHERS':rsBrothers,'CMR':cmr,
   'TIVOLI':tivoli,'TIVOLI PLAYBILLS':tivoliBills,
   'PRASADS':prasads,'THE ODYSSEY':odyssey,'INTO THE DEEP':deep,

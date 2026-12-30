@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createAircraftLights } from './aircraft-lights.ts';
 import { modeledAirframe, sourceFor, type AirframeSection } from './airframe-mesh.ts';
 import { skyhawkModel, attachSkyhawkPropeller } from './light-aircraft.ts';
+import { transportModel, attachTransportProps } from './c295-model.ts';
 import { rafaleModel } from './rafale-model.ts';
 
 type Airframe = {
@@ -82,6 +83,7 @@ function identify(type:string|null):Airframe {
   if(/^(BE40|E(50P|55P|545|550)|F2TH|F900|FA[678]X|G150|GALX|HA4T|LJ[36]\d|PC24|PRM1)$/.test(code)){
     return {...business,name:code,length:17,span:16.6,diameter:2.08,fin:4.2};
   }
+  if(code==='C295')return {...atr,name:'Airbus C295',length:24.5,span:27.59,diameter:2.86,fin:6.19,tTail:false};
   if(code==='C172')return trainer;
   if(code==='C150'||code==='C152')return {...trainer,name:'Cessna '+code.slice(1),length:7.34,span:10.16,diameter:1.26};
   if(code==='C182')return {...trainer,name:'Cessna 182 Skylane',length:8.84,span:10.97};
@@ -145,7 +147,7 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
   // Never fall back to a second, lathed jet with painted-on box windows.
   const donor=sourceFor(code)?code:shape.engines==='prop'?'BE20':
     shape.engines==='rear'?'H25B':shape.engines==='four'?'A388':'A321';
-  const imported=code==='RFAL'?rafaleModel(units,center)
+  const imported=code==='C295'?transportModel(units,center):code==='RFAL'?rafaleModel(units,center)
     :skyhawk?skyhawkModel(half*2,span*2,center,r):modeledAirframe(donor,half*2,span*2,center,r,freight);
   if(!imported)throw new Error('Aircraft library has not loaded for '+donor);
   const sections=imported.userData.sections as AirframeSection[]|undefined;
@@ -248,7 +250,9 @@ function aircraftGeometry(type:string|null,ground:boolean,stored=false,freight=f
       sections?.push({part:'tip',start:offset,count,side});
       offset+=count;
     }
-    wingLights(side,tip,r*.27,half*.23);
+    // The C295 lamps sit at the winglet root, below the upturned tip.
+    if(code==='C295')tip=[side*13.4*units,center+1.33*units,2.16*units];
+    wingLights(side,tip,r*.27,code==='C295'?3.21*units:half*.23);
   }
   const noseZ=sections?standDimensions(code).noseWheel:half*.59;
   const kingAir=imported.userData.source==='BE20';
@@ -350,6 +354,7 @@ export function createObservedAircraft(type:string|null,ground=false,freight=fal
   const model=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true,emissive:'#506068',emissiveIntensity:.16}));
   const lights=createAircraftLights(lamps);
   model.add(lights);
+  if(geometry.userData.source==='C295')attachTransportProps(model,.109,geometry.userData.airframe.center);
   if(geometry.userData.skyhawk)attachSkyhawkPropeller(model);
   if(geometry.userData.rotorcraft)attachRotors(model);
   return Object.assign(model,{lights});

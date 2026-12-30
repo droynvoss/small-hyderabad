@@ -18,6 +18,8 @@ const LIVERIES: Readonly<Record<string, Livery>> = {
   GOA: carrier('FLY91','IC','#462785','#ee7233'),
   LLR: carrier('Alliance Air','9I','#da3025','#ffab1e'),
   SDG: carrier('Star Air','S5','#143479','#e92333'),
+  AFL: carrier('Aeroflot','SU','#163c76','#ff7b31','#10366a'),
+  IFC: carrier('Indian Air Force','-','#86939d','#404854','#859099'),
   UAE: carrier('Emirates','EK','#d51b30','#b48b44'),
   ETD: carrier('Etihad Airways','EY','#ab7739','#d7b675', '#f5efdf'),
   QTR: carrier('Qatar Airways','QR','#680e39','#d7d7d9', '#d7d7d9'),
@@ -60,6 +62,7 @@ const flightNumberPrefixes=new Map(Object.values(LIVERIES).filter(l=>l.iata!=='-
 
 export function airlineLivery(callsign: string | null | undefined) {
   const key=callsign?.trim().toUpperCase().replaceAll(' ','');
+  if(key==='SWAC1')return LIVERIES.IFC;
   const operator = key?.match(/^([A-Z]{3})(?=[A-Z]?\d|$)/)?.[1];
   const numberPrefix=key?.match(/^([A-Z0-9]{2})(?=\d)/)?.[1];
   return operator?LIVERIES[operator]:numberPrefix?flightNumberPrefixes.get(numberPrefix):undefined;
@@ -98,6 +101,10 @@ export function paintAircraft(geometry: BufferGeometry, callsign: string | null 
   }
   const livery = airlineLivery(callsign);
   if(!livery)return;
+  if(geometry.userData.source==='C295'){
+    if(material&&livery===LIVERIES.IFC)applyReferenceLivery(geometry,material,livery.airline,shape,sections,livery.tail);
+    return;
+  }
   if(material&&applyReferenceLivery(geometry,material,livery.airline,shape,sections,
     livery.airline==='Air India'?livery.accent:livery.tail))return;
   const {center,radius}=shape;

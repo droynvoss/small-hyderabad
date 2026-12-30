@@ -21,7 +21,9 @@ export class RegionalSurfacePreparation<Item> {
     return x>=bounds.min.x&&x<=bounds.max.x&&z>=bounds.min.z&&z<=bounds.max.z;
   }
   waitingAt(x:number,z:number){
-    for(const batch of this.queue)if(this.covers(batch.bounds,x,z))return true;
+    // The camera can reach a destination before the preparation budget
+    // reopens. The ranked queue may still refer to the previous view.
+    for(const batch of this.pending)if(this.covers(batch.bounds,x,z))return true;
     for(const box of this.linking)if(this.covers(box,x,z))return true;
     return false;
   }

@@ -1,5 +1,5 @@
 import { pointInPolygon } from './geo.mjs';
-import type { Building } from './region';
+import type { Building, Road } from './region';
 
 const cellSize=8;
 const coordinate=(x:number)=>Math.floor(x/cellSize);
@@ -21,8 +21,10 @@ export class RoadClearance {
   // Only walls that survived campus replacement and actually reached
   // the renderer should receive a shadow or shop threshold.
   private drawn=new WeakMap<number[][],number[]|null>();
+  private homes=new WeakSet<number[][]>();
   revision=0;
-  recordWall(ring:number[][],front?:number[]){
+  recordWall(ring:number[][],front?:number[],home=false){
+    if(home)this.homes.add(ring);else this.homes.delete(ring);
     this.drawn.set(ring,front??null);
     this.revision++;
   }
@@ -30,7 +32,9 @@ export class RoadClearance {
   private cells=new Map<number,Map<number,Footprint[]>>();
   private elevationAt:(x:number,z:number)=>number;
 
-  constructor(buildings:Building[],elevationAt:(x:number,z:number)=>number) {
+  readonly frontages?:Road[];
+  constructor(buildings:Building[],elevationAt:(x:number,z:number)=>number,frontages?:Road[]) {
+    this.frontages=frontages;
     this.elevationAt=elevationAt;
     this.add(buildings);
   }
@@ -55,9 +59,16 @@ export class RoadClearance {
     }
   }
 
-  // A footprint can straddle several cells. Visit it once, at the
-  // first occupied cell within the drawing window, without a second index.
-  forEachOutline(west:number,north:number,east:number,south:number,visit:(ring:number[][],front:number[]|null)=>void){
+  forEachOutline(west:number,north:number,east:number,south:number,visit:(ring:number[][],front:number[]|null,home:boolean)=>void){
+    this.forEachFootprint(west,north,east,south,ring=>{
+      const front=this.drawn.get(ring);
+      if(front!==undefined)visit(ring,front,this.homes.has(ring));
+    });
+  }
+
+  // Include outlines whose close-detail geometry hasn't arrived yet so a
+  // planted entrance cannot occupy a future building. Visit each only once.
+  forEachFootprint(west:number,north:number,east:number,south:number,visit:(ring:number[][])=>void){
     const left=coordinate(west),top=coordinate(north);
     for(let j=top;j<=coordinate(south);j++){
       const row=this.cells.get(j);
@@ -68,8 +79,7 @@ export class RoadClearance {
         for(const b of cell){
           if(i!==Math.max(left,coordinate(b.west-2))||j!==Math.max(top,coordinate(b.north-2)))continue;
           if(b.east<west||b.west>east||b.south<north||b.north>south)continue;
-          const front=this.drawn.get(b.p);
-          if(front!==undefined)visit(b.p,front);
+          visit(b.p);
         }
       }
     }

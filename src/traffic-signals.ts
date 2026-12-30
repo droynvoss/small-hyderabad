@@ -8,6 +8,9 @@ const poleHeight=.54;
 export class TrafficSignals extends SignalStops {
   readonly group=new T.Group();
   private readonly active:T.InstancedMesh;
+  private readonly placements:Float32Array[];
+  private readonly visibleStops:Uint16Array;
+  private readonly bounds=new T.Sphere(new T.Vector3(),.45);
   private tick=-1;
   private night=false;
 
@@ -53,21 +56,58 @@ export class TrafficSignals extends SignalStops {
     this.active.frustumCulled=false;
     this.group.name='Surveyed road traffic signals';
     this.group.add(poles,heads,lenses,this.active);
+    // Retain the surveyed transforms. The GPU buffers only contain a
+    // compact list of on-screen junctions. Stop logic remains citywide.
+    this.visibleStops=new Uint16Array(count);
+    this.placements=[poles,heads,lenses].map(mesh=>{
+      mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      mesh.count=0;
+      return new Float32Array(mesh.instanceMatrix.array);
+    });
     this.update(0,false,100);
   }
 
-  update(seconds:number,night:boolean,span:number) {
+  update(seconds:number,night:boolean,span:number,frustum?:T.Frustum) {
     this.group.visible=span<290;
     // Neither close drivers nor buses query the lamps at district zoom.
     if(span>=400){this.tick=-1;return;}
     const tick=Math.floor(seconds);
-    if(tick===this.tick&&night===this.night)return;
-    this.setTime(tick);
+    const changed=tick!==this.tick||night!==this.night;
+    if(changed)this.setTime(tick);
     this.tick=tick;this.night=night;
-    const lenses=this.group.children[2] as T.InstancedMesh;
+    const [poles,heads,lenses]=this.group.children as T.InstancedMesh[];
+    let size=0,repack=false;
+    const source=this.placements[0];
+    for(let i=0;i<this.stops.length;i++){
+      this.bounds.center.fromArray(source,i*16+12);
+      if(frustum&&!frustum.intersectsSphere(this.bounds))continue;
+      if(this.visibleStops[size]!==i)repack=true;
+      this.visibleStops[size++]=i;
+    }
+    if(size!==poles.count)repack=true;
+    if(!changed&&!repack)return;
+    if(repack){
+      let j=0;
+      for(const mesh of [poles,heads,lenses]){
+        const copies=mesh===lenses?3:1,stride=16*copies;
+        const src=this.placements[j++],matrix=mesh.instanceMatrix;
+        for(let i=0;i<size;i++){
+          const start=this.visibleStops[i]*stride;
+          matrix.array.set(src.subarray(start,start+stride),i*stride);
+        }
+        mesh.count=size*copies;
+        matrix.clearUpdateRanges();
+        if(size)matrix.addUpdateRange(0,size*stride);
+        matrix.needsUpdate=true;
+      }
+      this.active.count=size;
+    }
+    if(!size)return;
     const stamp=new T.Matrix4(),front=new T.Matrix4().makeTranslation(0,0,.19);
     const palette=(night?['#ff3b24','#ffb62c','#31ef91']:['#e84431','#dfad46','#32b978']).map(value=>new T.Color(value));
-    for(const [i,{slot}] of this.stops.entries()){
+    for(let i=0;i<size;i++){
+      const {slot}=this.stops[this.visibleStops[i]];
       lenses.getMatrixAt(i*3+slot,stamp);
       this.active.setMatrixAt(i,stamp.multiply(front));
       this.active.setColorAt(i,palette[slot]);

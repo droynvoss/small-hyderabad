@@ -196,3 +196,62 @@ test('street artwork follows the host surfaces across zoom and lighting changes'
     assert.notEqual(owner.children[0],roof);
   });
 });
+
+test('planted entry courts stop at the kerb and leave neighbouring lots clear',async()=>{
+  const {gardenEntry}=await load('street-drawing');
+  const {RoadClearance}=await load('road-clearance');
+  const home={p:[[895,-884],[897,-884],[897,-883],[895,-883]],h:1};
+  const lots=new RoadClearance([home],()=>0);
+  const court=roads=>gardenEntry(896,-883,0,1,2,.8,roads,lots);
+  const straight=(_x,z)=>-882.2-z;
+  assert.equal(court(straight),.94);
+  assert.equal(court((x,z)=>straight(x,z)+(x-896)*.35),0);
+  lots.add([{p:[[896.65,-882.9],[897,-882.9],[897,-882.5],[896.65,-882.5]],h:.4}]);
+  assert.equal(court(straight),0);
+});
+
+test('individual crowns share a shadow across both detail levels and drop it at distance',async()=>{
+  const {regionalTrees}=await load('regional-trees');
+  const sun={offset:{value:{x:.6,y:.1}},strength:{value:.32}};
+  const steps=regionalTrees([
+    {x:896,z:-883,s:.42,h:.7,kind:'shade'},
+    {x:897,z:-883,s:.26,kind:'understory'},
+    {x:898,z:-883,s:.63,kind:'wood'},
+  ],(x,z)=>.1*x-.04*z,true,sun);
+  let state=steps.next();
+  while(!state.done)state=steps.next();
+  const group=state.value,shade=group.children.find(child=>child.geometry?.hasAttribute('sizeSlope'));
+  assert.equal(shade.geometry.instanceCount,1);
+  assert.equal(shade.geometry.index.count,6);
+  const slope=shade.geometry.getAttribute('sizeSlope');
+  assert.ok(Math.abs(slope.getY(0)-.1)<.0001&&Math.abs(slope.getZ(0)+.04)<.0001);
+  const shader={...ShaderLib.basic,uniforms:{}};
+  shade.material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.shadowOffset,sun.offset);
+  assert.equal(shader.uniforms.shadowStrength,sun.strength);
+  group.userData.setTreeDetail(48,.75);
+  assert.equal(shade.material.opacity,.75);
+  group.userData.setTreeDetail(72,1);
+  assert.ok(shade.material.opacity>0&&shade.material.opacity<1);
+  group.userData.setTreeDetail(98,1);
+  assert.equal(shade.visible,false);
+  sun.strength.value=0;
+  group.userData.setTreeDetail(24,1);
+  assert.equal(shade.visible,false);
+});
+
+test('stationary zoom always finishes a building transition without flickering near the threshold',async()=>{
+  const {siteDetailTarget}=await load('site-detail-fade');
+  const target=(span,level)=>siteDetailTarget(span,22,42,level);
+  for(const level of [0,.2,.5,.9,1]){
+    assert.equal(target(22,level),1);
+    assert.equal(target(42,level),0);
+    assert.equal(target(30,level),1);
+    assert.equal(target(39,level),0);
+  }
+  assert.equal(siteDetailTarget(43,24,48,0,true),1);
+  assert.equal(siteDetailTarget(48,24,48,1,true),0);
+  assert.equal(target(34,0),0);
+  assert.equal(target(34,1),1);
+  assert.equal(target(34.01,.8),1);
+});

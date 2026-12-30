@@ -91,6 +91,15 @@ let districtModels:Promise<SiteModels>|undefined;
 let secunderabadModels:Promise<SiteModels>|undefined;
 let oldCityModels:Promise<SiteModels>|undefined;
 let musiModels:Promise<SiteModels>|undefined;
+let metroStreetModels:Promise<SiteModels>|undefined;
+let blueMetroModels:Promise<SiteModels>|undefined;
+let eastMetroModels:Promise<SiteModels>|undefined;
+let westMetroModels:Promise<SiteModels>|undefined;
+let bowenpallyModels:Promise<SiteModels>|undefined;
+let raamModels:Promise<SiteModels>|undefined;
+let suchitraModels:Promise<SiteModels>|undefined;
+let trimulgherryModels:Promise<SiteModels>|undefined;
+let kompallyMoreModels:Promise<SiteModels>|undefined;
 let kotiAbidsModels:Promise<SiteModels>|undefined;
 let nizampetModels:Promise<SiteModels>|undefined;
 let industrialLandmarkModels:Promise<SiteModels>|undefined;
@@ -247,6 +256,10 @@ async function loadLifeModels():Promise<SiteModels>{
 }
 let infillModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key==='keshav-engineering')return import('./keshav-engineering')
+    .then<SiteModels>(({engineeringCampus})=>({builders:{'keshav-engineering':engineeringCampus}}));
+  if(key==='keshav-smarak')return import('./keshav-smarak')
+    .then<SiteModels>(({smarakCollege})=>({builders:{'keshav-smarak':smarakCollege}}));
   if(key.startsWith('township:'))return import('./township-models')
     .then<SiteModels>(({townshipModels})=>townshipModels(key as import('./township-places').TownshipKey));
   if(key.startsWith('high-rise:'))return highRiseModels??=import('./high-rise-models')
@@ -689,6 +702,33 @@ function modelsFor(key:CitySiteKey) {
   if(key.startsWith('nizampet:'))return nizampetModels??=import('./nizampet-models')
     .then<SiteModels>(({nizampetBuilders})=>({builders:nizampetBuilders}))
     .catch(error=>{nizampetModels=undefined;throw error;});
+  if(key.startsWith('metro-street:'))return metroStreetModels??=import('./metro-street-models')
+    .then<SiteModels>(({ metroStreetBuilders })=>({builders:metroStreetBuilders}))
+    .catch(error=>{metroStreetModels=undefined;throw error;});
+  if(key.startsWith('blue-metro:'))return blueMetroModels??=import('./blue-metro-models')
+    .then<SiteModels>(({ blueMetroBuilders })=>({builders:blueMetroBuilders}))
+    .catch(error=>{blueMetroModels=undefined;throw error;});
+  if(key.startsWith('east-metro:'))return eastMetroModels??=import('./east-metro-models')
+    .then<SiteModels>(({ eastMetroBuilders })=>({builders:eastMetroBuilders}))
+    .catch(error=>{eastMetroModels=undefined;throw error;});
+  if(key.startsWith('kompally-more:'))return kompallyMoreModels??=import('./kompally-more-models')
+    .then<SiteModels>(({ kompallyMoreBuilders })=>({builders:kompallyMoreBuilders}))
+    .catch(error=>{kompallyMoreModels=undefined;throw error;});
+  if(key.startsWith('trimulgherry:'))return trimulgherryModels??=import('./trimulgherry-models')
+    .then<SiteModels>(({ trimulgherryBuilders })=>({builders:trimulgherryBuilders}))
+    .catch(error=>{trimulgherryModels=undefined;throw error;});
+  if(key.startsWith('suchitra:'))return suchitraModels??=import('./suchitra-models')
+    .then<SiteModels>(({ suchitraBuilders })=>({builders:suchitraBuilders}))
+    .catch(error=>{suchitraModels=undefined;throw error;});
+  if(key.startsWith('raam:'))return raamModels??=import('./raam-models')
+    .then<SiteModels>(({ raamBuilders })=>({builders:raamBuilders}))
+    .catch(error=>{raamModels=undefined;throw error;});
+  if(key.startsWith('bowenpally:'))return bowenpallyModels??=import('./bowenpally-models')
+    .then<SiteModels>(({ bowenpallyBuilders })=>({builders:bowenpallyBuilders}))
+    .catch(error=>{bowenpallyModels=undefined;throw error;});
+  if(key.startsWith('west-metro:'))return westMetroModels??=import('./west-metro-models')
+    .then<SiteModels>(({ westMetroBuilders })=>({builders:westMetroBuilders}))
+    .catch(error=>{westMetroModels=undefined;throw error;});
   if(key.startsWith('koti-abids:'))return kotiAbidsModels??=import('./koti-abids-models')
     .then<SiteModels>(({kotiAbidsBuilders})=>({builders:kotiAbidsBuilders}))
     .catch(error=>{kotiAbidsModels=undefined;throw error;});

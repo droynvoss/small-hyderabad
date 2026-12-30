@@ -27,7 +27,9 @@ export function solarLighting(preference,now=Date.now()) {
   const {lat,lon,utcOffset}=HYDERABAD;
   const {sunrise,sunset,goldenHour,solarNoon,nadir}=getTimes(date,lat,lon,0,utcOffset);
   const evening=sunset&&goldenHour?new Date(+goldenHour+(+sunset-+goldenHour)*.68):sunset??solarNoon;
-  const time=preference==='day'?solarNoon:preference==='sunset'?evening:preference==='night'?nadir:date;
+  // Show the miniature in raking early-afternoon light. At this latitude
+  // the sun at solar noon can be directly overhead, erasing cast shadows.
+  const time=preference==='day'?new Date(+solarNoon+135*60_000):preference==='sunset'?evening:preference==='night'?nadir:date;
   const {azimuth,altitude}=getPosition(time,lat,lon);
   const mode=preference==='auto'?lightMode(altitude):preference;
   const daylight=ease(-11,12,altitude);

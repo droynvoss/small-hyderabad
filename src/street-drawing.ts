@@ -1,5 +1,11 @@
 import * as T from 'three';
+import {streetPropsReady} from './pavement-coverage.ts';
 import { seededRandom } from './geo.mjs';
+import type { Pitch } from './street-markets.ts';
+import { illustratedQuarter } from './illustrated-quarter.ts';
+import { neighbourhoodNameAt, residentialLane } from './neighbourhood-facades.ts';
+import { PlotClearance } from './plot-clearance.ts';
+import { GardenWalls, gateHalf } from './plot-art.ts';
 import type { RoadClearance } from './road-clearance';
 
 // One small, mipmapped sheet for the whole map. The top strip repeats
@@ -61,6 +67,31 @@ function drawSheet(){
     }
     c.restore();
   }
+  // Two inset courtyard designs in the unused foot of the same sheet.
+  // The tiled walk stays open at both ends, with planted beds to the sides.
+  for(const start of [0,256]){
+    c.save();c.translate(start,452);c.globalAlpha=1;
+    c.fillStyle='#bca889';c.fillRect(1,0,254,56);
+    for(let row=0;row<4;row++)for(let col=0;col<16;col++){
+      c.fillStyle=(col+row)%2?'#e4d3ba':start?'#dbc4a9':'#cfcabd';
+      c.fillRect(col*16+1,row*14+1,15,13);
+    }
+    for(const east of [false,true]){
+      // A single paved bay in place of the left bed when a scooter fits.
+      if(start&&!east)continue;
+      const x=east?165:7;
+      c.fillStyle='#887460';c.fillRect(x,3,84,49);
+      c.fillStyle='#ece1cc';c.fillRect(x,3,84,46);
+      c.fillStyle=start?'#8ba065':'#728964';c.fillRect(x+3,6,78,40);
+    }
+    // Contrasting tile borders and a recessed drain at the gate.
+    c.fillStyle='#b67953';
+    for(const edge of [94,159])c.fillRect(edge,0,3,56);
+    c.fillStyle='#706e61';c.fillRect(108,47,40,6);
+    c.fillStyle='#413e38';
+    for(let x=110;x<147;x+=4)c.fillRect(x,48,2,4);
+    c.restore();
+  }
   const sheet=new T.CanvasTexture(canvas);
   sheet.colorSpace=T.SRGBColorSpace;
   sheet.wrapS=T.RepeatWrapping;
@@ -69,10 +100,37 @@ function drawSheet(){
 }
 
 type Ground=(x:number,z:number)=>number;
+type Margin=(x:number,z:number,limit:number)=>number;
+export function gardenEntry(cx:number,cz:number,nx:number,nz:number,length:number,d:number,
+  roads:Margin,buildings:RoadClearance) {
+  const deep=illustratedQuarter(cx,cz);
+  if(length<.89||length>(deep?4.3:3.7)||d<.23||d>=(deep?2.1:1.45))return 0;
+  const district=neighbourhoodNameAt(cx,cz);
+  if(!residentialLane(district))return 0;
+  const half=Math.min(length*.47,1.20);
+  // Keep both shoulders clear at corners, and fall back to the narrow
+  // threshold if the kerb diverges or there is another footprint in the way.
+  for(const sign of [-1,1]){
+    const x=cx-sign*nz*half,z=cz+sign*nx*half;
+    if(Math.abs(roads(x+nx*d,z+nz*d,.24))>.145)return 0;
+    for(const t of [.25,.60,1]){
+      const reach=d*t;
+      if(buildings.nearbyDistance(x+nx*reach,z+nz*reach,-Infinity,.21)<Math.min(reach-.01,.21))return 0;
+    }
+  }
+  return half;
+}
+
 const capacity=4096;
 export class StreetDrawing {
   readonly group=new T.Group();
   private mesh?:T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>;
+  private gardens?:GardenWalls;
+  plots?:PlotClearance;
+  readonly parking:Pitch[]=[];
+  private readonly park=(x:number,z:number,y:number,yaw:number)=>{
+    this.parking.push({x,z,y,dx:0,dz:0,yaw,kind:'scooters',evening:false});
+  };
   private lastX=Infinity;
   private lastZ=Infinity;
   private lastReach=0;
@@ -103,11 +161,16 @@ export class StreetDrawing {
     const {geometry,material}=this.mesh??=this.create();
     material.opacity=1-T.MathUtils.smoothstep(span,19,34);
     material.color.setRGB(.11+.89*daylight,.16+.84*daylight,.24+.76*daylight);
+    if(this.gardens){
+      this.gardens.mesh.material.color.copy(material.color);
+      this.gardens.mesh.material.opacity=material.opacity;
+      this.gardens.light(daylight);
+    }
     // Refill only when the camera crosses the overscan margin or a tile arrives.
     const required=span*Math.hypot(aspect,2)*.5;
     const reach=Math.ceil(required/6)*6+6;
     let key=0;
-    for(const tile of tiles)if(tile.visible&&tile.userData.style)
+    for(const tile of tiles)if(streetPropsReady(tile)&&tile.userData.style)
       key=(Math.imul(key,31)+tile.id*4+(tile.userData.roadClearance?.revision??0)*17+Number(tile.userData.style.trees.visible)+2*Number(tile.userData.style.mass.visible))|0;
     if(this.lastTiles===key){
       const offset=Math.max(Math.abs(this.lastX-target.x),Math.abs(this.lastZ-target.z));
@@ -117,6 +180,9 @@ export class StreetDrawing {
     this.lastX=target.x;this.lastZ=target.z;this.lastReach=reach;this.lastTiles=key;
     const west=target.x-reach,east=target.x+reach,north=target.z-reach,south=target.z+reach;
     const {position,uv}=geometry.attributes;
+    this.gardens?.reset();
+    this.plots=undefined;
+    this.parking.length=0;
     let count=0;
     const vertex=(x:number,z:number,u:number,v:number,lift:number)=>{
       position.setXYZ(count,x,ground(x,z)+lift,z);
@@ -124,9 +190,9 @@ export class StreetDrawing {
     };
     for(const tile of tiles){
       const {roadClearance,style,streetBounds,sidewalks}=tile.userData;
-      if(!tile.visible||!style||!streetBounds||!roadClearance)continue;
+      if(!streetPropsReady(tile)||!style||!streetBounds||!roadClearance)continue;
       if(streetBounds[0]>east||streetBounds[2]<west||streetBounds[1]>south||streetBounds[3]<north)continue;
-      if(style.mass.visible)(roadClearance as RoadClearance).forEachOutline(west,north,east,south,(ring,front)=>{
+      if(style.mass.visible)(roadClearance as RoadClearance).forEachOutline(west,north,east,south,(ring,front,home)=>{
         let area=0;
         for(let i=0,j=ring.length-1;i<ring.length;j=i++)area+=ring[j][0]*ring[i][1]-ring[i][0]*ring[j][1];
         const side=area>0?1:-1;
@@ -139,12 +205,56 @@ export class StreetDrawing {
           if(front===ring[j]&&sidewalks&&count<=capacity*4-8){
             const nx=(b-z)*side/length,nz=(x-a)*side/length;
             const cx=(x+a)*.5,cz=(z+b)*.5;
-            const d=sidewalks.distanceToRoad(cx,cz,1.45);
+            const deep=home&&!!illustratedQuarter(cx,cz),reach=deep?2.1:1.45;
+            const d=sidewalks.distanceToRoad(cx,cz,reach);
             const half=Math.min(length*.39,.49);
-            const ok=d>.1&&d<1.45&&sidewalks.distanceToRoad(cx+nx*d,cz+nz*d,.27)<.22;
+            const ok=d>.1&&d<reach&&sidewalks.distanceToRoad(cx+nx*d,cz+nz*d,.27)<.22;
             if(ok&&[.33,.67,1].every(t=>roadClearance.nearbyDistance(cx+nx*d*t,cz+nz*d*t,-Infinity,half)>=Math.min(d*t-.01,half))){
-              for(const s of [0,d+.11])for(const t of [-half,half])
-                vertex(cx+s*nx-t*nz,cz+s*nz+t*nx,Math.round(half*9)*(t+half)/(16*half),s?185:132,.009);
+              const area=home?neighbourhoodNameAt(cx,cz):undefined;
+              const parked=this.parking.length;
+              let court=home&&count<=capacity*4-12?gardenEntry(cx,cz,nx,nz,length,d,sidewalks.distanceToRoad,roadClearance):0;
+              if(court){
+                const plot={cx,cz,nx,nz,half:court,depth:d-.13};
+                let lot;
+                if(plot.depth<.21||this.gardens?.full||
+                   Math.abs(ground(cx+nx*plot.depth,cz+nz*plot.depth)-ground(cx,cz))>.12*plot.depth||
+                   Math.abs(ground(cx+nx*plot.depth-nz*court,cz+nz*plot.depth+nx*court)-
+                            ground(cx+nx*plot.depth+nz*court,cz+nz*plot.depth-nx*court))>.24*court){
+                  court=0;
+                }else{
+                  const plots=this.plots??=new PlotClearance(tiles);
+                  lot=plots.enclose(plot,ring,ground,deep);
+                  // A mature tree or a side wing can leave space for a
+                  // narrower walled entrance. Keep its centre on the door.
+                  if(!lot&&!plots.claim(plot)){
+                    plot.half=Math.min(court*.7,.62);
+                    if(plot.half<.42||!plots.claim(plot))court=0;
+                    else court=plot.half;
+                  }
+                }
+                if(court){
+                  if(!this.gardens){
+                    this.gardens=new GardenWalls();
+                    this.gardens.mesh.material.color.copy(material.color);
+                    this.gardens.mesh.material.opacity=material.opacity;
+                    this.group.add(this.gardens.mesh);
+                  }
+                  if(!this.gardens.add(plot,ground,area,lot,this.park))court=0;
+                }
+              }
+              // Finish the beds at the wall. Only the gate-width apron
+              // continues to the kerb, never the whole planted rectangle.
+              if(court){
+                const offset=this.parking.length>parked?.5:0;
+                for(const s of [0,d-.13])for(const t of [-court,court])
+                  vertex(cx+s*nx-t*nz,cz+s*nz+t*nx,offset+(t<0?.005:.495),s?506:453,.009);
+              }
+              const walk=court?gateHalf(court,area):half;
+              const end=home?d:d+.11;
+              if(!residentialLane(area)||court)for(const s of [court?d-.13:0,end])for(const t of [-walk,walk]){
+                const u=Math.round(walk*9)*(t+walk)/(16*walk);
+                vertex(cx+s*nx-t*nz,cz+s*nz+t*nx,u,s===end?185:132,.009);
+              }
             }
           }
           const depth=side*Math.min(.24,length*.25);
@@ -166,6 +276,8 @@ export class StreetDrawing {
         vertex(x+dx-dz,z+dz+dx,u+.495,446,.024);
       }
     }
+    this.gardens?.finish();
+    this.gardens?.light(daylight);
     geometry.setDrawRange(0,count/4*6);
     if(count)for(const attr of [position,uv] as T.BufferAttribute[]){
       attr.clearUpdateRanges();attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true;

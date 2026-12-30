@@ -2,6 +2,7 @@ import { displayAirframe, isHelicopter } from './aircraft-kind';
 import { spinRotors } from './helicopter-model';
 import * as THREE from 'three';
 import { airlineLivery, executivePaint } from './aircraft-livery';
+import { spinTransportProps } from './c295-model';
 import { spinSkyhawkPropeller } from './light-aircraft';
 import { project } from './geo.mjs';
 import { pavedLink, nearAirfield, runwayFinal, runwayPose } from './flight-motion';
@@ -522,6 +523,7 @@ export class LiveFlights {
         spinRotors(model,now/1000);
         this.moving=true;
       }
+      if(model.geometry.userData.source==='C295'&&!lastKnown&&!reduced&&pose.phase!=='Parked')spinTransportProps(model,now/1000);
       if(model.geometry.userData.skyhawk&&!lastKnown&&!reduced&&pose.phase!=='Parked')spinSkyhawkPropeller(model,now/1000);
       setAircraftLighting(model.lights,this.lighting,pose.phase,now,marker.flashOffset);
       model.lights.visible=!lastKnown;

@@ -1,5 +1,6 @@
 import { smoothRoad } from './road-layout.mjs';
 import type { Road } from './region';
+import { inKbrPilot } from './kbr-pilot-area';
 
 // Sample local residential shoulders, more frequently in the garden suburbs.
 // Keep the whole crown inside the tile whose building and road indices are
@@ -63,7 +64,8 @@ export function* sainikpuriGardens(west:number,north:number,size:number){
       const district=((x-849)/91)**2+((z+932)/74)**2;
       const density=Math.max(.99-Math.max(0,crossroads-.60)*.72,.72-Math.max(0,district-.56)*.75);
       if((seed>>>16)/65536>=density)continue;
-      yield {x,z,s:.60+((seed>>>12)&15)*.04,kind:'shade'};
+      const s=Math.min(.64+((seed>>>12)&15)*.044,x-west,z-north,west+size-x,north+size-z);
+      yield {x,z,s,kind:'shade'};
     }
   }
 }
@@ -107,7 +109,7 @@ export function fitCanopiesNearRoads(roads:Road[],widthOf:(road:Road)=>number) {
 // Plant the gardens behind the high street in the gaps left by surveyed
 // canopies. Keep the frontage itself free and let the road and lot indices
 // reject candidates against actual surfaces before a tree is instantiated.
-export function* banjaraGardens(west:number,north:number,size:number){
+function* banjaraGardens(west:number,north:number,size:number){
   if(west>=-173||west+size<=-402||north>=-186||north+size<=-270)return;
   const route=[[-402,-211],[-370,-210],[-348,-221],[-330,-224],[-316,-230],[-302,-232],
     [-289,-237],[-272,-245],[-258,-249],[-242,-250],[-225,-247],[-201,-245],[-176,-225]];
@@ -123,6 +125,43 @@ export function* banjaraGardens(west:number,north:number,size:number){
       const a=x+(dx*d+dz*v)/len,b=z+(dz*d-dx*v)/len;
       if(a<west+1||a>=west+size-1||b<north+1||b>=north+size-1)continue;
       yield {x:a,z:b,s:.49+((seed>>2)&15)*.025,kind:'courtyard'};
+    }
+  }
+}
+
+// Small groups in the spaces behind the street frontage. Shorter, sparser
+// groups in the old commercial blocks, spreading crowns up on the ridge.
+// All suggestions pass through the shared road, building and tree clearances.
+export function* neighbourhoodGardens(west:number,north:number,size:number){
+  yield* banjaraGardens(west,north,size);
+  for(const [cx,cz,rx,rz,pitch] of [
+    [271,42,48,42,2.25], // Himayatnagar lanes and canal-side courtyards
+    [127,143,38,39,3.49], // Abids and Gunfoundry
+    [329,-388,51,32,2.96], // Patny and the station approaches
+    [685,-250,43,34,1.84], // Tarnaka, college and residential roads
+    [-591,-280,95,70,3.68], // Jubilee Hills, outside the canopy survey
+  ]){
+    const left=Math.max(cx-rx,west+1),right=Math.min(cx+rx,west+size-1);
+    const top=Math.max(cz-rz,north+1),bottom=Math.min(cz+rz,north+size-1);
+    if(left>=right||top>=bottom)continue;
+    const ridge=cx<0,wooded=ridge||cx===675;
+    for(let i=Math.floor(left/pitch)-1;i<=right/pitch+1;i++){
+      for(let j=Math.floor(top/pitch)-1;j<=bottom/pitch+1;j++){
+        let seed=Math.imul(i,73856093)^Math.imul(j,19349663);
+        seed=Math.imul(seed^(seed>>>16),0x45d9f3b);
+        const a=(i+(seed&255)/256)*pitch,b=(j+((seed>>>8)&255)/256)*pitch;
+        if(((a-cx)/rx)**2+((b-cz)/rz)**2>=1)continue;
+        const angle=(seed>>>24)*Math.PI/128;
+        const dx=Math.cos(angle),dz=Math.sin(angle);
+        for(let k=0;k<(ridge?3:2);k++){
+          const distance=k===0?0:k===1?1.65:-1.96;
+          const x=a+dx*distance,z=b+dz*distance;
+          if(x<left||x>=right||z<top||z>=bottom||inKbrPilot(x,z))continue;
+          if(!ridge&&x>117&&x<124&&z>127&&z<142)continue; // book stalls and school walks
+          const s=(wooded?.69:.46)+((seed>>>(16+k*3))&7)*.042;
+          yield {x,z,s,kind:wooded?'shade':'courtyard'};
+        }
+      }
     }
   }
 }

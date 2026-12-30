@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Building } from './region';
+import { neighbourhoodNameAt, residentialLane } from './neighbourhood-facades';
 import { frame, type Ring } from './site-model-kit';
 import roofSurvey from './safilguda-roof-colors.json';
 
@@ -103,11 +104,18 @@ export function addDistrictRoofDetails(
   const flip=seed%2?1:-1,back=seed%5<2?-1:1;
   const u=w*.20*flip,v=d*.14*back;
   const garden=local.x>670&&local.z< -585;
-  const courtyard=local.z>290&&Math.abs(local.x)<300;
+  const neighbourhood=neighbourhoodNameAt(local.x,local.z);
+  const courtyard=neighbourhood==='himayatnagar'||(local.z>290&&Math.abs(local.x)<300);
+  const gardenTerrace=residentialLane(neighbourhood)&&!courtyard;
   const high=top+(office?.25:height>1.5?.246:.212);
   const sunroom=!office&&w>1.05&&d>.77&&seed%7<2;
+  // Small sloping rain covers over market stair enclosures. The high
+  // edge stays below the terrace cell's +.30 culling bound.
+  const marketCover=(neighbourhood==='abids'||neighbourhood==='secunderabad'||neighbourhood==='rtc'||neighbourhood==='malakpet')&&seed%5<3&&!building.roofMaterial&&!building.roofColor;
+  const raised=marketCover?high+.037:high;
   solid(panel(u,v,Math.min(office?.53:.34,w*.30),Math.min(office?.46:.28,d*.40)),
-    [high,high,high,high],sunroom?shadeCloth[seed%4]:finish,office?plant:cement);
+    [raised,high,high,raised],marketCover?(seed%2?clayTile:collectorBlue):sunroom?shadeCloth[seed%4]:finish,
+    office?plant:marketCover?weathered:cement);
   // An inset transom and shaded doorway on the inward wall of a stair room.
   if(sunroom&&(points.length!==4||seed%4===0)){
     const sideU=u-flip*(Math.min(.34,w*.30)*.5+.001);
@@ -122,6 +130,20 @@ export function addDistrictRoofDetails(
       const y=top+.115;
       solid(panel(-u,count===1?-v:(i-.5)*Math.min(.42,d*.34),Math.min(.49,w*.29),Math.min(.28,d*.27)),
         [y,y,y,y],vent,plant);
+    }
+  }else if(gardenTerrace&&w>1.18&&d>.83&&seed%7<2){
+    // A terracotta raised bed and two uneven clumps of foliage opposite
+    // the stair room. Occupies the tank bay for the same triangle cost.
+    const span=Math.min(.61,w*.30),depth=Math.min(.26,d*.30),rim=top+.09;
+    solid(panel(-u,-v,span,depth),[rim,rim,rim,rim],vine,pot);
+    for(const sign of [-1,1]){
+      const x=-u+sign*span*.235;
+      const base=panel(x,-v,span*.43,depth*.91),bud=at(x+sign*.018,-v+sign*.023);
+      for(let i=0;i<4;i++){
+        const paint=i===0||i===3?leaf:vine;
+        vertex(base[i],rim,paint,.78);vertex(base[(i+1)%4],rim,paint,.78);
+        vertex(bud,rim+(sign===flip?.101:.069),paint,1.23);
+      }
     }
   }else if(w>1.18&&d>.83&&seed%9<(garden?4:courtyard?1:2)){
     // A sloping fabric shade, scalloped light and two planted corners.

@@ -70,6 +70,33 @@ export class PassengerActivity {
     this.figures.put(this.used++,x,y,z,yaw,stride,size,bag,identity);
   }
 
+  // A train unloads in small groups. Offset each exit by its walk from the
+  // platform, then descend in the outside lane and disperse at the kerb.
+  stationWave(model:T.Object3D,age:number){
+    const paths:PassengerWalk[]|undefined=model.userData.passengerWalks;
+    if(!paths||age<7||this.used>=this.limit)return;
+    for(const walk of paths){
+      if(walk.kind!=='stairs')continue;
+      const {from,to}=walk;
+      const [x,y,z]=from[1]>to[1]?from:to,end=from[1]>to[1]?to:from;
+      const length=Math.hypot(end[0]-x,end[2]-z);
+      if(length<.1)continue;
+      const dx=(end[0]-x)/length,dz=(end[2]-z)/length;
+      const seed=Math.abs(Math.round(x*83+z*47)),travel=length/.092;
+      const run=this.street.exitRun(walk),duration=travel+run/.124;
+      const shift=walk.count>=3?.155:.018;
+      for(let i=0;i<5;i++){
+        const t=age-7-seed%6-i*1.94;
+        if(t<=0||t>=duration)continue;
+        const distance=t<travel?t*.092:length+(t-travel)*.124;
+        const a=x+dx*distance+dz*shift,b=z+dz*distance-dx*shift;
+        const h=t<travel?y+(end[1]-y)*t/travel:this.street.exitHeight(a,b,end[1],distance-length);
+        const size=smoothstep(t,0,.85)*smoothstep(duration-t,0,1.2)*(i<3?1:this.rush);
+        this.person(a,h,b,Math.atan2(dx,dz),Math.sin(t*7.2+i),size,i%2===0,seed+17+i);
+      }
+    }
+  }
+
   walks(model:T.Object3D,demand=0){
     const paths:PassengerWalk[]|undefined=model.userData.passengerWalks;
     if(!paths||!model.visible)return;

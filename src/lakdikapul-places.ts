@@ -27,5 +27,5 @@ export const lakdikapulSites:CitySite[]=Object.entries(newSites).map(([key,site]
 export const lakdikapulContext:CitySite[]=(['west','east'] as const).map(key=>({
   key:`lakdikapul:${key}`,id:`lakdikapul-${key}-street`,name:'Lakdikapul streets',category:'Street context',fact:'',
   center:key==='west'?[-8,13]:[26,25],span:47,angle:0,lift:0,radius:key==='west'?23:28,importance:0,
-  detailSpan:[65,118],footprintIds:survey[key].map(p=>p.id),footprintHeights:survey[key].map(p=>p.h),
+  detailSpan:[104,124],footprintIds:survey[key].map(p=>p.id),footprintHeights:survey[key].map(p=>p.h),
 }));

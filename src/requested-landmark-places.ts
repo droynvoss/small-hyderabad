@@ -58,7 +58,7 @@ const landmarks={
   },
   kmit:{
     id:'kmit-narayanaguda',name:'Keshav Memorial Institute of Technology',category:'Narayanaguda · Engineering college',
-    center:[269.1,83.15],pin:[273.9,79.35],span:29,angle:.48,lift:1.73,radius:16,clearTrees:[260.5,71.05,283.7,94.10],aliases:['KMIT','Sardar Patel Auditorium'],
+    center:[272,82.8],pin:[279.48,86.7],labelText:'KMIT',span:33,angle:.39,lift:2.04,radius:18,clearTrees:[260.5,69.3,284.9,94.10],aliases:['KMIT','Keshav Memorial Educational Society'],
     fact:'The engineering college opened in 2007. Sardar Patel Auditorium has a columned entry and a statue in its forecourt.',
   },
   academy:{
@@ -163,6 +163,13 @@ export const requestedLandmarks:CitySite[]=Object.entries(landmarks).map(([name,
   const key=name as Landmark;
   const parts=requestedFootprintIndex[key];
   const footprintIds=parts.map(([id])=>id);
+  // The canteen and covered parking belong to the campus. The three tiny
+  // generated outbuildings would otherwise sit on the gate and tree court.
+  if(key==='kmit')footprintIds.push(
+    '9aec63e7-a9cb-4288-87d0-c6f3cf53a86c','7f5865f3-a619-4f57-aae8-a0572c27b8b6',
+    '5778f2a2-a044-4bd5-a8d8-8d2645985e82','693c563e-4255-4399-9c6f-ec8fbd021a42',
+    '7481cd23-51aa-4fd2-9120-19fe187289cb',
+  );
   if(key==='waverock')footprintIds.push(...precinctIndex.wave);
   // Superseded roof polygon across the northern practice courts.
   if(key==='tennis')footprintIds.push('94af99da-6222-48f1-96e8-d449f674d9f3');

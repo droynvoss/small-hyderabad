@@ -227,7 +227,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     if(!preserveSelection)release();
   }
   const vicinity=new T.Box2();
-  function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace,passengers?:import('./passenger-activity').PassengerActivity,hold?:import('./bus-clearance').CrossingHold){
+  function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace,passengers?:import('./passenger-activity').PassengerActivity,hold?:import('./bus-clearance').CrossingHold,roadCoverageAt?:(x:number,z:number)=>number){
     const pinHeight=coarsePointer.matches?44:24;
     const topInset=coarsePointer.matches&&width<681?50:0;
     // Reject remote vehicles before sampling terrain or bridge heights.
@@ -431,7 +431,10 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       if(Math.abs(screen.x)>1.02||Math.abs(screen.y)>1.02||Math.abs(screen.z)>1)continue;
       // Finish the actual trip before clearing its stop. Keep reserving
       // this space until the last pixels of the body and lights have gone.
-      const coverage=next===here?T.MathUtils.smoothstep(here.minutes*60+20-clock,0,4):1;
+      // Keep tracking the trip while a camera flight crosses an unloaded district.
+      const pavement=span<400?roadCoverageAt?.(pose.position.x,pose.position.z)??1:1;
+      if(!pavement)continue;
+      const coverage=pavement*(next===here?T.MathUtils.smoothstep(here.minutes*60+20-clock,0,4):1);
       if(span<400){
         pose.updateMatrix();
         if(span<125&&requestAfter!==Infinity&&performance.now()>=requestAfter)requestDetail();

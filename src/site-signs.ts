@@ -26,6 +26,7 @@ const channelLetters=new Set([
   'DECATHLON','LIFESTYLE','CINEPOLIS','HARD ROCK CAFE','WESTIN','SHOPPERS STOP','TRIUMPH','MARUTI SUZUKI',
   'COCA COLA','HITACHI','D E SHAW & CO','BLUE TOKAI','THIRD WAVE','FABINDIA','LEONS','F3','AWFIS',
   'AIRTEL','SKECHERS','DUCATI','HONEYWELL','HYATT','TOSHIBA','TATA COMMUNICATIONS','CANON',
+  'VAN HEUSEN','KOHLER','ESSENSUALS',
   'HETERO','AIZANT','ROYAL ENFIELD','INFOSYS','TECH MAHINDRA','H M','ORACLE',
 ]);
 const blueLetters=new Set(['MAX','INOX','LULU MALL','NOVARTIS']);
@@ -153,6 +154,7 @@ export function installSigns(group:T.Group,signs:FacadeSign[],coverage?:SiteCove
       const marquee=key==='INORBIT';
       const [sx,sy,sw,sh]=key==='RATNADEEP'&&ratio>6?[0,0,768,103]:
         logo==='DOMINOS PIZZA'?[3,15,228,55]:marquee?[0,0,768,211]:
+        key==='SWISS CASTLE'?[165,0,170,170]:
         key==='DADU’S'?[17,64,531,249]:
         logo==='BROADWAY'?[73,352,935,375]:
         logo==='KIA'?[0,151,384,82]:logo==='COPART'?[0,124,400,152]:logo==='CMR'?[258,310,564,345]:logo==='RS BROTHERS'?[8,32,284,76]:

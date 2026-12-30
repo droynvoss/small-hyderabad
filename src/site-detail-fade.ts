@@ -2,6 +2,16 @@ import type { Material } from 'three';
 
 export type SiteCoverage = { value: number };
 
+// The screen-door mask is a transition, not a finish. Let the time-based
+// fade complete even when zoom stops between detail levels. Separate entry
+// and exit distances prevent a tiny zoom reversal from swapping it back.
+export function siteDetailTarget(span:number,near:number,far:number,current:number,focused=false){
+  // A deep link can open inside the fade band before the model has loaded.
+  if(focused&&span<far)return 1;
+  const threshold=near+(far-near)*(current>=.5?.72:.52);
+  return span<=near||span<threshold?1:0;
+}
+
 // The footprint and the model use complementary masks, so a shared wall
 // never blends through itself or writes both surfaces into the depth buffer.
 export function applySiteCoverage(material: Material, coverage: SiteCoverage, detailed: boolean, available?:SiteCoverage) {

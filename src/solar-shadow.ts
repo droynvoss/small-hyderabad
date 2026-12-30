@@ -6,7 +6,7 @@ export type SolarShadowUniforms={offset:{value:T.Vector2};strength:{value:number
 
 const lift=.023;
 const maxReach=22;
-const tipOpacity=.66;
+const tipOpacity=.76;
 
 function shadowRing(points:number[][],pad:number) {
   const ring=points.filter(([x,z],i)=>!i||(x!==points[i-1][0]||z!==points[i-1][1])&&
@@ -89,8 +89,58 @@ export function* buildSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainFi
   return geometry;
 }
 
+// One instanced wash per tile, shared by both canopy detail levels. Project
+// only individual crowns. Continuous woodland already has its own dark floor.
+export function canopyShadows(trees:{x:number;z:number;s:number;h:number;kind:string}[],
+  floor:(x:number,z:number)=>number,sun:SolarShadowUniforms) {
+  const roots:number[]=[],sizes:number[]=[];
+  const bounds=new T.Box3(),point=new T.Vector3();
+  for(const {x,z,s,h,kind} of trees){
+    if(h<.32||kind==='wood'||kind==='forest'||kind==='understory'||kind==='scrub')continue;
+    const y=floor(x,z),r=s*1.08;
+    bounds.expandByPoint(point.set(x,y,z));
+    roots.push(x,y+lift,z,r);
+    sizes.push(h*.66,(floor(x+r,z)-y)/r,(floor(x,z+r)-y)/r);
+  }
+  if(!roots.length)return;
+  const geo=new T.InstancedBufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute([-1,0,-1,-1,0,1,1,0,1,1,0,-1],3));
+  geo.setIndex([0,1,2,0,2,3]);
+  geo.setAttribute('root',new T.InstancedBufferAttribute(new Float32Array(roots),4));
+  geo.setAttribute('sizeSlope',new T.InstancedBufferAttribute(new Float32Array(sizes),3));
+  geo.instanceCount=roots.length/4;
+  geo.boundingSphere=bounds.expandByScalar(4).getBoundingSphere(new T.Sphere());
+  const material=new T.MeshBasicMaterial({color:'#293f62',transparent:true,depthWrite:false,toneMapped:false});
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.shadowOffset=sun.offset;
+    shader.uniforms.shadowStrength=sun.strength;
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',`
+      #include <common>
+      attribute vec4 root;
+      attribute vec3 sizeSlope;
+      uniform vec2 shadowOffset;
+      varying vec2 crownUV;`).replace('#include <begin_vertex>',`
+      crownUV=position.xz;
+      vec2 drift=shadowOffset*sizeSlope.x;
+      // Compress long sunset shadows to the immediate planting bed.
+      drift*=min(1.,root.w*1.85/max(.001,length(drift)));
+      vec2 spread=crownUV*root.w;
+      spread+=.42*drift*dot(crownUV,drift)/max(.001,length(drift));
+      vec2 delta=drift+spread;
+      vec3 transformed=root.xyz+vec3(delta.x,dot(sizeSlope.yz,delta),delta.y);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`
+      #include <common>
+      varying vec2 crownUV;
+      uniform float shadowStrength;`).replace('#include <alphatest_fragment>',`
+      vec2 lobe=abs(crownUV)-vec2(.26,.19);
+      float d=min(dot(crownUV,crownUV),dot(lobe,lobe)+.19);
+      diffuseColor.a*=shadowStrength*.86*(1.-smoothstep(.18,.59,d));`);
+  };
+  return new T.Mesh(geo,material);
+}
+
 export function createSolarShadowMaterial(uniforms:SolarShadowUniforms) {
-  const shade=new T.MeshBasicMaterial({color:'#263055',transparent:true,depthWrite:false,toneMapped:false});
+  const shade=new T.MeshBasicMaterial({color:'#334772',transparent:true,depthWrite:false,toneMapped:false});
   shade.customProgramCacheKey=()=> 'solar-cast-shadow';
   shade.onBeforeCompile=shader=>{
     shader.uniforms.shadowOffset=uniforms.offset;

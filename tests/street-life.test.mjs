@@ -176,3 +176,86 @@ test('street markets follow the outer kerb, leave flyovers clear and light up ex
   assert.ok(day>0&&night>day&&night<=24);
   assert.equal(counters(false),day);
 });
+
+function parade(x,z){
+  const {camera,tile,mass}=scene();
+  camera.position.set(x,40,z);
+  camera.lookAt(x,0,z);
+  camera.updateMatrixWorld();
+  mass.userData.shopEdges=[];
+  tile.userData.kerb=()=>undefined;
+  tile.userData.roadClearance.nearbyDistance=()=>1;
+  tile.userData.streetBounds=[x-22,z-22,x+22,z+22];
+  tile.userData.sidewalks={edges:[{k:'secondary',p:[[x-15,z],[x+15,z]]}],localRoads:[],
+    width:()=>.87,cut:()=>false,distanceToRoad:()=>1,exclusions:()=>()=>false};
+  return {camera,tile};
+}
+
+test('illustrated shopping strips fit scooter clusters between stalls and spare the fixed book walk',()=>{
+  for(const [x,z] of [[820.8,-938],[-549.4,-251.7],[119.97,134.51]]){
+    const {camera,tile}=parade(x,z),life=new StreetLife();
+    const pitches=marketPitches(tile.userData.sidewalks,tile.userData.streetBounds);
+    const bays=pitches.filter(p=>p.kind==='scooters');
+    assert.ok(bays.length&&bays.every(b=>!b.evening));
+    if(x===119.97){
+      assert.ok(pitches.some(p=>p.kind==='books'));
+      assert.ok(pitches.every(p=>p.x<=119.15||p.x>=120.85));
+    }
+    for(let i=0;i<9;i++)life.prepare([tile],camera,()=>0,[],true);
+    const mesh=life.group.getObjectByName('Kerbside scooters');
+    assert.ok(mesh.visible&&mesh.count>=2&&mesh.count<=15);
+    const first=mesh.instanceMatrix.array.slice(0,mesh.count*16);
+    mesh.geometry.computeBoundingBox();
+    const box=mesh.geometry.boundingBox;
+    assert.ok(box.max.z-box.min.z>.16&&box.max.z-box.min.z<.2);
+    for(let i=0;i<mesh.count;i++){
+      const u=first[i*16+12],v=first[i*16+14];
+      assert.ok(bays.some(b=>Math.hypot(u-b.x,v-b.z)<.15));
+      for(let j=0;j<i;j++)assert.ok(Math.hypot(u-first[j*16+12],v-first[j*16+14])>.12);
+    }
+    life.prepare([tile],camera,()=>0,[],true,undefined,true);
+    assert.deepEqual(mesh.instanceMatrix.array.slice(0,mesh.count*16),first);
+    tile.visible=false;
+    life.prepare([tile],camera,()=>0,[],true);
+    assert.equal(mesh.visible,false);
+  }
+});
+
+test('companions on a wide retail verge keep pace and yield to obstructions in their own lane',()=>{
+  const x=-549.4,z=-251.7;
+  for(const narrow of [false,true]){
+    const {camera,tile}=parade(x,z),life=new StreetLife();
+    // Leave only enough space for walking, eliminating independent stalls.
+    tile.userData.sidewalks.distanceToRoad=()=>.16;
+    tile.userData.sidewalks.exclusions=()=>((_u,v)=>narrow&&Math.abs(v-z)>.74);
+    life.prepare([tile],camera,()=>0,[],false);
+    for(const t of [0,3,16]){
+      const walkers=[];
+      life.animate({pedestrian:(u,y,v)=>walkers.push([u,v])},t,()=>0,()=>1);
+      assert.ok(walkers.length>0&&walkers.length<=24);
+      const friends=walkers.filter(([,v])=>Math.abs(v-z)>.74);
+      assert.equal(friends.length>0,!narrow);
+      for(const [u,v] of friends)assert.ok(walkers.some(([a,b])=>Math.abs(a-u)<.001&&Math.abs(Math.abs(v-b)-.128)<.001));
+    }
+  }
+});
+
+test('metro exits use clear pavement and ranks respect the direction of the approach',()=>{
+  const {camera,tile,mass}=scene(),life=new StreetLife(),model=new Group();
+  const road={k:'primary',p:[[-15,0],[15,0]],oneway:1};
+  const walk={kind:'stairs',from:[-2,1,6],to:[0,.05,6],count:3};
+  model.userData.passengerWalks=[walk];
+  const stop={station:{p:[0,0]},model,coverage:{value:1}};
+  const stations=new Map([['metro-test',stop]]);
+  mass.userData.shopEdges=[];
+  tile.userData.sidewalks={edges:[road],localRoads:[],width:()=>1,cut:()=>false,
+    distanceToRoad:()=>1,exclusions:()=>x=>x>1&&x<2};
+  const autos=[];
+  life.prepare([tile],camera,()=>0,autos,false,undefined,true,undefined,stations);
+  assert.equal(life.exitRun(walk),.92);
+  const ranks=mass.userData.shopEdges.filter(p=>p.area==='rank');
+  assert.ok(ranks.length&&ranks.every(p=>p.dx===1&&Math.abs(p.x)>7));
+  model.visible=false;
+  life.prepare([tile],camera,()=>0,autos,false,undefined,true,undefined,stations);
+  assert.equal(life.exitRun(walk),0);
+});

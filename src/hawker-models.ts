@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-export const hawkerKinds=['chai','fruit','flowers','dosa','juice','chaat'] as const;
+export const hawkerKinds=['chai','fruit','flowers','dosa','juice','chaat','books'] as const;
 export type HawkerKind=typeof hawkerKinds[number];
 
 type Point=[number,number,number];
@@ -8,7 +8,7 @@ const iron=0x384444,steel=0x9baaa9,tin=0xdce0d4,brass=0xd59b4d,wood=0x9e623b,
   ivory=0xffedc6,coal=0x2c2828,leaf=0x527b37,mango=0xffae23,red=0xc84431;
 const paints={
   chai:[0x187167,0xb34829],fruit:[0x459086,0x168363],flowers:[0x305273,0xb13561],
-  dosa:[0x397193,0xe27525],juice:[0x147983,0x189ca0],chaat:[0xb43a28,0xaa2337],
+  dosa:[0x397193,0xe27525],juice:[0x147983,0x189ca0],chaat:[0xb43a28,0xaa2337],books:[0x325c61,0xb54531],
 };
 
 function vertices(geometry:T.BufferGeometry){
@@ -74,7 +74,7 @@ export function hawkerModel(kind:HawkerKind){
   shadow(0,0,.177,.095);
   box(0,.071,0,.291,.055,.119,paint);
   box(0,.042,0,.312,.009,.114,iron);
-  box(0,.102,0,.317,.009,.133,kind==='fruit'||kind==='flowers'?wood:tin);
+  box(0,.102,0,.317,.009,.133,kind==='fruit'||kind==='flowers'||kind==='books'?wood:tin);
   box(0,.089,.061,.293,.006,.004,ivory);
   part(cube,0,.096,.063,.288,.003,.003,0xffb95d,undefined,lights);
   box(0,.06,.061,.28,.004,.004,brass);
@@ -189,6 +189,25 @@ export function hawkerModel(kind:HawkerKind){
     for(let j=0;j<3;j++){
       pot(-.119+j*.043,.115,.043,.02,.016,tin,true);
       pot(-.119+j*.043,.124,.043,.016,.003,[mango,red,leaf][j]);
+    }
+  }else if(kind==='books'){
+    // Worn block-colour jackets, ivory page edges, a tilted row of covers
+    // propped against the rail and different-height stacks on the counter.
+    const covers=[0xb03b32,0xca8a31,0x277679,0x476391,0x833d54];
+    box(0,.144,-.053,.276,.012,.009,wood);
+    for(let i=0;i<6;i++){
+      const x=i*.044-.11,h=.055+(i%3)*.005;
+      const lean=turn.setFromAxisAngle(axis.set(1,0,0),-.22);
+      part(cube,x,.107+h/2,-.035,.041,h,.011,covers[i%5],lean);
+      part(cube,x,.117+h/2,-.031,.031,.008,.003,ivory,lean);
+    }
+    for(let i=0;i<5;i++){
+      const x=i*.054-.108,n=2+(i*3)%4;
+      for(let j=0;j<n;j++){
+        const y=.112+j*.011,c=covers[(i+j)%5];
+        box(x,y,.027,.046,.01,.059,c);
+        box(x,y,.057,.042,.006,.002,ivory);
+      }
     }
   }else{
     const flowers=kind==='flowers';

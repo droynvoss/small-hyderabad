@@ -183,7 +183,7 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
   function metroStructureHeights(id:string,points:Point[]) {
     const model=city['metroModels'].getObjectByName(id);
     if(!model?.visible)return [];
-    const meshes=drawables(model).filter(mesh=>['solid','metal','ground'].includes(mesh.name));
+    const meshes=drawables(model).filter(mesh=>['solid','metal','ground','roof-glazing'].includes(mesh.name));
     return points.map(point=>Math.max(-150,...surfaceAt(meshes,point))-city['elevationAt'](...point));
   }
 

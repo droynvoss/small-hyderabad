@@ -46,7 +46,13 @@ test('automatic sky weights change smoothly and presets represent the local sola
   const evening=solarLighting('sunset',date);
   const dark=solarLighting('night',date);
   assert.equal(day.mode,'day');
-  assert.ok(day.altitude>=auto.altitude&&day.daylight===1);
+  assert.ok(day.altitude<auto.altitude&&day.daylight===1);
+  // Keep enough lateral light for the projected silhouettes in every season.
+  for(let month=0;month<12;month++){
+    const sample=solarLighting('day',Date.UTC(2026,month,15,6));
+    assert.ok(sample.azimuth>180&&sample.altitude>35&&sample.altitude<62);
+    assert.equal(sample.daylight,1);
+  }
   assert.equal(evening.mode,'sunset');
   assert.ok(evening.altitude>0&&evening.altitude<5&&evening.warmth>.85);
   assert.equal(dark.mode,'night');

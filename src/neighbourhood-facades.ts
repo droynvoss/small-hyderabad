@@ -1,3 +1,4 @@
+import { quarterBounds } from './illustrated-quarter.ts';
 import { Color, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import { pavementWidth, smoothRoad } from './road-layout.mjs';
 import { shelterOverlaps } from './street-margins.mjs';
@@ -8,20 +9,42 @@ import type { Facade } from './building-art';
 // Centre and half-extents in map coordinates, ground-floor shop mix, limewash and roof tones.
 // Signage evokes the trade of the street, without assigning names to unsurveyed businesses.
 const districts=[
-  ['abids',160,193,112,84,92,0xe7ceab,0xa9987b],
+  ['abids',...quarterBounds.abids,92,0xe7ceab,0xa9987b],
   ['dilsukh',635,409,145,72,85,0xe6c0a1,0xac9589],
   ['ameerpet',-186,-364,84,89,87,0xcbd4d3,0x949ba1],
-  ['jubilee',-582,-292,151,128,31,0xeaded0,0xa97c64],
+  ['jubilee',...quarterBounds.jubilee,31,0xeaded0,0xa97c64],
   ['kphb',-719,-974,180,126,66,0xe8d8bf,0xb0b6b3],
   ['begum',59,345,66,60,94,0xc9a477,0x937d69],
   ['banjara',-294,-155,139,107,42,0xe0cfc5,0xb59787],
   ['old',111,508,154,117,83,0xe7c191,0xaf906d],
+  ['sainikpuri',...quarterBounds.sainikpuri,64,0xe1dcc4,0xbab096],
+  // The optional final column picks an existing family of illustrated bays.
+  // Small areas take precedence over the wider washes that follow them.
+  ['chikkadpally',321,42,52,45,67,0xf0cc98,0xb99375,4],
+  ['himayatnagar',268,43,75,63,61,0xeac9b1,0xb6a998,4],
+  ['rtc',337,-24,70,57,88,0xe5aa8e,0xa88476,1],
+  ['musheerabad',373,-148,69,107,70,0xe9c198,0xab9586,5],
+  ['secunderabad',...quarterBounds.secunderabad,84,0xf1d6af,0xac8976,0],
+  ['begumpet',36,-421,111,54,53,0xcadbd8,0x8f9eaa,2],
+  ['tarnaka',...quarterBounds.tarnaka,50,0xe4d6b7,0xbba38e,8],
+  ['habsiguda',808,-164,91,69,57,0xd4ded3,0x94aca8,4],
+  ['uppal',996,65,80,135,64,0xe5bd97,0xb49082,4],
+  ['malakpet',371,337,135,76,78,0xe3b68e,0xa88273,5],
+  ['kothapet',828,473,77,81,71,0xf0d1ac,0xb09888,1],
+  ['lbnagar',881,610,92,88,75,0xedc5a1,0xa99791,4],
+  ['moosapet',-423,-761,84,134,66,0xe8c6ab,0x999b9b,4],
+  ['erragadda',-327,-545,72,112,70,0xe2c8af,0x9c9689,2],
+  ['miyapur',-961,-1016,103,81,57,0xdbd8ca,0xa9afb8,4],
+  ['yusufguda',-388,-335,101,60,59,0xe9c6a6,0xb8977d,4],
+  ['madhapur',-756,-403,130,83,47,0xcad9d7,0x93a6af,3],
+  ['hitec',-890,-467,99,76,32,0xd9ded8,0x8899a7,3],
+  ['khairatabad',-50,-72,62,119,60,0xe6cfb4,0xada093,0],
 ] as const;
 type District=typeof districts[number];
 const paints=districts.map(d=>[new Color(d[6]),new Color(d[7])]);
 
 export function neighbourhoodAt(x:number,z:number){
-  if(x<-899||x>780||z<-1100||z>625)return -1;
+  if(x<-1064||x>1076||z<-1100||z>698)return -1;
   // Keep the hand-authored streets around Charminar.
   if(z>414&&z<467&&x>58&&x<147)return -1;
   for(let i=0;i<districts.length;i++){
@@ -31,22 +54,56 @@ export function neighbourhoodAt(x:number,z:number){
   return -1;
 }
 
+export function neighbourhoodNameAt(x:number,z:number){
+  const district=neighbourhoodAt(x,z);
+  return district<0?undefined:districts[district][0];
+}
+
 // Reuse the tile's corrected roads. No city-wide scan or work in the render loop.
-type Segment={x:number;z:number;dx:number;dz:number;len:number;r:number};
+type Segment={x:number;z:number;dx:number;dz:number;len:number;r:number;lane:boolean};
 const roadCells=new WeakMap<Road[],Map<number,Segment[]>>();
 const cell=(x:number)=>Math.floor(x/8);
 const key=(i:number,j:number)=>i*65536+j;
-const range=3.6;
+const range=4.35;
+
+// Only the garden districts use side lanes to orient residential entries.
+// Leave those roads out of the arterial retail mix everywhere.
+export function residentialLane(id:string|undefined){
+  return id==='secunderabad'||id==='sainikpuri'||id==='jubilee'||id==='himayatnagar'||
+    id==='tarnaka'||id==='habsiguda'||id==='chikkadpally'||id==='yusufguda'||id==='begumpet';
+}
+const gardenAreas=districts.filter(([id])=>residentialLane(id));
+export function illustratedBlock(x:number,z:number){
+  const id=neighbourhoodNameAt(x,z);
+  return residentialLane(id)||id==='abids';
+}
+function gardenDistrict([x,z]:number[]){
+  for(const d of gardenAreas){
+    if(Math.abs(x-d[1])<d[3]+range&&Math.abs(z-d[2])<d[4]+range)return true;
+  }
+  return false;
+}
+// The through-traffic graph omits quiet lanes. Keep these only in the
+// residential frontage lookup, away from the vehicle and road-trimming graph.
+export function frontageRoads(edges:Road[],roads:Road[],west:number,north:number,size:number){
+  if(!gardenAreas.some(([,x,z,w,h])=>west<x+w+range&&west+size>x-w-range&&north<z+h+range&&north+size>z-h-range))return edges;
+  const lanes=roads.filter(r=>(r.k==='residential'||r.k==='unclassified')&&!r.y&&r.p.some(p=>
+    p[0]>=west-range&&p[0]<=west+size+range&&p[1]>=north-range&&p[1]<=north+size+range&&gardenDistrict(p)));
+  return lanes.length?[...edges,...lanes]:edges;
+}
 
 function index(roads:Road[]){
   const cells=new Map<number,Segment[]>();
   for(const road of roads){
-    if(road.y||!['trunk','primary','secondary','tertiary'].includes(road.k))continue;
+    if(road.y)continue;
+    const lane=road.k==='residential'||road.k==='unclassified';
+    if(!lane&&!['trunk','primary','secondary','tertiary'].includes(road.k))continue;
+    if(lane&&!road.p.some(gardenDistrict))continue;
     const r=pavementWidth(road)*.5,path=smoothRoad(road.p,r*2);
     for(let i=1;i<path.length;i++){
       const [x,z]=path[i-1],[u,v]=path[i],len=Math.hypot(u-x,v-z);
       if(len<.001)continue;
-      const edge={x,z,dx:(u-x)/len,dz:(v-z)/len,len,r};
+      const edge={x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,lane};
       for(let a=cell(Math.min(x,u)-range);a<=cell(Math.max(x,u)+range);a++){
         for(let b=cell(Math.min(z,v)-range);b<=cell(Math.max(z,v)+range);b++){
           const k=key(a,b),list=cells.get(k);
@@ -69,6 +126,7 @@ function requestPlate(){
   const url=new URL('./street-fronts.webp',import.meta.url).href;
   streetPlate.value=new TextureLoader().load(url,()=>{streetPlateReady.value=1;});
   streetPlate.value.colorSpace=SRGBColorSpace;
+  streetPlate.value.anisotropy=2;
 }
 
 const homes=/^(apartments|residential|house|detached|bungalow)$/;
@@ -148,18 +206,22 @@ export function neighbourhoodStyle(building:Building,x:number,z:number,height:nu
     if(seed%101>=100*weight)return;
   }else if(!facade||residential||building.facadeColor||building.facadeMaterial||
       (!commercial&&(seed%100>=retail||height>2.1)))return;
-  if(!roads?.length)return;
+  // Preserve the surveyed elevation. A replacement atlas would hide it.
+  if(!roads?.length||building.facadeColor||building.facadeMaterial)return;
   const edges=(roadCells.get(roads)??index(roads)).get(key(cell(x),cell(z)));
-  const villa=id==='banjara'||id==='jubilee';
+  const garden=residentialLane(id);
+  const villa=id==='banjara'||garden;
   const localHome=!commercial&&(villa||id==='kphb'||id==='old')&&height<3.5;
   if(!edges&&!localHome)return;
-  let distance=range*range,roadX=x,roadZ=z,r=0;
+  const deepLot=garden&&localHome&&id in quarterBounds;
+  let distance=deepLot?range*range:3.6*3.6,roadX=x,roadZ=z,r=0,lane=false;
   if(edges)for(const edge of edges){
+    if(edge.lane&&(!garden||!localHome))continue;
     const along=Math.min(edge.len,Math.max(0,(x-edge.x)*edge.dx+(z-edge.z)*edge.dz));
     const u=edge.x+along*edge.dx,v=edge.z+along*edge.dz,d=(u-x)**2+(v-z)**2;
-    if(d<distance){distance=d;roadX=u;roadZ=v;r=edge.r;}
+    if(d<distance){distance=d;roadX=u;roadZ=v;r=edge.r;lane=edge.lane;}
   }
-  const shop=r>0&&!residential&&(commercial||seed%100<retail);
+  const shop=r>0&&!lane&&!residential&&(commercial||seed%100<retail);
   if(!shop&&!localHome)return;
   const ring=building.p;
   let face:number[]|undefined,end:number[]|undefined,score=0,margin=0;
@@ -178,7 +240,7 @@ export function neighbourhoodStyle(building:Building,x:number,z:number,height:nu
     const toward=(roadX-x)*-dz+(roadZ-z)*dx;
     if(toward<=across||toward*toward<.54*distance*len2)continue;
     const gap=(toward-across)/Math.sqrt(len2)-r;
-    if(gap>1.55||gap<-.04||toward<=score)continue;
+    if(gap>(deepLot?2.1:1.55)||gap<-.04||toward<=score)continue;
     score=toward;face=a;end=b;margin=gap;
   }
   if(!face)return;
@@ -186,8 +248,9 @@ export function neighbourhoodStyle(building:Building,x:number,z:number,height:nu
   // geometry, business names, extra textures or per-shop draw calls.
   if(district<0)return {id,roadX,roadZ,face,profile:3,awning:false};
   requestPlate();
-  const home=id==='old'?4:id==='kphb'||height>1.55?3:id==='banjara'?2:seed%2;
-  const profile=shop?10+district*3+(seed%3):5+home;
+  const home=id==='old'?4:id==='kphb'||id==='himayatnagar'||height>1.65?3:id==='banjara'||id==='jubilee'?2:seed%2;
+  const trade=districts[district][8]??district;
+  const profile=shop?10+trade*3+(seed%3):5+home;
   let awning=false;
   if(shop&&end&&edges&&margin>.34&&seed%5<3){
     // A second carriageway, bend or intersection can be closer to one end
@@ -203,6 +266,7 @@ export function streetFace(style:Style,a:number[],_b:number[],profile:number){
   return style.face===a?style.profile:profile;
 }
 
+const linen=new Color('#f9e0b0');
 const canvas=[0xb24d3c,0xe8bf70,0x347572,0x475887,0x887150].map(c=>new Color(c));
 
 /** A shallow folded shade in the existing wall batch. Match the slope of
@@ -224,7 +288,32 @@ export function appendAwning(style:Style,profile:number,a:number[],b:number[],y1
     const t=i/steps;
     if(clearance.nearbyDistance(l+x+(u-l)*t,m+z+(v-m)*t,-Infinity,.092)<.092)return;
   }
+  // Some traders use two-tone canvas with a narrow hanging valance.
+  // Bake the colours into the wall batch to avoid texture switches.
+  if(profile%3===0){
+    const panels=length<1.8?5:9;
+    const stitch=(i:number,edge:number,c:Color)=>{
+      const t=i/panels,h=left+(right-left)*t;
+      const tone=edge===0?.74:edge===1?1.12:.62;
+      positions.push(l+(u-l)*t+(edge?x:0),h-(edge===0?0:edge===1?.035:.067),m+(v-m)*t+(edge?z:0));
+      colors.push(c.r*tone,c.g*tone,c.b*tone);
+      facades.push(0,0,0,0);
+    };
+    for(let i=0;i<panels;i++){
+      const c=i%2?linen:shade;
+      for(let j=0;j<2;j++){
+        stitch(i,j,c);stitch(i,j+1,c);stitch(i+1,j+1,c);
+        stitch(i,j,c);stitch(i+1,j+1,c);stitch(i+1,j,c);
+      }
+    }
+    return;
+  }
   positions.push(l,left,m,l+x,left-.035,m+z,u+x,right-.035,v+z,
     l,left,m,u+x,right-.035,v+z,u,right,v);
-  for(let i=0;i<6;i++){colors.push(shade.r,shade.g,shade.b);facades.push(0,0,0,0);}
+  // Darken the seam under the lintel while leaving a sun-bleached hem.
+  for(let i=0;i<6;i++){
+    const tone=i===0||i===3||i===5?.71:1.17;
+    colors.push(shade.r*tone,shade.g*tone,shade.b*tone);
+    facades.push(0,0,0,0);
+  }
 }
