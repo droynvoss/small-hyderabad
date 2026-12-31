@@ -114,6 +114,8 @@ import { citySiteById, citySites, type CitySite } from './city-site-places';
 import { nimsConstructionTreeBounds } from './ten-public-places';
 import { skylineFootprints, supersededSkylineFootprints } from './skyline-site-places';
 import { hitecFillFootprints, supersededHitecFootprints } from './hitec-fill-places';
+import { memorialTops } from './memorial-measurements';
+import { labelProfile, labelRise } from './label-profile';
 import { clampMapPolar, landmarkLabelGap, roofLabelRise, ISOMETRIC_POLAR, MAX_MAP_POLAR, MIN_MAP_POLAR, updateMapDepth } from './map-camera.mjs';
 import { busMassing } from './bus-places';
 import { heritageContextHeights, heritageMassing, supersededHeritageFootprints } from './heritage-district-places';
@@ -244,8 +246,8 @@ const stationLabelOffsets=[
   [-78,-27],[78,-27],[-78,0],[78,0],[-78,27],[78,27],[-27,-81],[27,-81],[-27,81],[27,81],
   [-55,-56],[55,-56],[-55,70],[55,70],[-104,-18],[104,-18],[-102,22],[102,22],
 ];
-type Label={element:HTMLElement;gap?:number;lastOpacity?:string;lastX?:number;lastY?:number;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;offsetLabel?:boolean;roof?:CitySite['labelRoof'];campus?:{switchSpan:number;kind:'campus'|'building'}};
-type SiteDetail={site:CitySite;near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3;loading?:boolean;retryAt?:number;lastSeen?:number};
+type Label={element:HTMLElement;profile?:Float32Array;castRise?:number;gap?:number;lastOpacity?:string;lastX?:number;lastY?:number;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;offsetLabel?:boolean;roof?:CitySite['labelRoof'];campus?:{switchSpan:number;kind:'campus'|'building'}};
+type SiteDetail={site:CitySite;labels?:Label[];near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3;loading?:boolean;retryAt?:number;lastSeen?:number};
 type CloseArtwork={span:number;load?:()=>Promise<T.Group>;group?:T.Group};
 type MetroDetail={station:Station;coverage:SiteCoverage;model?:T.Group};
 type CameraArrival={ready?:()=>void;done:()=>void};
@@ -414,7 +416,15 @@ export class City {
   private readonly massingByTile=new Map<string,Building[]>();
   private addLabel(label:Label){
     this.labels.push(label);
+    if(label.requiredSite)(label.requiredSite.labels??=[]).push(label);
     if(label.id&&!this.labelsById.has(label.id))this.labelsById.set(label.id,label);
+  }
+  private measureLabel(label:Label,model:T.Object3D,span:number){
+    // Explicit roof outlines identify an individual tenant on a shared site.
+    if(label.roof)return;
+    const pin=label.position;
+    label.profile=labelProfile(model,pin,span,this.elevationAt(pin.x,pin.z),label.id);
+    this.labelsDirty=true;
   }
   private readonly labelOrders:Label[][]=[];
   private sortedLabelCount=0;
@@ -1596,6 +1606,8 @@ export class City {
       model.visible=false;
       detail.model=model;
       this.metroModels.add(model);
+      const label=this.labelsById.get(station.id);
+      if(label)this.measureLabel(label,model,this.stationPlaces.get(station.id)?.span??24);
       setModelNight(model,this.mode==='night');
       const place=this.stationPlaces.get(station.id);
       if(place)for(const shell of model.children){
@@ -1659,6 +1671,8 @@ export class City {
   }
   private installRailStation(id:string,model:T.Group) {
     this.railModelById.set(id,model);
+    const label=this.labelsById.get(id);
+    if(label)this.measureLabel(label,model,this.stationPlaces.get(id)?.span??24);
     if(model.userData.passengers)this.forecourts.push({station:model,id:id.replace(/^rail-/,''),people:model.userData.passengers,load:0});
     if(model.userData.constructionCranes)this.junctionWorks={station:model,cranes:model.userData.constructionCranes,traffic:model.userData.junctionTraffic};
     const place=this.stationPlaces.get(id);
@@ -1817,6 +1831,10 @@ export class City {
       detail.model=model;
       detail.retryAt=undefined;
       detail.bounds=new T.Box3().setFromObject(model).expandByScalar(12);
+      for(const label of detail.labels??[]){
+        const span=label.id?placesById.get(label.id)?.span:undefined;
+        this.measureLabel(label,model,span??site.span);
+      }
       model.visible=false;
       this.siteModels.add(model);
       detail.lastSeen=this.simTime;
@@ -1937,6 +1955,15 @@ export class City {
       detail.bounds=new T.Box3().setFromObject(model);
       model.visible=false;
       this.officeModels.add(model);
+      const label=this.labelsById.get(site.id);
+      if(label){
+        this.measureLabel(label,model,placesById.get(site.id)?.span??24);
+        // A wide flat slab can have all four vertices outside the local grid.
+        if(!label.profile&&!label.roof){
+          const c=Math.cos(site.rotation),s=Math.sin(site.rotation);
+          label.roof=site.plan.map(([x,z])=>[site.center[0]+x*c+z*s,site.center[1]+z*c-x*s]);
+        }
+      }
       const place=placesById.get(site.id);
       if(place)this.addTarget(model,place,()=>coverage.value>.32);
       this.needsRender=true;
@@ -2162,6 +2189,7 @@ export class City {
       if(label&&place){
         label.position.copy(this.registerPlaceModel(place,model));
         label.gap=place.id==='buddha'?.42:1.1;
+        this.measureLabel(label,model,place.span);
       }
     }
     this.labelsDirty=true;
@@ -3286,11 +3314,13 @@ export class City {
       let button=site?undefined:this.placeButton(p,title,station,root);
       this.addLabel({
         get element(){return button??=city.placeButton(p,title,station,city.labelRoot);},
+        castRise:site&&memorialTops[p.id]?memorialTops[p.id]-site.lift:undefined,
         position:pin,gap:model?(p.id==='buddha'?.42:1.1):1,priority:true,id:p.id,max,offsetLabel:site?.offsetLabel,roof:site?.labelRoof,w:title.length*6+(station?29:23),station,
         // The district anchor sits on Keyes High School. Hand over to campus pins up close.
         min:p.id==='central-secunderabad'?67:undefined,
         regionRank:campus?.kind==='campus'?4.5:regionRank,overview,requiredSite,campus,strictMax:p.labelSpan!==undefined,
       });
+      if(model)this.measureLabel(this.labels.at(-1)!,model,p.span);
   }
   private buildLabels(transit:TransitData) {
     const labels=document.createDocumentFragment();
@@ -3433,7 +3463,8 @@ export class City {
       // Project the highest roof corner, keeping the normal pixel gap above it.
       // The near edge changes as the map turns, even for a horizontal roof.
       const shell=l.requiredSite&&l.requiredSite.site.id===l.id?l.requiredSite.model?.userData.labelRoof:undefined;
-      const rise=l.roof?roofLabelRise(point,l.roof,point.y,m):shell?roofLabelRise(point,shell.ring,shell.top,m):0;
+      const roof=l.roof?roofLabelRise(point,l.roof,point.y,m):shell?roofLabelRise(point,shell.ring,shell.top,m):0;
+      const rise=Math.max(roof,(l.castRise??0)*m[5],l.profile?labelRise(l.profile,point.y,m):0);
       const py=m[1]*point.x+m[5]*point.y+m[9]*point.z+m[13]+rise+
         (l.gap?landmarkLabelGap(m[5],height,l.gap):0);
       if(py>1||(py< -1&&!l.exhibit))continue;
@@ -3503,8 +3534,11 @@ export class City {
       if(!fits(u,v)){
         show=false;
         const offsets=metroPin?metroLabelOffsets:railPin?stationLabelOffsets:offsetPin?overviewLabelOffsets:
-          !l.offsetLabel?[]:l.roof||shell?roofLabelOffsets:storefrontLabelOffsets;
+          !l.offsetLabel?[]:l.roof||shell||l.profile?roofLabelOffsets:storefrontLabelOffsets;
         for(const [dx,dy] of offsets){
+          // Collision retries must also respect the silhouette, including
+          // overview pins which can otherwise jump below their anchor.
+          if(!networkPin&&dy>0)continue;
           if((!metroPin&&baseY+dy>height-90)||!fits(baseX+dx,baseY+dy))continue;
           u=baseX+dx;v=baseY+dy;show=true;break;
         }
@@ -4229,6 +4263,8 @@ export class City {
         addModel:(group,id,coverage)=>{
           const place=this.expansionPlaces.get(id)??placesById.get(id);
           if(!place)return ()=>{};
+          const label=this.labelsById.get(id);
+          if(label)this.measureLabel(label,group,place.span);
           const before=this.mapTargets.length;
           for(const mesh of group.children)if(mesh instanceof T.Mesh&&!/lamp|light/.test(mesh.name))
             this.addTarget(mesh,place,()=>group.visible&&group.parent?.parent?.visible===true&&coverage.value>.32
