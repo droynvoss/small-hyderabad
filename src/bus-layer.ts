@@ -207,6 +207,9 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
   // thousand buses, most of which never need a DOM node.
   const cells=new Map<number,number>();
   const links:number[]=[];
+  const trackedBody={a:new T.Vector3(),b:new T.Vector3()};
+  const trackedPath={count:0,segments:[trackedBody]};
+  const trackedTip=new T.Vector3();
   let selected:Trip|undefined;
   let status='';
   const target=new T.Vector3();
@@ -228,6 +231,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
   }
   const vicinity=new T.Box2();
   function update(now:number,camera:T.Camera,width:number,h:number,span:number,blocks:RailPinBounds[],center:T.Vector3,night:boolean,paused:boolean,street?:BusSpace,passengers?:import('./passenger-activity').PassengerActivity,hold?:import('./bus-clearance').CrossingHold,roadCoverageAt?:(x:number,z:number)=>number){
+    trackedPath.count=0;
     const pinHeight=coarsePointer.matches?44:24;
     const topInset=coarsePointer.matches&&width<681?50:0;
     // Reject remote vehicles before sampling terrain or bridge heights.
@@ -440,6 +444,18 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
         if(span<125&&requestAfter!==Infinity&&performance.now()>=requestAfter)requestDetail();
         const mesh=fleet[trip.livery];
         serviceMatrix(mesh,mesh.count++,pose.matrix,coverage);
+        if(selected===trip&&coverage>.5&&span<90){
+          trackedPath.count=1;
+          trackedBody.a.set(0,.19,-half).applyMatrix4(pose.matrix);
+          trackedBody.b.set(0,.19,half).applyMatrix4(pose.matrix);
+          // The upper end changes as the bus turns. Anchor the number
+          // above both ends, including the width of the roof.
+          for(let i=0;i<2;i++){
+            trackedTip.copy(i?trackedBody.b:trackedBody.a);
+            trackedTip.y+=.21;
+            screen.y=Math.max(screen.y,trackedTip.project(camera).y+.16*camera.projectionMatrix.elements[5]);
+          }
+        }
         if(passengers&&move.boarding&&coverage>.9&&!(route.parkAfterArrival&&here===next)){
           const {x,y,z}=pose.position;
           const airport=route.pushpak&&Math.abs(z-1858.33)<.22&&Math.abs(x+364.46)<3.5;
@@ -628,5 +644,5 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       if(!selected)inspect();
     }
   }
-  return {group,bounds,shelters:shelters?.mesh,update,hide,dispose,release,resume,shuffle,pickStop,get selection(){return selected;},get tracking(){return selected?target:undefined;},get status(){return status;}};
+  return {group,bounds,shelters:shelters?.mesh,update,hide,dispose,release,resume,shuffle,pickStop,get selection(){return selected;},get tracking(){return selected?target:undefined;},get followedBus(){return selected&&trackedPath.count?trackedPath:undefined;},get status(){return status;}};
 }

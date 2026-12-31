@@ -115,6 +115,7 @@ import { nimsConstructionTreeBounds } from './ten-public-places';
 import { skylineFootprints, supersededSkylineFootprints } from './skyline-site-places';
 import { hitecFillFootprints, supersededHitecFootprints } from './hitec-fill-places';
 import { memorialTops } from './memorial-measurements';
+import { serviceBounds, TransitCutaway } from './transit-cutaway';
 import { coversBody, labelBody, labelProfile, labelRise } from './label-profile';
 import { clampMapPolar, landmarkLabelGap, roofLabelRise, ISOMETRIC_POLAR, MAX_MAP_POLAR, MIN_MAP_POLAR, updateMapDepth } from './map-camera.mjs';
 import { busMassing } from './bus-places';
@@ -607,6 +608,7 @@ export class City {
   private stationModels?:T.Group;
   private stationLinking=false;
   private readonly stationApproach=new T.Sphere(new T.Vector3(),65);
+  private readonly transitCutaway=new TransitCutaway();
   private metroModels=new T.Group();
   private metroDetails:Map<string,MetroDetail>;
   private readonly guidewayGrade:ReturnType<typeof metroGrade>;
@@ -1511,6 +1513,7 @@ export class City {
   private buildStationModels(){
     const coverages=new Map([...this.metroDetails].map(([id,{coverage}])=>[id,coverage]));
     const models=createStationModels(this.transitData,this.elevationAt,coverages);
+    for(const child of models.children)if(this.metroDetails.has(child.userData.stationId))this.transitCutaway.attach(child);
     this.siteNightField.attach(models);
     this.root.add(models);
     return models;
@@ -1607,6 +1610,7 @@ export class City {
       const platforms=stationPlatforms(station,this.metroRoutes);
       const model=await artwork.createMetroArtwork(station,platforms,this.metroColors,this.terrain,coverage,this.siteBuildAbort.signal,this.waitForMobileDetail);
       if(!model)return;
+      this.transitCutaway.attach(model);
       const prepared=this.prepareArtwork(model);
       if(prepared)await prepared;
       if(this.disposed){disposeTile(model);return;}
@@ -3238,6 +3242,7 @@ export class City {
         rails.add(run);
       }
     }
+    this.transitCutaway.attach(this.tracks);
     this.prelinkArtwork(this.tracks);
   }
   private buildTransitHighlights(kind:TransitKind) {
@@ -3457,6 +3462,12 @@ export class City {
     const m=this.viewProjection.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse).elements;
     // The selected pin still has first choice of screen space, even outside
     // its usual zoom tier. A new destination needn't sort thousands of pins.
+    const service=this.motion.followedMetro??this.buses?.followedBus;
+    if(service?.count&&span<90){
+      const body=serviceBounds(service,m,width,height);
+      bodies.push(body);
+      this.trainLabelObstacles.push(body);
+    }
     const pinned=this.labelsById.get(this.selected);
     for(let i=pinned?-1:0;i<sorted.length;i++) {
       const l=i<0?pinned!:sorted[i];
@@ -4203,6 +4214,7 @@ export class City {
       this.focusBands.style.setProperty('--edge-focus',String(edge/100));
       this.edgeFocus=edge;
     }
+    this.transitCutaway.update(this.camera,span,this.motion.followedMetro,this.buses?.followedBus);
     this.renderer.render(this.scene,this.camera);
     if(this.motionRaster&&(span>220||this.crossingDistricts||this.animation)){
       const gl=this.renderer.getContext() as WebGL2RenderingContext;
@@ -4487,6 +4499,7 @@ export class City {
   releaseTrain() {
     if(this.trackedTrain===undefined)return;
     this.trackedTrain=undefined;
+    this.labelsDirty=true;
     this.nextTransitStatusAt=0;
     this.trackedTrainNumber=undefined;
     this.motion.setHighlightedTrain();
@@ -4555,7 +4568,7 @@ export class City {
     const aspect=this.container.clientWidth/this.container.clientHeight;
     // A side-on MMTS consist spans about 19.5 map units.
     const metro=details.kind==='Metro';
-    const span=metro?Math.max(24,10/aspect):mmts?Math.max(30,21/aspect):(aspect<1?43:36);
+    const span=metro?Math.max(15,8.5/aspect):mmts?Math.max(30,21/aspect):(aspect<1?43:36);
     this.followTrain(index,metro?'metro-train':mmts?'mmts-train':'express-train',position,span);
     this.trackedTrainNumber=details.number;
     this.motion.setHighlightedTrain(index);
@@ -4965,7 +4978,10 @@ export class City {
   private busUnavailable=false;
   onBusStop:(stop:NonNullable<ReturnType<NonNullable<City['buses']>['pickStop']>>)=>void=()=>{};
   onBusDetails:(details?:import('./bus-layer').BusDetails)=>void=()=>{};
-  releaseBus(){this.buses?.release();}
+  releaseBus(){
+    if(this.buses?.tracking)this.labelsDirty=true;
+    this.buses?.release();
+  }
   private passengers?:import('./passenger-activity').PassengerActivity;
   private loadingPassengers=false;
   private passengerFrame(span:number){
@@ -5038,8 +5054,9 @@ export class City {
         this.clearPlaceSelection();
         this.releaseTrain();
         this.releaseAircraft();
-        this.flyTo(x,z,Math.min(this.getSpan(),40));
+        this.flyTo(x,z,Math.min(this.getSpan(),14));
       },details=>{
+        this.labelsDirty=true;
         this.updateTransitStatus();
         this.onBusDetails(details);
       },group=>this.preparePrograms(group,()=>undefined),

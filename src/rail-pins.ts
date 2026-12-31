@@ -52,12 +52,14 @@ export class RailPins {
     shown.clear();
     motion.visitRailTargets((index,number,name,world,line)=>{
       const first=this.segmentCount;
-      let total=0,mx=0,my=0;
+      let total=0,mx=0,my=0,top=Infinity;
+      const following=index===this.selected&&line&&!wide;
       for(let i=0;i<world.count;i++){
         const {a,b}=world.segments[i];
         const p=this.a.copy(a).project(camera),q=this.b.copy(b).project(camera);
         if(Math.min(p.x,q.x)>1||Math.max(p.x,q.x)<-1||Math.min(p.y,q.y)>1||Math.max(p.y,q.y)<-1||
            Math.min(p.z,q.z)>1||Math.max(p.z,q.z)<-1)continue;
+        if(following)top=Math.min(top,(1-Math.max(p.y,q.y))*height*.5);
         const segment=this.segments[this.segmentCount++]??={index,x:0,y:0,dx:0,dy:0};
         segment.index=index;
         segment.x=(p.x*.5+.5)*width;
@@ -74,7 +76,10 @@ export class RailPins {
         total+=weight;mx+=weight*(x+dx*t);my+=weight*(y+dy*t);
       }
       if((!showPins&&index!==this.selected)||this.segmentCount===first)return;
-      if(total)this.labels.push({index,number,name,line,x:mx/total,y:my/total});
+      if(total){
+        const y=following?top-.34*camera.projectionMatrix.elements[5]*height*.5:my/total;
+        this.labels.push({index,number,name,line,x:mx/total,y});
+      }
     });
     // New trains entering the viewport cannot displace established numbers.
     // Preserve admission order even after a lower-index service appears.
