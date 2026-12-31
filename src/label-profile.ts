@@ -76,3 +76,38 @@ export function labelRise(profile:Float32Array,pinY:number,m:readonly number[]) 
   }
   return rise;
 }
+
+// Screen rectangle occupied by the structure, from its highest visible
+// point to the ground at the front. Use the same bottom anchor as pins.
+// An explicit outline belongs to one tenant, not the whole parent model.
+export function labelBody(pin:Vector3,grade:number,profile:Float32Array|undefined,
+  ring:readonly (readonly number[])[]|undefined,rise:number,m:readonly number[],width:number,height:number){
+  const x=m[0]*pin.x+m[4]*pin.y+m[8]*pin.z+m[12];
+  const y=m[1]*pin.x+m[5]*pin.y+m[9]*pin.z+m[13];
+  let left=0,right=0,front=0;
+  if(profile){
+    const loX=m[0]>0?0:1,loZ=m[8]>0?2:3;
+    const hiX=m[0]>0?1:0,hiZ=m[8]>0?3:2;
+    const a=m[1]>0?0:1,b=m[9]>0?2:3;
+    for(let i=0;i<profile.length;i+=stride){
+      left=Math.min(left,m[0]*profile[i+loX]+m[8]*profile[i+loZ]);
+      right=Math.max(right,m[0]*profile[i+hiX]+m[8]*profile[i+hiZ]);
+      front=Math.min(front,m[1]*profile[i+a]+m[9]*profile[i+b]);
+    }
+  }
+  if(ring)for(const vertex of ring){
+    const dx=vertex[0]-pin.x,dz=vertex[1]-pin.z;
+    const horizontal=m[0]*dx+m[8]*dz;
+    left=Math.min(left,horizontal);
+    right=Math.max(right,horizontal);
+    front=Math.min(front,m[1]*dx+m[9]*dz);
+  }
+  const bottom=front+Math.min(0,grade-pin.y)*m[5];
+  return {x:(1+x+(left+right)*.5)*width*.5,y:(1-y-bottom)*height*.5,
+    w:Math.max(12,(right-left)*width*.5),h:(rise-bottom)*height*.5,landmark:true};
+}
+
+export function coversBody(x:number,y:number,w:number,h:number,
+  body:{x:number;y:number;w:number;h:number}){
+  return Math.abs(x-body.x)<(w+body.w)*.5+3&&y>body.y-body.h-3&&y-h<body.y+3;
+}

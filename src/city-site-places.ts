@@ -189,6 +189,8 @@ export type CitySite = {
   key: CitySiteKey;
   id: string;
   artworkSiteId?: string;
+  /** Physical host when the label and the navigation target stream separately. */
+  labelHostId?: string;
   name: string;
   category: string;
   center: MapPoint;

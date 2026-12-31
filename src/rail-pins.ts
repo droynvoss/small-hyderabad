@@ -2,9 +2,10 @@ import { Vector3, type Camera } from 'three';
 import { chooseService, markGroup } from './service-chooser';
 import type { CityMotion } from './motion';
 
+import { coversBody } from './label-profile';
 import { railPinPlacement, pickRailSegment } from './rail-pin-layout.mjs';
 
-export type RailPinBounds={x:number;y:number;w:number;h:number};
+export type RailPinBounds={x:number;y:number;w:number;h:number;landmark?:boolean};
 type TrainPin={index:number;number:string;name:string;line?:string;x:number;y:number};
 
 export class RailPins {
@@ -44,7 +45,9 @@ export class RailPins {
     this.labels.length=0;
     this.groups.clear();
     // Preserve every station's hit area, including at network zoom.
-    if(metro)this.occupied.push(...obstacles);
+    // Train numbers may yield to station names, but never cover a
+    // foreground landmark when a train passes through the same view.
+    for(const box of obstacles)if(metro||this.selected!==undefined||box.landmark)this.occupied.push(box);
     const shown=this.shown;
     shown.clear();
     motion.visitRailTargets((index,number,name,world,line)=>{
@@ -97,6 +100,9 @@ export class RailPins {
       const previous=this.placements.get(index);
       const pin=railPinPlacement(label,width,height,pinHeight,this.occupied,obstacles,
         previous?.number===number?previous:undefined,time,compact?38:52);
+      // The layout returns its original slot if the viewport has no
+      // free space. Keep the train pickable via its track in that case.
+      if(obstacles.some(b=>b.landmark&&coversBody(pin.x,pin.y,pin.w,pin.h,b)))continue;
       this.occupied.push(pin);
       if(previous?.number!==number)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number,order:this.order++});
       else if(pin!==previous){

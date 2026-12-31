@@ -115,7 +115,7 @@ import { nimsConstructionTreeBounds } from './ten-public-places';
 import { skylineFootprints, supersededSkylineFootprints } from './skyline-site-places';
 import { hitecFillFootprints, supersededHitecFootprints } from './hitec-fill-places';
 import { memorialTops } from './memorial-measurements';
-import { labelProfile, labelRise } from './label-profile';
+import { coversBody, labelBody, labelProfile, labelRise } from './label-profile';
 import { clampMapPolar, landmarkLabelGap, roofLabelRise, ISOMETRIC_POLAR, MAX_MAP_POLAR, MIN_MAP_POLAR, updateMapDepth } from './map-camera.mjs';
 import { busMassing } from './bus-places';
 import { heritageContextHeights, heritageMassing, supersededHeritageFootprints } from './heritage-district-places';
@@ -246,7 +246,7 @@ const stationLabelOffsets=[
   [-78,-27],[78,-27],[-78,0],[78,0],[-78,27],[78,27],[-27,-81],[27,-81],[-27,81],[27,81],
   [-55,-56],[55,-56],[-55,70],[55,70],[-104,-18],[104,-18],[-102,22],[102,22],
 ];
-type Label={element:HTMLElement;profile?:Float32Array;castRise?:number;gap?:number;lastOpacity?:string;lastX?:number;lastY?:number;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;offsetLabel?:boolean;roof?:CitySite['labelRoof'];campus?:{switchSpan:number;kind:'campus'|'building'}};
+type Label={element:HTMLElement;profile?:Float32Array;grade?:number;castRise?:number;gap?:number;lastOpacity?:string;lastX?:number;lastY?:number;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;offsetLabel?:boolean;roof?:CitySite['labelRoof'];campus?:{switchSpan:number;kind:'campus'|'building'}};
 type SiteDetail={site:CitySite;labels?:Label[];near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3;loading?:boolean;retryAt?:number;lastSeen?:number};
 type CloseArtwork={span:number;load?:()=>Promise<T.Group>;group?:T.Group};
 type MetroDetail={station:Station;coverage:SiteCoverage;model?:T.Group};
@@ -421,9 +421,16 @@ export class City {
   }
   private measureLabel(label:Label,model:T.Object3D,span:number){
     // Explicit roof outlines identify an individual tenant on a shared site.
-    if(label.roof)return;
     const pin=label.position;
-    label.profile=labelProfile(model,pin,span,this.elevationAt(pin.x,pin.z),label.id);
+    label.grade=this.elevationAt(pin.x,pin.z);
+    const tenant=model.userData.tenantRoofs?.get(label.id);
+    if(tenant){
+      label.roof=tenant.ring;
+      pin.y=tenant.top;
+      this.labelsDirty=true;
+    }
+    if(label.roof)return;
+    label.profile=labelProfile(model,pin,span,label.grade,label.id);
     this.labelsDirty=true;
   }
   private readonly labelOrders:Label[][]=[];
@@ -3296,9 +3303,10 @@ export class City {
       const station=p.id==='nagalapalle-railway-station'?'rail':undefined;
       const [x,z]=site?.pin??project(p.lon,p.lat);
       const model=models?models.get(p.id):this.root.getObjectByName(p.id);
+      const grade=terrain.sampleSurface(x,z);
       const pin=model
         ? this.registerPlaceModel(p,model)
-        : new T.Vector3(x,terrain.sampleSurface(x,z)+(site?.lift??p.lift??this.officeById.get(p.id)?.height??1.5),z);
+        : new T.Vector3(x,grade+(site?.lift??p.lift??this.officeById.get(p.id)?.height??1.5),z);
       const zoo=p.category==='Nehru Zoo';
       const office=this.officeById.get(p.id);
       const overview=overviewLandmarks.get(p.id);
@@ -3307,7 +3315,7 @@ export class City {
         p.span>=130||p.model?1500:510);
       const regionRank=zoo?(p.span>=35?4:p.span>=22?3:2):site?siteImportance(site):
         p.id==='ramoji-film-city'?4:p.id==='iit-hyderabad'?5:p.model||p.id==='airport'?5:p.span>=130?4:3;
-      const requiredSite=site?this.detailById.get(site.artworkSiteId??site.id):undefined;
+      const requiredSite=site?this.detailById.get(site.labelHostId??site.artworkSiteId??site.id):undefined;
       // Most local landmarks never enter a given view. Mount their buttons
       // only after projection and collision checks have accepted the pin.
       const city=this;
@@ -3315,7 +3323,7 @@ export class City {
       this.addLabel({
         get element(){return button??=city.placeButton(p,title,station,city.labelRoot);},
         castRise:site&&memorialTops[p.id]?memorialTops[p.id]-site.lift:undefined,
-        position:pin,gap:model?(p.id==='buddha'?.42:1.1):1,priority:true,id:p.id,max,offsetLabel:site?.offsetLabel,roof:site?.labelRoof,w:title.length*6+(station?29:23),station,
+        position:pin,grade,gap:model?(p.id==='buddha'?.42:1.1):1,priority:true,id:p.id,max,offsetLabel:site?.offsetLabel,roof:site?.labelRoof,w:title.length*6+(station?29:23),station,
         // The district anchor sits on Keyes High School. Hand over to campus pins up close.
         min:p.id==='central-secunderabad'?67:undefined,
         regionRank:campus?.kind==='campus'?4.5:regionRank,overview,requiredSite,campus,strictMax:p.labelSpan!==undefined,
@@ -3350,7 +3358,7 @@ export class City {
       const [px,pz]=detailed?railStationPoint(detailed,detailed.focus):station.kind==='rail'?station.platforms?.[0]?.p??station.p:station.p;
       const metroLift=Math.max(0,...station.lines.map(line=>metroTrackLift(line,px,pz)));
       this.addLabel({element,position:new T.Vector3(px,this.elevationAt(px,pz)+(station.kind==='metro'?2.8+metroLift:detailed?3.1:1.3),pz),
-        priority:true,id:station.id,station:station.kind,max:480,w:pin.length*6+29,regionRank:detailed?4:2});
+        priority:true,gap:1,id:station.id,station:station.kind,max:480,w:pin.length*6+29,regionRank:detailed?4:2});
     }
     const known=new Set(neighbourhoods.map(n=>n.name.toLowerCase()));
     const regional=this.data.places.filter(p=>!known.has(p.n.toLowerCase())&&p.k!=='city');
@@ -3417,6 +3425,8 @@ export class City {
         control=>control.getBoundingClientRect());
     }
     const boxes:RailPinBounds[]=[];
+    // Keep these separate from label counts and bottom-anchored pill tests.
+    const bodies:RailPinBounds[]=[];
     this.trainLabelObstacles.length=0;
     if(networkControls)for(const rect of this.metroControls??[]){
       this.trainLabelObstacles.push({x:rect.left+rect.width/2,y:rect.bottom,w:rect.width,h:rect.height});
@@ -3467,8 +3477,15 @@ export class City {
       const rise=Math.max(roof,(l.castRise??0)*m[5],l.profile?labelRise(l.profile,point.y,m):0);
       const py=m[1]*point.x+m[5]*point.y+m[9]*point.z+m[13]+rise+
         (l.gap?landmarkLabelGap(m[5],height,l.gap):0);
-      if(py>1||(py< -1&&!l.exhibit))continue;
       const selected=l.id===this.selected;
+      const protect=span<180&&l.grade!==undefined&&(l.profile||l.roof||shell||l.castRise);
+      // Reserve the selected subject even when its own pill is above the viewport.
+      if(protect&&selected){
+        const body=labelBody(point,l.grade!,l.profile,l.roof??shell?.ring,rise,m,width,height);
+        bodies.push(body);
+        this.trainLabelObstacles.push(body);
+      }
+      if(py>1||(py< -1&&!l.exhibit))continue;
       if(l.campus&&!selected){
         const close=span<l.campus.switchSpan;
         if(close!==(l.campus.kind==='building'))continue;
@@ -3492,7 +3509,7 @@ export class City {
       // Keep overview destinations discoverable. At street scale do not
       // invite taps on empty plots while the corresponding model streams in.
       if(l.requiredSite&&!l.requiredSite.model?.visible){
-        if(l.requiredSite.site.labelRequiresModel&&l.overview===undefined)show=false;
+        if((l.requiredSite.site.labelRequiresModel||l.id&&citySiteById.get(l.id)?.labelHostId)&&l.overview===undefined)show=false;
         else if(!selected&&!station&&!interchange&&span<l.requiredSite.near)show=false;
       }
       if(l.exhibit&&(!l.exhibit.visible||!l.exhibit.parent?.visible))continue;
@@ -3519,6 +3536,7 @@ export class City {
         (!card||u+w/2<=card.left||u-w/2>=card.right||v<=card.top||v-h>=card.bottom)&&
         (!metroPin||v>=(tight?78:82)&&v<=height-70&&!this.metroControls!.some(r=>
           u+w/2+gap>r.left&&u-w/2-gap<r.right&&v+gap>r.top&&v-h-gap<r.bottom))&&
+        (selected||!bodies.some(b=>coversBody(u,v,w,h,b)))&&
         !boxes.some(b=>Math.abs(u-b.x)<(w+b.w)/2+gap&&Math.abs(v-b.y)<(h+b.h)/2+gap);
       const baseX=tight?18+27*Math.round((x-18)/27):x;
       const baseY=tight?78+27*Math.round((y-78)/27):y;
@@ -3538,7 +3556,7 @@ export class City {
         for(const [dx,dy] of offsets){
           // Collision retries must also respect the silhouette, including
           // overview pins which can otherwise jump below their anchor.
-          if(!networkPin&&dy>0)continue;
+          if((!networkPin||span<180)&&dy>0)continue;
           if((!metroPin&&baseY+dy>height-90)||!fits(baseX+dx,baseY+dy))continue;
           u=baseX+dx;v=baseY+dy;show=true;break;
         }
@@ -3573,6 +3591,13 @@ export class City {
       }
       const box={x:u,y:v,w,h};
       boxes.push(box);
+      // A followed train can be inside a station. Its number may occupy
+      // the station roof, but must still avoid the station's name.
+      if(protect&&!selected&&!(station&&this.trackedTrain!==undefined)){
+        const body=labelBody(point,l.grade!,l.profile,l.roof??shell?.ring,rise,m,width,height);
+        bodies.push(body);
+        this.trainLabelObstacles.push(body);
+      }
       if(networkPin||localLandmarks||interchange)this.trainLabelObstacles.push(box);
       if(!l.priority)districtCount++;
       if(l.id)element.classList.toggle('selected',selected);
