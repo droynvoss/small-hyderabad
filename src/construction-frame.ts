@@ -69,7 +69,7 @@ const pads:Record<string,[x:number,z:number,angle:number]>={
   'rajapushpa-pristina-kokapet':[-1482.41,106.45,2.98],
   'sas-crown':[-1341.7,38.1,1.13],
   'lansum-elena':[-1444.5,4.75,1.24],
-  'the-trilight-kokapet':[-1378.2,27.75,-2.99],
+  'the-trilight-kokapet':[-1379.58,25.13,-2.99],
   'aparna-sarovar-towers':[-1647.17,-650.11,2.49],
 };
 

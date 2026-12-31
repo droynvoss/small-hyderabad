@@ -215,7 +215,7 @@ function elevation(face:Wall,block:Block,base:number,step:number,layout:Layout,i
 function dharmista(face:Wall,base:number,step:number){
   const W=face.length,wide=W>4,n=wide?8:3;
   for(let i=0;i<n;i++){
-    const left=i/n,right=(i+1)/n;
+    const left=i/n;
     face.ledge(left,left+.095/n,base,base+step*15.24,.062,i%3===0?'#d4af76':'#f8f5ed');
     if(i%2===1){
       const start=base+step*(3+((i*5)%9)),end=start+step*1.19;

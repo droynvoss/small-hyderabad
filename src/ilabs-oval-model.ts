@@ -33,7 +33,9 @@ function entrance(art:SiteArt,base:number) {
     return [x,canopyY+(u-inner)*.048,zz];
   };
   for(const [index,depth] of [.49,.38,.28].entries()){
-    art.prism(curvedStep(depth,.51-index*.04,z),base-.12+index*.039,.042,
+    const outline=curvedStep(depth,.51-index*.04,z);
+    const bottom=index?base-.12+index*.039:art.gradeRange(outline).low-.04;
+    art.prism(outline,bottom,base-.078+index*.039-bottom,
       '#777d7b',index%2?'#9da59f':'#aeb0a6');
   }
   art.surface([canopy(inner,z-.64),canopy(outer,z-.64),canopy(outer,z+.64),canopy(inner,z+.64)],
@@ -106,9 +108,10 @@ function grounds(art:SiteArt) {
 
 export function* buildIlabsOval(art:SiteArt) {
   const surrounding=oval(...ilabsOvalCenter,rx,rz,columns,direction);
-  const ground=art.floor(...ilabsOvalCenter),base=ground+.10;
+  const {low,high}=art.gradeRange(surrounding);
+  const base=Math.max(art.floor(...ilabsOvalCenter)+.10,high+.043,art.gradeRange(curvedStep(.49,.51,-.65)).high+.116);
   grounds(art);
-  art.prism(surrounding,ground-.19,.29,'#a6b4b3',stone);
+  art.prism(surrounding,low-.064,base-low+.064,'#a6b4b3',stone);
   for(let tier=0;tier<tiers.length-1;tier++){
     const [sa,ya]=tiers[tier],[sb,yb]=tiers[tier+1];
     const low=base+ya,high=base+yb;

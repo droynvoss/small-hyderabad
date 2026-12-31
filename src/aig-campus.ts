@@ -6,7 +6,8 @@ import type { SiteArt, Ring } from './site-model-kit';
 // The small mapped roof on the northern side is the arrival canopy, not a
 // second solid tower. Keep the drop-off forecourt on the axis of the footpath.
 export function* aigCampus(art:SiteArt) {
-  const y=art.floor(-1050,-425)-.08;
+  const y=Math.max(art.floor(-1050,-425)-.08,
+    art.gradeRange([[-1051,-428.43],[-1046.8,-428.95]]).high-.077);
   const stone='#e5dfcf',frame='#bdb7a4',glass=['#3d5963','#52737c','#426374','#60818a'];
   const east:Ring=[[-1051.5,-427.28],[-1044.75,-428.09],[-1047.12,-419.31],[-1051.5,-421.39],
     [-1051.5,-422.78],[-1049.44,-422.98],[-1049.04,-425.51],[-1051.5,-425.26]];
@@ -32,7 +33,8 @@ export function* aigCampus(art:SiteArt) {
       face.ledge(.002,.998,y+levelY-.03,y+levelY+.05,.115,stone);
   }
   for(const [p,h,n] of [[east,5.86,12],[west,4.85,10]] as const){
-    art.prism(p,y,h,'#99958a','#c5c1b1');
+    const foot=Math.min(y,art.gradeRange(p).low-.08);
+    art.prism(p,foot,y+h-foot,'#99958a','#c5c1b1');
     roofEdge(art,p,y+h+.014,stone);
     const faces=walls(art,p);
     for(const [i,face] of faces.entries()){

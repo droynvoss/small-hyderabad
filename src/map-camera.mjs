@@ -6,6 +6,24 @@ export function clampMapPolar(polar) {
   return Number.isFinite(polar) ? Math.max(MIN_MAP_POLAR,Math.min(MAX_MAP_POLAR,polar)) : ISOMETRIC_POLAR;
 }
 
+// Keep the pin on its physical anchor. The old metre-based breathing room
+// works at city scale but can become taller than the subject up close.
+// Return clip-space units so culling, hit areas and collisions all agree.
+export function landmarkLabelGap(verticalScale,viewportHeight,worldGap) {
+  return Math.min(verticalScale*worldGap,2*10/viewportHeight);
+}
+
+// A label is anchored to the visible silhouette. A long campus or an
+// irregular multi-tenant block must never borrow a neighbour's roof.
+export function roofLabelRise(point,ring,top,m) {
+  let highest=-Infinity;
+  for(let i=0;i<ring.length;i++){
+    const v=ring[i];
+    highest=Math.max(highest,m[1]*(v[0]-point.x)+m[9]*(v[1]-point.z));
+  }
+  return Math.max(0,highest+(top-point.y)*m[5]);
+}
+
 // Orthographic depth from the target to the top of a level ground plane.
 // Keep the same fog program linked even when the effect is out of range.
 export function updateMapDepth(fog,span,distance,polar,night,airborne=false) {

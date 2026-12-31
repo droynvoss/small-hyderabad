@@ -462,9 +462,15 @@ function* marriott(art:SiteArt) {
   const annex=footprints.marriott.courtyard as Ring,ay=foundation(art,annex);
   art.prism(annex,ay-.22,3.06,'#989e96','#b2b5aa');
   const annexFace=edgeFacing(walls(art,annex),-.75,-.5);
-  annexFace.ledge(.26,.74,ay+2.42,ay+2.784,.083,'#8c857b');
-  facadeMark(annexFace,'COURTYARD',.50,ay+2.594,annexFace.length*.434,.244,.099,'#dfded3');
-  yield* rooms(art,annex,ay+.39,{count:7,height:.33,bay:.36,tint:'#55747f',frame:'#c6c8ba'});
+  yield* rooms(art,annex,ay+.39,{count:7,height:.33,bay:.36,tint:'#476776',frame:'#d7c6ad'});
+  roofEdge(art,annex,ay+2.89,'#d6c6a7',.08);
+  for(const t of [.04,.21,.39,.57,.75,.94]){
+    annexFace.ledge(t-.009,t+.009,ay+.38,ay+2.82,.069,'#ddcba6');
+  }
+  annexFace.ledge(.29,.71,ay+2.43,ay+2.79,.094,'#234537');
+  facadeMark(annexFace,'COURTYARD',.50,ay+2.61,annexFace.length*.36,.28,.105,'#fff9dd');
+  glassEntry(annexFace,.65,ay+.022,1.19,.36);
+  annexFace.ledge(.51,.79,ay+.381,ay+.45,.285,'#bc9059');
   const a:MapPoint=[239.58,-211.62],b:MapPoint=[242.60,-209.25];
   const q=yard(art,...middle([a,b]),Math.atan2(b[1]-a[1],b[0]-a[0])),walk=Math.hypot(b[0]-a[0],b[1]-a[1]);
   const deck=Math.max(art.floor(...a),art.floor(...b),art.floor(...q.at(0,0)))+.83;

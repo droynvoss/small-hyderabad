@@ -34,7 +34,7 @@ export const estateSites:CitySite[]=[
     key:'estate:manage',id:'manage-rajendranagar',name:'MANAGE, Rajendranagar',category:'Rajendranagar · Training campus',
     center:[-559.9,1066.9],pin:[-561.9,1076.05],clearTrees:[-570,1051,-548,1078],span:52,angle:2.89,lift:1.58,radius:26,
     detailSpan:[80,150],importance:4,labelSpan:160,aliases:['National Institute of Agricultural Extension Management','MANAGE Hyderabad'],
-    fact:'The National Institute of Agricultural Extension Management shares the agricultural university grounds. Its hostel blocks stand north of the teaching and administrative buildings.',
+    fact:'The National Institute of Agricultural Extension Management shares the agricultural university grounds. Its hostel blocks stand north of the teaching courtyards and the open-air amphitheatre.',
     ...estateParts('manage'),
   },
   {

@@ -17,7 +17,8 @@ function* frontage(art:SiteArt,plot:MidPlot){
   const [stone,accent]=colors[id],depth=d-set,end=set+walk,half=w/2;
   const silk=id==='mugdha',studio=id==='star-maa',indu=id==='indu-deluxe',dosa=id==='rams-dosa';
   const clinic=id==='birthplace'||id==='mhrt',door=clinic?.29:.232;
-  const y=grade(0,0)+.084,base=Math.min(...[-half,half].flatMap(u=>[grade(u,-depth),grade(u,end)]))-.071;
+  const forecourt=art.gradeRange([at(-half,0),at(half,0),at(half,end),at(-half,end)]);
+  const y=Math.max(grade(0,0)+.084,forecourt.high+.052),base=Math.min(...[-half,half].flatMap(u=>[grade(u,-depth),grade(u,end)]))-.071;
   const levels=Math.round(h/.36),floor=h/levels;
   box(0,-depth/2,w,depth,y-base,base,steel);
   box(0,end/2,w,end,y-base-.041,base,'#c7baa4','ground');

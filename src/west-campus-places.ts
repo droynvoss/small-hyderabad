@@ -76,7 +76,7 @@ const places:Record<Landmark,Info>={
   'genesis-international-school':['Genesis International School','Madeenaguda · School',
     'The school sits just east of My Home Raka, south of Mumbai Highway.',29,2],
   'malla-reddy-narayana-hospital':['Malla Reddy Narayana Multispeciality Hospital','Suraram · Hospital',
-    'The orange-clad hospital faces Suraram X Roads, with a separate signed emergency entrance.',48,4,['Narayana Hospital Suraram','Malla Reddy Narayana']],
+    'The hospital faces Suraram X Roads, with a separate signed emergency entrance.',48,4,['Narayana Hospital Suraram','Malla Reddy Narayana']],
   'malla-reddy-hospital-suraram':['Malla Reddy Hospital','Suraram · Teaching hospital',
     'This teaching hospital is affiliated with Malla Reddy Institute of Medical Sciences. Its central registration is west of the main road.',57,4,['Malla Reddy Institute of Medical Sciences','MRIMS','Malla Reddy Hospital Suraram']],
   'malla-reddy-mother-child-care':['Malla Reddy Mother & Child Care','Suraram · Hospital',
@@ -95,7 +95,7 @@ const places:Record<Landmark,Info>={
     'The arts complex is on the Gachibowli side of the campus, near the Dr. Reddy’s Institute of Life Sciences.',53,2,['SN School UoH']],
 };
 
-const healthCityLabelSpan=92;
+const healthCityLabelSpan=66;
 const campusFocus:Partial<Record<Landmark,{center:MapPoint;span:number;radius:number}>>={
   'uoh-life-sciences':{center:[-1592.18,-569.70],span:50,radius:106},
   'uoh-arts-communications':{center:[-1335.33,-507.53],span:45,radius:48},
@@ -114,20 +114,23 @@ export const westCampusSites:CitySite[]=[...Object.entries(places).map<CitySite>
     key:'west-campus:'+id as WestCampusKey,id,name,category,fact,span,importance,aliases,
     campusLabel:campusText?{text:campusText,kind:'building',switchSpan:healthCityLabelSpan}:undefined,
     center:center as MapPoint,radius,angle:id==='uoh-library'?1.39:id==='uoh-life-sciences'?-1.8:id==='npci-puppalaguda'?2.82:id==='gsm-mall'?.38:id==='uoh-amphitheatre'?2.45:.7,
-    pin:id==='uoh-amphitheatre'?[-1538.33,-536.86]:id==='tifr-hyderabad'?[-1702.62,-437.83]:undefined,
-    lift:tall?Math.max(...floors)*.325:Math.max(...floors)*.37,
+    pin:id==='malla-reddy-narayana-hospital'?[-337.62,-1547.11]:id==='malla-reddy-hospital-suraram'?[-343.37,-1562.44]:
+      id==='uoh-amphitheatre'?[-1538.33,-536.86]:id==='tifr-hyderabad'?[-1702.62,-437.83]:undefined,
+    lift:campusText?floors[0]*.39:tall?Math.max(...floors)*.325:Math.max(...floors)*.37,
     detailSpan:tall?[144,290]:[100,203],
     ...campusFocus[id],
-    footprintIds:ids,footprintHeights:floors.map(floors=>floors?floors*(tall?.325:.37):.026),
+    footprintIds:ids,footprintHeights:floors.map(floors=>floors?floors*(campusText?.39:tall?.325:.37):.026),
     clearTrees:id==='uoh-library'?[-1437.8, -536.0, -1432.1, -528.8]:['npci-puppalaguda','gsm-mall','malla-reddy-narayana-hospital','uoh-idrc','uoh-amphitheatre'].includes(id)
       ?bounds as CitySite['clearTrees']:undefined,
   };
 }),{
   key:'west-campus:malla-reddy-health-city',id:'malla-reddy-health-city',name:'Malla Reddy Health City',
   category:'Suraram · Hospital and medical campus',center:[-347.8,-1564.5],pin:[-347.1,-1567.6],
-  span:100,angle:.86,polar:.89,lift:1.4,radius:46,importance:4,labelSpan:390,detailSpan:[129,247],
+  span:71,angle:1.43,polar:.89,lift:1.4,radius:46,importance:4,labelSpan:390,detailSpan:[129,247],
   campusLabel:{text:'Malla Reddy Health City',kind:'campus',switchSpan:healthCityLabelSpan},
   fact:'The Suraram campus brings together the teaching hospital, Narayana Multispeciality Hospital, Mother & Child Care, and the medical and dental colleges.',
   aliases:['Malla Reddy Hospitals','Malla Reddy Medical Campus','Malla Reddy Health City Suraram'],
-  footprintIds:healthSurvey.blocks.map(block=>block.id),
+  clearTrees:[-365.2,-1590.1,-332.7,-1540.2],
+  footprintIds:[...healthSurvey.blocks.map(block=>block.id),...healthSurvey.replaced],
+  footprintHeights:[...healthSurvey.blocks.map(block=>block.f*.39),...healthSurvey.replaced.map(()=>.026)],
 }];
