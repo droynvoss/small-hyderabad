@@ -1,3 +1,4 @@
+import { buildFactoryLot, factoryLots } from './industrial-belt';
 import { fciWagon } from './freight-shunting';
 import { railHeadLift } from './rail-electrification';
 import { pointInPolygon, seededRandom } from './geo.mjs';
@@ -328,7 +329,9 @@ function* buildWorkyard(art:SiteArt,key:Workyard) {
   const plan=workPlans[key];
   const {kind}=workyardKinds[key];
   for(const [i,block] of plan.blocks.entries()){
-    building(art,block,i,key);
+    const plot=factoryLots[key]?.[i];
+    if(plot)yield* buildFactoryLot(art,key,block,plot,i);
+    else building(art,block,i,key);
     if(i%4===3)yield;
   }
   if(key==='fci')yield* fciDepot(art);

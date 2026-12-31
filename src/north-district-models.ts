@@ -36,7 +36,6 @@ const fronts={
   win:[3,1,.509,.54,'#ece0ca','#826650'],
   vijaya:[2,4,.58,.27,'#e4ddd1','#405282'],
   ratna:[2,4,.49,.27,'#c1c7c7','#88969f'],
-  moksh:[1,2,.5,.343,'#f1ede1','#ac865b'],
   yatri:[0,4,.19,1.18,'#e5d0ad','#893937'],
   grace:[0,2,.5,.35,'#f6f4e9','#a89274'],
   gurdwara:[0,2,.5,.375,'#fdf9e9','#d3ac65'],
@@ -83,7 +82,7 @@ const approaches:Partial<Record<Key,Ring>>={
   state:[[-106.818,-299.264]],mithona:[[228.719,-397.894]],agro:[[-211.221,-592.232]],
   mujtaba:[[325.076,-582.559]],nrsc:[[-213.57,-1301.689]],milestone:[[293.814,-2080.377]],
   naresh:[[-129.812,-369.993]],
-  vijaya:[[-332.441,-351.791]],ratna:[[-330.63,-351.628]],moksh:[[234.552,-274.653]],
+  vijaya:[[-332.441,-351.791]],ratna:[[-330.63,-351.628]],
   grace:[[255.418,-642.867]],gurdwara:[[-179.834,-343.278]],emri:[[353.683,-1872.473]],
   speech:[[261.476,-713.665]],books:[[-214.984,-412.001]],andrews:[[356.917,-437.67]],
   sweekaar:[[330.645,-460.817]],chai:[[301.426,-615.311]],passport:[[351.38,-380.27]],
@@ -112,7 +111,7 @@ function grounds(art:SiteArt,key:Key,f:Wall){
         ['#815246','#eee6d7','#e8dabc','#45657f'][i%4]);
     }
   };
-  const street=key==='gulf'||key==='mujtaba'||key==='naresh'||key==='iic'||key==='books'||key==='vijaya'||key==='ratna'||key==='moksh';
+  const street=key==='gulf'||key==='mujtaba'||key==='naresh'||key==='iic'||key==='books'||key==='vijaya'||key==='ratna';
   const left=key==='parsi'?.146:key==='club'?.195:.033,right=key==='emri'?.91:.967;
   const gate=Math.min((key==='gurdwara'?.631:.29)/f.length,(door-left)*.76,(right-door)*.74);
   bed(left,right,0,depth,street?'#d1c4ac':'#c4b8a1',.048);
@@ -342,7 +341,7 @@ function* build(art:SiteArt,key:Key,height:number){
   yield;
 
   const traditional=key==='khair'||key==='jamia'||key==='anthony'||key==='mahakali'||key==='khoja'||key==='chest'||key==='parsi'||key==='grace'||key==='gurdwara'||key==='andrews';
-  const glass=key==='milestone'||key==='mithona'||key==='passport'||key==='siddh'||key==='moksh';
+  const glass=key==='milestone'||key==='mithona'||key==='passport'||key==='siddh';
   const rise=height/levels;
   for(const [index,g] of faces.entries()){
     if(key==='basket'||key==='aviation'){
@@ -879,14 +878,6 @@ function* build(art:SiteArt,key:Key,height:number){
       sign('HIMALAYA BOOK WORLD',.5,.432,w*.901,.175,'#084b39',white,.123);
       break;
     }
-    case 'moksh':
-      for(const t of [.026,.826]){
-        band(t,t+.148,0,height,white,.071);
-        for(let i=0;i<4;i++)band(t+.017+i*.032,t+.029+i*.032,.123,1.15,gold,.089);
-      }
-      facadeMark(f,'Moksh',.5,top-.054,.524,.129,.066,'#fcedb8');
-      porch(.5,.977,.411,.226,'#a87b4b');
-      break;
     case 'yatri':
       band(.055,.328,0,height,trim,.052);
       for(const h of [.61,.965,1.32])f.panel(.086,.297,y+h-.097,y+h+.046,'#5c7775','glass',.061);

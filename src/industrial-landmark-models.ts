@@ -1,3 +1,4 @@
+import { buildBhelWorks } from './bhel-campus';
 import { gate, perimeter } from './campus-arrivals';
 import { buildLallagudaWorkshop } from './lallaguda-workshop';
 import { pointInPolygon } from './geo.mjs';
@@ -12,11 +13,12 @@ type Part={p:Ring;h:number};
 type Frame=[x:number,z:number,w:number,d:number];
 type Sign={width:number;height:number;runs:[row:number,start:number,end:number][]};
 type Plan={parts:Part[];front:MapPoint;grounds?:Ring;basins?:Ring[];basinAprons?:Ring[];paths?:Ring[];dome?:Frame;urduSign?:Sign};
-const plans=survey as unknown as Record<Exclude<IndustrialLandmark,'rail'>,Plan>;
+const plans=survey as unknown as Record<Exclude<IndustrialLandmark,'rail'|'bhel'>,Plan>;
 const warm='#dfc39c', glazing='#637879', concrete='#b4b0a4';
 
 function foundation(art:SiteArt,p:Ring) {
-  const y=art.floor(...middle(p))+.055,foot=Math.min(y,...p.map(v=>art.floor(...v)))-.065;
+  const {low,high}=art.gradeRange(p);
+  const y=Math.max(art.floor(...middle(p))+.055,high-.20),foot=Math.min(y,low)-.065;
   art.prism(p,foot,y-foot,'#a39c8d',concrete);
   return y;
 }
@@ -181,40 +183,6 @@ function* zinda(art:SiteArt) {
   for(const u of [-.85,.84]){
     const [x,z]=section.at(u,.70);
     art.ellipsoid(x,z,art.floor(x,z)+.09,.125,.11,.12,'#6e885f');
-  }
-}
-
-function turbine(art:SiteArt,s:Yard,u:number,v:number,y:number) {
-  s.box(u,v,.66,1.55,.09,y,'#66797c','metal');
-  for(const [i,radius] of [.19,.30,.37,.32,.23].entries()){
-    const z=v+(i-2)*.27;
-    art.taperedRod(s.point(u,z-.16,y+.41),s.point(u,z+.16,y+.41),radius,radius*.80,
-      i%2?'#6d8892':'#889ca0',16);
-    art.taperedRod(s.point(u,z-.025,y+.41),s.point(u,z+.023,y+.41),radius+.025,radius+.025,'#a4b4ae',16);
-  }
-  s.box(u,v-.02,.91,.15,.10,y+1.14,'#aa5c45','metal');
-  for(const side of [-1,1])s.box(u+side*.43,v-.02,.044,.054,.30,y+.90,'#a9654f','metal');
-}
-
-function* bhel(art:SiteArt) {
-  const {parts,front}=plans.bhel;
-  for(const [i,p] of parts.entries()){
-    const shell=hall(art,p,front,{metal:'#a5aaa2',roof:'#c1c0b1',trim:'#d2ccba',open:i===0,gable:i===1});
-    if(i===0){
-      const {y,front:wall,f}=shell,s=wallYard(art,wall,y);
-      sign(wall,'BHEL',y+p.h-.18,'#456c7f','#f2ebd7',.52);
-      for(const offset of [-2.1,0,2.15])turbine(art,s,offset,-.92,y+.052);
-      const width=Math.min(9,wall.length*.78);
-      s.box(0,-1.23,width,.22,.21,y+p.h-.43,'#a75742','metal');
-      for(const t of [.19,.4,.59,.80])entranceLight(art,wall,t,y+1.07,8);
-      for(const t of [.24,.78]){
-        const stage=wallYard(art,wall,y,t,.81);
-        truck(art,stage,0,.08,'#a69c82',false);
-        art.path([stage.at(-.72,.28),stage.at(.72,.28)],.033,.057,'#cbb383');
-      }
-      if(pointInPolygon(...f.at(0,0),p.p))equipment(art,f,0,0,1.1,.6,y+p.h+.04,.17);
-    }
-    yield;
   }
 }
 
@@ -510,7 +478,7 @@ function* gmr(art:SiteArt) {
 }
 
 export const industrialLandmarkBuilders:Record<IndustrialLandmarkKey,(art:SiteArt)=>Generator> = {
-  'industrial:rail':buildLallagudaWorkshop,'industrial:zinda':zinda,'industrial:bhel':bhel,'industrial:hmt':hmt,
+  'industrial:rail':buildLallagudaWorkshop,'industrial:zinda':zinda,'industrial:bhel':buildBhelWorks,'industrial:hmt':hmt,
   'industrial:reddy':reddy,'industrial:dairy':dairy,'industrial:parle':parle,'industrial:mint':mint,'industrial:nagole':nagole,
   'industrial:dukes':dukes,'industrial:gmr':gmr,
 };

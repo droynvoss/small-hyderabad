@@ -13,7 +13,7 @@ import { createPedestrians } from './site-pedestrians';
 import plan from './outer-district-plan.json';
 
 type Location = keyof typeof plan;
-type Building = { p:Ring; holes:Ring[]; levels:number; title:string; front:MapPoint; core:[number,number,number] };
+type Building = { panels?:Ring[]; p:Ring; holes:Ring[]; levels:number; title:string; front:MapPoint; core:[number,number,number] };
 type Grounds = {
   boundary:Ring; walls:Ring[]; blocks:Building[]; lanes:{p:Ring;width:number}[];
   features:Space[]; trees:[number,number,number][];
@@ -28,7 +28,9 @@ const paint={
 };
 function* building(art:SiteArt,key:keyof typeof paint,part:Building,i:number){
   const {p,holes,levels,title,front,core:[x,z,r]}=part;
-  const [wall,trim]=paint[key];
+  const gandhi=key==='nird'&&title==='MAHATMA GANDHI BLOCK';
+  const auditorium=key==='nird'&&title==='VIKAS AUDITORIUM';
+  const [wall,trim]=gandhi?['#f4dfa0','#384744']:auditorium?['#cfaa88','#884831']:paint[key];
   const flat=key==='singapore',ocean=key==='incois';
   const cottage=key==='nird'&&levels===1;
   const shed=key==='bandlaguda'||key==='hakimpet';
@@ -37,11 +39,21 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building,i:number){
   const {grade,top,faces,front:face,axis}=outer;
   const q=yard(art,x,z,-axis.angle);
   if(!cottage)roofEdge(art,p,top+.034,'#eee6d2',.064);
-  if(!flat&&levels>1){
+  if(!flat&&!auditorium&&levels>1){
     yield* curtain(outer,levels-1,{band:ocean?'ribbon':'punched',colors:['#385563','#5b7478','#34494d'],frame:wall,pitch:.49},.485,.104);
   }
   for(const f of faces){
     if(f.length<.32)continue;
+    if(auditorium&&f!==face){
+      f.ledge(.01,.99,top-.114,top-.048,.063,'#e8d7bc');
+      const n=Math.ceil(f.length/.4);
+      for(let i=0;i<n;i++){
+        const t=(i+.5)/n;
+        f.ledge(t-.058/n,t+.058/n,grade+.08,top-.12,.046,trim);
+        f.panel(t+.098/n,t+.38/n,top-.39,top-.18,'#344d50','glass');
+      }
+      continue;
+    }
     if(shed){
       const bays=Math.max(1,Math.floor(f.length/.67));
       for(let j=0;j<bays;j++){
@@ -92,8 +104,39 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building,i:number){
     art.tree(cx,cz,1.04,'#59834b',true);
     poleLight(art,cx+.44,cz,.3);
   }
+  // The central glazed bay, cream wings and landscaped roundabout are
+  // visible in NIRDPR’s own photographs of Mahatma Gandhi Block.
+  // https://nirdpr.org.in/NIRD_Docs/newsletters/jan17.pdf
+  if(gandhi){
+    face.ledge(.305,.695,grade+.028,top+.097,.096,'#f6ebcc');
+    face.panel(.329,.671,grade+.038,top+.065,'#233f48','glass',.105);
+    for(const t of [.33,.413,.5,.587,.67])
+      face.panel(t-.004,t+.004,grade+.044,top+.069,'#a8b6ae','metal',.118);
+    const [cx,,cz]=face.point(.5,0,.121),entry=yard(art,cx,cz,Math.atan2(-face.nx,face.nz));
+    const floor=entry.grade(0,0);
+    for(let i=0;i<3;i++)
+      entry.box(0,.28-i*.08,1.49-i*.107,.145,.036+i*.033,floor+.014,'#d6b58c');
+    for(const side of [-1,1]){
+      const [a,b]=entry.at(side*1.093,.271);
+      art.tree(a,b,.77,'#467544',true,'canopy');
+    }
+    const plaza=yard(art,-657.42,1028.22,.61),base=plaza.grade(0,0);
+    art.grade(plaza.rectangle(0,0,.93,.92),.054,'#b4684a');
+    art.cylinder(-657.42,1028.22,.339,.083,base+.041,'#e6ddbe',18);
+    plaza.box(0,0,.304,.303,.235,base+.123,'#4d5851');
+    art.cylinder(-657.42,1028.22,.097,.171,base+.358,'#96704a',12,.064);
+    art.ellipsoid(-657.42,1028.22,base+.553,.049,.058,.054,'#aa8156');
+    for(let j=0;j<10;j++){
+      const a=j*Math.PI/5;
+      art.ellipsoid(...plaza.at(.29*Math.cos(a),.29*Math.sin(a)),base+.15,.078,.069,.07,j%3?'#49723b':'#d68a42');
+    }
+  }
   if(title){
-    const y=nightEntry(art,face,trim,.25,.57);
+    const y=nightEntry(art,face,trim,gandhi?.39:auditorium?.36:.25,.57);
+    if(gandhi){
+      face.panel(.397,.603,y+.109,y+.37,'#557986','glass',.125);
+      for(const t of [.398,.5,.602])face.panel(t-.004,t+.004,y+.11,y+.37,'#e7dec4','metal',.135);
+    }
     const projection=title==='DRK'?.45:.215;
     face.ledge(.04,.96,y+.48,y+.676,projection,trim);
     lettering(face,title,y+.576,'#fff5d5',.032,.5,projection+.008);
@@ -105,6 +148,13 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building,i:number){
     for(let j=0;j<8;j++){
       const radius=(n:number)=>.68*Math.sqrt(1-(n/8)**2);
       art.cylinder(x,z,radius(j),.085,top+.17+.085*j,'#eef2eb',24,radius(j+1));
+    }
+  }else if(part.panels){
+    for(const p of part.panels)art.prism(p,top+.012,.056,'#a7afaa','#3c5362',[],'metal');
+  }else if(auditorium){
+    for(let j=-2;j<=2;j++){
+      const u=j*.168*axis.w;
+      art.box(...axis.at(u,0),.048,axis.d*.88,.057,top+.012,'#cac2b4',axis.angle);
     }
   }else if(!cottage&&r>.31){
     const size=Math.min(r,1.21);

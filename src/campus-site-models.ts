@@ -1,4 +1,5 @@
-import { facadeMark, equipment, roofEdge, walls, word } from './hitec-facade';
+import { jntuhBuildings } from './jntuh-buildings';
+import { facadeMark, equipment, roofEdge, walls } from './hitec-facade';
 import { mallaGrounds, anuragGrounds } from './university-grounds';
 import { pointInPolygon } from './geo.mjs';
 import { exterior, frame, middle, oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
@@ -16,7 +17,6 @@ const looks:Record<string,Look>={
   'osmania-library':{walls:'#b2a48c',roof:'#b7ae98',trim:'#d2c4a8',glass:'#727873',storeys:3,arch:true},
   'uoh-admin':{walls:'#c8bca2',roof:'#c2b7a5',trim:'#e1d3b9',glass:'#657e77',storeys:3,bands:true},
   'glass-block':{walls:'#a6aead',roof:'#a7acaa',trim:'#d6d8d0',glass:'#456676',storeys:5,bands:true},
-  'jntu-admin':{walls:'#abb1ab',roof:'#b5b7ac',trim:'#cfd0c0',glass:'#638390',storeys:3,bands:true},
   malla:{walls:'#cdbca4',roof:'#bcae91',trim:'#e1d5ba',glass:'#667d76',storeys:4,bands:true},
   anurag:{walls:'#d9d1bc',roof:'#c1b5a1',trim:'#ece1cc',glass:'#687d79',storeys:4,bands:true},
   concu:{walls:'#9f7560',roof:'#b29d84',trim:'#898375',glass:'#567673',storeys:1},
@@ -288,12 +288,8 @@ function *campus(art:SiteArt,geo:SiteSurvey) {
       yield* artsFront(art,f,y,h);
     }else if(p.style==='mahindra'||p.style==='anurag'){
       portico(art,f,y,width,Math.min(1.32,h*.80),cream,p.style==='mahindra');
-    }else if(p.style==='jntu-admin'||p.style==='uoh-admin'||p.style==='malla'){
-      canopy(art,f,y+h*.57,width,1.4,p.style==='jntu-admin'?'#7a969e':cream);
-      if(p.style==='jntu-admin'){
-        const [x,z]=f.at(0,edge+.06);
-        art.box(x,z,width*.87,.095,.23,y+h*.81,'#56798b',f.angle);
-      }
+    }else if(p.style==='uoh-admin'||p.style==='malla'){
+      canopy(art,f,y+h*.57,width,1.4,cream);
       stairs(art,f,y,width,edge);
     }
     if(index===0&&p.style!=='arts'&&p.style!=='anurag'&&p.style!=='malla'){
@@ -336,7 +332,11 @@ function* osmaniaLaw(art:SiteArt,geo:SiteSurvey) {
 
 export const campusBuilders={
   'osmania-library':osmaniaLibrary,'osmania-law':osmaniaLaw,'osmania-landscape':landscapeGarden,
-  mahindra:campus,osmania,iiit,uoh:campus,jntuh:campus,
+  mahindra:campus,osmania,iiit,uoh:campus,
+  jntuh:function*(art:SiteArt,geo:SiteSurvey){
+    yield* landscape(art,geo);
+    yield* jntuhBuildings(art,geo.structures!);
+  },
   malla:function*(art:SiteArt,geo:SiteSurvey){yield* campus(art,geo);yield* mallaGrounds(art);},
   anurag:function*(art:SiteArt,geo:SiteSurvey){yield* campus(art,geo);yield* anuragGrounds(art);},
   concu:campus,
