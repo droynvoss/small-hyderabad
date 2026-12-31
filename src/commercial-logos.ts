@@ -171,6 +171,15 @@ import novartis from './logos/novartis.svg?no-inline';
 import mindspace from './logos/mindspace.webp?no-inline';
 import capgemini from './logos/capgemini.webp?no-inline';
 import tatacommunications from './logos/tata-communications.svg?no-inline';
+// https://www.developmentaid.org/files/organizationLogos/indian-immunologicals-ltd-iil-432917.jpg
+import iil from './logos/indian-immunologicals.webp?no-inline';
+// https://pjtau.edu.in/wp-content/uploads/2025/08/pjtau-circle-changed.png
+import pjtau from './logos/pjtau.webp?no-inline';
+// https://naarm.org.in/wp-content/themes/naarm/images/logo.png
+import naarm from './logos/naarm.webp?no-inline';
+import bigbasket from './logos/gundla-bigbasket.svg?no-inline';
+import cmrtc from './logos/cmrtc.jpg?no-inline';
+import klr from './logos/klr.svg?no-inline';
 import tcs from './logos/tcs.webp?no-inline';
 import virtusa from './logos/virtusa.svg?no-inline';
 import hyatt from './logos/hyatt.svg?no-inline';
@@ -368,7 +377,13 @@ export const commercialLogos:Record<string,string>={
   'MINDSPACE':mindspace,
   'CAPGEMINI':capgemini,
   'TATA COMMUNICATIONS':tatacommunications,
+  'PJTAU':pjtau,
+  'NAARM':naarm,
+  'BIGBASKET':bigbasket,
+  'CMRTC':cmrtc,
+  'KLR':klr,
   'TCS':tcs,
+  'IIL':iil,
   'VIRTUSA':virtusa,
   'HYATT':hyatt,
   'SHERATON':sheraton,
