@@ -38,7 +38,7 @@ const fronts:Record<Store,[string,string,string,string,string?]>={
   dwaraka:['#efdfca','#87625b','#f3e9da',''],
 };
 
-function level(art:SiteArt,side:Wall,y:number,h:number,trim:string,balcony:boolean){
+function level(side:Wall,y:number,h:number,trim:string,balcony:boolean){
   if(side.length<.19)return;
   const count=Math.max(1,Math.floor(side.length/.364));
   for(let j=0;j<count;j++){
@@ -79,7 +79,7 @@ function* shop(art:SiteArt,key:Store){
   const shopHeight=Math.min(.55,p.height/p.levels*1.21),rise=(p.height-shopHeight)/(p.levels-1);
   for(const [i,side] of faces.entries()){
     const front=i===p.front;
-    if(!front)level(art,side,y,shopHeight,cream,false);
+    if(!front)level(side,y,shopHeight,cream,false);
     for(let j=0;j<p.levels-1;j++){
       const bottom=y+shopHeight+j*rise;
       if(front&&['croma','trends','digital','aakash'].includes(key)){
@@ -87,7 +87,7 @@ function* shop(art:SiteArt,key:Store){
         const n=Math.ceil(side.length/.298);
         for(let m=0;m<n;m++)side.ledge(m/n,(m+.062)/n,bottom,bottom+rise,.046,trim);
         side.ledge(0,1,bottom,bottom+.028,.052,cream);
-      }else level(art,side,bottom,rise,front?trim:cream,(home||key==='purple')&&side.length>.84);
+      }else level(side,bottom,rise,front?trim:cream,(home||key==='purple')&&side.length>.84);
     }
   }
   const header=y+shopHeight*.54;
@@ -163,7 +163,7 @@ function* community(art:SiteArt){
     for(const f of walls(art,ring)){
       if(f.length<.27)continue;
       const balcony=Math.abs(f.nz)>.75;
-      for(let j=0;j<5;j++)level(art,f,y+j*.39,.39,i%3?'#c9987f':'#9c6751',balcony);
+      for(let j=0;j<5;j++)level(f,y+j*.39,.39,i%3?'#c9987f':'#9c6751',balcony);
     }
     q.box(u*2.04,v*1.61,.48,.48,.22,y+1.95,'#e4dfd2');
     q.box(u*2.04,v*1.61,.51,.51,.036,y+2.17,cream);

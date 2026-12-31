@@ -27,7 +27,7 @@ function finial(art:SiteArt,q:Yard,u:number,v:number,y:number,h:number) {
   for(const a of [.19,.5,.72])art.cylinder(...p,h*(.19-.10*a),h*.12,y+a*h,gold,10,h*.08,'gold');
 }
 
-function slab(art:SiteArt,q:Yard,u:number,v:number,y:number,w:number,d:number,h:number,color:string) {
+function slab(q:Yard,u:number,v:number,y:number,w:number,d:number,h:number,color:string) {
   q.box(u,v,w+.028,d+.028,.054,y-.033,slate,'granite');
   q.box(u,v,w,d,h,y+.018,color,'granite');
   q.box(u,v,w*.9,d*.85,.012,y+h+.018,lime,'granite');
@@ -131,7 +131,7 @@ function* shujauddin(art:SiteArt) {
   art.dome(...t.at(0,0),.233,.168,ty+.325,lime,false);
   for(const [x,z,n] of [[322.96,607.97,3],[322.85,609.27,3],[322.3,611.64,5],[322.22,612.46,6]]){
     const row=yard(art,x,z,.053);
-    for(let i=0;i<n;i++)for(let j=0;j<2;j++)slab(art,row,i*.255,j*.355,row.grade(i*.255,j*.355)+.055,.157,.269,.045,i%2?lime:ochre);
+    for(let i=0;i<n;i++)for(let j=0;j<2;j++)slab(row,i*.255,j*.355,row.grade(i*.255,j*.355)+.055,.157,.269,.045,i%2?lime:ochre);
     yield;
   }
   for(const [x,z] of [[323.34,610.02],[322.26,612.99],[323.47,613.14],[323.23,607.65]]){
@@ -240,7 +240,7 @@ function* armenianCemetery(art:SiteArt) {
     for(const dir of [-1,1])art.beam(s.point(u,v,base+.198),s.point(u,v+.105*dir,base+.301),.022,'#a39478');
   }
   s.box(0,0,.553,1.505,.038,base+.291,'#9e9584','granite');
-  for(const v of [-.444,0,.444])slab(art,s,0,v,base+.014,.301,.153,.062,ochre);
+  for(const v of [-.444,0,.444])slab(s,0,v,base+.014,.301,.153,.062,ochre);
   const t=yard(art,260.473,713.337,.095),ty=t.grade(0,0)+.056;
   t.box(0,0,.489,.457,.236,ty-.048,'#c6b9a0','granite');
   t.box(0,0,.514,.504,.035,ty+.183,lime);
@@ -252,7 +252,7 @@ function* armenianCemetery(art:SiteArt) {
     for(let i=0;i<(j===5?2:3);i++){
       const u=(i-1)*.299+(j%2)*.047,v=j*.289;
       const grave=yard(art,...lawn.at(u,v),.068+(j%3)*.046);
-      slab(art,grave,0,0,grave.grade(0,0)+.052,.204,.095,(i+j)%4===0?.062:.015,(i+j)%3===0?slate:ochre);
+      slab(grave,0,0,grave.grade(0,0)+.052,.204,.095,(i+j)%4===0?.062:.015,(i+j)%3===0?slate:ochre);
     }
     yield;
   }

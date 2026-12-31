@@ -9,7 +9,7 @@ const turn=.18;
 const lane=(u:number,v:number):MapPoint=>[99.65+u*Math.cos(turn)-v*Math.sin(turn),156.82+u*Math.sin(turn)+v*Math.cos(turn)];
 const street=(x:number,z:number):MapPoint=>[x,z];
 type Axis=typeof lane;
-const ivory='#f8eddb',slate='#414b50',teal='#2d5863',glass='#194454',ochre='#c89865';
+const ivory='#f8eddb',slate='#414b50',teal='#2d5863',glass='#194454';
 function rect(at:Axis,x:number,z:number,r:number,b:number){
   return [at(x,z),at(r,z),at(r,b),at(x,b)];
 }

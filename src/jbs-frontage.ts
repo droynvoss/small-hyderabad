@@ -1,7 +1,7 @@
 import {auto} from './parked-two-and-three-wheelers';
 import { busBuilders } from './bus-models';
 import type { CitySite } from './city-site-places';
-import { yard,type Yard } from './heritage-district-kit';
+import { yard } from './heritage-district-kit';
 import { poleLight,walls } from './hitec-facade';
 import type { SiteCoverage } from './site-detail-fade';
 import type { Ring,SiteArt } from './site-model-kit';

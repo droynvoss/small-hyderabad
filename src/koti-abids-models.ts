@@ -2,7 +2,7 @@ import { abidsParcelBuilders } from './abids-parcels';
 import { buildGoldenThreshold } from './golden-threshold';
 import { archedWing, clock, cross, doorOn, flutedColumn, gable, yard, type Yard } from './heritage-district-kit';
 import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
-import { exterior, frame, middle, oval, type Ring, type SiteArt } from './site-model-kit';
+import { exterior, frame, middle, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import { retainedShop, kotiStreetBlocks, type KotiAbidsKey, type KotiStreet } from './koti-abids-places';
 import survey from './koti-abids-survey.json';

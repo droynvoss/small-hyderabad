@@ -154,7 +154,7 @@ function* vacs(art:SiteArt){
   const berry='#78283b';
   const house=block(art,{p,h:.79},cream,'#baa38e',[0,1]);
   const annex=block(art,{p:side,h:.56},'#e7cfa8','#bfb3a4',[0,1]);
-  const {faces,top,grade}=house,front=faces[2];
+  const {faces,grade}=house,front=faces[2];
   const door=yield* court(art,front,2.535,2.54,berry);
   sign(front,"VAC'S PASTRIES",door+.53,'#ffffff',berry,.363,.285);
   sign(annex.faces[2],"VAC'S",annex.top-.15,'#ffffff',berry,.058,.232);
