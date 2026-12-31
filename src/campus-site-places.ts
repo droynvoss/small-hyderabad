@@ -93,11 +93,17 @@ export const campusAndAvenueSites:CitySite[]=[
     detailSpan:[118,196],importance:5,labelSpan:405,labelText:'JNTU Hyderabad',
     clearTrees:[-800,-1018,-762,-952],
     fact:"The engineering college here began life in 1965 under a different name, Nagarjuna Sagar Engineering College.",
-    aliases:["JNTUH","JNTU Hyderabad","JNTU Kukatpally","JNTUH Administrative Block"],
-    footprintHeights:[1.5,1.55,1.43,1.25,1.82],
+    aliases:["JNTUH","JNTU Hyderabad","JNTU Kukatpally","JNTUH Administrative Block","JNTUH University Library","JNTU Central Library",
+        "JNTUH Examination Branch","JNTUH School of Management Studies","JNTUH School of Information Technology",
+        "JNTUH Guest House","JNTUH Godavari Hostel"],
+    footprintHeights:[1.5,1.55,1.43,1.25,1.82,.81,.77,.97,1.12,.703,.55,.42],
     footprintIds:[
       "ef9f9015-6382-415d-b525-264c14622af7","27bc7777-3aa3-4d72-8f3e-b00da8be7c9e","06f6cd17-a323-462b-8e66-80011804f05d",
       "e41b7afe-6104-4369-a3bf-45fe38ea6ff5","02816574-6313-495e-ae58-cce843605d5d",
+        "6ea0baa2-f696-490d-935b-3744e6642395","65bf4c27-1e9c-4fb1-bf5f-f6b3ba9fb972","de39dfe8-b725-4fc5-8464-beec7adafa5c",
+        "501a671f-aeee-4866-8fde-6a3a0add5c34","e4c75b20-eceb-44dc-be92-3b34ff45b820",
+        // The administrative and exam branch porticoes have their own small map footprints.
+        "66719183-cf54-48a1-bf73-793f841ed6cd","9877c2bf-5814-42d4-9d2b-62d948d46b2f",
     ],
   },
   {

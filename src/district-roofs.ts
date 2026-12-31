@@ -111,7 +111,7 @@ export function addDistrictRoofDetails(
   const sunroom=!office&&w>1.05&&d>.77&&seed%7<2;
   // Small sloping rain covers over market stair enclosures. The high
   // edge stays below the terrace cell's +.30 culling bound.
-  const marketCover=(neighbourhood==='abids'||neighbourhood==='secunderabad'||neighbourhood==='rtc'||neighbourhood==='malakpet')&&seed%5<3&&!building.roofMaterial&&!building.roofColor;
+  const marketCover=(neighbourhood==='abids'||neighbourhood==='secunderabad'||neighbourhood==='ranigunj'||neighbourhood==='rtc'||neighbourhood==='malakpet')&&seed%5<3&&!building.roofMaterial&&!building.roofColor;
   const raised=marketCover?high+.037:high;
   solid(panel(u,v,Math.min(office?.53:.34,w*.30),Math.min(office?.46:.28,d*.40)),
     [raised,high,high,raised],marketCover?(seed%2?clayTile:collectorBlue):sunroom?shadeCloth[seed%4]:finish,

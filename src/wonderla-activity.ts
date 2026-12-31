@@ -61,7 +61,7 @@ export function createWaterParkActivity(floor:(x:number,z:number)=>number,covera
   const [ex,ez]=equinox;
   const rampHeight=floor(x+2.02,z+2.43)+.205;
   const pivot=floor(x+ex,z+ez)+2.92;
-  let previousTime=NaN;
+  let previousTime=NaN,previousPhase='';
   function box(batch:T.InstancedMesh,color:T.Color,a:number,b:number,c:number,w:number,h:number,d:number,zAngle=0) {
     part.position.set(a,b,c);
     part.scale.set(w,h,d);
@@ -71,16 +71,20 @@ export function createWaterParkActivity(floor:(x:number,z:number)=>number,covera
     batch.setColorAt(batch.count,color);
     batch.setMatrixAt(batch.count++,matrix);
   }
-  function update(time:number,night:boolean) {
+  function update(time:number,night:boolean,phase:'open'|'dry'|'closed'='open') {
     lamps.emissiveIntensity=night?1.8:.12;
     // Cap updates at 30 Hz. The two batches only upload while this park is in view.
-    time=Math.floor(time*30)/30;
-    if(time===previousTime)return;
+    const open=phase!=='closed',wet=phase==='open';
+    // Keep the empty cabins and coaster on their supports without uploading
+    // a fresh instance buffer every frame while the park is shut.
+    time=open?Math.floor(time*30)/30:0;
+    if(time===previousTime&&phase===previousPhase)return;
+    previousPhase=phase;
     previousTime=time;
     solids.count=lights.count=0;
-    if(wonderla)rides(time);
-    water(time);
-    const count=wonderla?100:41;
+    if(wonderla)rides(time,open,wet);
+    if(wet)water(time);
+    const count=open?(wonderla?100:41):0;
     for(let i=0;i<count;i++){
       const walk=i%walks.length,cycle=(time*(.145+(i%4)*.013)/sizes[walk]+i*.3186)%2;
       const progress=cycle<1?cycle:2-cycle;
@@ -103,22 +107,22 @@ export function createWaterParkActivity(floor:(x:number,z:number)=>number,covera
   }
   const decks=wonderla?roundabouts.map(([a,b])=>floor(x+a,z+b)):[];
 
-  function rides(time:number){
+  function rides(time:number,open:boolean,wet:boolean){
     // Family rides and river floats share the existing moving instance batch.
     for(let j=0;j<decks.length;j++){
       const [u,v]=roundabouts[j];
       for(let i=0;i<8;i++){
         const angle=time*(.63+j*.21)+i*Math.PI/4;
-        pose.position.set(u,decks[j]+.37+(j===0?.13*Math.sin(time*2+i):0),v);
+        pose.position.set(u,decks[j]+.37+(open&&j===0?.13*Math.sin(time*2+i):0),v);
         pose.rotation.set(0,angle,0);
         pose.updateMatrix();
         box(solids,steel,.52,0,0,.82,.053,.062);
         box(solids,colors[(i+j)%6],.93,0,0,.33,.16,.38);
         box(solids,seat,.93,.114,-.13,.30,.15,.055);
-        box(solids,skin,.93,.22,0,.061,.064,.059);
+        if(open)box(solids,skin,.93,.22,0,.061,.064,.059);
       }
     }
-    for(let i=0;i<12;i++){
+    if(wet)for(let i=0;i<12;i++){
       const a=time*.18+i*Math.PI/6,r=.087*Math.sin(i*8);
       const u=river.x+(river.rx+r)*Math.cos(a),v=river.z+(river.rz+r)*Math.sin(a);
       pose.position.set(u,floor(x+u,z+v)+.167,v);
@@ -139,9 +143,9 @@ export function createWaterParkActivity(floor:(x:number,z:number)=>number,covera
       box(solids,colors[i%colors.length],a,b-.198,0,.21,.14,.16);
       box(solids,seat,a,b-.183,.078,.167,.078,.011);
       box(solids,steel,a,b-.112,0,.228,.024,.173);
-      box(lights,light,a,b-.226,.082,.184,.022,.013);
+      if(open)box(lights,light,a,b-.226,.082,.184,.022,.013);
     }
-    const cycle=time*.38,progress=.15+.70*(.5-.5*Math.cos(cycle));
+    const cycle=time*.38,progress=open?.15+.70*(.5-.5*Math.cos(cycle)):.26;
     for(let i=0;i<4;i++){
       const along=progress-i*.29/trackLength;
       track.getPointAt(along,point);track.getTangentAt(along,tangent);
@@ -151,8 +155,8 @@ export function createWaterParkActivity(floor:(x:number,z:number)=>number,covera
       box(solids,dark,0,.043,0,.28,.080,.244);
       box(solids,colors[0],0,.106,0,.269,.083,.23);
       box(solids,seat,-.078,.168,0,.055,.115,.206);
-      for(const side of [-1,1])box(solids,skin,-.04,.211,side*.055,.049,.055,.047);
-      if(i===0)box(lights,light,.143,.12,0,.011,.026,.166);
+      if(open)for(const side of [-1,1])box(solids,skin,-.04,.211,side*.055,.049,.055,.047);
+      if(open&&i===0)box(lights,light,.143,.12,0,.011,.026,.166);
     }
     // Equinox swings between the two A-frames while its passenger ring spins.
     pose.position.set(ex,pivot,ez);
@@ -164,7 +168,7 @@ export function createWaterParkActivity(floor:(x:number,z:number)=>number,covera
       const t=time*1.5+i*Math.PI/6,a=.52*Math.cos(t),b=.52*Math.sin(t);
       box(solids,steel,a*.60,-2.08,b*.60,.277,.059,.277);
       box(solids,colors[i%3],a,-2.13,b,.19,.26,.19);
-      box(solids,skin,a,-1.97,b,.065,.058,.065);
+      if(open)box(solids,skin,a,-1.97,b,.065,.058,.065);
     }
   }
   function waves(time:number,pool:typeof secondBeach,bathers:typeof beaches[number]['bathers'],waveY:number){

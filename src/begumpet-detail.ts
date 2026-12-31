@@ -3,7 +3,7 @@ import { flybyPose } from './begumpet-flyby';
 import { setAircraftLighting, type AircraftLightMode } from './aircraft-lights';
 import type { Place } from './places';
 import { seededRandom, unproject } from './geo.mjs';
-import { edgeFacing, walls, word } from './hitec-facade';
+import { walls, word } from './hitec-facade';
 import { SiteArt, oval, rectangularPad, type Point3, type Ring } from './site-model-kit';
 import { glidePath, localizer, parking, vor, windIndicators } from './begumpet-layout';
 import { applyReferenceLivery } from './branded-aircraft-paint';

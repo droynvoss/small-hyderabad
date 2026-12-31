@@ -12,6 +12,7 @@ import { medianPiers } from './flyover-furniture';
 import { artDistricts, cityPigment, districtAt, districtWeight, roadPigmentKind } from './district-art-palette';
 import { applyIllustratedMaterial } from './illustrated-material';
 import { applyFootway, applyRoadFinish } from './road-finish';
+import { channelWidth, linkWaterBodies } from './water-joins';
 import { applyWaterWash } from './district-water';
 import { uppugudaChannel } from './lane-heritage-places';
 import { lakeColors,waterProfileFor } from './district-water-palettes';
@@ -569,7 +570,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
 
 
 export function waterwayWidth(water:MapPolygon) {
-  return water.k==='river'?2.5:water.k==='canal'?1.25:.63;
+  return channelWidth(water);
 }
 
 type SurfaceGrid={bounds:readonly[number,number,number,number];segments:number;exclusions?:readonly (readonly[number,number,number,number])[];waterMaterial?:T.MeshBasicMaterial};
@@ -686,6 +687,7 @@ const WATER_BATCH_SIZE=650;
 export const profiledWaterLift=.055;
 
 export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationAt:ElevationAt,grid?:SurfaceGrid) {
+  if(features.some(f=>!f.line))linkWaterBodies(features);
   const areas=new Map<string,WaterSurfaceBatch>(),channels=new Map<string,WaterSurfaceBatch>();
   const marsh:WaterSurfaceBatch={points:[]};
   const ranges=new WeakMap<MapPolygon,{batch:WaterSurfaceBatch;start:number;end:number}>();
@@ -769,6 +771,6 @@ export function drawWaterDetails(features:MapPolygon[],parent:T.Group,elevationA
 export function createWater(time={value:0}) {
   const material=new T.MeshBasicMaterial({color:lakeColors.day.deep,side:T.DoubleSide,toneMapped:false,
     polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-  applyWaterWash(material,time);
-  return {material,time};
+  const solar=applyWaterWash(material,time);
+  return {material,time,solar};
 }

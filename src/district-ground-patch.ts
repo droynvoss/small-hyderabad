@@ -2,6 +2,7 @@ import * as T from 'three';
 import type { ArtDistrict } from './district-art-palette';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
+import { saidaniStepwellOpening } from './heritage-addition-places';
 import survey from './district-ground-patches.json';
 import waterfront from './land-paint-waterfront.png';
 import oldCity from './land-paint-oldCity.png';
@@ -33,14 +34,23 @@ export async function createDistrictGroundPatch(area:ArtDistrict,terrain:Terrain
   }
   geometry.computeVertexNormals();geometry.computeBoundingSphere();
   const material=new T.MeshStandardMaterial({map:texture,roughness:1,transparent:true,depthWrite:false,opacity:.76});
+  // The transparent paint floats above the terrain cut. Exclude the same
+  // rotated opening here so it cannot tint or cover the steps below grade.
+  const {center:[cx,cz],angle,length,width:wellWidth}=saidaniStepwellOpening;
+  const c=Math.cos(angle),s=Math.sin(angle);
   material.onBeforeCompile=shader=>{
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
+      ${area==='waterfront'?`
+        vec2 delta=(vMapUv-vec2(${(cx-x)/w},${1-(cz-z)/d}))*vec2(${w},-${d});
+        vec2 well=mat2(${c},-${s},${s},${c})*delta;
+        if(all(lessThan(abs(well),vec2(${length/2},${wellWidth/2})))) discard;
+      `:''}
       vec2 edge=min(vMapUv,vec2(1.0)-vMapUv);
       diffuseColor.a*=smoothstep(0.0,.12,edge.x)*smoothstep(0.0,.12,edge.y);
     `);
   };
-  material.customProgramCacheKey=()=> 'feathered-district-ground';
+  material.customProgramCacheKey=()=>area==='waterfront'?'waterfront-ground-cut':'feathered-district-ground';
   applySiteCoverage(material,coverage,true);
   const mesh=new T.Mesh(geometry,material);
   mesh.name='Surveyed ground cover';

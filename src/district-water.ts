@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { gradeMapColor, paintPlate } from './illustrated-material';
-import { pencilBankColor, pencilLinesEnabled } from './pencil-lines';
+import { mouthMask } from './water-joins';
 import type { MapPolygon } from './region';
 import { lakeColors, type WaterProfile } from './district-water-palettes';
 
@@ -26,162 +26,157 @@ function bankTexture(lake:MapPolygon,bounds:T.Vector4,bankRange:number,size:numb
       }
     }
   }
-  const values=new Uint8Array(size*size*4);
-  for(let row=0;row<size;row++)for(let col=0;col<size;col++){
-    const x=left+(col+.5)*cellX,z=top+(row+.5)*cellZ;
-    const i=row*size+col;
-    values[i*4]=Math.round(Math.sqrt(distances[i])/bankRange*255);
-    values[i*4+1]=Math.round(127.5*(1+Math.sin(x*1.69+z*.66)*Math.sin(z*1.21-x*.27)));
-    values[i*4+2]=Math.round(127.5*(1+Math.sin(x*.64-z*.48+Math.sin(z*.57)*1.88)));
-    values[i*4+3]=255;
+  // Isolated ponds need just distance. Add a second channel only where
+  // water flows across a painted bank.
+  const values=new Uint8Array(size*size);
+  for(let i=0;i<values.length;i++)values[i]=Math.round(Math.sqrt(distances[i])/bankRange*255);
+  const mask=mouthMask(lake,left,top,cellX,cellZ,size,values);
+  const pixels=mask?new Uint8Array(size*size*2):values;
+  if(mask)for(let i=0;i<values.length;i++){
+    pixels[i*2]=values[i];pixels[i*2+1]=mask[i];
   }
-  const texture=new T.DataTexture(values,size,size,T.RGBAFormat);
+  const texture=new T.DataTexture(pixels,size,size,mask?T.RGFormat:T.RedFormat);
   texture.magFilter=T.LinearFilter;
   texture.minFilter=T.LinearFilter;
   texture.needsUpdate=true;
   return texture;
 }
 
-// Both the batched surface and the shoreline overlay use world-space wave coordinates.
-const wavePattern=`          float wind = safTime * .39;
-          // Bend the crests and break up parallel rows of highlights with the
-          // same flow field. No noise lookup or additional wave harmonics.
-          float crossFlow = sin(p.x * .84 + p.y * .32) + sin(p.x * .29 - p.y * .77) * 1.22;
-          float phase = p.y * 4.9 + p.x * .87 + crossFlow
-            + sin(p.y * 1.37 + p.x * .26 + wind * .52) * .33 - wind;
-          float band = sin(phase);
-          float width = min(.4, fwidth(phase));
-          float streak = smoothstep(.915 - width * .33, .998, band);
-          float cross = sin(p.x * 1.83 - p.y * 1.19 + crossFlow * 1.53 + pockets - wind * .48);
-          float fragments = smoothstep(.38, .93, cross + .51 * mottling) * smoothstep(-.58, .65, pockets);`;
+// Each mesh, including streams and ponds, samples the same field in map
+// coordinates. Bank distance contributes only at the shore. The pattern, wave
+// phase and solar palette stay fixed as a finer mesh becomes available.
+const wash=`
+  vec2 p = safPoint;
+  vec2 flow = mat2(.992,-.126,.126,.992) * p;
+  flow += vec2(9.0*sin(flow.y*.006),4.7*sin(flow.x*.013+flow.y*.023));
+  vec2 pools = texture2D(waterPigment, flow * vec2(.008,.032)).ga - .5;
+  float mottling = pools.x * 2.0, pockets = pools.y * 2.0;
+  // A broad cross-wash breaks the repeated streaks at city scale.
+  float drift = texture2D(waterPigment, (flow + vec2(-p.y,p.x)*.73)*.0063).g - .5;
+  float tide = pools.x * .173 + pools.y * .092 + drift * .126;
+  float pixel = max(length(dFdx(p)),length(dFdy(p)));
+  float breeze = safTime * 1.38;
+  // Two scales of broken brush strokes. Fade each frequency before
+  // it becomes subpixel, independent of lake size and camera azimuth.
+  float medium = 1.0 - smoothstep(.38,1.65,pixel);
+  float fine = 1.0 - smoothstep(.066,.41,pixel);
+  vec3 waterColor = baseInk * (1.0 + tide * vec3(.66,1.18,.82));
+  // Long softly broken glints pick up the sky, including at dusk.
+  float reflection = smoothstep(.03,.4,tide+.14*pockets);
+  vec3 skyTint = mix(vec3(.49,.81,.89),vec3(1.,.52,.23),safSolar.w);
+  waterColor = mix(waterColor,skyTint,reflection*(.008+.055*safSolar.z+.051*safSolar.w));
+  if (medium > .0) {
+    float bend = sin(p.x*.84+p.y*.32-.31*breeze)+sin(p.x*.29-p.y*.77+.21*breeze)*1.22;
+    float swell = sin(p.y*1.37+p.x*.26+bend*.23-breeze*.52);
+    // Crossing wave trains tilt the reflected sky.
+    float crossSea = sin(p.x*1.93 - p.y*2.36 + bend + breeze*1.27);
+    float sunSlope = swell*.54 + crossSea*.29 + pockets*.29;
+    waterColor *= 1.0 + medium*(.078*sunSlope + .018*mottling);
+    waterColor = mix(waterColor, skyTint, medium*smoothstep(.57,1.02,sunSlope)*(.027+.068*safSolar.z));
+    if (fine > .0) {
+      float phase = p.y*5.6+p.x*.87+bend+.57*swell+.36*crossSea-breeze*1.34;
+      float band = sin(phase);
+      float streak = smoothstep(.89-min(.12,pixel*.5),.997,band);
+      float broken = sin(p.x*1.83-p.y*1.19+bend*1.53+pockets-breeze*.48);
+      float glaze = smoothstep(.38,.93,broken+.51*mottling)*smoothstep(-.58,.65,pockets);
+      float slope = band*.61+.25*crossSea+.19*broken;
+      float glint = streak*glaze + smoothstep(.75,1.05,slope)*.57;
+      waterColor *= 1.0 + fine*(band*.055 + broken*.026);
+      waterColor = mix(waterColor,skyTint,fine*glint*(.055+.145*safSolar.z+.23*safSolar.w));
+      // Short ripples break up the longer swells at walking distance.
+      // Pair a thin crest with a cool trough. Never animate the bank mask.
+      float nearWeight = 1.0 - smoothstep(.013,.085,pixel);
+      if (nearWeight > .0) {
+        float chop = sin(17.2*p.y - 2.63*p.x + 1.3*broken + band - breeze*1.56);
+        float gaps = sin(5.26*p.x + 3.16*p.y + 2.4*swell + bend + breeze*.66);
+        float fleck = smoothstep(.21,.94,gaps+.53*pockets)*smoothstep(.61,.98,chop);
+        waterColor *= 1.0 + nearWeight*(chop*.053 + fleck*vec3(.67,.41,.28));
+      }
+    }
+  }
+`;
 
-export function applyWaterWash(material:T.MeshBasicMaterial,time:{value:number}) {
+const shore=`
+  vec2 inkUV = (p - safBounds.xy) / safBounds.zw;
+  vec2 shoreData = texture2D(safBank, inkUV).rg;
+  float bank = shoreData.r;
+  float bankPixel = max(.004,fwidth(bank));
+  float shallows = 1.0 - smoothstep(.045,.96,bank+mottling*.034+pockets*.064);
+  // Keep wave contrast in shallow water. At a confluence fall back
+  // to the same moving water as the incoming channel.
+  float lip = 1.0-smoothstep(.0,.17+bankPixel,bank);
+  vec3 pigmentShift = mix(shelfInk,siltInk,lip*.21) - baseInk;
+  vec3 color = waterColor + pigmentShift * shallows * .56;
+  float wavelet = sin(12.0*bank + p.y*2.31 - p.x*.86 - breeze + pockets*2.0);
+  float foam = smoothstep(.67,1.,wavelet) * smoothstep(-.1,.56,mottling);
+  color = mix(color,rippleInk,foam*shallows*.21*fine*daylight);
+  diffuseColor.rgb = mix(waterColor,color,safPaint*(1.0-shoreData.g));
+`;
+
+function waterShader(material:T.MeshBasicMaterial,time:{value:number},solar:{value:T.Vector4},bank?:Record<string,T.IUniform>){
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
     compile.call(this,shader,renderer);
     gradeMapColor(shader);
     shader.uniforms.safTime=time;
+    shader.uniforms.safSolar=solar;
     shader.uniforms.waterPigment={value:paintPlate()};
-    shader.vertexShader=shader.vertexShader
-      .replace('#include <common>','#include <common>\nvarying vec2 waterWashPoint;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nwaterWashPoint = position.xz;');
-    shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>',`#include <common>
-        varying vec2 waterWashPoint;
-        uniform sampler2D waterPigment;
-        uniform float safTime;`)
-      .replace('#include <color_fragment>',`#include <color_fragment>
-        vec2 flow = mat2(.992,-.126,.126,.992) * waterWashPoint;
-        flow += vec2(9.0*sin(flow.y*.006),4.7*sin(flow.x*.013+flow.y*.023));
-        vec2 pools = texture2D(waterPigment, flow * vec2(.008,.032)).ga - .5;
-        float tide = pools.x * .27 + pools.y * .14;
-        diffuseColor.rgb *= vec3(1.0+tide*.66, 1.0+tide*1.18, 1.0+tide*.82);
-        vec2 p = waterWashPoint;
-        float detail = 1.0 - smoothstep(.12,.61,length(fwidth(p)));
-        if(detail > .008) {
-          float mottling = pools.x * 2.0, pockets = pools.y * 2.0;
-          ${wavePattern}
-          diffuseColor.rgb *= 1.0 + (band * .027 + streak * fragments * .72) * detail;
-        }`);
-  };
-  material.customProgramCacheKey=()=>key+'|water-wash';
-}
-
-export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={value:0},size=profile.resolution??96) {
-  const extent=new T.Box2();
-  for(const [x,z] of lake.p)extent.expandByPoint(new T.Vector2(x,z));
-  const dims=extent.getSize(new T.Vector2());
-  const bounds=new T.Vector4(extent.min.x,extent.min.y,dims.x,dims.y);
-  const distance=bankTexture(lake,bounds,profile.bankRange,size);
-  const detail={value:0},paint={value:1};
-  const deep={value:new T.Color()},shelf={value:new T.Color()},silt={value:new T.Color()},ripple={value:new T.Color()};
-  const solar={value:new T.Vector4(0,0,1,-1)};
-  const swatches=(role:keyof WaterProfile['colors']['day'])=>({
-    value:(['day','sunset','night'] as const).map(mode=>new T.Color(profile.colors[mode][role])),
-  });
-  const material=new T.MeshBasicMaterial({polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false});
-  material.userData.waterDetail=detail;
-  material.userData.waterPaint=paint;
-  const bay={value:profile.name==='Hussain Sagar'?1:0};
-  const setTime=(mode:keyof WaterProfile['colors'])=>{
-    const colors=profile.colors[mode];
-    deep.value.set(colors.deep);
-    shelf.value.set(colors.shelf);
-    silt.value.set(colors.silt);
-    ripple.value.set(colors.ripple);
-  };
-  setTime('day');
-  material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{
-      safBank:{value:distance},safBounds:{value:bounds},safTime:time,safDetail:detail,safPaint:paint,
-      safDeep:deep,safShelf:shelf,safSilt:silt,safRipple:ripple,safBay:bay,
-      safSolar:solar,safDeepInk:swatches('deep'),safShelfInk:swatches('shelf'),
-      safSiltInk:swatches('silt'),safRippleInk:swatches('ripple'),
-    });
+    if(bank)Object.assign(shader.uniforms,bank);
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec2 safPoint;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nsafPoint = position.xz;');
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <common>',`#include <common>
         varying vec2 safPoint;
-        uniform sampler2D safBank;
-        uniform vec4 safBounds;
-        uniform float safTime, safDetail, safBay, safPaint;
-        uniform vec3 safDeep, safShelf, safSilt, safRipple;
+        uniform sampler2D waterPigment;
+        uniform float safTime;
         uniform vec4 safSolar;
-        uniform vec3 safDeepInk[3], safShelfInk[3], safSiltInk[3], safRippleInk[3];`)
+        ${bank?`uniform sampler2D safBank;
+        uniform vec4 safBounds;
+        uniform float safPaint;
+        uniform vec3 safDeepInk[3], safShelfInk[3], safSiltInk[3], safRippleInk[3];
+        vec3 pigment(vec3 ink[3]){
+          return mix(ink[2],mix(ink[0],ink[1],safSolar.w),safSolar.z);
+        }`:''}`)
       .replace('#include <color_fragment>',`#include <color_fragment>
-        vec2 p = safPoint;
-        vec2 inkUV = (p - safBounds.xy) / safBounds.zw;
-        vec3 field = texture2D(safBank, inkUV).rgb;
-        float bank = field.r;
-        float mottling = field.g * 2.0 - 1.0;
-        float pockets = field.b * 2.0 - 1.0;
-        float shallows = 1.0 - smoothstep(.045, .96, bank + mottling * .034 + pockets * .064);
-        float sediment = (1.0 - smoothstep(.012, .23, bank + mottling * .024 + pockets * .032)) * .42;
-        vec3 deepInk = safDeep, shelfInk = safShelf, siltInk = safSilt, rippleInk = safRipple;
-        float daylight = clamp(safSolar.z, 0.0, 1.0);
-        float warmth = clamp(safSolar.w, 0.0, 1.0);
-        if (safSolar.w >= 0.0) {
-          deepInk = mix(safDeepInk[2], mix(safDeepInk[0], safDeepInk[1], warmth), daylight);
-          shelfInk = mix(safShelfInk[2], mix(safShelfInk[0], safShelfInk[1], warmth), daylight);
-          siltInk = mix(safSiltInk[2], mix(safSiltInk[0], safSiltInk[1], warmth), daylight);
-          rippleInk = mix(safRippleInk[2], mix(safRippleInk[0], safRippleInk[1], warmth), daylight);
-        }
-        vec3 color = mix(mix(deepInk, shelfInk, shallows * .89), siltInk, sediment);
-        // Vary the reflected greens and blues using the same two bank channels.
-        color *= 1.0 + .082 * mottling + vec3(.049,.098,.036) * pockets;
-        // Edge marks are painted inside the mapped bank instead of extending onto land.
-        float bankPixel = max(.004,fwidth(bank));
-        float lip = 1.0 - smoothstep(.022, .068 + bankPixel*.6, bank);
-        float seam = 1.0 - smoothstep(.022, .056 + bankPixel*.64, abs(bank-.24-.045*pockets));
-        color *= 1.0 - lip*.21*(1.0 - smoothstep(.057,.22,bankPixel));
-        color = mix(color, shelfInk, seam*.16*smoothstep(-.74,.28,mottling));
-        ${pencilLinesEnabled?pencilBankColor:''}
-        vec2 lakeOffset = (inkUV - .5) * safBounds.zw / max(safBounds.z, safBounds.w);
-        float sunward = smoothstep(-.26, .42, dot(lakeOffset, safSolar.xy));
-        // Reflect the sky in the sun-facing half, broken up by the bank
-        // field. Non-solar ponds already have time-tinted ripple colours.
-        float reflection = sunward * daylight * step(0.0, safSolar.w);
-        vec3 horizon = mix(vec3(.78,.39,.16), vec3(.70,.44,.39), smoothstep(-.18,.18,safSolar.x));
-        vec3 reflectedInk = mix(rippleInk, horizon, warmth);
-        float sky = mix(.047 + .019 * pockets, .12, warmth);
-        color = mix(color, reflectedInk, reflection * sky * (1.0 - .72 * shallows));
-        if (safBay > 0.5) {
-          vec2 inlet = (p - vec2(46.0, -327.0)) / vec2(28.0, 48.0);
-          float cover = 1.0 - smoothstep(.19, 1.0, dot(inlet, inlet) + .09 * pockets);
-          color *= 1.0 - cover * .24;
-        }
-        if (safDetail > .008) {
-          ${wavePattern}
-          float clear = smoothstep(.12, .76, bank);
-          rippleInk = mix(rippleInk, reflectedInk, reflection * .44);
-          color = mix(color, rippleInk, streak * fragments * clear * (.16 + .18 * reflection) * safDetail);
-          color *= 1.0 + band * clear * .027 * safDetail;
-        }
-        diffuseColor.rgb = mix(diffuseColor.rgb, color, safPaint);`);
+        ${bank?`float daylight = safSolar.z;
+        vec3 baseInk = pigment(safDeepInk);
+        vec3 shelfInk = pigment(safShelfInk);
+        vec3 siltInk = pigment(safSiltInk);
+        vec3 rippleInk = pigment(safRippleInk);`:'vec3 baseInk = diffuseColor.rgb;'}
+        ${wash}
+        ${bank?shore:'diffuseColor.rgb = waterColor;'}`);
   };
-  material.customProgramCacheKey=()=> 'district-painted-water-solar';
+  material.customProgramCacheKey=()=>key+(bank?'|water-bank-v2':'|water-wash-v2');
+}
+
+export function applyWaterWash(material:T.MeshBasicMaterial,time:{value:number}) {
+  const solar={value:new T.Vector4(0,0,1,0)};
+  waterShader(material,time,solar);
+  return solar;
+}
+
+export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={value:0},size=profile.resolution??96) {
+  const extent=new T.Box2();
+  for(const [x,z] of lake.p)extent.expandByPoint(new T.Vector2(x,z));
+  const dims=extent.getSize(new T.Vector2());
+  const bounds=new T.Vector4(extent.min.x,extent.min.y,Math.max(.001,dims.x),Math.max(.001,dims.y));
+  const distance=bankTexture(lake,bounds,profile.bankRange,size);
+  const detail={value:0},paint={value:1};
+  const fallback=new T.Vector4(0,0,1,0),solar={value:fallback};
+  const swatches=(role:keyof WaterProfile['colors']['day'])=>({
+    value:(['day','sunset','night'] as const).map(mode=>new T.Color(profile.colors[mode][role])),
+  });
+  const material=new T.MeshBasicMaterial({side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,toneMapped:false});
+  material.userData.waterDetail=detail;
+  material.userData.waterPaint=paint;
+  waterShader(material,time,solar,{
+    safBank:{value:distance},safBounds:{value:bounds},safPaint:paint,
+    safDeepInk:swatches('deep'),safShelfInk:swatches('shelf'),safSiltInk:swatches('silt'),safRippleInk:swatches('ripple'),
+  });
+  // Live solar vectors are mutated in place during transitions. Presets
+  // only drive standalone models without a live solar clock.
+  const setTime=(mode:keyof WaterProfile['colors'])=>fallback.set(0,0,mode==='night'?0:1,mode==='sunset'?1:0);
   return {material,setTime,setSolar:(value:T.Vector4)=>{solar.value=value;},time,detail,paint,dispose:()=>distance.dispose()};
 }
 

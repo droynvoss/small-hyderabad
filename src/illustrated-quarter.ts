@@ -5,6 +5,13 @@ export const quarterBounds={
   sainikpuri:[912,-883,105,108],
   secunderabad:[335,-387,139,93],
   tarnaka:[670,-262,82,69],
+  // Lake belt. Narrow ellipses keep the trade frontage on the north
+  // bank separate from the apartment and garden streets to the west.
+  ranigunj:[191,-306,89,73],
+  sanjeevaiah:[49,-354,85,46],
+  somajiguda:[-46,-233,65,113],
+  saifabad:[85,-48,98,46],
+  kavadiguda:[241,-161,64,120],
 } as const;
 const names=Object.keys(quarterBounds) as (keyof typeof quarterBounds)[];
 

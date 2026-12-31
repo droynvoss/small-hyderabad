@@ -326,3 +326,56 @@ test('Malkajgiri recovery leaves the running line clear for a through train',()=
     assert.ok(!traffic.blocked(key,position));
   }
 });
+
+// Check the actual scene, including switches, instead of the simplified
+// clearance envelopes used to suppress vegetation and stale geometry.
+test('platforms have closed ends and clear the mapped running rails',async()=>{
+  const {loadSource}=await import('./load-source.mjs');
+  const {localRailSites}=await loadSource('rail-station-sites');
+  const {createRailStation}=await loadSource('rail-station-models');
+  const rail=read('../public/data/region.json').rail;
+  const decks=read('../src/rail-halt-clearance.json');
+  const segments=rail.flatMap(({p})=>p.slice(1).map((b,i)=>[p[i],b]));
+  const distance=([x,y],[u,v],[a,b])=>{
+    const dx=u-x,dy=v-y;
+    const t=Math.max(0,Math.min(1,((a-x)*dx+(b-y)*dy)/(dx*dx+dy*dy||1)));
+    return Math.hypot(a-x-t*dx,b-y-t*dy);
+  };
+  const side=([x,y],[u,v],[a,b])=>(u-x)*(b-y)-(v-y)*(a-x);
+  for(const site of localRailSites(read('../public/data/transit.json'))){
+    const model=createRailStation(site,()=>0,rail);
+    const edges=model.userData.platformEdges;
+    const [ox,oz]=site.origin,s=Math.sin(site.heading),c=Math.cos(site.heading);
+    const nearby=segments.filter(([[x,y],[u,v]])=>Math.max(x,u)>ox-65&&Math.min(x,u)<ox+65&&Math.max(y,v)>oz-65&&Math.min(y,v)<oz+65);
+    assert.equal(edges.filter((e,i)=>i%2===0&&edges[i-2]?.b!==e.a).length,decks[site.id].length,site.id);
+    const clear=([x,,z],[u,,v])=>{
+      const a=[x,z],b=[u,v];
+      for(const [p,q] of nearby){
+        if(Math.max(p[0],q[0])<Math.min(x,u)-.2||Math.min(p[0],q[0])>Math.max(x,u)+.2||
+           Math.max(p[1],q[1])<Math.min(z,v)-.2||Math.min(p[1],q[1])>Math.max(z,v)+.2)continue;
+        assert.ok(side(p,q,a)*side(p,q,b)>=0||side(a,b,p)*side(a,b,q)>=0,site.id+' crosses a rail');
+        assert.ok(Math.min(distance(a,b,p),distance(a,b,q),distance(p,q,a),distance(p,q,b))>=.18,site.id+' coach clearance');
+      }
+    };
+    const pos=model.children[0].geometry.attributes.position;
+    const checkEnd=(a,b)=>{
+      clear(a,b);
+      const u=(a[0]-ox)*c-(a[2]-oz)*s,v=(a[0]-ox)*s+(a[2]-oz)*c;
+      const w=(b[0]-ox)*c-(b[2]-oz)*s;
+      // A closing panel joins both tactile edges and reaches below grade.
+      for(let i=0;i<pos.count-5;i++){
+        if(Math.abs(pos.getX(i)-u)<1e-4&&Math.abs(pos.getZ(i)-v)<1e-4&&
+           Math.abs(pos.getX(i+1)-w)<1e-4&&Math.abs(pos.getZ(i+1)-v)<1e-4&&
+           pos.getY(i)>.25&&pos.getY(i+2)<0&&pos.getY(i+5)<0)return;
+      }
+      assert.fail(site.id+' open platform end');
+    };
+    for(let i=0;i<edges.length;i+=2){
+      const a=edges[i],b=edges[i+1];
+      clear(a.a,a.b);
+      clear(b.a,b.b);
+      if(edges[i-2]?.b!==a.a)checkEnd(a.a,b.a);
+      if(edges[i+2]?.a!==a.b)checkEnd(b.b,a.b);
+    }
+  }
+});

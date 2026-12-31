@@ -239,7 +239,7 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
     const detailedShrub=dry&&(close||tree.kind==='understory')&&seed%7===0;
     // Dense survey stands use the same stepped silhouette at both scales.
     // Reserve the high triangle botanical specimens for individual plantings.
-    const shade=garden&&tree.s>.36&&illustratedQuarter(tree.x,tree.z);
+    const shade=garden&&tree.s>.36&&(illustratedQuarter(tree.x,tree.z)||tree.s>.45&&seed%4===0);
     const shapeId=grove||coverage?12:shade?(seed%13===0?15:14):garden?13:
       tree.kind==='verge'?(seed%9===0?11:10):tree.kind==='sandalwood'?9:
       detailedTree?6:detailedShrub?7:close&&mature&&seed%11<5?8:kind+(scanned?3:0);

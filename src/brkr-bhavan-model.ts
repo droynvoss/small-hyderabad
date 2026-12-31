@@ -19,7 +19,8 @@ export function* buildBrkrBhavan(art:SiteArt) {
     const v=[.12,-.075,-.16][index];
     const lower=slab(u,v,4.47,2.74);
     const wall=slab(u,v+.05,4.23,2.53);
-    const base=Math.min(...lower.map(point=>art.floor(...point)))-.10;
+    const grade=art.gradeRange(lower),base=grade.low-.10;
+    const y=Math.max(frame.grade(0,0),grade.high-.18);
     art.prism(lower,base,y-base+.31,'#b2a99a','#bcb2a5',[],'architectural');
     art.prism(wall,y+.22,3.13,concrete,edge,[],'architectural');
     const facades=walls(art,wall);

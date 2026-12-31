@@ -28,7 +28,7 @@ const wallsColor=['#bcb6aa','#bcaa96','#c2b0a5','#b6bcb4','#c3b9a8','#b9aa91','#
 const roofColor=['#a7a298','#aba598','#ada397','#a0a399','#b1aa9d'];
 const shade=['#a26754','#52786e','#7d8798','#a88349','#885f72','#8f765b','#546c80'];
 const bangle=['#aa5e6e','#b99a57','#78958c','#b56749','#708ab2','#c57c86'];
-const cream='#ddd0b5', lime='#c5b79e', window='#647573';
+const cream='#ddd0b5', window='#647573';
 
 function fascia(face:Wall,text:string,y:number,background:string,letters:string,depth=.094) {
   face.ledge(.05,.95,y-.068,y+.064,depth,background);
@@ -363,11 +363,15 @@ function* nizamia(art:SiteArt) {
   const stone='#c9c1ad',plaster='#e4dcc4',roof='#8e8d80',shadeStone='#a79b83';
   // Keep the west retaining wall behind the stalls. Only the central steps
   // descend onto the pedestrian street. The service entrance is on the south.
-  const terrace=s.grade(0,-3.68)+.373,y=terrace-.024;
   const boundary=data.paths.nizamiaGround.slice();
   boundary[8]=s.at(4.34,-3.68);
   boundary[9]=s.at(-4.90,-3.68);
-  art.prism(boundary,terrace-.53,.53,'#937b66','#c8b99d',[],'ground');
+  // The rear corner rises above the street. Allow for the terrain mesh's
+  // .36 setback while retaining the lower flight of steps at the front.
+  const {low:bottom,high:crest}=art.gradeRange(boundary);
+  const terrace=Math.max(s.grade(0,-3.68)+.373,crest-.36+.045),y=terrace-.024;
+  const foot=Math.min(bottom-.08,terrace-.53);
+  art.prism(boundary,foot,terrace-foot,'#937b66','#c8b99d',[],'ground');
   for(let i=1;i<boundary.length;i++){
     const [x,z]=boundary[i-1],[u,v]=boundary[i];
     const n=Math.ceil(Math.hypot(x-u,z-v)/.49);

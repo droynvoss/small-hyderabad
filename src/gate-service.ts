@@ -67,6 +67,10 @@ export class GateService {
   private readonly baySide:number;
   private readonly bay?:T.InstancedMesh;
   private boarded=0;
+  private serviceTime=0;
+  private returning=false;
+  private readonly nose:number;
+  private readonly fuselage:number;
   private clock=0;
   private extension=-1;
 
@@ -74,6 +78,8 @@ export class GateService {
       private route?:Circuit){
     const {stand:[x,z],outward:[dx,dz]}=gate;
     const {half,radius,center,code}=model.geometry.userData.airframe;
+    this.nose=-half;
+    this.fuselage=radius;
     this.stairDoor=gate.remote?-half*.715:half*(code==='A21N'||code==='A321'?.656:code.startsWith('B')?.565:.601);
     // The ramp vehicle's upper deck ends at local +Z .396. Park on
     // the aircraft's left, between the swept wing and tailplane.
@@ -146,6 +152,8 @@ export class GateService {
       this.stairs.scale.y=T.MathUtils.lerp(.68,(this.sill-.078-base)/.425,progress);
     }
     this.boarded=Math.min(seconds-10,duration-seconds-10);
+    this.serviceTime=Math.min(seconds,duration-seconds);
+    this.returning=seconds>duration/2;
     this.clock=clock;
     if(!this.route)return;
     const half=(this.cycle-10)*.5;
@@ -164,6 +172,29 @@ export class GateService {
 
   passengers(people:PassengerActivity){
     if(!this.group.visible)return;
+    // Ground staff work the starboard side while passengers use the
+    // port side. Clear the nose again before the stairs withdraw.
+    if(this.serviceTime>3){
+      const {stand:[x,z],outward:[dx,dz]}=this.gate;
+      for(let i=0;i<2;i++){
+        const t=this.serviceTime-3-i*1.25;
+        if(t<=0)continue;
+        const walk=smooth(t/10);
+        // After reaching the airframe, pause, inspect the forward bays
+        // and step back along the same route as the service window closes.
+        const phase=T.MathUtils.euclideanModulo(Math.max(0,t-12),19);
+        const check=smooth((phase-2)/3)-smooth((phase-10)/3);
+        const u=this.fuselage+.41+i*.18-walk*.26;
+        const v=this.nose-.31+walk*(.31-this.nose*(.20+i*.19))+.24*check;
+        const px=x+dz*u+dx*v,pz=z-dx*u+dz*v;
+        const turn=smooth((t-8)/2);
+        const inspect=Math.sin(Math.PI*check)*(phase<9?1:-1);
+        const face=this.returning?-Math.PI:0;
+        const yaw=Math.atan2(dx,dz)+T.MathUtils.lerp(face,(inspect*(this.returning?-1:1)-1)*Math.PI*.5,turn);
+        people.rampWorker(px,this.floor(px,pz)+.05,pz,yaw,
+          Math.sin(this.clock*9+i)*(1-turn+Math.abs(inspect)),smooth(t/1.35),i);
+      }
+    }
     if(this.gate.remote&&this.route&&this.stairs?.children.length){
       // Walk from the forward door down the stairs and round the nose to
       // the aircraft-facing side of the shuttle during its five-second stop.

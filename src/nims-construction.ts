@@ -33,8 +33,9 @@ function support(art:SiteArt,x:number,z:number,y:number,shade:string,side:number
 }
 
 function shell(art:SiteArt,{p,voids,floors,shade}:Works){
-  const [x,z,e,s]=p,baseY=art.floor((x+e)/2,(z+s)/2)+.09;
-  const base=Math.min(baseY,...outline(p).map(q=>art.floor(...q)))-.08;
+  const [x,z,e,s]=p,{low,high}=art.gradeRange(outline(p));
+  const baseY=Math.max(art.floor((x+e)/2,(z+s)/2)+.09,high-.05);
+  const base=Math.min(baseY,low)-.08;
   const holes=voids.map(outline);
   const floorHeight=.37;
   art.prism(outline(p),base,baseY-base+.14,'#a39b89','#aaa498',holes);

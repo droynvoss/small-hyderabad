@@ -58,12 +58,6 @@ export const northDistrictSites:CitySite[]=[
     fact:"This neighbourhood supermarket stands beside the diagnostic centre on Yousufguda Main Road.",
   },
   {
-    key:'banjara-roadside:nd-moksh',id:'moksh-banquets-necklace-road',name:"Moksh Banquets",
-    category:"Karbala Maidan · Banquet hall",center:[235.638,-274.622],span:4.9,angle:-1.367,lift:1.5,radius:1.93,importance:3,labelSpan:137,
-    footprintIds:['2d3b84dd-8ee6-4e45-ac86-9745fabdaabf'],footprintHeights:[1.24],aliases:["Moksh Banquet Hall","Moksh Necklace Road"],
-    fact:"The banquet halls face Necklace Road near Karbala Maidan on the Secunderabad side of Hussain Sagar.",
-  },
-  {
     key:'banjara-roadside:nd-yatri',id:'yatri-niwas-secunderabad',name:"Yatri Nivas",
     category:"Secunderabad · Hotel",center:[201.727,-419.48],span:8.9,angle:-2.977,lift:1.75,radius:3.62,importance:3,labelSpan:163,
     footprintIds:['b796cb08-9b5b-44d0-8af7-7af0b58575f5'],footprintHeights:[1.49],aliases:["Yatri Niwas","Pincode Yatri Nivas","Yatrinivas"],

@@ -13,6 +13,7 @@ const leaves=['#477150','#67844d','#537a55','#708b55','#3f694e'];
 export function* compoundGrounds(art:SiteArt,id:string,caption?:string){
   const plan=plans[id];
   if(!plan)return;
+  if(id==='the-trilight-kokapet')art.grade(plan.walls[0],.038,'#c8bda9');
   const stone=plan.small?'#ae9f8c':'#aba692',cap='#dfd5bc';
   yield* buildFrontage(art,plan.walls,{base:.224,rail:.078,masonry:stone,cap,
     iron:'#465856',pitch:1.92,picketSpacing:.21});

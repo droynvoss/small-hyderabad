@@ -1,11 +1,63 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { pavementWidth } from '../src/road-layout.mjs';
 import { pointInPolygon } from '../src/geo.mjs';
 
 const load=name=>JSON.parse(readFileSync(new URL('../src/'+name+'.json',import.meta.url),'utf8'));
 const sites=load('compound-grounds');
 const contexts=load('compound-infill');
+
+const read=name=>JSON.parse(gunzipSync(readFileSync(new URL('../public/data/extensions/reservoirs/'+name+'.json.gz',import.meta.url))));
+
+test('The Trilight keeps its three tower previews and entrance on Golden Mile Plot 1',()=>{
+  const {overviewBuildings,parks,roads}=read('manifest');
+  const {buildings}=read('-9_0');
+  const key='the-trilight-kokapet',plot=parks.find(p=>p.n==='Golden Mile Plot 1').p;
+  const {blocks}=load('west-campus-survey')[key];
+  const {walls,gate,entry}=sites[key];
+  assert.equal(blocks.length,3);
+  for(const [i,{p}] of blocks.entries()){
+    for(const previews of [buildings,overviewBuildings]){
+      assert.deepEqual(previews.find(b=>b.id===key+':'+i)?.p,p);
+    }
+    for(const pt of p){
+      assert.ok(pointInPolygon(...pt,plot));
+      assert.ok(pointInPolygon(...pt,contexts[key].ring));
+    }
+  }
+  assert.equal(walls.length,1);
+  assert.deepEqual([walls[0][0],walls[0].at(-1)],gate);
+  assert.ok(distance(gate[0].map((x,i)=>(x+gate[1][i])/2),entry[0])<.01);
+  assert.ok(roads.some(r=>distance(entry[0][0],r.p)<=pavementWidth(r)/2));
+});
+
+test('Kokapet walls clear the extension road grid, including local streets',()=>{
+  const {roads,tiles}=read('manifest');
+  for(const [tile,[west,north,east,south]] of Object.entries(tiles)){
+    if(east>=-1720&&west<=-1270&&south>=-40&&north<=202)roads.push(...read(tile).roads);
+  }
+  for(const [id,{walls,gate}] of Object.entries(sites)){
+    if(!gate.length)continue;
+    const [x,z]=gate[0];
+    if(x< -1720||x> -1270||z< -40||z>202)continue;
+    const nearby=roads.filter(r=>!r.bridge&&!r.tunnel&&!r.y&&distance([x,z],r.p)<70);
+    for(const run of walls)for(let i=1;i<run.length;i++){
+      const [u,v]=run[i-1],dx=run[i][0]-u,dz=run[i][1]-v;
+      const length=Math.hypot(dx,dz),steps=Math.ceil(length/.1);
+      const mid=[u+dx/2,v+dz/2];
+      for(const r of nearby){
+        const radius=pavementWidth(r)/2;
+        if(distance(mid,r.p)>radius+length/2)continue;
+        for(let j=0;j<=steps;j++){
+          const pt=[u+dx*j/steps,v+dz*j/steps];
+          if(distance(pt,r.p)<=radius)assert.fail(id+' wall near '+pt);
+        }
+      }
+    }
+  }
+});
 
 function distance([x,z],run){
   let closest=Infinity;

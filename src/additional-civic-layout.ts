@@ -1,3 +1,4 @@
+import { necklaceWalks } from './necklace-walk-layout';
 import { secondGardenGate } from './nampally-layout';
 import type { Ring } from './site-model-kit';
 
@@ -22,24 +23,7 @@ export const gardenWalks: [route:Ring,width:number][] = [
   [[[46.57,85.8],[47.77,86.14]],.30],
 ];
 
-export const promenades:Ring[] = [
-  // Keep the walk on the lake side of both carriageways. Leave breaks
-  // at cross paths so the railing and lamp posts don't block access.
-  [[-16.9,-285.86],[-19.45,-282.32],[-19.22,-280.78],[-19.61,-279.32],[-21.18,-276.58],[-23.53,-271.65],[-25.76,-266.38],[-27.35,-261.44],[-26.98,-252.18],[-26.92,-248.51],[-26.57,-247.1],[-26.82,-244.1],[-27.77,-242.6]],
-  [[-26.9,-238.75],[-25.24,-238.4],[-23.93,-236.98],[-21.82,-230.05]],
-  [[-21.39,-228.83],[-18.94,-220.63]],
-  [[-18.52,-219.32],[-17.04,-216.48],[-15.64,-214.96],[-13.37,-213.19]],
-  [[-12.38,-212.39],[-5.9,-209.94]],
-  [[-4.82,-209.4],[-4,-208.96],[-0.63,-206.11],[0.4,-204.62]],
-  [[4.79,-181.95],[5.09,-179.12],
-    [6.54,-170.77],[7.44,-166.78]],
-  [[5.95,-142.56],
-    [6.17,-141.72],[6.56,-141.03],[8.28,-138.38],[11.48,-134.94],[12.58,-133.41],
-    [14.11,-131.39],[15.07,-129.54],[15.44,-128.41],[16.24,-125.82],[16.38,-124.54],
-    [16.36,-123.82],[16.28,-122.91],[16.11,-122.15],[15.63,-120.31],
-    [15.37,-119.89],[14.79,-119.57],[14.38,-119.42]],
-  [[14.63,-115.04],[16.02,-112.04],[17.24,-108.75],[18.51,-108.13],[21,-107.54]],
-];
+const promenades=Object.values(necklaceWalks);
 
 function nearWalk(x:number,z:number,route:Ring,buffer:number){
   for(let i=1;i<route.length;i++){
@@ -62,7 +46,7 @@ export function clearsAdditionalCivicWalks(x:number,z:number,size:number){
   if(x>31&&x<63&&z>47&&z<105)
     return !gardenCanopyClearance.some(([a,b,r])=>Math.hypot(x-a,z-b)<r+size*.46)
       &&!gardenWalks.some(([route,width])=>nearWalk(x,z,route,width*.5+size*.64));
-  if(x> -36&&x<22&&z> -313&&z< -106)
+  if(x> -36&&x<231&&z> -365&&z< -66&&(z< -282||x<72))
     return !promenades.some(route=>nearWalk(x,z,route,.36+size*.58));
   return true;
 }

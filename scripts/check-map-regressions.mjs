@@ -585,6 +585,9 @@ async function run() {
               const surface=fixture.waterName??(fixture.model?'site-water':undefined);
               const closeUp=fixture.wideSpan&&span===fixture.spans.at(-1);
               return samples.every(sample=>sample.strength>.005&&(!surface||sample.name===surface)&&
+                // Compare both directions after the asynchronous arrival fade.
+                // A half-loaded frame is not the zoom level's target blend.
+                (!fixture.wideSpan||Math.abs(sample.blend-sample.strength)<.001)&&
                 (!closeUp||sample.blend>.97));
             },fixture.name+' top water shader',7500).catch(error=>{
               throw Error(error.message+' '+JSON.stringify(samples));

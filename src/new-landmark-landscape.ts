@@ -36,7 +36,14 @@ function banking(f:number) {
 
 function cycleY(art:SiteArt) {
   const q=yard(art,...velodrome.center,velodrome.angle);
-  return Math.max(q.grade(0,0),q.grade(-4,0),q.grade(4,0),q.grade(0,-3),q.grade(0,3))+.072;
+  // The low edge of the banked riding surface must clear the entire bend.
+  // Use the same reference for the deck and the animated riders.
+  let base=Math.max(q.grade(0,0),q.grade(-4,0),q.grade(4,0),q.grade(0,-3),q.grade(0,3))+.072;
+  for(let i=0;i<100;i++)for(const offset of [-.48,0,trackWidth]){
+    const {u,v}=ovalPoint(i/100,raceRadius+offset);
+    base=Math.max(base,q.grade(u,v)-offset*banking(i/100)+.035);
+  }
+  return base;
 }
 
 export function* buildVelodrome(art:SiteArt) {
@@ -50,8 +57,9 @@ export function* buildVelodrome(art:SiteArt) {
     const [a,,b]=at(i,-.48),[x,,z]=at(i,trackWidth);
     inner.push([a,b]);outer.push([x,z]);
   }
-  art.prism(inner,base-.55,.55,'#8c8c71','#848d68');
-  art.prism(outer,base-.51,.34,'#9c8269','#b2a18a',[inner]);
+  const foot=Math.min(base-.55,art.gradeRange(outer).low-.08);
+  art.prism(inner,foot,base-foot,'#8c8c71','#848d68');
+  art.prism(outer,foot,base-.17-foot,'#9c8269','#b2a18a',[inner]);
   const surfaces=[
     [-.48,-.25,'#99b8bf'],[-.25,0,'#c0c1ba'],[0,trackWidth,'#bcbab1'],
   ] as const;

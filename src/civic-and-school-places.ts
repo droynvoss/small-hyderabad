@@ -62,7 +62,7 @@ const civic={
     aliases:['Aminpur Lake','Ameenpur Biodiversity Heritage Site','Pedda Cheruvu Ameenpur'],span:188,angle:.42,lift:.25,radius:109,importance:3,detailSpan:[207,320],labelSpan:475},
   miralam:{id:'mir-alam-tank',name:'Mir Alam Tank and Arch Bund',category:'Bahadurpura · Historic reservoir',
     fact:'Completed in 1806, the tank once supplied Hyderabad with drinking water. The 21 granite arches curve out toward the water and meet at buttresses on the zoo bank.',
-    aliases:['Mir Alam Tank','Mir Alam Lake','Mir Alam Dam','Mir Alam Bund','Mir Alam Sagar'],span:106,angle:.68,lift:1.25,radius:68,importance:3,detailSpan:[129,243],labelSpan:348},
+    aliases:['Mir Alam Tank','Mir Alam Lake','Mir Alam Dam','Mir Alam Bund','Mir Alam Sagar'],span:106,angle:.68,lift:1.25,radius:178,importance:3,detailSpan:[186,286],labelSpan:348},
   kvBegumpet:{id:'kv-afs-begumpet',name:'Kendriya Vidyalaya AFS Begumpet',category:'New Bowenpally · School',
     fact:'Established in 1982, the school is on Balanagar Road in New Bowenpally. Its old-airport campus has a blue entrance arch.',
     aliases:['KV Begumpet','KV AFS Begumpet','PM SHRI KV AFS Begumpet','Kendriya Vidyalaya Begumpet'],span:22,angle:-.64,lift:1.19,radius:16,importance:2,detailSpan:[64,117]},

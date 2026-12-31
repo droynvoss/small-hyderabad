@@ -1,4 +1,4 @@
-import { hospitalBadge } from './hospital-signs';
+import { healthCity, hospital } from './health-city';
 import { compoundGrounds } from './compound-grounds';
 
 import { cinema, mall } from './west-multiplexes';
@@ -7,9 +7,6 @@ import { wideSteps, yard } from './heritage-district-kit';
 import { edgeFacing, facadeMark, equipment, poleLight, roofEdge, walls, word, type Wall } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import { compoundCrane, openFloors } from './construction-frame';
-import { along, bench, railings, signAt, walk } from './southeast-art';
-import healthSurvey from './health-city-survey.json';
-import type { MapPoint } from './transit-data';
 import type { CitySite } from './city-site-places';
 import { surveys, type Survey, type Block } from './west-campus-layout';
 import { amphitheatre, idrc } from './uoh-west-models';
@@ -44,8 +41,6 @@ const finishes:Record<string,Finish>={
   school:{wall:'#c6bba9',trim:'#ded4c6',glass:'#6c8791',roof:'#aea69d',floor:.36,bands:2,light:'#dbca9e'},
   cbit:{wall:'#c5b18e',trim:'#ddd0b3',glass:'#748586',roof:'#a69c8a',floor:.37,bands:2,light:'#e8c995'},
   mgit:{wall:'#ded9c9',trim:'#a56a62',glass:'#798789',roof:'#b5ada0',floor:.39,bands:3,light:'#e2c9a3'},
-  hospital:{wall:'#c47b60',trim:'#dad5c4',glass:'#6d94a7',roof:'#aaa197',floor:.39,bands:2,light:'#e6d8b4'},
-  teaching:{wall:'#cbbcad',trim:'#9a7663',glass:'#7a939e',roof:'#b6a997',floor:.37,bands:2,light:'#e6d8b4'},
   library:{wall:'#d8d8cc',trim:'#efebe2',glass:'#738891',roof:'#b3aaa2',floor:.38,bands:4,light:'#e2c6a0'},
   uoh:{wall:'#c6bbab',trim:'#daceb9',glass:'#727f81',roof:'#aba191',floor:.345,bands:2,light:'#e7c9a2'},
 };
@@ -59,8 +54,7 @@ const profiles:Record<string,string>={
   'my-home-avatar':'avatar','my-home-jewel':'jewel','my-home-raka':'raka','hallmark-vicinia':'vicinity',
   'rajapushpa-provincia':'provincia','sas-crown':'crown','the-trilight-kokapet':'trilight','lansum-elena':'elena',
   'gar-infobahn-kokapet':'gar','one-golden-mile':'gar','ncc-urban-one':'ncc','frontline-seven':'jewel',
-  'malla-reddy-narayana-hospital':'hospital','malla-reddy-hospital-suraram':'teaching',
-  'malla-reddy-mother-child-care':'teaching','meru-international-school-miyapur':'school',
+  'meru-international-school-miyapur':'school',
   'genesis-international-school':'school','chaitanya-bharathi-gandipet':'cbit','mahatma-gandhi-institute-gandipet':'mgit',
   'uoh-library':'library',
 };
@@ -75,8 +69,7 @@ const captions:Record<string,string>={
   'hallmark-vicinia':'VICINIA','rajapushpa-provincia':'PROVINCIA','sas-crown':'SAS CROWN',
   'the-trilight-kokapet':'THE TRILIGHT','lansum-elena':'ELENA','gar-infobahn-kokapet':'GAR INFOBAHN','one-golden-mile':'ONE GOLDEN MILE',
   'ncc-urban-one':'NCC URBAN ONE','frontline-seven':'FRONTLINE SEVEN','npci-puppalaguda':'NPCI',
-  'malla-reddy-narayana-hospital':'MALLA REDDY NARAYANA','malla-reddy-hospital-suraram':'MALLA REDDY HOSPITAL',
-  'malla-reddy-mother-child-care':'MOTHER AND CHILD CARE','meru-international-school-miyapur':'MERU',
+  'meru-international-school-miyapur':'MERU',
   'genesis-international-school':'GENESIS','chaitanya-bharathi-gandipet':'CBIT','mahatma-gandhi-institute-gandipet':'MGIT',
   'uoh-library':'IGM LIBRARY','uoh-life-sciences':'LIFE SCIENCES','uoh-north-academic':'SCHOOL OF PHYSICS',
   'uoh-social-sciences':'SOCIAL SCIENCES','uoh-hostel-quarter':'RESEARCH HOSTELS','uoh-arts-communications':'S N SCHOOL',
@@ -279,17 +272,11 @@ function *complex(art:SiteArt,s:Survey,id:string){
       const height=f>12?.49:.35;
       lobby(face,y,height,p.glass);
       canopy(art,face,y+height+.055,.44,f>12?.28:.23);
-      if(name&&id!=='malla-reddy-hospital-suraram'&&id!=='malla-reddy-mother-child-care'){
+      if(name){
         if(id==='my-home-sayuk'){
           const level=y+height+.155;
           face.ledge(.10,.90,level-.10,level+.062,.405,'#55483a');
           word(face,name,.5,level,Math.min(.021,face.length*.014),paper,false,.417,'lamp');
-        }else if(id==='malla-reddy-narayana-hospital'){
-          const level=y+.86;
-          face.ledge(.10,.90,level-.213,level+.213,.124,'#284588');
-          const side=face.textDirection;
-          facadeMark(face,'MRNH',.5-side*.33,level,.38,.38,.138,paper,true,'MRNH');
-          facadeMark(face,name,.5+side*.069,level,face.length*.614,.236,.14,'#fffef2',true,null);
         }else{
           const level=id==='uoh-library'?.93:f>12?.695:.57;
           if(name==='MERU'){
@@ -309,48 +296,6 @@ function *complex(art:SiteArt,s:Survey,id:string){
       arches(art,face,y,.51,'#e7e1cc');
       label(face,'MGIT',top+.06,'#d5c3ad');
     }
-    if(id==='malla-reddy-hospital-suraram'&&i===0){
-      for(const side of faces){
-        if(side.length<1.15)continue;
-        side.ledge(.045,.95,y+.37,y+.42,.078,'#c1c4c0');
-        side.panel(.08,.46,y+.46,top-.081,'#5d8193','glass',.051);
-        for(let j=1;j<=7;j++){
-          const t=.08+j*.0475;
-          side.panel(t-.009,t+.009,y+.44,top-.076,'#aabfc2','metal',.058);
-        }
-        for(let f=2;f<block.f;f++)side.panel(.078,.462,y+f*p.floor-.02,y+f*p.floor+.025,'#d2d3ca','solid',.062);
-      }
-      face.ledge(.50,.92,y+.48,y+.575,.14,'#546c72');
-      label(face,'CENTRAL REGISTRATION',y+.536,'#ece5d2',.72);
-      hospitalBadge(face,'MRIMS',.5,top-.61,.457,.395,.129);
-      label(face,'MALLA REDDY HOSPITAL',top-.21,'#e9dfca',.69);
-    }
-    if(id==='malla-reddy-mother-child-care'&&i===0){
-      face.ledge(.02,.99,y+.42,y+.49,.13,'#929b9b');
-      face.panel(.1,.88,y+.52,top-.12,'#778f9b','glass',.043);
-      for(let j=1;j<16;j++){
-        const t=.10+j*.049;
-        face.panel(t-.004,t+.004,y+.50,top-.12,'#b2bfc1','metal',.061);
-        if(j%5===0)face.panel(t+.007,t+.035,y+1.02,y+1.22,'#dacdaf','window-light',.054);
-      }
-      word(face,'MOTHER & CHILD CARE',.60,y+.457,Math.min(.012,face.length*.009),'#eae0c9',false,.142,'lamp');
-    }
-    if(id==='malla-reddy-narayana-hospital'&&i===0){
-      for(const t of [.10,.28,.72,.90])face.panel(t-.067,t+.067,y+.42,top-.063,'#b36a59','solid',.042);
-      face.ledge(.57,.97,y+.45,y+.54,.28,'#454741');
-      word(face,'EMERGENCY',.77,y+.495,Math.min(.015,face.length*.01),'#ffa597',false,.292,'lamp');
-      const [x,,z]=face.point(.79,0,.91);
-      const park=yard(art,x,z,Math.atan2(face.nx,face.nz));
-      for(const u of [-.48,0,.48]){
-        const at=park.at(u,0),g=art.floor(...at);
-        art.box(...at,.19,.43,.19,g+.055,'#ece6d6',park.angle);
-        art.box(...at,.195,.436,.031,g+.137,'#dc925e',park.angle);
-        art.box(...park.at(u,.20),.15,.035,.095,g+.13,'#738d9c',park.angle,'glass');
-        art.box(...at,.11,.065,.024,g+.25,'#a15046',park.angle,'lamp');
-        for(const side of [-1,1])for(const axle of [-.123,.123])
-          art.box(...park.at(u+side*.094,axle),.05,.065,.05,g+.024,'#424947',park.angle);
-      }
-    }
     if(open){yield;continue;}
     roofEdge(art,block.p,top-.015,p.trim,.077);
     if((id==='uoh-life-sciences'||id==='uoh-library')&&i===0)lifeSciencesSolar(art,block,top);
@@ -364,7 +309,7 @@ function *complex(art:SiteArt,s:Survey,id:string){
     yield;
   }
   const academic=id==='chaitanya-bharathi-gandipet'||id==='mahatma-gandhi-institute-gandipet';
-  amenities(art,s,academic||id.startsWith('malla-reddy-'));
+  amenities(art,s,academic);
   yield* compoundGrounds(art,id,name);
   if(academic)academicGrounds(art,id);
   if(s.construction)compoundCrane(art,id,highest);
@@ -394,106 +339,9 @@ function *office(art:SiteArt,s:Survey){
   yield* compoundGrounds(art,'npci-puppalaguda','NPCI');
   yield;
 }
-function* healthCity(art:SiteArt) {
-  // Keep the access-road and building clearances traced into the survey.
-  for(const line of healthSurvey.boundary as Ring[]){
-    for(let j=1;j<line.length;j++){
-      const [x,z]=line[j-1],[a,b]=line[j],y=art.floor(x,z),v=art.floor(a,b);
-      art.beam([x,y+.13,z],[a,v+.13,b],.20,'#ada896',.11);
-      art.beam([x,y+.25,z],[a,v+.25,b],.04,'#c5beab',.143);
-    }
-    railings(art,line,.11,'#8a9189');
-    along(line,2.10,([x,z],turn)=>art.box(x,z,.125,.133,.30,art.floor(x,z),'#b4af9e',turn));
-    yield;
-  }
-  const gate=yard(art,-326.52,-1562.54,1.75),y=gate.grade(0,0);
-  for(const u of [-1.17,1.17]){
-    gate.box(u,0,.22,.43,.63,y,'#95958e');
-    gate.box(u,.02,.25,.45,.087,y+.56,'#c5c4b8');
-    art.lamp(...gate.at(u,-.20),y+.598);
-  }
-  gate.box(0,0,2.57,.28,.158,y+.567,'#d4cfc1');
-  const front=edgeFacing(walls(art,gate.rectangle(0,0,2.57,.28)),1,0);
-  word(front,'MALLA REDDY HEALTH CITY',.50,y+.60,.055,'#a85d54',false,.023,'lamp');
-  const entranceWalk:Ring=[[-326.04,-1561.96],[-327.01,-1562.18],[-328.9,-1562.5],[-331.66,-1563.03]];
-  litHospitalWalk(art,entranceWalk);
-  signAt(art,-328.0,-1562.18,.18,.92,'VISITOR PARKING','#687b7c');
-  const scrub:Ring=[[-359.11,-1568.04],[-355.35,-1567.88],[-352.26,-1568.26],[-349.58,-1569.06]];
-  along(scrub,.56,([x,z],_,i)=>art.tree(x,z,.47+(i%4)*.10,'#75855c'));
-  const drives:Ring[]=[
-    [[-338.82,-1580.8],[-335.75,-1577.42],[-333.72,-1573.07]],
-    [[-355.4,-1549.0],[-354.26,-1548.87],[-352.46,-1548.76],[-350.56,-1548.22]],
-    [[-353.68,-1567.38],[-348.12,-1566.99],[-343.64,-1566.74]],
-  ];
-  for(const walkLine of drives)litHospitalWalk(art,walkLine);
-  const field=oval(-351.1,-1574.65,6.12,5.76,36);
-  art.grade(field,.05,'#8a9174');
-  art.grade(oval(-351.1,-1574.65,5.54,5.19,36),.068,'#768665');
-  art.grade(oval(-351.1,-1574.65,1.14,.67,20),.073,'#9f9776');
-  art.path([...field,field[0]],.23,.074,'#a29278');
-  const courts=yard(art,-358.69,-1554.39,.18);
-  for(const u of [-.82,0,.82]){
-    const ring=courts.rectangle(u,0,.71,1.33);
-    art.grade(ring,.061,'#818a75');
-    art.path([...ring,ring[0]],.018,.077,'#c0b9a1');
-    art.path([courts.at(u-.34,0),courts.at(u+.34,0)],.017,.078,'#c0b9a1');
-  }
-  yield;
-  for(const lot of healthSurvey.parking){
-    const bus=lot.kind==='bus';
-    for(const [outline,...holes] of lot.surface as Ring[][]){
-      art.grade(outline,.047,bus?'#a99d81':'#a8a494',holes);
-    }
-    for(const [row,line] of (lot.rows as Ring[]).entries()){
-      const depth=bus?.82:.39;
-      along(line,bus?.49:.266,([x,z],turn,i)=>{
-        const bay=yard(art,x,z,turn),ground=bay.grade(0,0);
-        art.path([bay.at((bus?.49:.266)*.5,-depth*.48),bay.at((bus?.49:.266)*.5,depth*.48)],.015,.059,'#d2cbbb');
-        if((i+row*3)%7===2)return;
-        if(bus){art.parkBus(x,ground+.057,z,turn+Math.PI/2,'school',.67);return;}
-        const body=['#a6a9a4','#657a89','#dad9ca','#9b7b6e','#68817a'][(i+row*2)%5];
-        bay.box(0,0,.164,.342,.082,ground+.057,body);
-        bay.box(0,-.012,.13,.186,.040,ground+.133,'#687d84');
-        bay.box(0,depth*.432,.126,.018,.035,ground+.102,'#526775');
-        for(const side of [-1,1])bay.box(side*.061,-depth*.431,.027,.016,.015,ground+.102,'#a76851');
-      });
-      yield;
-    }
-  }
-  for(const block of healthSurvey.blocks){
-    const ring=block.p as Ring,domed=block.kind==='dome';
-    const profile=domed?finishes.library:finishes.school;
-    const floors=domed?1:3;
-    const mass=building(art,{p:ring,f:floors},domed?.43:floors*profile.floor,profile.wall,profile.roof);
-    const {f,faces,y,top}=mass;
-    if(domed){
-      const radius=Math.min(f.w,f.d)*.41;
-      art.cylinder(f.x,f.z,radius,.10,top,'#6d8395',24);
-      art.dome(f.x,f.z,radius,.82,top+.11,'#88a1ab',false);
-      const front=edgeFacing(faces,0,1);
-      lobby(front,y,.28,'#72888a');
-      canopy(art,front,y+.30,.48,.19,'#d1cec0');
-    }else{
-      for(const face of faces)towerFacades(face,y,floors,profile,0);
-      const roof=yard(art,f.x,f.z,-f.angle);
-      for(const u of [-.27,0,.27])roof.box(u*f.w,0,f.w*.19,f.d*.72,.035,top+.018,'#586b80');
-      for(let j=1;j<12;j++)roof.box(0,(j-6)*f.d*.059,f.w*.73,.012,.008,top+.055,'#8598a0');
-    }
-    roofEdge(art,ring,top,profile.trim,.063);
-    yield;
-  }
-  for(const at of [[-348.65,-1567.23],[-346.56,-1566.81],[-344.18,-1566.51]] as Ring){
-    const q=yard(art,...at,.17),base=q.grade(0,0);
-    q.box(0,0,.39,.15,.045,base+.059,'#a69b7f');
-    bench(art,...q.at(0,-.17),q.turn);
-  }
-}
-function litHospitalWalk(art:SiteArt,line:Ring){
-  walk(art,line,.36,'#bdb6a5',.081);
-  along(line,2.25,([x,z],turn)=>poleLight(art,x+Math.sin(turn)*.21,z-Math.cos(turn)*.21,.62));
-}
 export function drawWestSite(art:SiteArt,id:string){
   if(id==='malla-reddy-health-city')return healthCity(art);
+  if(id.startsWith('malla-reddy-'))return hospital(art,id,surveys[id]);
   if(id==='uoh-idrc')return idrc(art);
   if(id==='uoh-amphitheatre')return amphitheatre(art);
   const s=surveys[id];

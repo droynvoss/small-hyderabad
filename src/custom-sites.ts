@@ -11,7 +11,6 @@ import { eastCorridorContext } from './east-corridor-places';
 import { nizampetVillas } from './nizampet-places';
 import { mahindraSurroundSites } from './mahindra-surrounds-places';
 import { kukatpallyBlocks } from './kukatpally-places';
-import { bhelWorksContext } from './workyard-places';
 import { hitexGrounds } from './venue-places';
 import { healthwayContext } from './infrastructure-places';
 import { ecilStreets } from './ecil-area-places';
@@ -33,7 +32,6 @@ export const customSites=[...citySites.filter(site=>site.key!=='ten-public:nagal
   ...nizampetVillas,
   ...mahindraSurroundSites,
   ...kukatpallyBlocks,
-  ...bhelWorksContext,
   hitexGrounds,
   ...healthwayContext,
   ecilStreets,

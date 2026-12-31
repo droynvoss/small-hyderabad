@@ -7,6 +7,12 @@ import { northAvenueLogos } from './north-avenue-logos';
 import { eastAvenueLogos } from './east-avenue-logos';
 import { westAvenueLogos } from './west-avenue-logos';
 import { northParadeLogos } from './north-parade-logos';
+import hegde from './logos/ranigunj-mgk-hegde.svg?no-inline';
+import tataCapital from './logos/ranigunj-mgk-tata.svg?no-inline';
+import carCare from './logos/ranigunj-mgk-3d.svg?no-inline';
+import hondaWing from './logos/ranigunj-honda.svg?no-inline';
+import havells from './logos/ranigunj-havells.svg?no-inline';
+import libertyBanquets from './logos/ranigunj-liberty.webp?no-inline';
 import { eastParadeLogos } from './east-parade-logos';
 import { westParadeLogos } from './west-parade-logos';
 import { kbrRowLogos } from './kbr-row-logos';
@@ -49,4 +55,6 @@ import { factoryLogos } from './factory-logos';
 export const facadeLogos=new Map(Object.entries({'LOYOLA CREST':loyolaCrest,'CANARA BANK':canara,'SWARUP EYE':swarup,...commercialLogos,...highStreetLogos,...chutneysLogos,...roasteryLogos,...broadwayLogos,...eastRetailLogos,...lvpeiLogos,...techCorridorLogos,...industrialWorksLogos,...blueMetroLogos,...westMetroLogos,...bowenpallyLogos,...raamLogos,...suchitraLogos,...trimulgherryLogos,...kompallyMoreLogos,...kompallyLogos,...factoryLogos,...hospitalLogos,...retailLogos,
   ...districtLogos,...bakeryShopLogos,...defenceShopLogos,
   ...northAvenueLogos,...eastAvenueLogos,...westAvenueLogos,
-  ...schoolLogos,...kbrRowLogos,...northParadeLogos,...eastParadeLogos,...westParadeLogos,...frontageLogos,...westMultiplexLogos,...jubileeDiningLogos,...banjaraDiningLogos,...neighbourLogos,...lunaEastLogos,...lunaWestLogos,...lunaCafeLogos,LUNA:lunaBooks,IKEA:ikea}));
+  ...schoolLogos,...kbrRowLogos,...northParadeLogos,...eastParadeLogos,
+  'HEGDE FERTILITY':hegde,'TATA CAPITAL':tataCapital,'3D CAR CARE':carCare,
+  'HONDA WING':hondaWing,'HAVELLS':havells,'A LA LIBERTY':libertyBanquets,...westParadeLogos,...frontageLogos,...westMultiplexLogos,...jubileeDiningLogos,...banjaraDiningLogos,...neighbourLogos,...lunaEastLogos,...lunaWestLogos,...lunaCafeLogos,LUNA:lunaBooks,IKEA:ikea}));

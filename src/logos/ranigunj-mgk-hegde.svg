@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="604" height="62" viewBox="0 0 604 62">
+<g fill="none" stroke-width="4">
+<path d="M34 58C5 41 5 17 25 17Q37 17 42 29Q56 4 73 18C90 35 58 53 40 59" stroke="#902c3a"/>
+<path d="M34 57Q19 23 38 24C57 25 46 46 42 53M35 56Q39 33 56 31Q59 43 41 58" stroke="#36b6b5"/>
+</g>
+<circle cx="32" cy="10" r="7" fill="#902c3a"/>
+<circle cx="60" cy="8" r="6" fill="#36b6b5"/>
+<text x="89" y="52" textLength="506" lengthAdjust="spacingAndGlyphs" font-family="Arial,sans-serif" font-size="56" font-weight="700" fill="#9d2435">HEGDE FERTILITY</text>
+</svg>

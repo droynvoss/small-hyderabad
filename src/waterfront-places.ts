@@ -1,8 +1,9 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
+import { bronzes, bronzeHeight } from './tank-bund-bronzes';
 import { waterfront } from './city-site-footprint-index.json';
 
-type Landmark=keyof typeof waterfront|'eatStreet'|'lakeFrontPark'|'pvStatue'|'bsnl'|'shapoorji'|'bliss'|'thrill'|'gyan'|'lakeHotel'|'telephone'|'yellamma'|'vivekananda'|'gazebo'|'kesari'|'katta'|'statues'|'nimajjanam';
+type Landmark=keyof typeof waterfront|'eatStreet'|'lakeFrontPark'|'pvStatue'|'bsnl'|'shapoorji'|'bliss'|'thrill'|'gyan'|'lakeHotel'|'telephone'|'yellamma'|'vivekananda'|'gazebo'|'kesari'|'katta'|`bronze-${number}`|'nimajjanam';
 export type WaterfrontKey=`waterfront:${Landmark}`;
 
 function place(key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,
@@ -21,6 +22,12 @@ function stop(key:CitySite['key'],artworkSiteId:string,id:string,name:string,cat
 
 // These survey boxes are obsolete even before the detailed models load.
 export const retiredWaterfrontFootprints=[
+  // Garden shelter and the low kitchen roofs on the statue side.
+  '0f141f94-2567-47f5-8ddb-5a229344c0ae','e35bab4a-4855-4788-8e45-f49a11efbb63',
+  // Screened landing on the lake walk opposite Annamacharya.
+  '4b964f80-85b6-4bc3-b620-02ceb77579c5',
+  // The former Sri Sri marker was classified as a house.
+  'ee523af3-1667-4ed9-acac-3766faf32316',
   // PV Gyan Bhoomi pavilion
   '04ddea45-8698-4e23-bdd7-bb1d78704eac',
   // Snow World service buildings and forecourt
@@ -109,7 +116,7 @@ export const waterfrontSites=[
   place('lakeFrontPark','lake-front-park','Lakefront Park','Necklace Road · Garden',[-22.82,-273.33],24,1.08,.51,11,
     'The boardwalk beside Jalavihar curves like a wave. Visit after dark to see its lights trace the bends.',{
       aliases:['Lake Front Park','HMDA Lake Front Park'],labelSpan:214,clearTrees:[-27.51,-283.6,-17.8,-265.1]}),
-  place('vivekananda','swami-vivekananda-statue','Swami Vivekananda Statue','Tank Bund · Rotary Park',[204.87,-184.93],16,.58,1.13,12,
+  place('vivekananda','swami-vivekananda-statue','Swami Vivekananda Statue','Tank Bund · Rotary Park',[206.52,-186.31],4.7,1.13,1.175,12,
     'Every September, admirers garland the statue to mark Vivekananda\'s 1893 address in Chicago.',{
       aliases:['Rotary Park','Vivekananda Park','Swamy Vivekananda'],labelSpan:126,clearTrees:[201,-193.8,211,-178.5],
       footprintIds:['40c79a6d-35ee-488f-a003-140628686a6f','6e255fdb-f567-4800-9bd1-33951edc39f4',
@@ -117,8 +124,8 @@ export const waterfrontSites=[
         '937832bf-db27-4867-855f-9ab48bf6c3f9','a8052662-767f-4827-af78-6180b64528de','7859594b-d772-48c7-bb5c-5f326e37b1c1',
         '1745f6ec-2b1f-422d-abf3-c072b291c123','d0e30d6d-5c65-4e15-bd70-376cd0f8fe7c','64d7a294-140b-457b-875a-4dcf4e818f4c',
         '80b9a041-1d38-49a2-885b-df27c2ec3e9f']}),
-  place('gazebo','hussain-sagar-lake-gazebo','Hussain Sagar Lake Gazebo','Tank Bund · Viewpoint',[187.78,-161.08],10,.66,1.08,2.2,
-    'The long, covered pavilion projects from the lake walk. Its open arches frame the water and the Secretariat beyond.',{
+  place('gazebo','hussain-sagar-lake-gazebo','Hussain Sagar Lake Gazebo','Tank Bund · Viewpoint',[187.78,-161.08],10,.66,.936,2.2,
+    'The open-sided iron pavilion projects from the lake walk and looks across the water towards the Secretariat.',{
       aliases:['Tank Bund Gazebo','Hussain Sagar Gazebo'],labelSpan:99,clearTrees:[186.35,-162.52,189.13,-159.66]}),
   place('yellamma','yellamma-temple-tank-bund','Yellamma Temple','Upper Tank Bund · Shrine',[137.62,-90.77],10,1.03,.92,2,
     'Look for the round shrine on the lakeside platform opposite Pigeon Park, near the Tanishah statue.',{
@@ -140,13 +147,20 @@ export const waterfrontSites=[
         '79b8c1d2-8a21-4867-8a4f-efd502dbb1f5','e1a5d9ca-145f-4fd0-9888-eab3c4cfe14c',
         'ca9a0351-fb32-4725-b12e-cc125ccf9aa9','b3312eb0-68fc-450b-a9fa-6f6a04ba9518',
         '20cf0287-67f2-454c-a186-f6e314d98356','76b13278-bb45-44fc-a7dc-bb5eb4611ad9']}),
-  place('statues','tank-bund-statues','Tank Bund Statues','Tank Bund · Public art',[175.3,-139.65],39,.78,.7,82,
-    'A row of bronzes honours poets, musicians, reformers and rulers from Telugu history. Each figure faces the lake across the boulevard.',{
-      labelSpan:155,aliases:['Tank Bund statues promenade'],detailSpan:[132,216],
-      footprintIds:['ee523af3-1667-4ed9-acac-3766faf32316']}),
-  place('shapoorji','shapoorji-towers','Shapoorji Towers','Hill Fort Road · Offices',[83.62,-25.35],15,1.33,2.87,7,
+  ...bronzes.map(([name,pose,x,z,turn,description,aliases],i)=>place(
+    `bronze-${i}`,name.toLowerCase().replace(/\./g,'').replaceAll(' ','-')+'-statue-tank-bund',
+    name+' Statue','Tank Bund · Public art',[x,z],4.7,-Math.PI-turn+(pose==='mounted'?.86:.21),.374+bronzeHeight(pose)/10,1.13,
+    description+'. Part of the Tank Bund sculpture walk.',{
+      labelSpan:14,importance:1,aliases,detailSpan:[21,42],
+      clearTrees:[x-.55,z-.55,x+.55,z+.55],
+    })),
+  place('bronze-16','tank-bund-statues','Tank Bund Statues','Tank Bund · Public art',[166.91,-128.54],24,-2.16,.85,2,
+    'A row of bronzes honours poets, musicians, reformers and rulers from Telugu history.',{
+      artworkSiteId:'sri-sri-statue-tank-bund',labelSpan:155,aliases:['Tank Bund statues promenade'],
+    }),
+  place('shapoorji','shapoorji-towers','Shapoorji Towers','Hill Fort Road · Offices',[83.35,-26.32],10,2.82,2.87,7,
     'The showroom at the bend in Hill Fort Road faces the junction with BRKR Road.',{
-      labelSpan:85,aliases:['Shapoorji Towers NEXA','Shapoorji Pallonji Towers'],
+      labelSpan:85,aliases:['Shapoorji Towers NEXA','Shapoorji Pallonji Towers','HDFC Bank Shapoorji Towers'],
       footprintIds:[
         '4e14d09c-4a02-477b-99c5-7a54fd315f61','1f74e807-99ca-4f41-9e79-2176262a1ef6','767b8092-cdfc-42bc-be16-baf89cfcd281',
         '1d2e7277-34dc-4ef2-b88f-b63327dfbcf9','fc39a9c4-a947-4849-998d-025666668c48'],clearTrees:[75.25,-26.19,87.07,-18.79]}),

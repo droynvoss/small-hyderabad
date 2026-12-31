@@ -32,7 +32,7 @@ const sites = {
   nird:{
     id:'nirdpr-rajendranagar',name:'NIRDPR',category:'Rajendranagar · Research campus',
     center:[-680,1011],span:84,angle:0.17,lift:1.04,radius:68,importance:4,
-    aliases:['National Institute of Rural Development and Panchayati Raj','Rural Technology Park','NIRD','RTP'],
+    aliases:['National Institute of Rural Development and Panchayati Raj','Rural Technology Park','NIRD','RTP','NIRDPR Library','Vikas Auditorium','NIRDPR Mahatma Gandhi Block'],
     fact:'Some of the exhibits at the Rural Technology Park are houses you can walk into. They show how different building techniques work at full scale.',
   },
   palle:{

@@ -28,20 +28,31 @@ function* build(art:SiteArt,shop:RaoShop){
   const pista=brand==='Pista House',home=kind==='residence';
   const c=Math.cos(bearing),s=Math.sin(bearing),set=forecourt(w,d,pista),depth=d-set;
   const at=(u:number,v:number):MapPoint=>[x+u*c+(d/2-set+v)*s,z-u*s+(d/2-set+v)*c];
-  const y=art.floor(...at(0,set*.5))+.059;
+  const apron=aprons[id]??(pista||home?0:.112),run=Math.min(apron,.213);
+  const path=Math.min(w-.066,w>1.46?w*.8:.752);
+  const rect=(u:number,v:number,width:number,length:number)=>[
+    at(u-width/2,v-length/2),at(u+width/2,v-length/2),
+    at(u+width/2,v+length/2),at(u-width/2,v+length/2),
+  ];
+  // Doors, wheel stops, parked vehicles and pavement share this landing.
+  const landing=art.gradeRange(rect(0,(set+run-.18)/2,w,set+run+.18));
+  const rear=art.gradeRange(rect(0,-depth/2,w,depth));
+  const y=Math.max(art.floor(...at(0,set*.5))+.059,landing.high+.059,rear.high-h+.26);
   const point=(u:number,v:number,r:number):Point3=>{const [a,b]=at(u,v);return [a,y+r,b]};
   const box=(u:number,v:number,r:number,width:number,length:number,height:number,color:string,
     finish:Parameters<SiteArt['box']>[8]='solid')=>art.box(...at(u,v),width,length,height,y+r,color,bearing,finish);
   const bank=kind==='bank',food=kind==='bakes'||kind==='dine',silk=kind==='mall'||kind==='jewels';
   const broad=w>1.46,accent=bank?'#436580':food?'#ac7147':silk?'#c39959':steel;
   const shell=kind==='clinic'||home?stone:pista?'#e7d4b3':tile[Math.floor(Math.abs(x)*7)%tile.length];
-  const base=Math.min(...[-1,1].flatMap(side=>[set,-depth].map(v=>art.floor(...at(w/2*side,v)))))-y-.06;
+  const base=Math.min(landing.low,rear.low)-y-.08;
   const levels=Math.max(2,Math.round(h/.391)),step=h/levels;
   // A cut-back ground floor leaves space for real display cases behind the opening.
   const recess=Math.min(.18,depth*.6);
-  box(0,-depth/2,base,w,depth,-base,steel);
+  // Carry the solid rear shell into the hillside. A separate full-depth
+  // footing would leave a horizontal seam cutting the uphill return.
+  box(0,-recess/2,base,w,recess,-base,steel);
   box(0,set/2,base,w,set,-base-.037,'#c7bcac','ground');
-  box(0,-(depth+recess)/2,0,w,depth-recess,h,shell,'architectural');
+  box(0,-(depth+recess)/2,base,w,depth-recess,h-base,shell,'architectural');
   box(0,-recess+.004,0,w-.049,.008,step*.81,glass,'glass');
   const door=Math.min(w*.31,.238),entry=gachi?-.239:bank||!broad?0:w*.082;
   const trim=food?'#674b3b':silk?'#947444':ink;
@@ -55,46 +66,56 @@ function* build(art:SiteArt,shop:RaoShop){
     box(entry+side*.018,-.003,.09,.006,.011,.086,stone);
   }
   for(let j=0;j<3;j++)box(entry,.017+.033*j,-.037,door+.073,.033,.037-j*.012,stone);
-  const apron=aprons[id]??(pista||home?0:.112);
-  const path=Math.min(w-.066,broad?w*.8:.752);
-  // The road terrace can be lower than the host plot. Stair risers follow
-  // that difference instead of exposing the side of a floating plinth.
-  const drop=Math.max(.012,y-.037-art.floor(...at(0,set+apron))-.014);
-  const run=Math.min(apron,.213),steps=!run?0:Math.min(6,Math.max(2,Math.ceil(drop/.022)));
+  // Step down to the grade at the foot of the stairs. The rest of the
+  // walk follows the hillside, not the height of the distant kerb.
+  const end=set+run,gap=apron-run;
+  const foot=art.gradeRange([at(-path/2,end),at(path/2,end)]);
+  const drop=Math.max(0,y-.037-foot.high-.016);
+  const steps=!run?0:Math.min(6,Math.max(1,Math.ceil(drop/.022)));
   for(let j=0;j<steps;j++){
-    const up=-.037-drop*(j+1)/(steps+1);
-    box(0,set+(j+.5)*run/steps,up-.104,path,run/steps,.104,j%2?'#c8bba3':'#d4c9b1');
+    const v=set+(j+.5)*run/steps;
+    const grade=art.gradeRange(rect(0,v,path,run/steps));
+    const up=Math.max(grade.high+.014-y,-.037-drop*(j+1)/(steps+1));
+    const bottom=grade.low-y-.055;
+    box(0,v,bottom,path,run/steps,up-bottom,j%2?'#c8bba3':'#d4c9b1');
   }
-  if(apron>run){
-    const end=set+run,gap=apron-run;
-    box(0,end+gap/2,-.139-drop,path,gap,.102,'#d5c8ae','ground');
-    for(const side of [-1,1])box(side*(path/2-.014),end+gap/2,-.037-drop,.026,gap,.004,accent);
+  const paving=(u:number,v:number,width:number,length:number,rise:number,color:string)=>
+    art.grade(rect(u,v,width,length),.016+rise,color);
+  if(gap>0){
+    paving(0,end+gap/2,path,gap,0,'#d5c8ae');
+    for(const side of [-1,1])paving(side*(path/2-.014),end+gap/2,.026,gap,.004,accent);
     if(path>1.16&&gap>.47){
       const v=end+gap*.45;
       for(const side of [-1,1]){
         const u=side*(path/2-.099);
-        box(u,v,-.035-drop,.18,gap*.76,.067,'#a18769');
-        for(let k=-1;k<=1;k++)art.cylinder(...at(u,v+k*gap*.236),.098,.124,y+.032-drop,
+        const bed=art.gradeRange(rect(u,v,.187,gap*.78));
+        const top=bed.high+.079;
+        box(u,v,bed.low-.02-y,.18,gap*.76,top-bed.low+.02,'#a18769');
+        box(u,v,top-y,.187,gap*.78,.014,'#d2b99c');
+        for(const j of [-1,1])box(u,v+j*gap*.119,top-y+.014,.126,.089,.081,'#507a47');
+        for(let k=-1;k<=1;k++)art.cylinder(...at(u,v+k*gap*.236),.098,.124,top+.014,
           k?'#52804b':'#446735',7,.064);
       }
     }
   }
-  if(apron>0)shopApproach(box,shop,path,set,run,drop,apron-run);
+  if(apron>0)shopApproach(box,paving,shop,path,set,run,drop,gap);
   // Narrow landings have room for planting in the returns, kept clear of
   // the stair and the street. The busy eastern drive at Parivaar stays open.
-  if(w-path>.29&&apron>.405&&!(path>1.16&&apron-run>.47)){
+  if(w-path>.29&&apron>.405&&!(path>1.16&&gap>.47)){
     const bed=Math.min(.182,(w-path)*.5-.015);
     const size=apron*.69,v=set+apron*.39;
     for(const side of [-1,1]){
       const u=side*(path+bed+.012)*.5;
       const length=size*(side===1&&kind==='fashion'?.78:1);
-      box(u,v,-.143-drop,bed,length,.194,'#ad9b85');
-      box(u,v,.051-drop,bed+.011,length+.01,.012,stone);
+      const grade=art.gradeRange(rect(u,v,bed,length));
+      const top=grade.high+.104;
+      box(u,v,grade.low-.02-y,bed,length,top-grade.low+.02,'#ad9b85');
+      box(u,v,top-y,bed+.011,length+.01,.012,stone);
       const n=Math.max(2,Math.ceil(length/.169));
       for(let i=0;i<n;i++){
         const p=at(u,v+length*((i+.5)/n-.5));
         const radius=Math.min(bed*.475,length*.549/n);
-        art.cylinder(...p,radius,.074+(i%2)*.03,y+.063-drop,i%2?'#4a7843':'#386648',7,radius*.75);
+        art.cylinder(...p,radius,.074+(i%2)*.03,top+.012,i%2?'#4a7843':'#386648',7,radius*.75);
       }
     }
   }

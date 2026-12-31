@@ -102,7 +102,7 @@ export function villa(art:SiteArt,v:House,index:number) {
       const t=(i+.50)/n,span=Math.min(.175/n,.11/face.length);
       face.panel(t-span,t+span,y+.13,y+.26,'#62716f','glass',.016);
       if(tall){
-        const lit=(index+side*4+i)%11===4;
+        const lit=art.roomDark===undefined&&(index+side*4+i)%11===4;
         face.ledge(t-span*1.37,t+span*1.37,y+v.h*.55,y+v.h*.87,.019,shadedWhite);
         face.panel(t-span,t+span,y+v.h*.596,y+v.h*.829,lit?warm:glazing,lit?'lamp':'glass',.024);
       }

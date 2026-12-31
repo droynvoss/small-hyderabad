@@ -5,7 +5,7 @@ import { walls } from './hitec-facade';
 import { frame,type Point3,type Ring,type SiteArt } from './site-model-kit';
 import { lettering } from './streetscape-model-kit';
 
-const ballast='#a39d8d',steel='#666c69',slab='#bbb8aa',siding='#d6d5cb',railRed='#a66554';
+const ballast='#a39d8d',steel='#666c69',siding='#d6d5cb',railRed='#a66554';
 const gauge=.082,light='#efdbb5';
 
 export function* depotRails(art:SiteArt,line:T.Curve<T.Vector3>,elevated: (x:number,z:number)=>boolean = ()=>false){
@@ -47,13 +47,16 @@ export function* depotRails(art:SiteArt,line:T.Curve<T.Vector3>,elevated: (x:num
 
 export function* depotShed(art:SiteArt,f:ReturnType<typeof frame>,bays:number,height:number,label:string,tint:string) {
   const q=yard(art,f.x,f.z,-f.angle);
-  const low=Math.min(...q.rectangle(0,0,f.w,f.d).map(p=>art.floor(...p)));
-  const y=Math.max(low,art.floor(f.x,f.z));
+  const floor=q.rectangle(0,0,f.w+.08,f.d+.06);
+  const {low,high}=art.gradeRange(floor);
+  // The rails and parked trains follow grade. Drape the shed floor at the
+  // same offset, keeping a level roof with full clearance at its uphill end.
+  const y=high;
   const fit=(along:number,across:number,h:number)=>q.point(along,across,y+h);
-  art.prism(q.rectangle(0,0,f.w+.08,f.d+.06),low-.07,y-low+.131,slab,'#a5a398');
-  q.box(-f.w/2,0,.136,f.d,height,y+.055,'#b6b8ad');
+  art.grade(floor,.061,'#a5a398');
+  q.box(-f.w/2,0,.136,f.d,height+y-low+.105,low-.05,'#b6b8ad');
   for(const sign of [-1,1]){
-    q.box(0,sign*f.d*.5,f.w,.13,height,y+.055,tint,'metal');
+    q.box(0,sign*f.d*.5,f.w,.13,height+y-low+.105,low-.05,tint,'metal');
     for(let i=0;i<Math.floor(f.w/.34);i++){
       const u=-f.w*.5+.21+i*.34;
       q.box(u,sign*(f.d*.5+.073),.024,.014,height*.91,y+.074,i%5===0?'#a2aaa1':'#bbbcaf','metal');
@@ -70,7 +73,7 @@ export function* depotShed(art:SiteArt,f:ReturnType<typeof frame>,bays:number,he
   lettering(edge,label,y+height-.067,'#4b6569',Math.min(.028,f.d/(label.length*4.35)),.50,.081);
   for(let i=0;i<=bays;i++){
     const v=(i/bays-.5)*f.d;
-    q.box(front,v,.19,.115,height-.17,y+.054,'#e0dfd2');
+    q.box(front,v,.19,.115,height-.17+y-low,low+.054,'#e0dfd2');
     q.box(front+.104,v,.016,.118,.088,y+.302,railRed);
     q.box(front+.104,v,.016,.118,.028,y+.327,'#e7d7aa');
   }
@@ -78,11 +81,11 @@ export function* depotShed(art:SiteArt,f:ReturnType<typeof frame>,bays:number,he
     const v=((i+.5)/bays-.5)*f.d;
     q.box(front-.25,v,.41,.079,.029,y+height-.237,light,'lamp');
     // Recessed inspection channel, painted keep-clear strips and bay signals.
-    q.box(0,v,f.w*.75,.115,.009,y+.062,'#585f61');
+    art.path([q.at(-f.w*.375,v),q.at(f.w*.375,v)],.115,.071,'#585f61');
     for(const side of [-1,1]){
       const walk=v+side*f.d/bays*.40;
-      q.box(0,walk,f.w*.96,.027,.012,y+.062,'#e3bd5f');
-      for(let j=0;j<4;j++)q.box(front-.16-j*.104,walk,.038,.098,.012,y+.078,j%2?'#353f40':'#f3ce6a');
+      art.path([q.at(-f.w*.48,walk),q.at(f.w*.48,walk)],.027,.074,'#e3bd5f');
+      for(let j=0;j<4;j++)q.box(front-.16-j*.104,walk,.038,.098,.012,q.grade(front-.16-j*.104,walk)+.078,j%2?'#353f40':'#f3ce6a');
     }
     q.box(front+.084,v-.19,.048,.071,.12,y+.56,'#344146');
     q.box(front+.112,v-.19,.012,.046,.039,y+.621,i%3===0?'#65c387':'#d55c45','accent-lamp');
@@ -90,10 +93,10 @@ export function* depotShed(art:SiteArt,f:ReturnType<typeof frame>,bays:number,he
       const [x,z]=q.at(front-.36,v);
       art.glow(x,z,y+height-.23,2.70,3.0);
     }
-    for(const s of [-1,1])q.box(front-.16,v+s*f.d/bays*.34,.33,.027,.014,y+.066,'#d5b972');
+    for(const s of [-1,1])q.box(front-.16,v+s*f.d/bays*.34,.33,.027,.014,q.grade(front-.16,v+s*f.d/bays*.34)+.066,'#d5b972');
     for(const u of [-f.w*.25,.05,f.w*.24]){
       q.box(u,v,.56,.050,.025,y+height-.174,light,'lamp');
-      q.box(u,v+.27,.055,.048,.28,y+.074,'#b68b59');
+      q.box(u,v+.27,.055,.048,.28,q.grade(u,v+.27)+.074,'#b68b59');
     }
   }
   yield;

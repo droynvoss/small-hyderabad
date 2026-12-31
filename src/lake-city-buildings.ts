@@ -2,7 +2,7 @@ import {fence,parking} from './waterfront-grounds';
 import {yard} from './heritage-district-kit';
 import {namedMark,poleLight,walls} from './hitec-facade';
 import {block,curtain,gate,lettering,nightEntry,roof} from './streetscape-model-kit';
-import {oval,type Ring,type SiteArt} from './site-model-kit';
+import {type Ring,type SiteArt} from './site-model-kit';
 
 const ivory='#e9dfc8',teal='#435d65';
 function* bsnl(art:SiteArt){
@@ -114,11 +114,26 @@ function* thrill(art:SiteArt){
     for(const v of [-4.65,-3.71])art.tree(...q.at(side*.73,v),.78,'#487756',true);
     poleLight(art,...q.at(side*.58,-3.48),.56);
   }
-  const entry=q.rectangle(-.04,-3,1.71,.27);
   const y=q.grade(0,-3);
-  art.prism(entry,y+.59,.27,'#393d5c');
-  lettering(walls(art,entry)[0],'THRILL CITY',y+.715,'#fdbf4b',.033,.5,.04);
-  for(const s of [-1,1])q.box(-.04+s*.74,-3,.135,.24,.62,y,'#c25b39');
+  // The glazed upper lobby and luminous fascia at the head of the arcade.
+  const portal=q.rectangle(-.04,-3,1.98,.282);
+  q.box(-.04,-3,1.98,.282,.532,y+.518,'#235267','glass');
+  for(let i=-5;i<=5;i++)q.box(-.04+i*.189,-3.15,.022,.031,.546,y+.52,'#47546a');
+  for(const v of [-3.163,-2.835])for(const h of [.534,1.034]){
+    q.box(-.04,v,2.078,.046,.043,y+h,'#fcba65','lamp');
+  }
+  for(let i=0;i<6;i++){
+    const u=-.81+i*.312;
+    q.box(u,-3.154,.167,.019,.024,y+.635+.097*(i%3),['#e45889','#78ecdd','#fbb353'][i%3],'lamp');
+  }
+  q.box(-.04,-3,2.03,.294,.036,y+1.066,'#283347');
+  lettering(walls(art,portal)[0],'Thrill City',y+1.202,'#ff7545',.055,.5,.02);
+  for(const s of [-1,1]){
+    q.box(-.04+s*.84,-3,.122,.244,.529,y,'#3b405c');
+    q.box(-.04+s*.84,-3.127,.065,.03,.485,y+.045,'#66dbc7','lamp');
+    q.box(-.04+s*.52,-3,.029,.052,.241,y+1.1,'#9e5946');
+    art.glow(...q.at(s*.751,-3.29),y+.624,2.86,3.73);
+  }
   const court=q.rectangle(-1.27,.5,1.51,3.15);
   art.grade(court,.09,'#508c7d');
   const lines=q.rectangle(-1.27,.5,1.17,2.41);
@@ -189,8 +204,26 @@ function* gyan(art:SiteArt){
     const [x,z]=q.at(s*.488,j*.13);
     art.ellipsoid(x,z,y+.287,.069,.046,.063,j%2?'#db8737':'#f4cf58');
   }
-  const slab=q.rectangle(0,-.42,1.5,.18);
-  art.prism(slab,y+.71,.164,ivory);
+  // Gyan Bhoomi's pale stepped memorial has a dark, flower-framed
+  // central slab and a taller inscribed tablet at the back.
+  const tablet=q.rectangle(0,-.44,.796,.116);
+  art.prism(tablet,y+.296,.402,'#443f3a');
+  q.box(0,-.44,.866,.16,.039,y+.69,'#dfcbb2');
+  for(const f of [0,2])lettering(walls(art,tablet)[f],'P. V. NARASIMHA RAO',y+.557,ivory,.012,.5,.014);
+  for(let i=0;i<5;i++)q.box(0,-.372,.41-(i%2)*.072,.009,.013,y+.395+.023*i,'#d2b381');
+  for(const s of [-1,1]){
+    for(let j=0;j<3;j++){
+      const [x,z]=q.at(s*(.98+.144*j),.777),grade=art.floor(x,z)+.058;
+      art.cylinder(x,z,.045,.083,grade,'#b47647',9,.07);
+      art.ellipsoid(x,z,grade+.105,.081,.062,.076,j%2?'#e6a633':'#ad4563');
+    }
+    const bed=q.rectangle(2.78*s,.36,2.57,.49);
+    art.grade(bed,.075,'#5c8039');
+    for(let k=0;k<14;k++){
+      const [x,z]=q.at(s*(1.586+k*.18),.352+.09*Math.sin(k));
+      art.ellipsoid(x,z,art.floor(x,z)+.107,.103,.061,.098,['#f6ae46','#e9dfc9','#c8674b'][k%3]);
+    }
+  }
   yield;
 }
 

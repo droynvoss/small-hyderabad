@@ -48,8 +48,10 @@ function pool(art:SiteArt,ring:Ring,color=water) {
 }
 
 function shelter(art:SiteArt,part:Part,roof:string){
-  const f=frame(part.p),y=art.floor(f.x,f.z);
-  art.prism(part.p,y-.10,part.h+.12,concrete,roof,part.holes);
+  const f=frame(part.p),{low,high}=art.gradeRange(part.p);
+  const y=Math.max(art.floor(f.x,f.z),high-part.h+Math.min(part.h,.28));
+  const foot=Math.min(low,y)-.10;
+  art.prism(part.p,foot,y+part.h+.02-foot,concrete,roof,part.holes);
   for(const side of walls(art,part.p)){
     if(side.length<.85)continue;
     side.panel(.16,.84,y+.15,y+part.h*.69,navy,'glass',.023);
@@ -60,7 +62,9 @@ function shelter(art:SiteArt,part:Part,roof:string){
 type OfficeStyle={base:string;glass:string;trim:string;floors:number;name?:string;wave?:boolean;voids?:boolean};
 
 function *office(art:SiteArt,part:Part,style:OfficeStyle) {
-  const f=frame(part.p),y=art.floor(f.x,f.z),top=y+part.h,floorHeight=part.h/style.floors;
+  const f=frame(part.p),grade=style.wave?art.gradeRange(part.p):null;
+  const y=grade?grade.high+.012:art.floor(f.x,f.z),top=y+part.h,floorHeight=part.h/style.floors;
+  if(grade)art.prism(part.p,grade.low-.05,y-grade.low+.04,style.base,style.trim);
   if(style.wave){
     for(let k=0;k<style.floors;k++){
       const offset=Math.sin(k*.46)*.155;

@@ -12,7 +12,7 @@ export function groveShape(close:boolean,street:boolean,site=false,form:'standar
   const spreading=form!=='standard',flower=form==='flower';
   const deep=new T.Color(street?'#35744c':'#2c654e');
   const light=new T.Color(street?'#89b65c':'#78a259');
-  const bark=new T.Color('#75523a'),shade=new T.Color('#8a9c7e');
+  const bark=new T.Color('#75523a'),shade=new T.Color('#a6b791');
   const guides:T.Vector3[]=[];
   const smooth=new Map<Vertex,T.Vector3>();
   const rand=seededRandom(street?1402:926);
@@ -56,10 +56,20 @@ export function groveShape(close:boolean,street:boolean,site=false,form:'standar
         for(let i=0;i<3;i++)triangle(base[i],tip,base[(i+1)%3],bark);
       }
     }
+    // Aerial roots carry the low shoulders of the banyan. Reuse the
+    // triangle allowance of the fifth spray, staying inside the verge.
+    if(form==='rain')for(let k=0;k<4;k++){
+      const a=k*Math.PI/2+.31,r=.29+(k%3)*.063;
+      const x=Math.cos(a)*r,z=Math.sin(a)*r;
+      const roots=ring(.028,-.018,.91,3,a);
+      for(const p of roots){p[0]+=x;p[2]+=z;}
+      const limb:Vertex=[x*1.09,.606,z*1.09,1.12];
+      for(let i=0;i<3;i++)triangle(roots[i],limb,roots[(i+1)%3],bark);
+    }
     const sides=spreading?6:8;
     const skirt=ring(street?.51:.69,-.019,1,sides,.19);
     skirt.forEach((v,i)=>{v[0]*=.9+.1*Math.sin(i*1.84);v[2]*=.84+.16*Math.cos(i*2.1);});
-    for(let i=0;i<sides;i++)triangle([0,.026,0,.71],skirt[(i+1)%sides],skirt[i],shade);
+    for(let i=0;i<sides;i++)triangle([0,.022,0,.81],skirt[(i+1)%sides],skirt[i],shade);
   }
   function crown(x:number,y:number,z:number,r:number,h:number,n:number,turn:number,blooms=false){
     const lo=ring(r,y,.27,n,turn),hi=ring(r*.79,y+h*.63,.66,n,turn+.46);
@@ -80,8 +90,10 @@ export function groveShape(close:boolean,street:boolean,site=false,form:'standar
       }
       if(blooms&&i!==2){
         // Ochre and vermilion bracts catch light on the highest sprays.
-        for(let k=colors.length-9;k<colors.length-6;k+=3){
-          colors[k]=.89;colors[k+1]=.22;colors[k+2]=.046;
+        const k=colors.length-9;
+        colors[k]=.98;colors[k+1]=.35;colors[k+2]=.055;
+        if(i===0||j===1){
+          colors[k+3]=.87;colors[k+4]=.085;colors[k+5]=.033;
         }
       }
       if(close||site)triangle(base,lo[i],lo[j]);
@@ -93,17 +105,18 @@ export function groveShape(close:boolean,street:boolean,site=false,form:'standar
     // Interlocking lobes leave notches of sky along the silhouette. The
     // central spray is raised, so its top is visible between the shoulders.
     crown(-.051,.61,.042,.60,.39,4,.26,flower);
-    for(let i=0;i<5;i++){
-      const a=i*1.25664+.21+rand()*.21,w=.411+rand()*.102,r=.995-w;
-      const bottom=.485+rand()*.11;
-      crown(Math.cos(a)*r,bottom,Math.sin(a)*r,w,.285+rand()*.084,4,a,flower&&(i===1||i===4));
+    const sprays=flower?5:4;
+    for(let i=0;i<sprays;i++){
+      const a=i*2*Math.PI/sprays+.21+rand()*.21,w=(flower?.426:.535)+rand()*.086,r=.995-w;
+      const bottom=(flower?.485:.448)+rand()*.092;
+      crown(Math.cos(a)*r,bottom,Math.sin(a)*r,w,.31+rand()*.085,4,a,flower&&(i===1||i===4));
     }
-  }else crown(0,shoulder,0,.99,1-shoulder,5,.16,flower);
+  }else crown(0,shoulder,0,spreading?.99:.805,1-shoulder,5,.16,flower);
   if(!spreading&&(close||site))for(let i=0;i<(site?1:5);i++){
     const a=i*Math.PI*.4+(rand()-.5)*.31;
-    const width=.33+rand()*.16,r=.985-width;
+    const width=.36+rand()*.15,r=.962-width;
     const y=shoulder+(i%2?.14:-.025)+rand()*.067;
-    crown(r*Math.cos(a),y,r*Math.sin(a),width,Math.min(1-y,.20+rand()*.14),4,a);
+    crown(r*Math.cos(a),y,r*Math.sin(a),width,Math.min(.995-y,.248+rand()*.146),4,a);
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));

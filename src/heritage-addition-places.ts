@@ -33,8 +33,8 @@ const additions:Record<HeritageAddition,Omit<CitySite,'key'|'footprintIds'|'foot
     aliases:['Telangana Talli','Telangana Mother','Telangana Thalli at the Secretariat'],
   },
   saidani:{
-    id:'saidani-ma-tomb',name:'Saidani Ma’s Tomb and Stepwell',category:'Tank Bund · Heritage',center:[234.8,-242.7],pin:[234.35,-241.85],
-    span:13,angle:-1.01,polar:.99,lift:.38,radius:7,detailSpan:[21,69],labelSpan:108,importance:6,
+    id:'saidani-ma-tomb',name:'Saidani Ma’s Tomb and Stepwell',category:'Tank Bund · Heritage',center:[235.16,-241.56],pin:[234.65,-241.68],
+    span:8,angle:-2.25,polar:.99,lift:.99,radius:7,clearTrees:[233.75,-242.7,237.6,-239.81],detailSpan:[21,69],labelSpan:108,importance:6,
     fact:'The restored lakeside tomb has a bulbous dome, carved lattice screens and an adjoining historic stepwell.',
     aliases:['Saidani Maa Tomb','Saidaani Maa Tomb','Saidani Ma Baoli','Saidani Ma Stepwell'],
   },
@@ -80,7 +80,8 @@ export const heritageAdditionSites=Object.entries(additions).map(([name,site]):C
 });
 
 export const saidaniStepwellOpening={
-  center:[235.78,-242.54] as [number,number],angle:.465,length:1.40,width:.65,
+  // Keep the terrain cut and the rim on the same side of the access lane.
+  center:[236.212,-241.025] as [number,number],angle:.465,length:1.40,width:.65,
 };
 
 // Aerial trace of the southeast bank. Keep the surveyed contour ends joined to the source lake.

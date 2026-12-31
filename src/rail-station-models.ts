@@ -156,8 +156,17 @@ export class StationBuilder {
   private elevation:number;
   get groundElevation(){return this.elevation;}
 
-  constructor(private site:RailStationSite, private sample:ElevationAt) {
+  // Survey in station coordinates once per model. Include long chords even
+  // when both endpoints lie beyond the station approaches.
+  private readonly tracksNearDeck:[number,number,number,number][]=[];
+  constructor(private site:RailStationSite, private sample:ElevationAt, rail:{p:number[][]}[]=[]) {
     this.elevation=sample(...site.origin);
+    const [ox,oz]=site.origin,c=Math.cos(site.heading),s=Math.sin(site.heading);
+    for(const {p} of rail)for(let i=1;i<p.length;i++){
+      const [x,z]=p[i-1],[u,v]=p[i];
+      if(Math.max(x,u)<ox-60||Math.min(x,u)>ox+60||Math.max(z,v)<oz-60||Math.min(z,v)>oz+60)continue;
+      this.tracksNearDeck.push([(x-ox)*c-(z-oz)*s,(x-ox)*s+(z-oz)*c,(u-ox)*c-(v-oz)*s,(u-ox)*s+(v-oz)*c]);
+    }
   }
 
   ground = (x:number,z:number) => this.sample(...railStationPoint(this.site,[x,z]))-this.elevation;
@@ -276,21 +285,57 @@ export class StationBuilder {
   platform(profile:PlatformProfile) {
     const {offset,length,width,center=0,roof=length*.58,roofCenter=center,style='gable',tint=stationPalette.blue,painted=false} = profile;
     const middle=(z:number)=>offset+(profile.curve?.(z)??0);
-    const base=-.11;
-    const height=.26;
+    const base=-.25, height=.26;
     const top=(x:number,z:number)=>this.ground(x,z)+height;
-    // Break at terrain changes. Keep the walking lane off the tactile strip,
-    // centre-line canopy posts and the lamps on the opposite face.
+    // Clip the masonry, tactile strip and boarding edge together. Reserve
+    // room for a .36-wide coach, including at switches and rail endpoints.
+    const clearance=.19, segments=Math.ceil(length/(painted?.85:1.65));
+    const rows=Array.from({length:segments+1},(_,i)=>{
+      const z=center-length/2+length*i/segments,x=middle(z);
+      return {z,left:x-width/2,right:x+width/2};
+    });
+    for(let i=0;i<segments;i++){
+      const a=rows[i],b=rows[i+1];
+      for(const [x,z,u,v] of this.tracksNearDeck){
+        if(Math.min(z,v)>b.z+clearance||Math.max(z,v)<a.z-clearance)continue;
+        const at=(t:number)=>x+(u-x)*T.MathUtils.clamp((t-z)/(v-z),0,1);
+        const p=v===z?x:at(a.z-clearance),q=v===z?u:at(b.z+clearance);
+        const min=Math.min(p,q)-clearance,max=Math.max(p,q)+clearance;
+        if((min+max)/2<middle((a.z+b.z)/2)){
+          a.left=Math.max(a.left,max);
+          b.left=Math.max(b.left,max);
+        }else{
+          a.right=Math.min(a.right,min);
+          b.right=Math.min(b.right,min);
+        }
+      }
+    }
+    // At a crossover, terminate the deck before it pinches out. Keep the
+    // longest continuous run so an isolated sliver cannot host passengers.
+    let first=0,last=0,start=0;
+    for(let i=0;i<=segments;i++){
+      if(rows[i].right-rows[i].left<.23)start=i+1;
+      else if(i-start>last-first){first=start;last=i;}
+    }
+    if(last<=first)return;
+    const lo=rows[first].z,hi=rows[last].z;
+    const lane=(z:number,fraction:number)=>{
+      const index=T.MathUtils.clamp((z-center+length/2)*segments/length,first,last);
+      const i=Math.min(last-1,Math.floor(index)),a=rows[i],b=rows[i+1];
+      return T.MathUtils.lerp(T.MathUtils.lerp(a.left,a.right,fraction),T.MathUtils.lerp(b.left,b.right,fraction),index-i);
+    };
     if(width>=.48&&!profile.customWalks){
-      const at=(z:number):Point3=>{
-        const x=middle(z)-width*.22;
-        const [u,v]=railStationPoint(this.site,[x,z]);
-        return [u,this.elevation+top(x,z)+.004,v];
-      };
-      const sections=Math.ceil(length/11);
+      const sections=Math.ceil((hi-lo)/11);
       for(let i=0;i<sections;i++){
-        const a=center-length*.5+length*i/sections,b=a+length/sections;
-        this.passengerWalks.push({from:at(a+.37),to:at(b-.37),count:3,kind:'rail'});
+        const a=lo+(hi-lo)*i/sections+.37,b=lo+(hi-lo)*(i+1)/sections-.37;
+        const points:Point3[]=[],distances=[0];
+        const count=Math.ceil((b-a)*segments/length);
+        for(let j=0;j<=count;j++){
+          const z=a+(b-a)*j/count,x=lane(z,.28),[u,v]=railStationPoint(this.site,[x,z]);
+          if(j)distances.push(distances[j-1]+Math.hypot(u-points[j-1][0],v-points[j-1][2]));
+          points.push([u,this.elevation+top(x,z)+.004,v]);
+        }
+        this.passengerWalks.push({from:points[0],to:points[count],path:{points,distances},count:3,kind:'rail'});
       }
     }
     // Adjacent faces share their world-space endpoints for boarding checks.
@@ -299,43 +344,46 @@ export class StationBuilder {
       return [u,y+this.elevation,w];
     };
     let left:Point3|undefined,right:Point3|undefined;
-    const segments=Math.ceil(length/(painted?.85:1.65));
-    for(let n=0;n<segments;n++){
-      const a=center-length/2+length*n/segments, b=center-length/2+length*(n+1)/segments;
-      const ax=middle(a), bx=middle(b);
-      const l:Point3=[ax-width/2,top(ax-width/2,a),a], r:Point3=[ax+width/2,top(ax+width/2,a),a];
-      const ll:Point3=[bx-width/2,top(bx-width/2,b),b], rr:Point3=[bx+width/2,top(bx+width/2,b),b];
+    const foot=([x,y,z]:Point3):Point3=>[x,y-height+base,z];
+    for(let n=first;n<last;n++){
+      const {z:a,left:x,right:u}=rows[n],{z:b,left:y,right:v}=rows[n+1];
+      const l:Point3=[x,top(x,a),a],r:Point3=[u,top(u,a),a];
+      const ll:Point3=[y,top(y,b),b],rr:Point3=[v,top(v,b),b];
+      if(n===first)this.polygon([l,r,foot(r),foot(l)],'#978c80');
+      if(n===last-1)this.polygon([rr,ll,foot(ll),foot(rr)],'#978c80');
       const nextLeft=project(ll),nextRight=project(rr);
       this.platformEdges.push({a:left??project(l),b:nextLeft},{a:right??project(r),b:nextRight});
       left=nextLeft;right=nextRight;
       this.polygon([l,ll,rr,r],n%4===0?'#b8b1a3':stationPalette.platform);
       for(const [p,q,side] of [[l,ll,-1],[r,rr,1]] as const){
-        this.polygon([p,q,[q[0],this.ground(q[0],q[2])+base,q[2]],[p[0],this.ground(p[0],p[2])+base,p[2]]],
+        this.polygon([p,q,foot(q),foot(p)],
           painted?(n%2===0?'#a55d53':'#d9d6c7'):'#978c80');
         this.polygon([[p[0],p[1]+.009,p[2]],[q[0],q[1]+.009,q[2]],
           [q[0]-side*.076,q[1]+.01,q[2]],[p[0]-side*.076,p[1]+.01,p[2]]],stationPalette.edge);
       }
     }
     // Keep the entire platform lit, including gaps between sheds and bridge spans.
-    const pools=Math.ceil(length/2.25);
+    const pools=Math.ceil((hi-lo)/2.25);
     for(let i=0;i<pools;i++){
-      const z=center+length*((i+.5)/pools-.5),x=middle(z);
+      const z=lo+(hi-lo)*(i+.5)/pools,x=lane(z,.5);
       this.lightCourt(x,z,top(x,z)+.39,2.65,1.95);
     }
     const roofStart=roofCenter-roof*.5,roofEnd=roofCenter+roof*.5;
-    for(let z=center-length*.5+1.9;z<center+length*.5;z+=3.8){
+    for(let z=lo+1.9;z<hi-.1;z+=3.8){
       if(profile.shelters?z>-26&&z<14:roof>0&&z>roofStart-.65&&z<roofEnd+.65)continue;
-      const x=middle(z)+width*.26,base=top(x,z);
+      const x=lane(z,.76),base=top(x,z);
       this.box(x,z,.036,.040,.68,base,stationPalette.steel);
       this.lamp(x,z,base+.68,.13,.07);
     }
-    for(const [a,b] of profile.shelters??[[roofStart,roofEnd]]){
+    for(const [from,to] of profile.shelters??[[roofStart,roofEnd]]){
+      const a=Math.max(lo,from),b=Math.min(hi,to);
       const setback=profile.customWalks?width*.13:0;
-      if(b>a)this.shelter(middle((a+b)/2)+Math.sign(offset)*setback,(a+b)/2,b-a,width-2*setback,style,tint);
+      if(b-a>.4)this.shelter(lane((a+b)/2,.5+Math.sign(offset)*setback/width),(a+b)/2,b-a,width-2*setback,style,tint,lane);
     }
+    return lane;
   }
 
-  private shelter(x:number,roofCenter:number,roof:number,width:number,style:string,tint:string){
+  private shelter(x:number,roofCenter:number,roof:number,width:number,style:string,tint:string,lane:(z:number,f:number)=>number){
     const top=(u:number,v:number)=>this.ground(u,v)+.26;
     const y=top(x,roofCenter)+.56;
     const w=width*.94;
@@ -358,15 +406,16 @@ export class StationBuilder {
       const heightAt=top(x,z);
       const legs=width>1.8?[-w*.32,w*.32]:[0];
       for(const offset of legs){
-        const col=x+offset;
+        const col=T.MathUtils.clamp(x+offset,lane(z,.18),lane(z,.82));
         this.box(col,z,.067,.065,y-heightAt,heightAt,style==='parapet'?stationPalette.white:stationPalette.steel);
         if(style==='parapet'||i%2===0){
           for(const side of [-1,1])this.beam([col,y-.19,z],[col+side*w*.27,y,z],.043,stationPalette.white);
         }
       }
-      if(i%2===1){
-        this.box(x,z-.47,.24,.59,.053,heightAt+.12,'#736965');
-        this.box(x+.032,z-.47,.053,.58,.14,heightAt,stationPalette.iron);
+      if(i%2===1&&lane(z-.47,.9)-lane(z-.47,.1)>.26){
+        const seat=T.MathUtils.clamp(x,lane(z-.47,.12)+.12,lane(z-.47,.88)-.12);
+        this.box(seat,z-.47,.24,.59,.053,heightAt+.12,'#736965');
+        this.box(seat+.032,z-.47,.053,.58,.14,heightAt,stationPalette.iron);
       }
       if(i>0){
         const at=z-(roof-.34)/(2*bays);
@@ -1428,7 +1477,7 @@ const layouts:Record<string,StationPlan> = {
 
 export function createRailStation(site:RailStationSite,elevationAt:ElevationAt,mappedRail:{p:number[][]}[]) {
   const plan=layouts[site.id];
-  const model=new StationBuilder(site,elevationAt);
+  const model=new StationBuilder(site,elevationAt,mappedRail);
   if(site.stoppingLine)buildSuburbanHalt(model,site,site.stoppingLine);
   else {
     plan.draw(model);

@@ -56,13 +56,13 @@ function* kartTrack(art:SiteArt){
       }
       art.surfaces(panels,i%6<3?red:chalk);
     }
-    if(i%43===13){
+    if(i%43===13)art.duringOpening(()=>{
       const kart=yard(art,...route[i],theta),y=kart.grade(0,0)+.094;
       kart.box(0,0,.216,.125,.055,y,i%2?red:'#e7ac31');
       kart.box(-.025,0,.078,.089,.05,y+.052,steel);
       for(const s of [-1,1])for(const t of [-1,1])kart.box(s*.075,t*.071,.051,.037,.058,y,'#27282a');
       art.rock(...kart.at(-.024,0),.037,.047,y+.099,chalk,i);
-    }
+    });
     if(i%36===35)yield;
   }
   for(const pt of points([[318,179],[530,352],[451,255],[335,214],[688,444],[403,150],[585,217],[1115,469],[1020,286]]))

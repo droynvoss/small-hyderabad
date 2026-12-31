@@ -103,8 +103,10 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
         ...drawables(scene.root.getObjectByName('Extension water')!),
         ...drawables(scene.root).filter(mesh=>mesh.name==='site-water'),
       ]);
-    const meshes=[...drawables(city['detailedWater']),...drawables(city['siteModels']),
-      ...(region?drawables(region.group):[]),...exterior];
+    // The overlay and its source share vertex positions. At equal ray
+    // distance inspect the bank visible above the source via depth bias.
+    const meshes=[...(region?drawables(region.group):[]),
+      ...drawables(city['detailedWater']),...drawables(city['siteModels']),...exterior];
     return wet.map(point=>{
       ray.ray.origin.set(point[0],150,point[1]);
       const hit=ray.intersectObjects(meshes,false).find(({object})=>{

@@ -3,13 +3,12 @@ import { gable, wideSteps, yard, type Yard } from './heritage-district-kit';
 import { facadeMark, poleLight, roofEdge, walls, word } from './hitec-facade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { pickupCar } from './district-activity';
-import { along } from './southeast-art';
 import type { CinemaDistrictKey } from './district-cinema-places';
 
 const silver='#d8d9d2',ivory='#f4ebd3',steel='#50595c',blue='#385364',warm='#f1be68';
 const paints=['#eff0e3','#678595','#8c4744','#b4b1a8','#454e5b'];
 
-function pavement(art:SiteArt,q:Yard,u:number,v:number):Point3{
+function pavement(q:Yard,u:number,v:number):Point3{
   return q.point(u,v,q.grade(u,v)+.078);
 }
 
@@ -137,8 +136,8 @@ function* northCity(art:SiteArt){
     bays(art,strip,0,0,2);
     for(let j=0;j<5;j++)q.box(s*(1.8+j*.106),3.951,.063,.31,.009,q.grade(s*(1.8+j*.106),3.95)+.067,ivory);
   }
-  art.passengerWalk(pavement(art,q,-1.3,3.846),pavement(art,q,1.3,3.846),7,'stand');
-  art.passengerWalk(pavement(art,q,-.67,3.651),pavement(art,q,.68,3.651),3,'stand');
+  art.passengerWalk(pavement(q,-1.3,3.846),pavement(q,1.3,3.846),7,'stand');
+  art.passengerWalk(pavement(q,-.67,3.651),pavement(q,.68,3.651),3,'stand');
   art.glow(...q.at(0,3.825),y+.45,3.16,8);
 }
 
@@ -210,8 +209,8 @@ function* vyjayanthi(art:SiteArt){
   bays(art,parking,0,0,11);
   bays(art,q,1.611,.579,7,true);
   pickupCar(art,q);
-  art.passengerWalk(pavement(art,q,.152,4.148),pavement(art,q,.152,2.315),6,'stand');
-  art.passengerWalk(pavement(art,q,.908,3.71),pavement(art,q,.908,2.938),2,'stand');
+  art.passengerWalk(pavement(q,.152,4.148),pavement(q,.152,2.315),6,'stand');
+  art.passengerWalk(pavement(q,.908,3.71),pavement(q,.908,2.938),2,'stand');
   for(const [u,v] of [[-2.242,3.66],[-2.891,-.959],[1.942,4.128],[1.679,-.619]]){
     planter(art,q,u,v,.815);
     poleLight(art,...q.at(u+.2,v),.509);
@@ -264,8 +263,8 @@ function* eeshwar(art:SiteArt){
   art.glow(...front.at(0,.524),y+.281,2.565,6);
   bays(art,q,.604,-2.719,8);
   bays(art,east,-.427,.283,15,true);
-  art.passengerWalk(pavement(art,front,-1.283,.547),pavement(art,front,1.28,.547),7,'stand');
-  art.passengerWalk(pavement(art,east,.815,.548),pavement(art,east,1.937,.548),3,'stand');
+  art.passengerWalk(pavement(front,-1.283,.547),pavement(front,1.28,.547),7,'stand');
+  art.passengerWalk(pavement(east,.815,.548),pavement(east,1.937,.548),3,'stand');
   for(const [u,v] of [[-1.482,-1.728],[-2.004,1.036],[1.277,2.552]]){
     planter(art,q,u,v,.688);
     poleLight(art,...q.at(u+.025,v-.239),.48);

@@ -54,10 +54,15 @@ function* build(art:SiteArt,key:Shop){
   const gaps:Partial<Record<Shop,number>>={flower:.72,hitex:1.48,pure:1.14,sainikpuri:.91,kondapur:1.03,
     nagole:.88,uppal:1.08,madhapur:.54,kukatpally:.46};
   const gap=gaps[key];
+  let apronY=y;
   if(gap){
     const width=key==='nagole'?w-.53:w-.064;
     const mid=key==='nagole'?.21:0;
-    const end=art.floor(...at(mid,set+gap))+.021-y;
+    const edge=art.floor(...at(mid,set+gap));
+    apronY=key==='sainikpuri'
+      ?Math.max(edge+.021,art.gradeRange([at(-width/2,set),at(width/2,set),at(width/2,set+gap),at(-width/2,set+gap)]).high+.014)
+      :edge+.021;
+    const end=apronY-y;
     const length=Math.min(.12,gap/3);
     for(let i=0;i<3;i++)box(mid,set+(i+.5)*length/3,end-.062,width,length/3,
       .062+(-.016-end)*(3-i)/4,'#d3cabb');
@@ -177,7 +182,7 @@ function* build(art:SiteArt,key:Shop){
         }
         for(const u of [-.634,-.486,-.29,.39,.579]){
           const p=at(u,.63+u*.09);
-          art.parkVehicle('scooter',...p,turn+1.12+u*.56,.193,art.floor(...at(0,1.14))+.022-art.floor(...p));
+          art.parkVehicle('scooter',...p,turn+1.12+u*.56,.193,apronY+.001-art.floor(...p));
         }
         const tree=at(-.114,.35);
         art.cylinder(...tree,.034,1.27,y,'#684f39',8,.021);

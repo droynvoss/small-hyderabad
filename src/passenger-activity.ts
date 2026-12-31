@@ -14,6 +14,20 @@ export type PassengerWalk={
 
 const {smoothstep,euclideanModulo}=T.MathUtils;
 
+// Routes from the two gangways back onto the jetty and island terrace.
+// Y is relative to lake level. Distances are baked once, not per passenger.
+const landings=[
+  [[85.07,.13,-67.145],[84.86,.13,-67.01],[84.35,.13,-66.4],[84.66,.13,-63.29]],
+  [[111.36,.13,-117.57],[110.94,.13,-117.57],[110.62,.264,-117.57],[107.91,.274,-117.57]],
+].map(points=>{
+  const distances=[0];
+  for(let i=1;i<points.length;i++){
+    const [x,,z]=points[i],prev=points[i-1];
+    distances.push(distances[i-1]+Math.hypot(x-prev[0],z-prev[2]));
+  }
+  return {points,distances};
+});
+
 // One bounded pair of instanced meshes for the whole viewport. All positions
 // are in map coordinates, including the elevated decks and station stairs.
 export class PassengerActivity {
@@ -29,6 +43,9 @@ export class PassengerActivity {
   private limit=0;
   private used=0;
   private last=-Infinity;
+  private readonly stops:{x:number;y:number;z:number;dx:number;dz:number;age:number;duration:number;
+    entry:number;exit:number;street?:BusSpace;claimed:boolean}[]=[];
+  private readonly refill=new Map<number,number>();
   constructor(){
     this.group.name='transit-passengers';
     for(const mesh of [this.figures.bodies,this.figures.heads]){
@@ -51,6 +68,8 @@ export class PassengerActivity {
     this.rush=(day===0||day===6 ? .35 : 1)*(1-smoothstep(peak,.5,2.4));
     this.service=smoothstep(hour,4.7,6.3)*(1-smoothstep(hour,22.6,24));
     this.used=0;
+    this.stops.length=0;
+    for(const [key,at] of this.refill)if(time<at||time>at+10)this.refill.delete(key);
     this.limit=mobile?72:144;
     return true;
   }
@@ -63,11 +82,15 @@ export class PassengerActivity {
     this.person(x,y,z,yaw,stride,size,id%3!==0,id);
   }
 
-  private person(x:number,y:number,z:number,yaw:number,stride:number,size:number,bag:boolean,identity:number){
+  rampWorker(x:number,y:number,z:number,yaw:number,stride:number,size:number,id:number){
+    this.person(x,y,z,yaw,stride,size,false,id,true);
+  }
+
+  private person(x:number,y:number,z:number,yaw:number,stride:number,size:number,bag:boolean,identity:number,crew=false){
     if(this.used>=this.limit||size<=.01)return;
     const p=this.screen.set(x,y+.09,z).applyMatrix4(this.projection);
     if(Math.abs(p.x)>1.06||Math.abs(p.y)>1.08||Math.abs(p.z)>1)return;
-    this.figures.put(this.used++,x,y,z,yaw,stride,size,bag,identity);
+    this.figures.put(this.used++,x,y,z,yaw,stride,size,bag,identity,crew);
   }
 
   // A train unloads in small groups. Offset each exit by its walk from the
@@ -139,16 +162,61 @@ export class PassengerActivity {
     }
   }
 
+  ferry(age:number,level:number,island:boolean){
+    if(age< -20||age>25||this.used>=this.limit)return;
+    const {points,distances}=landings[Number(island)],length=distances.at(-1)!;
+    for(let i=0;i<7;i++){
+      const leaving=i<3,index=leaving?i:i-3;
+      const wait=1.14+index*.178;
+      // Offset lanes at the rail. Disembark first, then advance the line.
+      const start=leaving?.38+index*1.28:6.3+index*.38;
+      const entry=Math.max(0,(-age-1+index*.4)*.195);
+      const distance=leaving?(age-start)*.212:wait+entry-Math.max(0,age-start)*.219;
+      if(distance<=0||distance>=length)continue;
+      let j=1;
+      while(distances[j]<distance)j++;
+      const [x,y,z]=points[j-1],[a,b,c]=points[j];
+      const t=(distance-distances[j-1])/(distances[j]-distances[j-1]);
+      const yaw=Math.atan2(a-x,c-z)+(leaving?0:Math.PI);
+      const size=smoothstep(distance,0,.091)*smoothstep(length-distance,0,.38);
+      const step=leaving||entry>0||age>start?Math.sin(age*10+i):0;
+      this.person(x+(a-x)*t+.046*Math.cos(yaw),level+y+(b-y)*t,z+(c-z)*t-.046*Math.sin(yaw),
+        yaw,step,size,false,88+i);
+    }
+  }
+
   shelter(x:number,y:number,z:number,dx:number,dz:number){
     if(this.service<.01||this.used>=this.limit)return;
+    // A shelter is matched only on the passenger side of a stopped bus.
+    // The bus layer submits all door clocks before visiting its shelters.
+    let stop:typeof this.stops[number]|undefined,nearest=1.6;
+    for(const door of this.stops){
+      if(door.claimed||Math.abs(y-door.y)>.21||door.dx*dx+door.dz*dz<.885)continue;
+      const u=x-door.x,v=z-door.z,across=u*door.dz-v*door.dx;
+      const d=u*u+v*v;
+      if(across>.285&&across<1&&d<nearest){stop=door;nearest=d;}
+    }
+    const key=Math.round(x*16)*1e6+Math.round(z*16);
+    const since=this.time-(this.refill.get(key)??-Infinity);
+    if(stop){stop.claimed=true;this.refill.set(key,this.time);}
     const seed=Math.abs(Math.round(x*11+z*17));
     for(let i=0;i<3;i++){
       const offset=(i===0?0:i===1?-.18:.16);
       const a=x+offset*dx-.052*dz,b=z+offset*dz+.052*dx;
-      if(movingBuses.blocked(a,y,b,dx,dz,.05,.05))continue;
       const weight=i===0||i===1&&seed%3===0?1:this.rush;
-      this.person(a,y,b,Math.atan2(-dz,dx)+.15*Math.sin(this.time*.7+seed+i),0,
-        weight*this.service,i===1,seed+i);
+      let px=a,py=y,pz=b,step=0,size=stop?1:smoothstep(since,2+i*1.8,4+i*1.8);
+      let yaw=Math.atan2(-dz,dx)+.15*Math.sin(this.time*.7+seed+i);
+      if(stop){
+        const run=Math.min(stop.duration*.55,6);
+        const t=Math.max(0,(stop.age-stop.duration+.24+run*(1-i*.21))/(run*.58));
+        if(t>=1)continue;
+        const u=stop.x+stop.entry*stop.dx+.15*stop.dz-a,v=stop.z+stop.entry*stop.dz-.15*stop.dx-b;
+        px+=u*t;pz+=v*t;py+=(stop.y+.024-y)*t;
+        if(t>0){yaw=Math.atan2(u,v);step=Math.sin(t*run*5.4);size=1-smoothstep(t,.86,1);}
+        if(stop.street?.blocked(px,py,pz,dx,dz,.037,.036)||parkedBuses.blocked(px,py,pz,dx,dz,.037,.036))continue;
+      }
+      if(movingBuses.blocked(px,py,pz,dx,dz,.037,.036))continue;
+      this.person(px,py,pz,yaw,step,weight*this.service*size,i===1,seed+i);
     }
   }
 
@@ -180,6 +248,16 @@ export class PassengerActivity {
   exchange(x:number,y:number,z:number,dx:number,dz:number,age:number,duration:number,
     entry:number,exit:number,kind:'bus'|'metro'|'airport'|'terminal'|'rail',street?:BusSpace,flow:'both'|'arrival'|'departure'='both'){
     if(this.used>=this.limit||duration<3||age<0||age>=duration)return;
+    if(kind==='bus'&&flow!=='arrival'&&this.service>.01){
+      this.stops.push({x,y,z,dx,dz,age,duration,entry,exit,street,claimed:false});
+      if(flow==='departure')return;
+      flow='arrival';
+    }
+    this.doorway(x,y,z,dx,dz,age,duration,entry,exit,kind,street,flow);
+  }
+
+  private doorway(x:number,y:number,z:number,dx:number,dz:number,age:number,duration:number,
+    entry:number,exit:number,kind:'bus'|'metro'|'airport'|'terminal'|'rail',street:BusSpace|undefined,flow:'both'|'arrival'|'departure'){
     const metro=kind==='metro',airport=kind==='airport';
     const side=airport?-1:1;
     const width=metro?.138:kind==='rail'?.16:.144;
@@ -205,6 +283,9 @@ export class PassengerActivity {
   }
 
   finish(){
+    // Only stops without a matching platform need a generic boarding walk.
+    for(const s of this.stops)if(!s.claimed)this.doorway(s.x,s.y,s.z,s.dx,s.dz,s.age,s.duration,
+      s.entry,s.exit,'bus',s.street,'departure');
     this.group.visible=this.used>0;
     this.figures.finish(this.used);
   }

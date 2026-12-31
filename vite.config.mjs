@@ -18,6 +18,7 @@ const transportEnvKeys = [
 ];
 
 const siteFootprintData=new Set([
+  'gundla-footprints.json','kattedan-index.json','freight-index.json','raj-index.json','synergy-index.json','industrial-belt-index.json','industrial-landmark-index.json',
   'compound-infill.json','sainikpuri-footprint-corrections.json','metro-clearance.json','precinct-edge-footprints.json','khajaguda-building-massing.json',
   'cantonment-footprints.json','minister-road-footprints.json','sailing-annexe-layout.ts','city-site-footprint-index.json','kbr-perimeter-index.json','koti-abids-footprints.json','kukatpally-index.json','metro-nearby-index.json','station-context-index.json',
   'heritage-ground-survey.json','heritage-addition-footprints.json','surveyed-precinct-ownership.json','surveyed-retired-footprints.json',
@@ -43,12 +44,12 @@ const campusCatalog=new Set([
 
 const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);
 const transportRenderers=new Set([
-  'motion.ts','civic-structures.ts','road-signals.mjs','traffic-signals.ts','street-lights.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
+  'rail-display.ts','level-crossings.ts','rail-crossing-models.ts','motion.ts','civic-structures.ts','road-signals.mjs','traffic-signals.ts','street-lights.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
   'helicopter-model.ts','begumpet-detail.ts','airport-activity.ts','gate-service.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
 ]);
 
-function westernMapRevision() {
-  const directory = new URL('./public/data/extensions/iit-hyderabad/', import.meta.url);
+function extensionRevision(id) {
+  const directory = new URL(`./public/data/extensions/${id}/`, import.meta.url);
   const hash = createHash('sha256');
   const files = readdirSync(directory, { withFileTypes: true }).filter(file => file.isFile()).map(file => file.name).sort();
   for (const name of files) hash.update(name).update('\0').update(readFileSync(new URL(name, directory)));
@@ -91,7 +92,8 @@ export default defineConfig(async ({ command, mode }) => {
     define: {
       'import.meta.env.MAP_ORIGIN': JSON.stringify(distribution?.origin??''),
       'import.meta.env.MAP_ASSETS': JSON.stringify(distribution?.urls??{}),
-      'import.meta.env.WEST_MAP_REVISION': JSON.stringify(command === 'build' ? westernMapRevision() : ''),
+      'import.meta.env.WEST_MAP_REVISION': JSON.stringify(command === 'build' ? extensionRevision('iit-hyderabad') : ''),
+      'import.meta.env.RESERVOIRS_REVISION': JSON.stringify(command === 'build' ? extensionRevision('reservoirs') : ''),
       'import.meta.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG': JSON.stringify(env.VERCEL_OBSERVABILITY_CLIENT_CONFIG ?? ''),
     },
     build: {
@@ -139,12 +141,16 @@ export default defineConfig(async ({ command, mode }) => {
               'kbr-row-places.ts','begumpet-row-places.ts','panjagutta-row-places.ts','western-and-station-sites.ts','factory-places.ts','estate-places.ts','industrial-landmark-places.ts','fuel-places.ts','waterfront-places.ts'].includes(file)) return 'map-west-site-catalog';
             // Keep the independent neighbourhood lists cacheable separately
             // from the shared site registry and the renderer.
-            if (/^(?:academy|kbr-(?:infill|nw|ne|se)|local-halls|township|industrial-works|small-works|sainikpuri-avenue|as-rao|neredmet|high-street|jubilee-dining|banjara-dining|luna-(?:east|west|cafes)|district)-(?:places\.ts|index\.json)$/.test(file))
+            if (/^(?:kattedan|gundla|freight|madhapur-campus|academy|kbr-(?:infill|nw|ne|se)|local-halls|township|industrial-works|small-works|sainikpuri-avenue|as-rao|neredmet|high-street|jubilee-dining|banjara-dining|luna-(?:east|west|cafes)|district)-(?:places\.ts|index\.json)$/.test(file))
               return 'map-neighbourhood-catalog';
             if (file==='old-city-block-index.json'||file==='secunderabad-block-index.json')return 'map-site-footprints';
             // Keep station and north corridor edits from invalidating the entire shared site list.
             if (/^(?:metro-street|blue-metro|east-metro|west-metro|bowenpally|kompally-more|suchitra|trimulgherry|raam)-(?:places\.ts|index\.json|pins\.json)$/.test(file))
               return 'map-corridor-catalog';
+            // Keep the industrial and township directory independent of the central
+            // catalog. Full parcels and facade geometry stay in lazy model chunks.
+            if (/^(?:industrial-belt|industrial-landmark|workyard|western-court|shamshabad-belt|sathamrai|yamjal-belt|synergy|raj|rajendranagar|bazaar-row|marriott-quarter|paradise-row|ranigunj(?:-james|-moksh|-tank)?|mg-west|sagar-(?:east|south|west))-(?:places\.ts|index\.json)$/.test(file))
+              return 'map-precinct-catalog';
             if (file==='city-site-places.ts') return 'map-site-catalog';
             if (file==='western-streetscape-places.ts'||file==='kbr-perimeter-places.ts'||file==='gudimalkapur-places.ts'||file==='tech-precinct-places.ts'||file==='sunnam-cheruvu-place.ts') return 'map-west-site-catalog';
             if (file==='sunnam-cheruvu-layout.ts') return 'map-west-site-catalog';

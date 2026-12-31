@@ -16,17 +16,17 @@ const skins={
   hostel:['#c7ac8e','#687474','#99583e'], shed:['#c0c1b4','#576668','#6b8287'],
   office:['#a8aaa2','#46718a','#395868'], sports:['#d0c7ae','#487573','#517570'],
 };
-type Wing={p:Ring;holes:Ring[];core:[number,number,number];levels:number;h:number;
+type Wing={panels?:Ring[];p:Ring;holes:Ring[];core:[number,number,number];levels:number;h:number;
   style:keyof typeof skins;front:MapPoint;title:string};
 type Plan={
-  lawns:Ring[][];blocks:Wing[];walls:Ring[];gates:[number,number,number,number,string][];
+  pool?:Ring;lawns:Ring[][];blocks:Wing[];walls:Ring[];gates:[number,number,number,number,string][];
   walks:Ring[];bays:[number,number,number,number,number][];trees:Ring;
   furniture:[number,number,number,number][];bank:Ring[];rail:Ring[];
   gardens:[number,number,number,number,number][];
 };
 const cream='#eee2cb';
-function* wing(art:SiteArt,{p,holes,core,levels,h,style,front,title}:Wing){
-  const [stone,glass,accent]=skins[style],office=style==='office',lab=style==='lab';
+function* wing(art:SiteArt,{p,holes,core,levels,h,style,front,title,panels}:Wing){
+  const [stone,glass,accent]=panels?['#e7e4d9','#45616c','#8b513f']:skins[style],office=style==='office',lab=style==='lab';
   const ground=p.map(([x,z])=>art.floor(x,z));
   const low=Math.min(...ground)-.05,y=Math.max(...ground)+.09,top=y+h,step=h/levels;
   art.prism(p,low,y-low,'#948c7d','#b8b09d',holes);
@@ -56,7 +56,13 @@ function* wing(art:SiteArt,{p,holes,core,levels,h,style,front,title}:Wing){
   roofEdge(art,p,top+.026,cream,.055);
   for(const hole of holes)roofEdge(art,hole,top+.026,cream,.055);
   const [x,z,r]=core;
-  if(style!=='shed'){
+  if(panels){
+    for(const row of panels)art.prism(row,top+.01,.054,'#a6aaa5','#425864',[],'metal');
+    for(const hole of holes){
+      art.grade(hole,.046,'#769450');
+      art.path([...hole,hole[0]],.171,.061,'#d2c29f');
+    }
+  }else if(style!=='shed'){
     const q=yard(art,x,z,Math.atan2(main.nz,main.nx)+Math.PI/2);
     equipment(art,frame(q.rectangle(0,0,r*1.32,r*.84)),0,0,r*1.32,r*.84,top+.005,.16);
   }
@@ -120,6 +126,45 @@ function playingField(art:SiteArt,x:number,z:number,turn:number,w:number,d:numbe
   }
 }
 
+// The academic court has curved terracotta tiers facing the lawn.
+// https://www.manage.gov.in/pgdmabm/Recruiters%27%20Guide%20-%202023-24.pdf
+function manageGrounds(art:SiteArt,pool:Ring){
+  const q=yard(art,-554.77,1074.63,-.27);
+  const y=q.grade(0,0)+.059;
+  const arc=(radius:number)=>Array.from({length:19},(_,j)=>{
+    const a=(j/18-.5)*Math.PI;
+    return q.at(radius*Math.cos(a),radius*Math.sin(a));
+  });
+  for(let i=0;i<5;i++){
+    const r=.41+i*.101;
+    art.prism([...arc(r+.1),...arc(r).reverse()],y-.06,.101+i*.041,'#9a493e',i%2?'#d79780':'#c47d66');
+  }
+  for(const u of [-1.16,1.55]){
+    const [x,z]=q.at(u,.04);
+    const grade=art.floor(x,z);
+    art.cylinder(x,z,.172,.137,grade+.049,'#a85e44',12,.21);
+    art.cylinder(x,z,.221,.036,grade+.186,'#d89c74',12);
+    art.rock(x,z,.186,.192,grade+.227,'#568344',u);
+  }
+  const base=Math.max(...pool.map(p=>art.floor(...p)))+.075;
+  const foot=Math.min(...pool.map(p=>art.floor(...p)))-.026;
+  art.prism(pool,foot,base-foot,'#bcb29c','#e7dfcc');
+  const [a,b,c,d]=pool;
+  const at=(u:number,v:number,h=0):[number,number,number]=>{
+    const coord=(i:number)=>((1-u)*a[i]+u*d[i])*(1-v)+((1-u)*b[i]+u*c[i])*v;
+    return [coord(0),base+.008+h,coord(1)];
+  };
+  art.surface([at(.046,.074),at(.046,.926),at(.954,.926),at(.954,.074)],'#41a5b5','glass');
+  for(const v of [.29,.5,.71]){
+    art.beam(at(.05,v,.007),at(.95,v,.007),.011,'#f6e8c9');
+    for(const u of [.09,.91])art.beam(at(u,v,.009),at(u+(u<.5?.082:-.082),v,.009),.015,'#bd5140');
+  }
+  for(const v of [.168,.383,.62,.837]){
+    art.beam(at(.04,v,.017),at(.04,v,.092),.037,'#dbd8cb');
+    art.beam(at(.04,v-.035,.096),at(.04,v+.035,.096),.057,'#f5eee1');
+  }
+}
+
 export function* buildEstate(art:SiteArt,key:keyof typeof plans){
   const plan=plans[key] as unknown as Plan;
   for(const [i,[outline,...holes]] of plan.lawns.entries()){
@@ -127,6 +172,7 @@ export function* buildEstate(art:SiteArt,key:keyof typeof plans){
     if(i%5===4)yield;
   }
   for(const part of plan.blocks)yield* wing(art,part);
+  if(plan.pool)manageGrounds(art,plan.pool);
   yield* perimeter(art,plan.walls);
   for(const row of plan.gates)gate(art,...row);
   for(const [x,z,a,n,kind] of plan.bays){

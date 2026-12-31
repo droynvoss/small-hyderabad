@@ -182,7 +182,7 @@ function* northGardens(art:SiteArt) {
 }
 
 function* parkEntrance(art:SiteArt) {
-  const q=yard(art,139.79,-329.20,.36),y=q.grade(0,0);
+  const q=yard(art,139.79,-328.73,.36),y=q.grade(0,0);
   art.grade(q.rectangle(0,.12,2.80,1.26),.078,'#b7ae9a');
   for(const side of [-1,1]){
     q.box(side*1.09,0,.25,.31,.52,y-.027,stone);
@@ -191,10 +191,21 @@ function* parkEntrance(art:SiteArt) {
     q.box(side*1.74,.01,.15,.14,.32,y-.015,'#7d8778');
     for(let i=0;i<9;i++)q.box(side*(1.26+i*.05),.017,.019,.025,.29,y+.02,'#6b786e','metal');
   }
-  const kiosk=yard(art,141.0,-329.28,.23),k=kiosk.grade(0,0);
+  const kiosk=yard(art,141.0,-328.82,.23),k=kiosk.grade(0,0);
   kiosk.box(0,0,.63,.39,.33,k+.046,'#b6ac95');
   kiosk.box(0,0,.72,.46,.058,k+.363,'#818a75');
   kiosk.box(0,-.204,.29,.034,.139,k+.135,'#688278','glass');
+  q.box(0,-.083,2.41,.071,.036,y+.748,'#c5ae82');
+  for(const u of [-1.09,1.09]){
+    q.box(u,0,.132,.167,.263,y+.534,'#8f8771');
+    q.box(u,0,.217,.218,.052,y+.777,'#d3bea1');
+    art.cylinder(...q.at(u,0),.057,.094,y+.828,'#ffe1a4',8,.067,'lamp');
+    art.cylinder(...q.at(u,0),.087,.051,y+.919,'#485148',8,.014);
+    q.box(u,-.168,.133,.019,.296,y+.114,'#6e7254');
+  }
+  kiosk.box(0,-.261,.607,.16,.028,k+.286,'#68846e');
+  kiosk.box(0,-.248,.424,.115,.028,k+.129,'#a48b6d');
+  for(const u of [-.115,0,.115])kiosk.box(u,-.226,.009,.017,.14,k+.133,'#3a5453');
   const header=q.rectangle(0,.0,2.31,.13);
   q.box(0,0,2.30,.15,.16,y+.58,'#777d65');
   const sign=edgeFacing(walls(art,header),Math.sin(q.turn),-Math.cos(q.turn));
@@ -346,7 +357,21 @@ function* visitorGardens(art:SiteArt){
   }
   const science=yard(art,124.57,-306.22,.14);
   art.grade(science.rectangle(0,0,2.86,1.99),.084,'#d4b88e');
-  for(const u of [-.97,0,.97]){
+  // DoScience's conical mirror stands on the middle plinth, with its
+  // reflection chart on a horizontal tabletop.
+  art.cylinder(...science.at(0,0),.345,.035,science.grade(0,0)+.378,'#2a967d',24);
+  for(const side of [-1,1])for(const sign of [-1,1]){
+    science.box(.194*side,.194*sign,.029,.029,.32,science.grade(0,0)+.09,'#297668');
+  }
+  const level=science.grade(0,0)+.414;
+  art.cylinder(...science.at(0,0),.319,.008,level,'#eae6d8',32);
+  for(let i=0;i<20;i++){
+    const a=i*Math.PI/10;
+    art.beam(science.point(.172*Math.cos(a),.172*Math.sin(a),level+.014),
+      science.point(.295*Math.cos(a),.295*Math.sin(a),level+.014),.015,i%2?'#c24943':'#397589');
+  }
+  art.cylinder(...science.at(0,0),.183,.438,level+.015,'#adc8c8',32,.011,'metal');
+  for(const u of [-.97,.97]){
     const [x,z]=science.at(u,0),y=art.floor(x,z)+.094;
     art.cylinder(x,z,.28,.09,y,stone,10);
     art.cylinder(x,z,.041,.53,y+.08,'#436672',8);

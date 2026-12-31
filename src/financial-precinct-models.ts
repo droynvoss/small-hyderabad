@@ -1,3 +1,5 @@
+import { officeGardens } from './financial-arrivals';
+import { knowledgeMark, knowledgeParking } from './knowledge-capital';
 import * as T from 'three';
 import type { CitySite } from './city-site-places';
 import type { FinancialPrecinctKey } from './financial-precinct-places';
@@ -46,13 +48,16 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building){
     return Math.hypot(a-door[0],b-door[1])<.003;
   })??outer.front:outer.front;
   roofEdge(art,p,top+.047,trim,.071);
-  if(levels>1){
-    yield* curtain(outer,levels-1,{band:rooms?'punched':key==='honeywell'?'ribbon':'curtain',
-      colors:[shade,reflection,shade],frame:rooms?wall:trim,pitch:key==='orange'?.34:.46},.495,.137);
+  const podium=key==='sattva'?5:1;
+  const offices=key==='sattva'?2.058:.495;
+  if(levels>podium){
+    yield* curtain(outer,levels-podium,{band:rooms?'punched':key==='honeywell'?'ribbon':'curtain',
+      colors:[shade,reflection,shade],frame:rooms?wall:trim,pitch:key==='orange'?.34:.46},offices,.137);
   }
   for(const f of faces){
     if(f.length<.39)continue;
-    f.panel(.042,.958,grade+.096,grade+.415,shade,'glass',.016);
+    if(key==='sattva')knowledgeParking(f,grade,grade+offices,title==='SAR 1',f===face);
+    else f.panel(.042,.958,grade+.096,grade+.415,shade,'glass',.016);
     if(key==='orange'||key==='hyatt'){
       const count=Math.floor(f.length/.54);
       for(let i=1;i<count;i++)f.ledge(i/count-.016,i/count+.016,grade+.074,grade+.465,.075,trim);
@@ -65,9 +70,9 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building){
       const count=Math.ceil(f.length/(key==='sheraton'?.76:1.26));
       for(let i=1;i<count;i++){
         const t=i/count,half=(key==='sheraton'?.064:.031)/f.length;
-        f.ledge(t-half,t+half,grade+.43,top+.051,key==='sheraton'?.125:.073,trim);
+        f.ledge(t-half,t+half,grade+offices-.065,top+.051,key==='sheraton'?.125:.073,trim);
       }
-      if(key==='sattva'||key==='technova')for(let i=3;i<levels;i+=3)
+      if(key==='sattva'||key==='technova')for(let i=key==='sattva'?6:3;i<levels;i+=3)
         f.ledge(0,1,grade+i*.402,grade+i*.402+.045,.092,trim);
     }
   }
@@ -105,16 +110,20 @@ function* building(art:SiteArt,key:keyof typeof paint,part:Building){
         const [a,,b]=face.point(t,0,.36);
         art.glow(a,b,entry+.38,1.86,2.65);
       }
+    }else if(key==='sattva'){
+      knowledgeMark(face,title,top);
+    }else if(title==='VIRTUSA'||title==='HONEYWELL'||title==='HITACHI'||title==='TECHNOVA'){
+      const span=Math.min(face.length*.73,title==='HITACHI'?2.05:2.89);
+      const half=span/face.length*.5;
+      const ink=title==='VIRTUSA'||title==='TECHNOVA'?'#25527a':'#bd3b2c';
+      face.ledge(.5-half,.5+half,top-.542,top-.065,.147,'#f5f4ed');
+      facadeMark(face,title,.5,top-.303,span*.91,.374,.157,ink);
+      face.panel(.5-half,.5+half,top-.542,top-.506,ink,'metal',.152);
     }else if(title){
       const y=key==='hyatt'?entry+.483:top-.255;
       face.panel(.244,.756,y-.15,y+.154,shade,'metal',.147);
-      if(key==='sattva'){
-        // Preserve the SAR block number next to the developer mark.
-        lettering(face,'SATTVA',y,'#fff1cc',Math.min(.042,face.length*.21/24),.5-face.textDirection*.121,.155);
-      }
-      lettering(face,title,y,title==='HONEYWELL'||title==='HITACHI'?'#ff7254':'#fff1cc',
-        Math.min(.048,face.length*(key==='sattva'?.20:.46)/(4*title.length)),
-        key==='sattva'?.5+face.textDirection*.116:.5,.155);
+      lettering(face,title,y,'#fff1cc',
+        Math.min(.048,face.length*.46/(4*title.length)),.5,.155);
       const [u,,v]=face.point(.5,0,.5);
       art.glow(u,v,entry+.27,1.62,.84);
     }
@@ -206,6 +215,7 @@ export function* precinct(art:SiteArt,key:Site){
     space(art,feature);
     yield;
   }
+  yield* officeGardens(art,key,walls);
   if(key!=='wave')for(const part of blocks)yield* building(art,key,part);
   for(const [i,[x,z,h]] of trees.entries()){
     art.tree(x,z,h,['#54764c','#476c4e','#759152','#567b58','#8d9b59'][i%5],i%(hotel?6:15)===0);

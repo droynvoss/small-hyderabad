@@ -100,7 +100,7 @@ export class RegionTiles {
     this.detailed=span<(this.options.detailDistance??CLOSE_DISTANCE);
     if(!this.root.visible){this.suspend();return;}
     const size=this.region.meta.tileSize;
-    const focus=span<180?this.at(target.x,target.z):undefined;
+    const focus=this.detailed?this.at(target.x,target.z):undefined;
     const scale=[target.x,target.z,span,T.MathUtils.radToDeg(camera.rotation.y),T.MathUtils.radToDeg(camera.rotation.x),camera.right/camera.top];
     const q=(this.detailed?'close:':'wide:')+scale.map((v,i)=>Math.round(v/(i<2?18:i===2?20:i<5?5:.05))).join(':');
     // Keep cached blocks visible during a fly-to, but don't fill the network

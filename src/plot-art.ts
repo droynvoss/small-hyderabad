@@ -14,7 +14,7 @@ const awnings=['#638983','#a95b42','#486758','#b59969'].map(paint);
 const recess=paint('#525555'),grate=paint('#757979'),lamp=paint('#f6ddb3');
 const tiles=paint('#d9c6aa'),porch=paint('#ece0c7');
 export function gateHalf(half:number,area?:string){
-  return Math.min(half*.32,area==='himayatnagar'?.16:.205);
+  return Math.min(half*.32,area==='himayatnagar'||area==='ranigunj'?.16:.205);
 }
 type Height=(x:number,z:number)=>number;
 
@@ -64,7 +64,8 @@ export class GardenWalls {
   get full(){return this.plots>=maxPlots;}
   add({cx,cz,nx,nz,half,depth:d}:PlotRect,ground:Height,area?:string,lot?:Enclosure,park?:Parking){
     const w=lot?.half??half,back=lot?.back??0;
-    const gardens=area==='sainikpuri',hills=area==='jubilee',tight=area==='himayatnagar';
+    const gardens=area==='sainikpuri'||area==='sanjeevaiah'||area==='kavadiguda';
+    const hills=area==='jubilee'||area==='somajiguda',tight=area==='himayatnagar'||area==='ranigunj';
     if(this.full)return;
     const seed=Math.abs(Math.floor(cx*17+cz*31));
     const tint=stone[hills?1:seed%4],h=(hills?.153:tight?.09:.117)+.008*(seed%4);

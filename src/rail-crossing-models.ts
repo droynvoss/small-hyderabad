@@ -657,12 +657,17 @@ function buildNeredmetRailBridge(terrain:TerrainField) {
 }
 
 export function railCrossingBatches<R extends Road>(terrain:TerrainField,roads:R[],
-  roadHeight:(x:number,z:number,road:R)=>number,roadWidth:(road:R)=>number) {
+  roadHeight:(x:number,z:number,road:R)=>number,roadWidth:(road:R)=>number,
+  attach?:(gate:Gate,model:T.Group)=>void) {
   const [low,high]=terrain.elevationRange;
   const batch=([x,z]:Point,radius:number,build:()=>T.Group)=>({features:[build],
     bounds:new T.Box3(new T.Vector3(x-radius,low-2,z-radius),new T.Vector3(x+radius,high+4,z+radius))});
   const rkPuram=roads.find(road=>road.profile==='rk-puram-flyover');
-  const details=[...gates.map(gate=>batch(gate.center,gate.padHalf+5,()=>buildGate(gate,terrain))),
+  const details=[...gates.map(gate=>batch(gate.center,gate.padHalf+5,()=>{
+    const model=buildGate(gate,terrain);
+    attach?.(gate,model);
+    return model;
+  })),
     batch([532.07,-1099.35],5,()=>buildAlwalBridge(terrain)),
     batch(neredmetRailBridgeCenter,32,()=>buildNeredmetRailBridge(terrain)),
     ...overpasses.map(bridge=>batch(bridge.center,bridge.reach+4,()=>buildParapets(bridge,roads,terrain,roadHeight,roadWidth)))];

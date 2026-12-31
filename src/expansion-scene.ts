@@ -1,3 +1,4 @@
+import { linkWaterBodies } from './water-joins';
 import { compoundContext, compoundTreeClearance } from './compound-context';
 import * as T from 'three';
 import { brickBaseColor, facadeFor, facadeMaterial, wallStrokeProfile } from './building-art';
@@ -153,8 +154,9 @@ function joinedGround(paint:HTMLImageElement,terrain:TerrainField,cityTerrain:Te
 }
 
 function releaseQuery(id:ExpansionId) {
-  const revision=import.meta.env.WEST_MAP_REVISION;
-  return id==='iit-hyderabad'&&revision?`?v=${revision}`:'';
+  const revision=id==='reservoirs'?import.meta.env.RESERVOIRS_REVISION:
+    id==='iit-hyderabad'?import.meta.env.WEST_MAP_REVISION:undefined;
+  return revision?`?v=${revision}`:'';
 }
 
 async function loadManifest(id:ExpansionId,signal:AbortSignal):Promise<Manifest> {
@@ -237,7 +239,8 @@ export class ExpansionScene {
   private readonly cleanup:(()=>void)[]=[];
   private readonly siteWaters:ReturnType<typeof createSiteWater>[]=[];
   private readonly clock={value:0};
-  private readonly plainWater=createWater(this.clock).material;
+  private readonly wash=createWater(this.clock);
+  private readonly plainWater=this.wash.material;
   private readonly night={value:0};
   private readonly roadWidth:ReturnType<typeof fitParallelRoads>;
   private readonly gradeAt:ReturnType<typeof createRoadGrades>;
@@ -368,6 +371,7 @@ export class ExpansionScene {
       if(mesh)this.terrainInkRoot.add(mesh);
       yield;
     }
+    linkWaterBodies(this.manifest.water);
     const channels=this.manifest.water.filter(feature=>feature.line);
     if(channels.length)drawWaterDetails(channels,this.water,this.elevation,this.surfaceGrid);
     yield;
@@ -392,6 +396,12 @@ export class ExpansionScene {
   private landMesh(ground:MapPolygon) {
     const tint=terrainInk[ground.k??''];
     if(!tint||ground.p.length<3||this.paint&&naturalGround.test(ground.k??''))return;
+    // In Kokapet these are planning plots, often spanning several streets.
+    // Let the terrain and individual compound landscaping supply their colour.
+    if(this.area.id==='reservoirs'&&/^(residential|commercial|construction)$/.test(ground.k??'')){
+      const [x,z]=ground.p[0];
+      if(x>=-1650&&x<=-1270&&z>=-30&&z<=202)return;
+    }
     const points:number[]=[];
     polygon(points,ground.p,-.019,ground.holes);
     if(!points.length)return;
@@ -441,7 +451,7 @@ export class ExpansionScene {
 
   private *buildMassings(group:T.Group,buildings:Building[]) {
     const batches=new Map<SiteCoverage|undefined,{points:number[];colors:number[];facades:number[]}>();
-    const color=new T.Color(),roof=new T.Color();
+    const color=new T.Color(),roof=new T.Color(),wallFloors:number[]=[];
     for(const [index,building] of buildings.entries()){
       const [x,z]=footprintCenter(building.p);
       const match=this.maskedArt.find(({art,bounds})=>x>=bounds.min.x&&x<=bounds.max.x&&
@@ -451,7 +461,7 @@ export class ExpansionScene {
       let batch=batches.get(coverage);
       if(!batch)batches.set(coverage,batch={points:[],colors:[],facades:[]});
       const height=Math.max(.2,building.h||building.estimatedHeight||(building.levels??2)*.32);
-      const y=this.elevation(x,z)+height,first=batch.points.length;
+      const y=this.terrain.buildingRoof(building.p,this.elevation(x,z),height,wallFloors,0,.17),first=batch.points.length;
       const seed=Math.abs(Math.round(x*31+z*17));
       const {floors,bayWidth,profile,finish,materialKey}=facadeFor(building,height,seed%103/103);
       if(building.facadeColor)color.set(building.facadeColor);
@@ -468,7 +478,8 @@ export class ExpansionScene {
       for(const shape of [building.p,...building.holes??[]])for(let i=0;i<shape.length;i++){
         const [a,b]=shape[i],[c,d]=shape[(i+1)%shape.length];
         if(a===c&&b===d)continue;
-        const lowA=Math.min(y-.1,this.elevation(a,b)-.17),lowB=Math.min(y-.1,this.elevation(c,d)-.17);
+        const lowA=shape===building.p?wallFloors[i]:Math.min(y-.1,this.elevation(a,b)-.17);
+        const lowB=shape===building.p?wallFloors[(i+1)%shape.length]:Math.min(y-.1,this.elevation(c,d)-.17);
         batch.points.push(a,lowA,b,a,y,b,c,y,d,a,lowA,b,c,y,d,c,lowB,d);
         const bays=Math.max(1,Math.round(Math.hypot(a-c,b-d)/bayWidth));
         const strokeProfile=wallStrokeProfile(profile,bays);
@@ -527,6 +538,15 @@ export class ExpansionScene {
       art.tree(x,z,(reserve ? .73 : .51)+random()*spread,tint);
       if(reserve)reserveCount++;else count++;
     };
+    // Tree belt between the Golden Mile plots and the ORR service road.
+    // Use the normal tile batch and its road, tower and plot clearances.
+    if(this.area.id==='reservoirs'&&west<=-1405&&east>=-1373&&north<=4&&south>=22){
+      const grove:MapPolygon['p']=[[-1405,4],[-1391,4],[-1373,13],[-1376,21],[-1384,19],[-1391,15],[-1404,13]];
+      for(let z=4;z<21;z+=1.48)for(let x=-1405;x<-1373;x+=1.56){
+        const u=x+random()*.94,v=z+random()*.94;
+        if(pointInPolygon(u,v,grove)&&fits(u,v))plant(u,v,1.13,true);
+      }
+    }
     const candidates=new Map<string,MapPolygon>();
     const add=(land:MapPolygon)=>candidates.set(`${land.k}:${land.p[0]?.join(',')}`,land);
     for(const {land,bounds:{min,max}} of this.broadCanopies)
@@ -635,6 +655,7 @@ export class ExpansionScene {
       for(const surface of this.surfaces)surface.paint?.setSolar(solar);
       for(const water of this.siteWaters)water.setSolar(solar);
     }
+    this.wash.solar.value=solar;
     paintWaterColor(this.plainWater.color,solar);
   }
 
@@ -646,7 +667,7 @@ export class ExpansionScene {
 
   update(camera:T.OrthographicCamera,target:T.Vector3,view:T.Frustum,span:number,time:number,seconds:number,
       trees:boolean,traffic:boolean,trains:boolean,animate:boolean,mode:TransportFocus,selected?:string) {
-    this.root.visible=true;this.clock.value=animate?seconds:0;
+    this.root.visible=true;this.clock.value=seconds;
     this.tiles.update(camera,target,span);
     for(const [mesh,coverage] of this.previews)mesh.visible=coverage.value<1;
     this.overviewBuildings.visible=!this.tiles.root.visible||!this.tiles.root.children.some(tile=>tile.visible);
@@ -699,7 +720,7 @@ export class ExpansionScene {
       }
       const paint=surface.paint;
       if(paint&&amount){
-        const arrive=animate?T.MathUtils.smoothstep(time-surface.loadedAt!,0,230):1;
+        const arrive=T.MathUtils.smoothstep(time-surface.loadedAt!,0,350);
         paint.detail.value=amount;
         paint.paint.value=amount*arrive;
         paint.material.color.copy(plain.color);

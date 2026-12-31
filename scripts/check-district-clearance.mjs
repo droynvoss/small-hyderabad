@@ -7,6 +7,21 @@ import {readFileSync} from 'node:fs';
 import {districtRailways,visibleDistrict} from './district-clearance.mjs';
 import {busMargins,footprintReferences,tile} from './map-distribution.mjs';
 
+import {gunzipSync} from 'node:zlib';
+import {districtTerrain} from './terrain-clearance.mjs';
+
+async function terrainReview(){
+  const {createServer}=await import('vite');
+  const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
+    server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
+  try{
+    const {TerrainField}=await server.ssrLoadModule('/src/terrain.ts');
+    const meta=JSON.parse(readFileSync('public/data/terrain.json'));
+    const data=gunzipSync(readFileSync('public/data/'+meta.demUrl));
+    return districtTerrain(new TerrainField(meta,data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength)));
+  }finally{await server.close();}
+}
+const review=process.argv.includes('--terrain')?await terrainReview():undefined;
 const survey=JSON.parse(readFileSync('public/data/buildings/manifest.json'));
 const region=JSON.parse(readFileSync('public/data/region.json'));
 const references=footprintReferences();
@@ -31,6 +46,7 @@ for(const key of new Set([...streets,...surveys])){
   const retained=new Set(after);
   const margin=streetMargins(active.get(key)??[],width);
   for(const b of after){
+    review?.check(b);
     if(b.n||references.has(b.id)||b.k!=='yes'||b.holes?.length)continue;
     const rendered=margin(b);
     if(!rendered||rendered===b)continue;
@@ -49,3 +65,7 @@ for(const key of new Set([...streets,...surveys])){
 stats.changed-=stats.duplicates+stats.suppressed;
 assert.equal(stats.throughResidual,0,'Repeated street trims must not further cut anonymous building fronts');
 console.log(stats);
+if(review){
+  console.log(review.stats);
+  assert.equal(review.stats.belowGrade,0,'Footprint roofs must clear the displayed grade');
+}

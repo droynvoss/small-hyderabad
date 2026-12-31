@@ -1,3 +1,4 @@
+import { necklaceWalks } from './necklace-walk-layout';
 import { cycleFrame } from './healthway-bike';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -348,6 +349,36 @@ function cyclists(group:T.Group,terrain:TerrainField,site:CitySite) {
   };
 }
 
+// Short pairs on the broader stretches, with separate lines of travel.
+// Ease riders out at the ends before recycling them behind the next group.
+function shoreCyclists(group:T.Group,terrain:TerrainField,site:CitySite){
+  const {east,bridge,west,ghat}=necklaceWalks;
+  const routes=site.key==='infra:necklace-road-north'?[east.slice(0,10),bridge.slice(5,13)]:
+    site.key==='infra:necklace-road-west'?[west.slice(1,16)]:[ghat.slice(3)];
+  const riders=routes.flatMap(path=>{
+    // Subdivide before smoothing so the spline cannot cut across the bank.
+    const points:MapPoint[]=[path[0]];
+    for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1],dx=path[i][0]-x,dz=path[i][1]-z,n=Math.ceil(Math.hypot(dx,dz)/.56);
+      for(let j=1;j<=n;j++)points.push([x+dx*j/n,z+dz*j/n]);
+    }
+    const curve=groundCurve(points,(x,z)=>terrain.sampleSurface(x,z),.103);
+    const length=curve.getLength();
+    return Array.from({length:length>50?4:3},(_,i)=>{
+      const reverse=i%2===1;
+      const {bike,pedal}=bicycle(group,reverse?'teal':'rust');
+      const follow=routeFollower(curve,bike);
+      return (time:number)=>{
+        const t=wrap(.17+i*.263+time*(reverse?.51:.59)/length);
+        follow(reverse?1-t:t,reverse?-.081:.081,reverse);
+        bike.scale.setScalar(.15*Math.min(1,Math.min(t,1-t)*length/.7));
+        pedal(time*(reverse?6.4:7.3)+i);
+      };
+    });
+  });
+  return (time:number)=>{for(const update of riders)update(time);};
+}
+
 function turbine(group:T.Group,terrain:TerrainField) {
   const [x,z]=survey.centers.wind,angle=.42;
   const post=[x+Math.cos(angle)*.68,z+Math.sin(angle)*.68] as MapPoint;
@@ -450,6 +481,9 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
       layer='boats';break;
     }
     case 'infra:market': update=marketTrucks(group,terrain);layer='traffic';break;
+    case 'infra:necklace-road-west':
+    case 'infra:necklace-road-north':
+    case 'infra:necklace-road-south':update=shoreCyclists(group,terrain,site);layer='traffic';break;
     case 'infra:cycle': update=cyclists(group,terrain,site);layer='traffic';break;
     case 'infra:amber': update=ripple(group,terrain,[
       infrastructurePoint(78.53191,17.38091),infrastructurePoint(78.53204,17.38076),

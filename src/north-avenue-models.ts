@@ -152,7 +152,7 @@ function forecourt(art:SiteArt,key:Key,f:Wall,y:number){
 }
 
 function* build(art:SiteArt,key:Key,height:number){
-  const [edge,levels,door,,,,paint,trim,pitch]=frontage[key];
+  const [edge,levels,,,,,paint,trim,pitch]=frontage[key];
   const ring=envelope(key),q=frame(ring),faces=walls(art,ring),f=faces[edge];
   const y=art.floor(q.x,q.z)+.075,top=y+height,base=Math.min(y,...ring.map(p=>art.floor(...p)))-.095;
   art.prism(ring,base,top-base,paint,key==='vw'?'#a2aaad':'#c2bfb3');

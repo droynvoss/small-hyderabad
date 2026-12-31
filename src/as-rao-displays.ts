@@ -124,7 +124,9 @@ export function dressWindow(box:Box,shop:RaoShop,side:number,mid:number,width:nu
 }
 
 // Everything sits on the measured approach, never across its outer edge.
-export function shopApproach(box:Box,shop:RaoShop,path:number,set:number,run:number,drop:number,gap:number){
+export function shopApproach(box:Box,
+  paving:(u:number,v:number,width:number,length:number,rise:number,color:string)=>void,
+  shop:RaoShop,path:number,set:number,run:number,drop:number,gap:number){
   const [id,,kind]=shop;
   const top=-.037-drop,end=set+run;
   const rail=kind==='bank'||kind==='clinic'||kind==='mall'||id==='ks-bakers'||id==='tanishq';
@@ -139,15 +141,8 @@ export function shopApproach(box:Box,shop:RaoShop,path:number,set:number,run:num
   const beds=path>1.16&&gap>.47;
   const aisle=path-(beds?.412:.069);
   const rows=Math.ceil(gap/.195),columns=Math.max(2,Math.ceil(aisle/.243));
-  for(let j=1;j<rows;j++)box(0,end+j*gap/rows,top,aisle,.005,.002,'#aa9f89');
-  for(let j=1;j<columns;j++)box(aisle*(j/columns-.5),end+gap/2,top-.001,.005,gap,.0025,'#aa9f89');
-  if(beds){
-    for(const side of [-1,1]){
-      const u=side*(path*.5-.099);
-      box(u,end+gap*.45,top+.061,.187,gap*.78,.014,'#d2b99c');
-      for(const j of [-1,1])box(u,end+gap*(.45+j*.119),top+.075,.126,.089,.081,'#507a47');
-    }
-  }
+  for(let j=1;j<rows;j++)paving(0,end+j*gap/rows,aisle,.005,.002,'#aa9f89');
+  for(let j=1;j<columns;j++)paving(aisle*(j/columns-.5),end+gap/2,.005,gap,.0015,'#aa9f89');
 }
 
 // Dress the upper floor between the fascia and parapet, keeping all reveals

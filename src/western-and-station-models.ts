@@ -1,3 +1,5 @@
+import { knowledgeMark, knowledgeParking } from './knowledge-capital';
+import { nightEntry } from './streetscape-model-kit';
 import { dslGrounds } from './mall-grounds';
 import { aquila } from './aquila';
 import { roadTwo, roadTwoGrounds } from './road-two';
@@ -54,7 +56,15 @@ function* office(art:SiteArt,profile:Profile) {
     const start=base+stilts*level;
     art.prism(outline,start,top-start,'#697b80',profile.roof);
     const faces=walls(art,outline);
-    const entry=edgeFacing(faces,Math.sin(profile.angle),Math.cos(profile.angle));
+    const third=profile.key==='knowledge';
+    // This wall faces the shared central drive, clear of the planted island.
+    const entry=third?faces[5]:edgeFacing(faces,Math.sin(profile.angle),Math.cos(profile.angle));
+    if(third){
+      const [u,,v]=entry.point(.5,0);
+      art.path([[u,v],[-1274.91,-126.13]],.395,.059,'#c9b99d');
+      nightEntry(art,entry,cream,.39,.53,'#436772');
+      knowledgeMark(entry,'SAR 3',top);
+    }
     if(stilts){
       const lobby=outline.map(([u,v]):[number,number]=>[x+(u-x)*.80,z+(v-z)*.66]);
       art.prism(lobby,base,start-base,'#6b8b91','#a5aaa0');
@@ -68,7 +78,8 @@ function* office(art:SiteArt,profile:Profile) {
     for(const [side,face] of faces.entries()){
       if(face.length<.14)continue;
       const bays=Math.max(1,Math.min(35,Math.round(face.length/(profile.trimStyle==='ribbon'?.47:.32))));
-      for(let floor=stilts;floor<floors;floor++){
+      if(third)knowledgeParking(face,base,base+5*level,true,face===entry);
+      for(let floor=third?5:stilts;floor<floors;floor++){
         const y=base+floor*level;
         const podium=profile.lobby==='podium'&&floor<Math.min(3,floors/3);
         if(podium){
@@ -88,10 +99,10 @@ function* office(art:SiteArt,profile:Profile) {
         if(floor%4===2)yield;
       }
       if(profile.trimStyle==='fins'&&face.length>1.4){
-        for(let j=2;j<bays;j+=4)face.ledge(j/bays,(j+.21)/bays,start+.41,crown,.086,profile.trim);
+        for(let j=2;j<bays;j+=4)face.ledge(j/bays,(j+.21)/bays,third?base+5*level:start+.41,crown,.086,profile.trim);
       }
       face.ledge(0,1,crown-.08,top+.045,.05,profile.trim);
-      if(face===entry||face.length>4){
+      if(!third&&(face===entry||face.length>4)){
         const lip=base+(stilts?.48:profile.lobby==='podium'?.59:.47);
         face.ledge(.18,.82,lip,lip+.07,face===entry?.38:.20,silver);
         for(const t of [.23,.50,.77]){

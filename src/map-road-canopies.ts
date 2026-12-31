@@ -135,6 +135,11 @@ function* banjaraGardens(west:number,north:number,size:number){
 export function* neighbourhoodGardens(west:number,north:number,size:number){
   yield* banjaraGardens(west,north,size);
   for(const [cx,cz,rx,rz,pitch] of [
+    [256,-175,31,72,3.26], // Kavadiguda courtyards, inland of the bund
+    [224,-288,37,26,4.18], // compact Ranigunj work yards
+    [-59,-226,30,75,3.74], // shaded Somajiguda compounds
+    [47,-29,33,24,2.94], // Saifabad side streets
+    [89,-374,49,14,3.11], // lanes behind the park and railway
     [271,42,48,42,2.25], // Himayatnagar lanes and canal-side courtyards
     [127,143,38,39,3.49], // Abids and Gunfoundry
     [329,-388,51,32,2.96], // Patny and the station approaches

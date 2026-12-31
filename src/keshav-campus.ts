@@ -4,7 +4,7 @@ import { yard, type Yard } from './heritage-district-kit';
 import { keshavBuildings } from './keshav-buildings';
 import { oval, type Ring, type SiteArt } from './site-model-kit';
 
-const stone='#e3cba4',iron='#375458',brick='#aa5a3b',paint='#fcf0cc',path='#ebd5b0';
+const stone='#e3cba4',iron='#375458',brick='#aa5a3b',path='#ebd5b0';
 
 // One perimeter for the educational society. The two corner gates interrupt
 // both wall segments at the corner. The eastern driveway stays on the road mesh.

@@ -52,7 +52,14 @@ function* build(art:SiteArt,plot:WestParcel):Generator<void>{
     return;
   }
   const at=(u:number,v:number):MapPoint=>[x+u*c+(d/2-court+v)*s,z-u*s+(d/2-court+v)*c];
-  const y=art.floor(...at(0,court*.5))+.064;
+  const office=kind==='office',dealer=kind==='auto',cafe=kind==='cafe',clinic=kind==='care';
+  // Include the full display recess when levelling the parking apron.
+  const reveal=dealer?.557:office?.32:Math.min(.17,length*.28);
+  const band=(from:number,to:number)=>art.gradeRange([
+    at(-w/2,from),at(w/2,from),at(w/2,to),at(-w/2,to),
+  ]);
+  const landing=band(-reveal,court),rear=band(-length,-reveal);
+  const y=Math.max(art.floor(...at(0,court*.5))+.064,landing.high+.057,rear.high-h+.26);
   const point=(u:number,v:number,r:number):Point3=>{const [a,b]=at(u,v);return [a,y+r,b]};
   const box=(u:number,v:number,r:number,width:number,depth:number,height:number,paint:string,
     finish:Parameters<SiteArt['box']>[8]='solid')=>art.box(...at(u,v),width,depth,height,y+r,paint,t,finish);
@@ -62,16 +69,14 @@ function* build(art:SiteArt,plot:WestParcel):Generator<void>{
     (art.signs??=[]).push({caption:text,color:paint===white?'#194865':white,backing:paint,lit:true,
       a:point(u-width/2,.049,r+.007),b:point(u+width/2,.049,r+.007),c:point(u-width/2,.049,r+height-.007)});
   }
-  const office=kind==='office',dealer=kind==='auto',cafe=kind==='cafe',clinic=kind==='care';
   const ccd=brand==='Café Coffee Day';
   const wall=ccd?'#deddd5':office?'#cbd1cf':clinic?'#ecebe0':cafe?'#d8b991':dealer?'#dbdfe0':'#d7cebd';
   const trim=ccd?'#252a2e':office?'#bd483c':clinic?'#37888d':cafe?'#7c4930':dealer?colours[brand]:slate;
-  const apron=-.036,base=Math.min(...[-1,1].flatMap(i=>[court,-length].map(v=>art.floor(...at(i*w/2,v)))))-y-.05;
-  const reveal=dealer?.557:office?.32:Math.min(.17,length*.28);
+  const apron=-.036,base=Math.min(landing.low,rear.low)-y-.08;
   const retail=dealer?.66:office?.48:.455;
-  box(0,-length/2,base,w,length,-base,slate);
+  box(0,-reveal/2,base,w,reveal,-base,slate);
   box(0,court/2,base,w,court,apron-base,'#cfc4b2','ground');
-  box(0,-(length+reveal)/2,0,w,length-reveal,h,wall,'architectural');
+  box(0,-(length+reveal)/2,base,w,length-reveal,h-base,wall,'architectural');
   box(0,-reveal+.006,.01,w-.05,.012,retail-.11,jade,'glass');
   box(0,-reveal/2,retail-.091,w,reveal,h-retail+.091,wall);
   for(const side of [-1,1]){

@@ -119,3 +119,61 @@ test('stair passengers follow actual calls, clear the platform and reset on rewi
   assert.ok(end.y<start.y&&end.z>start.z&&end.z<=2);
   assert.equal(draw(35),0);
 });
+
+test('a bus collects the actual shelter queue once, then the stop gradually refills',()=>{
+  const p=new PassengerActivity();
+  function draw(age,bus=true){
+    p.begin(age,camera,false,10,true,Date.UTC(2025,1,3,3,30));
+    if(bus)p.exchange(0,0,0,0,1,age,16,.43,-.34,'bus');
+    p.shelter(.55,.02,0,0,1);
+    p.finish();
+    return count(p);
+  }
+  assert.equal(draw(7),3);
+  assert.equal(draw(12),3);
+  assert.ok(location(p).x<.49&&location(p).z>0);
+  assert.equal(draw(15.9),0);
+  assert.equal(draw(16.2,false),0);
+  assert.equal(draw(27,false),3);
+});
+
+test('only the berthed ferry exchanges people and the queue clears before departure',()=>{
+  const p=new PassengerActivity(),cam=camera.clone();
+  for(const island of [false,true]){
+    cam.position.set(island?111:85,8,(island?-118:-66)+12);
+    cam.updateMatrixWorld();
+    function draw(age){
+      p.begin(age,cam,false,10,true);
+      p.ferry(age,0,island);
+      p.finish();
+      return count(p);
+    }
+    assert.equal(draw(-21),0);
+    assert.equal(draw(-1),4);
+    assert.equal(draw(4),7);
+    // At departure only those walking ashore remain.
+    assert.equal(draw(16),3);
+    assert.equal(draw(24),0);
+  }
+});
+
+test('ground crew approach the parked aircraft opposite the bridge and clear before pushback',async()=>{
+  const {loadSource}=await import('./load-source.mjs');
+  const {GateService}=await loadSource('gate-service');
+  const gate={stand:[0,0],outward:[0,1],bridge:[-2,-2],height:.5};
+  const plane={geometry:{userData:{airframe:{half:3,radius:.32,center:0,code:'B77W'}}}};
+  const service=new GateService(gate,plane,null,()=>0);
+  const crew=seconds=>{
+    const positions=[];
+    service.update(seconds,90);
+    service.passengers({rampWorker:(x,y,z)=>positions.push([x,y,z])});
+    return positions;
+  };
+  try{
+    assert.equal(crew(1).length,0);
+    const arriving=crew(6),working=crew(20);
+    assert.equal(working.length,2);
+    assert.ok(working.every(([x,y,z],i)=>x>.32&&y===.05&&z>arriving[i][2]&&z< -1.5));
+    assert.equal(crew(88).length,0);
+  }finally{service.dispose();}
+});

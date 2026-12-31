@@ -4,6 +4,9 @@ These marks identify real places and businesses on the map. Trademarks belong to
 
 | Sign | Source |
 | --- | --- |
+| PJTAU | [pjtau.webp](https://pjtau.edu.in/wp-content/uploads/2025/08/pjtau-circle-changed.png) |
+| ICAR-NAARM | [naarm.webp](https://naarm.org.in/wp-content/themes/naarm/images/logo.png) |
+| VOITH | [industrial-voith.svg](https://static.voith.com/3.0.1/resources/img/voith.svg) |
 | D E SHAW & CO | [deshaw.webp](https://static.wixstatic.com/media/1f2d10_209b4f0d75f14488ad731506b65464eb~mv2.png/v1/fill/w_800%2Ch_600%2Cal_c%2Cq_90%2Cenc_auto/1f2d10_209b4f0d75f14488ad731506b65464eb~mv2.png) |
 | RADISSON BLU | [radisson-blu.webp](https://media.choicehotels.com/image/RADISSON_BLU_LOGO1.png) |
 | HYATT PLACE | [hyatt-place.webp](https://images.squarespace-cdn.com/content/v1/5832f38ce6f2e12eebde2a14/1606183756966-ORE0DM7TZZUR1IRBFAFJ/HP_L001b-ctr-R-color-CMYK.jpg?format=2500w) |
@@ -702,3 +705,8 @@ Hyderabad high streets and cafés
 - [Broadway](https://broadwaylive.in/) and [Hyderabad frontage](https://longstory.co.in/cdn/shop/files/broadway_hyderabad_9de6da1e-a2cb-4190-9f16-4433d8c397d5.avif?v=1771492288&width=1200) inform the separate storefronts at BSR One.
 - [HMDA](https://www.hmda.gov.in/wp-content/uploads/2020/07/hmda_logo.png) is the reference for the compact Charminar and wordmark on the [ReFlow unit](https://3d.loocafe.com/?unit=reflow) in Lumbini Park.
 - [Pista House](https://pistahouse.in/pages/store-locator-1) supplies the bakery mark and branch addresses.
+
+- [CMR Technical Campus](https://cmrtc.ac.in/wp-content/uploads/2026/05/collegelogo.jpg) — college masthead, Kandlakoya.
+- [KLR Industries](https://klruniversal.com/sites/klruniversal-com-3601ad32/root-8a5edab2/images/logo-klr.svg) — manufacturer’s emblem, Cherlapally.
+
+- BigBasket distribution centre, Kandlakoya — [BigBasket logo](https://upload.wikimedia.org/wikipedia/en/1/1d/BigBasket_Logo.svg).

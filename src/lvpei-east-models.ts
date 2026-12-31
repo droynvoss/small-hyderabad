@@ -15,7 +15,15 @@ function* build(art:SiteArt,shop:EastShop){
   const [id,,kind,caption,paint,,x,z,t,w,d,h]=shop;
   const c=Math.cos(t),s=Math.sin(t),apron=setback(w,d),depth=d-apron;
   const at=(u:number,v:number):MapPoint=>[x+u*c+(d/2-apron+v)*s,z-u*s+(d/2-apron+v)*c];
-  const y=art.floor(...at(0,0))+.053;
+  // Doors, wheel stops, parked vehicles and pavement share this landing.
+  const extension=walks[id]??0,run=Math.min(extension,.17);
+  const floor=.41,recess=Math.min(depth*.38,id==='centro'?.62:.179);
+  const band=(u:number,width:number,from:number,to:number)=>[
+    at(u-width/2,from),at(u+width/2,from),at(u+width/2,to),at(u-width/2,to),
+  ];
+  const landing=art.gradeRange(band(0,w,-recess,apron+run));
+  const rear=art.gradeRange(band(0,w,-depth,-recess));
+  const y=Math.max(art.floor(...at(0,0))+.053,landing.high+.053,rear.high-h+.26);
   const p=(u:number,v:number,r:number):Point3=>{const [a,b]=at(u,v);return [a,y+r,b]};
   const box=(u:number,v:number,r:number,W:number,D:number,H:number,color:string,
     finish:Parameters<SiteArt['box']>[8]='solid')=>art.box(...at(u,v),W,D,H,y+r,color,t,finish);
@@ -27,11 +35,10 @@ function* build(art:SiteArt,shop:EastShop){
   const food=kind==='Restaurant'||kind==='Sweet shop'||kind==='Food counter';
   const twin=id==='astral-heights',drive=id==='centro',office=id==='maharishi-house';
   const frame=food?wood:kind==='Watches'?brass:steel,shell=food||drive?stone:office?'#ccbdab':'#d4d6ce';
-  const base=Math.min(...[-1,1].flatMap(k=>[-depth,apron].map(v=>art.floor(...at(k*w/2,v)))))-y-.076;
-  const floor=.41,recess=Math.min(depth*.38,drive?.62:.179);
-  box(0,-depth/2,base,w,depth,-base,shell);
+  const base=Math.min(landing.low,rear.low)-y-.08;
+  box(0,-recess/2,base,w,recess,-base,shell);
   box(0,apron/2,base,w,apron,-base-.03,'#c8bcaa','ground');
-  box(0,-(depth+recess)/2,0,w,depth-recess,h,shell,'architectural');
+  box(0,-(depth+recess)/2,base,w,depth-recess,h-base,shell,'architectural');
   box(0,-recess/2,floor,w,recess,h-floor,shell,'architectural');
   box(0,-recess+.006,0,w-.042,.01,floor,glass,'glass');
   for(const k of [-1,1]){
@@ -173,27 +180,32 @@ function* build(art:SiteArt,shop:EastShop){
     }
   }
   // Aprons are individually limited by the road and the neighbouring lots.
-  const extension=walks[id]??0;
   if(extension){
-    const width=w*.70,run=Math.min(extension,.17);
-    const drop=Math.max(.012,y-.03-art.floor(...at(0,apron+extension))-.012);
+    const width=w*.70,end=apron+run;
+    const foot=art.gradeRange([at(-width/2,end),at(width/2,end)]);
+    const drop=Math.max(0,y-.03-foot.high-.016);
     for(let j=0;j<3;j++){
       const v=apron+(j+.5)*run/3;
-      box(0,v,-.125-drop*(j+1)/3,width,run/3,.095,stone);
+      const ground=art.gradeRange(band(0,width,v-run/6,v+run/6));
+      const top=Math.max(ground.high+.014,y-.03-drop*(j+1)/4);
+      box(0,v,ground.low-.05-y,width,run/3,top-ground.low+.05,stone);
     }
     if(extension>run){
-      const length=extension-run,level=-.03-drop,v=apron+run+length/2;
-      box(0,v,level-.116,width,length,.116,'#d8cdbd','ground');
+      const length=extension-run,v=end+length/2;
+      art.grade(band(0,width,end,end+length),.016,'#d8cdbd');
       for(const k of [-1,1]){
         const u=k*(width/2-.086);
         if(length>.36){
-          box(u,v,level,.15,length-.054,.068,'#a58262');
-          for(let j=-1;j<=1;j++)art.cylinder(...at(u,v+j*length*.241),.082,.119,y+level+.068,
+          const bed=art.gradeRange(band(u,.15,end+.027,end+length-.027));
+          const top=bed.high+.084;
+          box(u,v,bed.low-y,.15,length-.054,top-bed.low,'#a58262');
+          for(let j=-1;j<=1;j++)art.cylinder(...at(u,v+j*length*.241),.082,.119,top,
             j?'#477c40':'#376835',7,.056);
           if(k>0&&length>.58&&width>1.26)art.tree(...at(u,v),.77,'#407137');
-        }else box(u,v,level,.028,length,.013,steel);
+        }else art.grade(band(u,.028,end,end+length),.024,steel);
       }
-      if(length>.43)art.passengerWalk(p(0,v-length*.38,level),p(0,v+length*.38,level),1,'stand');
+      const walk=(v:number)=>p(0,v,art.floor(...at(0,v))+.016-y);
+      if(length>.43)art.passengerWalk(walk(v-length*.38),walk(v+length*.38),1,'stand');
     }
   }
   if(w>1.54&&apron>.32&&!drive&&!twin&&!office&&kind!=='Hospital'){

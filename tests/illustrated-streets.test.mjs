@@ -17,7 +17,8 @@ test('projecting balconies follow the front wall and leave occupied gaps clear',
     assert.ok(pos.every(Number.isFinite)&&rgb.every(Number.isFinite));
     return pos.filter((_,i)=>i%3===0).map(u=>u-x);
   };
-  for(const [x,z] of [[912,-883],[-582,-292],[670,-262],[160,193],[335,-387]]){
+  for(const [x,z] of [[912,-883],[-582,-292],[670,-262],[160,193],[335,-387],
+    [191,-306],[49,-354],[-46,-233],[85,-48],[241,-161]]){
     assert.ok(render(x,z).some(u=>u< -1.1));
     assert.ok(render(x,z,true).every(u=>u>=-1));
     assert.equal(render(x,z,false,true).length,0);

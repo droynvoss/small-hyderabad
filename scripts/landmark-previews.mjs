@@ -6,7 +6,16 @@ import {createServer} from 'vite';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 
+const workshops=JSON.parse(readFileSync('src/industrial-belt-index.json','utf8'));
 const selected=new Set([
+  ...Object.keys(workshops).map(key=>'workyard:'+key),
+  'tcs-synergy','iil-gachibowli','industrial:bhel','icrisat-campus','outlying:nird',
+  'keshav-engineering','keshav-smarak','heritage-addition:saidani',
+  'waterfront:vivekananda','waterfront:kesari','waterfront:katta','waterfront:thrill',
+  'waterfront:eatStreet','waterfront:ntrGhat','waterfront:peoplesPlaza',
+  'waterfront:bsnl','waterfront:shapoorji','waterfront:telephone','waterfront:prasads',
+  'waterfront:lakeHotel','waterfront:bliss','waterfront:ravindra',
+  'lower-tank-bund:snow','lower-tank-bund:math',
   'alwal:loyola',
   'campus-infill:yoo-hyderabad','campus-infill:district-one-myscape-road',
   'continental','paradigm','cyientIT','financial-precinct:capgemini',
@@ -22,6 +31,31 @@ const selected=new Set([
   'west-landscape:talab','west-landscape:hills','west-landscape:fox',
   'west-landscape:gangaram','west-landscape:nallagandla',
 ]);
+// Glazing comes from the same measured panels as the close model. One
+// vertical run stores its two endpoints, sill, pane height and floor pitch.
+// Eleven two-bit room states fit exactly in the preview shader's float.
+function packWindows(columns){
+  const data=[];
+  for(const {edge,rows} of columns.values()){
+    rows.sort((a,b)=>a.y-b.y);
+    for(let i=0;i<rows.length;){
+      const {y,h}=rows[i];
+      const pitch=i+1<rows.length?rows[i+1].y-y:0;
+      let end=i+1;
+      while(end<rows.length&&pitch>=h&&Math.abs(rows[end].h-h)<=1&&
+          Math.abs(rows[end].y-y-pitch*(end-i))<=1)end++;
+      const step=end===i+1?h:Math.round((rows[end-1].y-y)/(end-i-1));
+      data.push(...edge,y,h,step,end-i);
+      for(;i<end;){
+        let bits=0;
+        for(let j=0;j<11&&i<end;j++,i++)bits+=rows[i].code*4**j;
+        data.push(bits);
+      }
+    }
+  }
+  return data;
+}
+
 function area(p){
   const [x,z]=p[0];
   return Math.abs(p.reduce((total,[a,b],i)=>{
@@ -39,7 +73,7 @@ try{
   const {estateAdditions}=await load('estate-places');
   const {regionalWorks}=await load('factory-west');
   const {regionalFactories}=await load('factory-places');
-  const {SiteArt,rectangularPad,exterior,oval}=await load('site-model-kit');
+  const {SiteArt,rectangularPad,exterior,oval,surveyedRooms,roomCode}=await load('site-model-kit');
   const {TerrainField}=await load('terrain');
   function terrain(prefix='',east){
     const meta=JSON.parse(readFileSync('public/data/'+prefix+'terrain.json','utf8'));
@@ -77,25 +111,60 @@ try{
     const {key,id,center:[cx,cz]}=site;
     const blocks=[],land=[],roads=[],trees=[],faces=[];
     const grid=new Set();
+    const measured=surveyedRooms(key);
+    const columns=new Map();
     const point=([x,z])=>[Math.round((x-cx)*100),Math.round((z-cz)*100)];
     const path=p=>p.flatMap(point);
     const poly=(p,holes)=>[exterior(p),...holes.map(exterior)].map(path);
     const unit=v=>Math.round(v*1000);
     const art=new SiteArt(site,regional&&regionalFactories[regionalWorks.indexOf(site)]!=='sgm'?west:city);
+    // Districts of workshops have hundreds of roofs. Their exact outlines
+    // and heights matter, but not corrugations, repeated gables or loading pads.
+    const shed=/^(workyard|freight|kattedan|gundla):/.test(key)||key==='industrial:bhel';
+    const campus=shed||/^(raj-campus|west-campus):/.test(key)||
+      ['icrisat-campus','outlying:nird','iil-gachibowli','tcs-synergy'].includes(key);
+    const treePitch=campus?Math.max(2.5,site.radius/7):2.5;
+    const street=/^(sagar|ranigunj):/.test(key);
     const structures=new Map();
     if(regional||key.startsWith('factory:')){
       const code=regional?regionalFactories[regionalWorks.indexOf(site)]:key.slice(8);
       for(const [p,h,kind] of factories[code].blocks)
         structures.set(path(p).join(','),kind==='main'||kind==='lab'?h:-1);
     }
-    const sails=[];
+    const sails=[],crown=[];
+    function windowPane(x,y,z,u,v,w){
+      if(Math.abs(v-y)<.055)return;
+      const [a,b]=point([x,z]),[c,d]=point([u,w]);
+      if(a===c&&b===d)return;
+      const edge=[a,b,c-a,d-b],id=edge.join(',');
+      if(!columns.has(id))columns.set(id,{edge,rows:[]});
+      columns.get(id).rows.push({y:unit(Math.min(y,v)),h:unit(Math.abs(y-v)),
+        code:roomCode(x,y,z,u,v,w,art.roomDark)});
+    }
     const face=p=>p.flatMap(([x,y,z])=>[...point([x,z]),unit(y)]);
     Object.assign(art,{
       prism(p,y,h,wall,roof=wall,holes=[]){
-        if(p.length<3||area(p)<.46||h<.045&&area(p)<2)return;
+        const minimumArea=measured?.05:street&&h>=.24 ? .08 : .46;
+        if(p.length<3||area(p)<minimumArea||h<.045&&area(p)<2)return;
+        const rings=poly(p,holes);
+        // Builders lay a plinth below the hall on sloping ground. Collapse
+        // matching adjacent extrusions into one wall reaching the same grade.
+        const previous=blocks.at(-1);
+        let base=unit(y);
+        if((campus||street||key==='waterfront:shapoorji')&&previous&&
+            previous[2]<=base&&JSON.stringify(previous[0])===JSON.stringify(rings)){
+          if(previous[2]===base&&previous[2]-previous[1]<400){
+            base=previous[1];
+            blocks.pop();
+          }else if(base>previous[2]&&base-previous[2]<650){
+            // A showroom gallery is open in the model, with separate panes
+            // of glass. Keep a continuous glazed podium below its upper floors.
+            blocks.push([rings,previous[2],base,'#486778','#648492',0]);
+          }
+        }
         const floors=structures.get(path(p).join(','))??
           (h<.8||key==='stadium'||p.length===14?0:Math.max(1,Math.round(h/.42)));
-        blocks.push([poly(p,holes),unit(y),unit(y+h),wall,roof,floors]);
+        blocks.push([rings,base,unit(y+h),wall,roof,measured||shed&&h<1.4?0:floors]);
       },
       box(x,z,w,d,h,y,color,angle=0){
         // One dark roof per array instead of hundreds of individual panels.
@@ -110,24 +179,83 @@ try{
           blocks.push([poly(rectangularPad(x,z,.16,.16),[]),unit(ground),unit(y),'#84908b','#84908b',0],
             [poly(rectangularPad(x,z,w,.16,angle),[]),unit(y),unit(y+h),color,'#f4efd9',0]);
         }
+        // The memorial and its marble screen are much smaller than a building.
+        if(key==='waterfront:vivekananda'&&color==='#dddcd6'&&w===.209){
+          // Gilded robe and turban above the top stone at overview scale.
+          for(const [r,start,end] of [[.05,0,.36],[.031,.36,.455]]){
+            blocks.push([poly(oval(x,z,r,r,6),[]),unit(y+h+start),unit(y+h+end),'#dc9f38','#efbd62',0]);
+          }
+        }
+        if((key==='waterfront:vivekananda'&&(h>.11||d>.17&&w>.2)&&w*d>.003&&w<.5)||
+           (key==='sagar:east-pump'&&h>.32)){
+          blocks.push([poly(rectangularPad(x,z,w,d,angle),[]),unit(y),unit(y+h),color,color,0]);
+          return;
+        }
         if(w*d>=.6&&Math.min(w,d)>.22)this.prism(rectangularPad(x,z,w,d,angle),y,h,color);
       },
       cylinder(x,z,r,h,y,color){
-        if(r>.38)this.prism(oval(x,z,r,r,14),y,h,color);
+        if(key==='waterfront:ntrGhat'&&r>.1&&r<.15){
+          blocks.push([poly(oval(x,z,r,r,6),[]),unit(y),unit(y+h),color,color,0]);
+        }else if(key==='waterfront:vivekananda'&&r>.134){
+          blocks.push([poly(oval(x,z,r,r,10),[]),unit(y),unit(y+h),color,color,0]);
+        }else if(r>.38){
+          const base=oval(x,z,r,r,14);
+          if(key==='heritage-addition:saidani')blocks.push([poly(base,[]),unit(y),unit(y+h),color,color,0]);
+          else this.prism(base,y,h,color);
+        }
+      },
+      profile(x,z,y,outline,color){
+        // Keep the tomb's rounded skyline using a few rings of the actual
+        // lathe profile. The surrounding finials belong to the close view.
+        if(key!=='heritage-addition:saidani'||outline[0][0]<.25)return;
+        const ring=([r,h])=>oval(x,z,r,r,10).map(([a,b])=>[a,y+h,b]);
+        let lower=ring(outline[0]);
+        for(const section of [outline[2],outline[5],outline.at(-1)]){
+          const upper=ring(section);
+          for(let i=0;i<lower.length;i++){
+            const j=(i+1)%lower.length;
+            const points=[lower[i],upper[i],lower[j]];
+            if(section[0]>0)points.splice(2,0,upper[j]);
+            faces.push([face(points),color]);
+          }
+          lower=upper;
+        }
       },
       grade(p,y,color,holes=[]){
-        if(p.length>2&&area(p)>1.6)land.push([poly(p,holes),unit(y),color]);
+        // The full yard polygons cut around every shed. Their detailed
+        // edges cost more than the roofs themselves and double the work
+        // of conforming to terrain when a distant district first appears.
+        if(shed&&(p.length>10||holes.length))return;
+        if(p.length>2&&area(p)>(measured?.12:campus?12:1.6))land.push([poly(p,holes),unit(y),color]);
       },
       path(p,w,y,color){
-        if(w>=.27&&p.length>=2)roads.push([path(p),unit(w),unit(y),color]);
+        if(!shed&&w>=(measured?.18:.27)&&p.length>=2)roads.push([path(p),unit(w),unit(y),color]);
       },
       drawTree(x,z,h,color='#688760'){
-        const cell=Math.floor(x/2.5)+','+Math.floor(z/2.5);
+        const cell=Math.floor(x/treePitch)+','+Math.floor(z/treePitch);
         if(grid.has(cell)||h<.34)return;
         grid.add(cell);
         trees.push([...point([x,z]),unit(h),color]);
       },
-      surface(p,color){
+      arch(x,z,y,width,height,angle,color,pointed,finish){
+        if(!measured||finish!=='glass')return;
+        const a=width*.5*Math.cos(angle),b=-width*.5*Math.sin(angle);
+        windowPane(x-a,y,z-b,x+a,y+height,z+b);
+      },
+      surface(p,color,finish){
+        if(measured&&finish==='glass'&&p.length===4){
+          windowPane(...p[0],...p[2]);
+          return;
+        }
+        if(shed)return;
+        if(key==='waterfront:vivekananda'&&p.length>=3){
+          faces.push([face(p),color]);
+          return;
+        }
+        if(key==='waterfront:ntrGhat'&&p.length===4){
+          crown.push(p);
+          return;
+        }
         if(key==='stadium'){
           if(['#e1e2d7','#e9e7db','#cfd5cc','#dce0d5'].includes(color))sails.push(p);
           return;
@@ -135,7 +263,7 @@ try{
         if(p.length<3||area(p.map(([x,,z])=>[x,z]))<1.25)return;
         faces.push([face(p),color]);
       },
-      surfaces(p,color){for(const face of p)this.surface(face,color);},
+      surfaces(p,color,finish){for(const face of p)this.surface(face,color,finish);},
       rock(x,z,r,h,y,color,a){
         if(r<1.05)return;
         const base=oval(x,z,r*.85,r*.7,6,a);
@@ -144,7 +272,9 @@ try{
           faces.push([face([[u,y,v],[s,y,t],[x,y+1.25*h,z]]),color]);
         }
       },
-      beam(){},ellipsoid(){},glow(){},lamp(){},flag(){},water(){},addMachine(){},
+      beam(){},ellipsoid(){},flag(){},water(){},addMachine(){},
+      // Keep the live lamp and uplight calculations for surveyed sites.
+      ...(!measured?{glow(){},lamp(){}}:{}),
     });
     if(regional){
       for(const _ of site.build(art)){}
@@ -158,7 +288,16 @@ try{
       if(campus)for(const _ of campus.campusDetails(art,site)){}
       if(precincts)for(const _ of precincts.surveyedPrecinct(art,id)){}
     }
+    const lights=art.nightLights.flatMap(({position:[x,y,z],range,power})=>[...point([x,z]),unit(y),range,power]);
     art.dispose();
+    if(key==='waterfront:ntrGhat'){
+      // Keep the open centre, flared rim and two crests without all the fluting.
+      for(let i=0;i<72*6;i+=18){
+        for(const [a,b,color] of [[0,3,'#6b6d65'],[4,5,'#ddd7c6']]){
+          faces.push([face([crown[i+a][0],crown[i+b][1],crown[i+b+12][2],crown[i+a+12][3]]),color]);
+        }
+      }
+    }
     if(key==='stadium'){
       // Collapse the eight seating tiers to a pair of open elliptical rings.
       const [rings,,base]=blocks.find(([rings])=>rings[0].length===144);
@@ -173,9 +312,16 @@ try{
     }
     if(!(blocks.length||land.length||roads.length))throw Error('Empty preview '+id);
     previews[id]={blocks,land,roads,trees,faces};
+    if(lights.length)previews[id].lights=lights;
+    if(columns.size)previews[id].windows=[art.roomTint,packWindows(columns)];
   }
+  const neighbourhoods=/^(sagar|ranigunj|west-campus|madhapur-campus|raj-campus|gundla|freight|kattedan):/;
   for(const site of citySites){
-    if(selected.has(site.key)||Object.hasOwn(estateAdditions,site.key)||/^(factory|estate|anandbagh|kompally|bowenpally|raam|suchitra|trimulgherry|kompally-more):/.test(site.key)){
+    // Tenants reuse their host's geometry and fade. Generating the same
+    // plan relative to a second label would offset it from the footprint.
+    if(site.artworkSiteId)continue;
+    if(selected.has(site.key)||neighbourhoods.test(site.key)||surveyedRooms(site.key)||Object.hasOwn(estateAdditions,site.key)||
+      /^(factory|estate|anandbagh|kompally|bowenpally|raam|suchitra|trimulgherry|kompally-more):/.test(site.key)){
       await record(site,false);
       selected.delete(site.key);
     }

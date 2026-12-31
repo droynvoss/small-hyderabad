@@ -1,3 +1,4 @@
+import { necklaceLamp, necklacePaving } from './necklace-walk';
 import { eastJoin, westJoin } from './ambedkar-grounds';
 import { cycleFrame } from './healthway-bike';
 import { pointInPolygon, seededRandom } from './geo.mjs';
@@ -8,6 +9,8 @@ import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { infrastructureSurvey as survey, narsingiEntry, healthwaySectionFor, lakefrontEdges, ntrPavilionIsland, stepwellOpening, type InfrastructureKey } from './infrastructure-places';
 import { infrastructurePoint, healthwayFrames, toyRailCurve, yachtPier, lakeLevelAt, yachtCourses } from './infrastructure-paths';
+import { sculptureWalk } from './bund-gardens';
+import { bundLantern, bundLakeside } from './bund-lakeside';
 import { buildFrontage } from './landmark-boundaries';
 import { parkedCar } from './saidabad-art';
 import { precinctBoundary, precinctGround, precinctSurvey } from './precinct-parcels';
@@ -951,7 +954,7 @@ function* ntr(art:SiteArt) {
 
 function* lakefrontPromenade(art:SiteArt,_survey:unknown,site:CitySite) {
   const key=site.id.replace(/-promenade$/,'') as keyof typeof lakefrontEdges;
-  const tankBund=key.startsWith('tank-bund');
+  const tankBund=key==='tank-bund-south'||key==='tank-bund-north';
   const runs=lakefrontEdges[key].runs;
   for(const path of runs){
     for(let i=1;i<path.length;i++){
@@ -959,10 +962,8 @@ function* lakefrontPromenade(art:SiteArt,_survey:unknown,site:CitySite) {
       const bays=Math.round(len/5);
       for(let j=0;j<bays;j++){
         const t=(j+.5)/bays,u=x+t*dx,v=z+t*dz,h=art.floor(u,v);
-        art.cylinder(u,v,.024,.48,h+.07,'#45514b',7,.016);
-        art.cylinder(u,v,.061,.073,h+.55,'#ffdeb1',8,.05,'lamp');
-        art.cylinder(u,v,.074,.041,h+.623,'#394a44',8,.017);
-        art.glow(u,v,h+.55,3.1,4.8);
+        if(tankBund){bundLantern(art,u,v,Math.atan2(dz,dx));continue;}
+        necklaceLamp(art,u,v,h);
       }
     }
   }
@@ -971,6 +972,12 @@ function* lakefrontPromenade(art:SiteArt,_survey:unknown,site:CitySite) {
     base:tankBund?.105:.077,rail:tankBund?.128:.119,pitch:1.9,picketSpacing:.078,
     ornament:tankBund?'#52645d':undefined,
   });
+  if(tankBund){
+    yield* bundLakeside(art,key);
+    yield* sculptureWalk(art,key);
+  }else if(key!=='necklace-road-west'){
+    yield* necklacePaving(art,key==='necklace-road-south'?'south':'north');
+  }
 }
 
 type Builder=(art:SiteArt,survey:unknown,site:CitySite)=>Generator;
