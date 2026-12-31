@@ -12,7 +12,6 @@ const tree:Record<string,number[][]>={
   'sanjeevaiah':[[95.467,-330.647]], // Thrill City building
   'mahindra-university':[[-291.72,-1835.23]],
   'bits-hyderabad':[[1133.7,-1557.67]],
-  'malla-reddy-narayana-hospital':[[-339.188,-1544.2],[-338.4,-1544.2],[-337.612,-1544.2]],
   'st-marys-basilica-secunderabad':[[394.118,-414.995]],
   'shilparamam-madhapur':[[-927.306,-524.379],[-926.845,-525.31]],
   'national-institute-of-nutrition':[[665.58,-255.42]],
@@ -49,9 +48,14 @@ const lanes:Record<string,(path:number[][])=>number[][]>={
     [-508.1,-821.47],[-503.51,-820.31]],
   '-503.96,-819.16,-498.52,-826.56':p=>[[-503.51,-820.31],p[1]],
   '-503.96,-819.16,-501.33,-817.41':p=>[[-503.51,-820.31],...p.slice(1)],
-  '-140.19,-164.32,-142.07,-161.19':p=>[p[0],[-141.03,-164.02],[-141.34,-162.43],p.at(-1)!],
-  '-139.35,-164.43,-133.49,-153.01':p=>[p[0],[-138.8,-164.26],[-131.64,-164.26]],
-  '-132.27,-168.98,-130.67,-157.38':p=>[p[0],[-131.64,-164.26]],
+  // NIMS expansion now occupies the old roundabout. Join the surveyed
+  // perimeter drives instead of running through the construction slabs.
+  '-140.09,-166.14,-140.09,-166.14':()=>[],
+  '-140.19,-164.32,-142.07,-161.19':()=>[],
+  '-139.35,-164.43,-133.49,-153.01':()=>[],
+  '-132.27,-168.98,-130.67,-157.38':()=>[],
+  '-126.51,-167.72,-128.19,-160.84':p=>[[-125.21,-159.09],p.at(-1)!],
+  '-142.07,-161.19,-151.63,-170.03':p=>[p[0],[-143.25,-160.40]],
   '-130.45,-155.84,-133.49,-153.01':p=>[[-128.19,-160.84],[-128.03,-154.54],p[1]],
   '-130.67,-157.38,-130.45,-155.84':()=>[],
   // Zenon now draws the internal drives. Keep the north approach.
@@ -87,6 +91,19 @@ const modeledOfficeDrives=new Set([
 ]);
 
 export function landmarkLane(road:Road):Road|undefined{
+  // Replace the four unaligned centre lines with the continuous paved
+  // statue walk. Leave the short crossing itself in the road network.
+  if(!road.y&&road.k==='footway'&&road.p.length){
+    const [x,z]=road.p[0],end=road.p.at(-1)!;
+    if(x===114.8&&z===-49.28&&end[0]===200)return;
+    if(x===200&&z===-171.97&&end[0]===207.45)return;
+    if(x===208.97&&z===-183.6&&end[0]===220.22)return;
+    if(x===220.22&&z===-200&&end[0]===228.63)return;
+  }
+  // The Fernandez OP drop-off is paved within the gated forecourt.
+  if(road.k==='service'&&road.p[0]?.join(',')==='233.56,-271.09'&&road.p.at(-1)?.join(',')==='233.95,-273.09')return;
+  if(road.k==='service'&&road.p[0]?.join(',')==='-132.51,-173.88'&&road.p.at(-1)?.join(',')==='-132.27,-168.98')
+    return {...road,p:[...road.p.slice(0,-1),[-133.37,-170.57]]};
   // The spur ends at the walking loop around Hill County's cricket field.
   if(road.k==='residential'&&road.p[0]?.[0]===-945.78&&road.p[0][1]===-1362.69&&road.p.at(-1)?.[0]===-949.26)
     return {...road,p:[...road.p.slice(0,-1),[-948.82,-1357.96]]};

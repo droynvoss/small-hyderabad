@@ -161,6 +161,15 @@ function paintNeighbourhoods(context:CanvasRenderingContext2D,bounds:readonly nu
     [-556,-241,58,'rgba(185,143,96,.18)'],
     [825,-932,123,'rgba(108,154,97,.35)'],
     [891,-883,49,'rgba(140,161,112,.23)'],
+    // Golden Mile and the ORR. A graded earth wash between the compounds,
+    // with the darker tree belt following the service road on the north.
+    [-1391,54,104,'rgba(194,159,108,.48)'],
+    [-1358,33,30,'rgba(183,143,97,.43)'],
+    [-1384,14,22,'rgba(97,137,73,.74)'],
+    [-1401,9,28,'rgba(125,148,79,.55)'],
+    [-1416,68,27,'rgba(137,150,88,.42)'],
+    [-1316,116,75,'rgba(162,163,104,.32)'],
+    [-1471,91,90,'rgba(184,149,106,.39)'],
   ] as const){
     const u=x-west,v=z-north;
     const wash=context.createRadialGradient(u,v,0,u,v,radius);

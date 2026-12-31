@@ -72,3 +72,34 @@ test('campus and shore geometry clears the local map and uses one owner per foot
     });
   }
 });
+
+test('Rajendranagar walls and planting stay clear of buildings, both tracks and the NAARM pond',()=>{
+  const campuses=Object.values(json('src/raj-plan.json'));
+  const pond=water.find(w=>pointInPolygon(-543,1017,w.p));
+  assert.ok(pond,'NAARM pond must remain mapped');
+  const forbidden=[pond,...campuses.flatMap(p=>p.blocks)].map(({p,holes})=>{
+    const x=p.map(a=>a[0]),z=p.map(a=>a[1]);
+    const left=Math.min(...x),right=Math.max(...x),north=Math.min(...z),south=Math.max(...z);
+    return (u,v)=>u>=left&&u<=right&&v>=north&&v<=south&&pointInPolygon(u,v,p)&&
+      !holes?.some(hole=>pointInPolygon(u,v,hole));
+  });
+  for(const plan of campuses){
+    if(!plan.track)continue;
+    const [x,z,w,d,degrees]=plan.track,theta=degrees*Math.PI/180;
+    const c=Math.cos(theta),s=Math.sin(theta);
+    forbidden.push((u,v)=>{
+      const across=(u-x)*c+(v-z)*s,along=(v-z)*c-(u-x)*s;
+      return Math.hypot(across,Math.max(0,Math.abs(along)-(d-w)/2))<w/2;
+    });
+  }
+  const clear=(x,z)=>{
+    if(forbidden.some(inside=>inside(x,z)))assert.fail('Campus obstruction at '+[x,z]);
+  };
+  for(const plan of campuses){
+    for(const [x,z] of plan.trees)clear(x,z);
+    for(const wall of plan.walls)sample(wall,clear);
+    for(const [x,z,turn] of plan.gates){
+      for(const u of [-.56,.56])clear(x+u*Math.cos(turn),z+u*Math.sin(turn));
+    }
+  }
+});

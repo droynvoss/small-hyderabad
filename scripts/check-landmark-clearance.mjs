@@ -7,6 +7,9 @@ import {pointInPolygon} from '../src/geo.mjs';
 import {pavementWidth} from '../src/road-layout.mjs';
 import {checkIntersections} from './landmark-intersections.mjs';
 
+import {terrainAudit} from './terrain-clearance.mjs';
+
+const terrainReview=process.argv.includes('--terrain')?terrainAudit():undefined;
 const server=await createServer({configFile:false,optimizeDeps:{noDiscovery:true},
   server:{middlewareMode:true,hmr:false,ws:false,watch:null}});
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts');
@@ -14,6 +17,7 @@ const stats={models:0,structures:0,signs:0,logos:0,brandedSites:0,trees:0,vehicl
 // Public street points from the road tiles. Keep these independent of the
 // camera so rotating both a storefront and its view cannot mask a reversal.
 const publicApproaches=new Map([
+  ['mekong-avasa',[-859.85,-470.81]],
   ['niloufer-banjara-hills',[-393.56,-94.85]],['niloufer-himayatnagar',[229.01,61.43]],
   ['niloufer-lakdikapul',[-23.16,58.78]],['niloufer-red-hills',[-24.62,47.65]],
   ['niloufer-hitec-city',[-932.91,-321.37]],['cafe-niloufer-attapur',[-374.05,192]],
@@ -27,7 +31,29 @@ const publicApproaches=new Map([
 ]);
 const issues=[],tiles=new Map();
 // Compare neighbouring models too. Tenants and the building shell can share a wall.
-const surveys=[],frontageRows=[];
+const surveys=[],frontageRows=[],approachViews=[];
+
+// Trace the camera ray from the sign through nearby models. Facing the
+// viewer is insufficient when a shorter building hides a low entrance.
+function obstructed({b,c},angle,oppositeOffice){
+  const x=(b[0]+c[0])/2,y=(b[1]+c[1])/2,z=(b[2]+c[2])/2;
+  const dx=Math.sin(angle),dz=Math.cos(angle);
+  // The focus renderer cuts away the facing office at enclosed courtyards.
+  for(const {id,blocks} of surveys)for(const block of blocks){
+    if(id===oppositeOffice)continue;
+    const reach=(block.top-y)*Math.SQRT2;
+    if(reach<=0||x+reach<block.l||x-reach>block.r||z+reach<block.a||z-reach>block.b)continue;
+    for(let i=0;i<block.p.length;i++){
+      const [u,v]=block.p[i],[a,b]=block.p[(i+1)%block.p.length];
+      const sx=a-u,sz=b-v,det=dx*sz-dz*sx;
+      if(Math.abs(det)<1e-8)continue;
+      const along=((u-x)*dz-(v-z)*dx)/det;
+      const t=((u-x)*sz-(v-z)*sx)/det;
+      if(along>=0&&along<=1&&t>.015&&t<reach&&block.base<y+t/Math.SQRT2)return true;
+    }
+  }
+  return false;
+}
 function issue(site,kind,x,z,detail=''){
   issues.push([site.id,kind,+x.toFixed(3),+z.toFixed(3),detail]);
 }
@@ -67,19 +93,22 @@ function consume(steps){
 }
 function survey(art,site,rectangle){
   const blocks=[],points=[],panels=[];
+  const review=terrainReview?.site(art,site.id);
   const skip=()=>{};
   Object.assign(art,{
-    audit:{drives:[],boundaries:[]},
+    audit:{drives:[],boundaries:[],roadEdges:[]},
     surface(p){
       // Retain upright cladding and the outer faces of ledges for the sign check.
       if(p.length===4&&Math.abs(p[0][1]-p[1][1])>.008&&
         Math.hypot(p[0][0]-p[1][0],p[0][2]-p[1][2])<.001)panels.push(p);
     },
     surfaces(ps){for(const p of ps)this.surface(p);},
-    cylinder:skip,grade:skip,beam:skip,
-    path(points,width){if(width>=.35)this.audit.drives.push(points);},
+    cylinder:skip,beam:skip,
+    grade(p,offset){review?.offset('grade',p,offset);},
+    path(points,width,offset){review?.offset('path',points,offset);if(width>=.35)this.audit.drives.push(points);},
     addMachine:skip,ellipsoid:skip,coloredGeometry:skip,rock:skip,glow:skip,water:skip,flag:skip,
     prism(p,y,h,wall,roof,holes=[]){
+      review?.shell(p,y,h);
       if(h<.55||p.length<3)return;
       const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);
       const l=Math.min(...xs),r=Math.max(...xs),a=Math.min(...zs),b=Math.max(...zs);
@@ -89,6 +118,7 @@ function survey(art,site,rectangle){
     },
     box(x,z,w,d,h,y,color,angle=0){
       if(w*d>1.2&&h>=.55)this.prism(rectangle(x,z,w,d,angle),y,h);
+      else if(review&&w*d>=.16&&h>=.24)review.shell(rectangle(x,z,w,d,angle),y,h);
     },
     drawTree(x,z,h){
       stats.trees++;
@@ -96,7 +126,23 @@ function survey(art,site,rectangle){
     },
   });
   return ()=>{
+    review?.finish();
     for(const {x,z} of art.parkedVehicles??[]){stats.vehicles++;points.push([x,z,'parking']);}
+    // Opt-in kerb checks catch low enclosures even when the building
+    // clears the street. Sample full segments, including the closing edge.
+    for(const line of art.audit.roadEdges){
+      for(let i=1;i<line.length;i++){
+        const [a,b]=line[i-1],[c,d]=line[i];
+        const steps=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.04));
+        for(let n=0;n<=steps;n++){
+          const x=a+(c-a)*n/steps,z=b+(d-b)*n/steps;
+          if(lanes(x,z).some(r=>distance(x,z,r.a,r.b,r.c,r.d)<r.r)){
+            issue(site,'enclosure in carriageway',x,z);
+            break;
+          }
+        }
+      }
+    }
     stats.structures+=blocks.length;
     surveys.push({id:site.id,center:site.center,footprintIds:site.footprintIds,blocks,points,...art.audit});
     for(const [x,z,kind] of points){
@@ -264,8 +310,10 @@ try{
         if(tenant?.artworkSiteId!==id||!visibleFrom(sign,facadeViews[tenant.id]?.angle??tenant.angle))
           issue(site,'tenant logo faces away from selection',...site.center,sign.caption);
       }
-      const primary=frontage.filter(s=>!s.tenantId);
+      // Mekong is inside Avasa. The hotel roof logo cannot stand in for the restaurant.
+      const primary=id==='mekong-avasa'?(art.signs??[]).filter(s=>s.caption==='MEKONG'):frontage.filter(s=>!s.tenantId);
       const street=publicApproaches.get(id);
+      if(street&&primary.length)approachViews.push({site,angle,signs:primary.filter(s=>visibleFrom(s,angle))});
       if(street&&!primary.some(sign=>visibleFrom(sign,Math.atan2(
         street[0]-(sign.b[0]+sign.c[0])/2,street[1]-(sign.b[2]+sign.c[2])/2))))
         issue(site,'storefront faces away from public approach',...site.center);
@@ -277,7 +325,12 @@ try{
     }finally{art.dispose();}
   }
   if(inventory)console.log(JSON.stringify({unused:[...facadeLogos.keys()].filter(k=>!used.has(facadeLogos.get(k)))}));
+  for(const {site,angle,signs} of approachViews){
+    if(signs.length&&signs.every(sign=>obstructed(sign,angle,facadeViews[site.id]?.oppositeOffice)))
+      issue(site,'entrance hidden from selection',...site.center,signs[0].caption);
+  }
   checkIntersections(surveys,inside,issue,stats,process.argv.includes('--inspect-paths'));
+  terrainReview?.report();
   console.log(JSON.stringify(stats));
   if(issues.length){console.error(JSON.stringify(issues));process.exitCode=1;}
 }finally{await server.close();}

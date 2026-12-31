@@ -30,13 +30,14 @@ export function facadeFor(building: Building, height: number, seed: number): Fac
 }
 
 /** Detail is evaluated on the existing wall triangles, including roofs in the same mesh. */
-export function facadeMaterial(detail: { value: number }, night: { value: number }) {
+export function facadeMaterial(detail: { value: number }, night: { value: number }, roomTint?:string) {
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide });
   material.onBeforeCompile = shader => {
     shader.uniforms.streetPlate = streetPlate;
     shader.uniforms.streetPlateReady = streetPlateReady;
     shader.uniforms.facadeDetail = detail;
     shader.uniforms.nightDetail = night;
+    if(roomTint)shader.uniforms.roomTint={value:new T.Color(roomTint)};
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 facade;
@@ -51,6 +52,7 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
         uniform float streetPlateReady;
         uniform float facadeDetail;
         uniform float nightDetail;
+        ${roomTint?'uniform vec3 roomTint;':''}
         varying vec4 vFacade;
         float panel(vec2 uv, vec2 center, vec2 radius, vec2 edge) {
           vec2 p = abs(uv - center);
@@ -67,6 +69,21 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
       .replace('#include <color_fragment>', `#include <color_fragment>
         float cityWindowLight = 0.0;
         vec3 windowTint = vec3(1.0,.59,.27);
+        ${roomTint?`
+        if(vFacade.w<-.5){
+          // Negative finishes are measured panes. Leave the roof profile untouched.
+          float row=clamp(floor(vFacade.x),0.,10.);
+          float bits=floor(-vFacade.w-.5);
+          float code=mod(floor(bits*exp2(-2.*row)),4.);
+          float light=code<.5?5.:80.+57.*code;
+          float small=smoothstep(.36,1.,fwidth(vFacade.x));
+          if(small<.5&&fract(vFacade.x)>vFacade.y)discard;
+          float pane=mix(1.,vFacade.y,small);
+          diffuseColor.rgb=mix(vec3(.52,.49,.42),diffuseColor.rgb,pane);
+          windowTint=roomTint;
+          cityWindowLight=pane*light*(.42/255.);
+        }
+        `:''}
         if (facadeDetail > 0.0 && vFacade.z < .5 && vFacade.w > .5) {
           bool tile = vFacade.w > 1.5 && vFacade.w < 2.5;
           bool metal = vFacade.w > 2.5;
@@ -340,7 +357,7 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
         totalEmissiveRadiance += windowTint*cityWindowLight*nightDetail;
       `);
   };
-  material.customProgramCacheKey = () => `map-clean-facades:${architecturalEdges}`;
+  material.customProgramCacheKey = () => `map-clean-facades:${architecturalEdges}:${!!roomTint}`;
   applyIllustratedMaterial(material,.84);
   return material;
 }

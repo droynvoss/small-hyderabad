@@ -101,15 +101,19 @@ for key, plan in existing.items():
         register(key, [b[0] for b in plan['blocks']], local=True)
 
 # Query only tiles touched by these sites, including the reservoir expansion.
-tiles = set()
+reservoirs = json.loads(gzip.decompress((DATA / 'extensions/reservoirs/manifest.json.gz').read_bytes()))
+tiles = {'tiles': set(), 'buildings': set(), 'extensions/reservoirs': set()}
 for area, *_ in sites.values():
     x, z, a, b = area.buffer(6).bounds
-    for u in range(math.floor(x/200), math.floor(a/200)+1):
-        for v in range(math.floor(z/200), math.floor(b/200)+1):
-            tiles.add(f'{u}_{v}')
+    for folder, keys in tiles.items():
+        # The western extension uses a different grid from the core city.
+        size = reservoirs['tileSize'] if folder == 'extensions/reservoirs' else 200
+        for u in range(math.floor(x/size), math.floor(a/size)+1):
+            for v in range(math.floor(z/size), math.floor(b/size)+1):
+                keys.add(f'{u}_{v}')
 
 region = json.loads((DATA / 'region.json').read_bytes())
-roads = json.loads((DATA / 'road-centerlines.json').read_bytes()) + region['roads']
+roads = json.loads((DATA / 'road-centerlines.json').read_bytes()) + region['roads'] + reservoirs['roads']
 # The water renderer strokes open streams, canals and rivers as strips.
 obstacles = []
 for w in region['water']:
@@ -123,14 +127,16 @@ for w in region['water']:
 groups = {k:{'ids':set()} for k,s in sites.items() if not s[3]}
 keys = list(groups)
 cores = STRtree([sites[k][1].convex_hull for k in keys])
-for key in sorted(tiles):
-    for folder in ['tiles', 'buildings', 'extensions/reservoirs']:
+for folder, keys_in_folder in tiles.items():
+    for key in sorted(keys_in_folder):
         file = DATA / folder / (key+'.json.gz')
         if not file.exists():
             continue
         tile = json.loads(gzip.decompress(file.read_bytes()))
         roads.extend(tile.get('roads', []))
         for obj in tile.get('buildings', []) + tile.get('parks', []):
+            if folder == 'extensions/reservoirs' and obj.get('k') in ('commercial','residential','construction') and 'id' not in obj:
+                continue
             if len(obj['p']) >= 3 and obj.get('k') not in ('grass', 'park', 'garden', 'wood', 'forest'):
                 p = poly(obj['p'])
                 if (obj.get('id') and obj.get('k')=='yes' and not any(obj.get(k) for k in ('n','h','levels'))
@@ -246,6 +252,10 @@ def build(key, area, occupied, hint, local):
     # drives so a road running parallel to a wall does not leave a long gap.
     blocked = union_all([solid, road.buffer(.13), foreign.buffer(-.035)])
     parcel = fit_ring(area,blocked,occupied,key in lake_sites or key=='bhooja')
+    if key=='rajapushpa-regalia-kokapet':
+        # Keep the southeast corner on the near shoulder of the divided road.
+        parcel = parcel.intersection(poly([[-1328,176],[-1303,176],[-1303,188.33],
+            [-1308.67,189.00],[-1317.22,191.24],[-1328,192.5]]))
     if key=='zenon':
         # Keep the compound east of the stream and the curving link road.
         parcel = parcel.intersection(poly([[-1134.96,-40],[-1134.96,-26],[-1134.25,-23],
@@ -276,12 +286,16 @@ def build(key, area, occupied, hint, local):
         x,z = gate.centroid.coords[0]
         line = LineString([(x-dx*1.7,z-dz*1.7),(x+dx*1.7,z+dz*1.7)])
         entry = paths(line.intersection(parcel.buffer(.65)).difference(union_all([solid,road,wall,foreign]).buffer(gate.length*.39)),.35)
+        # Include end posts, not just the wall centreline, at sharp corners.
+        half_width = min(gate.length*.34, gate.length/2-.11)
+        if any(LineString(p).distance(wall) <= half_width+.1 for p in entry):
+            entry = paths(union_all([LineString(p) for p in entry]).difference(wall.buffer(half_width+.11)), .35)
         entry = [p for p in entry if LineString(p).distance(gate.centroid)<.02]
     # Keep the planted walk continuous where space permits.
     walk = []
     if not local and parcel.area>80:
         ring = parcel.buffer(-.88, join_style='mitre').boundary
-        walk = paths(ring.difference(union_all([solid,road,foreign]).buffer(.28)),2.2)
+        walk = paths(ring.difference(union_all([solid,road,foreign]).buffer(.28)).difference(wall.buffer(.21)),2.2)
     trail = union_all([LineString(p) for p in walk+entry])
     clearance = union_all([solid,road,foreign,trail.buffer(.14),gate.buffer(.28) if gate else Polygon(),
                            *[LineString(p).buffer(.41) for p in entry]])
@@ -389,9 +403,52 @@ def check_clearance(plans):
             assert i==j, (names[i],names[j])
 
 
+# Golden Mile Plot 1. Keep the full frontage on the same side of the
+# junction as the towers. Coordinates are relative to the two road axes.
+def trilight_grounds():
+    c = 1 / math.hypot(1, .41)
+    s = c * .41
+
+    def line(*points):
+        return [[round(-1375.36+u*c-v*s, 3), round(35.92+u*s+v*c, 3)] for u,v in points]
+
+    outline = line((-21,-1.94), (-19.45,-9.4), (-16.45,-8.53), (-4.21,-11.37),
+                   (-1.73,-11.48), (-1.62,-2.35), (-2.06,-1.94))
+    gate = line((-14.16,-1.94), (-12.88,-1.94))
+    grounds = dict(small=False, gate=gate, walls=[[gate[0], *outline, gate[1]]],
+        entry=[line((-13.52,-.08), (-13.52,-6.65))],
+        walk=[line((-16.62,-3.8), (-16.62,-2.85), (-5.05,-2.85), (-5.05,-5.22)),
+              line((-10.83,-2.85), (-10.83,-3.59)),
+              line((-13.52,-6.65), (-13.52,-7.92), (-8,-7.92), (-8,-2.85))],
+        lawns=[[line((-20.47,-2.42), (-19.17,-8.74), (-19.09,-7.57), (-19.09,-2.42))],
+               [line((-7.42,-2.29), (-5.62,-2.29), (-5.62,-2.55), (-7.42,-2.55))],
+               [line((-4.64,-2.32), (-4.64,-4.81), (-2.25,-4.81), (-2.25,-2.32))],
+               [line((-12.37,-8.22), (-4.28,-10.87), (-2.32,-10.87), (-2.32,-9.34), (-7.3,-9.34))]],
+        trees=line(*[(-19.98+.22*i,-2.66-i) for i in range(5)],
+                   (-18.21,-2.66), (-17.33,-2.66),
+                   (-4.12,-3.04), (-3.12,-3.04), (-4.12,-4.12), (-3.12,-4.12),
+                   *[(-2.39,-5.14-i) for i in range(6)],
+                   *[(-3.49-i,-10.46+.235*i) for i in range(7)],
+                   (-10.45,-8.69), (-11.45,-8.58)))
+    return outline, grounds
+
+
+groups['the-trilight-kokapet']['ring'], output['the-trilight-kokapet'] = trilight_grounds()
 check_clearance(output)
 for group in groups.values():
     group['ids'] = sorted(group['ids'])
+if '--kokapet' in sys.argv:
+    # Preserve hand-drawn grounds outside the district when doing a local bake.
+    district = box(-1720, -40, -1270, 202)
+    def merge(name, plans):
+        result = read(name)
+        for key, plan in plans.items():
+            if key in sites and district.contains(sites[key][1].centroid):
+                result[key] = plan
+        return result
+    output = merge('compound-grounds', output)
+    groups = merge('compound-infill', groups)
+
 for name, data in [('compound-grounds',output), ('compound-infill',groups)]:
     raw = json.dumps(data, separators=(',', ':'))+'\n'
     file = SRC / (name+'.json')

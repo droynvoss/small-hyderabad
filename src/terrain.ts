@@ -285,6 +285,26 @@ export class TerrainField {
     return dx+dz<=1?a+(b-a)*dx+(c-a)*dz:d+(c-d)*(1-dx)+(b-d)*(1-dz);
   }
 
+  // Reuse the wall samples while fitting a level roof. Survey elevations can
+  // differ substantially from the triangles used for roads and landscaping.
+  buildingRoof(points:readonly number[][],ground:number,height:number,floors:number[],lift=.21,embed=.05){
+    let crest=ground;
+    for(let i=0;i<points.length;i++){
+      const [x,z]=points[i],base=this.sampleSurface(x,z);
+      floors[i]=base-embed;
+      crest=Math.max(crest,base);
+      const next=points[i+1]??points[0],dx=next[0]-x,dz=next[1]-z;
+      // A long industrial wall may cross a ridge between its endpoints.
+      if(dx*dx+dz*dz>4){
+        const steps=Math.ceil(Math.sqrt(dx*dx+dz*dz)/2);
+        for(let j=1;j<steps;j++)crest=Math.max(crest,this.sampleSurface(x+dx*j/steps,z+dz*j/steps));
+      }
+    }
+    // Keep the normal skyline on slopes unless the uphill side loses its
+    // ground storey. Do not add the entire rise to tall buildings.
+    return Math.max(ground+height+lift,crest+Math.min(height+lift,.44));
+  }
+
   get surfaceSegments() {return this.surfaceSize-1;}
 
   get surfaceGrids():{bounds:TerrainField['bounds'];segments:number;exclusions?:TerrainField['bounds'][]}[] {
