@@ -24,6 +24,7 @@ export class GateState{
   lowered=0;
   private tick=-Infinity;
   readonly gate:Gate;
+  model?:T.Group;
   constructor(gate:Gate){this.gate=gate;}
 
   train(path:Track,center:number,sign:number,half:number,advance:number,now:number){
@@ -67,7 +68,9 @@ export class LevelCrossings{
   private black=new T.Color('#323335');
   private red=new T.Color('#ff3829');
   readonly arms:T.InstancedMesh;
-  constructor(gates:Gate[]){
+  private readonly trackVisible?:(x:number,z:number)=>boolean;
+  constructor(gates:Gate[],trackVisible?:(x:number,z:number)=>boolean){
+    this.trackVisible=trackVisible;
     this.gates=gates.map(g=>new GateState(g));
     this.arms=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),gates.length*22);
     this.arms.name='Railway crossing arms';
@@ -76,6 +79,14 @@ export class LevelCrossings{
     this.arms.instanceMatrix.setUsage(T.DynamicDrawUsage);
   }
 
+  attach=(gate:Gate,model:T.Group)=>{
+    const state=this.gates.find(s=>s.gate===gate);
+    if(state){
+      state.model=model;
+      model.visible=false;
+    }
+  };
+
   begin(target:T.Vector3,span:number,aspect:number){
     this.nearby.length=this.closed.length=this.arms.count=0;
     this.arms.visible=false;
@@ -83,7 +94,16 @@ export class LevelCrossings{
     const range=span*Math.max(1.15,aspect)+6;
     for(const state of this.gates){
       const [x,z]=state.gate.center;
-      if(Math.abs(target.x-x)<range&&Math.abs(target.z-z)<range)this.nearby.push(state);
+      const inRange=Math.abs(target.x-x)<range&&Math.abs(target.z-z)<range;
+      // The pad and signals are nested inside a separately prepared group.
+      // Hold the animated arms and vehicle stops until both batches are live.
+      if(this.trackVisible){
+        const model=state.model;
+        if(!model)continue;
+        model.visible=inRange&&!!model.parent?.visible&&!!model.parent.parent?.visible&&this.trackVisible(x,z);
+        if(!model.visible)continue;
+      }
+      if(inRange)this.nearby.push(state);
     }
     return this.nearby.length>0;
   }

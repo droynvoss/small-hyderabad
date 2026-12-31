@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { RailDisplay } from './rail-display';
 import { buffer, conformSurface, flatMesh, strip, visitStrip } from './map-geometry';
 import type { SurfaceBatch } from './regional-surface-preparation';
 import type { TerrainField } from './terrain';
@@ -62,7 +63,7 @@ export function batchRailways(mapped:RailPath[],routes:RailPath[],[low,high]:rea
   return [...batches.values()];
 }
 
-export function* buildRailwaySurfaces(paths:RailwayPath[],group:T.Group,terrain:TerrainField,override?:RailwayBands) {
+export function* buildRailwaySurfaces(paths:RailwayPath[],group:T.Group,terrain:TerrainField,override?:RailwayBands,display?:RailDisplay) {
   const materialBatches=new Map<RailwayBands[number],number[]>();
   const ground=(x:number,z:number)=>terrain.sampleSurface(x,z)+neredmetRailBridgeLift(x,z);
   const grids=terrain.surfaceGrids;
@@ -86,6 +87,16 @@ export function* buildRailwaySurfaces(paths:RailwayPath[],group:T.Group,terrain:
     mesh.name=override?'railway-highlight':mappedTrack.includes(band)?'mapped-railway-track':'railway-route-track';
     group.add(mesh);
     yield;
+  }
+  // Publish only on generator completion. An interrupted batch is disposed
+  // before reaching here. Index one band per line, not every painted stripe.
+  if(display){
+    const mapped=group.children.find(mesh=>mesh.name==='mapped-railway-track'||mesh.name==='railway-highlight');
+    const routes=group.children.find(mesh=>mesh.name==='railway-route-track');
+    for(const {kind,p} of paths){
+      const mesh=kind==='track'?mapped:routes;
+      if(mesh instanceof T.Mesh)display.add(mesh,p);
+    }
   }
 }
 

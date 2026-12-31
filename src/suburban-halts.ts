@@ -61,8 +61,6 @@ export function buildSuburbanHalt(b:StationBuilder,site:RailStationSite,line:Map
     // the relief siding. Its two detached roof proxies occupy this apron.
     const width=narrow?.56:id==='malkajgiri'&&side>0?1.64:.78;
     const offset=side*(gap+width/2);
-    const x=(z:number,lane:number)=>curve(z)+offset+side*width*lane;
-    const base=(z:number,lane:number):Point3=>[x(z,lane),b.ground(x(z,lane),z)+.26,z];
     const shelters:[number,number][]=[];
     const addRoof=(a:number,d:number)=>{
       if(d-a<2.1)return;
@@ -75,10 +73,16 @@ export function buildSuburbanHalt(b:StationBuilder,site:RailStationSite,line:Map
       const clearance=towardsEnd?3.42:.49;
       addRoof(start+1.55,bridge-(towardsEnd?.49:3.42));
       addRoof(bridge+clearance,end-1.55);
-      landings.push(x(bridge,.16));
     }
-    b.platform({offset,width,length:end-start,center:(end+start)/2,curve,painted:true,
+    const fitted=b.platform({offset,width,length:end-start,center:(end+start)/2,curve,painted:true,
       shelters,tint:side<0?'#7596ad':'#8aa6b6',customWalks:true});
+    if(!fitted)continue;
+    const x=(z:number,lane:number)=>fitted(z,.5+side*lane);
+    const base=(z:number,lane:number):Point3=>{
+      const u=x(z,lane);
+      return [u,b.ground(u,z)+.26,z];
+    };
+    if(bridge!==undefined)landings.push(x(bridge,.16));
     // The outer face is fenced in sections, with a gate clear of the
     // stairs and a continuous low kerb under the railings.
     const gate=id==='malkajgiri'?(side<0?-1.35:0):bridge===undefined?0:bridge-side*.91;
@@ -123,5 +127,5 @@ export function buildSuburbanHalt(b:StationBuilder,site:RailStationSite,line:Map
       b.passengerWalks.push({from:points[0],to:points.at(-1)!,path:{points,distances},count:4,kind:'rail'});
     }
   }
-  if(bridge!==undefined)b.footbridge(landings[0],landings[1],bridge,.34,1.06,'#9fb3c4',true,'in');
+  if(bridge!==undefined&&landings.length===2)b.footbridge(landings[0],landings[1],bridge,.34,1.06,'#9fb3c4',true,'in');
 }

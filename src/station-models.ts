@@ -72,10 +72,15 @@ function modelGeometry(metro: boolean, trim: string) {
       box(.047,.055,11.8,side*1.1,.855,0,trim);
     }
   } else {
+    // This shared MMTS shell also appears while the detailed platforms load.
+    // The origin is the rail head. Sink the skirt below grade while leaving
+    // the walking surface and tactile strip at their boarding heights.
+    const top=.097, base=-RAIL_TRAIN_HEIGHT-.25;
+    const roofAtPost=.60+.15-.105*((1.13-.60)/.73-.68)/.32;
     for (const side of [-1,1]) {
-      box(.85,.15,13.8,side*.9,.022,0,concrete);
+      box(.85,top-base,13.8,side*.9,(top+base)/2,0,concrete);
       box(.03,.012,13.6,side*.485,.102,0,edge);
-      for (const z of [-3.6,-1.8,0,1.8,3.6]) box(.056,.51,.058,side*1.13,.35,z,framing);
+      for (const z of [-3.6,-1.8,0,1.8,3.6]) box(.056,roofAtPost-top,.058,side*1.13,(roofAtPost+top)/2,z,framing);
       canopy(side,8.25,.60,.60,.73,'#8b9da2');
       box(.04,.08,8.25,side*1.32,.646,0,trim);
       for (const z of [-2.6,2.6]) box(.27,.11,.2,side*1.21,.17,z,'#8c9892');
