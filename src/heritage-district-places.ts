@@ -31,7 +31,11 @@ const pm=[
 export const heritageMassing:{tilePoint:MapPoint;building:Building}[]=pm.map(building=>({
   tilePoint:building.p[0],building:{...building,p:[...building.p,building.p[0]]},
 }));
-export const heritageContextHeights=[['5fe24241-fae2-4131-89f9-550da32e367c',.46]] as const;
+export const heritageContextHeights=[
+  ['5fe24241-fae2-4131-89f9-550da32e367c',.46],
+  // Low hall behind the Rudrama Devi statue, north end of Tank Bund.
+  ['574afe55-82af-4c43-a0da-5f03829e8901',.51],
+] as const;
 
 export const supersededHeritageFootprints=new Set([
   // Former structures on the memorial lawns, service entrance and miniature tracks.

@@ -98,7 +98,7 @@ export function bronzeFigure(art:SiteArt,x:number,base:number,z:number,
       loft([[1192,side*142,115,54,22],[1204,side*142,116,56,24],
         [1320,side*141,94,55,28],[1390,side*121,52,49,37],
         [1417,side*96,10,36,49],[1425,side*85,0,16,36]],20,patina,
-        (a,y,p)=>{p[2]+=4*sin(a*8);return 1.13+.11*sin(a*8)});
+        (a,_y,p)=>{p[2]+=4*sin(a*8);return 1.13+.11*sin(a*8)});
     }
     for(const [h,d] of [[824,174],[939,185],[1054,182],[1169,168],[1284,139],[1401,92]])
       loft([[h-10,0,d,2,3],[h,0,d,10,9],[h+10,0,d,2,3]],8,patina);
@@ -180,7 +180,7 @@ export function bronzeFigure(art:SiteArt,x:number,base:number,z:number,
   if(rao){
     // A receding fringe follows the sides and back of the bare crown.
     loft([[1550,0,2,92,104],[1590,0,1,94,111],[1622,0,2,94,111],[1652,0,3,89,102]],40,patina,
-      (a,y,p)=>{p[2]-=Math.max(0,cos(a))*52;p[1]-=19*cos(a);return 1+.06*cos(26*a)});
+      (a,_y,p)=>{p[2]-=Math.max(0,cos(a))*52;p[1]-=19*cos(a);return 1+.06*cos(26*a)});
   }else loft([[1520,0,0,94,107],[1580,0,0,98,114],[1610,0,0,101,117],
     [1642,0,0,101,117],[1663,-2,2,96,109],[1683,-4,3,81,93],
     [1699,-6,5,59,70],[1710,-6,6,25,29],[1711,-6,6,0,0]],36,patina,

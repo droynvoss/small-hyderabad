@@ -265,14 +265,80 @@ function* thalli(art:SiteArt) {
   yield;
 }
 
+// The small block south of the tomb straddles the edge of the painted
+// grove. Fit a level sill to all four surface samples, including the lawn
+// and paving lifts. Using the raw DEM here buried the windows at the bend.
+function saidaniRoadsideBlock(art:SiteArt,court:Yard){
+  const b=yard(art,232.24,-237.48,.13);
+  const outline=b.rectangle(0,0,.828,.822);
+  const grades=outline.map(([x,z])=>art.floor(x,z));
+  const foot=Math.min(...grades)-.038,sill=Math.max(...grades)+.078,roof=sill+.312;
+  art.audit?.roadEdges?.push([...outline,outline[0]]);
+  art.prism(outline,foot,sill-foot,'#948575','#c7bba5');
+  art.prism(outline,sill,roof-sill,'#ded8cd','#d9d2c3');
+  const faces=walls(art,outline),front=edgeFacing(faces,-1,0);
+  for(const f of faces){
+    f.ledge(0,1,roof-.024,roof+.008,.017,'#eee7d7');
+    for(const t of [.205,.795]){
+      f.panel(t-.111,t+.111,sill+.081,roof-.069,'#365365','glass');
+      f.panel(t-.009,t+.009,sill+.081,roof-.069,'#b2b1a8','metal',.018);
+      f.ledge(t-.12,t+.12,sill+.067,sill+.083,.026,'#f4ebda');
+    }
+    if(f===front){
+      f.panel(.42,.58,sill,roof-.08,'#3f4a50');
+      f.ledge(.37,.63,roof-.076,roof-.057,.077,'#778b96');
+    }
+  }
+  roofEdge(art,outline,roof+.021,'#b9b1a3',.054);
+  b.box(.167,-.17,.233,.253,.134,roof,'#b2a794');
+  b.box(.167,-.17,.254,.277,.022,roof+.134,'#e7dfce');
+  art.cylinder(...b.at(-.16,.151),.091,.14,roof,'#344653',10);
+  art.cylinder(...b.at(-.16,.151),.096,.015,roof+.14,'#53616a',10);
+
+  // The path and landing share a single edge. End at the outside of the
+  // recessed doorstep, with neither a floating cap nor a strip through the wall.
+  const step=b.rectangle(-.474,0,.12,.266);
+  art.prism(step,foot,sill-foot,'#ab9e8d','#dfcdb6');
+  const walk:Ring=[court.at(-.517,-.833),court.at(-.38,-.833),court.at(-.38,.69),
+    court.at(-.417,1.57),court.at(-.43,1.68),court.at(-.559,4.15),
+    b.at(-.534,-.133),b.at(-.534,.133),court.at(-.636,5.13),court.at(-.77,5.13)];
+  // The grove ends diagonally across the step. Carry the verge under the
+  // whole footway and tuck the road side beneath the asphalt. Close the
+  // downstream end with a grass bank down to the recessed terrain mesh.
+  const edge:Ring=[court.at(-.53,-.833),court.at(-.825,5.13),court.at(-.831,5.32),
+    court.at(.12,5.32),court.at(.32,4.75),court.at(.05,.64),court.at(-.405,.64)];
+  art.grade(edge,.033,'#788755');
+  const bank=(u:number,v:number,drop:number)=>court.point(u,v,court.grade(u,v)+.033-drop);
+  for(let i=0;i<6;i++){
+    const u=-.831+i*.951/6,v=u+.951/6;
+    art.surface([bank(u,5.32,0),bank(v,5.32,0),bank(v,6.46,.42),bank(u,6.46,.42)],'#788755','ground');
+  }
+  art.grade(walk,.049,'#c5b7a0');
+}
+
 function* saidani(art:SiteArt) {
-  const s=yard(art,234.29,-241.81,.465),base=s.grade(0,0);
-  const enclosure:Ring=[[233.03,-241.59],[234.2,-243.72],[235.16,-243.13],[236.33,-242.58],[235.68,-241.1],[234.64,-240.83]];
-  art.grade(enclosure,.04,'#a4927b',[yard(art,...saidaniStepwellOpening.center,.465)
-    .rectangle(0,0,saidaniStepwellOpening.length,saidaniStepwellOpening.width)]);
-  const path:Ring=[[233.21,-241.77],[233.62,-242.57],[234.22,-243.53],[235.1,-243.05],[236.33,-242.56],[235.89,-241.57]];
-  fence(art,path,.155,.091,'#91816a','#d0bea2',.70);
-  rail(art,[[233.21,-241.77],[233.62,-242.57],[234.22,-243.53]],.265,'#777868',.18);
+  // Local +u points away from Tank Bund Road. The side street branches
+  // off at v=-1.24. Leave its mouth and the full trunk shoulder clear.
+  const court=yard(art,234.29,-241.81,.465);
+  const s=yard(art,...court.at(.39,-.035),court.turn),base=s.grade(0,0);
+  const pit=yard(art,...saidaniStepwellOpening.center,saidaniStepwellOpening.angle);
+  const enclosure:Ring=[court.at(-.415,-.836),court.at(1,-.836),court.at(1.73,-1.108),
+    court.at(3.072,-1.108),court.at(3.072,.644),court.at(-.415,.644)];
+  art.audit?.roadEdges?.push([...enclosure,enclosure[0]]);
+  art.grade(enclosure,.04,'#a4927b',[pit.rectangle(0,0,saidaniStepwellOpening.length,saidaniStepwellOpening.width)]);
+  // Recess the two posts from the kerb and leave an opening to the steps.
+  const boundary:Ring=[court.at(-.366,.613),court.at(-.366,-.73),court.at(-.076,-.73)];
+  const rear:Ring=[court.at(.856,-.73),court.at(1.018,-.73),court.at(1.765,-1.021),
+    court.at(2.992,-1.021),court.at(2.992,.562),court.at(1.176,.562)];
+  for(const edge of [boundary,rear]){
+    fence(art,edge,.111,.062,'#91816a','#d0bea2');
+    rail(art,edge,.241,'#5d665f',.178);
+  }
+  for(const u of [-.076,.856]){
+    const y=court.grade(u,-.73);
+    court.box(u,-.73,.118,.118,.245,y,sandstone);
+    court.box(u,-.73,.138,.138,.035,y+.245,'#e3d2b8');
+  }
   const stone='#d6c3aa', cream='#eadcc5', insert='#6d7365', plum='#b59483';
   s.box(0,0,1.32,1.27,.20,base-.095,sandstone);
   s.box(0,0,1.21,1.18,.047,base+.105,cream);
@@ -300,9 +366,8 @@ function* saidani(art:SiteArt) {
     const [px,pz]=s.at(a,b);
     art.profile(px,pz,base+.66,[[.09,0],[.085,.06],[.045,.08],[.042,.213],[.064,.23],[.056,.29],[.02,.34],[0,.40]],cream,13);
   }
-  wideSteps(art,s,0,-.69,.72,.14,.28,base-.013,sandstone,4);
+  wideSteps(art,s,0,-.792,.72,.119,-.17,base+.034,sandstone,4);
   yield;
-  const pit=yard(art,...saidaniStepwellOpening.center,.465);
   const {length,width}=saidaniStepwellOpening,y=pit.grade(0,0),depth=.69;
   const frame=pit.rectangle(0,0,length+.24,width+.25),hole=pit.rectangle(0,0,length,width);
   art.prism(frame,y-depth,.73,'#9f907a','#bdab92',[hole],'granite');
@@ -316,8 +381,19 @@ function* saidani(art:SiteArt) {
     pit.box(u,0,.069,width-.06,depth-.055*i,y-depth,'#aa9b86');
   }
   pit.box(-.49,0,.32,width-.045,.013,y-depth+.04,'#596f69');
-  art.uplight(...s.at(.83,.56),2.4,6.8);
-  art.uplight(...s.at(-.70,-.61),2.4,6.8);
+  // Two old shells projected onto the carriageway below the tomb. Keep the
+  // adjoining blue-roofed shed set back from the continuous footway.
+  const shedY=court.grade(.13,1.145);
+  court.box(.13,1.145,.75,.64,.361,shedY-.026,'#cbbaa0');
+  court.box(.13,1.145,.84,.713,.055,shedY+.335,'#6f8d9b');
+  for(const v of [.968,1.325])court.box(-.249,v,.021,.218,.145,shedY+.127,'#384e58');
+  court.box(-.25,1.145,.022,.1,.251,shedY+.026,'#72574a');
+  saidaniRoadsideBlock(art,court);
+  for(const [u,v,h] of [[.031,1.96,.66],[.16,2.95,.83],[-.012,3.61,.61]]){
+    art.tree(...court.at(u,v),h,h>.7?'#467448':'#65924e',false,'canopy',.024);
+  }
+  art.uplight(...s.at(.76,.38),2.4,6.8);
+  art.uplight(...s.at(-.69,-.53),2.4,6.8);
 }
 
 function smoothLoop(p:Ring):Ring {

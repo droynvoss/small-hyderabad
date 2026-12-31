@@ -1,6 +1,6 @@
 import { bronzeFigure } from './rajiv-bronze';
 import { lakeCityBuildings } from './lake-city-buildings';
-import { facadeMark, poleLight, walls, word } from './hitec-facade';
+import { facadeMark, poleLight, walls } from './hitec-facade';
 import { ravindraBharathi } from './ravindra-bharathi-model';
 import { oval, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, lettering, roof } from './streetscape-model-kit';
@@ -340,7 +340,7 @@ function boardwalk(art:SiteArt,walk:Ring) {
     for(let k=0;k<count;k++){
       const p=at(k/count),q=at((k+1)/count);
       // Open the inner promenade railing onto the two spectator approaches.
-      if(Math.abs(p[2]+158.5)<.52||Math.abs(p[2]+154.65)<.52)continue;
+      if(Math.abs(p[2]+158.5)<.52||Math.abs(p[2]+154.12)<.52)continue;
       art.beam(p,q,.018,'#6d7c71');
       art.cylinder(p[0],p[2],.014,.175,p[1]-.175,'#66776d',6);
     }
@@ -350,15 +350,31 @@ function boardwalk(art:SiteArt,walk:Ring) {
 function loveHyd(art:SiteArt) {
   const f=siteFrame(art,[10.86,-148.18],Math.PI*.49);
   f.box(0,0,1.26,.35,.086,.068,'#b4aea0');
-  const heart='#b85450';
-  const segments:Ring=[[-.57,.282],[-.49,.384],[-.43,.34],[-.37,.409],[-.285,.333],[-.32,.256],[-.46,.171],[-.57,.282]];
-  art.surface(segments.map(([u,y])=>f.point(u,-.12,y)),heart,'lamp');
-  for(let i=1;i<segments.length;i++){
-    const [a,h]=segments[i-1],[b,l]=segments[i];
-    art.beam(f.point(a,-.088,h),f.point(b,-.088,l),.025,'#ad5048',.07);
+  // Freestanding letters and a red heart with matching faces on both
+  // sides. Keep the sculpture silhouetted against the water.
+  f.box(0,0,1.32,.315,.037,.15,'#575757');
+  const outline:Ring=Array.from({length:36},(_,i)=>{
+    const t=i*Math.PI/18;
+    return [-.466+.164*Math.sin(t)**3,.382+.011*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))];
+  });
+  for(const v of [-.06,.06]){
+    const face=outline.map(([u,h])=>f.point(u,v,h));
+    art.surface(v<0?face:face.reverse(),'#e81d31','lamp');
   }
-  const face=walls(art,f.ring([[-.24,-.12],[.59,-.12],[.59,-.04],[-.24,-.04]]))[0];
-  word(face,'HYD',.49,f.y+.288,.049,'#e5dece',false,.015,'lamp');
+  outline.forEach(([u,h],i)=>{
+    const [a,b]=outline[(i+1)%outline.length];
+    art.surface([f.point(u,-.06,h),f.point(a,-.06,b),f.point(a,.06,b),f.point(u,.06,h)],'#a32733');
+  });
+  const strokes:Ring[]=[
+    [[-.23,.202],[-.23,.518]],[[-.026,.202],[-.026,.518]],[[-.23,.358],[-.026,.358]],
+    [[.055,.518],[.183,.358],[.305,.518]],[[.183,.358],[.183,.2]],
+    [[.391,.202],[.391,.508],[.506,.508],[.576,.481],[.612,.426],[.612,.281],[.563,.217],[.49,.202],[.391,.202]],
+  ];
+  for(const stroke of strokes)for(let j=1;j<stroke.length;j++){
+    const [a,h]=stroke[j-1],[b,k]=stroke[j];
+    art.beam(f.point(a,0,h),f.point(b,0,k),.059,'#fffaf0',.094);
+  }
+  for(const u of [-.56,-.17,.185,.528])art.lamp(...f.at(u,.122),f.y+.182);
   const [x,z]=f.at(0,-.32);
   art.glow(x,z,art.floor(x,z)+.36,2.1,4.5);
 }
@@ -423,6 +439,29 @@ function* peoplesPlaza(art:SiteArt) {
     art.cylinder(tx,tz,.164,.027,base+.115,'#af8360',12);
     art.cylinder(tx,tz,.338,.131,base+.295,fabric,10,.03);
     for(const a of [-.259,.259])art.cylinder(...s.at(a,1.267),.069,.108,base,'#c8a783',7);
+    yield;
+  }
+  // Route the two spectator approaches between the existing shore kiosks.
+  for(const [z,x] of [[-158.5,13.22],[-154.12,12.72]]){
+    art.path([[10.53,z],[11.38,z],[x,z]],.308,.096,'#dcc7a7');
+    for(const side of [-1,1]){
+      const [a,b]=[11.59,z+side*.302],y=art.floor(a,b);
+      art.cylinder(a,b,.107,.128,y+.053,'#87674c',8,.133);
+      art.ellipsoid(a,b,y+.189,.14,.127,.14,'#638b49');
+    }
+  }
+  for(const x of [6.12,10.06]){
+    for(let i=0;i<4;i++){
+      const z=-159.99+i*1.57;
+      const bulb=(t:number):Point3=>[x,art.floor(x,z+t*1.57)+.786-.57*t*(1-t),z+t*1.57];
+      if(!i)art.cylinder(x,z,.018,.285,art.floor(x,z)+.51,'#675138',6);
+      art.cylinder(x,z+1.57,.018,.285,art.floor(x,z+1.57)+.51,'#675138',6);
+      for(let j=0;j<8;j++){
+        art.beam(bulb(j/8),bulb((j+1)/8),.009,'#645a53');
+        const [a,h,b]=bulb(j/8);
+        if(j%2)art.cylinder(a,b,.024,.041,h-.038,'#ffe1a4',7,.015,'lamp');
+      }
+    }
     yield;
   }
   loveHyd(art);

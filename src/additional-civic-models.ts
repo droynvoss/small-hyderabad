@@ -1,13 +1,12 @@
 import { publicGardens } from './public-gardens-model';
 export { createGardenActivity } from './public-gardens-model';
-import { promenades } from './additional-civic-layout';
+import { necklacePaving } from './necklace-walk';
 import type { AdditionalCivicKey } from './additional-civic-places';
 import { compoundWall } from './alwal-scenery';
 import { gable, yard, type Yard } from './heritage-district-kit';
 import { visitors } from './southeast-art';
 import { poleLight, walls, word } from './hitec-facade';
 import { type Point3, type Ring, type SiteArt } from './site-model-kit';
-import type { MapPoint } from './transit-data';
 
 const paving='#b0a897', iron='#3b4842';
 
@@ -16,61 +15,8 @@ function footsteps(art:SiteArt,route:Ring,width:number) {
   art.path(route,width,.064,paving);
 }
 
-function seat(art:SiteArt,x:number,z:number,angle:number) {
-  const y=art.floor(x,z)+.04, c=Math.cos(angle), s=Math.sin(angle);
-  const at=(u:number,v:number):MapPoint=>[x+u*c+v*s,z-u*s+v*c];
-  for(const t of [-.19,.19])art.box(...at(t,0),.055,.16,.092,y,'#595d52',angle);
-  art.box(x,z,.51,.174,.036,y+.083,'#926e55',angle);
-  art.box(...at(0,-.072),.51,.032,.095,y+.125,'#8c694f',angle);
-}
-
-function offsetWalk(route:Ring,side:number):Ring {
-  return route.map(([x,z],i)=>{
-    const a=route[Math.max(i-1,0)],b=route[Math.min(i+1,route.length-1)];
-    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    return [x+(b[1]-a[1])*side/length,z-(b[0]-a[0])*side/length];
-  });
-}
-
 function* necklaceRoad(art:SiteArt) {
-  for(const route of promenades){
-    art.path(route,.52,.057,'#96968b');
-    art.path(route,.43,.073,'#b0a79a');
-    art.path(offsetWalk(route,.18),.043,.078,'#d2bd9b');
-    const rail=offsetWalk(route,.28);
-    let postAt=0, lampAt=1.1, distance=0;
-    for(let i=1;i<rail.length;i++){
-      const a=rail[i-1],b=rail[i];
-      const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
-      const normalX=(b[1]-a[1])/length,normalZ=(a[0]-b[0])/length;
-      const at=(meters:number,offset=0):MapPoint=>{
-        const t=(meters-distance)/length;
-        return [a[0]+(b[0]-a[0])*t+normalX*offset,a[1]+(b[1]-a[1])*t+normalZ*offset];
-      };
-      const beamPoint=([x,z]:MapPoint,height:number):Point3=>[x,art.floor(x,z)+height,z];
-      for(const h of [.13,.245])art.beam(beamPoint(a,h),beamPoint(b,h),.024,iron);
-      while(postAt<distance+length){
-        const [x,z]=at(postAt);
-        const y=art.floor(x,z);
-        art.cylinder(x,z,.022,.235,y+.058,iron,5,.018);
-        postAt+=1.16;
-      }
-      while(lampAt<distance+length){
-        const [x,z]=at(lampAt,-.58), y=art.floor(x,z)+.07;
-        art.cylinder(x,z,.032,.54,y,'#4b514b',8,.018);
-        const lx=x+normalX*.09,lz=z+normalZ*.09;
-        art.beam([x,y+.55,z],[lx,y+.57,lz],.024,iron);
-        art.lamp(lx,lz,y+.543);
-        if(route[0][0]<0&&Math.round(lampAt/6)%2===0){
-          const [sx,sz]=at(lampAt+Math.min(.30,distance+length-lampAt),-.49);
-          seat(art,sx,sz,-Math.atan2(b[1]-a[1],b[0]-a[0]));
-        }
-        lampAt+=6.7;
-      }
-      distance+=length;
-      if(i%7===0)yield;
-    }
-  }
+  yield* necklacePaving(art,'west');
 }
 
 const museumAngle=.19;

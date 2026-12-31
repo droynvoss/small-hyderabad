@@ -1,7 +1,7 @@
 import type { CitySite } from './city-site-places';
 import type { MapPoint } from './transit-data';
 import { lowerTankBund } from './city-site-footprint-index.json';
-import { chaiPoint, lumbiniFootprints, reflowPoint } from './lumbini-layout';
+import { chaiPoint, lumbiniFootprints, reflowPoint, reflowTurn } from './lumbini-layout';
 
 type Landmark='club'|'bund'|'point'|'rajiv'|'reflow'|'lumbini'|'park'|'snow'|'stadium'|'math'|'sandhya'|'devi'|'sudarshan'|'saptagiri'|'mayuri'|'odeon';
 export type LowerTankBundKey=`lower-tank-bund:${Landmark}`;
@@ -11,6 +11,11 @@ function place(key:Landmark,id:string,name:string,category:string,center:MapPoin
   const footprints=key==='lumbini'?lumbiniFootprints:key==='rajiv'?['c06c6039-1e9c-459d-bdfe-73c077f61d44']:key==='club'||key==='bund'||key==='point'||key==='reflow'||key==='park'||key==='stadium'?[]:lowerTankBund[key];
   return {key:`lower-tank-bund:${key}`,id,name,category,center,span,angle,lift,radius,polar:.89,
     importance:3,detailSpan:[46,110],labelSpan:105,fact,footprintIds:footprints,...extra};
+}
+
+function kioskRoof([x,z]:MapPoint,width:number,depth:number):MapPoint[] {
+  const s=Math.sin(reflowTurn),c=Math.cos(reflowTurn);
+  return [[1,1],[1,-1],[-1,-1],[-1,1]].map(([u,v])=>[x+(s*width*u-c*depth*v)/2,z+(c*width*u+s*depth*v)/2]);
 }
 
 export const lowerTankBundSites=[
@@ -39,12 +44,12 @@ export const lowerTankBundSites=[
     'A bronze statue of former Prime Minister Rajiv Gandhi stands at the southern end of the formal lawns opposite the Secretariat.',{
       clearTrees:[69.65,-51.5,76.62,-39.43],detailSpan:[93,190],labelSpan:74,
       aliases:['Rajiv Gandhi Statue Park','Rajiv Gandhi Memorial NTR Marg']}),
-  place('reflow','reflow-lumbini','ReFlow','NTR Marg · Public restroom',reflowPoint,4.6,-1.19,.09,2.2,
+  place('reflow','reflow-lumbini','ReFlow','NTR Marg · Public restroom',reflowPoint,4.6,-1.19,.475,2.2,
     'This solar-powered public restroom treats water on site for reuse. Look for the orange trim under the trees in the parking area outside Lumbini Park.',{
-      detailSpan:[78,112],labelSpan:46,aliases:['LooCafe','Loo Cafe','ReFlow Water Systems','ReFlow public bathroom','Lumbini Park toilets']}),
-  place('reflow','hyderabad-chai-adda','Hyderabadi Chai Adda','NTR Marg · Tea kiosk',chaiPoint,4.6,-1.46,.06,.45,
+      detailSpan:[78,112],labelSpan:46,offsetLabel:true,labelRoof:kioskRoof(reflowPoint,1.24,.28),aliases:['LooCafe','Loo Cafe','ReFlow Water Systems','ReFlow public bathroom','Lumbini Park toilets']}),
+  place('reflow','hyderabad-chai-adda','Hyderabadi Chai Adda','NTR Marg · Tea kiosk',chaiPoint,4.6,-1.46,.535,.45,
     'This tea counter faces the Secretariat across NTR Marg, beside ReFlow in the parking area near Gate 3 of Lumbini Park.',{
-      artworkSiteId:'reflow-lumbini',labelSpan:46,offsetLabel:true,aliases:['Hyderabad Chai Adda','Chai Adda Lumbini Park']}),
+      artworkSiteId:'reflow-lumbini',labelSpan:46,labelRoof:kioskRoof(chaiPoint,.49,.29),offsetLabel:true,aliases:['Hyderabad Chai Adda','Chai Adda Lumbini Park']}),
   place('park','indira-park','Indira Park','Lower Tank Bund · Park',[188,-109],84,.94,1.15,45,
     'The public park has a rock garden, a boating pond, a skating rink and the Panchatatva therapeutic walking garden.',{
       pin:[199,-98],importance:5,detailSpan:[105,190],labelSpan:240,clearTrees:[183.5,-104.1,208.4,-85.1],
