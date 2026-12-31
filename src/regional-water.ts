@@ -4,7 +4,7 @@ import { lakeColors, waterProfileFor, type WaterProfile } from './district-water
 import type { MapPolygon } from './region';
 
 type Candidate={feature:MapPolygon;bounds:T.Box2;volume:T.Box3;profile:WaterProfile};
-type Surface={mesh:T.Mesh;water:ReturnType<typeof createDistrictWater>};
+type Surface={mesh:T.Mesh;water:ReturnType<typeof createDistrictWater>;presence:number};
 type Light=keyof WaterProfile['colors'];
 
 export class RegionalWater {
@@ -14,6 +14,7 @@ export class RegionalWater {
   private active:Candidate[]=[];
   private point=new T.Vector2();
   private previousSpan=Infinity;
+  private lastFrame=0;
   private mode:Light='day';
   private solar?:T.Vector4;
   private pending?:number;
@@ -38,7 +39,7 @@ export class RegionalWater {
       const profile:WaterProfile={
         name:feature.n??'Local lake',at:bounds.getCenter(point).toArray(),
         bankRange:T.MathUtils.clamp(width*.21,1.6,8),
-        detailRange:[65,T.MathUtils.clamp(width*1.7,135,245)],colors:lakeColors,
+        detailRange:[65,T.MathUtils.clamp(width*1.7,145,245)],colors:lakeColors,
       };
       const {min,max}=bounds;
       const heights=[elevationAt(...profile.at),elevationAt(min.x,min.y),elevationAt(max.x,min.y),
@@ -56,12 +57,18 @@ export class RegionalWater {
     for(const {water} of this.cache.values())water.setSolar(solar);
   }
 
-  update(x:number,z:number,span:number,time:number,mode:Light,frustum:T.Frustum,viewChanged:boolean) {
+  update(x:number,z:number,span:number,time:number,mode:Light,frustum:T.Frustum,viewChanged:boolean,now:number) {
     this.group.visible=span<245;
     if(!this.group.visible){
+      if(this.previousSpan!==Infinity)for(const surface of this.cache.values()){
+        surface.presence=0;
+        surface.mesh.visible=false;
+      }
       this.previousSpan=Infinity;
       return false;
     }
+    const step=T.MathUtils.clamp(now-this.lastFrame,0,64)/350;
+    this.lastFrame=now;
     this.point.set(x,z);
     if(viewChanged||span!==this.previousSpan){
       const zoomingIn=span<this.previousSpan;
@@ -74,14 +81,23 @@ export class RegionalWater {
     }
     const lightChanged=this.mode!==mode;
     this.mode=mode;
-    let changed=false;
-    for(const [lake,{mesh,water}] of this.cache){
-      const visible=this.active.includes(lake)&&span<lake.profile.detailRange[1];
-      if(mesh.visible!==visible){mesh.visible=visible;changed=true;}
+    let changed=false,room=this.cache.size<6;
+    // Three banks can be in focus and three can finish fading out.
+    // Starting or evicting a cached lake never flashes a complete overlay.
+    for(const [lake,surface] of this.cache){
+      const {mesh,water}=surface;
+      const wanted=this.active.includes(lake)&&span<lake.profile.detailRange[1];
       if(lightChanged)water.setTime(mode);
-      if(visible)this.updateSurface(lake,water,span,time);
+      const target=wanted?1:0;
+      if(surface.presence!==target){
+        surface.presence=T.MathUtils.clamp(surface.presence+(wanted?step:-step),0,1);
+        changed=true;
+      }
+      if(!wanted&&!surface.presence)room=true;
+      mesh.visible=surface.presence>0&&span<lake.profile.detailRange[1];
+      if(mesh.visible)this.updateSurface(lake,water,span,time,surface.presence);
     }
-    if(this.pending===undefined&&this.allowArtwork()&&this.active.some(lake=>!this.cache.has(lake))){
+    if(room&&this.pending===undefined&&this.allowArtwork()&&this.active.some(lake=>!this.cache.has(lake))){
       this.pending=window.setTimeout(()=>void this.prepareSurface(),0);
     }
     return changed;
@@ -102,8 +118,11 @@ export class RegionalWater {
   }
 
   private async buildSurface(missing:Candidate) {
-    const inactive=[...this.cache.keys()].find(lake=>!this.active.includes(lake));
-    if(this.cache.size>=6&&inactive)this.remove(inactive);
+    if(this.cache.size>=6){
+      const retired=[...this.cache.keys()].find(lake=>!this.active.includes(lake)&&!this.cache.get(lake)!.presence);
+      if(!retired)return;
+      this.remove(retired);
+    }
     const {feature,profile}=missing,geometry=this.geometryFor(feature);
     if(!geometry){
       this.candidates.splice(this.candidates.indexOf(missing),1);
@@ -112,9 +131,13 @@ export class RegionalWater {
     }
     const water=createDistrictWater(feature,profile);
     water.material.transparent=true;
+    water.material.forceSinglePass=true;
     water.material.depthWrite=false;
     const mesh=new T.Mesh(geometry,water.material);
-    mesh.position.y=.018;
+    // Share the exact surface height. Depth bias alone separates the
+    // translucent bank from the always-visible lake on sloping shores.
+    water.material.polygonOffsetUnits=-3;
+    water.material.opacity=0;
     mesh.name=feature.n??'Local lake';
     try{
       await this.prepare(mesh);
@@ -128,17 +151,19 @@ export class RegionalWater {
         water.setTime(this.mode);
         if(this.solar)water.setSolar(this.solar);
         // A camera move may have made this lake irrelevant while it linked.
-        mesh.visible=this.active.includes(missing);
-        this.cache.set(missing,{mesh,water});
+        mesh.visible=false;
+        this.cache.set(missing,{mesh,water,presence:0});
         this.group.add(mesh);
       }
     }
   }
 
-  private updateSurface(lake:Candidate,water:Surface['water'],span:number,time:number) {
+  private updateSurface(lake:Candidate,water:Surface['water'],span:number,time:number,presence:number) {
     water.detail.value=1-T.MathUtils.smoothstep(span,...lake.profile.detailRange);
-    const [,far]=lake.profile.detailRange;
-    water.material.opacity=1-T.MathUtils.smoothstep(span,far*.78,far);
+    // Zoom affects only the shore pigment, as it does on larger lakes.
+    // Opacity handles the asynchronous arrival of the entire layer.
+    water.paint.value=water.detail.value;
+    water.material.opacity=T.MathUtils.smoothstep(presence,0,1);
     water.time.value=time;
   }
 

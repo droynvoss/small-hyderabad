@@ -1,3 +1,4 @@
+import { reservoirBank } from './mir-alam-shore';
 import { smoothLake } from './lake-banks';
 import type { MapPolygon } from './region';
 import type { Ring } from './site-model-kit';
@@ -50,5 +51,5 @@ export function neighborhoodWaterways(water:MapPolygon[]):MapPolygon[] {
   }),...jubileeSurvey.rockGarden.water,
     {n:'Ramanthapur Pedda Cheruvu',k:'water',p:ramanthapurWater},
     {n:'Bathukamma Kunta',k:'water',p:bathukammaWater},
-    {n:'Masab Cheruvu',k:'water',p:masabWater}].map(smoothLake);
+    {n:'Masab Cheruvu',k:'water',p:masabWater}].map(area=>area.n==='Mir Alam Tank'?reservoirBank(area):smoothLake(area));
 }

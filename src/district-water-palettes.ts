@@ -27,6 +27,8 @@ const gardensPond:WaterProfile={
 };
 export const districtWaterProfiles:WaterProfile[]=[
   gardensPond,
+  {name:'Mir Alam Tank',at:[-288,655],bankRange:6.4,detailRange:[108,301],resolution:256,colors:lakeColors},
+  {name:'Singos Tank',at:[-224,612],bankRange:3.2,detailRange:[54,158],resolution:128,colors:lakeColors},
   {name:'Meerpet Pedda Cheruvu',sourceName:'Talla Cheruvu',at:[680.5,996.5],bankRange:4.4,detailRange:[70,194],
     resolution:112,colors:lakeColors},
   {name:'Mantrala Cheruvu',at:[605.4,904.5],bankRange:3.7,detailRange:[55,172],resolution:112,colors:lakeColors},
