@@ -41,5 +41,7 @@ export function solarLighting(preference,now=Date.now()) {
   const lumbini=preference==='night'||(minutes>=9*60&&minutes<21*60);
   const sunUp=!!sunrise&&!!sunset&&time>=sunrise&&time<sunset;
   const boats={lumbini,sunUp,lights:lumbini&&!sunUp};
-  return {boats,mode,azimuth,altitude,daylight,warmth,dawn:morning?twilight:0,dusk:morning?0:twilight,sunrise,sunset};
+  // Preview evening venues at 9 pm. Auto always uses the actual local clock.
+  const venueMinutes=preference==='night'?21*60:minutes;
+  return {venueMinutes,boats,mode,azimuth,altitude,daylight,warmth,dawn:morning?twilight:0,dusk:morning?0:twilight,sunrise,sunset};
 }

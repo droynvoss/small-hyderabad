@@ -106,7 +106,7 @@ function *perimeter(art:SiteArt) {
   walk(art,arrival,.66,'#aaa28d',.075);
   walk(art,northWalk,.46,'#aca68e',.074);
   litWalk(art,northWalk,3.43,.29);
-  visitors(art,[[-1297.44,-458.18],[-1295.79,-459.3],[-1286.34,-473.46],[-1279.93,-473.38]]);
+  art.duringOpening(()=>visitors(art,[[-1297.44,-458.18],[-1295.79,-459.3],[-1286.34,-473.46],[-1279.93,-473.38]]));
 }
 
 function *stadium(art:SiteArt) {
@@ -196,7 +196,7 @@ function *stadium(art:SiteArt) {
     const [x,z]=q.at(u,v);
     art.glow(x,z,art.floor(x,z)+.42,3.3,5);
   }
-  visitors(art,[q.at(-10.41,1.83),q.at(-10.52,2.25),q.at(-10.12,-1.1),q.at(8.91,-4.8)]);
+  art.duringOpening(()=>visitors(art,[q.at(-10.41,1.83),q.at(-10.52,2.25),q.at(-10.12,-1.1),q.at(8.91,-4.8)]));
   yield;
   yield* perimeter(art);
 }

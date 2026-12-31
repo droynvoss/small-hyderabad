@@ -74,7 +74,7 @@ type Train = { fade?:{value:number;material:THREE.Material}; railHalfLength?:num
 type RailRun = {trip:ActiveMetroTrip;key:string;endsAt:number;arrival?:{stop:number;time:number}};
 type ScheduleLeg = { from: number; to: number; end: number; travel: number };
 type Schedule = { legs: ScheduleLeg[]; duration: number };
-type Boat = { kind:LakeCraft; path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group; ferryStop?:number; lights?:THREE.Mesh };
+type Boat = { kind:LakeCraft; path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group; ferryStop?:number; pierAge?:number; rockAge?:number; lights?:THREE.Mesh };
 
 // Shared with the visual track build. Heights refer to the bottom of rolling stock.
 export const METRO_TRAIN_HEIGHT = 1.55;
@@ -652,8 +652,13 @@ function boatDistance(boat:Boat,time:number) {
   const {ferryStop,speed,path,offset}=boat;
   if(ferryStop===undefined)return (time*speed+offset*path.length)%path.length;
   const outbound=ferryStop/speed,inbound=(path.length-ferryStop)/speed;
-  const dwell=4.2,cycle=outbound+inbound+dwell*2;
+  const dwell=16,cycle=outbound+inbound+dwell*2;
   const elapsed=(time+offset*cycle)%cycle;
+  // Use the very same arrival clock for the gangway and the hull.
+  // The first few seconds of a new lap still belong to pedestrians
+  // walking off the previous arrival at Lumbini.
+  boat.pierAge=elapsed<10?elapsed+dwell:elapsed-outbound-inbound-dwell;
+  boat.rockAge=elapsed-outbound;
   if(elapsed<=outbound)return ferryStop*easedRailProgress(elapsed/outbound);
   if(elapsed<=outbound+dwell)return ferryStop;
   if(elapsed<=outbound+dwell+inbound)return ferryStop+(path.length-ferryStop)*easedRailProgress((elapsed-outbound-dwell)/inbound);
@@ -986,6 +991,7 @@ export class CityMotion {
   private readonly groups: Record<MotionLayer, THREE.Group> = {traffic:new THREE.Group(),boats:new THREE.Group(),trains:new THREE.Group()};
   private readonly enabled: Record<MotionLayer, boolean> = {traffic:true,boats:true,trains:true};
   roadsReady=true;
+  railVisibleAt?:(x:number,z:number)=>boolean;
   roadCoverageAt?:(x:number,z:number)=>number;
   private readonly streetFlow=new StreetFlow();
   private fleet:RoadFleet[]=[];
@@ -1953,6 +1959,14 @@ export class CityMotion {
     this.lamps?.finish();
   }
 
+  ferryPassengers(people:import('./passenger-activity').PassengerActivity,pier:boolean,island:boolean){
+    if(!this.groups.boats.visible||!this.boatHours.lumbini)return;
+    const ferry=this.boats.find(b=>b.ferryStop!==undefined);
+    if(!ferry?.model.visible)return;
+    if(pier&&ferry.pierAge!==undefined)people.ferry(ferry.pierAge,this.waterAt(...lumbiniFerryBerth),false);
+    if(island&&ferry.rockAge!==undefined)people.ferry(ferry.rockAge,this.waterAt(...gibraltarFerryBerth),true);
+  }
+
   private updateBoats(time: number, span: number, mode: string) {
     const distantScale = 1 + 0.5 * THREE.MathUtils.smoothstep(span, 115, 480);
     for (const [index,boat] of this.boats.entries()) {
@@ -2210,6 +2224,7 @@ export class CityMotion {
         this.trainBounds.center.copy(marker.position);
         this.trainBounds.radius = 1.4 * markerLength;
         if (this.frustum.intersectsSphere(this.trainBounds)) {
+          if(train.kind==='rail'&&this.railVisibleAt&&!this.railVisibleAt(x,z))continue;
           const width=train.kind==='rail'?.39:markerWidth;
           const length=train.kind==='rail'?Math.min(markerLength*(train.express?1.25:1),train.railHalfLength!*.71):markerLength;
           marker.scale.set(width,markerHeight,length);
@@ -2260,6 +2275,7 @@ export class CityMotion {
           this.trainBounds.center.copy(body.position);
           this.trainBounds.radius=half+.5;
           if(!this.frustum.intersectsSphere(this.trainBounds))continue;
+          if(this.railVisibleAt&&!this.railVisibleAt(body.position.x,body.position.z))continue;
           body.updateMatrix();
           const {batch}=express;
           serviceMatrix(batch.mesh,batch.count++,body.matrix,coverage);
@@ -2271,7 +2287,7 @@ export class CityMotion {
         if(commuter)pose(path,distance,train.direction,train.height,body,lane,1.42*dimensions.length);
         else poseMetro(path,distance,train.direction,lane,body,lightGround);
         const {x,z}=body.position;
-        if(commuter&&!this.commuterInScene(x,z)){
+        if(commuter&&(!this.commuterInScene(x,z)||this.railVisibleAt&&!this.railVisibleAt(x,z))){
           body.visible=false;
           continue;
         }

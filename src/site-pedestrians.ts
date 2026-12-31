@@ -52,12 +52,12 @@ export function createPedestrianFigures(count:number,coverage?:SiteCoverage){
   bodies.name='pedestrian-bodies';
   heads.name='pedestrian-heads';
   const pose=new T.Object3D(),tint=new T.Color();
-  function dress(index:number,i:number){
-    const shirt=shirts[(i*5+Math.floor(i/2))%shirts.length], trousers=i%3===0?'#6e6657':'#4b5355';
+  function dress(index:number,i:number,crew=false){
+    const shirt=crew?(i%2?'#ff8329':'#daea44'):shirts[(i*5+Math.floor(i/2))%shirts.length], trousers=crew?'#273d50':i%3===0?'#6e6657':'#4b5355';
     const colors=[shirt,trousers,trousers,shirt,shirt,'#554d47','#554d47',i%4===0?'#786c61':'#465750'];
     for(const [part,color] of colors.entries())bodies.setColorAt(index*8+part,tint.set(color));
     heads.setColorAt(index*2,tint.set(complexions[i%complexions.length]));
-    heads.setColorAt(index*2+1,tint.set(i%5===1?'#504840':'#34322f'));
+    heads.setColorAt(index*2+1,tint.set(crew?'#ffcf55':i%5===1?'#504840':'#34322f'));
   }
   for(let i=0;i<count;i++)dress(i,i);
   // Transit batches compact visible walkers into different slots as the camera moves.
@@ -70,11 +70,12 @@ export function createPedestrianFigures(count:number,coverage?:SiteCoverage){
     pose.updateMatrix();
     mesh.setMatrixAt(index,pose.matrix);
   };
-  function put(index:number,x:number,y:number,z:number,yaw:number,step:number,size=1,luggage=false,identity=index){
-    if((identities?.[index]??index)!==identity){
+  function put(index:number,x:number,y:number,z:number,yaw:number,step:number,size=1,luggage=false,identity=index,crew=false){
+    const token=crew?~identity:identity;
+    if((identities?.[index]??index)!==token){
       identities??=Int32Array.from({length:count},(_,i)=>i);
-      identities[index]=identity;
-      dress(index,identity);
+      identities[index]=token;
+      dress(index,identity,crew);
       changed=true;
     }
     const bob=.003*Math.abs(step),c=Math.cos(yaw),s=Math.sin(yaw);
