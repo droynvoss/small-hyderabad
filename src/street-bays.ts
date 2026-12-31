@@ -19,9 +19,11 @@ export function addStreetBays(positions:number[],colors:number[],points:Ring,bui
   if(!area)return;
   const pitch=(height+.26)/floors;
   if(pitch<.244||pitch>.56)return;
-  const bazaar=area==='abids'||area==='secunderabad';
-  const villa=area==='jubilee',garden=area==='sainikpuri'||area==='tarnaka';
-  const cornice=villa||bazaar?ivory:stone,canvas=paint[seed%paint.length];
+  const bazaar=area==='abids'||area==='secunderabad'||area==='ranigunj';
+  const villa=area==='jubilee'||area==='somajiguda';
+  const garden=area==='sainikpuri'||area==='tarnaka'||area==='sanjeevaiah'||area==='kavadiguda';
+  const cornice=villa||bazaar||area==='saifabad'?ivory:stone;
+  const canvas=area==='ranigunj'?paint[seed%2?1:2]:paint[seed%paint.length];
   const source=front?points.indexOf(front as Ring[number]):-1;
   let winding=0;
   for(let i=0;i<points.length;i++){
@@ -71,6 +73,16 @@ export function addStreetBays(positions:number[],colors:number[],points:Ring,bui
     };
     const levels=balcony?Math.min(floors-1,4):Math.min(floors-1,bazaar?4:2);
     slab(l,r,top-.026,depth*.81,cornice);
+    // Deep reveals to the western galleries, paired white pilasters on
+    // the civic blocks. These use only the already cleared projection.
+    if((area==='somajiguda'||area==='saifabad')&&width>.95){
+      const bottom=top-pitch*levels,cap=top-.026;
+      for(const end of [l,r-.045]){
+        strip(end,end+.045,depth*.79,depth*.79,bottom,cap,ivory);
+        for(const edge of [end,end+.045])strip(edge,edge,0,depth*.79,bottom,cap,stone);
+      }
+      if(area==='saifabad')strip(l,r,depth*.81,depth*.81,cap-.056,cap-.025,iron);
+    }
     for(let j=1;j<=levels;j++){
       const y=top-pitch*j+.014;
       if(!balcony){
@@ -78,6 +90,12 @@ export function addStreetBays(positions:number[],colors:number[],points:Ring,bui
         const bays=Math.min(4,Math.max(1,Math.round(width/(bazaar?1.65:.94))));
         for(let n=0;n<bays;n++){
           const a=l+width*n/bays,b=l+width*(n+1)/bays-.035;
+          if(area==='ranigunj'&&j===levels){
+            // Folded metal shop shades with a pale rolled edge.
+            strip(a,b,0,depth,y-.014,y-.066,canvas);
+            strip(a,b,depth,depth,y-.08,y-.066,ivory);
+            continue;
+          }
           const tint=bazaar&&j===levels&&(seed+i)%3!==0?canvas:cornice;
           strip(a,b,0,depth,y-.023,y-.044,tint);
           strip(a,b,depth,depth,y-.067,y-.044,tint);
@@ -89,6 +107,7 @@ export function addStreetBays(positions:number[],colors:number[],points:Ring,bui
       strip(l,r,depth,depth,y,y+.039,villa?iron:cornice);
       strip(l,r,depth,depth,rail-.016,rail,iron);
       const bars=Math.ceil(width/.185);
+      if(area==='kavadiguda')strip(l,r,depth,depth,rail-.045,rail-.036,iron);
       for(let n=0;n<=bars;n++){
         const a=l+(width-.014)*n/bars;
         strip(a,a+.014,depth,depth,y+.039,rail-.016,iron);

@@ -17,8 +17,9 @@ const warm='#f2bc78';
 
 export function block(art:SiteArt,part:StreetscapePart,wall:string,roof:string,heading:MapPoint){
   const axis=frame(part.p);
-  const grade=art.floor(...middle(part.p));
-  const base=Math.min(grade,...part.p.map(point=>art.floor(...point)))-.07;
+  const {low,high}=art.gradeRange(part.p);
+  const grade=Math.max(art.floor(...middle(part.p)),high-part.h+Math.min(part.h,.34));
+  const base=Math.min(grade,low)-.07;
   const top=grade+part.h;
   art.prism(part.p,base,top-base,wall,roof,part.holes);
   const faces=walls(art,part.p);

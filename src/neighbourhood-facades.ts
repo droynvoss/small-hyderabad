@@ -38,6 +38,11 @@ const districts=[
   ['yusufguda',-388,-335,101,60,59,0xe9c6a6,0xb8977d,4],
   ['madhapur',-756,-403,130,83,47,0xcad9d7,0x93a6af,3],
   ['hitec',-890,-467,99,76,32,0xd9ded8,0x8899a7,3],
+  ['ranigunj',...quarterBounds.ranigunj,86,0xf2c6a1,0xb4836d,0],
+  ['sanjeevaiah',...quarterBounds.sanjeevaiah,34,0xf1e3c1,0xbca38c,8],
+  ['somajiguda',...quarterBounds.somajiguda,46,0xe4e4cf,0x9daab0,2],
+  ['saifabad',...quarterBounds.saifabad,50,0xf4e4c4,0xad9584,3],
+  ['kavadiguda',...quarterBounds.kavadiguda,45,0xf1cfa8,0xb39078,4],
   ['khairatabad',-50,-72,62,119,60,0xe6cfb4,0xada093,0],
 ] as const;
 type District=typeof districts[number];
@@ -69,7 +74,8 @@ const range=4.35;
 // Only the garden districts use side lanes to orient residential entries.
 // Leave those roads out of the arterial retail mix everywhere.
 export function residentialLane(id:string|undefined){
-  return id==='secunderabad'||id==='sainikpuri'||id==='jubilee'||id==='himayatnagar'||
+  return id==='ranigunj'||id==='sanjeevaiah'||id==='somajiguda'||id==='saifabad'||id==='kavadiguda'||
+    id==='secunderabad'||id==='sainikpuri'||id==='jubilee'||id==='himayatnagar'||
     id==='tarnaka'||id==='habsiguda'||id==='chikkadpally'||id==='yusufguda'||id==='begumpet';
 }
 const gardenAreas=districts.filter(([id])=>residentialLane(id));
@@ -248,7 +254,8 @@ export function neighbourhoodStyle(building:Building,x:number,z:number,height:nu
   // geometry, business names, extra textures or per-shop draw calls.
   if(district<0)return {id,roadX,roadZ,face,profile:3,awning:false};
   requestPlate();
-  const home=id==='old'?4:id==='kphb'||id==='himayatnagar'||height>1.65?3:id==='banjara'||id==='jubilee'?2:seed%2;
+  const home=id==='old'?4:id==='kphb'||id==='himayatnagar'||height>1.65?3:
+    id==='banjara'||id==='jubilee'||id==='somajiguda'||id==='sanjeevaiah'?2:seed%2;
   const trade=districts[district][8]??district;
   const profile=shop?10+trade*3+(seed%3):5+home;
   let awning=false;

@@ -78,6 +78,19 @@ test('a moving close view loads only the focus, cancels stale work and delays ge
   assert.ok(tiles.at(850,50).object);
 });
 
+test('a district view builds the focused tile and its detail before a neighbouring base',async t=>{
+  const order=[];
+  const {requests,view,step}=await stream(t,function*(_,key,_group,detail){
+    order.push([key,detail]);
+  });
+  view(95,421);
+  assert.equal(requests.find(r=>r.url==='/0_0').priority,'high');
+  for(const request of requests)request.finish();
+  await new Promise(resolve=>setImmediate(resolve));
+  step();step();step();
+  assert.deepEqual(order,[['0_0',false],['0_0',true],['1_0',false]]);
+});
+
 test('a late centre response interrupts and then resumes a visible neighbour',async t=>{
   const order=[];
   const {requests,view,step}=await stream(t,function*(_,key){

@@ -299,14 +299,117 @@ export function pearlCars(art:SiteArt) {
   };
 }
 
+// Office entrance under the sign tower. The driveway is a through bay
+// beneath the curved return, linking the two surveyed service roads.
+function pearlEntrance(art:SiteArt,y:number){
+  const {q}=pearlDisplay(art);
+  const frame='#39383c',metal='#919b9d',ivory='#f6f5ec',blue='#163248';
+  const canopy=(u:number,v:number,w:number,d:number,h:number,bays:number)=>{
+    q.box(u,v,w,d,.021,y+h,'#ecf9f4');
+    q.box(u,v+d/2+.01,w+.027,.017,.029,y+h,ivory);
+    for(const side of [-1,1])q.box(u+side*w/2,v,.015,d,.034,y+h-.006,frame,'metal');
+    for(const s of [-1,1])q.box(u,v+s*d/2,w+.023,.018,.034,y+h-.006,metal,'metal');
+    for(let i=0;i<=bays;i++){
+      const x=u+w*(i/bays-.5);
+      q.box(x,v,.012,d,.03,y+h,metal,'metal');
+      if(i%2===0)art.beam(q.point(x,v+d*.48,y+h+.01),q.point(x,v-d*.5,y+h+.151),.009,metal);
+    }
+  };
+  // A separate flush pedestrian door to the left of the vehicle bay.
+  canopy(3.46,.102,.694,.215,.364,3);
+  const lobby=5.101;
+  q.box(5.26,-1.985,1.39,2.27,.97,y,frame);
+  q.box(5.26,-.842,1.351,.024,.938,y+.013,'#61828d','glass');
+  for(const u of [4.62,5.582,5.915])q.box(u,-.811,.046,.072,.978,y,frame,'metal');
+  for(let i=0;i<4;i++){
+    q.box(4.75+i*.232,-.821,.217,.021,.321,y+.547,'#c7d9d6','glass');
+  }
+  q.box(lobby,-.808,.687,.056,.346,y+.05,'#162935','glass');
+  for(const side of [-1,1]){
+    q.box(lobby+side*.154,-.77,.293,.026,.315,y+.061,blue,'glass');
+    q.box(lobby+side*.032,-.75,.011,.022,.124,y+.142,ivory,'metal');
+  }
+  q.box(lobby,-.75,.865,.085,.094,y+.401,frame);
+  canopy(lobby,-.577,1.024,.427,.501,5);
+  canopy(5.779,-.673,.302,.271,.343,2);
+  const face=walls(art,q.rectangle(lobby,-.75,.865,.085))[2];
+  facadeMark(face,'NCL Pearl',.5,y+.45,.54,.077,.006,ivory,true,null);
+  // The freestanding tenant directory remains visible below the canopy.
+  const board=q.rectangle(4.659,-.385,.163,.042);
+  art.prism(board,y,.328,frame,frame);
+  const directory=walls(art,board)[2];
+  for(let i=0;i<5;i++)directory.panel(.06,.94,y+.022+i*.036,y+.052+i*.036,ivory,'solid',.003);
+  facadeMark(directory,'NCL',.5,y+.283,.115,.042,.006,ivory,true,null);
+  facadeMark(directory,'Pearl',.5,y+.231,.128,.039,.006,ivory,true,null);
+  const apron=q.rectangle(5.26,-.602,1.39,.541);
+  art.grade(apron,.026,'#d3c9b9');
+  for(let j=0;j<3;j++)q.box(lobby,-.557-j*.063,.739,.071,.026*(j+1),y-.009,'#d5d3c9');
+  for(const u of [4.663,5.544,5.91]){
+    q.box(u,-.517,.111,.214,.078,y,'#aba9a0');
+    art.ellipsoid(...q.at(u,-.518),y+.114,.059,.095,.061,'#4e7547');
+  }
+  for(const u of [4.756,5.418]){
+    q.box(u,-.451,.018,.039,.374,y+.058,metal,'metal');
+    art.lamp(...q.at(u,-.462),y+.433);
+  }
+  art.glow(...q.at(lobby,-.554),y+.33,2.65,5.2);
+  // Leave the opening and the front service lane free of parked bikes.
+  const lot=pearlParking(art);
+  art.grade(lot.rectangle(-1.50,0,.91,.55),.068,'#958f84');
+  for(let i=0;i<6;i++){
+    const u=-1.855+i*.142;
+    art.parkVehicle('scooter',...lot.at(u,0),lot.angle-.29,.187,.074,[blue,'#6b3333','#dadada'][i%3]);
+  }
+
+  const drive=[q.at(4.59,-.11),q.at(4.29,-.41),q.at(4.246,-.71),q.at(4.246,-3.54),q.at(4.25,-3.92)];
+  art.path(drive,.46,.056,'#555865');
+  // Close the two tapered verges between the curving road and the
+  // straight showroom wall. Paving runs underneath the lane edges.
+  art.grade([q.at(3.93,-.79),q.at(4.15,-.79),q.at(4.34,.495),q.at(4.07,.77),q.at(3.93,.77)],
+    .031,'#cabda9');
+  art.grade([q.at(4.14,-.52),q.at(4.57,-.52),q.at(4.57,-.17),q.at(4.22,.596),q.at(4.14,.596)],
+    .039,'#555865');
+  art.grade(q.rectangle(5.245,-3.564,1.443,.408),.036,'#b4aea3');
+  for(const side of [-1,1]){
+    const u=4.246+side*.246;
+    art.path([q.at(u,-.78),q.at(u,-3.56)],.037,.061,'#d3cfc4');
+    for(const v of [-1.16,-2.59]){
+      q.box(u,v,.055,.095,.565,y,frame);
+      for(let i=0;i<3;i++)q.box(u,v,.062,.103,.032,y+.064+i*.062,'#f0bf46');
+      art.lamp(...q.at(4.246,v),y+.522);
+    }
+  }
+  // The basement portal turns under the main slab from the rear drive.
+  const rear=walls(art,q.rectangle(3.47,-3.428,.82,.06))[0];
+  rear.panel(.025,.975,y+.017,y+.364,'#17212a','solid',.009);
+  rear.ledge(.016,.984,y+.359,y+.438,.036,blue);
+  facadeMark(rear,'P  B1',.5,y+.397,.164,.058,.049,ivory,true,null);
+  // Slope from the service lane to the threshold, bridging any change
+  // in grade between the level building plinth and the draped driveway.
+  const ramp=(u:number,t:number)=>q.point(u,-3.45-.34*t,
+    (y+.023)*(1-t)+(q.grade(u,-3.79)+.079)*t);
+  for(const u of [3.112,3.828]){
+    const bottom=Math.min(q.grade(u,-3.71),y)-.02;
+    q.box(u,-3.572,.043,.262,y+.124-bottom,bottom,'#c1bba9');
+  }
+  const bands=['#202c35','#2f3942','#404851','#4f5256','#57585c'];
+  bands.forEach((color,i)=>{
+    const a=i/bands.length,b=(i+1)/bands.length;
+    art.surface([ramp(3.13,a),ramp(3.81,a),ramp(3.81,b),ramp(3.13,b)],color);
+  });
+}
+
 function pearlShowrooms(art:SiteArt) {
   const {front,q,y}=pearlDisplay(art),p=pearlPlan,w=front.length;
   const ink='#28252a',tata='#214aab',silver='#989f9d';
   const base=Math.min(...p.map(pt=>art.floor(...pt)))-.085;
-  art.prism(p,base,y-base,'#b4ada1','#dbdbd4');
+  const left=[q.at(3.943,-3.438),p[1],p[2],p[3]];
+  art.prism(left,base,y-base,'#b4ada1','#dbdbd4');
   // Recess both floors, including the right-hand entrance. Only the
   // street-facing sheet is transparent. The cars sit inside the envelope.
-  art.prism([p[0],p[1],q.at(.008,-.86),q.at(w,-.86),p[4],p[5]],y,1.104,'#b9bab6','#868a88');
+  art.prism([left[0],p[1],q.at(.008,-.86),q.at(w,-.86)],y,1.104,'#b9bab6','#868a88');
+  art.prism([p[0],left[0],q.at(w,-.86),p[4],p[5]],y+.565,.54,'#6d8793','#868a88');
+  q.box(5.26,-3.162,1.389,.41,.59,y,'#c4c2ab');
   for(const u of [.049,3.015,w-.048]){
     q.box(u,-.41,.095,.915,1.098,y,'#484143','metal');
   }
@@ -354,11 +457,7 @@ function pearlShowrooms(art:SiteArt) {
     facadeMark(front,'TATA',u/w,y+v-.036,.104,.027,.05,'#ffffff',true,null);
   }
   front.panel(3.064/w,.974,y+.355,y+.493,'#323b42','metal',.024);
-  const x=3.463;
-  q.box(x,.218,.91,.46,.022,y+.471,'#afc7c4','roof-glazing');
-  for(let i=0;i<=6;i++)q.box(x-.45+.15*i,.218,.017,.46,.026,y+.469,'#5c6666');
-  q.box(x,.445,.91,.023,.042,y+.462,'#798583','metal');
-  facadeMark(front,'NCL Pearl',x/w,y+.55,.708,.11,.451,'#ffffff',true,null);
+  pearlEntrance(art,y);
   for(const u of [1.259,2.233,3.46])art.glow(...q.at(u,.139),y+.27,2.7,5.1);
   const lot=pearlParking(art);
   art.grade(lot.rectangle(0,0,2.06,.55),.068,'#938f80');
@@ -412,9 +511,9 @@ function* pearl(art:SiteArt,profile:ModelProfile) {
     yield;
   }
   const tower=[[462.53,-394.05],[463.83,-393.4],[462.81,-391.25],[461.51,-391.9]] as Ring;
-  art.prism(tower,y,h+.20,'#c4c2ab','#a6a597');
+  art.prism(tower,y+.968,h-.768,'#c4c2ab','#a6a597');
   const towerFace=edgeFacing(walls(art,tower),-.45,.89);
-  towerFace.ledge(.064,.97,y+.05,roofY+.19,.072,'#2f546a');
+  towerFace.ledge(.064,.97,y+.968,roofY+.19,.072,'#2f546a');
   towerFace.panel(.09,.95,roofY-.313,roofY+.09,'#edeae0','solid',.085);
   word(towerFace,'NCL',.52,roofY-.11,.073,'#f0ece2',false,.094,'lamp');
   word(towerFace,'PEARL',.52,roofY-.49,.052,'#f0ece2',false,.094,'lamp');
@@ -422,9 +521,9 @@ function* pearl(art:SiteArt,profile:ModelProfile) {
   art.box(sx,sz,1.42,.08,.35,roofY+.19,'#e2d8c3',Math.atan2(towerFace.nx,towerFace.nz));
   word(towerFace,'NAGARJUNA',.5,roofY+.409,.027,'#a25147',false,.112);
   word(towerFace,'CEMENT',.5,roofY+.279,.017,'#54564c',false,.112);
-  for(const face of walls(art,tower).filter(face=>face.nx>.10)){
-    for(let floor=0;floor<7;floor++){
-      const level=y+.19+floor*.37;
+  for(const face of walls(art,tower).filter(face=>face.nx>.72)){
+    for(let floor=2;floor<7;floor++){
+      const level=y+.245+floor*.37;
       face.panel(.27,.68,level,level+.22,'#789199','glass',.026);
       face.ledge(.22,.74,level-.035,level+.009,.084,'#e1dcd0');
     }

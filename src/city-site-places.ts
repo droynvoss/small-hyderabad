@@ -68,6 +68,24 @@ import { kompallyMoreSites, type KompallyMoreKey } from './kompally-more-places'
 import { trimulgherrySites, type TrimulgherryKey } from './trimulgherry-places';
 import { suchitraSites, type SuchitraKey } from './suchitra-places';
 import { raamSites, type RaamKey } from './raam-places';
+import { rajSites, type RajKey } from './rajendranagar-places';
+import { sites as sagarWestSites } from './sagar-west-places';
+import { sites as sagarEastSites } from './sagar-east-places';
+import { sites as sagarSouthSites } from './sagar-south-places';
+import { sites as ranigunjSites } from './ranigunj-places';
+import { marriottQuarterSites, type MarriottQuarterKey } from './marriott-quarter-places';
+import { mgWestSites, type MgWestKey } from './mg-west-places';
+import { bazaarRowSites, type BazaarRowKey } from './bazaar-row-places';
+import { paradiseRowSites, type ParadiseRowKey } from './paradise-row-places';
+import { madhapurSites, type MadhapurKey } from './madhapur-campus-places';
+import { westernCourtSites, type WesternCourtKey } from './western-court-places';
+import { yamjalBeltSites, type YamjalBeltKey } from './yamjal-belt-places';
+import { sathamraiSites, type SathamraiKey } from './sathamrai-places';
+import { shamshabadBeltSites, type ShamshabadBeltKey } from './shamshabad-belt-places';
+import { gundlaSites, type GundlaKey } from './gundla-places';
+import { kattedanSites, type KattedanKey } from './kattedan-places';
+import { freightSites, type FreightKey } from './freight-places';
+import { synergySites } from './synergy-places';
 import { bowenpallySites, type BowenpallyKey } from './bowenpally-places';
 import { westMetroSites, type WestMetroKey } from './west-metro-places';
 import { kotiAbidsSites, type KotiAbidsKey } from './koti-abids-places';
@@ -165,7 +183,7 @@ export type CitySiteKey = 'keshav-engineering'|'keshav-smarak'|TownshipKey|HighR
   |'moula'|'qadam'|'cantonment-siding'|'moula-diesel-yard'|'moula-emu-yard'|'falak'|'kohenur'|'hyatt'|'kbr'|HotelSiteKey|'vihara'
   |OsmaniaKey|OsmaniaCampusKey|UohCampusKey|'st-francis'|IiitCampusKey|ManuuCampusKey|ManuuNeighbourhoodKey|'mahindra'|'osmania'|'osmania-library'|'osmania-law'|'osmania-landscape'|'mah-laqa-bai'|'iiit'|'uoh'|'jntuh'|'manuu'|'malla'|'bits'|'anurag'|'concu'
   |BanjaraHillKey|KbrPerimeterKey|TechPrecinctKey|GudimalkapurKey|RaidurgAreaKey|RaidurgVenueKey|RaidurgDevelopmentKey|HitecCampusKey|RaidurgWalkKey|BanjaraLandmarkKey|JubileeLandmarkKey|GvkSurroundsKey|NanakramgudaSurroundsKey|FinancialPrecinctKey|OuterDistrictKey|EcilAreaKey|SainikpuriEducationKey
-  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|MetroStreetKey|BlueMetroKey|EastMetroKey|WestMetroKey|BowenpallyKey|RaamKey|SuchitraKey|TrimulgherryKey|KompallyMoreKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey|EastLaneKey|HeritageLaneKey|MarketLaneKey|CinemaDistrictKey|ShrineDistrictKey|RecreationDistrictKey|GardenDistrictKey|RidingKey|RaoKey|HighStreetKey|WestRetailKey|MidRetailKey|EastRetailKey;
+  |SkylineKey|HitecFillKey|DistrictHeritageKey|WesternAndStationKey|LakesideAndCityKey|EasternAndIsbKey|DistrictKey|SecunderabadKey|OldCityKey|SurveyedLandmarkKey|VenueKey|BusSiteKey|FringeKey|NeighbourhoodKey|OuterKey|MetroNearbyKey|MusiKey|MetroStreetKey|BlueMetroKey|EastMetroKey|WestMetroKey|RajKey|GundlaKey|WesternCourtKey|YamjalBeltKey|SathamraiKey|ShamshabadBeltKey|KattedanKey|FreightKey|MadhapurKey|ParadiseRowKey|BazaarRowKey|MgWestKey|MarriottQuarterKey|`ranigunj:${string}`|`sagar:${string}`|'iil-gachibowli'|'tcs-synergy'|BowenpallyKey|RaamKey|SuchitraKey|TrimulgherryKey|KompallyMoreKey|KotiAbidsKey|NizampetKey|WorkyardKey|MahindraSurroundsKey|KukatpallyKey|KukatpallyLandmarkKey|IndustrialLandmarkKey|InfrastructureKey|RequestedLandmarkKey|LowerTankBundKey|WaterfrontKey|SaroornagarKey|SoutheastKey|SouthNeighborhoodKey|SaidabadKey|GachibowliSportsKey|HitexApproachKey|WestLandscapeKey|AdditionalHeritageKey|AdditionalCivicKey|KhajagudaBuildingKey|AlwalKey|CantonmentKey|BolarumGroundKey|YapralKey|NeredmetKey|DistrictArtKey|WestCampusKey|HeritageAdditionKey|NewLandmarkKey|NeighborhoodLandmarkKey|PrecinctKey|SainikpuriAvenueKey|EastLaneKey|HeritageLaneKey|MarketLaneKey|CinemaDistrictKey|ShrineDistrictKey|RecreationDistrictKey|GardenDistrictKey|RidingKey|RaoKey|HighStreetKey|WestRetailKey|MidRetailKey|EastRetailKey;
 
 export type CitySite = {
   key: CitySiteKey;
@@ -176,6 +194,8 @@ export type CitySite = {
   center: MapPoint;
   pin?: MapPoint;
   offsetLabel?: boolean;
+  /** Outline in map coordinates for shared or non-prismatic artwork. */
+  labelRoof?: MapPoint[];
   span: number;
   angle: number;
   polar?: number;
@@ -574,6 +594,22 @@ export const citySites: CitySite[] = [
   ...blueMetroSites,
   ...eastMetroSites,
   ...westMetroSites,
+  ...rajSites,
+  ...sagarWestSites,...sagarEastSites,...sagarSouthSites,
+  ...ranigunjSites,
+  ...marriottQuarterSites,
+  ...mgWestSites,
+  ...bazaarRowSites,
+  ...paradiseRowSites,
+  ...madhapurSites,
+  ...westernCourtSites,
+  ...yamjalBeltSites,
+  ...sathamraiSites,
+  ...shamshabadBeltSites,
+  ...gundlaSites,
+  ...kattedanSites,
+  ...freightSites,
+  ...synergySites,
   ...bowenpallySites,
   ...raamSites,
   ...suchitraSites,

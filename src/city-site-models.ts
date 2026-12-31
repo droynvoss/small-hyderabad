@@ -256,6 +256,42 @@ async function loadLifeModels():Promise<SiteModels>{
 }
 let infillModels:Promise<SiteModels>|undefined;
 function modelsFor(key:CitySiteKey) {
+  if(key.startsWith('sagar:west-'))return import('./sagar-west')
+    .then<SiteModels>(({builders})=>({builders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('sagar:east-'))return import('./sagar-east')
+    .then<SiteModels>(({builders})=>({builders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('sagar:'))return import('./sagar-south')
+    .then<SiteModels>(({builders})=>({builders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('paradise-row:'))return import('./paradise-row-models')
+    .then<SiteModels>(({paradiseRowBuilders})=>({builders:paradiseRowBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('bazaar-row:'))return import('./bazaar-row-models')
+    .then<SiteModels>(({bazaarRowBuilders})=>({builders:bazaarRowBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('mg-west:'))return import('./mg-west-models')
+    .then<SiteModels>(({mgWestBuilders})=>({builders:mgWestBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('marriott-quarter:'))return import('./marriott-quarter-models')
+    .then<SiteModels>(({marriottQuarterBuilders})=>({builders:marriottQuarterBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('ranigunj:'))return import('./ranigunj-models')
+    .then<SiteModels>(({builders,addDetails})=>({builders,addDetails,batchSize:16,centerBatches:true}));
+  if(key.startsWith('madhapur-campus:'))return import('./madhapur-campus-models')
+    .then<SiteModels>(({madhapurBuilders})=>({builders:madhapurBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('western-court:'))return import('./western-court-models')
+    .then<SiteModels>(({westernCourtBuilders})=>({builders:westernCourtBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('yamjal-belt:'))return import('./yamjal-belt-models')
+    .then<SiteModels>(({yamjalBeltBuilders})=>({builders:yamjalBeltBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('sathamrai:'))return import('./sathamrai-models')
+    .then<SiteModels>(({sathamraiBuilders})=>({builders:sathamraiBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('shamshabad-belt:'))return import('./shamshabad-belt-models')
+    .then<SiteModels>(({shamshabadBeltBuilders})=>({builders:shamshabadBeltBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('gundla:'))return import('./gundla-models')
+    .then<SiteModels>(({gundlaBuilders})=>({builders:gundlaBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('kattedan:'))return import('./kattedan-models')
+    .then<SiteModels>(({kattedanBuilders})=>({builders:kattedanBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('freight:'))return import('./freight-models')
+    .then<SiteModels>(({freightBuilders})=>({builders:freightBuilders,batchSize:16,centerBatches:true}));
+  if(key.startsWith('raj-campus:'))return import('./rajendranagar-models')
+    .then<SiteModels>(({rajBuilders})=>({builders:rajBuilders,batchSize:16,centerBatches:true}));
+  if(key==='tcs-synergy'||key==='iil-gachibowli')return import('./synergy-campus')
+    .then<SiteModels>(({campusBuilders})=>({builders:campusBuilders,batchSize:16,centerBatches:true}));
   if(key==='keshav-engineering')return import('./keshav-engineering')
     .then<SiteModels>(({engineeringCampus})=>({builders:{'keshav-engineering':engineeringCampus}}));
   if(key==='keshav-smarak')return import('./keshav-smarak')

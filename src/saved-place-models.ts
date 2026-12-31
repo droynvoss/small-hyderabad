@@ -371,7 +371,9 @@ function* avasa(art:SiteArt) {
   const stone='#e4dfd5',glazing='#698795',top=base+4.04;
   art.prism(p,low-.11,base-low+.12,'#948e84','#b6ae9e');
   art.prism(p,base,4.04,stone,'#c8c4b9',[],'architectural');
-  const faces=walls(art,p),front=faces[1];
+  // The hotel drop-off is on the short northeast face. The long
+  // southeast elevation follows the service lane alongside PACE.
+  const faces=walls(art,p),front=edgeFacing(faces,.53,-.85);
   for(const [idx,face] of faces.entries()){
     const bays=Math.max(2,Math.round(face.length/.41));
     face.panel(.012,.988,base+.10,base+.84,'#375968','glass',.019);
@@ -400,23 +402,36 @@ function* avasa(art:SiteArt) {
       art.rock(x,z,.078,.07,h+.13,'#617e50',level);
     }
   }
-  front.ledge(.34,.66,base+.42,base+.615,.30,stone);
-  word(front,'MEKONG',.50,base+.517,.029,'#293f44',false,.318);
-  fascia(front,'AVASA',.76,top-.207,.55,.97,'#656c68');
+  // Glazed lobby and the dining directory on the outer lip of the portico.
+  front.panel(.29,.71,base+.012,base+.66,'#293d40','glass',.045);
+  for(const t of [.30,.398,.5,.602,.70])
+    front.ledge(t-.005,t+.005,base+.012,base+.605,.068,'#b69762');
+  for(const t of [.487,.513])
+    front.ledge(t-.003,t+.003,base+.139,base+.257,.082,'#edcd8c');
+  front.ledge(.22,.78,base+.612,base+.672,.40,stone);
+  front.ledge(.305,.695,base+.465,base+.666,.407,'#392c27');
+  front.panel(.31,.69,base+.47,base+.48,'#dbb067','metal',.414);
+  facadeMark(front,'MEKONG',.5,base+.568,1.095,.144,.419,'#ffe3ac',true,null);
+  facadeMark(front,'AVASA',.76,top-.207,.80,.197,.059,'#28475c',false);
   roofEdge(art,p,top+.024,'#eae3d9',.063);
   for(const [x,z] of [[-863.88,-466.95],[-863.49,-468.02],[-863.10,-469.09]]){
     art.box(x,z,.61,.82,.17,top,'#b2b0a6',-.342);
     art.cylinder(x,z,.237,.047,top+.17,'#6b7272',12);
   }
-  art.path([[-862.65,-466.49],[-862.13,-465.88]],.79,.052,'#b7aea0');
+  const court=(t:number,depth:number):MapPoint=>{
+    const [x,,z]=front.point(t,base,depth);
+    return [x,z];
+  };
+  art.grade([court(0,.01),court(1,.01),court(1,1.26),court(.62,1.58),court(.23,1.21)],.047,'#c7bcab');
+  art.path([court(.5,.04),court(.5,.84),[-860.96,-470.50],[-860.52,-470.68],[-859.85,-470.81]],.76,.06,'#aeaa9e');
   yield* buildFrontage(art,[
-    [[-861.77,-466.84],[-859.78,-468.44],[-863.61,-470.81],[-865.78,-464.87],
-      [-864.92,-464.21],[-863.27,-465.60]],
+    [[-860.09,-470.08],[-859.78,-468.44],[-864.92,-464.21],[-865.78,-464.87],
+      [-863.61,-470.81],[-862.77,-471.86],[-861.78,-472.29],[-860.87,-471.61]],
   ],{masonry:'#8c867d',cap:'#c9c2b1',iron:'#536664',base:.115,rail:.118,pitch:1.23,picketSpacing:.060});
-  for(const t of [.40,.60]){
-    const [x,,z]=front.point(t,base,.226);
-    art.cylinder(x,z,.031,.48,base,'#dbd4c8',8);
-    art.lamp(x,z,base+.402);
+  for(const t of [.244,.756]){
+    const [x,,z]=front.point(t,base,.33);
+    art.cylinder(x,z,.043,.612,base,'#dbd4c8',8);
+    art.lamp(x,z,base+.542);
   }
   for(const [x,z] of [[-864.22,-465.06],[-864.75,-464.61],[-861.49,-467.23],[-860.45,-468.12]]){
     art.tree(x,z,.39,'#4a744a',true);
