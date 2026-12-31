@@ -1,8 +1,78 @@
 import test from 'node:test';
+import {gunzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {loadSource as load} from './load-source.mjs';
 import {Color,Frustum,Group} from 'three';
+
+test('new districts preview the actual glazing and lamps through the detail transition',async()=>{
+  const {citySites}=await load('city-site-places');
+  const {siteModules}=await load('city-site-models');
+  const {SiteArt,surveyedRooms,roomStrength,setModelNight}=await load('site-model-kit');
+  const {LandmarkPreviews}=await load('landmark-preview');
+  const plans=JSON.parse(readFileSync('src/landmark-previews.json','utf8'));
+  const sites=citySites.filter(s=>!s.artworkSiteId&&surveyedRooms(s.key));
+  for(const {id} of sites){
+    const plan=plans[id];
+    assert.ok(plan?.blocks.every(b=>b[5]===0),id+' inherited a generic window grid');
+    if(!['forum-mall-rajendra-nagar','aloft-rajendra-nagar'].includes(id))assert.ok(plan.windows?.[1].length,id);
+  }
+
+  const {TerrainField}=await load('terrain');
+  const meta=JSON.parse(readFileSync('public/data/terrain.json','utf8'));
+  const bytes=gunzipSync(readFileSync('public/data/'+meta.demUrl));
+  const terrain=new TerrainField(meta,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),8,64);
+  const site=sites.find(s=>s.id==='auro-the-regent');
+  const [models]=await siteModules(site);
+  const art=new SiteArt(site,terrain);
+  for(const _ of models.builders[site.key](art,models.survey?.[site.key]??{},site)){}
+  const live=art.finish({value:1});
+  setModelNight(live,true);
+  const root=new Group(),coverage={value:0},view=new Frustum();
+  for(const plane of view.planes)plane.constant=10000;
+  const previews=new LandmarkPreviews(root,terrain,{value:1},plans);
+  previews.register(site,coverage);
+  previews.update(view,true);
+  const lamps=previews.lamps.get(coverage).anchors;
+  assert.ok(lamps.length>0);
+  assert.equal(lamps.length,live.userData.nightLights.length);
+  for(const [i,{position,range,power}] of lamps.entries()){
+    const light=live.userData.nightLights[i];
+    assert.ok(position.every((v,j)=>Math.abs(v-light.position[j])<.0051));
+    assert.equal(range,light.range);
+    assert.equal(power,light.power);
+  }
+  // Compare the sill elevations for each light level in the actual GPU buffers.
+  // Allow for the preview's millimetre rounding instead of snapping across storeys.
+  const near=roomStrength.map(()=>[]),far=roomStrength.map(()=>[]);
+  live.traverse(mesh=>{
+    if(mesh.name!=='glass')return;
+    assert.ok(mesh.material.emissiveIntensity>0);
+    const {position,roomLight}=mesh.geometry.attributes;
+    for(let i=0;i<position.count;i+=6){
+      near[roomStrength.indexOf(roomLight.array[i])].push(Math.min(position.getY(i),position.getY(i+2)));
+    }
+  });
+  const {position,facade}=root.getObjectByName('landmark-outline').geometry.attributes;
+  for(let i=0;i<facade.count;){
+    if(facade.getW(i)>=0){i++;continue;}
+    const mask=-1-facade.getW(i),rows=facade.getX(i+2);
+    const y=position.getY(i),pitch=(position.getY(i+2)-y)/rows;
+    for(let j=0;j<Math.ceil(rows);j++)far[(mask>>>(2*j))&3].push(y+j*pitch);
+    i+=6;
+  }
+  for(let i=0;i<near.length;i++){
+    assert.ok(near[i].length>100);
+    assert.equal(far[i].length,near[i].length);
+    near[i].sort((a,b)=>a-b);
+    far[i].sort((a,b)=>a-b);
+    assert.ok(near[i].every((y,j)=>Math.abs(y-far[i][j])<.002));
+  }
+  for(const group of [root,live])group.traverse(mesh=>{
+    mesh.geometry?.dispose();
+    mesh.material?.dispose();
+  });
+});
 
 test('updated landmarks use the same overview while loading, zoomed out and after eviction',async()=>{
   const {citySites}=await load('city-site-places');
@@ -66,6 +136,47 @@ test('updated landmarks use the same overview while loading, zoomed out and afte
     mesh.geometry.dispose();
     mesh.material.dispose();
   }
+});
+
+test('lakefront and campus previews keep the actual buildings and share tenant coverage',async()=>{
+  const {citySites}=await load('city-site-places');
+  const plans=JSON.parse(readFileSync('src/landmark-previews.json','utf8'));
+  const workshops=JSON.parse(readFileSync('src/industrial-belt-index.json','utf8'));
+  for(const {key,id,artworkSiteId} of citySites){
+    if(!/^(sagar|ranigunj|west-campus|madhapur-campus|raj-campus|gundla|freight|kattedan):/.test(key)&&
+        !(key.startsWith('workyard:')&&Object.hasOwn(workshops,key.slice(9))))continue;
+    assert.ok(plans[artworkSiteId??id]?.blocks.length,id);
+    if(artworkSiteId)assert.ok(!plans[id],id+' must share the host preview');
+  }
+  for(const id of ['lok-bhavan-telangana','tcs-synergy-park','indian-immunologicals-gachibowli',
+      'malla-reddy-health-city','bhel-ramachandrapuram-works']){
+    const plan=plans[id];
+    assert.ok(plan.blocks.length>10&&plan.trees.length&&plan.land.length,id);
+  }
+  for(const site of citySites){
+    if(site.key.startsWith('waterfront:')&&site.footprintIds.length)
+      assert.ok(plans[site.id]?.blocks.length,site.id);
+  }
+  assert.ok(plans['ntr-ghat'].faces.length);
+  const rotary=plans['swami-vivekananda-statue'];
+  assert.ok(rotary.land.length&&rotary.faces.length);
+  // Screen panels must remain behind the figure, including the curved ends.
+  for(const [points] of rotary.faces){
+    for(let i=0;i<points.length;i+=3){
+      const depth=points[i]*Math.sin(.96)+points[i+1]*Math.cos(.96);
+      assert.ok(depth<-8,'Rotary Park screen crosses the statue');
+    }
+  }
+  const lanes=citySites.find(s=>s.id==='james-street-back-lanes');
+  assert.equal(plans[lanes.id].blocks.length,lanes.footprintIds.length);
+  const [plinth,showroom,tower]=plans['shapoorji-towers'].blocks;
+  assert.deepEqual(plinth[0],tower[0]);
+  assert.deepEqual(showroom[0],tower[0]);
+  assert.equal(plinth[2],showroom[1]);
+  assert.equal(showroom[2],tower[1]);
+  const [canopy,,...legs]=plans['bharat-petroleum-ranigunj'].blocks;
+  assert.equal(legs.filter(b=>b[1]<canopy[1]&&b[2]>=canopy[1]).length,2);
+  assert.ok(plans['saidani-ma-tomb'].faces.length>0);
 });
 
 test('sunlit lawns stay green in both site geometry and previews without tinting paving',async()=>{

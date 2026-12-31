@@ -1,4 +1,5 @@
 import type { BoatHours } from './sagar-boats';
+import { pointInPolygon } from './geo.mjs';
 import { siteTree } from './tree-crown';
 import * as T from 'three';
 import { retiredAnchor } from './landmark-clearance';
@@ -58,6 +59,7 @@ export function setSiteNight(models:T.Group,night:boolean) {
 }
 
 export function setModelNight(model:T.Object3D,night:boolean) {
+  if(model.userData.venueClosed)night=false;
   if(model.userData.officeNight)model.userData.officeNight.value=Number(night);
   for(const mesh of model.children){
     if(!(mesh instanceof T.Mesh))continue;
@@ -128,7 +130,7 @@ function outlined(finish:Finish){
   return finish==='solid'||finish==='architectural'||finish==='glass'||finish==='metal'||finish==='lime-plaster'||finish==='granite';
 }
 
-type SiteBatch={hours?:keyof BoatHours;finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[];rooms?:number[];ink?:FaceInk}};
+type SiteBatch={hours?:keyof BoatHours|'venue';finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[];rooms?:number[];ink?:FaceInk}};
 
 // One value per pane, shared by both triangles. Adjacent bays borrow
 // their occupancy from a wider room, with a separate dimmer per window.
@@ -148,6 +150,23 @@ function lightingFor(category:string){
     return {glass:'#ffcd98',wash:[1,.71,.47],dark:107,entrance:true};
 }
 
+// Measure the same pair of opposite corners in the live builder and the
+// offline preview. Four states fit eleven storeys in one exact float mantissa.
+export function surveyedRooms(key?:string){
+  return !!key&&/^(western-court|yamjal-belt|sathamrai|shamshabad-belt):/.test(key);
+}
+
+export function roomCode(x:number,y:number,z:number,u:number,v:number,w:number,dark:number){
+  if(Math.abs(y-v)<.055||Math.abs(y-v)>1.65)return 0;
+  // Neighbouring panes can share a room, but successive floors must not.
+  const seed=Math.imul(Math.round((x+u)*.98),73856093)^Math.imul(Math.round((z+w)*.98),19349663)
+    ^Math.imul(Math.round((y+v)*1.83),83492791);
+  const hash=Math.imul(seed^(seed>>>16),0x45d9f3b)>>>0;
+  return (hash>>>24)<dark?0:1+hash%3;
+}
+
+export const roomStrength=[5,137,194,251];
+
 function roomLevel(points:number[],dark:number){
   if(points.length!==18)return 18;
   const x=(points[0]+points[6])*.5,z=(points[2]+points[8])*.5;
@@ -161,10 +180,12 @@ function roomLevel(points:number[],dark:number){
 
 export class SiteArt {
   private readonly lighting;
+  readonly roomDark?:number;
+  readonly roomTint:string;
   private readonly batches=new Map<string,SiteBatch>();
   private readonly waterAreas:SiteWater[]=[];
   // Populated only by the offline geometry replay.
-  declare audit?:{boundaries:Ring[];drives:Ring[]};
+  declare audit?:{boundaries:Ring[];drives:Ring[];roadEdges?:Ring[]};
   private readonly nightLights:SiteLightAnchor[]=[];
   private machines?:MachineBuilder[];
   private paintedMeshes?:T.Mesh[];
@@ -217,8 +238,15 @@ export class SiteArt {
   private readonly batchOffset:number;
   private readonly tint=new T.Color();
 
-  constructor(private site:Pick<CitySite,'id'|'center'>&{category?:string},private terrain:TerrainField,private batchSize=0,centerBatches=false) {
-    this.lighting=lightingFor(site.category??'');
+  private labelRoof?:{ring:Ring;top:number};
+  constructor(private site:Pick<CitySite,'id'|'center'>&Partial<Pick<CitySite,'key'|'category'|'footprintIds'|'span'|'pin'|'labelRoof'>>,private terrain:TerrainField,private batchSize=0,centerBatches=false) {
+    const category=site.category??'';
+    this.lighting=lightingFor(category);
+    this.roomTint=this.lighting?.glass??'#e6c09a';
+    if(surveyedRooms(site.key)){
+      this.roomDark=this.lighting?.dark??(/apartments|township|villa/i.test(category)?126:
+        /school|college|institute|bank/i.test(category)?201:167);
+    }
     this.origin=[site.center[0],0,site.center[1]];
     this.surfaceGrids=terrain.surfaceGrids;
     this.batchOffset=centerBatches?.5:0;
@@ -230,6 +258,20 @@ export class SiteArt {
 
   floor=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
 
+  // Measure both sides of a sloping lot, including ridges along long edges.
+  gradeRange(p:Ring){
+    let low=Infinity,high=-Infinity;
+    for(let i=0;i<p.length;i++){
+      const [a,b]=p[i],[c,d]=p[(i+1)%p.length];
+      const steps=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)));
+      for(let j=0;j<steps;j++){
+        const y=this.floor(a+(c-a)*j/steps,b+(d-b)*j/steps);
+        low=Math.min(low,y);high=Math.max(high,y);
+      }
+    }
+    return {low,high};
+  }
+
   private drape(points:number[]){
     return this.surfaceGrids.length===1
       ?conformSurface(points,this.floor,this.surfaceGrids[0])
@@ -240,7 +282,7 @@ export class SiteArt {
     this.add(geometry,null,finish);
   }
 
-  private add(geometry:T.BufferGeometry,color:string|null,finish:Finish='solid') {
+  private add(geometry:T.BufferGeometry,color:string|null,finish:Finish='solid',light=18) {
     const piece=!this.batchSize&&geometry.index?geometry.toNonIndexed():geometry;
     if(geometry!==piece)geometry.dispose();
     if(geometry instanceof T.BoxGeometry)piece.userData.inkBox=true;
@@ -267,7 +309,7 @@ export class SiteArt {
       }
     }
     if(this.batchSize&&!piece.index)this.indexFaces(piece,count);
-    if(finish==='glass')piece.setAttribute('roomLight',new T.Uint8BufferAttribute(new Uint8Array(count).fill(18),1,true));
+    if(finish==='glass')piece.setAttribute('roomLight',new T.Uint8BufferAttribute(new Uint8Array(count).fill(light),1,true));
     this.batch(finish,left+right,back+front).pieces.push(piece);
   }
 
@@ -278,7 +320,12 @@ export class SiteArt {
   }
 
   // Keep moored hulls in the site's spatial batches, separate from permanent pier geometry.
-  private hours?:keyof BoatHours;
+  private hours?:keyof BoatHours|'venue';
+  duringOpening(draw:()=>void){
+    const previous=this.hours;
+    this.hours='venue';
+    try{draw();}finally{this.hours=previous;}
+  }
   moored(hours:keyof BoatHours,draw:()=>void){
     const previous=this.hours;
     this.hours=hours;
@@ -329,7 +376,10 @@ export class SiteArt {
       else ink.roof(points,perimeter,positions.length/3);
     }
     if(finish==='glass'){
-      const rooms=batch.faces.rooms??=[],level=roomLevel(points,this.lighting?.dark??178);
+      const rooms=batch.faces.rooms??=[];
+      const level=this.roomDark!==undefined&&points.length===18
+        ?roomStrength[roomCode(points[0],points[1],points[2],points[6],points[7],points[8],this.roomDark)]
+        :roomLevel(points,this.lighting?.dark??178);
       for(let i=0;i<points.length;i+=3)rooms.push(level);
     }
     const tint=this.tint.set(color);
@@ -350,6 +400,10 @@ export class SiteArt {
   }
 
   surfaces(faces:readonly Point3[][],color:string,finish:Finish='solid') {
+    if(finish==='glass'&&this.roomDark!==undefined){
+      for(const face of faces)this.surface(face,color,finish);
+      return;
+    }
     const positions:number[]=[];
     for(const face of faces)appendSurface(positions,face);
     this.triangles(positions,color,finish,faces.every(face=>face.length===4)?'quads':undefined);
@@ -440,13 +494,24 @@ export class SiteArt {
       shape.quadraticCurveTo(-r*.93,height*.83,-r,spring);
     }else shape.absellipse(0,spring,r,height-spring,0,Math.PI,false,0);
     shape.closePath();
-    this.add(new T.ShapeGeometry(shape,6).rotateY(angle).translate(x,y,z),color,finish);
+    const light=finish==='glass'&&this.roomDark!==undefined
+      ?roomStrength[roomCode(x,y,z,x,y+height,z,this.roomDark)]:18;
+    this.add(new T.ShapeGeometry(shape,6).rotateY(angle).translate(x,y,z),color,finish,light);
   }
 
   prism(points:Ring,y:number,height:number,wall:string,roof=wall,holes:Ring[]=[],finish:Finish='solid') {
     const ring=exterior(points), top=y+height;
     const triangles:number[]=[];
     const openings=holes.map(exterior);
+    // Capture just the solid shell under a compact building's pin, once at
+    // construction. Ignore lawns, rooftop plant, open courts and long parcels.
+    if(height>.31&&ring.length<=24&&!openings.length&&!this.site.labelRoof&&
+      this.site.footprintIds?.length===1&&this.site.span&&this.site.span<=20){
+      const [x,z]=this.site.pin??this.site.center;
+      const limit=this.site.span*.46;
+      if((!this.labelRoof||top>this.labelRoof.top)&&pointInPolygon(x,z,ring)&&
+        ring.every(([u,v])=>(u-x)**2+(v-z)**2<=limit*limit))this.labelRoof={ring,top};
+    }
     polygon(triangles,ring,top,openings);
     this.triangles(triangles,roof,finish,[ring,...openings]);
     const sides:number[]=[];
@@ -488,12 +553,19 @@ export class SiteArt {
   private drawTree(x:number,z:number,height:number,color:string,palm:boolean,finish:Finish,lift:number) {
     const y=this.floor(x,z)+lift;
     if(palm){
-      this.cylinder(x,z,height*.055,height*.82,y,'#8c785b',6,height*.038,finish);
-      for(let i=0;i<6;i++){
-        const a=i*Math.PI/3;
-        const dx=Math.cos(a)*height*.45,dz=Math.sin(a)*height*.45;
-        this.surface([[x,y+height,z],[x+dx*.55-dz*.17,y+height*1.05,z+dz*.55+dx*.17],
-          [x+dx,y+height*.84,z+dz],[x+dx*.54+dz*.15,y+height*1.04,z+dz*.54-dx*.15]],color,finish);
+      this.cylinder(x,z,height*.05,height*.86,y,'#8c785b',6,height*.031,finish);
+      const bud:Point3=[x,y+height*.856,z];
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4+x*.78+z*.31,r=height*(i%2?.37:.445);
+        const dx=Math.cos(a)*r,dz=Math.sin(a)*r;
+        const mid:Point3=[x+dx*.49,y+height*(i%2?1.02:.96),z+dz*.49];
+        const tip:Point3=[x+dx,y+height*(.705+.119*Math.sin(i*2.2)),z+dz];
+        for(const side of [-1,1]){
+          const fold:Point3=[mid[0]+dz*.152*side,mid[1]-height*.062,mid[2]-dx*.152*side];
+          const tint=side===1&&i%2?'#89a93b':color;
+          this.surface(side===1?[bud,mid,fold]:[bud,fold,mid],tint,finish);
+          this.surface(side===1?[mid,tip,fold]:[mid,fold,tip],tint,finish);
+        }
       }
     }else{
       this.coloredGeometry(siteTree(x,y,z,height,this.tint.set(color)),finish);
@@ -533,6 +605,7 @@ export class SiteArt {
 
   *finishBatches(group:T.Group,coverage:SiteCoverage,paintWater?:(area:SiteWater)=>T.Mesh) {
     group.name=this.site.id;
+    if(this.labelRoof)group.userData.labelRoof=this.labelRoof;
     if(this.passengerWalks)group.userData.passengerWalks=this.passengerWalks;
     group.position.set(...this.origin);
     // Low fascia lights illuminate the pavement immediately outside the
@@ -640,7 +713,10 @@ export class SiteArt {
           const mesh=new T.Mesh(geometry,material);
           mesh.name=batch.hours==='lights'?'navigation-lights':finish;
           mesh.visible=finish!=='window-light'&&!batch.hours;
-          if(batch.hours)(group.userData.moorings??=[]).push({mesh,hours:batch.hours});
+          if(batch.hours==='venue'){
+            mesh.visible=true;
+            (group.userData.operatingProps??=[]).push(mesh);
+          }else if(batch.hours)(group.userData.moorings??=[]).push({mesh,hours:batch.hours});
           if(finish==='canopy')(group.userData.districtCanopies??=[]).push(mesh);
           group.add(mesh);
         }
@@ -665,9 +741,11 @@ export class SiteArt {
         this.paintedMeshes=undefined;
       }
       if(this.machines){
+        const first=group.children.length;
         const updates=this.machines.map(build=>build(group,coverage));
+        (group.userData.operatingProps??=[]).push(...group.children.slice(first));
         group.userData.updateMachines=(seconds:number,night:boolean)=>{
-          for(const update of updates)update(seconds,night);
+          if(!group.userData.venueClosed)for(const update of updates)update(seconds,night);
         };
         this.machines=undefined;
       }

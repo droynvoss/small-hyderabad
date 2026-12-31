@@ -6,6 +6,8 @@ import { conformSurface, polygon, strip } from './map-geometry';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
 import type { TerrainField } from './terrain';
 import type { MapPoint } from './transit-data';
+import type { SiteNightField } from './site-night-field';
+import type { SiteLightAnchor } from './site-model-kit';
 import data from './landmark-previews.json';
 
 type Plan={
@@ -13,6 +15,8 @@ type Plan={
   land:[number[][],number,string][];
   roads:[number[],number,number,string][];
   faces:[number[],string][];
+  windows?:[string,number[]];
+  lights?:number[];
   trees:[number,number,number,string][];
 };
 export type LandmarkPlans=Record<string,Plan>;
@@ -88,6 +92,26 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
       xyz.push(cx+face[k]/100,face[k+2]/1000,cz+face[k+1]/100);
     paint(color);
   }
+  if(plan.windows){
+    // Reconstruct one quad per stack, with the unlit spandrels evaluated
+    // between floors in the shader. No additional mesh or draw call.
+    const [,windows]=plan.windows;
+    for(let i=0;i<windows.length;){
+      const x=cx+windows[i++]/100,z=cz+windows[i++]/100;
+      const u=x+windows[i++]/100,v=z+windows[i++]/100;
+      let y=windows[i++]/1000;
+      const h=windows[i++]/1000,pitch=windows[i++]/1000;
+      for(let remaining=windows[i++];remaining>0;remaining-=11){
+        const count=Math.min(remaining,11),top=y+(count-1)*pitch+h;
+        const mask=-1-windows[i++],fill=h/pitch,end=count-1+fill;
+        xyz.push(x,y,z,u,y,v,u,top,v,x,y,z,u,top,v,x,top,z);
+        facades.push(0,fill,0,mask, 0,fill,0,mask, end,fill,0,mask,
+          0,fill,0,mask, end,fill,0,mask, end,fill,0,mask);
+        y+=count*pitch;
+      }
+    }
+    paint('#385564');
+  }
   function batch(name:string){
     if(!xyz.length)return;
     const geometry=new T.BufferGeometry();
@@ -96,7 +120,7 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
     geometry.computeVertexNormals();
     const canopy=name==='canopy';
     if(!canopy)geometry.setAttribute('facade',new T.Float32BufferAttribute(facades,4));
-    const material=canopy?new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}):facadeMaterial({value:1},night);
+    const material=canopy?new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}):facadeMaterial({value:1},night,plan.windows?.[0]);
     if(canopy)applyIllustratedMaterial(material,.92,'foliage');
     else if(ink){
       ink.write(inkBuffer(geometry));
@@ -131,7 +155,9 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
 export class LandmarkPreviews {
   private entries:Entry[]=[];
   private replaced=new Set<SiteCoverage>();
-  constructor(private root:T.Group,private terrain:TerrainField,private night:SiteCoverage,private plans=localPlans){}
+  readonly lamps=new Map<SiteCoverage,{id:string;model:T.Group;anchors:SiteLightAnchor[]}>();
+  constructor(private root:T.Group,private terrain:TerrainField,private night:SiteCoverage,private plans=localPlans,
+    private field?:SiteNightField){}
   register(site:Site,coverage:SiteCoverage){
     if(!Object.hasOwn(this.plans,site.id))return;
     const [x,z]=site.center,r=site.radius??20;
@@ -142,6 +168,15 @@ export class LandmarkPreviews {
   replaces(coverage:SiteCoverage){return this.replaced.has(coverage);}
   private mount(entry:Entry){
     const model=buildLandmarkPreview(entry.site,this.terrain,entry.coverage,this.night,this.plans[entry.site.id]);
+    const lights=this.plans[entry.site.id].lights;
+    if(lights){
+      const [x,z]=entry.site.center,anchors:SiteLightAnchor[]=[];
+      for(let i=0;i<lights.length;i+=5){
+        anchors.push({position:[x+lights[i]/100,lights[i+2]/1000,z+lights[i+1]/100],range:lights[i+3],power:lights[i+4]});
+      }
+      this.lamps.set(entry.coverage,{id:entry.site.id,model,anchors});
+      this.field?.attach(model);
+    }
     entry.model=model;
     this.root.add(model);
     return model;
