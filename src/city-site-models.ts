@@ -772,7 +772,12 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({musiBuilders})=>({builders:musiBuilders}))
     .catch(error=>{musiModels=undefined;throw error;});
   if(key.startsWith('old-city:'))return oldCityModels??=import('./old-city-models')
-    .then<SiteModels>(({oldCityBuilders,createOldCityActivity})=>({builders:oldCityBuilders,createActivity:createOldCityActivity}))
+    .then<SiteModels>(({oldCityBuilders,createOldCityActivity,merchantRoofs})=>({
+      builders:oldCityBuilders,createActivity:createOldCityActivity,
+      addDetails:async(model,art,_coverage,_signal,site)=>{
+        if(site.key==='old-city:0')model.userData.tenantRoofs=merchantRoofs(art);
+      },
+    }))
     .catch(error=>{oldCityModels=undefined;throw error;});
   if(key.startsWith('secunderabad:')||key==='alfa')return secunderabadModels??=import('./secunderabad-models')
     .then<SiteModels>(({secunderabadBuilders})=>({builders:secunderabadBuilders}))

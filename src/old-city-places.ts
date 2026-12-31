@@ -80,10 +80,12 @@ export const merchants:Merchant[]=[
   ['75772f83-3d6a-45ae-a49f-b09309e99789','Taj Jewellers',93.65,481.46,'jewellery',0],
   ['37b8e5d1-2f7e-455d-8e39-c75b3c4ff400','Nayeem Bangles and Jewellery',96.14,480.23,'bangles',1],
 ];
+export const merchantId=(name:string)=>'laad-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
 for(const [,name,x,z,trade,north] of merchants){
   oldCitySites.push({
-    id:'laad-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,key:'old-city:laad',artworkSiteId:'laad-bazaar',
+    id:merchantId(name),name,key:'old-city:laad',artworkSiteId:'laad-bazaar',
     category:'Laad Bazaar · '+({bangles:'Bangles',jewellery:'Jewellery',cloth:'Clothing',zari:'Embroidery'})[trade],
+    labelHostId:'old-city-streets-0',
     center:[x,z],span:3.7,angle:north?-.19:2.96,lift:.61,radius:.7,importance:1,labelSpan:11,
     fact:name+' is on the '+(north?'north':'south')+' side of the market street west of Charminar.',
     detailSpan:[34,46],footprintIds:[],

@@ -1,18 +1,10 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { castCrown, figureMetres, kakaFingertip } from './memorial-measurements';
 import type { SiteArt } from './site-model-kit';
 
 // Static memorial casts. Sections are measured in millimetres at life
 // size, with depth positive towards the front of the plinth.
 type Section=[height:number,x:number,depth:number,halfWidth:number,halfDepth:number];
-
-// Cast heights in metres, excluding stonework. The two unmeasured figures
-// use photographic estimates, not dimensions of other memorials to them.
-const figureMetres={
-  rao:16*.3048, // Telugu360, 28 June 2021, bronze alone
-  bapuji:15*.3048, // New Indian Express, 22 September 2022, procurement
-  rajiv:4.9, // Secretariat, estimated
-  kaka:3.7, // Tank Bund, estimated to crown
-};
 
 export function bronzeFigure(art:SiteArt,x:number,base:number,z:number,
   pose:keyof typeof figureMetres='rajiv',bearing=Math.PI){
@@ -20,7 +12,7 @@ export function bronzeFigure(art:SiteArt,x:number,base:number,z:number,
   const vertices:number[]=[],colors:number[]=[],indices:number[]=[];
   const {sin,cos,exp,PI}=Math;
   // Scale to the crown, not to a raised hand. World units are ten metres.
-  const scale=figureMetres[pose]/(10*(rao?1692:1711));
+  const scale=figureMetres[pose]/(10*(rao?1692:castCrown));
   const c=cos(bearing)*scale,s=sin(bearing)*scale;
   const bronze=new Color(rao?'#968a79':pose==='rajiv'?'#b68145':'#d6a449');
   const patina=rao?new Color('#807567'):full?new Color('#855b35'):bronze.clone().multiplyScalar(.58),gold=new Color('#ce9959');
@@ -135,7 +127,7 @@ export function bronzeFigure(art:SiteArt,x:number,base:number,z:number,
       loft([[1732,-457,111,32,29],[1778,-460,118,49,25],[1842,-466,120,48,22]],12,bronze);
       for(let i=0;i<4;i++){
         const u=-498+i*22;
-        loft([[1830,u,120,12,15],[1886,u-4,119,11,11],[1919-Math.abs(i-2)*10,u-9,124,7,7]],8,bronze);
+        loft([[1830,u,120,12,15],[1886,u-4,119,11,11],[kakaFingertip-Math.abs(i-2)*10,u-9,124,7,7]],8,bronze);
       }
       loft([[1778,-431,122,17,17],[1811,-411,128,14,14],[1844,-400,132,8,8]],8,bronze);
       continue;
@@ -183,7 +175,7 @@ export function bronzeFigure(art:SiteArt,x:number,base:number,z:number,
       (a,_y,p)=>{p[2]-=Math.max(0,cos(a))*52;p[1]-=19*cos(a);return 1+.06*cos(26*a)});
   }else loft([[1520,0,0,94,107],[1580,0,0,98,114],[1610,0,0,101,117],
     [1642,0,0,101,117],[1663,-2,2,96,109],[1683,-4,3,81,93],
-    [1699,-6,5,59,70],[1710,-6,6,25,29],[1711,-6,6,0,0]],36,patina,
+    [1699,-6,5,59,70],[1710,-6,6,25,29],[castCrown,-6,6,0,0]],36,patina,
     (a,y,p)=>{
       const sweep=sin(a*17-y*.035);
       p[1]+=Math.max(0,(1642-y)/122)*(50+73*cos(a)+12*sin(3*a));

@@ -114,6 +114,9 @@ import { citySiteById, citySites, type CitySite } from './city-site-places';
 import { nimsConstructionTreeBounds } from './ten-public-places';
 import { skylineFootprints, supersededSkylineFootprints } from './skyline-site-places';
 import { hitecFillFootprints, supersededHitecFootprints } from './hitec-fill-places';
+import { memorialTops } from './memorial-measurements';
+import { serviceBounds, TransitCutaway } from './transit-cutaway';
+import { coversBody, labelBody, labelProfile, labelRise } from './label-profile';
 import { clampMapPolar, landmarkLabelGap, roofLabelRise, ISOMETRIC_POLAR, MAX_MAP_POLAR, MIN_MAP_POLAR, updateMapDepth } from './map-camera.mjs';
 import { busMassing } from './bus-places';
 import { heritageContextHeights, heritageMassing, supersededHeritageFootprints } from './heritage-district-places';
@@ -244,8 +247,8 @@ const stationLabelOffsets=[
   [-78,-27],[78,-27],[-78,0],[78,0],[-78,27],[78,27],[-27,-81],[27,-81],[-27,81],[27,81],
   [-55,-56],[55,-56],[-55,70],[55,70],[-104,-18],[104,-18],[-102,22],[102,22],
 ];
-type Label={element:HTMLElement;gap?:number;lastOpacity?:string;lastX?:number;lastY?:number;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;offsetLabel?:boolean;roof?:CitySite['labelRoof'];campus?:{switchSpan:number;kind:'campus'|'building'}};
-type SiteDetail={site:CitySite;near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3;loading?:boolean;retryAt?:number;lastSeen?:number};
+type Label={element:HTMLElement;profile?:Float32Array;grade?:number;castRise?:number;gap?:number;lastOpacity?:string;lastX?:number;lastY?:number;position:T.Vector3;priority:boolean;id?:string;min?:number;max?:number;w:number;regionRank?:number;overview?:number;station?:'metro'|'rail';requiredSite?:SiteDetail;exhibit?:T.Object3D;strictMax?:boolean;offsetLabel?:boolean;roof?:CitySite['labelRoof'];campus?:{switchSpan:number;kind:'campus'|'building'}};
+type SiteDetail={site:CitySite;labels?:Label[];near:number;far:number;loadSpan:number;coverage:SiteCoverage;model?:T.Group;bounds?:T.Box3;loading?:boolean;retryAt?:number;lastSeen?:number};
 type CloseArtwork={span:number;load?:()=>Promise<T.Group>;group?:T.Group};
 type MetroDetail={station:Station;coverage:SiteCoverage;model?:T.Group};
 type CameraArrival={ready?:()=>void;done:()=>void};
@@ -414,7 +417,22 @@ export class City {
   private readonly massingByTile=new Map<string,Building[]>();
   private addLabel(label:Label){
     this.labels.push(label);
+    if(label.requiredSite)(label.requiredSite.labels??=[]).push(label);
     if(label.id&&!this.labelsById.has(label.id))this.labelsById.set(label.id,label);
+  }
+  private measureLabel(label:Label,model:T.Object3D,span:number){
+    // Explicit roof outlines identify an individual tenant on a shared site.
+    const pin=label.position;
+    label.grade=this.elevationAt(pin.x,pin.z);
+    const tenant=model.userData.tenantRoofs?.get(label.id);
+    if(tenant){
+      label.roof=tenant.ring;
+      pin.y=tenant.top;
+      this.labelsDirty=true;
+    }
+    if(label.roof)return;
+    label.profile=labelProfile(model,pin,span,label.grade,label.id);
+    this.labelsDirty=true;
   }
   private readonly labelOrders:Label[][]=[];
   private sortedLabelCount=0;
@@ -590,6 +608,7 @@ export class City {
   private stationModels?:T.Group;
   private stationLinking=false;
   private readonly stationApproach=new T.Sphere(new T.Vector3(),65);
+  private readonly transitCutaway=new TransitCutaway();
   private metroModels=new T.Group();
   private metroDetails:Map<string,MetroDetail>;
   private readonly guidewayGrade:ReturnType<typeof metroGrade>;
@@ -1494,6 +1513,7 @@ export class City {
   private buildStationModels(){
     const coverages=new Map([...this.metroDetails].map(([id,{coverage}])=>[id,coverage]));
     const models=createStationModels(this.transitData,this.elevationAt,coverages);
+    for(const child of models.children)if(this.metroDetails.has(child.userData.stationId))this.transitCutaway.attach(child);
     this.siteNightField.attach(models);
     this.root.add(models);
     return models;
@@ -1590,12 +1610,15 @@ export class City {
       const platforms=stationPlatforms(station,this.metroRoutes);
       const model=await artwork.createMetroArtwork(station,platforms,this.metroColors,this.terrain,coverage,this.siteBuildAbort.signal,this.waitForMobileDetail);
       if(!model)return;
+      this.transitCutaway.attach(model);
       const prepared=this.prepareArtwork(model);
       if(prepared)await prepared;
       if(this.disposed){disposeTile(model);return;}
       model.visible=false;
       detail.model=model;
       this.metroModels.add(model);
+      const label=this.labelsById.get(station.id);
+      if(label)this.measureLabel(label,model,this.stationPlaces.get(station.id)?.span??24);
       setModelNight(model,this.mode==='night');
       const place=this.stationPlaces.get(station.id);
       if(place)for(const shell of model.children){
@@ -1659,6 +1682,8 @@ export class City {
   }
   private installRailStation(id:string,model:T.Group) {
     this.railModelById.set(id,model);
+    const label=this.labelsById.get(id);
+    if(label)this.measureLabel(label,model,this.stationPlaces.get(id)?.span??24);
     if(model.userData.passengers)this.forecourts.push({station:model,id:id.replace(/^rail-/,''),people:model.userData.passengers,load:0});
     if(model.userData.constructionCranes)this.junctionWorks={station:model,cranes:model.userData.constructionCranes,traffic:model.userData.junctionTraffic};
     const place=this.stationPlaces.get(id);
@@ -1817,6 +1842,10 @@ export class City {
       detail.model=model;
       detail.retryAt=undefined;
       detail.bounds=new T.Box3().setFromObject(model).expandByScalar(12);
+      for(const label of detail.labels??[]){
+        const span=label.id?placesById.get(label.id)?.span:undefined;
+        this.measureLabel(label,model,span??site.span);
+      }
       model.visible=false;
       this.siteModels.add(model);
       detail.lastSeen=this.simTime;
@@ -1937,6 +1966,15 @@ export class City {
       detail.bounds=new T.Box3().setFromObject(model);
       model.visible=false;
       this.officeModels.add(model);
+      const label=this.labelsById.get(site.id);
+      if(label){
+        this.measureLabel(label,model,placesById.get(site.id)?.span??24);
+        // A wide flat slab can have all four vertices outside the local grid.
+        if(!label.profile&&!label.roof){
+          const c=Math.cos(site.rotation),s=Math.sin(site.rotation);
+          label.roof=site.plan.map(([x,z])=>[site.center[0]+x*c+z*s,site.center[1]+z*c-x*s]);
+        }
+      }
       const place=placesById.get(site.id);
       if(place)this.addTarget(model,place,()=>coverage.value>.32);
       this.needsRender=true;
@@ -2162,6 +2200,7 @@ export class City {
       if(label&&place){
         label.position.copy(this.registerPlaceModel(place,model));
         label.gap=place.id==='buddha'?.42:1.1;
+        this.measureLabel(label,model,place.span);
       }
     }
     this.labelsDirty=true;
@@ -3203,6 +3242,7 @@ export class City {
         rails.add(run);
       }
     }
+    this.transitCutaway.attach(this.tracks);
     this.prelinkArtwork(this.tracks);
   }
   private buildTransitHighlights(kind:TransitKind) {
@@ -3268,9 +3308,10 @@ export class City {
       const station=p.id==='nagalapalle-railway-station'?'rail':undefined;
       const [x,z]=site?.pin??project(p.lon,p.lat);
       const model=models?models.get(p.id):this.root.getObjectByName(p.id);
+      const grade=terrain.sampleSurface(x,z);
       const pin=model
         ? this.registerPlaceModel(p,model)
-        : new T.Vector3(x,terrain.sampleSurface(x,z)+(site?.lift??p.lift??this.officeById.get(p.id)?.height??1.5),z);
+        : new T.Vector3(x,grade+(site?.lift??p.lift??this.officeById.get(p.id)?.height??1.5),z);
       const zoo=p.category==='Nehru Zoo';
       const office=this.officeById.get(p.id);
       const overview=overviewLandmarks.get(p.id);
@@ -3279,18 +3320,20 @@ export class City {
         p.span>=130||p.model?1500:510);
       const regionRank=zoo?(p.span>=35?4:p.span>=22?3:2):site?siteImportance(site):
         p.id==='ramoji-film-city'?4:p.id==='iit-hyderabad'?5:p.model||p.id==='airport'?5:p.span>=130?4:3;
-      const requiredSite=site?this.detailById.get(site.artworkSiteId??site.id):undefined;
+      const requiredSite=site?this.detailById.get(site.labelHostId??site.artworkSiteId??site.id):undefined;
       // Most local landmarks never enter a given view. Mount their buttons
       // only after projection and collision checks have accepted the pin.
       const city=this;
       let button=site?undefined:this.placeButton(p,title,station,root);
       this.addLabel({
         get element(){return button??=city.placeButton(p,title,station,city.labelRoot);},
-        position:pin,gap:model?(p.id==='buddha'?.42:1.1):1,priority:true,id:p.id,max,offsetLabel:site?.offsetLabel,roof:site?.labelRoof,w:title.length*6+(station?29:23),station,
+        castRise:site&&memorialTops[p.id]?memorialTops[p.id]-site.lift:undefined,
+        position:pin,grade,gap:model?(p.id==='buddha'?.42:1.1):1,priority:true,id:p.id,max,offsetLabel:site?.offsetLabel,roof:site?.labelRoof,w:title.length*6+(station?29:23),station,
         // The district anchor sits on Keyes High School. Hand over to campus pins up close.
         min:p.id==='central-secunderabad'?67:undefined,
         regionRank:campus?.kind==='campus'?4.5:regionRank,overview,requiredSite,campus,strictMax:p.labelSpan!==undefined,
       });
+      if(model)this.measureLabel(this.labels.at(-1)!,model,p.span);
   }
   private buildLabels(transit:TransitData) {
     const labels=document.createDocumentFragment();
@@ -3320,7 +3363,7 @@ export class City {
       const [px,pz]=detailed?railStationPoint(detailed,detailed.focus):station.kind==='rail'?station.platforms?.[0]?.p??station.p:station.p;
       const metroLift=Math.max(0,...station.lines.map(line=>metroTrackLift(line,px,pz)));
       this.addLabel({element,position:new T.Vector3(px,this.elevationAt(px,pz)+(station.kind==='metro'?2.8+metroLift:detailed?3.1:1.3),pz),
-        priority:true,id:station.id,station:station.kind,max:480,w:pin.length*6+29,regionRank:detailed?4:2});
+        priority:true,gap:1,id:station.id,station:station.kind,max:480,w:pin.length*6+29,regionRank:detailed?4:2});
     }
     const known=new Set(neighbourhoods.map(n=>n.name.toLowerCase()));
     const regional=this.data.places.filter(p=>!known.has(p.n.toLowerCase())&&p.k!=='city');
@@ -3387,6 +3430,8 @@ export class City {
         control=>control.getBoundingClientRect());
     }
     const boxes:RailPinBounds[]=[];
+    // Keep these separate from label counts and bottom-anchored pill tests.
+    const bodies:RailPinBounds[]=[];
     this.trainLabelObstacles.length=0;
     if(networkControls)for(const rect of this.metroControls??[]){
       this.trainLabelObstacles.push({x:rect.left+rect.width/2,y:rect.bottom,w:rect.width,h:rect.height});
@@ -3417,6 +3462,12 @@ export class City {
     const m=this.viewProjection.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse).elements;
     // The selected pin still has first choice of screen space, even outside
     // its usual zoom tier. A new destination needn't sort thousands of pins.
+    const service=this.motion.followedMetro??this.buses?.followedBus;
+    if(service?.count&&span<90){
+      const body=serviceBounds(service,m,width,height);
+      bodies.push(body);
+      this.trainLabelObstacles.push(body);
+    }
     const pinned=this.labelsById.get(this.selected);
     for(let i=pinned?-1:0;i<sorted.length;i++) {
       const l=i<0?pinned!:sorted[i];
@@ -3433,11 +3484,19 @@ export class City {
       // Project the highest roof corner, keeping the normal pixel gap above it.
       // The near edge changes as the map turns, even for a horizontal roof.
       const shell=l.requiredSite&&l.requiredSite.site.id===l.id?l.requiredSite.model?.userData.labelRoof:undefined;
-      const rise=l.roof?roofLabelRise(point,l.roof,point.y,m):shell?roofLabelRise(point,shell.ring,shell.top,m):0;
+      const roof=l.roof?roofLabelRise(point,l.roof,point.y,m):shell?roofLabelRise(point,shell.ring,shell.top,m):0;
+      const rise=Math.max(roof,(l.castRise??0)*m[5],l.profile?labelRise(l.profile,point.y,m):0);
       const py=m[1]*point.x+m[5]*point.y+m[9]*point.z+m[13]+rise+
         (l.gap?landmarkLabelGap(m[5],height,l.gap):0);
-      if(py>1||(py< -1&&!l.exhibit))continue;
       const selected=l.id===this.selected;
+      const protect=span<180&&l.grade!==undefined&&(l.profile||l.roof||shell||l.castRise);
+      // Reserve the selected subject even when its own pill is above the viewport.
+      if(protect&&selected){
+        const body=labelBody(point,l.grade!,l.profile,l.roof??shell?.ring,rise,m,width,height);
+        bodies.push(body);
+        this.trainLabelObstacles.push(body);
+      }
+      if(py>1||(py< -1&&!l.exhibit))continue;
       if(l.campus&&!selected){
         const close=span<l.campus.switchSpan;
         if(close!==(l.campus.kind==='building'))continue;
@@ -3461,7 +3520,7 @@ export class City {
       // Keep overview destinations discoverable. At street scale do not
       // invite taps on empty plots while the corresponding model streams in.
       if(l.requiredSite&&!l.requiredSite.model?.visible){
-        if(l.requiredSite.site.labelRequiresModel&&l.overview===undefined)show=false;
+        if((l.requiredSite.site.labelRequiresModel||l.id&&citySiteById.get(l.id)?.labelHostId)&&l.overview===undefined)show=false;
         else if(!selected&&!station&&!interchange&&span<l.requiredSite.near)show=false;
       }
       if(l.exhibit&&(!l.exhibit.visible||!l.exhibit.parent?.visible))continue;
@@ -3488,6 +3547,7 @@ export class City {
         (!card||u+w/2<=card.left||u-w/2>=card.right||v<=card.top||v-h>=card.bottom)&&
         (!metroPin||v>=(tight?78:82)&&v<=height-70&&!this.metroControls!.some(r=>
           u+w/2+gap>r.left&&u-w/2-gap<r.right&&v+gap>r.top&&v-h-gap<r.bottom))&&
+        (selected||!bodies.some(b=>coversBody(u,v,w,h,b)))&&
         !boxes.some(b=>Math.abs(u-b.x)<(w+b.w)/2+gap&&Math.abs(v-b.y)<(h+b.h)/2+gap);
       const baseX=tight?18+27*Math.round((x-18)/27):x;
       const baseY=tight?78+27*Math.round((y-78)/27):y;
@@ -3503,8 +3563,11 @@ export class City {
       if(!fits(u,v)){
         show=false;
         const offsets=metroPin?metroLabelOffsets:railPin?stationLabelOffsets:offsetPin?overviewLabelOffsets:
-          !l.offsetLabel?[]:l.roof||shell?roofLabelOffsets:storefrontLabelOffsets;
+          !l.offsetLabel?[]:l.roof||shell||l.profile?roofLabelOffsets:storefrontLabelOffsets;
         for(const [dx,dy] of offsets){
+          // Collision retries must also respect the silhouette, including
+          // overview pins which can otherwise jump below their anchor.
+          if((!networkPin||span<180)&&dy>0)continue;
           if((!metroPin&&baseY+dy>height-90)||!fits(baseX+dx,baseY+dy))continue;
           u=baseX+dx;v=baseY+dy;show=true;break;
         }
@@ -3539,6 +3602,13 @@ export class City {
       }
       const box={x:u,y:v,w,h};
       boxes.push(box);
+      // A followed train can be inside a station. Its number may occupy
+      // the station roof, but must still avoid the station's name.
+      if(protect&&!selected&&!(station&&this.trackedTrain!==undefined)){
+        const body=labelBody(point,l.grade!,l.profile,l.roof??shell?.ring,rise,m,width,height);
+        bodies.push(body);
+        this.trainLabelObstacles.push(body);
+      }
       if(networkPin||localLandmarks||interchange)this.trainLabelObstacles.push(box);
       if(!l.priority)districtCount++;
       if(l.id)element.classList.toggle('selected',selected);
@@ -4144,6 +4214,7 @@ export class City {
       this.focusBands.style.setProperty('--edge-focus',String(edge/100));
       this.edgeFocus=edge;
     }
+    this.transitCutaway.update(this.camera,span,this.motion.followedMetro,this.buses?.followedBus);
     this.renderer.render(this.scene,this.camera);
     if(this.motionRaster&&(span>220||this.crossingDistricts||this.animation)){
       const gl=this.renderer.getContext() as WebGL2RenderingContext;
@@ -4229,6 +4300,8 @@ export class City {
         addModel:(group,id,coverage)=>{
           const place=this.expansionPlaces.get(id)??placesById.get(id);
           if(!place)return ()=>{};
+          const label=this.labelsById.get(id);
+          if(label)this.measureLabel(label,group,place.span);
           const before=this.mapTargets.length;
           for(const mesh of group.children)if(mesh instanceof T.Mesh&&!/lamp|light/.test(mesh.name))
             this.addTarget(mesh,place,()=>group.visible&&group.parent?.parent?.visible===true&&coverage.value>.32
@@ -4426,6 +4499,7 @@ export class City {
   releaseTrain() {
     if(this.trackedTrain===undefined)return;
     this.trackedTrain=undefined;
+    this.labelsDirty=true;
     this.nextTransitStatusAt=0;
     this.trackedTrainNumber=undefined;
     this.motion.setHighlightedTrain();
@@ -4494,7 +4568,7 @@ export class City {
     const aspect=this.container.clientWidth/this.container.clientHeight;
     // A side-on MMTS consist spans about 19.5 map units.
     const metro=details.kind==='Metro';
-    const span=metro?Math.max(24,10/aspect):mmts?Math.max(30,21/aspect):(aspect<1?43:36);
+    const span=metro?Math.max(15,8.5/aspect):mmts?Math.max(30,21/aspect):(aspect<1?43:36);
     this.followTrain(index,metro?'metro-train':mmts?'mmts-train':'express-train',position,span);
     this.trackedTrainNumber=details.number;
     this.motion.setHighlightedTrain(index);
@@ -4904,7 +4978,10 @@ export class City {
   private busUnavailable=false;
   onBusStop:(stop:NonNullable<ReturnType<NonNullable<City['buses']>['pickStop']>>)=>void=()=>{};
   onBusDetails:(details?:import('./bus-layer').BusDetails)=>void=()=>{};
-  releaseBus(){this.buses?.release();}
+  releaseBus(){
+    if(this.buses?.tracking)this.labelsDirty=true;
+    this.buses?.release();
+  }
   private passengers?:import('./passenger-activity').PassengerActivity;
   private loadingPassengers=false;
   private passengerFrame(span:number){
@@ -4977,8 +5054,9 @@ export class City {
         this.clearPlaceSelection();
         this.releaseTrain();
         this.releaseAircraft();
-        this.flyTo(x,z,Math.min(this.getSpan(),40));
+        this.flyTo(x,z,Math.min(this.getSpan(),14));
       },details=>{
+        this.labelsDirty=true;
         this.updateTransitStatus();
         this.onBusDetails(details);
       },group=>this.preparePrograms(group,()=>undefined),

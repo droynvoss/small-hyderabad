@@ -2,9 +2,10 @@ import { Vector3, type Camera } from 'three';
 import { chooseService, markGroup } from './service-chooser';
 import type { CityMotion } from './motion';
 
+import { coversBody } from './label-profile';
 import { railPinPlacement, pickRailSegment } from './rail-pin-layout.mjs';
 
-export type RailPinBounds={x:number;y:number;w:number;h:number};
+export type RailPinBounds={x:number;y:number;w:number;h:number;landmark?:boolean};
 type TrainPin={index:number;number:string;name:string;line?:string;x:number;y:number};
 
 export class RailPins {
@@ -44,17 +45,21 @@ export class RailPins {
     this.labels.length=0;
     this.groups.clear();
     // Preserve every station's hit area, including at network zoom.
-    if(metro)this.occupied.push(...obstacles);
+    // Train numbers may yield to station names, but never cover a
+    // foreground landmark when a train passes through the same view.
+    for(const box of obstacles)if(metro||this.selected!==undefined||box.landmark)this.occupied.push(box);
     const shown=this.shown;
     shown.clear();
     motion.visitRailTargets((index,number,name,world,line)=>{
       const first=this.segmentCount;
-      let total=0,mx=0,my=0;
+      let total=0,mx=0,my=0,top=Infinity;
+      const following=index===this.selected&&line&&!wide;
       for(let i=0;i<world.count;i++){
         const {a,b}=world.segments[i];
         const p=this.a.copy(a).project(camera),q=this.b.copy(b).project(camera);
         if(Math.min(p.x,q.x)>1||Math.max(p.x,q.x)<-1||Math.min(p.y,q.y)>1||Math.max(p.y,q.y)<-1||
            Math.min(p.z,q.z)>1||Math.max(p.z,q.z)<-1)continue;
+        if(following)top=Math.min(top,(1-Math.max(p.y,q.y))*height*.5);
         const segment=this.segments[this.segmentCount++]??={index,x:0,y:0,dx:0,dy:0};
         segment.index=index;
         segment.x=(p.x*.5+.5)*width;
@@ -71,7 +76,10 @@ export class RailPins {
         total+=weight;mx+=weight*(x+dx*t);my+=weight*(y+dy*t);
       }
       if((!showPins&&index!==this.selected)||this.segmentCount===first)return;
-      if(total)this.labels.push({index,number,name,line,x:mx/total,y:my/total});
+      if(total){
+        const y=following?top-.34*camera.projectionMatrix.elements[5]*height*.5:my/total;
+        this.labels.push({index,number,name,line,x:mx/total,y});
+      }
     });
     // New trains entering the viewport cannot displace established numbers.
     // Preserve admission order even after a lower-index service appears.
@@ -97,6 +105,9 @@ export class RailPins {
       const previous=this.placements.get(index);
       const pin=railPinPlacement(label,width,height,pinHeight,this.occupied,obstacles,
         previous?.number===number?previous:undefined,time,compact?38:52);
+      // The layout returns its original slot if the viewport has no
+      // free space. Keep the train pickable via its track in that case.
+      if(obstacles.some(b=>b.landmark&&coversBody(pin.x,pin.y,pin.w,pin.h,b)))continue;
       this.occupied.push(pin);
       if(previous?.number!==number)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number,order:this.order++});
       else if(pin!==previous){

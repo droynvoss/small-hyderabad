@@ -1,5 +1,5 @@
 import { replacedStreetFootprints } from './city-life-places';
-import { merchants, sideKaman } from './old-city-places';
+import { merchantId, merchants, sideKaman } from './old-city-places';
 import { buildCharminarMarketGround, createMarketPedestrians } from './charminar-market-ground';
 import { buildGulzarHouz } from './charminar-gulzar-art';
 import { buildKhursheedJah } from './khursheed-jah-model';
@@ -166,12 +166,32 @@ function merchantFront(art:SiteArt,face:Wall,y:number,top:number,shop:typeof mer
   }
 }
 
+// Merchant pins belong to the bazaar for navigation. The actual buildings
+// are drawn in the adjacent street batch, independently of its paving.
+function streetRoof(part:Frontage,i:number){
+  const center=middle(part.p);
+  const tank=part.h>.58&&i%3===0&&pointInPolygon(...center,part.p);
+  return {center,tank};
+}
+
+export function merchantRoofs(art:Pick<SiteArt,'floor'>){
+  const roofs=new Map<string,{ring:Ring;top:number}>();
+  for(const [i,part] of data.zones[0].entries()){
+    const shop=shopfronts.get(part.id);
+    if(!shop||replacedStreetFootprints.has(part.id))continue;
+    const {center,tank}=streetRoof(part,i);
+    const top=art.floor(...center)-.053+part.h+(tank ? .131 : .05);
+    roofs.set(merchantId(shop[1]),{ring:part.p,top});
+  }
+  return roofs;
+}
+
 function* streetBlock(art:SiteArt,index:number) {
   const paint=new OldCityPaint();
   const parts=index===1?[...data.zones[index],...kamanInfill as unknown as Frontage[]]:data.zones[index];
   for(const [i,b] of parts.entries()){
     if(replacedStreetFootprints.has(b.id))continue;
-    const c=middle(b.p),y=art.floor(...c)-.053,top=y+b.h;
+    const {center:c,tank}=streetRoof(b,i),y=art.floor(...c)-.053,top=y+b.h;
     const shop=index===0?shopfronts.get(b.id):undefined;
     const pilot=shop?undefined:laadFrontage(b.id);
     const route=!shop&&b.h>=.43?routeFrontage(index,b.id,c,b.f,b.k):undefined;
@@ -217,7 +237,7 @@ function* streetBlock(art:SiteArt,index:number) {
     if(pilot||!route&&i%4!==1)roofEdge(art,b.p,top+.023,pilot?.paint.trim??plaster,.041);
     if(pilot)drawLaadRoof(art,face,top,pilot);
     else if(route)drawRouteTerrace(art,paint,face,b.p,top,route);
-    else if(b.h>.58&&i%3===0&&pointInPolygon(...c,b.p)){
+    else if(tank){
       art.cylinder(...c,.085,.11,top+.007,i%2?'#676963':'#a39880',9);
       art.cylinder(...c,.094,.018,top+.113,'#7e7c6b',9);
     }

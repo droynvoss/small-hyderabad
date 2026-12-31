@@ -1431,6 +1431,12 @@ export class CityMotion {
     return this.morningLocal;
   }
 
+  get followedMetro(){
+    if(this.highlightedTrain===undefined||!this.root.visible||!this.groups.trains.visible)return;
+    const train=this.trains[this.highlightedTrain];
+    return train?.kind==='metro'&&train.parts.some(part=>part.body.visible)?train.railTargets:undefined;
+  }
+
   setHighlightedTrain(index?:number) {
     this.highlightedTrain=index;
     if(index===undefined)this.railHighlight.count=0;
