@@ -1,11 +1,11 @@
 import { hospitalBadge } from './hospital-signs';
 import survey from './saidabad-survey.json';
-import { flutedColumn, gable, wideSteps, yard } from './heritage-district-kit';
-import { edgeFacing, equipment, poleLight, word } from './hitec-facade';
+import { gable, yard } from './heritage-district-kit';
+import { equipment, poleLight, word } from './hitec-facade';
 import { type Ring, type SiteArt } from './site-model-kit';
 import { block, curtain, nightEntry, roof } from './streetscape-model-kit';
 import { along, bench, litWalk, visitors, walk } from './southeast-art';
-import { arrival, canopy, gate, parkedCar, patterns, planter, plaster, publicBlock, trees, wallLine } from './saidabad-art';
+import { arrival, canopy, gate, parkedCar, patterns, planter, publicBlock, trees, wallLine } from './saidabad-art';
 
 const blue=['#637887','#728994','#5b7280'];
 const warm=['#727f76','#86978b','#697c74'];
@@ -36,36 +36,6 @@ export function* printingPress(art:SiteArt){
   for(const p of [[392.9,424.72],[392.05,426.3],[397.67,418.56]] as Ring)poleLight(art,...p,.53);
   canopy(art,392.32,425.92,1.60,.45,.31,'#909386');
   visitors(art,[[392.25,425.07],[392.89,426.00],[393.18,422.4]]);
-}
-
-export function* bhojReddy(art:SiteArt){
-  for(const [i,part] of survey.college.entries()){
-    const courtyard:Ring[]|undefined=i===1?[[[477.14,578.1],[478.49,578.25],[478.36,579.54],[477.26,579.47]]]:undefined;
-    const b=yield* publicBlock(art,part,{wall:i===0?'#ccbaa0':'#c9bca5',top:'#a9a296',frame:'#d9cbb2',
-      glass:warm,levels:i===4?2:3,heading:[-.10,1],label:i===0?'BHOJ REDDY ENGINEERING COLLEGE':undefined,holes:courtyard});
-    if(i===0){
-      const a=edgeFacing(b.faces,0,1);
-      const [x,,z]=a.point(.57,b.grade,.32),q=yard(art,x,z,.19);
-      for(const side of [-1,1])flutedColumn(art,...q.at(side*.35,-.10),b.grade+.09,.49,.056,plaster,'#d5c5a9');
-      q.box(0,0,.92,.44,.066,b.grade+.57,'#cab69a');
-      q.box(0,.18,.91,.044,.032,b.grade+.586,'#d3bd97');
-      wideSteps(art,q,0,.34,.68,.115,.23,b.grade+.015,'#ac9f86',5);
-    }
-    yield;
-  }
-  const drive:Ring=[[468.46,581.30],[468.64,579.16],[469.1,576.12],[470.05,575.54],[474.62,575.91],[478.71,576.75]];
-  arrival(art,drive,'BHOJ REDDY',.20);
-  gate(art,468.51,580.71,.17,.87,'BRECW','#716b55');
-  wallLine(art,[[469.09,580.88],[472.7,581.59],[474.01,581.82]],.23);
-  const field=yard(art,473.25,574.05,.16),green=field.rectangle(0,0,2.59,2.40);
-  art.grade(green,.058,'#a69677');
-  const inner=field.rectangle(0,0,2.34,2.04);
-  art.path([...inner,inner[0]],.019,.064,'#d5c6a9');
-  art.path([field.at(-1.17,0),field.at(1.17,0)],.020,.066,'#d5c6a9');
-  trees(art,[[471.01,574.69],[474.88,575.10],[476.48,575.53]],.81,.88);
-  trees(art,[[467.85,577.98],[468.32,574.25],[469.1,571.29]],1.32,1.13);
-  for(const p of [[468.17,579.46],[470.17,576.16],[474.54,576.19],[478.83,576.23]] as Ring)planter(art,...p,.22);
-  visitors(art,[[468.38,580.38],[470.21,575.65],[472.95,575.84],[475.17,576.22]]);
 }
 
 export function* crida(art:SiteArt){

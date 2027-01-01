@@ -1,3 +1,4 @@
+import { maternityHospital } from './petlaburj-model';
 import { buildFrontage } from './landmark-boundaries';
 import { buildCityWallGate } from './city-wall-gates';
 import { dabirpuraGateway, puranapulGateway } from './city-wall-gate-layout';
@@ -694,7 +695,7 @@ function* imlibunBanks(art:SiteArt){
   }
 }
 export const musiBuilders:Record<MusiKey,(art:SiteArt)=>Generator>={
-  'musi:college':college,'musi:haveli':haveli,'musi:madina':madina,'musi:afzal':afzal,
+  'musi:maternity':maternityHospital,'musi:college':college,'musi:haveli':haveli,'musi:madina':madina,'musi:afzal':afzal,
   'musi:dabirpura':art=>buildCityWallGate(art,dabirpuraGateway),
   'musi:ashur':ashur,'musi:aza':aza,'musi:mch':mch,'musi:puranapul':puranapul,'musi:nayapul':nayapul,
   'musi:imlibun':imlibunPark,

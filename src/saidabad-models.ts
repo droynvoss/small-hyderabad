@@ -2,7 +2,8 @@ import type { CitySite } from './city-site-places';
 import { createPedestrians, type PedestrianRoute } from './site-pedestrians';
 import type { SiteCoverage } from './site-detail-fade';
 import type { SiteArt } from './site-model-kit';
-import { bhojReddy, crida, owaisiHospital, printingPress } from './saidabad-campus-models';
+import { bhojReddy, vidyapeet, bpsTowers } from './vinay-models';
+import { crida, owaisiHospital, printingPress } from './saidabad-campus-models';
 import { apolloDrdo, kvKanchanbagh, labQuarters } from './kanchanbagh-models';
 import { dmrlCampus } from './dmrl-model';
 import { steelFlyover } from './saidabad-flyover-model';
@@ -17,7 +18,7 @@ const routes:Partial<Record<CitySite['key'],PedestrianRoute[]>>={
     {path:[[461.81,650.09],[462.62,650.19],[463.31,650.34]],count:3,speed:.106,offset:.123},
   ],
   'saidabad:college':[
-    {path:[[468.65,579.36],[469.09,576.17],[470.14,575.66],[472.55,575.77]],count:4,speed:.136,offset:.128},
+    {path:[[468.65,579.36],[469.02,576.88],[470.14,576.98],[472.55,577.18]],count:4,speed:.136,offset:.128},
   ],
 };
 export function saidabadActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage){
@@ -26,6 +27,7 @@ export function saidabadActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage
 }
 export const saidabadBuilders={
   ...saidabadPublicBuilders,
+  'saidabad:vidyapeet':vidyapeet,'saidabad:bps':bpsTowers,
   'saidabad:flyover':steelFlyover,'saidabad:press':printingPress,'saidabad:college':bhojReddy,
   'saidabad:crida':crida,'saidabad:hospital':owaisiHospital,'saidabad:dmrl':dmrlCampus,
   'saidabad:apollo':apolloDrdo,'saidabad:kv':kvKanchanbagh,'saidabad:quarters':labQuarters,
