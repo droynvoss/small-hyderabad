@@ -172,6 +172,17 @@ test('closely paired carriageways leave a median without narrowing a grade-separ
   assert.equal(fitParallelRoads([west,fixed])(fixed),.94);
 });
 
+test('One West ORR exits and entrances keep their running lanes through the taper',()=>{
+  const roads=readCenterlines().filter(r=>r.k.startsWith('motorway')&&
+    r.p.some(([x,z])=>x>-1174&&x<-1140&&z>-216&&z<-91));
+  const width=fitParallelRoads(roads);
+  for(const [x,z] of [[-1164.24,-99.22],[-1166.24,-99.58],[-1141.49,-203.15]]){
+    const arms=roads.filter(r=>r.p.some(([u,v])=>u===x&&v===z));
+    assert.ok(arms.some(r=>r.k==='motorway_link')&&arms.some(r=>r.k==='motorway'));
+    for(const road of arms)assert.equal(width(road),pavementWidth(road));
+  }
+});
+
 test('bridge grade tapers toward a connected ramp while parallel roads retain their height', () => {
   const raised={k:'secondary',y:1,p:[[0,0],[24,0]]};
   const ground={k:'secondary',p:[[-10,0],[0,0]]};
@@ -427,4 +438,16 @@ test('side streets meet the kerb without cutting along parallel lanes or under b
   assert.equal(mouth([4,0],[7,.1],.27,false),undefined);
   assert.equal(mouth([4,0],[4,.4],.27,false),undefined);
   assert.equal(streetMargins([{k:'primary',p,y:1}]).mouth([4,0],[4,3],.27,false),undefined);
+});
+
+test('vehicle broad phase preserves the centre and both bumper checks across cells and courtyards',()=>{
+  const index=new RoadClearance([{p:[[7,5],[10,5],[10,10],[7,10]],h:1,
+    holes:[[[7.4,6],[8.6,6],[8.6,9],[7.4,9]]]}],()=>0);
+  for(const [dx,dz] of [[.48,0],[0,.45],[-.32,.28],[.24,-.23]])for(const y of [.1,2]){
+    for(let i=0;i<45;i++)for(let j=0;j<45;j++){
+      const x=6+i*.11,z=4+j*.15,w=.12;
+      const expected=[0,-1,1].every(t=>index.nearbyDistance(x+dx*t,z+dz*t,y,w)>=w);
+      assert.equal(index.vehicleFits(x,z,y,w,dx,dz),expected);
+    }
+  }
 });

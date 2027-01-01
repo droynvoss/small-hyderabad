@@ -1,5 +1,5 @@
 const roadWidth={motorway:1.42,trunk:1.12,primary:1.08,secondary:.87,tertiary:.72,unclassified:.54,residential:.54,service:.41,footway:.18,cycleway:.24,path:.17,track:.25};
-const kind=road=>road.k?.replace(/_link$/,'')??'residential';
+const kind=road=>road.k?.endsWith('_link')?road.k.slice(0,-5):road.k??'residential';
 export const pavementWidth=road=>road.pavement??(roadWidth[kind(road)]??.54)*(road.k?.endsWith('_link')?.86:1);
 export const isMainRoad=road=>/^(motorway|trunk|primary|secondary|tertiary)$/.test(kind(road));
 
@@ -69,6 +69,17 @@ export function roadJunctions(roads) {
   };
 }
 
+// A slip and its parent carriageway share asphalt at the nose. Treating
+// their converging centrelines as a median pinches both complete ways.
+// Keep independent roads, opposing traffic and separate decks in the fit.
+function sharedTaper(a,b){
+  if(a.y||b.y||a.k===b.k)return false;
+  if(a.k!==b.k+'_link'&&b.k!==a.k+'_link')return false;
+  const p=a.p,q=b.p;
+  return (p[0][0]===q[0][0]&&p[0][1]===q[0][1])||
+    (p.at(-1)[0]===q.at(-1)[0]&&p.at(-1)[1]===q.at(-1)[1]);
+}
+
 /** Leave a visible median where the source has two long, closely spaced carriageways. */
 export function fitParallelRoads(roads) {
   // Each segment extends at most two units from its midpoint. Bucket only
@@ -114,13 +125,15 @@ export function fitParallelRoads(roads) {
           if(!bucket)continue;
           for(const other of bucket){
             if(other.road===road||grade(other.road)!==level)continue;
-            if(Math.abs(edge.dx*other.dx+edge.dz*other.dz)<.992)continue;
+            const alignment=edge.dx*other.dx+edge.dz*other.dz;
+            if(Math.abs(alignment)<.992)continue;
             const ox=x-other.x,oz=z-other.z,along=ox*other.dx+oz*other.dz;
             if(along<0||along>other.length)continue;
             const distance=Math.abs(ox*other.dz-oz*other.dx);
             if(distance<=.24)continue;
             const combined=width+pavementWidth(other.road);
-            if(distance*2<combined)closest=Math.min(closest,distance*2*width/combined);
+            if(distance*2>=combined||(alignment>0&&sharedTaper(road,other.road)))continue;
+            closest=Math.min(closest,distance*2*width/combined);
           }
         }
       }
