@@ -98,3 +98,14 @@ test('a briefly clear gap during zoom does not pull a train number back and fort
     assert.equal(settled.y,328);
   }
 });
+
+test('bounded transit labels yield to landmarks and stay near their own service',()=>{
+  const a={x:280,y:240},hard=[{x:280,y:235,w:104,h:32}];
+  const pin=railPinPlacement(a,600,500,24,hard,[],undefined,0,48,48);
+  assert.ok(pin);
+  assert.ok(pin.y<=199||pin.y-pin.h>=239||Math.abs(pin.x-280)>=80);
+  assert.ok(Math.hypot(pin.x-a.x,pin.y-a.y-(pin.y>a.y?pin.h:0))<=48);
+  const blocked=[{x:280,y:360,w:260,h:240}];
+  const stale={...pin,x:120,anchorX:a.x,anchorY:a.y};
+  assert.equal(railPinPlacement(a,600,500,24,blocked,[],stale,50,48,48),undefined);
+});

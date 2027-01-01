@@ -1,3 +1,4 @@
+import { ContactShades } from './contact-shades';
 import { applyIllustratedMaterial } from './illustrated-material.ts';
 import { createShelters, type Kerb } from './bus-shelters';
 import * as T from 'three';
@@ -145,6 +146,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
   const lights=headlamps(meshes.reduce((n,m)=>n+m.instanceMatrix.count,0));
   enableServiceFade(lights);
   group.add(lights);
+  const shades=new ContactShades(group,160);
   const batches=[...meshes,lights];
   await prepare?.(group);
   let detailed:typeof meshes|undefined,requestAfter=0,disposed=false;
@@ -221,6 +223,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     inspect();
   }
   function hide(preserveSelection=false){
+    occupied.length=0;
     for(const button of buttons.values())button.remove();
     buttons.clear();pending.clear();layoutFrame=0;
     group.visible=false;
@@ -252,6 +255,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
     if(refresh){predicted=now;for(const cell of forecast)cell.clear();}
     for(const mesh of batches)mesh.count=0;
     lights.visible=night&&span<400;
+    const shade=shades.begin(span);
     const fleet=span<110&&detailed?detailed:meshes;
     // GTFS departures have minute precision. Keep a small working set for
     // interpolation and retire labels when trips finish or leave the viewport.
@@ -444,6 +448,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
         if(span<125&&requestAfter!==Infinity&&performance.now()>=requestAfter)requestDetail();
         const mesh=fleet[trip.livery];
         serviceMatrix(mesh,mesh.count++,pose.matrix,coverage);
+        if(shade)shades.vehicle(pose,.286,2*half,coverage,night);
         if(selected===trip&&coverage>.5&&span<90){
           trackedPath.count=1;
           trackedBody.a.set(0,.19,-half).applyMatrix4(pose.matrix);
@@ -483,13 +488,24 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
         }
       }
       if(coverage<1)continue;
-      const x=Math.round((screen.x+1)*width*.5),y=Math.round((1-screen.y)*h*.5)-10;
+      const x=Math.round((screen.x+1)*width*.5);
+      let y=Math.round((1-screen.y)*h*.5)-10;
       const label=route.pushpak?'✈ '+route.number:route.number;
-      const w=Math.max(pinHeight,18+label.length*7);
-      const retainedPin=buttons.has(trip),gap=retainedPin?3:11;
+      const badge=span>=400&&span<=2300&&selected!==trip?7:0;
+      const w=Math.max(pinHeight,18+label.length*7.5)+2*badge,boxHeight=pinHeight+badge;
+      const retainedPin=buttons.has(trip),gap=retainedPin?3:route.pushpak||selected===trip?5:11;
       const margin=retainedPin||selected===trip?0:7;
-      if(y<topInset+pinHeight+gap||x<w/2+margin||x>width-w/2-margin||y>h-65-margin)continue;
-      const collides=(b:RailPinBounds)=>Math.abs(x-b.x)<(w+b.w)*.5+gap&&y>b.y-b.h-gap&&y-pinHeight-gap<b.y;
+      if(y<topInset+boxHeight+gap||x<w/2+margin||x>width-w/2-margin||y>h-65-margin)continue;
+      const collides=(b:RailPinBounds)=>Math.abs(x-b.x)<(w+b.w)*.5+gap&&y>b.y-b.h-gap&&y-boxHeight-gap<b.y;
+      let lift=0;
+      if((selected===trip||route.pushpak)&&blocks.some(collides)){
+        const home=y;
+        for(const offset of [18,34,48]){
+          y=home-offset;
+          if(y>=topInset+boxHeight&&!blocks.some(collides)){lift=offset;break;}
+        }
+        if(!lift)continue;
+      }
       const cx=Math.floor(x/96),cy=Math.floor(y/96);
       let collision=false;
       if(selected!==trip){
@@ -522,7 +538,7 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       const cell=cx*65536+cy;
       links[occupied.length]=cells.get(cell)??-1;
       cells.set(cell,occupied.length);
-      occupied.push({x,y,w,h:pinHeight});
+      occupied.push({x,y,w,h:boxHeight});
       owners.push(trip);
       const slot=pending.get(trip);
       if(slot){
@@ -555,9 +571,11 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
         ?'Pushpak '+route.number+' · Out of service · Aero Plaza'
         :tripLabel(route,move.boarding,stop.name);
       if(button.dataset.tip!==description)button.dataset.tip=description;
+      if(lift||button.style.getPropertyValue('--bus-lift'))button.style.setProperty('--bus-lift',lift?lift+'px':'');
       button.style.transform='translate('+x+'px,'+y+'px)';
       if(button.getAttribute('aria-pressed')!==String(selected===trip))button.setAttribute('aria-pressed',String(selected===trip));
     }
+    shades.finish();
     for(const trip of shown)markGroup(buttons.get(trip)!,nearby.get(trip)?.length??1,'buses');
     for(const [trip,slot] of pending)if(slot.frame!==layoutFrame)pending.delete(trip);
     for(const [trip,button] of buttons)if(!shown.has(trip)){
@@ -644,5 +662,5 @@ export async function createBusLayer({busLegs,busRoutes}:BusNetwork,root:HTMLEle
       if(!selected)inspect();
     }
   }
-  return {group,bounds,shelters:shelters?.mesh,update,hide,dispose,release,resume,shuffle,pickStop,get selection(){return selected;},get tracking(){return selected?target:undefined;},get followedBus(){return selected&&trackedPath.count?trackedPath:undefined;},get status(){return status;}};
+  return {group,bounds,labelBounds:occupied,shelters:shelters?.mesh,update,hide,dispose,release,resume,shuffle,pickStop,get selection(){return selected;},get tracking(){return selected?target:undefined;},get followedBus(){return selected&&trackedPath.count?trackedPath:undefined;},get status(){return status;}};
 }
