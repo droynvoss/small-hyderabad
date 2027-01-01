@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { LandmarkPreviews } from './landmark-preview';
 import type { MapPolygon, Region } from './region';
 import { districtGroundOutlines, districtGroundPaint } from './district-ground';
 import neredmetLandcover from './neredmet-landcover.json';
@@ -181,6 +182,34 @@ function paintNeighbourhoods(context:CanvasRenderingContext2D,bounds:readonly nu
   context.restore();
 }
 
+// Tree belts between the Financial District campuses. Leave the scraped
+// construction plots beside Google and south of the office road exposed.
+const financialLandcover:GroundWash=[
+  {color:'#709567',outline:[[-1383,-117],[-1369,-147],[-1350,-140],[-1363,-112]]},
+  {color:'#7b9b71',outline:[[-1379,-191],[-1368,-203],[-1351,-191],[-1362,-169],[-1381,-176]]},
+  {color:'#749966',outline:[[-1360,-166],[-1349,-186],[-1341,-185],[-1336,-173],[-1326,-169],
+    [-1317,-168],[-1292,-152],[-1303,-132],[-1328,-143],[-1337,-152]]},
+  {color:'#65885c',outline:[[-1329,-146],[-1317,-165],[-1307,-159],[-1297,-149],[-1306,-135]]},
+  {color:'#81a273',outline:[[-1330,-104],[-1337,-118],[-1330,-134],[-1319,-131],[-1305,-124],[-1317,-103]]},
+  {color:'#809d70',outline:[[-1328,-172],[-1323,-196],[-1311,-199],[-1309,-183],[-1319,-168]]},
+  {color:'#8da77d',outline:[[-1303,-175],[-1294,-191],[-1280,-187],[-1273,-181],[-1287,-168],[-1297,-170]]},
+  {color:'#719766',outline:[[-1285,-149],[-1279,-162],[-1267,-153],[-1253,-166],[-1242,-164],
+    [-1253,-150],[-1269,-138],[-1284,-126],[-1287,-128],[-1276,-141]]},
+  {color:'#83a074',outline:[[-1300,-132],[-1294,-128],[-1283,-125],[-1286,-114],[-1294,-121],[-1306,-126]]},
+];
+
+function paintVerges(context:CanvasRenderingContext2D,bounds:readonly number[],previews:LandmarkPreviews){
+  paintGroundWash(context,bounds,[-1385,-204,-1240,-101],financialLandcover,.87);
+  // One soft impression in the existing atlas. The mesh above it retains
+  // the exact property edge. No extra geometry or per-frame texture reads.
+  context.save();
+  context.fillStyle='#68945f';
+  context.globalAlpha=.64;
+  context.filter='blur(1.1px)';
+  context.fill(previews.lawnPath(bounds,atlasSize),'evenodd');
+  context.restore();
+}
+
 function paintHeritageGround(context:CanvasRenderingContext2D,bounds:readonly number[],universityWash?:GroundWash) {
   paintNeighbourhoods(context,bounds);
   paintGroundWash(context,bounds,[-746,202,-646,283],golcondaGroundWash);
@@ -227,7 +256,7 @@ function addPigment(context: CanvasRenderingContext2D, size: number, contrast: n
   context.drawImage(grain.canvas, 0, 0, atlasSize, atlasSize);
 }
 
-export function createTerrainArt(data: Region, bounds: [number, number, number, number]): T.CanvasTexture {
+export function createTerrainArt(data: Region, bounds: [number, number, number, number], previews:LandmarkPreviews): T.CanvasTexture {
   const { canvas, context } = makeCanvas(atlasSize, atlasSize);
   const [west, north, east, south] = bounds;
   const xScale = atlasSize / (east - west);
@@ -258,6 +287,7 @@ export function createTerrainArt(data: Region, bounds: [number, number, number, 
 
   paintAirportWoodland(context,bounds);
   paintHeritageGround(context,bounds);
+  paintVerges(context,bounds,previews);
   context.globalCompositeOperation = 'soft-light';
   addPigment(context, 44, 23, 705);
   addPigment(context, 384, 19, 3029);
@@ -278,7 +308,7 @@ async function loadPaint(source: string) {
   return image;
 }
 
-export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSignal,bounds:readonly number[]) {
+export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSignal,bounds:readonly number[],previews:LandmarkPreviews) {
   const revision=import.meta.env.WEST_MAP_REVISION;
   const westInfill=`${import.meta.env.BASE_URL}data/extensions/iit-hyderabad/terrain-infill.webp${revision?`?v=${revision}`:''}`;
   const [base,west,annual,university]=await Promise.allSettled([
@@ -302,6 +332,7 @@ export async function addMainlandPaint(texture:T.CanvasTexture,signal:AbortSigna
   if(hasMainlandPaint){
     paintAirportWoodland(context,bounds);
     paintHeritageGround(context,bounds,universityWash);
+    paintVerges(context,bounds,previews);
     context.globalCompositeOperation='soft-light';
     context.globalAlpha=.56;
     addPigment(context,44,23,705);

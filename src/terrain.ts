@@ -1,7 +1,7 @@
 import { fetchMap, mapAsset } from './map-assets.ts';
 import * as T from 'three';
 import { elevationSamples, unpackGzip } from './map-data.mjs';
-import { gradeMapColor, paintPlate } from './illustrated-material';
+import { gradeMapColor, grassPigment, paintPlate } from './illustrated-material';
 import { pahadiTerrain } from './pahadi-terrain';
 import { gudimalkapurTerrain } from './gudimalkapur-terrain';
 
@@ -30,6 +30,7 @@ const dataUrl=(name:string)=>mapAsset('data/'+name.replace(/^\/?(?:data\/)?/,'')
 
 function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']>[0]) {
   gradeMapColor(shader);
+  shader.uniforms.grassPigment={value:grassPigment};
   shader.uniforms.terrainPigment={value:paintPlate()};
   shader.vertexShader=shader.vertexShader
     .replace('#include <common>',`#include <common>
@@ -42,6 +43,7 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
     .replace('#include <common>',`#include <common>
       varying vec2 terrainXZ;
       varying vec2 contourHeightSlope;
+      uniform vec3 grassPigment;
       uniform sampler2D terrainPigment;`)
     .replace('#include <color_fragment>',`#include <color_fragment>
       vec2 fiber = mat2(.86,-.51,.51,.86) * terrainXZ;
@@ -49,7 +51,7 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
       vec3 tooth = texture2D(terrainPigment, fiber * vec2(.37,.88)).rgb - .5;
       float grainWidth = length(fwidth(fiber * vec2(.37,.88)));
       float medium = 1.0 - smoothstep(.24,.65,grainWidth);
-      float groundWash = wash.x*.24 + wash.y*.15 + medium*(tooth.x*.12 + tooth.z*.11);
+      float groundWash = wash.x*.19 + wash.y*.10 + medium*(tooth.x*.08 + tooth.z*.07);
       float slope = smoothstep(.006,.13,contourHeightSlope.y);
       float height = contourHeightSlope.x;
       float styleWidth = fwidth(height);
@@ -61,12 +63,16 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
       float indexLine = 1.0 - smoothstep(.009,.019 + indexWidth*.57,abs(fract(indexLevel+.5)-.5));
       float visibleIndex = indexLine * (1.0 - smoothstep(.065,.34,indexWidth))
         * smoothstep(.002,.038,contourHeightSlope.y);
-      // The land-cover raster carries its own warm soil colors. Soften the
-      // warmest neutral ground without flattening the mapped vegetation.
+      // Keep sandstone in exposed soil and a little cool green under the canopy.
       vec3 terrainColor = diffuseColor.rgb;
-      float dryBias = max(0.0,min(terrainColor.r,terrainColor.g)-terrainColor.b);
       float vegetation = smoothstep(.025,.12,terrainColor.g-terrainColor.r);
-      diffuseColor.rgb += dryBias*(1.0-vegetation)*vec3(-.19,-.10,.29);
+      vec3 coverColor = terrainColor * mix(vec3(.90,.93,.97),vec3(.74,.99,.96),vegetation);
+      // Preserve exposed soil and dark woodland. Carry the same grass hue
+      // as the site meshes through the softer outer verge, even after sunset.
+      vec3 stone = mix(terrainColor,vec3(.775,.669,.529),.35);
+      float grass = vegetation * smoothstep(.12,.26,terrainColor.g);
+      vec3 lawn = mix(coverColor,grassPigment*coverColor.g,.88*grass);
+      diffuseColor.rgb = mix(lawn,mix(stone,lawn*1.12,vegetation),mapDaylight);
       vec3 rockWash = mix(vec3(1.009,1.007,1.001),vec3(.965,.950,.943),slope);
       float highGround = smoothstep(.8,8.0,height);
       rockWash *= mix(vec3(1.0),vec3(1.01,1.0,.995),highGround);
@@ -96,8 +102,8 @@ function paintGround(shader:Parameters<T.MeshStandardMaterial['onBeforeCompile']
       // Reuse the ground's filtered grain so the tufts fade before they alias.
       float cover = vegetation * (1.0-rockCoverage) * (1.0-smoothstep(.04,.19,grainWidth));
       float clump = smoothstep(-.24,.21,tooth.y + tooth.x*.44 + wash.x*.52) - .5;
-      diffuseColor.rgb *= 1.0 + cover * (clump*vec3(.38,.21,.11) + tooth.z*.15);
-      diffuseColor.rgb *= rockWash * (1.0 + groundWash*.63 + graniteShade
+      diffuseColor.rgb *= 1.0 + cover * (clump*vec3(.24,.16,.09) + tooth.z*.10);
+      diffuseColor.rgb *= rockWash * (1.0 + groundWash*.48 + graniteShade
         - max(visibleLine*.16,visibleIndex*.24)*contourStrength);`);
 }
 

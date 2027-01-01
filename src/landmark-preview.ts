@@ -1,4 +1,4 @@
-import {applyIllustratedMaterial,architecturalEdges,gradeLawnTint} from './illustrated-material';
+import {applyIllustratedMaterial,architecturalEdges,gradeLawnTint,isLawn} from './illustrated-material';
 import {applyFaceInk,FaceInk,inkBuffer} from './landmark-ink';
 import * as T from 'three';
 import { facadeMaterial, wallStrokeProfile } from './building-art';
@@ -23,18 +23,18 @@ export type LandmarkPlans=Record<string,Plan>;
 // Local Vite and geometry tests use the source survey. Production reads
 // the same plans from the region payload and tree-shakes this import.
 const localPlans:LandmarkPlans=import.meta.env.DEV?data as unknown as LandmarkPlans:{};
-type Site={id:string;center:readonly [number,number];radius?:number};
-type Entry={site:Site;coverage:SiteCoverage;bounds:T.Box3;model?:T.Group};
+type Site={id:string;key?:string;center:readonly [number,number];radius?:number};
+type Entry={site:Site;coverage:SiteCoverage;bounds:T.Box3;model?:T.Group;distant?:T.Group;switchAt:number};
 
 // Match the coordinate packing in scripts/landmark-previews.mjs. One mesh
 // per visible landmark plus a separately switchable canopy, no texture loads.
-function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCoverage,night:SiteCoverage,plan:Plan){
+function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCoverage,night:SiteCoverage,plan:Plan,distant?:T.Material){
   const [cx,cz]=site.center;
   const group=new T.Group();
-  group.name='Preview '+site.id;
+  group.name=(distant?'Silhouette ':'Preview ')+site.id;
   group.position.set(cx,0,cz);
   const xyz:number[]=[],rgb:number[]=[],facades:number[]=[],tint=new T.Color();
-  const ink=architecturalEdges?new FaceInk():undefined;
+  const ink=!distant&&architecturalEdges?new FaceInk():undefined;
   const grids=terrain.surfaceGrids;
   const floor=(x:number,z:number)=>terrain.sampleSurface(x,z);
   const decode=(ring:number[])=>{
@@ -43,7 +43,7 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
     return p;
   };
   function paint(color:string,isGround=false){
-    while(facades.length<xyz.length/3*4)facades.push(0,0,0,0);
+    while(!distant&&facades.length<xyz.length/3*4)facades.push(0,0,0,0);
     tint.set(color);
     if(isGround)gradeLawnTint(tint);
     for(let i=rgb.length;i<xyz.length;i+=3){
@@ -58,12 +58,16 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
     }
     paint(color,true);
   }
-  for(const [rings,y,color] of plan.land){
+  // A district-scale hospital needs its actual ward blocks and open
+  // courts. Skip terrain tessellation, driveways, window stacks and trim.
+  // Keep the ground for parks and water features without buildings.
+  const shellOnly=distant&&plan.blocks.length>0;
+  if(!shellOnly)for(const [rings,y,color] of plan.land){
     const [p,...holes]=rings.map(decode),base:number[]=[];
     polygon(base,p,y/1000,holes);
     ground(base,color);
   }
-  for(const [line,w,y,color] of plan.roads){
+  if(!shellOnly)for(const [line,w,y,color] of plan.roads){
     const base:number[]=[];
     strip(base,decode(line),w/1000,y/1000,{maxSegment:3});
     ground(base,color);
@@ -78,6 +82,7 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
       const [x,z]=edge[i],[u,v]=edge[(i+1)%edge.length];
       if(!levels)ink?.panels(xyz.length/3);
       xyz.push(x,base,z,u,base,v,u,top,v,x,base,z,u,top,v,x,top,z);
+      if(distant)continue;
       if(levels){
         const floors=Math.abs(levels),bays=Math.max(1,Math.round(Math.hypot(x-u,z-v)/(levels<0?.8:.45)));
         const profile=wallStrokeProfile(levels<0?4:2,bays),finish=floors*8+(levels<0?4:1)+Math.abs(x+z)%1;
@@ -91,6 +96,18 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
     for(let i=6;i<face.length;i+=3)for(const k of [0,i-3,i])
       xyz.push(cx+face[k]/100,face[k+2]/1000,cz+face[k+1]/100);
     paint(color);
+  }
+  if(distant){
+    // The roof faces complete the cricket bowl. Both the oval and its
+    // hollow centre use the same surveyed rings as the closer model.
+    if(xyz.length){
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+      geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+      geometry.computeVertexNormals();
+      group.add(new T.Mesh(geometry,distant));
+    }
+    return group;
   }
   if(plan.windows){
     // Reconstruct one quad per stack, with the unlit spandrels evaluated
@@ -154,16 +171,39 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
 // slow detail import never leaves the site empty. Share the exact fade value.
 export class LandmarkPreviews {
   private entries:Entry[]=[];
+  private readonly mass={value:1};
+  private readonly shell=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   private replaced=new Set<SiteCoverage>();
   readonly lamps=new Map<SiteCoverage,{id:string;model:T.Group;anchors:SiteLightAnchor[]}>();
   constructor(private root:T.Group,private terrain:TerrainField,private night:SiteCoverage,private plans=localPlans,
-    private field?:SiteNightField){}
+    private field?:SiteNightField){applySiteCoverage(this.shell,this.mass,true);}
   register(site:Site,coverage:SiteCoverage){
     if(!Object.hasOwn(this.plans,site.id))return;
     const [x,z]=site.center,r=site.radius??20;
     const bounds=new T.Box3(new T.Vector3(x-r,-60,z-r),new T.Vector3(x+r,70,z+r));
-    this.entries.push({site,coverage,bounds});
+    // Keep the richer preview while a large campus fills the viewport.
+    const district=site.key?.startsWith('financial-precinct:')||site.key?.startsWith('nanakramguda:');
+    const switchAt=district?265:Math.min(520,Math.max(180,r*11));
+    this.entries.push({site,coverage,bounds,switchAt});
     this.replaced.add(coverage);
+  }
+  // The atlas can use the packed planting outlines before any meshes load.
+  // Keep paths, holes and paved forecourts out of the verge wash.
+  lawnPath(bounds:readonly number[],size:number){
+    const [west,north,east,south]=bounds,sx=size/(east-west),sz=size/(south-north);
+    const path=new Path2D(),tint=new T.Color();
+    for(const {site} of this.entries){
+      const [x,z]=site.center;
+      for(const [rings,,color] of this.plans[site.id].land){
+        if(!isLawn(tint.set(color)))continue;
+        for(const ring of rings){
+          path.moveTo((x-west+ring[0]/100)*sx,(z-north+ring[1]/100)*sz);
+          for(let i=2;i<ring.length;i+=2)path.lineTo((x-west+ring[i]/100)*sx,(z-north+ring[i+1]/100)*sz);
+          path.closePath();
+        }
+      }
+    }
+    return path;
   }
   replaces(coverage:SiteCoverage){return this.replaced.has(coverage);}
   private mount(entry:Entry){
@@ -178,8 +218,12 @@ export class LandmarkPreviews {
       this.field?.attach(model);
     }
     entry.model=model;
-    this.root.add(model);
+    this.attach(model);
     return model;
+  }
+  private attach(group:T.Group){
+    group.traverse(o=>{o.updateMatrix();o.matrixAutoUpdate=false;});
+    this.root.add(group);
   }
   // Link one real outline and canopy even when no wooded site is in the
   // opening view. Zooming out can expose both shaders in a single frame.
@@ -192,15 +236,42 @@ export class LandmarkPreviews {
     }
     if(nearest)return this.mount(nearest);
   }
-  update(view:T.Frustum,trees:boolean){
+  // The silhouette shares the neighbourhood fade, even when a district
+  // tile is still streaming. Never mount all newly exposed plans in one draw.
+  update(view:T.Frustum,trees:boolean,span=0,budget=Infinity){
+    const end=performance.now()+budget;
+    let built=0,pending=false;
+    this.mass.value=1-T.MathUtils.smoothstep(span,730,1010);
     for(const entry of this.entries){
-      const visible=entry.coverage.value<1&&view.intersectsBox(entry.bounds);
-      if(visible&&!entry.model)this.mount(entry);
+      const {coverage,bounds,site}=entry;
+      const visible=coverage.value<1&&this.mass.value>0&&view.intersectsBox(bounds);
+      if(!visible){
+        if(entry.model)entry.model.visible=false;
+        if(entry.distant)entry.distant.visible=false;
+        continue;
+      }
+      const plan=this.plans[site.id];
+      // Keep illuminated rooms and grounds through the local night-light range.
+      const limit=this.night.value>0&&(plan.windows||plan.lights)?Math.max(entry.switchAt,420):entry.switchAt;
+      const compact=coverage.value===0&&plan.blocks.length>0&&span>limit*(entry.distant?.visible ? .94 : 1.04);
+      if(!(compact?entry.distant:entry.model)){
+        if((budget>0&&(!built||performance.now()<end))||(!compact&&coverage.value>0&&!entry.model)){
+          if(compact){
+            entry.distant=buildLandmarkPreview(site,this.terrain,coverage,this.night,plan,this.shell);
+            this.attach(entry.distant);
+          }else this.mount(entry);
+          built++;
+        }else pending=true;
+      }
+      // Retain a previously visible tier until its replacement is ready.
+      const useShell=!!entry.distant&&(compact||(!entry.model&&!coverage.value));
+      if(entry.distant)entry.distant.visible=useShell;
       if(entry.model){
-        entry.model.visible=visible;
+        entry.model.visible=!useShell;
         const canopy=entry.model.children[1];
         if(canopy)canopy.visible=trees;
       }
     }
+    return pending;
   }
 }

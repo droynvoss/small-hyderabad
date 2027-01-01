@@ -828,6 +828,10 @@ export class City {
     const water=[...data.water.map(correctFoxSagarShoreline),westLandscapeSurvey.ruknLake];
     // Start the expensive terrain shaders before processing the road network.
     // Keep the original scene order when mounting the finished terrain.
+    this.landmarkPreviews=new LandmarkPreviews(this.root,terrain,this.nightDetail,data.landmarkPlans,this.siteNightField);
+    for(const {site,coverage} of [...this.siteDetails,...this.officeDetails])
+      this.landmarkPreviews.register(site,coverage);
+    for(const site of freightPreviews)this.landmarkPreviews.register(site,this.freightCoverage);
     const ground=this.buildTerrain({...data,water});
     this.prelinkArtwork(ground);
     drivable=trafficNetwork(drivable);
@@ -871,10 +875,6 @@ export class City {
       this.needsRender=true;this.labelsDirty=true;this.constrain();this.onView();
     });
     this.bridge=createDurgamBridge(this.elevationAt);
-    this.landmarkPreviews=new LandmarkPreviews(this.root,terrain,this.nightDetail,data.landmarkPlans,this.siteNightField);
-    for(const {site,coverage} of [...this.siteDetails,...this.officeDetails])
-      this.landmarkPreviews.register(site,coverage);
-    for(const site of freightPreviews)this.landmarkPreviews.register(site,this.freightCoverage);
     // Anonymous infill shares the parent LOD fade. Explicit landmark ownership wins.
     for(const detail of this.siteDetails){
       const plot=compoundContext(detail.site.id,detail.site.key);
@@ -1992,7 +1992,7 @@ export class City {
     return this.terrain.sample(x,z)+.12;
   }
   private buildTerrain(data:Region) {
-    const painting=this.groundTexture=this.terrainPaint=createTerrainArt(data,this.terrain.bounds);
+    const painting=this.groundTexture=this.terrainPaint=createTerrainArt(data,this.terrain.bounds,this.landmarkPreviews);
     const well=this.siteDetails.find(detail=>detail.site.key==='infra:step');
     const saidani=this.siteDetails.find(detail=>detail.site.key==='heritage-addition:saidani');
     const tombs=this.siteDetails.find(detail=>detail.site.key==='tombs');
@@ -4245,7 +4245,7 @@ export class City {
     return this.mainlandPaintReady??=new Promise<void>(resolve=>{
       window.setTimeout(()=>{
         if(!painting||this.disposed){resolve();return;}
-        void addMainlandPaint(painting,this.siteBuildAbort.signal,this.terrain.bounds).then(changed=>{
+        void addMainlandPaint(painting,this.siteBuildAbort.signal,this.terrain.bounds,this.landmarkPreviews).then(changed=>{
           if(changed)this.needsRender=true;
         }).finally(resolve).catch(()=>{});
       },850);

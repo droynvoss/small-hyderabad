@@ -173,9 +173,18 @@ async function loadGroundPaint(id:ExpansionId,signal:AbortSignal,file='terrain-p
   catch {return undefined;}
 }
 
-// The cinema now owns the forecourt and soundstage yard. Route the
-// southern service lane through the parking opening, clear of the lobby.
-const alluAccess:RoadCorrections={
+const reservoirAccess:RoadCorrections={
+  // Leave room for the MGIT A-block arcades and the sports-ground gallery.
+  'service:-1525.98,152.90:-1514.97,150.60':[[[-1526.04,153.06],[-1516.12,159.96],[-1512.75,154.29],[-1514.97,150.6]]],
+  'service:-1507.69,154.73:-1510.98,158.19':[[[-1507.69,154.73],[-1507.88,155.25],[-1508.62,156.53],[-1509.01,157.27],[-1510.98,158.19]]],
+  'service:-1517.67,158.50:-1526.00,171.43':[[[-1517.78,158.78],[-1525.94,171.48]]],
+  'service:-1520.22,156.79:-1517.85,158.38':[[[-1520.22,156.79],[-1518.04,153.79],[-1516.32,153.78],[-1516.15,154.75],[-1518.12,158.58]]],
+  'service:-1520.66,156.50:-1519.38,151.39':[[[-1520.66,156.5],[-1518.8,153.57],[-1519.61,151.65]]],
+  'service:-1519.39,161.15:-1525.29,157.45':[[[-1519.56,161.04],[-1525.29,157.45]]],
+  'service:-1524.08,168.62:-1529.94,164.92':[[[-1524.21,168.54],[-1529.94,164.92]]],
+
+  // The cinema now owns the forecourt and soundstage yard. Route the
+  // southern service lane through the parking opening, clear of the lobby.
   'service:-1294.51,170.44:-1290.42,168.68':[],
   'service:-1283.49,168.29:-1282.06,168.21':[],
   'service:-1282.06,168.21:-1281.36,168.19':[[[-1282.11,168.44],[-1281.36,168.19]]],
@@ -199,7 +208,7 @@ export async function buildExpansion(area:Expansion,cityTerrain:TerrainField,hoo
     loadGroundPaint(area.id,signal),
     area.extendsTerrain?loadGroundPaint(area.id,signal,'terrain-annual.webp'):undefined,
     area.id==='iit-hyderabad'?import('./iit-hyderabad-road-corrections.json').then(module=>module.default):
-      area.id==='reservoirs'?alluAccess:undefined,
+      area.id==='reservoirs'?reservoirAccess:undefined,
     area.id==='iit-hyderabad'?import('./iit-hyderabad-landcover.json').then(module=>module.default as Landcover):undefined,
   ]);
   if(area.extendsTerrain)await cityPaintReady;
@@ -612,6 +621,11 @@ export class ExpansionScene {
         mesh.name='site-water';
         return mesh;
       });
+      if(site.parkedBuses){
+        const {installParkedFleet}=await import('./parked-fleet');
+        if(this.signal.aborted){disposeTile(model);return;}
+        installParkedFleet(model,site.parkedBuses,coverage,this.signal);
+      }
       if(site.parkedVehicles){
         const {installParking}=await import('./street-parking');
         if(this.signal.aborted){disposeTile(model);return;}
@@ -696,7 +710,7 @@ export class ExpansionScene {
         if(distance<score){candidate=entry;score=distance;}
       }
     }
-    this.landmarkPreviews.update(view,trees&&span<750);
+    if(this.landmarkPreviews.update(view,trees&&span<750,span,1.4))pending=true;
     if(candidate&&!this.hooks.waitForMotion()){void this.buildArtwork(candidate);pending=true;}
     for(const tile of this.tiles.root.children){
       if(!tile.visible)continue;
