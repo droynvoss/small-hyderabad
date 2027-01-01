@@ -1,3 +1,5 @@
+import { easeRail, railOffset } from './rail-geometry.mjs';
+export { measuredRail } from './rail-geometry.mjs';
 import { inPlatformApproach, PlatformDispatch } from './rail-platforms.mjs';
 import { surveyedRunningPair } from './rail-pairs.mjs';
 
@@ -153,7 +155,10 @@ export function prepareTrainTrack(path,index,routeId){
   const result=[],stations=[],normals=[],samples=[];
   for(let i=1;i<points.length;i++){
     const [a,b]=points[i-1],[x,z]=points[i],size=lengths[i]-lengths[i-1];
-    const count=Math.max(1,Math.ceil(size/trackSample));
+    // The two branches of the Necklace Road wye run within a single
+    // ordinary sample. Resolve the common lead before choosing a pair.
+    const step=Math.abs(x+15)<36&&Math.abs(z+354)<22?.48:trackSample;
+    const count=Math.max(1,Math.ceil(size/step));
     for(let n=0;n<count;n++){
       const t=n/count;
       result.push([a+(x-a)*t,b+(z-b)*t]);
@@ -217,6 +222,7 @@ function offsetTrainTrack(path,centerline,stations,normals,samples,pairs,lengths
     if(usePlatformTrack)followSecunderabadPlatform(point);
     return point;
   });
+  easeRail(points,lengths);
   return {...path,points,lengths};
 }
 
@@ -283,7 +289,8 @@ function conflicts(a,b){
 export function reserve(move,from,to){
   const {path,halfLength,width}=move;
   const start=path.lengths[0];
-  const low=clamp(Math.min(from,to)-halfLength,start,path.length),high=clamp(Math.max(from,to)+halfLength,start,path.length);
+  const low=clamp(railOffset(path,Math.min(from,to),-halfLength),start,path.length);
+  const high=clamp(railOffset(path,Math.max(from,to),halfLength),start,path.length);
   const first=segmentAt(path.lengths,low),last=segmentAt(path.lengths,high);
   const points=[pointAt(path,first,low)];
   for(let i=first;i<last;i++)if(path.lengths[i]>low&&path.lengths[i]<high)points.push(path.points[i]);
@@ -549,7 +556,7 @@ function necklaceWindow(path){
 function convergingGap(move,position,lead){
   const {direction,halfLength}=move;
   const {path,distance}=position;
-  const front=distance+direction*halfLength;
+  const front=railOffset(path,distance,direction*halfLength);
   const end=clamp(front+direction*followReach,path.lengths[0],path.length);
   const run={path,width:move.width,halfLength:0};
   if(!conflicts(reserve(run,front,end),lead))return;
@@ -566,10 +573,10 @@ function convergingGap(move,position,lead){
 // a route only crossing the approach does not provide same-track headway.
 function rollingHeadway(move,position,other,lead){
   const {path,distance}=position,{direction,halfLength}=move;
-  const begin=clamp(distance+direction*halfLength,path.lengths[0],path.length);
+  const begin=clamp(railOffset(path,distance,direction*halfLength),path.lengths[0],path.length);
   const end=clamp(begin+direction*followReach,path.lengths[0],path.length);
   if(begin===end)return;
-  const rear=clamp(lead.distance-other.direction*other.halfLength,lead.path.lengths[0],lead.path.length);
+  const rear=clamp(railOffset(lead.path,lead.distance,-other.direction*other.halfLength),lead.path.lengths[0],lead.path.length);
   const rearIndex=segmentAt(lead.path.lengths,rear);
   const point=pointAt(lead.path,rearIndex,rear);
   const [a,b]=[lead.path.points[rearIndex-1],lead.path.points[rearIndex]];
@@ -752,9 +759,11 @@ export class RailTraffic {
       area??=reserve(move,edge(move.path,berth,-12),edge(move.path,berth,12));
       const otherPath=booking.path;
       const footprint=reserve({...other,path:otherPath},edge(otherPath,booking.at,-12),edge(otherPath,booking.at,12));
-      if(conflicts(area,footprint))return 1;
+      // A standing formation across the approach matters more than a
+      // possible conflict in the padded berth, even on parallel platforms.
       if(station==='hyderabad-deccan-nampally'&&Math.abs(position.distance-booking.at)<1&&
         conflicts(reserve(move,start,berth),position))return 2;
+      if(conflicts(area,footprint))return 1;
     }
     // A through service can be established on its running rail before a
     // platform route is booked. Check actual traffic before picking a berth,

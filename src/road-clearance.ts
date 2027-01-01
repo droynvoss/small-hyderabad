@@ -59,16 +59,27 @@ export class RoadClearance {
     }
   }
 
-  forEachOutline(west:number,north:number,east:number,south:number,visit:(ring:number[][],front:number[]|null,home:boolean)=>void){
-    this.forEachFootprint(west,north,east,south,ring=>{
+  *outlines(west:number,north:number,east:number,south:number){
+    // Keep the same footprint order as plot collision checks. Reuse the
+    // result object within a pass, so a dense block creates no per-wall garbage.
+    const next={ring:[] as number[][],front:null as number[]|null,home:false};
+    for(const ring of this.footprints(west,north,east,south)){
       const front=this.drawn.get(ring);
-      if(front!==undefined)visit(ring,front,this.homes.has(ring));
-    });
+      if(front===undefined)continue;
+      next.ring=ring;
+      next.front=front;
+      next.home=this.homes.has(ring);
+      yield next;
+    }
   }
 
   // Include outlines whose close-detail geometry hasn't arrived yet so a
   // planted entrance cannot occupy a future building. Visit each only once.
   forEachFootprint(west:number,north:number,east:number,south:number,visit:(ring:number[][])=>void){
+    for(const ring of this.footprints(west,north,east,south))visit(ring);
+  }
+
+  private *footprints(west:number,north:number,east:number,south:number){
     const left=coordinate(west),top=coordinate(north);
     for(let j=top;j<=coordinate(south);j++){
       const row=this.cells.get(j);
@@ -79,10 +90,19 @@ export class RoadClearance {
         for(const b of cell){
           if(i!==Math.max(left,coordinate(b.west-2))||j!==Math.max(top,coordinate(b.north-2)))continue;
           if(b.east<west||b.west>east||b.south<north||b.north>south)continue;
-          visit(b.p);
+          yield b.p;
         }
       }
     }
+  }
+
+  // One distance query clears all three points in open space. At turns
+  // and narrow doorways retain the exact two bumper checks.
+  vehicleFits(x:number,z:number,y:number,w:number,dx:number,dz:number){
+    const radius=w+Math.abs(dx)+Math.abs(dz);
+    const distance=this.nearbyDistance(x,z,y,Math.min(radius,2));
+    if(distance>=radius)return true;
+    return distance>=w&&this.nearbyDistance(x+dx,z+dz,y,w)>=w&&this.nearbyDistance(x-dx,z-dz,y,w)>=w;
   }
 
   nearbyDistance(x:number,z:number,y:number,best:number) {

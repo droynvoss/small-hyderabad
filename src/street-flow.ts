@@ -54,10 +54,13 @@ export function planLane(d:StreetDriver,path:StreetPath,index:number,distance:nu
   }
 }
 
+export type VehicleFit=(x:number,z:number,y:number,width:number,tipX:number,tipZ:number)=>boolean;
+
 // Two alternating occupancy grids let an approaching vehicle see a leader
 // even if the leader's mesh batch hasn't been updated yet. Only the visible
 // patch participates. The rest of the city runs on the cheap road clock.
 export class StreetFlow {
+  vehicleFits?:VehicleFit;
   signals?:import('./road-signals.mjs').SignalStops;
   hold?:import('./bus-clearance').CrossingHold;
   private prior=new BusSpace();
@@ -276,7 +279,9 @@ export class StreetFlow {
       }
       const u=x+shift*dz,v=z-shift*dx;
       if(this.obstacle(u,y,v,dx,dz,l,w))continue;
-      if(clearance&&(clearance(u,v,y,w)<w||clearance(u+dx*tip,v+dz*tip,y,w)<w||
+      if(this.vehicleFits){
+        if(!this.vehicleFits(u,v,y,w,dx*tip,dz*tip))continue;
+      }else if(clearance&&(clearance(u,v,y,w)<w||clearance(u+dx*tip,v+dz*tip,y,w)<w||
          clearance(u-dx*tip,v-dz*tip,y,w)<w))continue;
       d.shift=shift;
       d.frame=this.frame;

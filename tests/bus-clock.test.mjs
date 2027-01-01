@@ -212,3 +212,19 @@ test('a bus leaving a recessed stop can rejoin its lane before the next corner',
   assert.ok(driver.x>2);
   movingBuses.clear();
 });
+
+test('street occupancy keeps colliding buckets separate and drops old slots on reuse',()=>{
+  const space=new BusSpace();
+  const at=(x,z)=>space.first(x,0,z,1,0,.35,.12);
+  const a=space.add(0,0,0,1,0,.34,.15);
+  const b=space.add(0,0,8192,1,0,.32,.12);
+  assert.equal(at(-.1,-.1),a);
+  assert.equal(at(0,8192),b);
+  a.active=false;
+  assert.equal(at(0,0),undefined);
+  space.clear();
+  space.add(-2.02,0,-2.01,.6,.8,.6,.12);
+  assert.equal(at(-1.99,-1.98),a);
+  assert.equal(at(0,0),undefined);
+  assert.equal(at(0,8192),undefined);
+});

@@ -1,6 +1,6 @@
 // Use the live dispatcher, slot allocation and consist widths without a WebGL context.
 import { build } from 'esbuild';
-import { reserve } from '../src/rail-traffic.mjs';
+import { reserve, measuredRail } from '../src/rail-traffic.mjs';
 import { readFileSync } from 'node:fs';
 import { continuousRailways } from '../src/rail-centrelines.mjs';
 import { lallagudaChord } from '../src/express-time.ts';
@@ -27,6 +27,57 @@ function heading(m,p){
   const a=p.points[0],b=p.points.at(-1);
   return Math.atan2((b[1]-a[1])*m.direction,(b[0]-a[0])*m.direction);
 }
+// Check each generated alignment once, including the platform variants
+// actually booked this week. One world unit is ten metres.
+const inspected=new WeakSet(),lastPath=new Map();
+const geometry={paths:0,maxTurn:0,maxSwitchGap:0};
+function sample({points,lengths},d){
+  let lo=1,hi=points.length-1;
+  while(lo<hi){
+    const mid=(lo+hi)>>>1;
+    if(lengths[mid]<d)lo=mid+1;else hi=mid;
+  }
+  const a=points[lo-1],b=points[lo];
+  const t=(d-lengths[lo-1])/(lengths[lo]-lengths[lo-1]);
+  return [a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];
+}
+function inspect(path,m){
+  if(inspected.has(path))return;
+  inspected.add(path);
+  geometry.paths++;
+  const rail=measuredRail(path);
+  for(let i=1;i<rail.points.length;i++){
+    const d=rail.lengths[i],rate=(d-rail.lengths[i-1])/(path.lengths[i]-path.lengths[i-1]);
+    if(!(rate>.5&&rate<1.5))throw Error('Rail discontinuity on '+name(m)+' at '+rail.points[i]);
+    if(d<1||d>rail.length-1)continue;
+    const [x,z]=rail.points[i],[a,b]=sample(rail,d-1),[c,e]=sample(rail,d+1);
+    const turn=Math.abs(Math.atan2((x-a)*(e-z)-(z-b)*(c-x),(x-a)*(c-x)+(z-b)*(e-z)))*180/Math.PI;
+    if(turn>geometry.maxTurn){
+      geometry.maxTurn=turn;
+      geometry.sharpest=[name(m),x,z];
+    }
+  }
+}
+function checkSwitch(m,p){
+  const last=lastPath.get(m.key);
+  lastPath.set(m.key,p);
+  if(!last||last.path===p.path)return;
+  // Booking occurs before the move. Release occurs after clearing the points.
+  const d=p.path===m.path?p.distance:last.distance;
+  const a=measuredRail(last.path),b=measuredRail(p.path);
+  const start=a.at(d),end=b.at(d);
+  const count=Math.ceil(m.halfLength*2);
+  for(let i=0;i<=count;i++){
+    const offset=m.halfLength*(2*i/count-1);
+    if(Math.min(start,end)+offset<0||start+offset>a.length||end+offset>b.length)continue;
+    const [x,z]=sample(a,start+offset),[u,v]=sample(b,end+offset);
+    const gap=Math.hypot(x-u,z-v);
+    if(gap>geometry.maxSwitchGap){
+      geometry.maxSwitchGap=gap;
+      geometry.switchAt=[name(m),x,z];
+    }
+  }
+}
 traffic.update=(moves,now)=>{
   const positions=update(moves,now);
   for(const m of moves){
@@ -36,6 +87,9 @@ traffic.update=(moves,now)=>{
       summary.entryWait=Math.max(summary.entryWait,(now-deferred.get(m.key))/1000);
       continue;
     }
+    inspect(m.path,m);
+    inspect(p.path,m);
+    checkSwitch(m,p);
     deferred.delete(m.key);
     if(!seen.has(m.key)){seen.add(m.key);summary.runs++;}
     if(traffic.firstBlocker(m.key,p)!==undefined)summary.overlaps++;
@@ -85,5 +139,6 @@ for(let s=0;s<days*86400;s+=step){
   if(s%86400===0)console.log('Day',s/86400+1,summary);
 }
 if(tracked.size)console.log('Max endpoint overrun (seconds, null if absent)',Object.fromEntries(tracked));
-console.log(summary);
+console.log(summary,geometry);
+if(geometry.maxTurn>10||geometry.maxSwitchGap>.035)process.exitCode=1;
 if(summary.overlaps||summary.opposing||summary.reversals||summary.signalStops)process.exitCode=1;
