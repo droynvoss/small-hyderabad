@@ -15,9 +15,9 @@ const palettes={
   },
   oldCity:{
     bounds:[-25,307,222,588],edge:23,
-    walls:['#d8dcde','#dbb88d','#dfe3e3','#a8bb9d','#c0917d','#d8c7ae','#e4e6e5'],
-    roofs:['#d5dade','#dec7ad','#dfe4e5','#c4b6ab','#e4e6e7','#cab8a5','#eaecea'],
-    main:'#74716c',local:'#9b9081',path:'#b8a58c',shoulder:'#aa9c86',
+    walls:['#dae3e5','#dbb482','#94beb5','#c1ce9d','#d59283','#b3b3c9','#f0ede5'],
+    roofs:['#bfcbd3','#d1b39d','#d7dfde','#afb8b3','#d7c3b6','#bbc0cb','#ece8df'],
+    main:'#586169',local:'#858484',path:'#b8a58c',shoulder:'#aa9c86',
   },
   raidurg:{
     bounds:[-1122,-445,-744,-28],edge:23,
@@ -26,6 +26,18 @@ const palettes={
     main:'#626d71',local:'#858980',path:'#b4aa98',shoulder:'#a7a997',
   },
 } as const;
+
+// Pair plaster with a sunlit roof in the same pigment family. Mix in linear
+// light once per swatch, leaving surveyed materials and signs untouched.
+const plaster=['#edbf98','#84c4bc','#dc8f70','#96cb88','#e6ad8b','#efc489','#9cbfcc'].map(hex=>new T.Color(hex));
+function buildingPaint(p:{walls:readonly string[];roofs:readonly string[]}){
+  // The old city's painted limewash and concrete terraces already have a
+  // paired palette. Don't glaze them a second time with the regional plaster.
+  if(p===palettes.oldCity)return {walls:p.walls.map(c=>new T.Color(c)),roofs:p.roofs.map(c=>new T.Color(c))};
+  const walls=p.walls.map((hex,i)=>new T.Color(hex).lerp(plaster[i],.38));
+  const roofs=p.roofs.map((hex,i)=>new T.Color(hex).lerp(walls[i],.53).multiplyScalar(.96));
+  return {walls,roofs};
+}
 
 // Hypothetical surfaces use four adjoining pigment families. Surveyed colours take priority.
 const broadPalettes=[
@@ -45,7 +57,7 @@ const broadPalettes=[
     walls:['#e3e9e9','#e5c3a1','#e89c7c','#9fc6ae','#dba698','#e9edee','#f5f2ed'],
     roofs:['#dfe4e5','#e8dac4','#e4e6e7','#c8d3d1','#eaecea','#e8c0a7','#d5dade'],
   },
-].map(palette=>({walls:palette.walls.map(hex=>new T.Color(hex)),roofs:palette.roofs.map(hex=>new T.Color(hex))}));
+].map(buildingPaint);
 
 export const cityPigment={roads:{main:'#46546a',local:'#636979',path:'#d4ad79',shoulder:'#ba9978'}};
 
@@ -69,7 +81,7 @@ const paletteRows=Object.entries(palettes).map(([id,p])=>{
   return {
     id:id as ArtDistrict,bounds:p.bounds,edge:p.edge,
     sphereBounds:new T.Box3(new T.Vector3(west,-Infinity,north),new T.Vector3(east,Infinity,south)),
-    walls:p.walls.map(color=>new T.Color(color)),roofs:p.roofs.map(color=>new T.Color(color)),
+    ...buildingPaint(p),
     roads:{
       main:new T.Color(p.main),local:new T.Color(p.local),
       path:new T.Color(p.path),shoulder:new T.Color(p.shoulder),

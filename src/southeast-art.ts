@@ -37,6 +37,7 @@ export function railings(art:SiteArt,line:Ring,height=.17,paint=rail) {
 
 export function bench(art:SiteArt,x:number,z:number,heading:number) {
   const a=yard(art,x,z,heading),y=a.grade(0,0)+.105;
+  art.seatShade(x,z,heading,y,.295,.135);
   a.box(0,0,.295,.123,.029,y+.061,'#9d7657');
   a.box(0,.062,.295,.024,.056,y+.097,'#ae896b');
   for(const u of [-.099,.099])a.box(u,0,.027,.094,.065,y,rail);

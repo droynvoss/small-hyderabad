@@ -10,8 +10,8 @@ export function groveShape(close:boolean,street:boolean,site=false,form:'standar
   // Keep the blue-green shadow and the yellow-green tips in separate
   // pigments. Scaling a single green left the underside almost black.
   const spreading=form!=='standard',flower=form==='flower';
-  const deep=new T.Color(street?'#35744c':'#2c654e');
-  const light=new T.Color(street?'#89b65c':'#78a259');
+  const deep=new T.Color(street?'#377956':'#306e56');
+  const light=new T.Color(street?'#a7c954':'#91b751');
   const bark=new T.Color('#75523a'),shade=new T.Color('#a6b791');
   const guides:T.Vector3[]=[];
   const smooth=new Map<Vertex,T.Vector3>();
@@ -71,15 +71,15 @@ export function groveShape(close:boolean,street:boolean,site=false,form:'standar
     skirt.forEach((v,i)=>{v[0]*=.9+.1*Math.sin(i*1.84);v[2]*=.84+.16*Math.cos(i*2.1);});
     for(let i=0;i<sides;i++)triangle([0,.022,0,.81],skirt[(i+1)%sides],skirt[i],shade);
   }
-  function crown(x:number,y:number,z:number,r:number,h:number,n:number,turn:number,blooms=false){
-    const lo=ring(r,y,.27,n,turn),hi=ring(r*.79,y+h*.63,.66,n,turn+.46);
+  function crown(x:number,y:number,z:number,r:number,h:number,n:number,turn:number,blooms=false,tone=1){
+    const lo=ring(r,y,.31*tone,n,turn),hi=ring(r*.74,y+h*.69,.74*tone,n,turn+Math.PI/n);
     for(const v of [...lo,...hi]){
-      const scale=.83+rand()*.17;
-      v[0]=x+v[0]*scale;v[1]+=h*(rand()-.5)*.28;v[2]=z+v[2]*scale;
-      v[3]*=.82+rand()*.34;
+      const scale=.895+rand()*.105;
+      v[0]=x+v[0]*scale;v[1]+=h*(rand()-.5)*.21;v[2]=z+v[2]*scale;
+      v[3]*=.89+rand()*.22;
     }
     join(lo,hi);
-    const summit:Vertex=[x-.19*r,y+h,z+.09*r,1],base:Vertex=[x,y-.42*h,z,.04];
+    const summit:Vertex=[x-.125*r,y+h,z+.09*r,tone],base:Vertex=[x,y-.42*h,z,.04];
     for(let i=0;i<n;i++){
       const j=(i+1)%n;
       // Break the roll of the top into pairs of lighter brush-like facets.
@@ -104,19 +104,23 @@ export function groveShape(close:boolean,street:boolean,site=false,form:'standar
   if(spreading&&close){
     // Interlocking lobes leave notches of sky along the silhouette. The
     // central spray is raised, so its top is visible between the shoulders.
-    crown(-.051,.61,.042,.60,.39,4,.26,flower);
-    const sprays=flower?5:4;
+    crown(-.051,.61,.042,.64,.39,flower?5:6,.26,flower);
+    const sprays=flower?4:3;
     for(let i=0;i<sprays;i++){
-      const a=i*2*Math.PI/sprays+.21+rand()*.21,w=(flower?.426:.535)+rand()*.086,r=.995-w;
+      const a=i*2*Math.PI/sprays+.21+rand()*.21,w=(flower?.485:.548)+rand()*.081,r=.995-w;
       const bottom=(flower?.485:.448)+rand()*.092;
-      crown(Math.cos(a)*r,bottom,Math.sin(a)*r,w,.31+rand()*.085,4,a,flower&&(i===1||i===4));
+      crown(Math.cos(a)*r,bottom,Math.sin(a)*r,w,.31+rand()*.085,flower?4:5,a,flower&&(i===1||i===3),.86+i*.075);
     }
-  }else crown(0,shoulder,0,spreading?.99:.805,1-shoulder,5,.16,flower);
-  if(!spreading&&(close||site))for(let i=0;i<(site?1:5);i++){
-    const a=i*Math.PI*.4+(rand()-.5)*.31;
-    const width=.36+rand()*.15,r=.962-width;
-    const y=shoulder+(i%2?.14:-.025)+rand()*.067;
-    crown(r*Math.cos(a),y,r*Math.sin(a),width,Math.min(.995-y,.248+rand()*.146),4,a);
+  }else if(close){
+    // Spend the same 100 canopy triangles on rounder shoulders. A small
+    // sunny lobe overlaps the crown, with a cooler one low on the other side.
+    crown(-.04,shoulder+.066,.035,.704,1-shoulder-.066,7,.14);
+    crown(.49,shoulder+.027,.14,.469,.401,6,.26,false,1.12);
+    crown(-.415,shoulder-.013,-.19,.524,.37,6,2.01,false,.84);
+    crown(-.185,shoulder+.016,.45,.478,.327,6,1.15,false,.97);
+  }else{
+    crown(0,shoulder,0,spreading?.99:.848,1-shoulder,5,.16,flower);
+    if(site)crown(.458,shoulder+.012,.136,.512,.389,4,.32,false,.87);
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
@@ -129,7 +133,7 @@ export function groveShape(close:boolean,street:boolean,site=false,form:'standar
   guides.forEach((g,i)=>g.add(normal.fromBufferAttribute(normals,i+start)));
   for(const g of smooth.values())g.normalize();
   guides.forEach((g,i)=>{
-    normal.fromBufferAttribute(normals,i+start).lerp(g,.69).normalize();
+    normal.fromBufferAttribute(normals,i+start).lerp(g,.79).normalize();
     normals.setXYZ(i+start,normal.x,normal.y,normal.z);
   });
   return geometry;

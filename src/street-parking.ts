@@ -1,3 +1,4 @@
+import { ContactShades } from './contact-shades';
 import { applyIllustratedMaterial } from './illustrated-material';
 import * as T from 'three';
 import { applySiteCoverage,type SiteCoverage } from './site-detail-fade';
@@ -13,6 +14,16 @@ export type ParkedVehicle={
 // assets face along X, the street models along Z. One draw per body style.
 export function installParking(group:T.Group,spots:ParkedVehicle[],coverage:SiteCoverage,signal:AbortSignal){
   const origin=group.position.clone();
+  const shades=new ContactShades(group,spots.length,false,coverage);
+  shades.mesh.position.copy(origin).negate();
+  // Don't leave ghosts on the pavement while a vehicle asset is loading.
+  function shadeBays(bays:ParkedVehicle[]){
+    for(const {kind,x,y,z,turn,length} of bays){
+      const width=length*(kind==='scooter'?.34:kind==='truck'?.31:.45);
+      shades.add(x,y,z,Math.PI/2-turn,width,length,.9);
+    }
+    shades.finish();
+  }
   function batch(bays:ParkedVehicle[],geometry:T.BufferGeometry,material:T.MeshStandardMaterial,axis:'x'|'z',tint=false){
     geometry.computeBoundingBox();
     const bounds=geometry.boundingBox!,size=bounds.getSize(new T.Vector3());
@@ -38,6 +49,7 @@ export function installParking(group:T.Group,spots:ParkedVehicle[],coverage:Site
     if(kind==='car'){
       // The same compact hatchback used by traffic, with instanced paint.
       const {body,trim}=createCarGeometry(1,bays.length<=20);
+      shadeBays(bays);
       batch(bays,body,new T.MeshStandardMaterial({vertexColors:true}),'z',true);
       batch(bays,trim,new T.MeshStandardMaterial({vertexColors:true}),'z');
       continue;
@@ -47,6 +59,7 @@ export function installParking(group:T.Group,spots:ParkedVehicle[],coverage:Site
       if(signal.aborted)return;
       const asset=await loadPaintedAsset(kind);
       if(signal.aborted){disposePaintedAsset(asset);return;}
+      shadeBays(bays);
       const {geometry,material}=asset;
       const colors=geometry.getAttribute('color');
       if(kind==='truck'||kind==='cab'){

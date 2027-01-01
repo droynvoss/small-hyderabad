@@ -5,6 +5,7 @@ import { frame, type Ring } from './site-model-kit';
 import roofSurvey from './safilguda-roof-colors.json';
 
 const blue=new Set(roofSurvey.blue),clay=new Set(roofSurvey.clay);
+const lime=new T.Color('#ffe7bc');
 const weathered=new T.Color('#9d9381'),metal=new T.Color('#7594a1');
 const clayTile=new T.Color('#a5806c'),cement=new T.Color('#a8a297'),edge=new T.Color('#dbd1bc');
 const tankPaint=new T.Color('#353e42'),tankSide=new T.Color('#4e595b'),tankCap=new T.Color('#657071');
@@ -80,7 +81,10 @@ export function addDistrictRoofDetails(
   const office=profile===2||profile===4||/office|commercial|hospital|mall|industrial|warehouse/.test(building.k??'')
     ||(building.k==='yes'&&w*d>=5&&height>=1.65);
   const finish=roof.clone().lerp(edge,.68);
-  if(points.length===4&&seed%4!==0){
+  const neighbourhood=neighbourhoodNameAt(local.x,local.z);
+  const warm=neighbourhood==='old'||neighbourhood==='begum'||neighbourhood==='secunderabad';
+  if(warm&&!surveyColor)finish.lerp(lime,neighbourhood==='old'?.09:.70);
+  if(points.length===4&&(seed%4!==0||warm)){
     const inset=1-Math.min(.085,.064/Math.min(w,d));
     const rim=(scale:number):Ring=>points.map(([a,b])=>[local.x+(a-local.x)*scale,local.z+(b-local.z)*scale]);
     const outside=rim(.994),inside=rim(inset);
@@ -104,14 +108,13 @@ export function addDistrictRoofDetails(
   const flip=seed%2?1:-1,back=seed%5<2?-1:1;
   const u=w*.20*flip,v=d*.14*back;
   const garden=local.x>670&&local.z< -585;
-  const neighbourhood=neighbourhoodNameAt(local.x,local.z);
   const courtyard=neighbourhood==='himayatnagar'||(local.z>290&&Math.abs(local.x)<300);
-  const gardenTerrace=residentialLane(neighbourhood)&&!courtyard;
+  const gardenTerrace=(residentialLane(neighbourhood)||neighbourhood==='banjara'||neighbourhood==='kphb')&&!courtyard;
   const high=top+(office?.25:height>1.5?.246:.212);
   const sunroom=!office&&w>1.05&&d>.77&&seed%7<2;
   // Small sloping rain covers over market stair enclosures. The high
   // edge stays below the terrace cell's +.30 culling bound.
-  const marketCover=(neighbourhood==='abids'||neighbourhood==='secunderabad'||neighbourhood==='ranigunj'||neighbourhood==='rtc'||neighbourhood==='malakpet')&&seed%5<3&&!building.roofMaterial&&!building.roofColor;
+  const marketCover=(warm||neighbourhood==='abids'||neighbourhood==='ranigunj'||neighbourhood==='rtc'||neighbourhood==='malakpet')&&seed%5<3&&!building.roofMaterial&&!building.roofColor;
   const raised=marketCover?high+.037:high;
   solid(panel(u,v,Math.min(office?.53:.34,w*.30),Math.min(office?.46:.28,d*.40)),
     [raised,high,high,raised],marketCover?(seed%2?clayTile:collectorBlue):sunroom?shadeCloth[seed%4]:finish,

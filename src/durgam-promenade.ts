@@ -29,6 +29,7 @@ export function rail(art:SiteArt,a:Vertex,b:Vertex,spacing=.28){
 }
 
 export function bench(art:SiteArt,x:number,z:number,angle:number,y=art.floor(x,z)+pathY){
+  art.seatShade(x,z,angle,y,.25,.108);
   for(const side of [-1,1])art.box(x+.087*side*Math.cos(angle),z-.087*side*Math.sin(angle),.025,.066,.052,y,iron,angle);
   art.box(x,z,.246,.076,.016,y+.052,'#b48157',angle);
   art.box(x+.036*Math.sin(angle),z+.036*Math.cos(angle),.246,.014,.065,y+.065,'#956344',angle);

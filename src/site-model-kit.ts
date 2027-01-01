@@ -1,3 +1,4 @@
+import { ContactShades } from './contact-shades';
 import type { BoatHours } from './sagar-boats';
 import { pointInPolygon } from './geo.mjs';
 import { siteTree } from './tree-crown';
@@ -222,6 +223,10 @@ export class SiteArt {
     }
     const count=Math.min(14,Math.ceil(distances.at(-1)!*.95));
     (this.passengerWalks??=[]).push({from:points[0],to:points.at(-1)!,path:{points,distances},count,kind:'metro'});
+  }
+  private furniture?:number[];
+  seatShade(x:number,z:number,angle:number,y:number,width:number,depth:number){
+    (this.furniture??=[]).push(x,y,z,angle,width,depth);
   }
   parkedVehicles?:import('./street-parking').ParkedVehicle[];
   parkVehicle(kind:import('./street-parking').ParkedVehicle['kind'],x:number,z:number,turn:number,length:number,lift=.074,paint?:string){
@@ -711,6 +716,8 @@ export class SiteArt {
             applySiteCoverage(material,coverage,true);
           }
           const mesh=new T.Mesh(geometry,material);
+          // Building vertices are already relative to the site's origin.
+          mesh.matrixAutoUpdate=false;
           mesh.name=batch.hours==='lights'?'navigation-lights':finish;
           mesh.visible=finish!=='window-light'&&!batch.hours;
           if(batch.hours==='venue'){
@@ -751,6 +758,12 @@ export class SiteArt {
       }
       if(hasProps)illustrateProps(group);
       if(this.signs)installSigns(group,this.signs,coverage,this.origin);
+      if(this.furniture){
+        const f=this.furniture,shades=new ContactShades(group,f.length/6,false,coverage);
+        shades.mesh.position.copy(group.position).negate();
+        for(let i=0;i<f.length;i+=6)shades.add(f[i],f[i+1],f[i+2],f[i+3]+Math.PI/2,f[i+5],f[i+4],.75);
+        shades.finish();
+      }
       complete=true;
     }finally{
       if(!complete){

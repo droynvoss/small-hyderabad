@@ -232,21 +232,38 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
     const kind=dry?2:(Math.abs(Math.round(tree.x*107+tree.z*77))%4===0?1:0);
     const grove=tree.kind==='grove';
     const garden=!coverage&&!dry&&tree.kind!=='survey-tree'&&tree.kind!=='sandalwood'&&tree.kind!=='verge';
-    const cell=grove||garden?(close?32:54):close?24:48;
+    // Ordinary city trees arrive in 200-unit tiles. Align distant batches
+    // with their quarters, retaining the fine street and KBR survey grids.
+    const cell=!close&&!coverage?100:grove||garden?(close?32:54):close?24:48;
     const mature=tree.h>.67&&!dry;
     const scanned=close&&mature&&seed%11===0;
     const detailedTree=(close||tree.kind==='survey-tree')&&mature&&seed%11<2;
     const detailedShrub=dry&&(close||tree.kind==='understory')&&seed%7===0;
     // Dense survey stands use the same stepped silhouette at both scales.
     // Reserve the high triangle botanical specimens for individual plantings.
-    const shade=garden&&tree.s>.36&&(illustratedQuarter(tree.x,tree.z)||tree.s>.45&&seed%4===0);
-    const shapeId=grove||coverage?12:shade?(seed%13===0?15:14):garden?13:
+    const shade=garden&&tree.s>.36&&(illustratedQuarter(tree.x,tree.z)?seed%3!==0:tree.s>.45&&seed%4===0);
+    // Keep the flowering cycle independent of both shade selection cycles.
+    const shapeId=grove||coverage?12:shade?(seed%11===0?15:14):garden?13:
       tree.kind==='verge'?(seed%9===0?11:10):tree.kind==='sandalwood'?9:
       detailedTree?6:detailedShrub?7:close&&mature&&seed%11<5?8:kind+(scanned?3:0);
     const id=coverage||grove||garden||trees.length>120||close&&shapeId<10?[Math.floor(tree.x/cell),Math.floor(tree.z/cell),shapeId].join(':'):String(shapeId);
     const batch=cells.get(id);
     if(batch)batch.push(tree);
     else cells.set(id,[tree]);
+  }
+  // Sparse forms (e.g. flowering trees) otherwise add a draw per occupied
+  // quarter for just a handful of crowns. The tile already bounds them.
+  if(!close&&!coverage){
+    const sparse=new Map<string,CanopyTree[]>();
+    for(const [key,batch] of cells){
+      if(batch.length>24||!key.includes(':'))continue;
+      const shape=key.slice(key.lastIndexOf(':')+1);
+      const combined=sparse.get(shape);
+      if(combined)combined.push(...batch);
+      else sparse.set(shape,batch);
+      cells.delete(key);
+    }
+    for(const [shape,batch] of sparse)cells.set('tile:'+shape,batch);
   }
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:1});
   applyIllustratedMaterial(material,.98,'foliage');
@@ -274,10 +291,12 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
       // World coordinates keep the palette continuous at tile boundaries.
       const warmth=type>=12?.5+.23*Math.sin(x*.18+z*.09)+.14*Math.sin(z*.25-x*.11)+(seed%13-6)*.024:(seed%13)/12;
       if(type===15)c.setRGB(1.08,tone,1.01);
-      else if(type>=12)c.setRGB(tone*(.57+.89*warmth),tone,tone*(1.35-.67*warmth));
+      else if(type>=12)c.setRGB(tone*(.64+.72*warmth),tone,tone*(1.28-.62*warmth));
       else c.setRGB(tone*(.82+.57*warmth),tone,tone*(1.12-.43*warmth));
       instances.setColorAt(index,c);
     }
+    // Compute the bounds during the tile's time slice, before first draw.
+    instances.computeBoundingSphere();
     group.add(instances);
     yield;
   }
