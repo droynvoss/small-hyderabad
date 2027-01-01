@@ -6,7 +6,10 @@ import broadwayFootprint from './banjara-bsr-one-footprint.json';
 import { northParadePlaces } from './north-parade-places';
 import { begumpetRowPlaces } from './begumpet-row-places';
 
+import { greenlandsPlaces } from './greenlands-places';
+
 export const centralPlaces = {
+  ...greenlandsPlaces,
   ...northParadePlaces,
   ...begumpetRowPlaces,
   mantra:{

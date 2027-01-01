@@ -8,10 +8,12 @@ import { centralFrontage, isFrontage, type FrontageKey } from './central-frontag
 import { northParade, inNorthParade, type NorthParadeKey } from './north-parade-models';
 import { begumpetRow, inBegumpetRow, type BegumpetKey } from './begumpet-row-models';
 
-export type CentralKey=keyof typeof survey|FrontageKey|BegumpetKey|NorthParadeKey;
+import { greenlandsBlock, inGreenlands, type GreenlandsKey } from './greenlands-models';
+
+export type CentralKey=GreenlandsKey|keyof typeof survey|FrontageKey|BegumpetKey|NorthParadeKey;
 
 export function centralSite(k:string):k is CentralKey {
-  return Object.hasOwn(survey,k)||isFrontage(k)||inBegumpetRow(k)||inNorthParade(k);
+  return inGreenlands(k)||Object.hasOwn(survey,k)||isFrontage(k)||inBegumpetRow(k)||inNorthParade(k);
 }
 
 // Forecourt depths stop at the near edge of each approach road. The western
@@ -195,6 +197,7 @@ function* satyamFront(art:SiteArt,face:Wall,y:number) {
 
 export function* centralCorridor(art:SiteArt,key:CentralKey,height:number) {
   if(inNorthParade(key))return yield* northParade(art,key,height);
+  if(inGreenlands(key))return yield* greenlandsBlock(art,key,height);
   if(inBegumpetRow(key))return yield* begumpetRow(art,key,height);
   if(isFrontage(key))return yield* centralFrontage(art,key,height);
   const [edge,depth,paint,accent,levels]=sites[key];
