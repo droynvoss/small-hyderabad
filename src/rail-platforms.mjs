@@ -1,3 +1,4 @@
+import { easeRail } from './rail-geometry.mjs';
 import survey from './rail-platform-survey.json' with {type:'json'};
 
 // Platform tracks and both approaches are traced through connected OSM rail
@@ -138,6 +139,32 @@ function variant(path,window,option,mode,at){
   const points=[],distances=[];
   const push=(p,d)=>{
     if(distances.length&&d-distances.at(-1)<.0003)return;
+    // Some surveyed platform lines have only endpoints tens of metres
+    // apart. Give the easing kernel samples either side of their turnouts,
+    // without resampling the shared approach outside this booking.
+    const start=distances.at(-1);
+    if(start>=low&&d<=high&&d-start>1){
+      const a=points.at(-1),steps=Math.ceil(d-start);
+      for(let i=1;i<steps;i++){
+        const t=i/steps;
+        const sample=[a[0]+(p[0]-a[0])*t,a[1]+(p[1]-a[1])*t];
+        // Match the running line tangent at each booking boundary. The
+        // cubic correction vanishes with zero slope at the surveyed lead.
+        const entry=start===low&&mode!=='start',exit=d===high&&mode!=='end';
+        if(entry||exit){
+          const sign=entry?1:-1,u=entry?t:1-t,anchor=entry?a:p;
+          const outside=position(path,entry?low-1:high+1);
+          const dx=anchor[0]-outside[0],dz=anchor[1]-outside[1],span=Math.hypot(dx,dz);
+          if(span>.01){
+            const weight=u*(1-u)**2;
+            sample[0]+=weight*(dx*(d-start)/span-sign*(p[0]-a[0]));
+            sample[1]+=weight*(dz*(d-start)/span-sign*(p[1]-a[1]));
+          }
+        }
+        points.push(sample);
+        distances.push(start+(d-start)*t);
+      }
+    }
     points.push(p);distances.push(d);
   };
   const append=(line,left,right)=>{
@@ -168,6 +195,7 @@ function variant(path,window,option,mode,at){
   }
   if(points.length<2)return path;
   const route={...path,points,lengths:Float32Array.from(distances),length:distances.at(-1)};
+  easeRail(points,route.lengths,low,high);
   window.variants.set(key,route);
   return route;
 }
@@ -232,6 +260,9 @@ function optionsFor(move,window,{mode}){
   // Charlapalli's west arrivals can terminate on the relief pair at 6.
   // Keep 4 available for the only continuous eastbound express lead.
   const priority=option=>{
+    // Long formations overhang the short Nampally platforms into the
+    // shared throat. Prefer the deep berths when the approach allows.
+    if(terminal&&move.halfLength>13)return option.number>=4?0:1;
     if(station.id==='lingampalli'&&travel<0&&mode==='end'&&option.stub)return 0;
     if(relief)return option.number===6?0:1;
     if(eastern&&mode==='through'&&option.number===3)return 0;

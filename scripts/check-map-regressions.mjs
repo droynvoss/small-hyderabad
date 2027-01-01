@@ -322,13 +322,17 @@ async function overviewCheck(tab,fixture){
         const expected=stations.filter(s=>s.kind==='metro'&&!s.offMap).length;
         await until(async()=>!(await tab.call('cityOverview')).animating,'Metro network fitted');
         assert.ok(await tab.evaluate("!document.querySelector('.gesture-hint').getClientRects().length"),'Loading hints must clear the Metro map');
-        const targets=await tab.evaluate(`[...document.querySelectorAll('.station-symbol.metro')].map(symbol=>{
+        const stops=await tab.evaluate(`[...document.querySelectorAll('.station-symbol.metro')].map(symbol=>{
           const pin=symbol.parentElement,rect=pin.getBoundingClientRect();
           const target=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
-          return pin.contains(target)?null:pin.dataset.tip;
+          return {name:pin.dataset.tip,visible:getComputedStyle(pin).visibility==='visible',
+            hit:pin.contains(target),named:!pin.classList.contains('station-compact')};
         })`);
-        assert.equal(targets.length,expected);
-        assert.deepEqual(targets.filter(Boolean),[],'Every Metro marker must have an unobstructed hit target');
+        assert.equal(stops.length,expected,'Every station should remain registered for zoom and search');
+        const targets=stops.filter(s=>s.visible);
+        assert.ok(targets.length>0&&targets.length<expected,'Declutter repeated icons in network view');
+        assert.deepEqual(targets.filter(s=>!s.hit).map(s=>s.name),[],'Visible Metro markers must be unobstructed');
+        assert.ok(targets.some(s=>s.named&&s.name==='Ameerpet'),'Retain the interchange name');
         const metroSummary=()=>tab.evaluate("document.querySelector('#transport-status').textContent");
         await until(async()=>/^3 lines · 57 stations · \d+ trains · 2026 timetable$/.test(await metroSummary()),'Metro schedule');
         const summary=await metroSummary();

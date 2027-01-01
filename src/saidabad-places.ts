@@ -14,6 +14,21 @@ function place(key:Landmark,id:string,name:string,category:string,center:MapPoin
 }
 
 export const supersededSaidabadFootprints=[
+  // Replaced by the garden, gate aprons and pool on the surveyed plots.
+  '040fdaa7-62bb-4055-ad15-22af57b87d3c',
+  '168c5483-5557-4800-862b-dfe21b1c2074',
+  '0754e732-4362-402a-a7a0-ed4876c6172b',
+  '9e6a3d30-5466-42c1-a7a1-ad1734bb9a38',
+  'cc3bdc08-ef75-4484-bb88-dd080d9f8dbf',
+  '62912ec9-4338-451d-8165-797a26020d03',
+  '43a16349-9178-49c1-bf0f-900dcd471078',
+  'b6328a04-66eb-4435-9773-370c031df454',
+  '436d4dca-b3cc-4e51-8953-eac7e73aaff0',
+  '6afdd6be-b721-4a6d-a1ab-6f0993a0276c',
+  'dc861628-0a63-4cd9-afc0-836712980bf5',
+  '13d8d04d-c27b-485b-bf8a-63afdbf8692e',
+  '12d48b64-4960-4382-b6ef-e4eb3a101aca',
+
   'fdefd57e-96cf-439c-8405-95bed81d0f89',
   'ce2e2334-e547-4e44-865b-b46995dfc9cb',
   'b752e2db-39ca-423c-bb8f-095b85882da1',
@@ -68,8 +83,16 @@ export const saidabadSites=[
     [407.8,524.53],26,.78,.53,17,
     'The fruit and vegetable market fills the lanes west of the flyover. The passage by Durgamatha Chowk connects the smaller stalls to the main covered market.',{
       pin:[405.3,526.2],aliases:['Madanapet Market','Madannapet Vegetable Market','Saidabad Vegetable Market','Madannapet Wholesale Market']}),
+  place('bps','bps-twin-towers','BPS Twin Towers','Champapet · Apartments',
+    [477,610.6],20,2.48,7.6,10,
+    'Two parallel residential towers rise above a shared courtyard off Champapet Road. The clubhouse and swimming pool are at the back of the grounds.',{
+      aliases:['Namishree BPS Twin Towers','BPS Twin Towers Saidabad']}),
+  place('vidyapeet','sangam-laxmibai-vidyapeet','Sangam Laxmibai Vidyapeet','Vinay Nagar · Education',
+    [462,569.4],30,.39,1.67,16,
+    'The Vidyapeet campus brings together M H Gupta High School for Girls, Sangam Laxmibai Junior College and Bojjam Narasimhulu Pharmacy College for Women beside Bhoj Reddy Engineering College.',{
+      pin:[462,567.5],aliases:['M H Gupta High School for Girls','MH Gupta High School','Sangam Laxmibai Junior College for Girls','Bojjam Narasimhulu Pharmacy College for Women','BNPCW']}),
   place('college','bhoj-reddy-engineering-college','Bhoj Reddy Engineering College for Women','Vinay Nagar · College',
-    [473.1,576.45],25,.86,1.29,16,
+    [474.9,571.4],32,.20,1.67,18,
     'Academic and hostel blocks sit among the courtyards and trees off Vinay Nagar Main Road in Saidabad.',{
       pin:[472.5,579.6],aliases:['BRECW','Bhoji Reddy College','Bhoj Reddy College Saidabad','Bhoj Reddy Engineering College']}),
   place('crida','icar-crida-santoshnagar','ICAR–CRIDA','Santoshnagar · Agricultural research',

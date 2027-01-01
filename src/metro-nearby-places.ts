@@ -54,6 +54,12 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
     ...(site.id==='amsri-central-court'&&{angle:-2.48}),
     importance:important?4:2,detailSpan:important?[66,146]:[36,104],labelSpan:important?190:107,
     clearTrees:site.id==='navketan-complex'?[345.95,-405.7,349.85,-402.4]:site.id==='begumpet-hockey-stadium'?[136.65,-448.25,151.20,-430.30]:undefined,
+    ...(site.id==='gowra-trinity'&&{
+      name:'Passport Seva Kendra, Begumpet',category:'Begumpet · Public services',
+      center:[111.6,-414.55] as MapPoint,pin:[111.74,-416.3] as MapPoint,span:11.3,angle:-2.82,
+      clearTrees:[108.78,-418.44,114.56,-413.58] as [number,number,number,number],
+      importance:4,labelSpan:144,lift:2.65,detailSpan:[58,121] as [number,number],
+    }),
     ...(site.style==='esi'&&{
       span:42,detailSpan:[80,161] as [number,number],
       clearTrees:[-281.6,-489.45,-249.98,-461.08] as [number,number,number,number],
@@ -75,7 +81,7 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
       detailSpan:[79,142] as [number,number],labelSpan:141,importance:4,
     }),
     fact:site.id==='eflu-tarnaka'?'The Hyderabad campus in Tarnaka brings the language laboratories, Ramesh Mohan Library and teaching blocks together with residences and a heritage well.':site.fact??(site.near?`${name} is near ${site.near} Metro Station.`:''),
-    aliases:site.aliases??(site.id==='gowra-trinity'?['Passport Seva Kendra Begumpet','Begumpet PSK']:
+    aliases:site.aliases??(site.id==='gowra-trinity'?['Gowra Trinity','Begumpet PSK','PSK Begumpet','Begumpet Passport Office']:
       site.id==='splendid-towers'?['Airtel Begumpet','Airtel Rasoolpura']:
       site.id==='saptagiri-towers'?['Sapthagiri Towers','Pantaloons Begumpet']:
       site.id==='klk-estate'?['KLK Estate','Khan Latif Khan Estate']:
@@ -86,7 +92,7 @@ export const metroNearbySites:CitySite[]=sites.map(site=>{
       site.style==='mehfil'?['Mehfil']:site.style==='ngri'?['NGRI','CSIR-NGRI']:
       site.style==='esi'?['ESI Hospital','ESIC Sanathnagar']:undefined),
     footprintIds:site.parts.map(([id])=>id).concat(site.replaces??[]),
-    footprintHeights:site.parts.map(([,height])=>height).concat((site.replaces??[]).map(()=>site.parts[0][1])),
+    footprintHeights:site.parts.map(([,height])=>site.id==='gowra-trinity'?2.31:height).concat((site.replaces??[]).map(()=>site.parts[0][1])),
   };
 });
 
@@ -146,8 +152,8 @@ export const metroNearbyLinks:Record<string,string[]>={
   'parade-grounds':['hari-hara-kala-bhavan','parade-grounds','cmr-patny','kalamandir-patny','navketan-complex','kamat-secunderabad','time-square-secunderabad','rio-patny','belsons-taj-mahal','centenary-baptist-secunderabad','prashant-cinema','taj-tristar'],
   'paradise':['dbs-house','surya-towers-secunderabad','jade-arcade','dadus-jade-arcade','paradise-secunderabad','nanking-park-lane','kapu-sangam'],
   'rasoolpura':['splendid-towers','gowra-trinity','begumpet-hockey-stadium','yes-bank-begumpet','begumpet-ps','indusind-begumpet'],
-  'prakash-nagar':['gumidelli-towers','saptagiri-towers','shoppers-stop-begumpet'],
-  'begumpet':['white-house-begumpet','greenlands-begumpet','rail-begumpet','lifestyle-begumpet','country-club-begumpet'],
+  'prakash-nagar':['the-manohar-begumpet','venus-plaza-begumpet','gumidelli-towers','saptagiri-towers','shoppers-stop-begumpet'],
+  'begumpet':['white-house-begumpet','shantibagh-apartments','greenlands-begumpet','rail-begumpet','lifestyle-begumpet','country-club-begumpet'],
   'madhura-nagar':['al-saba-madhura-nagar'],
   'yusufguda':['kotla-indoor-stadium'],
   'road-no-5-jubilee-hills':['telangana-spice-kitchen'],

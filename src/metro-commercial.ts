@@ -118,9 +118,9 @@ export function commercialBlock(art:SiteArt,lot:Ring,height:number,s:StreetEleva
     front.ledge(.5-w,.5+w,base+.36,base+.414,.241,s.trim);
     front.panel(.5-w,.5+w,base+.369,base+.381,'#ffdfa6','lamp',.244);
   }
-  if(s.sign==='GOWRA TRINITY'||s.sign==='SPLENDID TOWERS'){
-    const text=s.sign==='GOWRA TRINITY'?'PASSPORT SEVA':'AIRTEL';
-    front.ledge(.32,.68,base+.44,base+.585,.044,text==='AIRTEL'?'#ae222a':'#284376');
+  if(s.sign==='SPLENDID TOWERS'){
+    const text='AIRTEL';
+    front.ledge(.32,.68,base+.44,base+.585,.044,'#ae222a');
     word(front,text,.5,base+.514,Math.min(.019,front.length*.32/(4*text.length)),stone,false,.049,'lamp');
   }
   if(s.design==='mpm'||s.design==='surya'){

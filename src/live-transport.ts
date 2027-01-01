@@ -1,3 +1,5 @@
+import type { RailPinBounds } from './rail-pins';
+import { blocked } from './rail-pin-layout.mjs';
 import { displayAirframe, isHelicopter } from './aircraft-kind';
 import { spinRotors } from './helicopter-model';
 import * as THREE from 'three';
@@ -596,9 +598,9 @@ export class LiveFlights {
     points.needsUpdate=true;
   }
 
-  positionLabels(camera: THREE.Camera, width: number, height: number) {
+  positionLabels(camera: THREE.Camera, width: number, height: number,used:RailPinBounds[]=[]) {
     if (!this.enabled) return;
-    const used: {x:number; y:number; w:number}[] = [];
+    const h=window.matchMedia('(pointer: coarse)').matches?44:24;
     const labels = [...this.markers.values()].map(({aircraft,model,label,positioned,opacity,lastKnown})=>
       ({id:aircraft.id,model,label,positioned,opacity,lastKnown}));
     for(const {id,model,label} of this.demo?.visiblePlanes()??[]){
@@ -613,24 +615,34 @@ export class LiveFlights {
       const clearancePixels=model.geometry.userData.rotorcraft||model.geometry.userData.learjet
         ?model.geometry.userData.airframe.span*model.scale.x*camera.projectionMatrix.elements[5]*height*.5:0;
       const y=(.5-this.position.y*.5)*height-Math.max(0,clearancePixels-8);
-      const w = label.textContent!.length * 6.7 + 18;
+      const w = Math.max(h,label.textContent!.length * 7.6 + 18);
       const dockWidth = Math.min(440,width-24);
       const overDock = y > height - 92 && Math.abs(x - width / 2) < (dockWidth + w) / 2;
       const overMinimap = width > 680 && y > height - 246 && x > width - 150 - w / 2;
       const fits = this.group.visible && positioned && model.visible && opacity>.16 && this.position.z > -1 && this.position.z < 1 &&
         x > -8 && x < width + 8 && y > -8 && y < height + 8;
       const selected=id===this.selectedAircraft;
-      const full = (this.focused||selected||document.activeElement===label) && x>w/2+5 && x<width-w/2-5 &&
-        y>88&&y<height-28&&!overDock&&!overMinimap&&
-        !used.some(other=>Math.abs(other.x-x)<(other.w+w)/2+4&&Math.abs(other.y-y)<25);
+      const box={x,y:y-12,w,h};
+      let full=false,lift=0;
+      if(fits&&(this.focused||selected||document.activeElement===label)&&x>w/2+5&&x<width-w/2-5&&
+        y<height-28&&!overDock&&!overMinimap){
+        for(const offset of [0,h+6,46]){
+          box.y=y-12-offset;
+          if(box.y<h+58||blocked(box,used))continue;
+          full=true;lift=offset;break;
+        }
+      }
       label.hidden = !fits;
       if (!label.hidden) {
         label.setAttribute('aria-pressed',String(selected));
         label.classList.toggle('flight-compact',!full);
         const labelOpacity=lastKnown&&full?Math.max(.84,opacity):opacity;
         label.style.opacity=String(Math.round(labelOpacity*20)/20);
-        label.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-        if(full)used.push({x,y,w});
+        label.style.transform = `translate(${Math.round(x)}px,${Math.round(y-lift)}px)`;
+        label.style.setProperty('--flight-tail',(lift+8)+'px');
+        if(full)used.push(box);
+        else box.y=y+h/2;
+        label.style.pointerEvents=!full&&blocked(box,used,0)?'none':'';
       }
     }
   }

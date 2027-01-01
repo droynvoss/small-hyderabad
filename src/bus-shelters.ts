@@ -1,3 +1,4 @@
+import { ContactShades } from './contact-shades';
 import { applyIllustratedMaterial } from './illustrated-material.ts';
 import {sangeethShelters} from './street-margins.mjs';
 import * as T from 'three';
@@ -46,6 +47,7 @@ export function createShelters(legs:BusNetwork['busLegs'],kerb:Kerb,ground:(x:nu
   const mesh=new T.InstancedMesh(shelter(),new T.MeshStandardMaterial({vertexColors:true}),64);
   applyIllustratedMaterial(mesh.material,.65,'model');
   mesh.name='Kerbside bus shelters';
+  const shades=new ContactShades(mesh,64);
   mesh.frustumCulled=false;
   mesh.count=0;
   const pose=new T.Object3D(),placed:T.Vector3[]=[],origins:typeof legs=[];
@@ -58,6 +60,7 @@ export function createShelters(legs:BusNetwork['busLegs'],kerb:Kerb,ground:(x:nu
     if(Math.abs(center.x-x)+Math.abs(center.z-z)<3&&Math.abs(radius-r)<3&&now<next)return;
     x=center.x;z=center.z;radius=r;next=now+950;
     offsets.clear();
+    shades.begin();
     mesh.count=0;
     outer:for(let i=cell(x-r);i<=cell(x+r);i++)for(let j=cell(z-r);j<=cell(z+r);j++){
       const list=cells.get(key(i,j));
@@ -99,10 +102,12 @@ export function createShelters(legs:BusNetwork['busLegs'],kerb:Kerb,ground:(x:nu
         pose.rotation.y=-Math.atan2(s.dz,s.dx);
         pose.updateMatrix();
         mesh.setMatrixAt(mesh.count++,pose.matrix);
+        shades.add(s.x,y-.045,s.z,pose.rotation.y+Math.PI/2,.28,.71,.78);
         if(mesh.count===mesh.instanceMatrix.count)break outer;
       }
     }
     mesh.instanceMatrix.needsUpdate=true;
+    shades.finish();
   }
   // Hit the rendered roof, including its kerb offset. No persistent stop pins.
   function pick(camera:T.Camera,x:number,y:number,width:number,height:number,radius:number,temple:boolean){

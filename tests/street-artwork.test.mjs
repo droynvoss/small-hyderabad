@@ -255,3 +255,83 @@ test('stationary zoom always finishes a building transition without flickering n
   assert.equal(target(34,1),1);
   assert.equal(target(34.01,.8),1);
 });
+
+test('fast shadow roofs keep upward winding on either orientation of a surveyed quad',async()=>{
+  const {appendSolarShadow}=await load('solar-shadow');
+  const ring=[[1,1],[5,1],[4,3],[1,4]];
+  for(const points of [ring,ring.slice().reverse()]){
+    const batch={positions:[],projection:[]};
+    appendSolarShadow(batch,points,2,[],0,true);
+    appendSolarShadow(batch,points,3,[],0,true);
+    assert.equal(batch.indices.length,60);
+    for(let offset=0;offset<60;offset+=30){
+      let area=0;
+      for(let i=offset+24;i<offset+30;i+=3){
+        const [a,b,c]=batch.indices.slice(i,i+3).map(index=>index*3);
+        const p=batch.positions;
+        const twice=(p[c]-p[a])*(p[b+2]-p[a+2])-(p[b]-p[a])*(p[c+2]-p[a+2]);
+        assert.ok(twice>0);
+        area+=twice;
+      }
+      assert.equal(area,17);
+    }
+  }
+});
+
+test('short reversals across a light atlas seam reuse the same upload',async()=>{
+  const {SiteNightField}=await load('site-night-field');
+  const field=new SiteNightField();
+  const lamps=[{position:[0,1,0],range:6,power:20}];
+  function render(x){
+    field.begin(x,0,true);
+    field.include(lamps);
+    return field.finish();
+  }
+  assert.ok(render(-1));
+  const intensity=field.sample(0,0);
+  assert.ok(intensity>0);
+  assert.equal(render(1),false);
+  assert.equal(render(-2),false);
+  assert.ok(render(100));
+  assert.equal(field.sample(0,0),intensity);
+  field.dispose();
+});
+
+test('a cancelled street redraw cannot reveal partial paving or replace a newer tile',async t=>{
+  const {StreetDrawing}=await load('street-drawing');
+  const {RoadClearance}=await load('road-clearance');
+  // Force a single yield per tick, independent of the speed of this machine.
+  let now=0;
+  t.mock.method(performance,'now',()=>now+=10);
+  const paint=new Proxy({},{get:()=>()=>paint});
+  const previous=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>paint})};
+  t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document;});
+  const ring=[[0,0],[1,0],[1,1],[0,1]];
+  const index=new RoadClearance([{p:ring,h:1}],()=>0);
+  index.recordWall(ring);
+  const tile=new Group(),target=new Vector3();
+  tile.userData={streetBounds:[-25,-25,25,25],roadClearance:index,
+    style:{mass:{visible:true},trees:{visible:false},roads:{streets:{value:1}}}};
+  const drawing=new StreetDrawing();
+  const step=(span=10)=>drawing.update([tile],target,span,1,()=>0,1,true);
+  const visible=()=>drawing.group.children.filter(b=>b.visible);
+  step();
+  assert.ok(drawing.pending);
+  assert.equal(visible().length,0);
+  step();
+  const [first]=visible();
+  assert.equal(first.children[0].geometry.drawRange.count,24);
+  index.recordWall(ring);
+  step();
+  assert.ok(drawing.pending);
+  assert.deepEqual(visible(),[first]);
+  step(45);
+  assert.ok(!drawing.pending&&!drawing.group.visible);
+  target.set(90,0,90);
+  step();
+  assert.ok(!drawing.pending&&drawing.group.visible);
+  assert.equal(visible().length,1);
+  assert.equal(visible()[0].children[0].geometry.drawRange.count,0);
+  assert.equal(drawing.group.children.length,2);
+});

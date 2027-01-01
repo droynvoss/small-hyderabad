@@ -155,3 +155,38 @@ test('township plans match the directory and leave the gate openings clear',()=>
     }
   }
 });
+
+test('Gandipet campus walks, planting and walls clear the academic blocks and roads',()=>{
+  const survey=load('west-campus-survey'),grounds=load('gandipet-layout');
+  const sites=['chaitanya-bharathi-gandipet','mahatma-gandhi-institute-gandipet'];
+  const blocks=sites.flatMap(id=>survey[id].blocks.map(b=>b.p));
+  const tiles=['-10_0','-10_1'].map(read);
+  const neighbours=tiles.flatMap(tile=>tile.buildings).map(b=>b.p)
+    .filter(p=>p.some(([x,z])=>x>-1570&&x<-1499&&z>116&&z<177));
+  const roads=tiles.flatMap(tile=>tile.roads)
+    .filter(r=>distance([-1537,150],r.p)<48);
+  for(const [i,p] of blocks.entries()){
+    for(const q of blocks.slice(i+1)){
+      // Detect reversed and rounded copies as well as exact duplicates.
+      assert.ok(p.some(pt=>distance(pt,q)>.02),'Duplicate footprint near '+p[0]);
+    }
+  }
+  for(const [name,plan] of Object.entries(grounds)){
+    for(const [x,z] of plan.trees)for(const p of blocks)
+      assert.ok(!pointInPolygon(x,z,p)&&distance([x,z],p)>.23,name+' tree at '+[x,z]);
+    for(const run of [...plan.walks,...plan.aisles,...plan.walls]){
+      const wall=plan.walls.includes(run);
+      for(let i=1;i<run.length;i++){
+        const [x,z]=run[i-1],dx=run[i][0]-x,dz=run[i][1]-z;
+        const count=Math.ceil(Math.hypot(dx,dz)/.08);
+        for(let j=0;j<=count;j++){
+          const pt=[x+dx*j/count,z+dz*j/count];
+          for(const p of blocks)assert.ok(!pointInPolygon(...pt,p),name+' crosses a building at '+pt);
+          if(wall)for(const p of neighbours)assert.ok(!pointInPolygon(...pt,p),name+' wall intersects tile building at '+pt);
+          if(wall)for(const r of roads)
+            assert.ok(distance(pt,r.p)>pavementWidth(r)/2,name+' wall crosses a road at '+pt);
+        }
+      }
+    }
+  }
+});

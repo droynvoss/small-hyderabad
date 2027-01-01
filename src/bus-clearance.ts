@@ -1,25 +1,41 @@
 // World units are 10 m. Index only the current viewport's moving vehicles.
 // A two-unit cell covers the combined half diagonals of any two bus bodies.
-type Slot={active:boolean;x:number;y:number;z:number;dx:number;dz:number;l:number;w:number;velocity:number;next?:Slot};
+// The two active street grids are rebuilt every tick. Reuse their buckets
+// and keep the full cell key on each slot so hash collisions remain harmless.
+const bucket=(key:number)=>((key>>>16)*173+key)&4095;
+type Slot={key:number;active:boolean;x:number;y:number;z:number;dx:number;dz:number;l:number;w:number;velocity:number;next?:Slot};
 
 export class BusSpace {
-  private cells=new Map<number,Slot>();
+  private cells=new Array<Slot|undefined>(4096);
+  private extent=0;
+  private west=Infinity;
+  private east=-Infinity;
+  private north=Infinity;
+  private south=-Infinity;
   private pool:Slot[]=[];
   private count=0;
 
   clear(){
-    this.cells.clear();
+    for(let i=0;i<this.count;i++)this.cells[bucket(this.pool[i].key)]=undefined;
+    this.extent=0;
+    this.west=this.north=Infinity;
+    this.east=this.south=-Infinity;
     this.count=0;
   }
 
   add(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number,velocity=0){
     const key=Math.floor(x/2)*65536+Math.floor(z/2);
-    const slot=this.pool[this.count]??={active:true,x,y,z,dx,dz,l,w,velocity};
+    const index=bucket(key);
+    const slot=this.pool[this.count]??={key,active:true,x,y,z,dx,dz,l,w,velocity};
+    slot.key=key;
+    this.extent=Math.max(this.extent,l+w);
+    this.west=Math.min(this.west,x);this.east=Math.max(this.east,x);
+    this.north=Math.min(this.north,z);this.south=Math.max(this.south,z);
     slot.active=true;
     this.count++;
     slot.x=x;slot.y=y;slot.z=z;slot.dx=dx;slot.dz=dz;slot.l=l;slot.w=w;slot.velocity=velocity;
-    slot.next=this.cells.get(key);
-    this.cells.set(key,slot);
+    slot.next=this.cells[index];
+    this.cells[index]=slot;
     return slot;
   }
 
@@ -30,10 +46,14 @@ export class BusSpace {
   first(x:number,y:number,z:number,dx:number,dz:number,l:number,w:number,trim=0,nearest=false){
     if(!this.count)return;
     let result:Slot|undefined,front=Infinity;
-    const k=Math.floor(x/2)*65536+Math.floor(z/2);
-    for(let i=k-65536;i<=k+65536;i+=65536)for(let j=i-1;j<=i+1;j++){
-      for(let b=this.cells.get(j);b;b=b.next){
-        if(!b.active)continue;
+    // The sum of half-length and half-width bounds a rotated body on
+    // either axis. Preserve the original two-unit cutoff and visit order.
+    const reach=Math.min(2,l+w+this.extent+Math.max(0,-trim));
+    if(x+reach<this.west||x-reach>this.east||z+reach<this.north||z-reach>this.south)return;
+    const end=Math.floor((x+reach)/2)*65536,lo=Math.floor((z-reach)/2),hi=Math.floor((z+reach)/2);
+    for(let i=Math.floor((x-reach)/2)*65536;i<=end;i+=65536)for(let j=i+lo;j<=i+hi;j++){
+      for(let b=this.cells[bucket(j)];b;b=b.next){
+        if(b.key!==j||!b.active)continue;
         const u=x-b.x,v=z-b.z;
         if(Math.abs(y-b.y)>.39||u*u+v*v>4)continue;
         // Separating axes of both rectangles. Parallel lanes may pass

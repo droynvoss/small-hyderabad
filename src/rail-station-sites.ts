@@ -105,9 +105,11 @@ export const railStationSites: RailStationSite[] = [
   },
   {
     id: 'rail-hyderabad-deccan-nampally', name: 'Hyderabad Deccan (Nampally)', pin: 'Hyderabad Deccan',
-    origin: [27.950, 130.866], heading: -.09322, focus: [-.2, 12.9], angle: 1.03, span: 49,
+    origin: [27.950, 130.866], heading: -.09322, focus: [3.1, 12.8], angle: 1.15, span: 37,
     note: 'Hyderabad Deccan is the Nampally rail terminus. Part of the historic façade was demolished in November 2026 as redevelopment progressed.',
-    footprintIds: ['0e345b0c-5c9f-42ef-b1f1-96ca5f56f8fe','41d13fa0-f8f9-410f-80af-8d64fbe1f71b',
+    footprintIds: [
+      '330b7747-f476-4844-9b1d-c99499dbef0d','e9b707f4-12de-4440-a23e-c0fbb18213c6','d22c3081-da16-48e9-b44d-c9ceb0a61fce',
+      '0e345b0c-5c9f-42ef-b1f1-96ca5f56f8fe','41d13fa0-f8f9-410f-80af-8d64fbe1f71b',
       'adedd781-f3a2-4dc7-bb0e-7445021b9441','6bea3d4a-bbf7-49f6-a57b-1c3a76709cab','f7b78845-963e-4eb8-8e42-4dca2fe6da7f',
       '40f9cacf-add2-426b-8e1b-ae2fa14bc138','3d89214d-d997-4102-9c8f-4152adb24cda','d426677d-a7ff-47f2-a8d8-2f2d218b2825',
       '4d8cc239-3a8e-4022-9670-7b208c9f7a9b','ce39b9a0-5aa4-4361-98cb-72c173161f79','b6c61c4a-f328-42ee-acf3-c943956dd069',

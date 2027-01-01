@@ -142,14 +142,18 @@ export function* neighbourhoodGardens(west:number,north:number,size:number){
     [89,-374,49,14,3.11], // lanes behind the park and railway
     [271,42,48,42,2.25], // Himayatnagar lanes and canal-side courtyards
     [127,143,38,39,3.49], // Abids and Gunfoundry
+    [138,525,55,42,3.12], // Small shade trees in the southern courtyards
+    [-802,-414,51,35,3.22], // Madhapur lanes behind the office frontage
+    [-893,-451,40,31,3.13], // HITEC City setback gardens
     [329,-388,51,32,2.96], // Patny and the station approaches
+    [932,-873,39,28,1.89], // Garden plots east of the Sainikpuri shopping strip
     [685,-250,43,34,1.84], // Tarnaka, college and residential roads
     [-591,-280,95,70,3.68], // Jubilee Hills, outside the canopy survey
   ]){
     const left=Math.max(cx-rx,west+1),right=Math.min(cx+rx,west+size-1);
     const top=Math.max(cz-rz,north+1),bottom=Math.min(cz+rz,north+size-1);
     if(left>=right||top>=bottom)continue;
-    const ridge=cx<0,wooded=ridge||cx===675;
+    const ridge=cx<0,wooded=ridge||cx===685||cx===932;
     for(let i=Math.floor(left/pitch)-1;i<=right/pitch+1;i++){
       for(let j=Math.floor(top/pitch)-1;j<=bottom/pitch+1;j++){
         let seed=Math.imul(i,73856093)^Math.imul(j,19349663);

@@ -1,3 +1,6 @@
+import { gowraTrinity } from './gowra-trinity';
+import { venusPlaza } from './greenlands-shops';
+import { greenlandsGrounds } from './greenlands-grounds';
 import { musarambaghGrounds } from './mall-grounds';
 import { musarambaghFront } from './galleria-fronts';
 import { compoundGrounds } from './compound-grounds';
@@ -730,6 +733,14 @@ function* jadeSweetShop(art:SiteArt,spec:ContextSpec){
 }
 
 function* render(art:SiteArt,spec:ContextSpec) {
+  if(spec.id==='gowra-trinity'){yield* gowraTrinity(art,spec.parts[0].p);return;}
+  if(spec.id==='venus-plaza-begumpet'){
+    const {p,h}=spec.parts[0];
+    venusPlaza(art,p.map(([x,z])=>[77.31+(x-77.31)*.914,-440.02+(z+440.02)*.89]),h);
+    yield;
+    greenlandsGrounds(art,'venus');
+    return;
+  }
   if(spec.id==='dadus-jade-arcade'){yield* jadeSweetShop(art,spec);return;}
   if(spec.style==='esi')yield* esicGrounds(art);
   if(spec.id==='genpact-uppal'){yield* genpactCampus(art,spec.parts);return;}

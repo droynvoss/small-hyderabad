@@ -4,11 +4,14 @@ import type { MapPoint } from './transit-data';
 import footprints from './musi-footprints.json';
 import haveliSurvey from './purani-haveli-survey.json';
 
-type Landmark='college'|'haveli'|'madina'|'nayapul'|'puranapul'|'dabirpura'|'afzal'|'ashur'|'aza'|'market'|'mch'|'imlibun';
+type Landmark='maternity'|'college'|'haveli'|'madina'|'nayapul'|'puranapul'|'dabirpura'|'afzal'|'ashur'|'aza'|'market'|'mch'|'imlibun';
 type Context='afzal-streets'|'darul-streets'|'west-bank'|'centre-bank'|'east-bank'|'imlibun-banks';
 export type MusiKey=`musi:${Landmark|Context}`;
 type Entry=[key:Landmark,id:string,name:string,category:string,center:MapPoint,span:number,angle:number,lift:number,importance:number,fact:string,aliases?:string[]];
 const landmarks:Entry[]=[
+  ['maternity','modern-government-maternity-hospital','Modern Government Maternity Hospital','Petlaburj · Hospital',[26.7,407.52],18,.26,2.52,4,
+    'The maternity hospital at Petlaburj stands on the south bank of the Musi, across the bridge approach from Government City College.',
+    ['Government Maternity Hospital','Petla Burj Hospital','Petlaburz Maternity Hospital','MGMH']],
   ['college','government-city-college','Government City College','Nayapul · College',[50.5,406.2],23,.49,1.7,5,
     'The red Indo-Saracenic building opened as Dar-ul-Uloom in 1921. City College alumni include football coach Syed Abdul Rahim.',
     ['City College','Dar-ul-Uloom']],
@@ -52,14 +55,21 @@ const addedHaveliFootprints:[string,number][]=[
   ...haveliSurvey.galleries.flatMap(({id,height}):[string,number][]=>id?[[id,height]]:[]),
   ...haveliSurvey.gateParts.map((id):[string,number]=>[id,.85]),
 ];
-const gatewayFootprints:Partial<Record<Landmark,[string,number][]>>={
+const additionalFootprints:Partial<Record<Landmark,[string,number][]>>={
+  maternity:[
+    ['ef8c4c5f-91e3-4def-96b5-6530df5862f6',1.95],['a5aca9ac-fe54-4296-87ad-5b77e9cb843d',1.56],
+    ['db0244fd-4082-47aa-940a-7a692a974a8d',.37],['79b32915-23fb-4154-8164-d73d5cf0d02a',.32],
+    ['03ae23f2-b61c-4b94-84a3-a247f265023e',.32],['f7549d12-f02a-4082-8dbb-d492c99fe571',.3],
+    ['95c457da-dd75-4227-9d77-50527ae8a6fd',.29],['3d95c9a2-8e43-4933-924a-c5380190a751',.29],
+    ['9db7e7be-4e5c-4704-9ec4-8d6369ae8470',.26],['f630d0cc-6c94-4175-bb82-a08fcdfa45b6',.22],
+  ],
   dabirpura:[['545af864-e682-49d9-ac5d-7910b545f455',.62]],
   puranapul:[['95e9bdaa-6884-4ca9-b404-f8e2f04fcb16',1.32]],
 };
-const landmarkFootprints=(key:Landmark)=>key==='haveli'?[...(owned.haveli??[]),...addedHaveliFootprints]:gatewayFootprints[key]??owned[key]??[];
+const landmarkFootprints=(key:Landmark)=>key==='haveli'?[...(owned.haveli??[]),...addedHaveliFootprints]:additionalFootprints[key]??owned[key]??[];
 export const musiSites:CitySite[]=landmarks.map(([key,id,name,category,center,span,angle,lift,importance,fact,aliases])=>({
   key:`musi:${key}`,id,name,category,center,span,angle,lift,importance,fact,aliases,polar:.87,
-  radius:key==='market'?34:key==='haveli'?24:span*.58,
+  radius:key==='maternity'?13:key==='market'?34:key==='haveli'?24:span*.58,
   ...(key==='haveli'&&{pin:[190.25,444.20] as MapPoint}),
   clearTrees:key==='college'?[45.9,408.9,55.9,415.1]:undefined,
   detailSpan:key==='market'?[62,125]:[101,192],labelSpan:key==='market'?185:225,

@@ -259,7 +259,7 @@ kbd {
 .die-bottom b:nth-child(5) { left: 25%; top: 50%; }
 .die-bottom b:nth-child(6) { left: 76%; top: 50%; }
 .flight-pin { position: absolute; white-space: nowrap; color: #fff; background: #214958; border: 1px solid #dcefff; font-size: 11px; line-height: 1; letter-spacing: .02em; padding: 5px 6px; border-radius: 5px; box-shadow: 0 2px 5px #091d4360; }
-.flight-pin::after { content: ''; position: absolute; top: 100%; left: 50%; height: 6px; border-left: 1px solid #214958; }
+.flight-pin::after { content: ''; position: absolute; top: 100%; left: 50%; height: var(--flight-tail, 6px); border-left: 1px solid #214958; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .map-tools { position: absolute; z-index: 25; pointer-events: none; bottom: calc(var(--footer-bottom) + 36px); right: var(--edge-end); width: var(--tool-width); }
 .tool-row {
@@ -339,7 +339,7 @@ kbd {
 .map-pin:hover,.map-pin.selected { z-index: 3; background: #f5e6c1; color: #433b28; }
 .map-pin::after { position: absolute; content: ''; left: 50%; top: 100%; width: 1px; height: 6px; background: #203e5280; }
 .pin-dot { width: 5px; height: 5px; border-radius: 50%; background: #567f91; }
-.station-pin { pointer-events: auto; padding-left: 4px; background: #f6fbfc; color: #253b45; }
+.station-pin { z-index: 7; pointer-events: auto; padding-left: 4px; background: #f6fbfc; color: #253b45; }
 .station-symbol { display: grid; place-items: center; min-width: 16px; height: 16px; border-radius: 4px; background: #4a6a78; color: white; font-size: 10px; font-weight: 500; }
 .station-symbol.rail { background: #6d6254; }
 .map-pin.station-compact { padding: 3px; }
@@ -1029,9 +1029,9 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
   transform-origin: center top;
 }
 
-.flight-pin.bus-pin { background: #12634f; border-color: #ecfff3; }
+.flight-pin.bus-pin { translate: -50% -100%; background: #12634f; border-color: #ecfff3; }
 .flight-pin.bus-pin.pushpak { background: #bcf293; border-color: #105438; color: #0b402d; }
-.flight-pin.bus-pin::after { border-color: #12634f; }
+.flight-pin.bus-pin::after { height: calc(7px + var(--bus-lift, 0px)); border-color: #12634f; }
 .flight-pin.bus-pin:is(:hover,:focus-visible,[aria-pressed=true]) { color: #174b3f; background: #ebfff1; }
 @media (max-width: 360px) {
   .search-box > [data-icon] { display: none; }
@@ -1041,8 +1041,9 @@ dialog p { margin-top: 13px; color: var(--muted); line-height: 1.6; }
 }
 
 .flight-pin[data-extra]::before {
-  content: attr(data-extra); position: absolute; right: -6px; top: -6px;
-  font-size: 10px; padding: 2px 3px; background: var(--paper); color: var(--ink);
+  content: attr(data-extra); position: absolute; right: -7px; top: -7px;
+  display: grid; place-items: center; min-width: 18px; height: 16px; box-sizing: border-box;
+  font: 600 10px/1 system-ui; font-variant-numeric: tabular-nums; pointer-events: none; padding: 0 3px; background: var(--paper); color: var(--ink);
   border: 1px solid var(--rule); border-radius: 6px; font-weight: 550;
 }
 .service-chooser { width: min(340px, 90vw); padding: 0 14px; }

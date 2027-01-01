@@ -9,7 +9,9 @@ import {gunzipSync} from 'node:zlib';
 const workshops=JSON.parse(readFileSync('src/industrial-belt-index.json','utf8'));
 const selected=new Set([
   ...Object.keys(workshops).map(key=>'workyard:'+key),
-  'tcs-synergy','iil-gachibowli','industrial:bhel','icrisat-campus','outlying:nird',
+  // Use the terminal's actual open-sided roof while it loads. The solid
+  // base footprint reaches through the metro transfer deck.
+  'bus:mgbs','tcs-synergy','iil-gachibowli','industrial:bhel','icrisat-campus','outlying:nird',
   'keshav-engineering','keshav-smarak','heritage-addition:saidani',
   'waterfront:vivekananda','waterfront:kesari','waterfront:katta','waterfront:thrill',
   'waterfront:eatStreet','waterfront:ntrGhat','waterfront:peoplesPlaza',
@@ -18,7 +20,7 @@ const selected=new Set([
   'lower-tank-bund:snow','lower-tank-bund:math',
   'alwal:loyola',
   'campus-infill:yoo-hyderabad','campus-infill:district-one-myscape-road',
-  'continental','paradigm','cyientIT','financial-precinct:capgemini',
+  'continental','paradigm','cyientIT','requested-landmark:google',
   'aquilaA','aquilaB','nilayam','saved:league','civic:imh','civic:unani','civic:tims','civic:kvBegumpet','district:medicover-financial-district',
   'deloitte','deccan','amazon','requested-landmark:icici','requested-landmark:tennis','ikea','westin','tworks',
   'tech-precinct:kapil','tech-precinct:summit','tech-precinct:omega','tech-precinct:tech',
@@ -151,6 +153,15 @@ try{
         // matching adjacent extrusions into one wall reaching the same grade.
         const previous=blocks.at(-1);
         let base=unit(y);
+        // The Google construction model supports its annular slabs on very
+        // thin columns. At district scale retain the open court and read the
+        // whole stack as one structure instead of ten floating plates.
+        if(key==='requested-landmark:google'&&holes.length&&previous?.[0].length>1&&
+            JSON.stringify(previous[0])===JSON.stringify(rings)){
+          previous[2]=unit(y+h);
+          previous[5]=Math.max(1,previous[5])+1;
+          return;
+        }
         if((campus||street||key==='waterfront:shapoorji')&&previous&&
             previous[2]<=base&&JSON.stringify(previous[0])===JSON.stringify(rings)){
           if(previous[2]===base&&previous[2]-previous[1]<400){
@@ -315,7 +326,7 @@ try{
     if(lights.length)previews[id].lights=lights;
     if(columns.size)previews[id].windows=[art.roomTint,packWindows(columns)];
   }
-  const neighbourhoods=/^(sagar|ranigunj|west-campus|madhapur-campus|raj-campus|gundla|freight|kattedan):/;
+  const neighbourhoods=/^(sagar|ranigunj|financial-precinct|nanakramguda|west-campus|madhapur-campus|raj-campus|gundla|freight|kattedan):/;
   for(const site of citySites){
     // Tenants reuse their host's geometry and fade. Generating the same
     // plan relative to a second label would offset it from the footprint.

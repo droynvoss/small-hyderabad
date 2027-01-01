@@ -2,7 +2,6 @@ import { Vector3, type Camera } from 'three';
 import { chooseService, markGroup } from './service-chooser';
 import type { CityMotion } from './motion';
 
-import { coversBody } from './label-profile';
 import { railPinPlacement, pickRailSegment } from './rail-pin-layout.mjs';
 
 export type RailPinBounds={x:number;y:number;w:number;h:number;landmark?:boolean};
@@ -44,10 +43,7 @@ export class RailPins {
     this.occupied.length=0;
     this.labels.length=0;
     this.groups.clear();
-    // Preserve every station's hit area, including at network zoom.
-    // Train numbers may yield to station names, but never cover a
-    // foreground landmark when a train passes through the same view.
-    for(const box of obstacles)if(metro||this.selected!==undefined||box.landmark)this.occupied.push(box);
+    this.occupied.push(...obstacles);
     const shown=this.shown;
     shown.clear();
     motion.visitRailTargets((index,number,name,world,line)=>{
@@ -103,17 +99,18 @@ export class RailPins {
     for(const label of leaders){
       const {index,number,name}=label;
       const previous=this.placements.get(index);
-      const pin=railPinPlacement(label,width,height,pinHeight,this.occupied,obstacles,
-        previous?.number===number?previous:undefined,time,compact?38:52);
-      // The layout returns its original slot if the viewport has no
-      // free space. Keep the train pickable via its track in that case.
-      if(obstacles.some(b=>b.landmark&&coversBody(pin.x,pin.y,pin.w,pin.h,b)))continue;
+      const badge=wide&&index!==this.selected?7:0;
+      const w=Math.max(compact?38:pinHeight,Math.ceil(number.length*7.5)+16)+2*badge;
+      const pin=railPinPlacement(label,width,height,pinHeight+badge,this.occupied,[],
+        previous?.number===number?previous:undefined,time,w,index===this.selected?66:48);
+      if(!pin)continue;
       this.occupied.push(pin);
       if(previous?.number!==number)this.placements.set(index,{...pin,anchorX:label.x,anchorY:label.y,number,order:this.order++});
       else if(pin!==previous){
         previous.x=pin.x;
         previous.y=pin.y;
         previous.h=pin.h;
+        previous.w=pin.w;
         previous.anchorX=label.x;
         previous.anchorY=label.y;
         previous.number=number;
@@ -142,7 +139,7 @@ export class RailPins {
         if(label.line)button.dataset.line=label.line;
       }
       button.classList.toggle('compact-train',compact);
-      markGroup(button,this.groups.get(index)?.length??1,'trains');
+
       const x=Math.round(pin.x),y=Math.round(pin.y);
       const transform=`translate(${x}px, ${y}px)`;
       const above=Math.round(label.y)>=y;
@@ -155,7 +152,25 @@ export class RailPins {
         button.style.cssText=`transform:${transform};${leader}`;
       }else if(button.style.transform!==transform)button.style.transform=transform;
     }
+    if(wide){
+      // A hub may occupy every short slot at a junction. Offer the
+      // displaced services through the nearest surviving route badge.
+      for(const label of leaders){
+        if(shown.has(label.index)||label.index===this.selected)continue;
+        let owner:TrainPin|undefined,best=Infinity;
+        for(const candidate of leaders){
+          if(!shown.has(candidate.index)||candidate.index===this.selected||candidate.line!==label.line)continue;
+          const d=(candidate.x-label.x)**2+(candidate.y-label.y)**2;
+          if(d<best){best=d;owner=candidate;}
+        }
+        if(!owner)continue;
+        let group=this.groups.get(owner.index);
+        if(!group)this.groups.set(owner.index,group=[owner]);
+        group.push(...this.groups.get(label.index)??[label]);
+      }
+    }
     for(const [index,button] of this.buttons){
+      if(shown.has(index))markGroup(button,this.groups.get(index)?.length??1,'trains');
       const hidden=!shown.has(index);
       if(hidden)this.placements.delete(index);
       if(button.hidden!==hidden)button.hidden=hidden;

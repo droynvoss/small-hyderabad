@@ -83,12 +83,15 @@ test('district activity and cinema clearances',async t=>{
         model.traverse(mesh=>{
           if(mesh.isInstancedMesh)batches.push([mesh,mesh.instanceMatrix.array.slice()]);
         });
-        assert.ok(batches.length>=2);
+        // Bench contact shadows belong to the fixed furniture, while
+        // the recreation batches must continue to move independently.
+        assert.ok(batches.filter(([mesh])=>mesh.name!=='Ground contact').length>=2);
         model.userData.updateMachines(1.37,false);
         for(const [mesh,start] of batches){
           const current=mesh.instanceMatrix.array;
           assert.ok(current.every(Number.isFinite));
-          assert.ok(current.some((v,i)=>Math.abs(v-start[i])>.001),mesh.name+' is frozen');
+          if(mesh.name==='Ground contact')assert.deepEqual(current,start,'bench shadow moved');
+          else assert.ok(current.some((v,i)=>Math.abs(v-start[i])>.001),mesh.name+' is frozen');
         }
       }
     });

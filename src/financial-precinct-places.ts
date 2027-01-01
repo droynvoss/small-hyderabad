@@ -64,5 +64,5 @@ const sites = {
 
 export const financialPrecinctSites:CitySite[]=Object.entries(sites).map(([name,site])=>{
   const key=name as Location;
-  return {...site,key:`financial-precinct:${key}`,detailSpan:[55,120],footprintIds:index[key]};
+  return {...site,key:`financial-precinct:${key}`,detailSpan:[95,165],footprintIds:index[key]};
 });

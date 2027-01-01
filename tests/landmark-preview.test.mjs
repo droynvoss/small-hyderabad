@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {loadSource as load} from './load-source.mjs';
 import {Color,Frustum,Group} from 'three';
+import {pointInPolygon} from '../src/geo.mjs';
 
 test('new districts preview the actual glazing and lamps through the detail transition',async()=>{
   const {citySites}=await load('city-site-places');
@@ -179,13 +180,54 @@ test('lakefront and campus previews keep the actual buildings and share tenant c
   assert.ok(plans['saidani-ma-tomb'].faces.length>0);
 });
 
+test('MGBS roof and preview leave the full metro transfer gallery clear',async()=>{
+  const {mgbsSkywalks}=await load('mgbs-layout');
+  const {busOutlines}=await load('bus-places');
+  const plan=JSON.parse(readFileSync('src/landmark-previews.json','utf8'))['mahatma-gandhi-bus-station'];
+  const roof=busOutlines.mgbs;
+  const packed=roof.flatMap(([x,z])=>[Math.round((x-208)*100),Math.round((z-300)*100)]);
+  assert.ok(plan.blocks.some(([[ring]])=>ring.length===packed.length&&ring.every((n,i)=>n===packed[i])));
+  const {terminal}=mgbsSkywalks(()=>0);
+  for(let i=1;i<terminal.length;i++){
+    const [x,,z]=terminal[i-1],[a,,b]=terminal[i],dx=a-x,dz=b-z,len=Math.hypot(dx,dz);
+    for(let j=0;j<=12;j++)for(const offset of [-.46,0,.46]){
+      assert.ok(!pointInPolygon(x+dx*j/12+dz*offset/len,z+dz*j/12-dx*offset/len,roof));
+    }
+  }
+});
+
+test('Financial District campuses share a zoom band and keep their surveyed grounds before detail arrives',async()=>{
+  const {financialPrecinctSites}=await load('financial-precinct-places');
+  const {LandmarkPreviews}=await load('landmark-preview');
+  const plans=JSON.parse(readFileSync('src/landmark-previews.json','utf8'));
+  const view=new Frustum(),root=new Group(),terrain={
+    sampleSurface:()=>0,surfaceGrids:[{bounds:[-1600,-400,-1000,200],segments:64}],
+  };
+  for(const plane of view.planes)plane.constant=2000;
+  const previews=new LandmarkPreviews(root,terrain,{value:0},plans);
+  for(const site of financialPrecinctSites){
+    assert.ok(plans[site.id]?.blocks.length&&plans[site.id].land.length,site.id);
+    assert.deepEqual(site.detailSpan,financialPrecinctSites[0].detailSpan);
+    previews.register(site,{value:0});
+  }
+  for(const [span,tier] of [[350,'Silhouette'],[220,'Preview'],[108,'Preview'],[350,'Silhouette']]){
+    previews.update(view,true,span);
+    const visible=root.children.filter(child=>child.visible);
+    assert.deepEqual(visible.map(child=>child.name),financialPrecinctSites.map(site=>tier+' '+site.id));
+  }
+  const slabs=plans['google-nanakramguda-campus'].blocks.filter(([rings])=>rings.length>1);
+  assert.equal(slabs.length,1);
+  assert.equal(slabs[0][5],10);
+  root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+});
+
 test('sunlit lawns stay green in both site geometry and previews without tinting paving',async()=>{
   const {SiteArt}=await load('site-model-kit');
   const {LandmarkPreviews}=await load('landmark-preview');
   const terrain={sampleSurface:()=>0,surfaceGrids:[{bounds:[-10,-10,10,10],segments:2}]};
   const site={id:'lawn',center:[0,0]},ring=[[1,1],[2,1],[2,2],[1,2]];
   const land=[],art=new SiteArt(site,terrain);
-  const grass=['#b6cd93','#aac887','#a9c78a','#99b877','#9eae74'];
+  const grass=['#829563','#929f79','#b6cd93','#aac887','#a9c78a','#99b877','#9eae74'];
   const other=['#baa789','#e6cd9e','#a49b8e','#fff5cf','#53a1b1','#416f48','#d2d7b9','#dfe4d7','#d4d5bc','#bfc0ad','#b3b7a0'];
   for(const [i,color] of [...grass,...other].entries()){
     const p=ring.map(([x,z])=>[x+(i%4)*2,z+Math.floor(i/4)*2]);
@@ -209,6 +251,50 @@ test('sunlit lawns stay green in both site geometry and previews without tinting
   for(const hex of swatches){
     const {r,g,b}=new Color('#'+hex);
     assert.ok(g>r*1.6&&g>b*1.5&&g<.4,hex);
+    assert.ok(Math.abs(r-b)<.12*g,hex+' drifted away from the terrain green');
   }
   for(const m of [mesh,outline]){m.geometry.dispose();m.material.dispose();}
+});
+
+test('distant landmarks retain their surveyed form without mounting detail during a flyover',async()=>{
+  const {LandmarkPreviews}=await load('landmark-preview');
+  const plans=JSON.parse(readFileSync('src/landmark-previews.json','utf8'));
+  const view=new Frustum(),root=new Group(),terrain={
+    sampleSurface:()=>0,surfaceGrids:[{bounds:[-100,-100,100,100],segments:32}],
+  };
+  for(const plane of view.planes)plane.constant=100;
+  const previews=new LandmarkPreviews(root,terrain,{value:0},plans);
+  const ids=['rajiv-gandhi-cricket-stadium','dr-mcr-tims-sanathnagar'];
+  const coverage=ids.map(()=>({value:0}));
+  ids.forEach((id,i)=>previews.register({id,radius:25,center:[0,0]},coverage[i]));
+  assert.equal(previews.update(view,true,1250),false);
+  assert.equal(previews.update(view,true,540,0),true);
+  assert.equal(root.children.length,0);
+  assert.equal(previews.update(view,true,540,Number.MIN_VALUE),true);
+  assert.equal(root.children.length,1);
+  assert.equal(previews.update(view,true,540),false);
+  assert.equal(root.children.length,2);
+  const shells=ids.map(id=>root.getObjectByName('Silhouette '+id));
+  for(const shell of shells){
+    assert.equal(shell.children.length,1);
+    const geometry=shell.children[0].geometry;
+    assert.ok(!geometry.hasAttribute('facade'));
+    assert.ok(geometry.attributes.position.count>100);
+    assert.ok(geometry.attributes.position.array.every(Number.isFinite));
+  }
+  assert.equal(shells[0].children[0].material,shells[1].children[0].material);
+  previews.update(view,true,268);
+  assert.ok(shells.every(shell=>shell.visible));
+  previews.update(view,true,100,0);
+  assert.ok(shells.every(shell=>shell.visible));
+  previews.update(view,true,100);
+  assert.ok(shells.every(shell=>!shell.visible));
+  for(const id of ids)assert.ok(root.getObjectByName('Preview '+id).visible);
+  coverage[0].value=.5;
+  previews.update(view,true,500);
+  assert.ok(!shells[0].visible&&shells[1].visible);
+  coverage[0].value=0;
+  previews.update(view,true,1200);
+  assert.ok(root.children.every(g=>!g.visible));
+  root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
 });

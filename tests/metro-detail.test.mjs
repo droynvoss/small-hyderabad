@@ -167,13 +167,14 @@ test('metro street frontages own their footprints and open towards the selected 
   const {citySites}=await loadSource('city-site-places');
   const {pointInPolygon}=await import('../src/geo.mjs');
   const blocks=models.filter(m=>m.parts.some(p=>p.street));
-  // Keep both anonymous frontages as scenery, outside the map's place catalog.
-  const scenery='prakash-nagar-sp-road';
+  // Both Prakash Nagar frontages now have their own identity.
   const {places}=await loadSource('places');
   const {metroNearbyLinks}=await loadSource('metro-nearby-places');
-  assert.equal(blocks.find(m=>m.id===scenery)?.parts.length,2);
-  assert.ok(!places.some(p=>p.id===scenery));
-  assert.ok(!metroNearbyLinks['prakash-nagar'].includes(scenery));
+  for(const [id,prefix] of [['the-manohar-begumpet','106095f4'],['venus-plaza-begumpet','bc8082de']]){
+    assert.deepEqual(citySites.filter(s=>s.footprintIds.some(f=>f.startsWith(prefix))).map(s=>s.id),[id]);
+    assert.equal(places.filter(p=>p.id===id).length,1);
+    assert.ok(metroNearbyLinks['prakash-nagar'].includes(id));
+  }
   for(const {id,parts} of blocks){
     const site=sites.find(s=>s.id===id);
     assert.deepEqual(site.parts,parts.map(p=>[p.id,p.h]),id);
@@ -298,4 +299,29 @@ test('KMEC and NGIT replace only their own infill, lanes and sports grounds',asy
   assert.equal(parks.filter(collegePitch).length,3);
   const approach=roads.find(r=>r.k==='residential'&&r.p.some(([x,z])=>x===1672.3&&z===108.24));
   assert.ok(approach&&!collegeLane(approach));
+});
+
+test('Begumpet entrances face the approach shown on selection',async()=>{
+  const {greenlandsPlaces}=await loadSource('greenlands-places');
+  const {greenlandsBlock}=await loadSource('greenlands-models');
+  const {SiteArt}=await loadSource('site-model-kit');
+  for(const [key,caption] of Object.entries({
+    manohar:'THE MANOHAR',fernHotel:'THE FERN',meridianPlaza:'Bank of Baroda',
+    lalBungalowCorner:'ASHOKA JEWELLERS',lakshmiNivas:'Country Oven',
+    shantibagh:'SHANTIBAGH',begumpetCghs:'CGHS',
+  })){
+    const site=greenlandsPlaces[key];
+    const art=new SiteArt(site,{sampleSurface:()=>0,surfaceGrids:[]},14);
+    for(const _ of greenlandsBlock(art,key,site.footprintHeights[0])){}
+    const sign=art.signs.find(s=>s.caption===caption);
+    assert.ok(sign,caption);
+    const {a,b}=sign,dx=b[0]-a[0],dz=b[2]-a[2];
+    const alignment=(dx*Math.cos(site.angle)-dz*Math.sin(site.angle))/Math.hypot(dx,dz);
+    assert.ok(alignment>.35,caption+' faces away from the camera');
+    if(key==='manohar'){
+      assert.ok(dx>0&&dz>0&&a[1]>1,'raised southwest porch');
+      assert.equal(art.signs.filter(s=>s.caption===caption).length,2,'separate boundary sign');
+    }
+    art.dispose();
+  }
 });

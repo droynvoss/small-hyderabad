@@ -11,33 +11,40 @@ export function setPigmentDaylight(daylight:number) {
   daylightPigment.value=daylight;
 }
 
-// Site plans store grass, paving and markings as vertex colours in one batch.
-// Cool only pale yellow-greens, once when building the detailed or preview mesh.
-// These thresholds are in linear RGB, before warm sunlight and tone mapping.
+// Linear RGB ratios shared with the terrain shader. Vary the value between
+// plots without switching from yellow grass to blue grass at the property line.
+export const grassPigment=new T.Vector3(.43,1,.42);
+
+export function isLawn({r,g,b}:T.Color){
+  // Exclude paving, warm court markings, water and deep woodland.
+  return g-r>=.04&&g-b>.08&&g>.18&&b<.34;
+}
+
 export function gradeLawnTint(tint:T.Color){
+  if(!isLawn(tint))return;
   const {r,g,b}=tint;
-  // Exclude near-neutral forecourts and the warm whites used for court lines.
-  if(g-r<.04||b>.34||r<=b||g<=.22||g-b<=.08)return;
-  const mix=T.MathUtils.smoothstep(g,.22,.36)*T.MathUtils.smoothstep(g-b,.08,.16);
-  // Compress the highlights but retain differences between neighbouring plots.
-  const green=.22+(g-.22)*.42;
-  tint.g=T.MathUtils.lerp(g,green,mix);
-  tint.r=T.MathUtils.lerp(r,Math.min(r,green*.30+r*.08),mix);
-  tint.b=T.MathUtils.lerp(b,green*.25+b*.18,mix);
+  const green=.29+(g-.31)*.31;
+  const pigment=green-.11*g;
+  tint.setRGB(grassPigment.x*pigment+.11*r,green,grassPigment.z*pigment+.11*b);
 }
 
 // Grade the map after Neutral tone mapping, before the sRGB conversion.
 // Fade the boost near either gamut edge so saturated paint and lamps retain detail.
 export function gradeMapColor(shader:Parameters<T.Material['onBeforeCompile']>[0]){
   if(shader.fragmentShader.includes('mapChroma'))return;
-  shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+  shader.uniforms.mapDaylight=daylightPigment;
+  shader.fragmentShader='uniform float mapDaylight;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
     #include <tonemapping_fragment>
     #ifdef TONE_MAPPING
       vec3 mapRGB = gl_FragColor.rgb;
       float mapLuma = dot(mapRGB, vec3(.2126,.7152,.0722));
       float darkest = min(mapRGB.r,min(mapRGB.g,mapRGB.b));
       float brightest = max(mapRGB.r,max(mapRGB.g,mapRGB.b));
-      float mapChroma = min(.26, min(darkest/max(.001,mapLuma-darkest),
+      // Ease off the boost for already vivid daytime paint. Preserve the
+      // night grade as well as the hue and luminance of each material.
+      float chroma = (brightest-darkest)/(.13+brightest);
+      float gain = .26 - mapDaylight * (.06+.14*smoothstep(.32,.82,chroma));
+      float mapChroma = min(gain, min(darkest/max(.001,mapLuma-darkest),
                                      (1.0-brightest)/max(.001,brightest-mapLuma)));
       gl_FragColor.rgb += max(0.0,mapChroma) * (mapRGB-vec3(mapLuma));
     #endif
@@ -167,13 +174,13 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
         vec3 pigment = texture2D(paintPlate, brushUv).rgb - .5;
         float resolved = 1.0 - smoothstep(.05, .22, length(fwidth(brushUv)));
         float dryBrush = max(0.0, pigment.z * .94 + pigment.y * .46 - .22) * resolved;
-        float fleck = pigment.x * .14 + pigment.y * .19 - dryBrush * (.20 - .11 * upper);
+        float fleck = pigment.x * .116 + pigment.y * .16 - dryBrush * (.20 - .11 * upper);
         ${space==='world'?`
           // The larger pools survive the detail grain at district zoom.
           vec2 washUV = mat2(.88,-.48,.48,.88) * paintUv * vec2(.046,.085);
           vec2 wash = texture2D(paintPlate, washUV).ga - .5;
           float gathered = smoothstep(.02,.23,wash.x + wash.y*.27);
-          fleck += wash.x * .16 + wash.y * .27 - gathered * .057;
+          fleck += wash.x * .13 + wash.y * .19 - gathered * .052;
         `:''}
         vec3 groundInk = ${local?'vec3(.973, .997, 1.045)':'vec3(.928, .966, 1.044)'};
         vec3 sunPigment = ${local?'vec3(1.021, 1.007, .985)':'vec3(1.024, 1.012, .982)'};
@@ -219,9 +226,9 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
         float stroke = 1.0 - smoothstep(.032, .11 + strokePixel*.52, abs(fract(strokePhase+.5)-.5));
         stroke *= (1.0 - smoothstep(.19,.44,strokePixel)) * smoothstep(-.01,.15,wash.y);
         vec3 shaded = max(vec3(0.0),outgoingLight-totalEmissiveRadiance);
-        vec3 ink = shaded * vec3(.68,.79,.99) * (1.0-stroke*.19) + vec3(.016,.022,.039);
+        vec3 ink = shaded * vec3(.745,.825,.96) * (1.0-stroke*.19) + vec3(.020,.023,.034);
         float highlight = sunlight*paintDaylight*paintStrength;
-        outgoingLight += shaded * vec3(.15,.103,.04)*highlight;
+        outgoingLight += shaded * vec3(.12,.09,.042)*highlight;
         outgoingLight = mix(outgoingLight,ink+totalEmissiveRadiance,inkCoverage);
         // Lift grey masonry and flat concrete in linear light. Preserve
         // dark window reveals, coloured finishes and white roof highlights.
@@ -230,7 +237,7 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
                      - min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
         float stone = smoothstep(.17,.34,value)*(1.0-smoothstep(.49,.84,value))
                     * (1.0-smoothstep(.065,.25,spread));
-        outgoingLight += vec3(1.0,1.015,1.04)*stone*(.064+.032*upper)*paintDaylight*paintStrength;
+        outgoingLight += vec3(1.0,.92,.76)*stone*(.026+.008*upper)*paintDaylight*paintStrength;
       }
       #include <opaque_fragment>
     `);

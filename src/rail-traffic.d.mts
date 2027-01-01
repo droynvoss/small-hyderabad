@@ -1,5 +1,8 @@
 type RailPath={points:readonly (readonly number[])[];lengths:Float32Array;length:number};
 type TrackIndex=Map<string,unknown[]>;
+export function measuredRail<T extends RailPath>(path:T):{
+  points:T['points'];lengths:Float64Array;length:number;at:(distance:number)=>number
+};
 export const railResetGapMs:number;
 export function railServicePriority(service?:{name:string;kind?:string;consist:string}):number;
 export function indexRailTracks(ways:readonly {p:readonly (readonly number[])[]}[]):TrackIndex;

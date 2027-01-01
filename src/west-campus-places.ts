@@ -114,7 +114,7 @@ export const westCampusSites:CitySite[]=[...Object.entries(places).map<CitySite>
     key:'west-campus:'+id as WestCampusKey,id,name,category,fact,span,importance,aliases,
     campusLabel:campusText?{text:campusText,kind:'building',switchSpan:healthCityLabelSpan}:undefined,
     center:center as MapPoint,radius,angle:id==='uoh-library'?1.39:id==='uoh-life-sciences'?-1.8:id==='npci-puppalaguda'?2.82:id==='gsm-mall'?.38:id==='uoh-amphitheatre'?2.45:.7,
-    pin:id==='malla-reddy-narayana-hospital'?[-337.62,-1547.11]:id==='malla-reddy-hospital-suraram'?[-343.37,-1562.44]:
+    pin:id==='uoh-north-academic'?[-1466.19,-665.91]:id==='malla-reddy-narayana-hospital'?[-337.62,-1547.11]:id==='malla-reddy-hospital-suraram'?[-343.37,-1562.44]:
       id==='uoh-amphitheatre'?[-1538.33,-536.86]:id==='tifr-hyderabad'?[-1702.62,-437.83]:undefined,
     lift:campusText?floors[0]*.39:tall?Math.max(...floors)*.325:Math.max(...floors)*.37,
     detailSpan:tall?[144,290]:[100,203],

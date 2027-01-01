@@ -12,6 +12,20 @@ const paigah:Footprint[] = [
   ['6fc29dc1-e35f-4d3f-86e7-41227a68ed0c', 1.36],
   ['947ae305-6707-4c85-9b13-a2f4f16a93b2', 1.37],
   ['c9735be0-f6e7-4231-b660-faf879ec55ad', 1.02],
+  ['c8bf2acd-12df-44ae-ba7a-276463755969', 1.78],
+  ['315d038d-2a45-4785-8ea6-2016a23139d9', 1.39],
+  ['0add8c43-fe51-4b3e-a6c2-5264332df9b6', 1.43],
+  ['99e69d33-33dc-441f-994d-3031357f0727', 1.78],
+  ['8bea93e5-7af5-4784-a9ef-22330557c440', 0.87],
+  ['145300a5-4f43-404a-b192-9aef3db39f09', 0.64],
+  ['d2eef17b-64a1-4dd7-aa75-fb0166b13acb', 1.43],
+  ['7f571d92-f21b-4d3f-8216-98218539de1d', 0.65],
+  ['3019d406-9961-4bd5-9dab-a8adab8b3c5d', 1.43],
+  ['2a4c9851-ba47-484f-8806-fee4aba26b57', 1.43],
+  ['dc36fcfa-7d41-4519-834c-cfbba0bd0286', 0.59],
+  ['8902e713-68ca-414b-a39e-68906ea62a21', 0.74],
+  ['b4ab216b-d2bb-40ad-823b-98332a30999f', 0.66],
+  ['40045654-d4bd-492d-b5b0-d76f2091302c', 0.32],
 ];
 
 const baradari:Footprint[] = [
@@ -39,14 +53,14 @@ function site(id: SiteId, name: string, category: string, center: MapPoint, span
 }
 
 export const tenHeritageSites: HeritageSite[] = [
-  site('numaish','Numaish Exhibition Grounds','Nampally · Annual fair',[54.65,215.7],42,.44,1.55,32,
+  site('numaish','Numaish Exhibition Grounds','Nampally · Annual fair',[54.65,215.7],36,2.35,1.55,32,
     'The All India Industrial Exhibition moved to the Nampally grounds in 1946. The miniature shows a fair in season, with temporary stalls, lights and a giant wheel.',
     ['Exhibition Grounds','All India Industrial Exhibition','AIIE','Nampally Exhibition','Ajanta Gate','Numaish Masnuat-e-Mulki'],
     numaishFootprints as Footprint[],{pin:[52.1,212.6],detailSpan:[117,190],labelSpan:153,clearTrees:[35.9,214.6,72.2,223.9]}),
-  site('paigah-palace','Paigah Palace','Begumpet · Heritage palace',[116.52,-390.52],17.6,.43,1.45,7,
+  site('paigah-palace','Paigah Palace','Begumpet · Heritage palace',[113.78,-389.34],21.2,.38,1.79,11.8,
     'Built for Sir Viqar-ul-Umra, the Begumpet palace has a neoclassical portico and deep arcaded verandahs. It later housed the U.S. Consulate General. HMDA began restoring the palace and its annexes for offices.',
     ['Begumpet Paigah Palace','Paigah Palace Begumpet','Devdi Iqbal-ud-Daula','Former US Consulate Begumpet'],
-    paigah,{pin:[116.2,-390.33],clearTrees:[114.74,-391.2,118.42,-388.7]}),
+    paigah,{pin:[114.85,-390.38],clearTrees:[104.36,-393.89,123.03,-384.5]}),
   site('goshamahal-baradari','Goshamahal Baradari','Goshamahal · Qutb Shahi heritage',[56.58,253.40],14.5,2.76,1.23,6,
     'A surviving Qutb Shahi guesthouse with carved lattice screens and a projecting bay. Freemasons have occupied the hall since 1933.',
     ['Gosha Mahal Baradari','Freemasons Hall Goshamahal','Goshamahal Masonic Hall','Gosha Mahal Palace','Baradari Gosha Mahal'],

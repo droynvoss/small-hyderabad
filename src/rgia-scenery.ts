@@ -487,9 +487,8 @@ export function* createRgiaScenery(terrain:TerrainField,airport:Airport,boundary
   yield* art.finishBatches(group,coverage);
   group.add(rescueFleet(art));
   yield* addAirportWoodland(art,group,coverage);
-  const cargo=createCargoTrucks(freight,art.floor);
   const transfer=transferBuses(art);
-  cargo.group.add(...transfer.buses);
+  const cargo=createCargoTrucks(freight,art.floor,transfer.buses);
   group.add(cargo.group);
-  return {group,cargo:{...cargo,update(time:number){cargo.update(time);transfer.update(time);}}};
+  return {group,cargo:{...cargo,update(time:number){transfer.update(time);cargo.update(time);}}};
 }

@@ -1,3 +1,4 @@
+import { ContactShades } from './contact-shades';
 import { applyIllustratedMaterial } from './illustrated-material.ts';
 import * as T from 'three';
 import { unpackGzip } from './map-data.mjs';
@@ -113,7 +114,13 @@ export function parkedTugs(positions:T.Matrix4[]){
   group.name='RGIA pushback tractors';
   onFleetReady(group,({tug})=>{
     const tractors=new T.InstancedMesh(tug.body.geometry,finish,positions.length);
-    positions.forEach((matrix,i)=>tractors.setMatrixAt(i,matrix));
+    const shades=new ContactShades(group,positions.length,false);
+    positions.forEach((matrix,i)=>{
+      tractors.setMatrixAt(i,matrix);
+      const m=matrix.elements;
+      shades.add(m[12],m[13],m[14],Math.atan2(m[8],m[10]),.2,.38);
+    });
+    shades.finish();
     group.add(tractors);
   });
   return group;
@@ -146,7 +153,26 @@ export function createAirportShuttles(count:number) {
   return {paint,buses:Array.from({length:count},()=>createVehicle('bus',paint))};
 }
 
-export function createCargoTrucks(drives:readonly T.CurvePath<T.Vector2>[],elevation:Elevation) {
+// Only count vehicles whose meshes have actually loaded. Keep the
+// service group's night state separate from the shared fleet materials.
+function apronShades(group:T.Group){
+  const shades=new ContactShades(group,group.children.length);
+  let night=false;
+  function update(){
+    shades.begin();
+    for(const vehicle of group.children){
+      if(!vehicle.visible||!vehicle.children.length)continue;
+      const {name}=vehicle;
+      const cart=name==='cart',small=cart||name==='tug'||name==='luggage';
+      const length=cart?.31:small?.37:name==='bus'?1.16:name==='operations'?.49:name==='stairs'?.68:.91;
+      shades.vehicle(vehicle,small?.18:.27,length,.94,night&&!cart&&name!=='stairs');
+    }
+    shades.finish();
+  }
+  return {update,setNight(value:boolean){night=value;setAirportNight(group,night);update();}};
+}
+
+export function createCargoTrucks(drives:readonly T.CurvePath<T.Vector2>[],elevation:Elevation,transfers:T.Group[]=[]) {
   const group=new T.Group();
   group.name='RGIA cargo truck circulation';
   const traffic=drives.flatMap((route,routeIndex)=>{
@@ -159,6 +185,8 @@ export function createCargoTrucks(drives:readonly T.CurvePath<T.Vector2>[],eleva
       return {truck,route,length,offset:i/count+routeIndex*.08,speed:routeIndex===0?.94:1.17};
     });
   });
+  if(transfers.length)group.add(...transfers);
+  const shades=apronShades(group);
   const sample=new T.Vector2();
   const update=(time:number)=>{
     for(const {truck,route,length,offset,speed} of traffic){
@@ -166,9 +194,10 @@ export function createCargoTrucks(drives:readonly T.CurvePath<T.Vector2>[],eleva
       truck.position.set(p.x,elevation(p.x,p.y)+.11,p.y);
       truck.rotation.y=Math.atan2(tangent.x,tangent.y);
     }
+    shades.update();
   };
   update(0);
-  return {group,update,setNight:(night:boolean)=>setAirportNight(group,night)};
+  return {group,update,setNight:shades.setNight};
 }
 
 function servicePaths(field:ServiceField,parkedAircraft:readonly MapPoint[]):VehiclePath[] {
@@ -248,6 +277,7 @@ export function createApronService(field:ServiceField,elevation:Elevation,parked
     }
     return {path,vehicle,carts,phase:i*.21,speed:[.62,.49,.72,.76,.65,.58][i%6]};
   });
+  const shades=apronShades(group);
   const sample=new T.Vector2(),ahead=new T.Vector2(),hitch=new T.Vector2();
   const update=(time:number)=>{
     for(const {path,vehicle,carts,phase,speed} of traffic){
@@ -271,10 +301,11 @@ export function createApronService(field:ServiceField,elevation:Elevation,parked
         hitch.set(x-.154*dx,z-.154*dz);
       }
     }
+    shades.update();
   };
   update(0);
   // Reserve the swept area once, including the cart trains' tight turns.
   const reserved=selected.flatMap(path=>[new T.Vector2(...path.parking),
     ...path.loop.getSpacedPoints(Math.ceil(path.length/.55))]);
-  return {group,update,reserved,setNight:(night:boolean)=>setAirportNight(group,night)};
+  return {group,update,reserved,setNight:shades.setNight};
 }

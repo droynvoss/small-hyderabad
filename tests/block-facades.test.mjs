@@ -43,3 +43,14 @@ test('uncatalogued street elevation stays flat and anonymous on one accessible w
   assert.equal(block(1119,-755,3,2,{},'residential').style,undefined);
   assert.equal(block(1119,-755,3,2,{},'rail').style,undefined);
 });
+
+test('ordinary streets receive local finishes while authored elevations stay intact',()=>{
+  for(const [x,z,floors,width,code] of [
+    [130,520,3,2,40],[330,-370,3,2,41],[-515,-222,3,2,42],
+    [-900,-430,7,4,43],[930,-830,3,2,44],
+  ]){
+    assert.equal(block(x,z,floors,width).facade.elevation,code);
+    assert.equal(block(x,z,floors,width,{facadeColor:'#cc9966'}).facade.elevation,undefined);
+  }
+  assert.equal(block(110,455,2).facade.elevation,undefined);
+});

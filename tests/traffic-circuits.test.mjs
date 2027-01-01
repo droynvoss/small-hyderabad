@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import {Box3,Color,Frustum,Matrix4,OrthographicCamera,Vector3} from 'three';
 import {loadSource} from './load-source.mjs';
 import { districtTraffic } from '../scripts/district-traffic.mjs';
 import { packPath } from '../scripts/map-distribution.mjs';
@@ -89,4 +90,127 @@ test('the unbaked regional generator can close a two-way loop',()=>{
   let step;
   do{step=gen.next();}while(!step.done);
   assert.equal(step.value.routes.length,2);
+});
+
+test('district traffic shares work across draws, keeps its heading and refreshes on a camera cut',async()=>{
+  const {CityMotion}=await loadSource('motion');
+  const motion=new CityMotion({roads:[]});
+  motion.prepareRoadTraffic(560,Infinity);
+  const camera=new OrthographicCamera(-280,280,280,-280,.1,1500);
+  camera.position.set(0,350,350);
+  camera.lookAt(0,0,0);
+  const points=[[-30,-40],[30,40]],road={p:points,k:'primary'};
+  const path={points,roads:[road],length:100,lengths:[0,100],pacing:[0,100],highwayShare:0};
+  const cars=motion.fleet.filter(f=>f.type===0);
+  assert.ok(cars.length>4);
+  motion.circuits={update(_fleets,changed){
+    if(changed)for(const fleet of cars)fleet.candidates.push({path,rate:1,phase:.5,color:new Color()});
+  }};
+  const draw=()=>motion.update(0,560,camera,'day',0,true);
+  draw();
+  const matrix=new Matrix4();
+  for(const car of cars){
+    assert.equal(car.overview.count,1);
+    assert.ok(car.overview.visible&&!car.bodies.visible&&!car.details.visible);
+    car.overview.getMatrixAt(0,matrix);
+    const forward=new Vector3(0,0,1).transformDirection(matrix);
+    assert.ok(forward.distanceTo(new Vector3(.6,0,.8))<1e-6);
+    assert.ok(matrix.determinant()>0);
+  }
+  const first=cars.map(f=>f.lastFrame);
+  // Crossing the padded route list still reuses recent world-space poses.
+  camera.position.x+=40;
+  draw();
+  assert.ok(cars.some((f,i)=>f.lastFrame===first[i]));
+  for(let i=0;i<3;i++)draw();
+  assert.ok(cars.every((f,i)=>f.lastFrame>first[i]));
+  camera.position.x+=800;
+  draw();
+  assert.ok(cars.every(f=>!f.overview.count&&!f.overview.visible));
+});
+
+test('road height band agrees with Three box culling across camera tilts and rotations',async()=>{
+  const {StreetViewBounds}=await loadSource('motion');
+  const band=new StreetViewBounds(),box=new Box3(),view=new Frustum();
+  const camera=new OrthographicCamera(-42,42,30,-30,.1,1700);
+  for(const [x,y,z] of [[120,200,250],[-250,90,130],[0,350,-5],[-65,230,-270]]){
+    camera.position.set(x,y,z);
+    camera.lookAt(-30,3,-20);
+    camera.updateMatrixWorld();
+    view.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    band.set(view,-9,23);
+    for(let i=-119;i<65;i+=4)for(let j=-120;j<94;j+=5)for(const r of [.7,3.5]){
+      box.min.set(i-r,-9,j-r);box.max.set(i+r,23,j+r);
+      assert.equal(band.intersects(i,j,r),view.intersectsBox(box));
+    }
+  }
+});
+
+test('medium zoom contact shade follows the car matrix on both sides of a turn',async()=>{
+  const {CityMotion}=await loadSource('motion');
+  const motion=new CityMotion({roads:[]});
+  motion.prepareRoadTraffic(68,Infinity);
+  const camera=new OrthographicCamera(-34,34,34,-34,.1,1500);
+  camera.position.set(0,350,350);
+  camera.lookAt(0,0,0);
+  const points=[[-10,0],[0,0],[0,10]],road={p:points,k:'primary'};
+  const path={points,roads:[road,road],length:20,lengths:[0,10,20],pacing:[0,10,20],highwayShare:0};
+  const fleet=motion.fleet[0];
+  motion.circuits={update(_fleets,changed){
+    if(changed)for(const phase of [.25,.75])fleet.candidates.push({path,rate:1,phase,color:new Color()});
+  }};
+  motion.update(0,68,camera,'day');
+  assert.equal(fleet.bodies.count,2);
+  assert.equal(motion.roadShades.mesh.count,2);
+  const vehicle=new Matrix4(),shade=new Matrix4();
+  for(let i=0;i<2;i++){
+    fleet.bodies.getMatrixAt(i,vehicle);
+    motion.roadShades.mesh.getMatrixAt(i,shade);
+    const heading=m=>new Vector3(0,0,1).transformDirection(m);
+    assert.ok(heading(vehicle).dot(heading(shade))>.9999);
+  }
+});
+
+test('a slow street frame leaves room for the camera but camera cuts bypass the hold',async()=>{
+  const {CityMotion}=await loadSource('motion');
+  const motion=new CityMotion({roads:[]});
+  const camera=new OrthographicCamera(-34,34,34,-34,.1,1500);
+  camera.position.set(0,350,350);
+  camera.lookAt(0,0,0);
+  const times=[];
+  motion.updateRoads=(_span,_mode,_overview,dt)=>{
+    times.push(dt);
+    motion.trafficChanged=false;
+  };
+  const draw=t=>{
+    motion.streetCost=14;
+    motion.update(t,68,camera,'day',t,false,true);
+  };
+  draw(1);
+  camera.position.x+=.7;
+  draw(1.072);
+  assert.equal(times.length,1);
+  draw(1.10);
+  assert.equal(times.length,2);
+  assert.ok(Math.abs(times[1]-.1)<1e-6);
+  camera.position.x+=160;
+  draw(1.12);
+  assert.equal(times.length,3);
+  // Close panning may also reuse a padded frame, but the hold must end
+  // promptly and a change of lighting must refresh even a stationary view.
+  camera.zoom=4;
+  camera.updateProjectionMatrix();
+  const close=(t,mode='day')=>{
+    motion.streetCost=8;
+    motion.update(t,17,camera,mode,t,false,true);
+  };
+  camera.position.x+=100;
+  close(2);
+  camera.position.x+=.12;
+  close(2.016);
+  assert.equal(times.length,4);
+  close(2.045);
+  assert.equal(times.length,5);
+  close(2.060,'night');
+  assert.equal(times.length,6);
 });

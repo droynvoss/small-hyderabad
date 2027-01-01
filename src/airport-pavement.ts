@@ -197,7 +197,7 @@ function* buildSurface(field:Field,terrain:TerrainField,group:T.Group){
   const mesh=function*(entries:number[],color:string){
     return flatMesh(yield* conformSurfaceBatches(entries,elevationAt,grid),color);
   };
-  for(const [entries,color] of [[pavement,field.parkingPads?'#827f79':'#969e9b'],[runwayPavement,'#5c6467']] as const){
+  for(const [entries,color] of [[pavement,field.parkingPads?'#969187':'#9ca19a'],[runwayPavement,'#5c6467']] as const){
     group.add(yield* mesh(entries,color));
     yield;
   }
@@ -325,15 +325,15 @@ function lightPoints(positions:number[],colors:number[],sizes:number[]){
     .setAttribute('extent',new T.Float32BufferAttribute(sizes,1));
   const material=new T.ShaderMaterial({
     vertexColors:true,toneMapped:false,transparent:true,depthWrite:false,
-    uniforms:{brightness:{value:0},haloStrength:{value:0},lensSize:{value:1}},
+    uniforms:{brightness:{value:0},haloStrength:{value:0},lensSize:{value:1},pixelRatio:{value:1}},
     vertexShader:`
       attribute float extent;
-      uniform float lensSize;
+      uniform float lensSize, pixelRatio;
       varying vec3 lens;
       void main(){
         lens=color;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
-        gl_PointSize=lensSize*extent*clamp(4.6+projectionMatrix[1][1]*64.0,4.8,11.0);
+        gl_PointSize=pixelRatio*lensSize*extent*clamp(4.6+projectionMatrix[1][1]*64.0,4.8,11.0);
       }
     `,
     fragmentShader:`
@@ -349,6 +349,9 @@ function lightPoints(positions:number[],colors:number[],sizes:number[]){
     `,
   });
   const edges=new T.Points(geometry,material);
+  // Point sizes are framebuffer pixels. Keep each lens the same CSS size
+  // across adaptive resolution changes, including the first frame of a pan.
+  edges.onBeforeRender=renderer=>{material.uniforms.pixelRatio.value=renderer.getPixelRatio();};
   edges.name='runway and taxiway lights';
   edges.visible=false;
   return edges;
@@ -369,16 +372,25 @@ export function secondaryRunwayLights(ends:[MapPoint,MapPoint],elevationAt:(x:nu
 }
 
 const lightRange=540;
-export function setAirportPavementLighting(field:Completed<ReturnType<typeof buildGuidance>>,mode:string,span:number) {
+export function setAirportPavementLighting(field:Completed<ReturnType<typeof buildGuidance>>,mode:string,span:number,nextFrame?:()=>void) {
   field.signs.visible=span<270;
-  setRunwayLights(field.edges,mode,span);
+  setRunwayLights(field.edges,mode,span,nextFrame);
 }
 
-export function setRunwayLights(edges:ReturnType<typeof lightPoints>,mode:string,span:number){
+export function setRunwayLights(edges:ReturnType<typeof lightPoints>,mode:string,span:number,nextFrame?:()=>void){
   const night=mode==='night', sunset=mode==='sunset';
   const reach=lightRange;
-  const fade=T.MathUtils.smoothstep(reach-span,0,90);
+  let fade=T.MathUtils.smoothstep(reach-span,0,90);
   edges.visible=fade>0;
+  // Streamed guidance often arrives after the zoom has already finished.
+  // Start once per batch, never on a camera move or a visibility change.
+  if(edges.visible&&nextFrame&&edges.userData.revealed!==true){
+    const now=performance.now();
+    const age=now-(edges.userData.firstLight??=now);
+    fade*=T.MathUtils.smoothstep(age,0,260);
+    if(age<260)nextFrame();
+    else edges.userData.revealed=true;
+  }
   const {brightness,haloStrength,lensSize}=edges.material.uniforms;
   brightness.value=fade*(night?1:sunset?.92:.87);
   // Keep a crisp coloured core at field scale, without overexposing the
@@ -436,7 +448,7 @@ export function createRgiaPavement(airport:Airport,terrain:TerrainField,nextFram
       group.add(...overlay.children);
     }
     guidance.details.visible=span<465;
-    setAirportPavementLighting(guidance,mode,span);
+    setAirportPavementLighting(guidance,mode,span,nextFrame);
     return added;
   }};
 }

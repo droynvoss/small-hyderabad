@@ -10,7 +10,7 @@ function overlaps(pin,other,gap=padding) {
     &&pin.y>other.y-other.h-gap&&pin.y-pin.h<other.y+gap;
 }
 
-function blocked(pin,blocks,gap=padding) {
+export function blocked(pin,blocks,gap=padding) {
   for(const other of blocks)if(overlaps(pin,other,gap))return true;
   return false;
 }
@@ -19,33 +19,35 @@ function blocked(pin,blocks,gap=padding) {
  * Find a place for an interactive train number. Station labels are soft obstacles
  * so a tightly packed junction can still show every train.
  */
-export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations,previous,time,pinWidth=52) {
+export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations,previous,time,pinWidth=52,maxLeader=Infinity) {
   const left=pinWidth/2+6,right=Math.max(left,width-left);
   const top=Math.min(64+pinHeight,height-pinHeight),bottom=Math.max(top,height-78);
   const x=Math.max(left,Math.min(right,anchor.x));
   const y=Math.max(top,Math.min(bottom,anchor.y-12));
   const stepX=pinWidth+padding,stepY=pinHeight+padding;
   const pin={x,y,w:pinWidth,h:pinHeight};
+  const near=p=>maxLeader===Infinity||
+    (p.x-anchor.x)**2+(p.y-anchor.y-(p.y>anchor.y?pinHeight:0))**2<=maxLeader**2;
   // Move the chosen slot with its train. Require sustained clearance before
   // snapping a displaced label home, even when station pins change tiers.
-  if(previous&&previous.h===pinHeight){
+  if(previous&&previous.h===pinHeight&&previous.w===pinWidth){
     const dx=anchor.x-previous.anchorX,dy=anchor.y-previous.anchorY;
-    const free=!blocked(pin,occupied,10)&&!blocked(pin,stations,10);
+    const free=near(pin)&&!blocked(pin,occupied,10)&&!blocked(pin,stations,10);
     const displaced=Math.hypot(previous.x+dx-x,previous.y+dy-y)>8;
     if(!free)previous.freeSince=undefined;
     else if(!displaced||time===undefined||time-(previous.freeSince??=time)>=500)return pin;
-    if(Math.abs(dx)<=6&&Math.abs(dy)<=6&&previous.x>=left&&previous.x<=right&&
+    if(Math.abs(dx)<=6&&Math.abs(dy)<=6&&near(previous)&&previous.x>=left&&previous.x<=right&&
        previous.y>=top&&previous.y<=bottom&&!blocked(previous,occupied,1))return previous;
     if(Math.abs(dx)<stepX&&Math.abs(dy)<stepY){
       pin.x=Math.max(left,Math.min(right,previous.x+dx));
       pin.y=Math.max(top,Math.min(bottom,previous.y+dy));
       // Prefer retaining the existing offset over repacking a whole cluster.
-      if(!blocked(pin,occupied,1))return pin;
+      if(near(pin)&&!blocked(pin,occupied,1))return pin;
       pin.x=x;
       pin.y=y;
     }
   }
-  if(!blocked(pin,occupied)&&!blocked(pin,stations))return pin;
+  if(near(pin)&&!blocked(pin,occupied)&&!blocked(pin,stations))return pin;
 
   // Keep each label close to its train. Small overlaps with station labels cost
   // roughly one slot, so the label is not sent across a busy station or city.
@@ -55,7 +57,7 @@ export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations
     pin.x=u;
     pin.y=v;
     const distance=(u-x)**2+(v-y)**2;
-    if(distance>=score||blocked(pin,occupied))return;
+    if(distance>=score||!near(pin)||blocked(pin,occupied))return;
     const cost=distance+(blocked(pin,stations)?stationCost:0);
     if(cost>=score)return;
     score=cost;
@@ -64,6 +66,15 @@ export function railPinPlacement(anchor,width,height,pinHeight,occupied,stations
   for(const [column,row] of offsets){
     const u=x+column*stepX,v=y+row*stepY;
     if(u>=left&&u<=right&&v>=top&&v<=bottom)consider(u,v);
+  }
+  if(maxLeader!==Infinity){
+    // Only local candidates on the interactive map. The target remains
+    // pickable even if a dense junction has no room for another number.
+    for(const v of [anchor.y+pinHeight+10,anchor.y-pinHeight-16]){
+      if(v<top||v>bottom)continue;
+      for(const u of [x,x-stepX*.6,x+stepX*.6])if(u>=left&&u<=right)consider(u,v);
+    }
+    return nearest;
   }
   if(nearest)return nearest;
 

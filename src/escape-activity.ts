@@ -26,6 +26,9 @@ export function escapeActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage):
   applySiteCoverage(material,coverage,true);
   // Allow room for all riders, spray, swimmers and visitors in one draw call.
   const batch=new T.InstancedMesh(new T.BoxGeometry(),material,384);
+  // Link the instance-colour shader before the first visible rider.
+  batch.setColorAt(0,new T.Color());
+  batch.instanceColor!.setUsage(T.DynamicDrawUsage);
   batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
   batch.frustumCulled=false;
   batch.count=0;

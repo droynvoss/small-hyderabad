@@ -3,7 +3,7 @@ import * as T from 'three';
 import { applyIllustratedMaterial, architecturalEdges } from './illustrated-material';
 import type { Building } from './region';
 
-export type Facade = { floors: number; bayWidth: number; profile: number; finish:number; materialKey: number };
+export type Facade = { elevation?:number; floors: number; bayWidth: number; profile: number; finish:number; materialKey: number };
 
 const workspace = /office|commercial|public|civic|hospital|medical|school|university/;
 const shopping = /retail|shop|supermarket|mall|entertainment/;
@@ -102,7 +102,8 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           vec2 edge = max((abs(wallDx)+abs(wallDy)) * .66, vec2(.012));
           float resolved = 1.0 - smoothstep(.20, .58, max(edge.x, edge.y));
           vec2 uv = fract(vFacade.xy);
-          float frontage = floor(vFacade.z);
+          float elevation = floor(vFacade.z);
+          float frontage = elevation >= 40.0 ? (elevation==43.0 ? 2.0 : 1.0) : elevation;
           float profile = frontage >= 10.0 ? 3.0 : frontage >= 5.0 ? 1.0 : frontage;
           float finish = floor(mod(vFacade.w+.0002,8.0));
           float floors = floor(vFacade.w/8.0+.0001);
@@ -122,6 +123,12 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           if (office && floors >= 9.0) windowSize = vec2(.382,.315);
           if (ribbon) windowSize = vec2(.47,.34);
           if (finish == 1.0) windowSize = vec2(.439,.400);
+          // Mix restored arcades with plainer infill and square upper windows.
+          bool arch = elevation==40.0 && (seed<.39 || (seed<.75 && vFacade.y<1.0));
+          bool colonial = elevation==41.0 && seed<.67;
+          bool villa = elevation==42.0;
+          if(arch||colonial)windowSize=vec2(.258,.292);
+          if(villa)windowSize=vec2(.34,.263);
           float aperture = panel(uv, vec2(.50, .57), windowSize, edge);
           float trim = panel(uv, vec2(.50, .562), windowSize + vec2(.046,.042), edge);
           float sill = panel(uv, vec2(.50, .57 - windowSize.y - .047), vec2(windowSize.x + .06,.024), edge);
@@ -130,6 +137,19 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           float seam = 1.0 - smoothstep(.025, .048 + edge.y, uv.y);
           float mullion = aperture * (1.0 - smoothstep(.015, .033 + edge.x, abs(uv.x - .50)));
 
+          float reveal=1.0;
+          if(arch){
+            // Scalloped plaster hoods on smaller houses south of the Musi.
+            // The same curved mask cuts back the emissive glass at night.
+            vec2 head=vec2(abs(uv.x-.5),max(0.,uv.y-.642)*1.16);
+            float cut=length(head+vec2(.074,0.))-.333;
+            float aa=max(edge.x,edge.y);
+            reveal=1.-smoothstep(-aa,aa,cut);
+            aperture*=reveal;
+            mullion*=reveal;
+            trim*=1.-smoothstep(.062-aa,.062+aa,cut);
+            lintel=0.;
+          }
           vec3 paint = diffuseColor.rgb;
           if (finish == 1.0) paint = mix(paint, vec3(.128,.213,.242), .57);
           if (finish == 2.0) {
@@ -174,7 +194,7 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           // or neighbouring plots. Fade rails and thin edges before they alias.
           float fine = 1.0-smoothstep(.035,.15,max(edge.x,edge.y));
           float occlusion = 0.0;
-          if (fine > .0 && frontage < 5.0 && facadeDetail > 0.0) {
+          if (fine > .0 && frontage < 5.0 && facadeDetail > 0.0 && !arch && !colonial) {
             float bay = floor(vFacade.x);
             float course = 1.0-smoothstep(.0,.17,1.0-uv.y);
             if (arcade || shed) {
@@ -231,6 +251,41 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
               colored=mix(colored,cap,ledge*fine*.84);
             }
           }
+          if(elevation>=40.0){
+            // Bold shapes stay legible in the middle distance. Thin wooden
+            // divisions and grilles dissolve before they reach a pixel.
+            float clear=1.-smoothstep(.12,.32,max(edge.x,edge.y));
+            vec3 lime=vec3(1.,.879,.666);
+            vec3 wood=seed<.53?vec3(.027,.18,.161):vec3(.135,.064,.035);
+            float headShade=smoothstep(.60,.94,uv.y);
+            vec3 glass=mix(vec3(.021,.065,.098),vec3(.136,.298,.326),bayTint);
+            if(arch||colonial){
+              float frame=clamp(trim-aperture,0.,1.);
+              colored=mix(colored,lime,frame*.94);
+              colored=mix(colored,glass*(1.-.54*headShade),aperture*.94);
+              float bar=1.-smoothstep(.015,.03+edge.x,abs(uv.x-.50));
+              float transom=1.-smoothstep(.01,.027+edge.y,abs(uv.y-.68));
+              colored=mix(colored,wood,max(bar,transom)*aperture*fine);
+              if(colonial){
+                float leaves=panel(vec2(abs(uv.x-.5),uv.y),vec2(.383,.549),vec2(.059,.271),edge);
+                colored=mix(colored,wood*(1.+fine*.21*cos(uv.y*48.)),leaves*clear);
+              }
+            }else if(ribbon){
+              float pier=1.-smoothstep(.042,.05+edge.x*.34,abs(fract(vFacade.x/3.)-.5));
+              colored=mix(colored,mix(vec3(.024,.112,.18),vec3(.22,.48,.58),uv.y),aperture*.64);
+              colored=mix(colored,vec3(.71,.82,.85),pier*clear);
+              occlusion=max(occlusion,pier*clear);
+            }else{
+              // Chamfered white frames on garden villas, painted balcony
+              // fascias and deeper window recesses on apartment blocks.
+              colored=mix(colored,glass*(1.-.42*headShade),aperture*(1.-occlusion)*.55);
+              colored=mix(colored,lime,clamp(trim-aperture,0.,1.)*(villa?.88:.56));
+            }
+            float floorLip=1.-smoothstep(.037,.053+edge.y,abs(uv.y-.08));
+            float drip=1.-smoothstep(.0,.101+edge.y,abs(uv.y-.977));
+            colored*=1.-drip*clear*.32;
+            colored=mix(colored,ribbon?vec3(.59,.72,.78):lime,floorLip*clear*(villa?.94:.72));
+          }
           diffuseColor.rgb = mix(diffuseColor.rgb, colored, facadeDetail * resolved);
           float occupied=0.0;
           if (nightDetail > .001) {
@@ -247,7 +302,7 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
             vec2 filteredPane=mix(2.0*windowSize,paneMask,1.0-smoothstep(vec2(.20),vec2(.58),edge));
             float pane=filteredPane.x*filteredPane.y*mix(occupancy*.52,occupied,resolved)*(1.0-.24*mullion);
             float roofLine=smoothstep(.02,.20,vFacade.y)*(1.0-smoothstep(floors-.08,floors,vFacade.y));
-            cityWindowLight=pane*roofLine*(1.0-occlusion)*(shed?.25:finish==1.0?.88:office?.76:.63);
+            cityWindowLight=pane*mix(1.,reveal,resolved)*roofLine*(1.0-occlusion)*(shed?.25:finish==1.0?.88:office?.76:.63);
             if (arcade) {
               windowTint=vec3(1.0,.67,.34);
               cityWindowLight*=1.0+fine*(.32+.41*smoothstep(.42,.76,uv.y));
@@ -298,7 +353,7 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
             cityWindowLight = mix(cityWindowLight,light,amount);
           }
           // Keep the wall anchored when moving cameras suppress cast shadows.
-          if(verandah&&frontage<5.0&&fine>.0&&bayTint>=.23&&occlusion<.1){
+          if(verandah&&!arch&&!colonial&&frontage<5.0&&fine>.0&&bayTint>=.23&&occlusion<.1){
             // One continuous painted concrete sunshade beneath the windows,
             // with a warm top edge and a cool reflected band below.
             float line=abs(uv.y-.205);

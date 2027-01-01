@@ -95,7 +95,7 @@ function* mgbs(art:SiteArt) {
     let started:number|undefined;
     for(let u=-15;u<=15.3;u+=.25){
       const inside=[[-.105,-.49],[.105,-.49],[.105,.49],[-.105,.49]]
-        .every(([dx])=>pointInPolygon(...q.at(u+dx,v),outline));
+        .every(([dx,dz])=>pointInPolygon(...q.at(u+dx,v+dz),outline));
       if(inside){started??=u;continue;}
       if(started!==undefined&&u-started>.72)sawtooth(art,q,(u+started-.25)*.5,v,u-started-.22,.95,base+.584,v<-.7&&u<9);
       started=undefined;

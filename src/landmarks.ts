@@ -362,12 +362,25 @@ function charminar(parent:T.Group) {
   }
 }
 
+const buddhaTerrace=[
+  [-2.19,-.88],[-2.17,1.30],[1.26,1.51],[4.38,1.08],[4.37,-.97],[3.56,-.72],[3.56,-1.07],
+  [1.28,-1.06],[1.27,-1.38],[-1.35,-1.36],[-1.35,-.88],
+] as const;
+
+function buddhaSkyline(){
+  const group=new T.Group();
+  planSlab(group,buddhaTerrace,-.235,.365,'#bcb49b');
+  box(group,3.27,.018,1.93,2.38,.130,.055,'#7b8a5c');
+  box(group,1.2,.64,1.2,0,.13,0,'#a29d8f');
+  const robe=new T.LatheGeometry([[.18,0],[.23,1.32],[.14,1.5],[.09,1.56],[.14,1.68],[.10,1.81],[0,1.857]]
+    .map(([r,y])=>new T.Vector2(r,y)),8);
+  part(group,robe,'#d0cdbd',0,.77,0).scale.setScalar(buddhaHeight/1.857);
+  return batchSite(group);
+}
+
 function buddha(parent:T.Group){
   const stone='#c6c3b2',lit='#d0cdbd',folds='#b3afa0',granite='#a29d8f';
-  const terrace=[
-    [-2.19,-.88],[-2.17,1.30],[1.26,1.51],[4.38,1.08],[4.37,-.97],[3.56,-.72],[3.56,-1.07],
-    [1.28,-1.06],[1.27,-1.38],[-1.35,-1.36],[-1.35,-.88],
-  ] as const;
+  const terrace=buddhaTerrace;
   planSlab(parent,terrace,-.235,.31,'#9d927b');
   planSlab(parent,terrace,.075,.055,'#bcb49b');
   box(parent,3.27,.018,1.93,2.38,.130,.055,'#7b8a5c');
@@ -455,6 +468,30 @@ function buddha(parent:T.Group){
   for(let i=0;i<5;i++){
     rod(figure,[.172,1.456-i*.039,.085],[-.087,1.21-i*.046,.111],.008,i%2?lit:folds,.006);
   }
+}
+
+// District view of the same two courtside towers. The fine model has
+// thousands of individual window surrounds that disappear below one pixel.
+function secretariatSkyline(){
+  const p=new T.Group(),stone='#deded6',ivory='#f6f3ea',trim='#a9aaa1';
+  const cap=(x:number,z:number,y:number,r:number)=>{
+    const shell=new T.SphereGeometry(r,10,4,0,Math.PI*2,0,Math.PI/2);
+    part(p,shell,ivory,x,y,z).scale.y=1.48;
+  };
+  for(const side of [-1,1]){
+    box(p,18.54,4.41,1.9,0,0,side*3.78,stone);
+    box(p,18.34,.05,1.70,0,4.41,side*3.78,trim);
+    box(p,1.87,4.41,5.68,side*8.33,0,0,stone);
+    box(p,1.67,.05,5.48,side*8.33,4.41,0,trim);
+    const z=side*3.83;
+    box(p,3.77,6.16,2.28,0,0,z,ivory);
+    box(p,2.87,.60,1.99,0,6.16,z,stone);
+    box(p,1,2,.04,0,3.45,side*4.99,'#506878');
+    box(p,3.42,1.33,.89,0,0,side*5.39,ivory);
+    cap(0,z,6.74,1.01);
+    for(const x of [-8.93,-5.1,-2.28,2.28,5.1,8.93])cap(x,side*4.52,4.4,.405);
+  }
+  return batchSite(p);
 }
 
 function secretariat(parent:T.Group) {
@@ -1216,6 +1253,18 @@ export function* landmarkSections(models?:ReadonlySet<string>):Generator<void,T.
       const fallback=yield* batchParts(figure as T.Group);
       fallback.name=figure.name;
       model.add(fallback);
+    }
+    if(key==='secretariat'||key==='buddha'){
+      const skyline=key==='buddha'?buddhaSkyline():secretariatSkyline();
+      const fine=model.children.slice();
+      skyline.visible=false;
+      model.add(skyline);
+      model.userData.setDistrictView=(span:number)=>{
+        const distant=span>(skyline.visible?182:211);
+        if(distant===skyline.visible)return;
+        skyline.visible=distant;
+        for(const child of fine)child.visible=!distant;
+      };
     }
     const surveyed=surveyedLandmarks[key];
     const [x,z]=surveyed?.center ?? project(place.lon,place.lat);

@@ -140,6 +140,33 @@ const trades=/^(retail|commercial|shop|supermarket|mall)$/;
 const plaster=[0xe7c795,0xc9dcd1,0xeddfbe,0xcedce2,0xe1b9ab,0xd4cfb5].map(c=>new Color(c));
 // Pair washed plaster and muted roof colours across a short run of houses.
 const lanePaint=[0xe4a789,0x93c3b7,0xc1cde4,0xf0e3d0,0xefce98,0xa7bfca,0xe8c2bf,0xf2efda].map(c=>new Color(c));
+// A family of painted elevations for ordinary blocks. The profile occupies
+// the unused range above the street atlas. Named shopfronts keep their slots.
+const finishes=[
+  {code:40,wall:[0xf0c282,0xe49b71,0xffe4af,0xd9a991],roof:[0xcd996d,0xeac998]}, // Deccan lime
+  {code:41,wall:[0xffddaa,0xa7d7c3,0xf6b293,0xf6e8c6],roof:[0xbe8464,0xe8caa4]}, // cantonment
+  {code:42,wall:[0xffebca,0xe9ac87,0xe0d5bf,0x9ec9bd],roof:[0xdbab86,0xf6d6ab]}, // hill villas
+  {code:43,wall:[0xb8d7df,0x90bbcd,0xe1e9db,0x96bcca],roof:[0x9eafb9,0xc5d2d3]}, // glass
+  {code:44,wall:[0xffd692,0xffb99c,0xa5d9cd,0xc0cdea],roof:[0xebc295,0xdadbc3]}, // terraces
+].map(f=>({code:f.code,wall:f.wall.map(c=>new Color(c)),roof:f.roof.map(c=>new Color(c))}));
+
+function localFinish(x:number,z:number,f:Facade,seed:number,wall:Color,roof:Color,canPaintRoof:boolean){
+  // An irregular fringe makes the changes gradual through adjoining blocks.
+  const fringe=(seed%23-11)*.017;
+  const within=(a:number,b:number,w:number,d:number)=>((x-a)/w)**2+((z-b)/d)**2<1+fringe;
+  const family=f.finish===7?3:
+    f.floors<=4&&within(115,543,261,219)?0:
+    f.floors<=5&&within(343,-399,212,152)?1:
+    f.floors<=5&&within(-472,-225,268,156)?2:4;
+  const finish=finishes[family];
+  f.elevation=finish.code;
+  // Give the street a related base paint with the occasional accent house.
+  const row=(Math.floor(x/7)*13+Math.floor(z/8)*7)>>>0;
+  wall.lerp(finish.wall[(row+(seed%3===0?1:0))%4],family===4?.31:.49);
+  if(canPaintRoof)roof.lerp(finish.roof[(row+seed)%2],family===4?.22:.38);
+  if(family===0||family===1)f.bayWidth=.37+.022*(seed%3);
+}
+
 const millRoof=[0x6d96b2,0xb5b9b6,0x809599,0xc98d72].map(c=>new Color(c));
 
 // An appearance hint only. Never change the footprint, mapped use or number of
@@ -190,6 +217,7 @@ function dressBlock(b:Building,x:number,z:number,h:number,seed:number,wall:Color
     wall.lerp(plaster[seed%6],gardens?.43:apartment?.21:.30).lerp(row,apartment?.19:.32);
     if(!b.roofMaterial&&!b.roofColor)roof.lerp(row,.14);
   }
+  localFinish(x,z,f,seed,wall,roof,!b.roofMaterial&&!b.roofColor);
   f.materialKey=f.floors*8+f.finish+(f.materialKey%1);
 }
 
@@ -207,8 +235,9 @@ export function neighbourhoodStyle(building:Building,x:number,z:number,height:nu
     const [,cx,cz,rx,rz,mix]=districts[district];
     retail=mix;
     const weight=Math.min(1,4*(1-((x-cx)/rx)**2-((z-cz)/rz)**2));
-    if(!building.facadeColor&&!building.facadeMaterial)wall.lerp(paints[district][0],weight*(.32+(seed%5)*.068));
-    if(!building.roofColor&&!building.roofMaterial)roof.lerp(paints[district][1],weight*(.24+(seed%4)*.072));
+    const tint=id==='old'?weight*.13:weight;
+    if(!building.facadeColor&&!building.facadeMaterial)wall.lerp(paints[district][0],tint*(.32+(seed%5)*.068));
+    if(!building.roofColor&&!building.roofMaterial)roof.lerp(paints[district][1],tint*(.24+(seed%4)*.072));
     if(seed%101>=100*weight)return;
   }else if(!facade||residential||building.facadeColor||building.facadeMaterial||
       (!commercial&&(seed%100>=retail||height>2.1)))return;

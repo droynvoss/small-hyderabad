@@ -1,35 +1,52 @@
 import { gable,yard,type Yard } from './heritage-district-kit';
 import { edgeFacing,poleLight,walls,word } from './hitec-facade';
 import { exterior,frame,oval,type Ring,type SiteArt } from './site-model-kit';
-import { numaishAisles,numaishGate,numaishPavilions,numaishWheel,numaishWheelTurn } from './numaish-layout';
+import { numaishAisles,numaishGate,numaishGateTurn,numaishPavilions,numaishWheel,numaishWheelTurn } from './numaish-layout';
 import stalls from './numaish-stalls.json';
 
 const ivory='#ede5ce',iron='#54605c',amber='#ecc688';
 const cloth=['#7795a1','#bc7057','#b2a17d','#6d9683','#a6636d','#b39c68'];
 
 function tallGate(art:SiteArt,q:Yard,y:number){
-  const siding='#ca7c56',sand='#d9a673',bright='#edd1a2';
-  for(const u of [-1.00,1.00]){
-    const w=.28;
-    q.box(u,0,w+.10,.34,.074,y,bright);
-    q.box(u,0,w,.28,.94,y+.05,siding);
-    q.box(u,0,w+.07,.33,.065,y+.91,bright);
-    q.box(u,0,w+.09,.36,.052,y+.995,sand);
-    for(const n of [-1,1])q.box(u+n*.08,.16,.038,.03,.76,y+.14,bright);
+  // The slim blue crown sits on an open steel frame above the long lintel.
+  const blue='#22416a',red='#ae4335',cream='#eee1c4';
+  const face=(u:number,v:number,w:number,d:number)=>
+    edgeFacing(walls(art,q.rectangle(u,v,w,d)),-Math.sin(q.turn),Math.cos(q.turn));
+  for(const u of [-1.68,-.58,.58,1.52]){
+    q.box(u,0,.154,.19,.076,y,'#a99078');
+    art.cylinder(...q.at(u,0),.062,.52,y+.072,cream,10);
+    for(const side of [-1,1])art.beam(q.point(u,0,y+.41),q.point(u+side*.125,0,y+.58),.038,cream);
+    q.box(u,0,.18,.17,.038,y+.565,cream);
   }
-  const sign=q.rectangle(0,0,2.24,.19);
-  q.box(0,0,2.24,.19,.25,y+.99,siding);
-  q.box(0,0,2.3,.23,.045,y+1.22,bright);
-  const front=edgeFacing(walls(art,sign),-Math.sin(q.turn),Math.cos(q.turn));
-  word(front,'EXHIBITION GROUNDS',.5,y+1.152,.025,ivory,false,.03,'lamp');
-  front.panel(.29,.71,y+1.006,y+1.104,'#a84f3f','solid',.023);
-  word(front,'AJANTA GATE',.5,y+1.064,.018,'#fff0b4',false,.036);
-  for(let i=0;i<17;i++){
-    const u=(i-8)*.122;
-    const [x,z]=q.at(u,.112);
-    art.box(x,z,.033,.027,.036,y+.993+.052*(1-(u/.99)**2),'#f0c27b',q.angle,'lamp');
+  q.box(-.08,0,3.44,.16,.136,y+.589,blue);
+  q.box(-.08,0,3.47,.18,.026,y+.725,red);
+  word(face(-.08,0,3.44,.16),'ALL INDIA INDUSTRIAL EXHIBITION - NUMAISH',.5,y+.657,.016,ivory,false,.012,'lamp');
+  for(const u of [-.48,-.27,.27,.48])q.box(u,0,.021,.027,.268,y+.75,iron);
+  q.box(0,0,1.01,.057,.095,y+.868,red);
+  word(face(0,0,1.01,.057),'AJANTA GATE',.5,y+.917,.014,ivory,false,.012,'lamp');
+  const arc=(t:number)=>y+1.217-.123*t*t;
+  q.box(0,0,1.38,.054,.14,y+.976,blue);
+  word(face(0,0,1.38,.054),'EXHIBITION GROUNDS',.5,y+1.045,.017,ivory,false,.014,'lamp');
+  for(let i=-10;i<10;i++){
+    const a=i/10,b=(i+1)/10;
+    art.beam(q.point(.69*a,0,arc(a)),q.point(.69*b,0,arc(b)),.024,blue);
+    art.surface([q.point(.69*a,0,y+1.09),q.point(.69*b,0,y+1.09),
+      q.point(.69*b,0,arc(b)),q.point(.69*a,0,arc(a))],blue);
+    q.box(.69*a,.017,.018,.017,.018,arc(a),amber,'lamp');
   }
-  for(const u of [-1.05,1.07])art.uplight(...q.at(u,.25),2.8,8);
+  for(const u of [-1.13,1.05]){
+    const w=u<0?.96:.80;
+    q.box(u,-.122,w,.323,.54,y,cream);
+    q.box(u,-.122,w+.04,.37,.049,y+.525,'#a4977b');
+    for(const side of [-1,1]){
+      q.box(u+side*.195,.047,.268,.024,.194,y+.216,'#354955','window-light');
+      q.box(u+side*.195,.088,.31,.116,.026,y+.197,'#b99870');
+      for(let i=-1;i<=1;i++)q.box(u+side*.195+i*.067,.066,.009,.016,.204,y+.21,iron);
+    }
+    q.box(u,.051,w,.035,.092,y+.423,red);
+    word(face(u,.051,w,.035),'TICKETS',.5,y+.469,.013,ivory,false,.012);
+    art.glow(...q.at(u,.17),y+.45,1.65,4);
+  }
 }
 
 function bigWheel(art:SiteArt,q:Yard){
@@ -127,20 +144,36 @@ function carousel(art:SiteArt){
 }
 
 function gateApproach(art:SiteArt,q:Yard){
+  // Ticket queues flank the entry. Leave the perpendicular service lane clear.
+  for(const [u,w] of [[-1.13,.97],[1.05,.81]]){
+    art.grade(q.rectangle(u,.30,w+.12,1.18),.035,'#ceaf87');
+    for(const i of [-1,0,1]){
+      const a=u+i*w*.45;
+      for(const v of [.21,.78])art.cylinder(...q.at(a,v),.016,.137,q.grade(a,v)+.035,iron,7);
+      art.beam(q.point(a,.21,q.grade(a,.21)+.164),q.point(a,.78,q.grade(a,.78)+.164),.019,iron);
+    }
+  }
   for(const side of [-1,1]){
-    const u=side*1.87;
-    for(let i=0;i<9;i++){
-      const x=side*(1.25+i*.144),y=q.grade(x,0)+.015;
-      q.box(x,0,.031,.03,.49,y,'#a37960');
+    art.grade(q.rectangle(side*.92,-3.56,1.20,3.27),.027,'#c5ae88');
+    art.grade(q.rectangle(side*.36,-3.56,.048,3.27),.031,'#b06843');
+  }
+  // Festoon lights lead from the ticket office to the midway island.
+  for(const v of [-2.42,-4.61,-6.65]){
+    stringLights(art,q,-.89,.89,v,q.grade(0,v)+.041);
+    art.glow(...q.at(0,v),q.grade(0,v)+.65,2.9,4.8);
+  }
+  for(const side of [-1,1]){
+    const u=side*1.26;
+    for(let i=0;i<(side>0?2:3);i++){
+      const v=-2.32-i*.60;
+      const bay=yard(art,...q.at(u,v),q.turn+side*Math.PI/2);
+      stall(art,bay,0,.58,.57,bay.grade(0,0)+.034,side>0?'food':'craft',i*3);
     }
-    const a=side*1.22,b=side*2.48;
-    for(const h of [.19,.48]){
-      art.beam(q.point(a,0,q.grade(a,0)+h),q.point(b,0,q.grade(b,0)+h),.035,'#b48764');
+    for(const v of side>0?[-4.87]:[-6.31]){
+      const y=q.grade(u,v);
+      art.cylinder(...q.at(u,v),.29,.079,y,'#b9825b',12);
+      art.tree(...q.at(u,v),.82,'#5c8944');
     }
-    const y=q.grade(u,-.62)+.032;
-    q.box(u,-.62,.45,.39,.40,y,'#b39a80');
-    q.box(u,-.62,.51,.45,.045,y+.4,'#a4715d');
-    q.box(u,-.42,.24,.018,.12,y+.185,'#debe86','window-light');
   }
 }
 
@@ -148,20 +181,81 @@ function pavilion(art:SiteArt,outline:Ring,roof:string,index:number){
   const f=frame(outline),q=yard(art,f.x,f.z,facingAisle(yard(art,f.x,f.z,-f.angle)));
   const y=q.grade(0,0)+.046,h=index===0?.76:.56;
   art.prism(outline,y-.09,h+.09,'#b6a991',roof);
+  // Keep each raised ventilator inside the roof, even at clipped corners.
+  if(f.w>2.4){
+    const span=f.w*.56;
+    const local=exterior(outline).map(([x,z]):[number,number]=>[
+      (x-f.x)*Math.cos(q.turn)+(z-f.z)*Math.sin(q.turn),
+      (z-f.z)*Math.cos(q.turn)-(x-f.x)*Math.sin(q.turn),
+    ]);
+    const {center,depth}=stallOpening(local,0,span/.96);
+    if(depth>.62){
+      const width=Math.min(.61,depth*.49);
+      q.box(0,center,span,width,.11,y+h,'#57717a');
+      gable(art,q,0,center,span+.08,width+.085,y+h+.11,.073,'#c3beb0','#9eaea9',.056);
+      for(let i=0;i<Math.floor(span/.37);i++){
+        const u=(i+.5)*span/Math.floor(span/.37)-span/2;
+        q.box(u,center,.028,width+.025,.11,y+h,ivory);
+      }
+    }
+  }
   for(const face of walls(art,outline)){
     if(face.length<.26)continue;
     face.ledge(0,1,y+h-.025,y+h+.018,.049,'#bab9aa');
     const n=Math.max(1,Math.round(face.length/.43));
+    const entrance=face.length>1.49&&face.nz*Math.cos(q.turn)-face.nx*Math.sin(q.turn)>.7;
+    if(entrance){
+      const half=Math.min(.33,.58/face.length);
+      face.panel(.5-half,.5+half,y+.005,y+.389,'#2c4754','glass',.029);
+      face.ledge(.5-half,.5+half,y+.367,y+.414,.145,index%2?'#9d4537':'#146a70');
+      for(const t of [.5-half,.5,.5+half])face.ledge(t-.015/face.length,t+.015/face.length,y,y+.37,.046,ivory);
+    }
     for(let i=0;i<n;i++){
       const t=(i+.5)/n,half=.119/face.length;
+      if(entrance&&Math.abs(t-.5)<Math.min(.33,.58/face.length)+half)continue;
       face.panel(t-half,t+half,y+.12,y+.37,i%3===0?'#b1946c':'#7a8175',i%3===0?'window-light':'glass',.031);
     }
   }
   if(index===0){
     const front=edgeFacing(walls(art,outline),-Math.sin(q.turn),Math.cos(q.turn));
-    word(front,'EXHIBITION HALL',.5,y+.46,.032,'#e7dcc7',false,.037,'lamp');
+    front.ledge(.32,.68,y+.457,y+.69,.043,'#2a525c');
+    word(front,'EXHIBITION HALL',.5,y+.574,.032,'#fff0c9',false,.056,'lamp');
     const [x,,z]=front.point(.5,y,.38);
     art.glow(x,z,y+.34,3.4,6.8);
+  }
+}
+
+function midwayRestAreas(art:SiteArt){
+  // Shade and seating in the gaps between the temporary stall rows.
+  const groves=[
+    [42,211],[43,211],[42,212],[43,212],[41,213],[39,214],
+    [47,210],[50,210],[53,210],[57,207],[58,208],
+    [62,212],[63,212],[64,213],[65,213],[66,214],
+    [69,213],[70,213],[72,214],[73,216],[73,218],[72,218],
+    [61,220],[62,220],[63,220],[41,224],[42,224],[43,225],
+    [53,226],[54,226],[63,228],[64,228],[65,228],
+  ];
+  for(const [i,[x,z]] of groves.entries()){
+    const y=art.floor(x,z)+.026;
+    art.cylinder(x,z,.30,.059,y,'#b57854',12);
+    art.cylinder(x,z,.32,.022,y+.059,'#ebcf96',12);
+    art.cylinder(x,z,.24,.012,y+.081,'#729150',12);
+    art.tree(x,z,.87+(i*13%7)*.068,['#527e45','#448158','#6c913e'][i%3]);
+  }
+  for(const [x,z,angle] of [[42.5,210,.20],[62.5,211,-.38],[70,214,.41],[71,218,.52],[44,225,.17]]){
+    const q=yard(art,x,z,angle);
+    const y=q.grade(0,0)+.039;
+    art.grade(q.rectangle(0,0,1.46,.88),.029,'#cba477');
+    for(const u of [-.42,.42]){
+      for(const side of [-1,1]){
+        q.box(u,.21*side,.49,.086,.031,y+.049,'#975039');
+        q.box(u+side*.17,0,.037,.47,.048,y,iron);
+      }
+      q.box(u,0,.48,.235,.039,y+.099,ivory);
+      art.cylinder(...q.at(u,0),.016,.52,y,iron,7);
+      art.cylinder(...q.at(u,0),.367,.114,y+.50,u>0?'#b84737':'#178c89',10,.041);
+      art.cylinder(...q.at(u,0),.37,.023,y+.48,ivory,10);
+    }
   }
 }
 
@@ -213,12 +307,13 @@ function stallOpening(outline:Ring,u:number,width:number){
 }
 
 export function* numaish(art:SiteArt){
-  const gate=yard(art,...numaishGate,-1.12);
+  const gate=yard(art,...numaishGate,numaishGateTurn);
   tallGate(art,gate,gate.grade(0,0)+.022);
   gateApproach(art,gate);
   bigWheel(art,yard(art,...numaishWheel,numaishWheelTurn));
   carousel(art);
   midwaySquare(art);
+  midwayRestAreas(art);
   for(const [i,aisle] of numaishAisles.entries()){
     art.path(aisle,i<2?.59:.36,.042,i<2?'#b0a79a':'#aba295');
   }
@@ -255,6 +350,7 @@ export function* numaish(art:SiteArt){
   }
   for(const path of numaishAisles.slice(0,3)){
     for(let i=1;i<path.length;i+=2){
+      if(path[i]===numaishGate)continue;
       const [x,z]=path[i], [a,b]=path[i-1],length=Math.hypot(x-a,z-b);
       poleLight(art,x-.31*(z-b)/length,z+.31*(x-a)/length,.85);
     }

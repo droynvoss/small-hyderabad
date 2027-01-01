@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { activeExpressRun, expressRuns, lallagudaChord } from '../src/express-time.ts';
 import { getActiveMetro, metroKey, scheduledDistance } from '../src/metro-time.ts';
 import { continuousRailways } from '../src/rail-centrelines.mjs';
-import { alignTrainTrack, indexRailTracks, RailTraffic } from '../src/rail-traffic.mjs';
+import { alignTrainTrack, indexRailTracks, measuredRail, reserve, RailTraffic } from '../src/rail-traffic.mjs';
 
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
 const {rail}=read('../public/data/region.json');
@@ -37,6 +37,36 @@ function line(points){
   }
   return {points,lengths:Float32Array.from(distances),length:distances.at(-1)};
 }
+
+test('coaches and reserved track span the same distance through a compressed berth',()=>{
+  const path={points:[[0,0],[10,0],[20,0]],lengths:new Float32Array([-5,5,25]),length:25};
+  const rail=measuredRail(path);
+  assert.equal(rail.at(5),10);
+  assert.equal(rail.at(15),15);
+  assert.equal(rail.length,20);
+  const move={path,width:.36,halfLength:4};
+  assert.deepEqual(reserve(move,5,5).points,[[6,0],[10,0],[14,0]]);
+  assert.deepEqual(reserve(move,15,5).points,[[6,0],[10,0],[19,0]]);
+});
+
+test('12026 takes the Necklace Road branch without jumping to the through line',()=>{
+  const {path,direction,service}=expressRuns.find(({service})=>service.number==='12026');
+  const tracks=indexRailTracks(continuousRailways([...rail,lallagudaChord]));
+  const route=alignTrainTrack(line(path),tracks,direction,service.corridor);
+  const {points,lengths}=measuredRail(route);
+  let checked=0;
+  for(let i=1;i<points.length-1;i++){
+    const [x,z]=points[i];
+    if(Math.abs(x+17)>10||Math.abs(z+354)>10)continue;
+    const rate=(lengths[i]-lengths[i-1])/(route.lengths[i]-route.lengths[i-1]);
+    assert.ok(rate>.9&&rate<1.1,'Unexpected change in speed at '+points[i]);
+    const [a,b]=points[i-1],[c,d]=points[i+1];
+    const dot=(x-a)*(c-x)+(z-b)*(d-z);
+    assert.ok(dot>Math.cos(Math.PI/18)*Math.hypot(x-a,z-b)*Math.hypot(c-x,d-z));
+    checked++;
+  }
+  assert.ok(checked>10);
+});
 
 test('opposing trains use the actual parallel rails without changing scheduled distances',()=>{
   const source=line([[0,0],[30,0],[90,0]]);

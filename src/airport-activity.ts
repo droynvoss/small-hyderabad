@@ -1,3 +1,4 @@
+import { ContactShades } from './contact-shades';
 import { rgiaRemoteGates } from './rgia-layout';
 import { runwayPose, WORLD_SPEED_PER_KNOT } from './flight-motion';
 import { isHelicopter } from './aircraft-kind.ts';
@@ -33,6 +34,7 @@ export function addAircraftDisplay(group:T.Group,type:string,callsign:string,at:
   if(template){
     const lights=template.lights.clone();
     lights.material=template.lights.material.clone();
+    lights.onBeforeRender=template.lights.onBeforeRender;
     model=Object.assign(new T.Mesh(template.geometry,template.material),{lights});
     model.add(lights);
   }else{
@@ -53,7 +55,18 @@ type Arrival=ArrivalMotion&{
 
 export class RgiaApronActivity {
   readonly group=new T.Group();
+  private readonly shades=new ContactShades(this.group,128);
   private readonly reference:GateService[]=[];
+
+  shadeEquipment(span:number,night:boolean){
+    if(this.shades.begin(span,190)){
+      for(const service of this.reference)service.shade(this.shades,night);
+      for(const service of this.demos.values())service.shade(this.shades,night);
+      for(const a of this.active.values())a.crew?.shade(this.shades,night);
+    }
+    this.shades.finish();
+  }
+
   private readonly demos=new Map<ApronGate,GateService>();
   private readonly circuits=new Map<ApronGate,T.CurvePath<T.Vector2>>();
 

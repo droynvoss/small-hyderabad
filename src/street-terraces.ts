@@ -35,13 +35,14 @@ export function rememberTerrace(group:T.Group,building:Building,points:Ring,x:nu
 
 // The wall shader and sun projection own ground shading. A separate outline
 // sampled at terrain height can float across windows on sloping lots.
-function build(cell:Cell,group:T.Group){
+function* build(cell:Cell,group:T.Group){
   const positions:number[]=[],colors:number[]=[],facades:number[]=[],roof=new T.Color();
-  let count=0;
+  let count=0,visited=0;
   // Larger roofs are legible first. A deterministic tie-break keeps the
   // distribution independent of the source file's record order.
   cell.lots.sort((a,b)=>b.height-a.height||a.seed-b.seed);
   for(const lot of cell.lots){
+    if(++visited%6===0)yield;
     const start=positions.length;
     addDistrictRoofDetails(positions,colors,facades,lot.points,0,lot.top,
       roof.setHex(lot.color,T.LinearSRGBColorSpace),lot.seed,undefined,lot.building,lot.height,lot.profile);
@@ -67,6 +68,7 @@ export class StreetTerraces {
   private candidate?:Cell;
   private owner?:T.Group;
   private distance=Infinity;
+  private partial?:{cell:Cell;steps:ReturnType<typeof build>};
   consider(group:T.Group,frustum:T.Frustum,target:T.Vector3,time:number) {
     const grid=cells.get(group);
     if(!grid)return;
@@ -75,18 +77,29 @@ export class StreetTerraces {
       cell.last=time;
       if(cell.built)continue;
       const {min,max}=cell.bounds;
-      const d=(min.x+max.x-2*target.x)**2+(min.z+max.z-2*target.z)**2;
+      const d=cell===this.partial?.cell?-1:(min.x+max.x-2*target.x)**2+(min.z+max.z-2*target.z)**2;
       if(d<this.distance){
-        this.distance=d;this.candidate=cell;this.owner=group;
+        this.distance=d;
+        this.candidate=cell;this.owner=group;
       }
     }
   }
   update(time:number,span:number,busy:boolean) {
     const candidate=this.candidate;
+    if(this.partial&&this.partial.cell!==candidate)this.partial=undefined;
     if(candidate&&this.owner&&!busy){
-      build(candidate,this.owner);
-      candidate.start=time;
-      if(candidate.mesh)this.active.set(candidate,this.owner);
+      // A densely built block can contain dozens of surveyed lots.
+      // Yield between lots; publish one complete mesh so roofs never tear.
+      const until=performance.now()+1.8;
+      const work=this.partial??={cell:candidate,steps:build(candidate,this.owner)};
+      do{
+        if(work.steps.next().done){
+          this.partial=undefined;
+          candidate.start=time;
+          if(candidate.mesh)this.active.set(candidate,this.owner);
+          break;
+        }
+      }while(performance.now()<until);
     }
     this.candidate=undefined;this.owner=undefined;this.distance=Infinity;
     let changing=!!candidate&&!busy;
