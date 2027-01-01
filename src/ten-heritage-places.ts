@@ -53,7 +53,7 @@ function site(id: SiteId, name: string, category: string, center: MapPoint, span
 }
 
 export const tenHeritageSites: HeritageSite[] = [
-  site('numaish','Numaish Exhibition Grounds','Nampally · Annual fair',[54.65,215.7],42,.44,1.55,32,
+  site('numaish','Numaish Exhibition Grounds','Nampally · Annual fair',[54.65,215.7],36,2.35,1.55,32,
     'The All India Industrial Exhibition moved to the Nampally grounds in 1946. The miniature shows a fair in season, with temporary stalls, lights and a giant wheel.',
     ['Exhibition Grounds','All India Industrial Exhibition','AIIE','Nampally Exhibition','Ajanta Gate','Numaish Masnuat-e-Mulki'],
     numaishFootprints as Footprint[],{pin:[52.1,212.6],detailSpan:[117,190],labelSpan:153,clearTrees:[35.9,214.6,72.2,223.9]}),

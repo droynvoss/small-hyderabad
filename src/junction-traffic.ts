@@ -119,7 +119,7 @@ export function forecourtPassengers(b:StationBuilder,kacheguda:boolean){
   ]:[
     {path:[[3.12,16.82],[3.23,17.72],[3.36,19.68]],offset:.093,count:9,speed:.12},
     {path:[[3.81,16.84],[3.69,18.45],[3.75,19.63]],offset:.093,count:7,speed:.11},
-    {path:[[2.89,18.22],[3.95,18.20],[4.20,18.06]],offset:.093,count:4,speed:.087},
+    {path:[[2.89,18.22],[3.95,18.20],[4.64,17.91],[6.54,17.91],[6.71,18.63],[7.87,19.75]],offset:.096,count:8,speed:.087},
   ];
   return createPedestrians({floor:b.ground},[0,0],{value:1},routes);
 }

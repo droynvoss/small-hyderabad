@@ -4,7 +4,7 @@ import type { CitySite } from './city-site-places';
 import type { SiteArt } from './site-model-kit';
 import { applySiteCoverage,type SiteCoverage } from './site-detail-fade';
 import { createPedestrians } from './site-pedestrians';
-import { numaishAisles,numaishWheel,numaishWheelTurn } from './numaish-layout';
+import { gatePoint,numaishAisles,numaishWheel,numaishWheelTurn } from './numaish-layout';
 const rimRadius=1.60;
 const cabins=12;
 const pose=new T.Object3D();
@@ -97,9 +97,19 @@ export function createTenHeritageActivity(site:CitySite,art:SiteArt,coverage:Sit
   const group=new T.Group();
   group.name='site-activity';
   const fairWheel=wheel(art,site,coverage);
-  const fairCrowd=createPedestrians(art,site.center,coverage,numaishAisles.map((path,index)=>({
-    path,count:index<2?9:index===2?7:4,speed:.115+index%3*.014,offset:.047,
-  })));
+  const fairCrowd=createPedestrians(art,site.center,coverage,[
+    ...numaishAisles.map((path,index)=>({
+      path,count:index<2?24:index===2?10:6,speed:.115+index%3*.014,offset:.058,passing:.065,
+    })),
+    ...[-1.13,1.05].map(u=>({
+      path:[gatePoint(u-.19,.76),gatePoint(u-.19,.21),gatePoint(u+.19,.21),gatePoint(u+.19,.76)],
+      count:6,speed:.034,offset:.049,fixedPace:true,
+    })),
+    ...[-.54,.54].map(u=>({
+      path:[gatePoint(u,-2.22),gatePoint(u,-4.44),gatePoint(u,-6.51)],
+      count:9,speed:.081,offset:.048,passing:.082,
+    })),
+  ]);
   group.add(fairWheel.group,fairCrowd.group);
   const update=(time:number)=>{
     fairWheel.update(time);
