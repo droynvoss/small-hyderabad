@@ -2,6 +2,7 @@ import { Color } from 'three';
 import type { RoadClearance } from './road-clearance';
 import type { Ring } from './site-model-kit';
 import type { Building } from './region';
+import { neighbourhoodNameAt } from './neighbourhood-facades.ts';
 import { illustratedQuarter } from './illustrated-quarter.ts';
 
 const ivory=new Color('#fff0cb'),stone=new Color('#f3c398'),iron=new Color('#315266');
@@ -15,14 +16,25 @@ export function addStreetBays(positions:number[],colors:number[],points:Ring,bui
     top:number,height:number,floors:number,seed:number,front:number[]|undefined,clearance?:RoadClearance){
   if(!clearance||height<.52||floors<2||floors>14||building.facadeColor||building.facadeMaterial||
     !/^(building|yes|residential|detached|apartments|house|bungalow|commercial|shop|retail)$/.test(building.k??'yes'))return;
-  const area=illustratedQuarter(...points[0]);
+  const [px,pz]=points[0];
+  const quarter=illustratedQuarter(px,pz),area=quarter??neighbourhoodNameAt(px,pz);
+  const historic=area==='old'||area==='begum';
+  const western=area==='madhapur'||area==='hitec';
   if(!area)return;
+  // Keep the expansion to the selected districts. Outlying residential
+  // streets need an identified frontage before they get projecting bays.
+  if(!quarter&&!historic){
+    if(!front)return;
+    if(western){
+      if(building.k==='commercial'||floors>7)return;
+    }else if(area!=='kphb'&&area!=='habsiguda'&&area!=='banjara'&&area!=='miyapur')return;
+  }
   const pitch=(height+.26)/floors;
   if(pitch<.244||pitch>.56)return;
   const bazaar=area==='abids'||area==='secunderabad'||area==='ranigunj';
-  const villa=area==='jubilee'||area==='somajiguda';
-  const garden=area==='sainikpuri'||area==='tarnaka'||area==='sanjeevaiah'||area==='kavadiguda';
-  const cornice=villa||bazaar||area==='saifabad'?ivory:stone;
+  const villa=area==='jubilee'||area==='somajiguda'||area==='banjara';
+  const garden=area==='habsiguda'||area==='kphb'||area==='sainikpuri'||area==='tarnaka'||area==='sanjeevaiah'||area==='kavadiguda';
+  const cornice=villa||bazaar||historic||western||area==='saifabad'?ivory:stone;
   const canvas=area==='ranigunj'?paint[seed%2?1:2]:paint[seed%paint.length];
   const source=front?points.indexOf(front as Ring[number]):-1;
   let winding=0;
@@ -73,6 +85,15 @@ export function addStreetBays(positions:number[],colors:number[],points:Ring,bui
     };
     const levels=balcony?Math.min(floors-1,4):Math.min(floors-1,bazaar?4:2);
     slab(l,r,top-.026,depth*.81,cornice);
+    if(historic&&width>1.04){
+      // Short pairs of corbels below a stepped lime cornice.
+      strip(l+.024,r-.024,depth*.62,depth*.62,top-.078,top-.052,stone);
+      const count=Math.min(7,Math.ceil(width/.47));
+      for(let j=0;j<count;j++){
+        const a=l+width*(j+.5)/count;
+        strip(a-.03,a+.03,.008,depth*.57,top-.135,top-.078,ivory);
+      }
+    }
     // Deep reveals to the western galleries, paired white pilasters on
     // the civic blocks. These use only the already cleared projection.
     if((area==='somajiguda'||area==='saifabad')&&width>.95){
@@ -105,6 +126,12 @@ export function addStreetBays(positions:number[],colors:number[],points:Ring,bui
       slab(l,r,y,depth,cornice);
       const rail=y+.103;
       strip(l,r,depth,depth,y,y+.039,villa?iron:cornice);
+      if(historic){
+        strip(l,r,depth,depth,y+.039,rail-.016,seed%2?paint[0]:stone);
+        for(const end of [l,r-.036])strip(end,end+.036,depth,depth,rail,y+pitch-.043,ivory);
+        strip(l,r,depth,depth,rail-.016,rail,ivory);
+        continue;
+      }
       strip(l,r,depth,depth,rail-.016,rail,iron);
       const bars=Math.ceil(width/.185);
       if(area==='kavadiguda')strip(l,r,depth,depth,rail-.045,rail-.036,iron);

@@ -45,7 +45,7 @@ const campusCatalog=new Set([
 const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);
 const transportRenderers=new Set([
   'rail-display.ts','level-crossings.ts','rail-crossing-models.ts','motion.ts','civic-structures.ts','road-signals.mjs','traffic-signals.ts','street-lights.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
-  'helicopter-model.ts','begumpet-detail.ts','airport-activity.ts','gate-service.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
+  'begumpet-detail.ts','airport-activity.ts','gate-service.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
 ]);
 
 function extensionRevision(id) {
@@ -120,7 +120,7 @@ export default defineConfig(async ({ command, mode }) => {
             if (siteFootprintData.has(file)) return 'map-site-footprints';
             if (vegetationData.has(file)) return 'map-vegetation-data';
             if (['airline-wordmarks.json','airline-art.ts','aircraft-livery.ts','branded-aircraft-paint.ts',
-              'airframe-mesh.ts','aircraft-kind.ts','flight-airports.json'].includes(file)) return 'map-liveries';
+              'airframe-mesh.ts','aircraft-kind.ts','helicopter-model.ts','aircraft-lights.ts','aircraft-shadows.ts','flight-airports.json'].includes(file)) return 'map-liveries';
             if (['neighbourhood-facades.ts','building-art.ts','block-context.ts','district-art-palette.ts','road-finish.ts','solar-shadow.ts',
               'map-road-canopies.ts','street-terraces.ts','tree-crown.ts','woodland.ts','landmark-ink.ts'].includes(file)) return 'map-facades';
             if (transportRenderers.has(file)) return 'map-transport';

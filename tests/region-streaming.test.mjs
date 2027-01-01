@@ -135,3 +135,39 @@ test('the first cell survives a zoom reversal and is removed once if its tile is
   assert.equal(entry.data,undefined);
   assert.equal(requests.length,2);
 });
+
+test('a completed block cannot evict the next clicked destination during a flight',async t=>{
+  const {tiles,view,requests,step}=await stream(t,function*(){},{cacheSize:0});
+  view(95);
+  for(const r of requests)r.finish();
+  await new Promise(resolve=>setImmediate(resolve));
+  tiles.prefetch(850,50);
+  requests.at(-1).finish();
+  await new Promise(resolve=>setImmediate(resolve));
+  step();
+  assert.ok(tiles.at(850,50).data);
+  view(850);
+  step();
+  assert.ok(tiles.at(850,50).object);
+  assert.equal(tiles.at(95,50).object,undefined);
+  assert.equal(requests.filter(r=>r.url.endsWith('8_0')).length,1);
+});
+
+test('a parked model skips matrix work and resumes in the correct place on reveal',async()=>{
+  const {VisibleLayer}=await load('visible-layer');
+  const layer=new VisibleLayer(),child=new T.Object3D();
+  layer.add(child);
+  layer.updateMatrixWorld(true);
+  child.visible=false;
+  child.position.x=4;
+  layer.updateMatrixWorld();
+  assert.equal(child.matrixWorld.elements[12],0);
+  child.visible=true;
+  layer.updateMatrixWorld();
+  assert.equal(child.matrixWorld.elements[12],4);
+  child.visible=false;
+  layer.position.x=3;
+  layer.updateMatrix();
+  layer.updateMatrixWorld();
+  assert.equal(child.matrixWorld.elements[12],7);
+});

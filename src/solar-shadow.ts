@@ -22,9 +22,25 @@ function shadowRing(points:number[][],pad:number) {
   });
 }
 
-export function appendSolarShadow(out:SolarShadowBatch,points:number[][],height:number,holes:number[][][]=[],pad=0) {
+export function appendSolarShadow(out:SolarShadowBatch,points:number[][],height:number,holes:number[][][]=[],pad=0,convexQuad=false) {
+  if(height<=0)return;
+  // Reuse the roof builder's convexity test. Most cells are simple plots
+  // and need neither a second triangulation nor temporary Vector2 rings.
+  if(convexQuad&&points.length===4&&!holes.length&&!pad){
+    const base=out.positions.length/3,indices=out.indices??=[];
+    const [a,b,c]=points;
+    const reverse=(b[0]-a[0])*(c[1]-a[1])<(c[0]-a[0])*(b[1]-a[1]);
+    for(let i=0;i<4;i++){
+      const p=points[reverse?(4-i)%4:i],u=base+i*2,v=base+((i+1)%4)*2;
+      out.positions.push(p[0],lift,p[1],p[0],lift,p[1]);
+      out.projection.push(0,1,height,tipOpacity);
+      indices.push(u,u+1,v+1,u,v+1,v);
+    }
+    indices.push(base+1,base+5,base+3,base+1,base+7,base+5);
+    return;
+  }
   const roof=shadowRing(points,pad);
-  if(roof.length<3||height<=0)return;
+  if(roof.length<3)return;
   const voids=holes.map(ring=>shadowRing(ring,-pad)).filter(ring=>ring.length>=3);
   const vectors=(ring:number[][])=>ring.map(([x,z])=>new T.Vector2(x,z));
   const faces=T.ShapeUtils.triangulateShape(vectors(roof),voids.map(vectors));
@@ -76,8 +92,8 @@ export function* buildSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainFi
         ];
         cells.set(key,slope);
       }
-      slopes.set(slope,i*2);
-      slopes.set(slope,i*2+2);
+      slopes[i*2]=slopes[i*2+2]=slope[0];
+      slopes[i*2+1]=slopes[i*2+3]=slope[1];
     }
   }
   geometry.setAttribute('position',positions);

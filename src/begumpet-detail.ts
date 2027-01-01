@@ -305,13 +305,15 @@ export function airshowMotion(plane:ReturnType<typeof addAircraftDisplay>,place:
   };
 }
 
-export function parkedBegumpetAircraft(terrain:TerrainField,
+export function* parkedBegumpetAircraft(terrain:TerrainField,group:Group,
   onExhibit?:(model:ReturnType<typeof addAircraftDisplay>,place:Place)=>void) {
-  const group=new Group(),floor=terrain.sampleSurface.bind(terrain);
+  const floor=terrain.sampleSurface.bind(terrain);
   group.name='Begumpet apron aircraft';
   // Reuse each parked Skyhawk mesh, including the stopped propeller.
   const templates=new Map<string,ReturnType<typeof addAircraftDisplay>>();
+  // Separate the first draw and texture upload of each airframe.
   for(const {type,at,heading} of parking){
+    if(group.children.length)yield;
     if(type==='DA42'){
       const twin=diamond(terrain);
       twin.position.set(at[0],floor(...at)+.043,at[1]);
@@ -351,5 +353,4 @@ export function parkedBegumpetAircraft(terrain:TerrainField,
     const propeller=plane.geometry.userData.skyhawk&&plane.children[1];
     if(propeller)propeller.rotation.z=at[0]*1.7;
   }
-  return group;
 }

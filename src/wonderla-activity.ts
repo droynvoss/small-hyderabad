@@ -36,6 +36,9 @@ export function createWaterParkActivity(floor:(x:number,z:number)=>number,covera
   const batches=[solids,lights];
   for(const batch of batches){
     batch.count=0;
+    // Link the instance-colour shader before the first visible rider.
+    batch.setColorAt(0,new T.Color());
+    batch.instanceColor!.setUsage(T.DynamicDrawUsage);
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
     batch.frustumCulled=false;
     group.add(batch);

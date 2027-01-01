@@ -20,7 +20,7 @@ export function createAircraftLights(lamps:AircraftLamp[]) {
   const material=new T.ShaderMaterial({
     uniforms:{
       time:{value:0},brightness:{value:0},haloStrength:{value:0},pulse:{value:0},landing:{value:0},taxi:{value:0},
-      pixelRatio:{value:Math.min(1.75,typeof devicePixelRatio==='number'?devicePixelRatio:1)},
+      pixelRatio:{value:1},
     },
     vertexShader:`
       attribute vec3 lampColor;
@@ -65,6 +65,9 @@ export function createAircraftLights(lamps:AircraftLamp[]) {
   const points=new T.Points(geometry,material);
   points.name='Aircraft lights';
   points.visible=false;
+  points.onBeforeRender=(renderer,_scene,_camera,_geometry,material)=>{
+    (material as T.ShaderMaterial).uniforms.pixelRatio.value=renderer.getPixelRatio();
+  };
   points.renderOrder=14;
   return points;
 }

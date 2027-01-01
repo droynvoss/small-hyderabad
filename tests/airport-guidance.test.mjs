@@ -31,6 +31,19 @@ test('Hakimpet keeps the runway and stands clear and lights the same strip at ni
   }
   setRunwayLights(lights,'night',172);
   assert.ok(lights.visible&&lights.material.uniforms.brightness.value===1);
+  for(const ratio of [1,.76,1.5]){
+    lights.onBeforeRender({getPixelRatio:()=>ratio});
+    assert.equal(lights.material.uniforms.pixelRatio.value,ratio);
+    assert.equal(lights.material.uniforms.brightness.value,1);
+  }
+  let requests=0;
+  const next=()=>requests++;
+  setRunwayLights(lights,'night',172,next);
+  assert.equal(lights.material.uniforms.brightness.value,0);
+  lights.userData.firstLight-=300;
+  setRunwayLights(lights,'night',172,next);
+  assert.equal(lights.material.uniforms.brightness.value,1);
+  assert.equal(requests,1);
   setRunwayLights(lights,'night',650);
   assert.equal(lights.visible,false);
   lights.geometry.dispose();
@@ -197,4 +210,45 @@ test('departures brake at the hold and turn smoothly onto a confirmed runway at 
     // The previous fix was on the parallel, exactly at the start of B.
     if(id==='B')replay(report([32.796,-516.488,90],-16000),a);
   }
+});
+
+test('aircraft shadows track heading, sun, clearance, night contact and visibility',async()=>{
+  const T=await import('three');
+  const {AircraftShadows}=await load('aircraft-shadows');
+  const sun={offset:{value:new T.Vector2(-1,0)},strength:{value:.3}};
+  const batch=new AircraftShadows(sun,()=>4);
+  const group=new T.Group(),plane=new T.Mesh(new T.BoxGeometry(4,.5,6),new T.MeshBasicMaterial());
+  plane.geometry.computeBoundingBox();
+  plane.geometry.userData.airframe={span:2,half:3,radius:.3};
+  plane.rotation.y=Math.PI/2;
+  plane.position.set(7,4.30,9);
+  group.add(plane);
+  const draw=(span=52)=>{
+    batch.begin(span);
+    batch.fleet(group);
+    batch.finish();
+    return batch.mesh.geometry.instanceCount;
+  };
+  assert.equal(draw(),1);
+  const {anchor,axes,profile}=batch.mesh.geometry.attributes;
+  assert.ok(anchor.getX(0)<7&&anchor.getY(0)>4&&anchor.getZ(0)===9);
+  assert.ok(axes.getX(0)>.99&&Math.abs(axes.getY(0))<.001);
+  assert.equal(axes.getZ(0),2);
+  assert.equal(axes.getW(0),3);
+  const ground=anchor.getW(0),soft=profile.getY(0);
+  plane.position.y+=6;
+  assert.equal(draw(),1);
+  assert.ok(anchor.getW(0)<ground&&profile.getY(0)>soft);
+  plane.position.y+=15;
+  assert.equal(draw(),0);
+  sun.strength.value=0;
+  plane.position.y=4.30;
+  assert.equal(draw(),1);
+  assert.ok(anchor.getX(0)===7&&anchor.getW(0)<ground);
+  assert.equal(draw(600),0);
+  plane.visible=false;
+  assert.equal(draw(),0);
+  assert.equal(batch.mesh.visible,false);
+  plane.material.dispose();plane.geometry.dispose();
+  batch.mesh.geometry.dispose();batch.mesh.material.dispose();
 });

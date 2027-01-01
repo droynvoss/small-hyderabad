@@ -5,7 +5,7 @@ export type SolarLighting = ReturnType<typeof solarLighting>;
 
 const pigments={
   night:['#242d43','#c1d6ff','#aac1e0','#868498','#52647d'],
-  day:['#e9edf0','#fff6e8','#e5f1ff','#dbd0cb','#fafbfd'],
+  day:['#e9ece9','#fff7e6','#f4f8fc','#f3dfd1','#fafbfd'],
   dawn:['#e5cbd0','#ffd2a9','#e6d7e4','#8b8e9a','#f3d9cd'],
   dusk:['#e8c2a6','#ffb977','#ecd4ed','#98868e','#fbe1c0'],
 } as const;
@@ -43,10 +43,10 @@ export class SolarPaint {
     }
     this.solar.set(east,south,daylight,warmth);
     const direct=MathUtils.smoothstep(altitude,-5,12);
-    this.power=MathUtils.lerp(.57,2.32,direct)+twilight*.24;
-    this.ambient=MathUtils.lerp(1.12,1.77,daylight)+twilight*.08;
+    this.power=MathUtils.lerp(.57,2.21,direct)+twilight*.24;
+    this.ambient=MathUtils.lerp(1.12,1.94,daylight)+twilight*.08;
     // Anchor neutral stone in daylight and keep unlit masonry readable at night.
-    this.exposure=MathUtils.lerp(1.18,1.145,daylight)+twilight*.17;
+    this.exposure=MathUtils.lerp(1.18,1.115,daylight)+twilight*.17;
     this.shadow=MathUtils.smoothstep(altitude,-4,7);
     this.altitude=altitude;
     return this;

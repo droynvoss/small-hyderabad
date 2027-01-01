@@ -34,6 +34,8 @@ type TileOptions={folder?:string;query?:string;viewDistance?:number;detailDistan
 export class RegionTiles {
   readonly root=new T.Group();
   private cache:TileEntry[];
+  // Mounting a close-up cell should not scan every empty district in the city.
+  private readonly resident=new Set<TileEntry>();
   private readonly rows=new Map<number,Map<number,TileEntry>>();
   private wanted=new Set<TileEntry>();
   private readonly pending=new Map<TileEntry,TileWork>();
@@ -88,7 +90,7 @@ export class RegionTiles {
     });
   }
   forEachCached(visit:(group:T.Group)=>void) {
-    for(const entry of this.cache)if(entry.object)visit(entry.object);
+    for(const entry of this.resident)if(entry.object)visit(entry.object);
   }
   at(x:number,z:number) {
     const size=this.region.meta.tileSize;
@@ -134,7 +136,7 @@ export class RegionTiles {
     if(!flight||(!passingThrough&&this.destination&&this.wanted.has(this.destination)))this.destination=undefined;
     this.cancelStaleWork();
     this.queue=nearby.filter(entry=>!entry.object&&!entry.data&&!this.active.has(entry)&&(!entry.retryAt||entry.retryAt<Date.now()));
-    for(const entry of this.cache) {
+    for(const entry of this.resident) {
       if(!entry.object)continue;
       if(this.wanted.has(entry)){
         if(!entry.object.parent)this.root.add(entry.object);
@@ -181,6 +183,7 @@ export class RegionTiles {
         if(request.signal.aborted)return;
         entry.attempts=entry.retryAt=undefined;
         if(this.wanted.has(entry)||this.destination===entry){
+          this.resident.add(entry);
           entry.data=data;entry.used=this.stamp;this.scheduleMount();
         }
       })
@@ -325,8 +328,16 @@ export class RegionTiles {
     if(detail)group.userData.start=now;
     else if(group.userData.style)group.userData.style.start=now;
     this.changed();
-    const stale=this.cache.filter(item=>(item.object||item.data)&&!this.wanted.has(item)).sort((a,b)=>b.used-a.used);
-    for(const item of stale.slice(this.options.cacheSize??CACHE_SIZE)){
+    // The reservation for a label click can be outside the current frustum.
+    // Keep it until flight completion, even while other uploads finish.
+    const limit=this.options.cacheSize??CACHE_SIZE;
+    if(this.resident.size<=limit)return;
+    const stale=[];
+    for(const item of this.resident)if(!this.wanted.has(item)&&item!==this.destination)stale.push(item);
+    if(stale.length<=limit)return;
+    stale.sort((a,b)=>b.used-a.used);
+    for(const item of stale.slice(limit)){
+      this.resident.delete(item);
       if(item.object){
         this.root.remove(item.object);
         disposeTile(item.object);
@@ -342,7 +353,8 @@ export class RegionTiles {
     this.active.clear();
     this.wanted.clear();
     this.cancelStaleWork();
-    for(const entry of this.cache)if(entry.object)disposeTile(entry.object);
+    for(const entry of this.resident)if(entry.object)disposeTile(entry.object);
+    this.resident.clear();
     this.root.clear();
   }
 }

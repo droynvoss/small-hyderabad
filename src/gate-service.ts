@@ -122,6 +122,14 @@ export class GateService {
     this.update(-1,80);
   }
 
+  shade(shades:import('./contact-shades').ContactShades,night:boolean){
+    if(!this.group.visible)return;
+    if(this.stairs?.children.length)shades.vehicle(this.stairs,.27,.68,.95,false);
+    for(const bus of this.fleet.buses){
+      if(bus.visible&&bus.children.length)shades.vehicle(bus,.286,1.15,.95,night);
+    }
+  }
+
   update(seconds:number,duration:number,clock=seconds){
     const {stand:[x,z],outward:[dx,dz]}=this.gate;
     const t=smooth((seconds-1)/8)*smooth((duration-seconds-1)/8);

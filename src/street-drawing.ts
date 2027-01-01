@@ -122,9 +122,60 @@ export function gardenEntry(cx:number,cz:number,nx:number,nz:number,length:numbe
 }
 
 const capacity=4096;
+// The displayed court reservations, parked bikes and geometry must change
+// together. Refill the spare batch in short slices as the camera moves.
 export class StreetDrawing {
   readonly group=new T.Group();
-  private mesh?:T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>;
+  private front?:StreetBatch;
+  private spare?:StreetBatch;
+  private work?:Generator<void>;
+  get pending(){return !!this.work;}
+  get plots(){return this.front?.plots;}
+  get parking(){return this.front?.parking??[];}
+
+  update(tiles:T.Object3D[],target:T.Vector3,span:number,aspect:number,ground:Ground,daylight:number,moving=false){
+    this.group.visible=span<34;
+    if(!this.group.visible){
+      this.work=undefined;
+      return;
+    }
+    const required=span*Math.hypot(aspect,2)*.5;
+    const reach=Math.ceil(required/6)*6+6;
+    let key=0;
+    for(const tile of tiles)if(streetPropsReady(tile)&&tile.userData.style)
+      key=(Math.imul(key,31)+tile.id*4+(tile.userData.roadClearance?.revision??0)*17+Number(tile.userData.style.trees.visible)+2*Number(tile.userData.style.mass.visible))|0;
+    this.front?.light(span,daylight);
+    if(this.front?.covers(key,target,reach,required)){
+      this.work=undefined;
+      return;
+    }
+    if(!this.spare){
+      this.spare=new StreetBatch(this.front?.mesh.material.map??drawSheet());
+      this.group.add(this.spare.group);
+    }
+    // A new tile, a camera cut or a large zoom invalidates the in-flight
+    // footprint. Small pans can finish inside the original overscan.
+    if(!this.work||!this.spare.covers(key,target,reach,required,true))
+      this.work=this.spare.build(tiles.slice(),key,target.x,target.z,reach,ground);
+    const end=performance.now()+(moving?1:4);
+    do{
+      if(this.work.next().done){
+        this.work=undefined;
+        const old=this.front;
+        if(old)old.group.visible=false;
+        this.front=this.spare;
+        this.spare=old;
+        this.front.light(span,daylight);
+        this.front.group.visible=true;
+        return;
+      }
+    }while(performance.now()<end);
+  }
+}
+
+class StreetBatch {
+  readonly group=new T.Group();
+  readonly mesh:T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>;
   private gardens?:GardenWalls;
   plots?:PlotClearance;
   readonly parking:Pitch[]=[];
@@ -136,7 +187,8 @@ export class StreetDrawing {
   private lastReach=0;
   private lastTiles=0;
 
-  private create(){
+  constructor(map:T.Texture){
+    this.group.visible=false;
     const geometry=new T.BufferGeometry();
     const indices=new Uint16Array(capacity*6);
     for(let i=0;i<capacity;i++){
@@ -146,19 +198,17 @@ export class StreetDrawing {
     geometry.setIndex(new T.BufferAttribute(indices,1));
     for(const [name,size] of [['position',3],['uv',2]] as const)
       geometry.setAttribute(name,new T.BufferAttribute(new Float32Array(capacity*4*size),size).setUsage(T.DynamicDrawUsage));
-    const material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,map:drawSheet()});
+    const material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,map});
     material.forceSinglePass=true;
     const mesh=new T.Mesh(geometry,material);
     mesh.name='Wall shade and tree wells';
     mesh.frustumCulled=false;
     this.group.add(mesh);
-    return mesh;
+    this.mesh=mesh;
   }
 
-  update(tiles:T.Object3D[],target:T.Vector3,span:number,aspect:number,ground:Ground,daylight:number){
-    this.group.visible=span<34;
-    if(!this.group.visible)return;
-    const {geometry,material}=this.mesh??=this.create();
+  light(span:number,daylight:number){
+    const {material}=this.mesh;
     material.opacity=1-T.MathUtils.smoothstep(span,19,34);
     material.color.setRGB(.11+.89*daylight,.16+.84*daylight,.24+.76*daylight);
     if(this.gardens){
@@ -166,19 +216,19 @@ export class StreetDrawing {
       this.gardens.mesh.material.opacity=material.opacity;
       this.gardens.light(daylight);
     }
-    // Refill only when the camera crosses the overscan margin or a tile arrives.
-    const required=span*Math.hypot(aspect,2)*.5;
-    const reach=Math.ceil(required/6)*6+6;
-    let key=0;
-    for(const tile of tiles)if(streetPropsReady(tile)&&tile.userData.style)
-      key=(Math.imul(key,31)+tile.id*4+(tile.userData.roadClearance?.revision??0)*17+Number(tile.userData.style.trees.visible)+2*Number(tile.userData.style.mass.visible))|0;
-    if(this.lastTiles===key){
-      const offset=Math.max(Math.abs(this.lastX-target.x),Math.abs(this.lastZ-target.z));
-      if(reach===this.lastReach&&offset<3)return;
-      if(geometry.drawRange.count<capacity*6&&required+offset<=this.lastReach-1)return;
-    }
-    this.lastX=target.x;this.lastZ=target.z;this.lastReach=reach;this.lastTiles=key;
-    const west=target.x-reach,east=target.x+reach,north=target.z-reach,south=target.z+reach;
+  }
+
+  covers(key:number,target:T.Vector3,reach:number,required:number,pending=false){
+    if(this.lastTiles!==key)return false;
+    const offset=Math.max(Math.abs(this.lastX-target.x),Math.abs(this.lastZ-target.z));
+    return reach===this.lastReach&&offset<3||
+      (pending||this.mesh.geometry.drawRange.count<capacity*6)&&required+offset<=this.lastReach-1;
+  }
+
+  *build(tiles:T.Object3D[],key:number,x0:number,z0:number,reach:number,ground:Ground){
+    this.lastX=x0;this.lastZ=z0;this.lastReach=reach;this.lastTiles=key;
+    const west=x0-reach,east=x0+reach,north=z0-reach,south=z0+reach;
+    const {geometry}=this.mesh;
     const {position,uv}=geometry.attributes;
     this.gardens?.reset();
     this.plots=undefined;
@@ -192,7 +242,9 @@ export class StreetDrawing {
       const {roadClearance,style,streetBounds,sidewalks}=tile.userData;
       if(!streetPropsReady(tile)||!style||!streetBounds||!roadClearance)continue;
       if(streetBounds[0]>east||streetBounds[2]<west||streetBounds[1]>south||streetBounds[3]<north)continue;
-      if(style.mass.visible)(roadClearance as RoadClearance).forEachOutline(west,north,east,south,(ring,front,home)=>{
+      if(style.mass.visible)for(const {ring,front,home} of (roadClearance as RoadClearance).outlines(west,north,east,south)){
+        if(count>=capacity*4)break;
+        yield;
         let area=0;
         for(let i=0,j=ring.length-1;i<ring.length;j=i++)area+=ring[j][0]*ring[i][1]-ring[i][0]*ring[j][1];
         const side=area>0?1:-1;
@@ -235,8 +287,6 @@ export class StreetDrawing {
                 if(court){
                   if(!this.gardens){
                     this.gardens=new GardenWalls();
-                    this.gardens.mesh.material.color.copy(material.color);
-                    this.gardens.mesh.material.opacity=material.opacity;
                     this.group.add(this.gardens.mesh);
                   }
                   if(!this.gardens.add(plot,ground,area,lot,this.park))court=0;
@@ -263,9 +313,11 @@ export class StreetDrawing {
           vertex(x,z,0,8,.014);vertex(a,b,repeat,8,.014);
           vertex(x+dx,z+dz,0,124,.014);vertex(a+dx,b+dz,repeat,124,.014);
         }
-      });
+      }
       if(!style.trees.visible)continue;
+      let checked=0;
       for(const {x,z,s,kind} of style.trees.userData.trunks??[]){
+        if(++checked%64===0)yield;
         if(x<west||x>east||z<north||z>south||s<.23||kind==='verge'||count>=capacity*4)continue;
         const u=sidewalks&&sidewalks.distanceToRoad(x,z,.39)<.38?.5:0;
         const r=Math.min(s*1.10,.9),angle=x*43+z*37;
@@ -277,7 +329,6 @@ export class StreetDrawing {
       }
     }
     this.gardens?.finish();
-    this.gardens?.light(daylight);
     geometry.setDrawRange(0,count/4*6);
     if(count)for(const attr of [position,uv] as T.BufferAttribute[]){
       attr.clearUpdateRanges();attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true;

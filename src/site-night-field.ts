@@ -3,6 +3,13 @@ import type { SiteLightAnchor } from './site-model-kit';
 
 const pixels=1024,metresPerTexel=.72,windowSize=pixels*metresPerTexel,windowStep=metresPerTexel*128;
 const heightOffset=64,heightScale=128;
+
+// Leave a margin inside the light atlas before shifting it by a whole texel
+// block. Small reversals at a grid line must not repaint and upload 4 MiB.
+function windowOrigin(at:number,previous:number){
+  if(Math.abs(at-(previous+windowSize*.5))<windowStep*.72)return previous;
+  return (Math.floor(at/windowStep)+.5)*windowStep-windowSize*.5;
+}
 type Sources=readonly SiteLightAnchor[];
 
 export class SiteNightField {
@@ -97,8 +104,8 @@ export class SiteNightField {
   begin(x:number,z:number,enabled:boolean){
     this.strength.value=enabled?1:0;
     if(!enabled)return false;
-    this.windowX=Math.floor(x/windowStep)*windowStep-windowSize*.5+windowStep*.5;
-    this.windowZ=Math.floor(z/windowStep)*windowStep-windowSize*.5+windowStep*.5;
+    this.windowX=windowOrigin(x,this.windowX);
+    this.windowZ=windowOrigin(z,this.windowZ);
     this.current.clear();
     return true;
   }
