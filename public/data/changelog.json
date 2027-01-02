@@ -1,5 +1,16 @@
 [
   {
+    "slug": "2027-01-02-lakefronts-train-journeys-and-faster-searches",
+    "date": "2027-01-02",
+    "order": 1,
+    "title": "Livelier lakes, closer train views and faster searches",
+    "paragraphs": [
+      "Watch the ripples and boat wakes at Hussain Sagar, Durgam Cheruvu and Mir Alam Tank. On land, look for dappled shade in KBR Park, new street scenes and clearer paths through Hyderabad Public School.",
+      "Select a train number to follow the engine up close, even under a bridge. Explore the rebuilt tracks at Miyapur, Uppal and JBS, along with corrected crossings and smoother road junctions.",
+      "In two local desktop runs covering five destinations, streets were ready in a median of 1.17 seconds on first visits, down from 2.67 seconds in the previous version. Return visits went from 1.59 to 0.94 seconds. Frame times varied between runs, especially while zooming."
+    ]
+  },
+  {
     "slug": "2027-01-01-begumpet-nampally-and-smoother-journeys",
     "date": "2027-01-01",
     "order": 1,
