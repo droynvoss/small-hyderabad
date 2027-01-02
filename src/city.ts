@@ -2359,6 +2359,10 @@ export class City {
       }
     }
     group.name=`District tile ${key}`;
+    // HPS supplies both courts, the tennis enclosure and the front pitch.
+    // Do not draw the old rectangular sports overlays through them.
+    if(key==='-1_-3')tile.parks=tile.parks.filter(({k,p})=>k!=='pitch'||!p.every(([x,z])=>
+      x>=-86&&x<=-63&&z>=-453&&z<=-416));
     if(key==='8_0')tile.parks=tile.parks.filter(area=>!collegePitch(area));
     if(key==='1_0')tile.parks=tile.parks.filter(area=>area.n!==kmitParkName);
     if(!this.massingByTile.size){

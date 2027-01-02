@@ -61,10 +61,13 @@ export const schoolCourts:Record<string,School|undefined>={
   'kb-school':school('balcony','#e3e4ce','#629573','#365c4f'),
 };
 
-// Return wings and guard rooms constrain these three entries. Keep the
+// Return wings and guard rooms constrain these entries. Keep the
 // surveyed gate and the outer approach, turn inside the boundary.
 export function schoolDrive(id:string,drive:Ring):Ring{
   switch(id){
+    // The right pier stands opposite the corner of the academic block.
+    // Enter one bay farther along the wall with room for the balcony.
+    case 'pratibha-high-school':return [[922.61,-276.684],[922.50,-276.38],...drive.slice(1)];
     case 'kv-golconda-2':return [[-399.04,36.66],[-400.23,36.38],[-401.12,42.7],...drive.slice(1)];
     case 'dps-bowrampet':return [[-743.19,-1691.136],[-743.175,-1690.806],[-741.49,-1690.84],...drive.slice(1)];
     case 'zphs-kukatpally':return [[-545.795,-883.505],...drive.slice(1)];

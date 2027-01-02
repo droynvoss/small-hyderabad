@@ -238,7 +238,7 @@ export const facadeViews:Readonly<Record<string,FacadeView>>={
   'malla-reddy-narayana-hospital':{angle:1.18,frontage:[-334.83,-1546.22,10,8.6],labelLift:47},
   'malla-reddy-hospital-suraram':{angle:1.43,frontage:[-341.13,-1561.94,8.4,7.6],labelLift:45},
   'dps-nadergul':{angle:-2.68,labelLift:17},
-  'dps-nacharam':{angle:-3.04,labelLift:20},
+  'dps-nacharam':{angle:-.4,labelLift:20},
   'aig-gachibowli':{angle:2.05},
   'aig-banjara-hills':{angle:1.43},
   'aig-somajiguda':{angle:.26},

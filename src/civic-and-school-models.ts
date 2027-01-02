@@ -1,4 +1,5 @@
 import { schoolSign } from './school-signs';
+import { shaheenForecourt } from './hps-campus-landscape';
 import { hpsCampusGrounds } from './hps-campus-grounds';
 import type { MapPoint } from './transit-data';
 import { ameenpurShallows } from './hill-and-lake-details';
@@ -175,20 +176,24 @@ function* hps(art:SiteArt) {
   }
   for(const side of [-1,1]){
     const w=yard(art,...front.at(side*3.36,.99),front.turn);
-    openArcade(art,w,0,.15,1.65,fy,.90,3,ivory,true,.14);
+    const base=w.grade(0,.15)+.078;
+    openArcade(art,w,0,.15,1.65,base,fy+.86-base,3,ivory,true,.14);
     w.box(0,-.13,1.79,.76,.091,fy+.86,trim);
     crenels(w,1.69,.186,fy+.945,ivory,.168);
   }
-  const stairBottom=front.grade(0,2.28);
-  wideSteps(art,front,0,2.64,2.84,Math.max(.17,fy-stairBottom),1.35,stairBottom,'#b9ad9b',10);
-  const approach=front.rectangle(0,3.75,4.3,2.7);
-  art.grade(approach,.027,'#c9bda7');
-  for(const s of [-1,1]){
-    art.grade(front.rectangle(s*3.35,2.86,2.9,3.7),.017,'#7b9160');
-    art.path([front.at(s*2.07,4.9),front.at(s*2.07,1.55)],.11,.036,'#526d49');
-    art.uplight(...front.at(s*1.6,2.12),6,15);
-    for(let i=0;i<5;i++)art.rock(...front.at(s*(1.62+.4*i),1.95),.112,.14,front.grade(s*(1.62+.4*i),1.95),'#70874f');
+  // The drive is centred 27.2 m in front of the block's centreline.
+  // Meet the forecourt above the pavement and keep the bottom tread off the drive.
+  const bottom=front.grade(0,2.12)+.082,top=fy+.128;
+  front.box(0,1.505,2.44,.29,.092,top-.092,'#d7c6a8');
+  wideSteps(art,front,0,2.10,2.44,top-bottom,.51,bottom,'#c7b699',8);
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++){
+      const rise=(top-bottom)*(i+1)/4;
+      front.box(side*1.27,2.064-i*.128,.098,.13,rise+.045,bottom,'#b3a088');
+      front.box(side*1.27,2.064-i*.128,.11,.13,.023,bottom+rise+.045,trim);
+    }
   }
+  shaheenForecourt(art,front);
   yield;
   const f=frame(dorm.p),b=yard(art,f.x,f.z,-.48),cy=b.grade(0,0);
   const quad=b.rectangle(0,-.07,2.39,2.40);
@@ -210,7 +215,12 @@ function* hps(art:SiteArt) {
   b.box(0,1.5,2.64,1.04,.17,cy+1.30,trim);
   for(const u of [-1.36,1.36])cupola(art,...b.at(u,1.65),cy+1.54,.25,.43,ivory);
   wideSteps(art,b,0,3.2,2.54,.38,1.3,b.grade(0,3.2),'#b3a893');
-  art.path([front.at(3.8,2.4),[-73.8,-436.8],[-70.68,-435.75],[-68.97,-434.74],[-67.04,-435.36],b.at(0,3.2)],.55,.03,'#bfae92');
+  // Walk on the boarding-house side of the junction. The drive serves the
+  // west end and the court-side promenade meets the bottom of the stair.
+  const walk:Ring=[[-74.06,-437.46],[-73.51,-437.15],[-70.53,-435.98],
+    [-69.10,-435.32],[-68.57,-435.38],[-67.48,-435.95],b.at(0,3.29)];
+  art.path(walk,.33,.069,'#a28f73');
+  art.path(walk,.276,.078,'#d2bd99');
   for(const part of school){schoolBlock(art,part,'#c9ba9e','#e1d6bf');yield;}
   yield* hpsCampusGrounds(art,survey.hps.parts.map(({p})=>p));
   poleLight(art,...b.at(-3.2,2.32));
