@@ -226,53 +226,6 @@ function miniatureTrain(group:T.Group,terrain:TerrainField) {
   };
 }
 
-function washTrain(group:T.Group,terrain:TerrainField) {
-  const floor=(x:number,z:number)=>terrain.sampleSurface(x,z);
-  const curve=groundCurve(depotWashPath,floor,.145),l=curve.getLength();
-  const cars=Array.from({length:3},(_,i)=>{
-    const car=new T.Group();
-    piece(car,'metal',0,.165,0,.303,.265,1.93);
-    piece(car,'white',0,.302,0,.297,.058,1.89);
-    piece(car,'teal',0,.126,0,.315,.055,1.92);
-    for(const side of [-1,1]){
-      for(const z of [-.75,-.38,0,.38,.75]){
-        piece(car,'glass',side*.154,.231,z,.010,.103,.218);
-        if(z!==0)piece(car,'metal',side*.158,.173,z+.131,.014,.195,.036);
-      }
-      for(const z of [-.66,.65])piece(car,'charcoal',side*.112,.039,z,.075,.070,.33);
-    }
-    if(i!==1){
-      const front=i===0?1:-1;
-      piece(car,'teal',0,.184,.923*front,.286,.260,.16,sphereGeometry);
-      piece(car,'glass',0,.245,1.056*front,.224,.077,.023);
-      piece(car,'lamp',-.092,.144,1.062*front,.042,.036,.022);
-      piece(car,'lamp',.092,.144,1.062*front,.042,.036,.022);
-    }
-    batchPieces(car);
-    group.add(car);
-    return routeFollower(curve,car);
-  });
-  const water=new T.Group();
-  water.position.set(depotWashCenter[0],floor(...depotWashCenter)+.19,depotWashCenter[1]);
-  water.rotation.y=-depotWashAngle;
-  const mist=Array.from({length:18},(_,i)=>{
-    const x=(i%6-2.5)*depotWashLength*.132,side=i<9?-1:1;
-    return {mesh:piece(water,'foam',x,.16,side*.28,.021,.021,.059,sphereGeometry),x,side};
-  });
-  group.add(water);
-  return (time:number)=>{
-    const phase=(1-Math.cos(time*.126))/2;
-    const head=5.6+(l-6.65)*phase;
-    cars.forEach((follow,i)=>follow((head-i*2.01)/l));
-    water.visible=head>l*.39&&head-5.05<l*.61;
-    if(water.visible)mist.forEach(({mesh,x,side},i)=>{
-      const t=wrap(time*2.01+i*.139);
-      mesh.position.set(x+Math.sin(t*Math.PI)*.064,.10+t*.31,side*(.29-t*.17));
-      mesh.scale.setScalar(.013+.028*Math.sin(t*Math.PI));
-    });
-  };
-}
-
 // One shared cyclist mesh. The six pedal poses are baked into the GLB so
 // individual riders need neither a skeleton nor an animation mixer.
 let riderTemplate:Promise<T.Mesh>|undefined;
@@ -426,7 +379,6 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
   switch(site.key){
     case 'infra:wind': update=turbine(group,terrain);break;
     case 'infra:ntr': update=miniatureTrain(group,terrain);layer='trains';break;
-    case 'infra:depot': update=washTrain(group,terrain);layer='trains';break;
     case 'infra:yacht': {
       const water=terrain.sample(...lakeLevelAt())+.12;
       update=sailboats(group,yachtCourses,()=>water);layer='boats';break;

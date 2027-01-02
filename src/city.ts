@@ -103,7 +103,7 @@ import { gardenDining } from './knowledge-garden-layout';
 import { hitecOffices } from './hitec-office-data';
 import { createStationModels, stationPlatforms } from './station-models';
 import metroClearance from './metro-clearance.json';
-import { offsetMetroLine } from './metro-depot-routes';
+import { metroDeck, offsetMetroLine } from './metro-depot-routes';
 import { metroGuideway } from './metro-guideway';
 import { metroProfile, metroFootprintIds, metroFrontages, uppalIslandCenter } from './metro-station-data';
 import { addMetroFrontage } from './metro-streetscape';
@@ -195,8 +195,7 @@ import saidabadFootprintCorrections from './saidabad-footprint-corrections.json'
 import { saidabadRoadLift } from './saidabad-roads.mjs';
 import { LevelCrossings } from './level-crossings';
 import { RailDisplay } from './rail-display';
-import { gates } from './rail-crossing-models';
-import { railCrossingBatches, railwayUnderpassLift, railwayUnderpassOpenings, roadNearRailUnderpass, trenchSideStreetCut } from './rail-crossing-models';
+import { gates, nearRailGrade, railCrossingBatches, railwayOverpassLift, railwayUnderpassLift, railwayUnderpassOpenings, roadNearRailGrade, trenchSideStreetCut } from './rail-crossing-models';
 import { alignRkPuramShoreline } from './rk-puram';
 import {alignSafilgudaShore,retiredBundBuildings} from './safilguda-shore';
 import { neighborhoodWaterways } from './neighborhood-landmark-water';
@@ -213,6 +212,7 @@ import { continuousRailways } from './rail-centrelines.mjs';
 import { nagalapallePoint, nagalapalleTrackLayout } from './nagalapalle-tracks';
 import moulaRailSurvey from './moula-rail-survey.json';
 import lallagudaWorkshopHighlights from './lallaguda-workshop-highlights.json';
+import { alignRailYardAccess } from './rail-yard-access';
 import { alignLallagudaWorkshopRoad } from './lallaguda-workshop-roads';
 import { alignLvpeiDriveway } from './lvpei-access-road';
 import { alignBmwShowroomAccess } from './showroom-places';
@@ -535,7 +535,7 @@ export class City {
   private flag:ReturnType<typeof createSanjeevaiahFlag>;
   private readonly elevationAt=(x:number,z:number)=>this.terrain.sampleSurface(x,z);
   private readonly fineRoadGrade=(road:Road)=>
-    road.p.some(([x,z])=>x>-858&&x<-742&&z>-334&&z<-275)||isGachibowliDeck(road)||roadNearRailUnderpass(road.p);
+    road.p.some(([x,z])=>x>-858&&x<-742&&z>-334&&z<-275)||isGachibowliDeck(road)||roadNearRailGrade(road.p);
   private readonly roadCut=(road:Road)=>{
     if(road.y===1&&road.k==='secondary')return (x:number,z:number)=>this.bridge.coversRoad(x,z);
     if(road.k==='footway'&&road.y===1&&road.p.some(([x,z])=>x===211.26&&z===284.66))return ()=>true;
@@ -569,10 +569,17 @@ export class City {
       ??auditoriumPavementCut(road)??mmtsFootbridgePavementCut(road);
   };
   private readonly roadHeightAt=(x:number,z:number,road:{p:readonly (readonly number[])[];k?:string;y?:number;profile?:string})=>{
+    // Ordinary surface streets never use a named flyover profile or a
+    // raised deck. Preserve local trench and bridge exceptions at grade.
+    if(!road.profile&&!road.y){
+      const lift=lakdikapulRoadLift(x,z,road)??(nearRailGrade(x,z)
+        ?railwayUnderpassLift(x,z,road)??railwayOverpassLift(x,z,road):0);
+      return this.elevationAt(x,z)+lift+roadSurfaceLift(road);
+    }
     if(road.profile==='rk-puram-flyover')return this.elevationAt(x,z)+rkPuramFlyoverLift(x)+roadSurfaceLift(road);
     const grade=road.profile==='alwal-flyover'?alwalFlyoverLift(x,z):
       gachibowliFlyoverLift(road.profile,x,z)??rgiaDepartureLift(x,road)??saidabadRoadLift(x,z,road)??lakdikapulRoadLift(x,z,road)??
-      railwayUnderpassLift(x,z,road)??this.roadGradeAt(x,z,road);
+      railwayUnderpassLift(x,z,road)??Math.max(railwayOverpassLift(x,z,road),this.roadGradeAt(x,z,road));
     const terrain=this.elevationAt(x,z)+grade+roadSurfaceLift(road);
     if(road.profile==='lb-nagar-underpass')return terrain+lbNagarRoadDepth(x,z);
     const musi=musiRoadDeck(x,z,road.k,road.y,this.elevationAt);
@@ -2456,6 +2463,15 @@ export class City {
     // The imported elevated loop at Laxmi Pinnacle crosses the building and rejoins its own access lane.
     // Sanchalan’s pedestrian bridge is drawn with its approaches.
     const tileRoads=key==='8_0'?tile.roads.filter(r=>!collegeLane(r))
+      // Only the divided Uttam Nagar Road continues under the railway at
+      // Safilguda. Omit the extra through lanes, including the tile seam.
+      :key==='3_-4'||key==='3_-3'?tile.roads.filter(({k,p})=>{
+        if(k!=='residential'||p.length!==2)return true;
+        const [[x,z],[u,v]]=p;
+        return !(x===715.21&&z===-604.39&&u===718.65&&v===-602.93||
+          x===714.12&&z===-600.73&&u===716.43&&v===-600||
+          x===716.43&&z===-600&&u===717.71&&v===-599.6);
+      })
       :key==='1_0'?tile.roads.flatMap(kmitAccess):key==='1_-2'||key==='2_-2'?tile.roads.filter(road=>!stationOwnsFootbridge(road)&&
         !(road.k==='footway'&&road.y===1&&road.p[0]?.[0]===476.27&&road.p[0][1]===-370.92)&&
         !(road.k==='service'&&road.p[0]?.[0]===225.69&&road.p[0][1]===-299.8))
@@ -2507,6 +2523,7 @@ export class City {
       return paths?paths.map(p=>({...road,p})):[road];
     }):key==='-6_0'?tileRoads.map(joinHealthwaySpur):key==='1_-2'?tileRoads.map(alignStepwellLane):
       key==='3_-2'?tileRoads.flatMap(alignLallagudaWorkshopRoad):
+      key==='3_-3'||key==='3_-5'||key==='4_-3'||key==='8_-3'?tileRoads.flatMap(alignRailYardAccess):
       key==='-1_-3'?tileRoads.flatMap(alignHpsCampusRoad):
       key==='-6_-3'?tileRoads.map(alignSarathServiceRoad):
         key==='-3_-1'?tileRoads.map(alignBmwShowroomAccess):key==='5_-8'?tileRoads.map(alignBitsPoolRoad):tileRoads;
@@ -2970,6 +2987,7 @@ export class City {
     };
   }
 
+  private railClearance?:ReturnType<typeof fitCanopiesNearRoads>;
   private *buildTrees(data:Tile,tileX:number,tileZ:number,buildings:RoadClearance,distanceToRoad:ReturnType<typeof fitCanopiesNearRoads>,pilot:boolean) {
     const points:(RegionalTree&{h?:number})[]=[];
     const size=this.data.meta.tileSize,west=tileX*size,north=tileZ*size,east=west+size,south=north+size;
@@ -3077,6 +3095,10 @@ export class City {
     // The KBR pilot also fits surveyed trees after the tile has loaded.
     const clearings=pilot?this.treesClearOf:this.treesClearOf.filter(({min,max})=>
       min.x<east+reach&&max.x>west-reach&&min.z<south+reach&&max.z>north-reach);
+    // Reuse the verge index for the continuous railway across tile seams.
+    // Rail bridges still need the same clear corridor at track height.
+    const trackGap=this.railClearance??=fitCanopiesNearRoads(
+      this.data.rail.filter(r=>r.k==='rail').map(({p})=>({p,k:'rail'})),()=>.54);
     const fit:TreeClearance=({x,z,s:radius},minimum)=>{
       // Leave the narrow statue strip between the two Tank Bund roads to the promenade model.
       if(onStatueWalk(x,z,radius))return 0;
@@ -3085,7 +3107,7 @@ export class City {
       if(junctionTreeClearance(x,z)||qutbAccessContains(x,z)||exposedHillRock(x,z)||onHotelGround?.(x,z)||onCompound?.(x,z))return 0;
       if(insideRockGarden&&x>=rockWest&&x<=rockEast&&z>=rockNorth&&z<=rockSouth&&
         pointInPolygon(x,z,jubileeRockGardenTrees.outline))return 0;
-      const s=Math.min(radius,distanceToRoad(x,z,radius),buildings.nearbyDistance(x,z,-Infinity,radius)-.07);
+      const s=Math.min(trackGap(x,z,radius),distanceToRoad(x,z,radius),buildings.nearbyDistance(x,z,-Infinity,radius)-.07);
       if(s<minimum||insideRgiaRotary(x,z)||!clearsToyRail(x,z,s)||!clearsIndiraWalks(x,z,s)||!clearsAdditionalCivicWalks(x,z,s)
         ||!clearsNampallyWalks(x,z,s)||!clearsLakdikapulWalks(x,z,s)||!clearsRaidurgWalks(x,z,s))return 0;
       if((iiitClearings.length&&x>-1285&&x<-1220&&z>-510&&z<-445
@@ -3259,36 +3281,64 @@ export class City {
     const transit=this.transitData;
     const base:number[]=[],rail:number[]=[],piers:number[]=[],steel:number[]=[],frames:number[]=[];
     const lineColors=new Map<string,number[]>();
+    const stops=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),transit.routes.filter(r=>r.kind==='metro').length*20);
+    stops.count=0;
+    const addMetroStops=(deck:number[][],grade:(x:number,z:number)=>number)=>{
+      for(const end of [0,-1]){
+        const [x,z]=deck.at(end)!,[a,b]=deck.at(end===0?1:-2)!;
+        const angle=Math.atan2(a-x,b-z),sin=Math.sin(angle),cos=Math.cos(angle);
+        const block=(u:number,v:number,w:number,d:number,y:number,h:number,color:string)=>{
+          const px=x+cos*u+sin*v,pz=z-sin*u+cos*v;
+          dummy.position.set(px,grade(px,pz)+METRO_TRAIN_HEIGHT+y+h/2,pz);
+          dummy.rotation.set(0,angle,0);
+          dummy.scale.set(w,h,d);
+          dummy.updateMatrix();
+          stops.setMatrixAt(stops.count,dummy.matrix);
+          stops.setColorAt(stops.count++,new T.Color(color));
+        };
+        block(0,-.05,1.48,.1,-.24,.25,'#a5a9ab');
+        block(0,-.05,1.5,.108,.01,.053,'#ddd7c3');
+        for(const side of [-.23,.23]){
+          for(const offset of [-.084,.084])block(side+offset,.09,.042,.21,-.05,.19,'#544e47');
+          block(side,.167,.32,.066,.079,.103,'#b84d37');
+          block(side,.202,.208,.012,.114,.037,'#ffedbb');
+        }
+      }
+    };
     for(const route of transit.routes) {
       if(route.kind!=='metro')continue;
+      const deck=metroDeck(route.id,route.p);
       const profile={maxSegment:2,elevationAt:(x:number,z:number)=>this.guidewayGrade(route.id,x,z)};
       if(!lineColors.has(route.color))lineColors.set(route.color,[]);
-      strip(base,route.p,1.48,METRO_TRAIN_HEIGHT-.07,profile);
-      visitStrip(route.p,1.48,METRO_TRAIN_HEIGHT-.07,profile,(a,b,c,d)=>{
+      strip(base,deck,1.48,METRO_TRAIN_HEIGHT-.07,profile);
+      visitStrip(deck,1.48,METRO_TRAIN_HEIGHT-.07,profile,(a,b,c,d)=>{
         // Outer concrete faces beneath the deck.
         for(const [u,v] of [[a,c],[b,d]]){
           base.push(...u,...v,v[0],v[1]-.17,v[2],...u,v[0],v[1]-.17,v[2],u[0],u[1]-.17,u[2]);
         }
       });
       yield;
-      strip(rail,route.p,1.05,METRO_TRAIN_HEIGHT-.04,profile);
-      strip(lineColors.get(route.color)!,route.p,.075,METRO_TRAIN_HEIGHT-.018,profile);
+      strip(rail,deck,1.05,METRO_TRAIN_HEIGHT-.04,profile);
+      strip(lineColors.get(route.color)!,deck,.075,METRO_TRAIN_HEIGHT-.018,profile);
       // Both tracks sit 0.23 map units off centre, with 1,435 mm gauge.
       const gauge=1.435/METRES_PER_MAP_UNIT;
       for(const side of [-1,1])for(const edge of [-1,1]){
-        const path=offsetMetroLine(route.p,side*.23+edge*gauge/2);
+        const path=offsetMetroLine(deck,side*.23+edge*gauge/2);
         strip(steel,path,.024,METRO_TRAIN_HEIGHT-.006,profile);
         yield;
       }
-      let travelled=0;
-      for(let i=1;i<route.p.length;i++) {
+      addMetroStops(deck,profile.elevationAt);
+      // Stop distances are measured from the passenger route, after the siding.
+      let lead=0,travelled=0;
+      for(let i=1;i<=deck.length-route.p.length;i++)lead+=Math.hypot(deck[i][0]-deck[i-1][0],deck[i][1]-deck[i-1][1]);
+      for(let i=1;i<deck.length;i++) {
         if(i%160===0)yield;
-        const a=route.p[i-1],b=route.p[i],distance=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        const a=deck[i-1],b=deck[i],distance=Math.hypot(b[0]-a[0],b[1]-a[1]);
         if(!distance)continue;
         for(let step=5-travelled%5;step<distance;step+=5) {
           const x=a[0]+(b[0]-a[0])*step/distance,z=a[1]+(b[1]-a[1])*step/distance;
           const ground=this.elevationAt(x,z);
-          if(route.stops.some(stop=>Math.abs(stop.at-travelled-step)<6.5))continue;
+          if(route.stops.some(stop=>Math.abs(stop.at+lead-travelled-step)<6.5))continue;
           const angle=Math.atan2(b[0]-a[0],b[1]-a[1]);
           const below=lowerGuideway(transit.routes,route.id,x,z);
           const top=this.guidewayGrade(route.id,x,z)+METRO_TRAIN_HEIGHT-.18;
@@ -3312,9 +3362,31 @@ export class City {
       }
       yield;
     }
-    this.tracks.add(flatMesh(base,'#a5a9ab'),flatMesh(rail,'#666d70'));
+    this.tracks.add(stops);
+    // A single city-wide slab used to submit every viaduct from any
+    // neighbourhood. Keep concrete, ballast and route paint in one batch
+    // per section, with shared material and tight local bounds.
+    const sections=new Map<number,{points:number[];colors:number[]}>();
+    for(const [color,mesh] of [['#a5a9ab',base],['#666d70',rail],...lineColors] as [string,number[]][]){
+      const [r,g,b]=new T.Color(color).toArray().map(v=>Math.round(v*255));
+      for(let i=0;i<mesh.length;i+=9){
+        const key=Math.floor(mesh[i]/400)*1024+Math.floor(mesh[i+2]/400);
+        let section=sections.get(key);
+        if(!section)sections.set(key,section={points:[],colors:[]});
+        for(let j=i;j<i+9;j++)section.points.push(mesh[j]);
+        section.colors.push(r,g,b,r,g,b,r,g,b);
+        if(i%45000===44991)yield;
+      }
+    }
+    const slab=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide});
+    for(const {points,colors} of sections.values()){
+      const geometry=buffer(points);
+      geometry.setAttribute('color',new T.Uint8BufferAttribute(colors,3,true));
+      const mesh=new T.Mesh(geometry,slab);
+      mesh.name='Metro guideway';
+      this.tracks.add(mesh);
+    }
     yield;
-    for(const [color,mesh] of lineColors)this.tracks.add(flatMesh(mesh,color));
     // Keep the route ribbons continuous. Bucket completed triangles so a
     // street view only submits rails near it, even when a bend crosses a cell.
     const cells=new Map<number,number[]>();

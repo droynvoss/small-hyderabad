@@ -48,6 +48,14 @@ export function lowerGuideway(routes:readonly Route[],line:string|undefined,x:nu
 
 // The detailed station has a level floor. Blend from the same sampled datum
 // onto the viaduct so the vehicle, rails and pier caps agree on sloping sites.
+export function platformGrade(ground:(x:number,z:number)=>number,x:number,z:number,px:number,pz:number,y:number){
+  const d=Math.hypot(px-x,pz-z);
+  if(d<=10)return y;
+  if(d>=16)return ground(x,z);
+  const t=(d-10)/6;
+  return y+(ground(x,z)-y)*t*t*(3-2*t);
+}
+
 export function metroGrade(stations:readonly Station[],ground:(x:number,z:number)=>number){
   const cells=new Map<number,{line:string;x:number;z:number;y:number}[]>();
   for(const station of stations){
@@ -70,9 +78,7 @@ export function metroGrade(stations:readonly Station[],ground:(x:number,z:number
       if(platform.line!==line)continue;
       const d=Math.hypot(platform.x-x,platform.z-z);
       if(d>=16)continue;
-      if(d<10)return platform.y+lift;
-      const t=(d-10)/6;
-      return platform.y+lift+(ground(x,z)-platform.y)*t*t*(3-2*t);
+      return platformGrade(ground,x,z,platform.x,platform.z,platform.y)+lift;
     }
     return ground(x,z)+lift;
   };

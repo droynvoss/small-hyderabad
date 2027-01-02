@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { depotCurve,yardGrade } from './metro-depot-routes';
 import { metroCar, metroPitch } from './metro-car';
 import { yard } from './heritage-district-kit';
 import { walls } from './hitec-facade';
@@ -6,42 +7,87 @@ import { frame,type Point3,type Ring,type SiteArt } from './site-model-kit';
 import { lettering } from './streetscape-model-kit';
 
 const ballast='#a39d8d',steel='#666c69',siding='#d6d5cb',railRed='#a66554';
-const gauge=.082,light='#efdbb5';
+const gauge=.07175,light='#efdbb5';
 
-export function* depotRails(art:SiteArt,line:T.Curve<T.Vector3>,elevated: (x:number,z:number)=>boolean = ()=>false){
-  const n=Math.max(1,Math.ceil(line.getLength()/.60));
-  const a=new T.Vector3(),tangent=new T.Vector3(),b=new T.Vector3();
-  const point=(offset:number,height:number):Point3=>[a.x-tangent.z*offset,a.y+height,a.z+tangent.x*offset];
-  let last:Record<number,Point3>={};
-  const edge=.205;
-  const offsets=[-edge,-gauge-.011,-gauge+.011,gauge-.011,gauge+.011,edge];
-  for(let nudge=0;nudge<=n;nudge++){
-    const t=nudge/n;
-    line.getPointAt(t,a);line.getTangentAt(t,tangent);
-    const p=Object.fromEntries(offsets.map(o=>[o,point(o,Math.abs(o)>.2?-.074:.032)]));
-    if(nudge>0){
-      const raised=elevated(a.x,a.z);
-      art.surface([last[-edge],p[-edge],p[edge],last[edge]],raised?'#a4a79e':ballast);
-      if(raised){
-        for(const side of [-edge,edge])art.beam(last[side],p[side],.155,'#a9ada5',.075);
-        if(nudge%9===1)art.box(a.x,a.z,.25,.25,a.y-art.floor(a.x,a.z)-.12,art.floor(a.x,a.z),
-          '#a0a298',-Math.atan2(tangent.z,tangent.x));
-      }
-      for(const side of [-1,1]){
-        const x=side*gauge-.011,z=side*gauge+.011;
-        art.surface([last[x],p[x],p[z],last[z]],steel,'metal');
-      }
-      for(const alpha of [.30,.71]){
-        line.getPointAt((nudge-1+alpha)/n,b);
-        const edge=(along:number,across:number):Point3=>[
-          b.x+tangent.x*along-tangent.z*across,b.y+.017,b.z+tangent.z*along+tangent.x*across,
-        ];
-        art.surface([edge(-.015,-.142),edge(-.015,.142),edge(.015,.142),edge(.015,-.142)],
-          nudge%5===0?'#887d69':'#c9c2af');
+// Each branch ends on the next bay's straight, before that bay turns
+// towards the common lead. Only the centre line runs past the last switch.
+export function shedFan(f:ReturnType<typeof frame>,bays:number,stem:number,spacing=2.65) {
+  const lane=(i:number)=>((i+.5)/bays-.5)*f.d;
+  const depth=Math.max(stem,bays-1-stem);
+  const at=(u:number,i:number)=>f.at(f.w/2+u,lane(i));
+  return Array.from({length:bays},(_,i):Ring=>{
+    const path:Ring=[at(.32-f.w,i),at(0,i)];
+    const side=Math.sign(stem-i);
+    if(!side)return [...path,at(2.4+spacing*depth,i)];
+    const start=2.4+spacing*(depth-Math.abs(i-stem));
+    return [...path,at(start,i),at(start+spacing*.31,i+side*.17),
+      at(start+spacing*.69,i+side*.83),at(start+spacing,i+side)];
+  });
+}
+
+function railStop(art:SiteArt,a:T.Vector3,tangent:T.Vector3){
+  const q=yard(art,a.x,a.z,Math.atan2(tangent.z,tangent.x));
+  for(const v of [-gauge,gauge]){
+    q.box(0,v,.131,.034,.11,a.y-.012,steel);
+    q.box(.023,v,.051,.063,.053,a.y+.078,'#392e2b');
+  }
+  q.box(0,0,.043,.34,.081,a.y+.121,railRed);
+  for(const v of [-.111,.111])q.box(0,v,.046,.062,.059,a.y+.132,light);
+}
+
+export function* depotRails(art:SiteArt,points:Ring,grade:(x:number,z:number)=>number=yardGrade,
+  join?:Ring,buffer=false){
+  const line=depotCurve(points);
+  // A branch shares its final span with the running line. Stop at the
+  // switch instead of laying a second deck through the first one.
+  const count=Math.ceil(line.getLength()/.30);
+  const end=join?(points.length-2)/(points.length-1):1;
+  const trunk=join&&depotCurve(join);
+  const throat=trunk?.getSpacedPoints(Math.ceil(trunk.getLength()/.4));
+  const a=new T.Vector3(),axis=new T.Vector3(),prev=new T.Vector3();
+  const point=(v:number,h:number):Point3=>[a.x-axis.z*v,a.y+h,a.z+axis.x*v];
+  const edge=.213;
+  let last:Point3[]=[];
+  for(let i=0;i<=count;i++){
+    const t=line.getUtoTmapping(i/count,0);
+    line.getPoint(Math.min(t,end),a);
+    line.getTangent(Math.min(t,end),axis);
+    const base=art.floor(a.x,a.z),lift=grade(a.x,a.z);
+    a.y=base+lift;
+    if(!i&&buffer)railStop(art,a,axis);
+    let separation=Infinity;
+    if(throat&&lift>=1.549){
+      for(let j=1;j<throat.length;j++){
+        const p=throat[j-1],q=throat[j],dx=q.x-p.x,dz=q.z-p.z;
+        const w=T.MathUtils.clamp(((a.x-p.x)*dx+(a.z-p.z)*dz)/(dx*dx+dz*dz),0,1);
+        separation=Math.min(separation,Math.hypot(p.x+dx*w-a.x,p.z+dz*w-a.z));
       }
     }
-    last=p;
-    if(nudge%51===50)yield;
+    const h=separation<.56?-.001:-.006;
+    const row=[point(-edge,-.046),point(edge,-.046),point(-edge,-.222),point(edge,-.222),
+      point(-gauge-.012,h),point(-gauge+.012,h),point(gauge-.012,h),point(gauge+.012,h)];
+    if(i){
+      const slab=lift>.22;
+      if(separation>.265){
+        art.surface([last[0],row[0],row[1],last[1]],slab?'#666d70':ballast);
+        if(slab){
+          for(const k of [0,1])art.surface([last[k],row[k],row[k+2],last[k+2]],'#93998f');
+          art.surface([last[2],row[2],row[3],last[3]],'#8f928b');
+          if(i%17===0&&lift>.34&&separation>1.05)
+            art.box(a.x,a.z,.27,.27,lift-.195,base,'#a0a298',-Math.atan2(axis.z,axis.x));
+        }
+      }
+      for(const k of [4,6])art.surface([last[k],row[k],row[k+1],last[k+1]],slab?'#c1c7c4':steel,'metal');
+      if(separation>.52){
+        const tie=(u:number,v:number):Point3=>[
+          (a.x+prev.x)*.5+axis.x*u-axis.z*v,(a.y+prev.y)*.5-.023,(a.z+prev.z)*.5+axis.z*u+axis.x*v];
+        art.surface([tie(-.018,-.142),tie(-.018,.142),tie(.018,.142),tie(.018,-.142)],i%5?'#c9c2af':'#887d69');
+      }
+    }
+    if(t>=end)break;
+    prev.copy(a);
+    last=row;
+    if(i%96===95)yield;
   }
 }
 
@@ -118,7 +164,7 @@ export function* depotShed(art:SiteArt,f:ReturnType<typeof frame>,bays:number,he
 
 // SiteArt consumes geometry while batching. Clone from the three parked poses.
 const parkedCars=new Map<number,T.BufferGeometry>();
-export function parkedTrain(art:SiteArt,f:ReturnType<typeof frame>,bay:number,bays:number,u:number,height=.152) {
+export function parkedTrain(art:SiteArt,f:ReturnType<typeof frame>,bay:number,bays:number,u:number,height:number|((x:number,z:number)=>number)=yardGrade()) {
   const q=yard(art,f.x,f.z,-f.angle),v=((bay+.5)/bays-.5)*f.d;
   for(let i=0;i<3;i++){
     const at=u-i*1.96;
@@ -126,7 +172,10 @@ export function parkedTrain(art:SiteArt,f:ReturnType<typeof frame>,bay:number,ba
     if(!parkedCars.has(face))parkedCars.set(face,metroCar(face));
     const scale=1.96/metroPitch;
     const car=parkedCars.get(face)!.clone().scale(scale,scale,scale).rotateY(Math.PI/2-q.turn);
-    art.coloredGeometry(car.translate(...q.point(at,v,q.grade(at,v)+height)),'metal');
+    const y=(u:number)=>typeof height==='number'?q.grade(u,v)+height:height(...q.at(u,v));
+    const a=y(at-.65),b=y(at+.65);
+    car.rotateY(q.turn).rotateZ(Math.atan2(b-a,1.3)).rotateY(-q.turn);
+    art.coloredGeometry(car.translate(...q.point(at,v,(a+b)*.5)),'metal');
   }
 }
 

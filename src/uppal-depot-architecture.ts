@@ -28,9 +28,10 @@ export function* uppalWorkshop(art:SiteArt,ring:Ring){
     }
     q.box(0,v+side*.075,f.w+.15,.13,.115,y+h-.081,'#9aa6a0');
   }
-  q.box(front+.044,0,.108,f.d+.10,.218,y+h-.165,'#859fa3','metal');
-  q.box(front+.048,0,.113,f.d+.14,.043,y+h-.167,'#c1cbbe','metal');
-  const board=walls(art,q.rectangle(front+.052,0,.145,f.d))[1];
+  // Carry the fascia past the projecting sawtooth eaves.
+  q.box(front+.174,0,.368,f.d+.10,.218,y+h-.165,'#58787f','metal');
+  q.box(front+.178,0,.373,f.d+.14,.043,y+h-.167,'#c1cbbe','metal');
+  const board=walls(art,q.rectangle(front+.174,0,.368,f.d))[1];
   lettering(board,'UPPAL METRO WORKSHOP',y+h-.046,'#f0edd9',.029,.49,.019);
   for(let i=0;i<=bays;i++){
     const v=-half+i*bayWidth;

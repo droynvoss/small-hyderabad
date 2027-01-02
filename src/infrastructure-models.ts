@@ -526,7 +526,7 @@ function cycleRental(art:SiteArt) {
       if(j===(row===0?2:6)||j===9)continue;
       const paint=(['rust','teal','ochre'] as const)[j%3];
       const [x,z]=q.at(u,v);
-      art.coloredGeometry(cycleFrame(paint).clone().scale(.15,.15,.15)
+      art.coloredGeometry(cycleFrame(paint).clone().scale(.1,.1,.1)
         .rotateY(q.angle+(1-row)*Math.PI).translate(x,base,z));
       q.box(u,v,.046,.012,.044,base+.022,steel);
       for(const s of [-1,1])q.box(u+s*.021,v,.023,.012,.009,base+.044+s*.022,'#272d2c');
