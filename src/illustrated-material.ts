@@ -134,10 +134,55 @@ export function illustrateProps(root:T.Object3D){
   });
 }
 
-export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshLambertMaterial,strength=1,space:'world'|'model'|'sculpture'|'foliage'='world') {
+// Glass uses the same pigment plate as the masonry, once per fragment.
+// Evaluate the angle and horizon at vertices. The reflection moves with
+// azimuth, while the tint and window lights stay fixed to each pane.
+export function applySkyGlass(material:T.MeshStandardMaterial,grade:number){
   if(painted.has(material))return;
   painted.add(material);
+  const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
+  material.onBeforeCompile=function(shader,renderer){
+    compile.call(this,shader,renderer);
+    gradeMapColor(shader);
+    shader.uniforms.paintPlate={value:paintPlate()};
+    shader.uniforms.paintDaylight=daylightPigment;
+    shader.uniforms.glassGrade={value:grade};
+    shader.vertexShader=shader.vertexShader
+      .replace('#include <common>',`#include <common>
+        uniform float glassGrade;
+        varying vec4 glassField;`)
+      .replace('#include <project_vertex>',`
+        vec3 wall=normalize(normalMatrix*normal);
+        vec3 reflected=reflect(vec3(0.,0.,-1.),wall);
+        float rise=position.y-glassGrade;
+        float angle=1.-abs(wall.z);
+        vec2 skyUV=vec2(dot(position.xz,vec2(.073,.049)),rise*.084);
+        glassField=vec4(skyUV+reflected.xy*.26,clamp(rise*.16,0.,1.),angle*angle);
+        #include <project_vertex>`);
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>',`#include <common>
+        varying vec4 glassField;
+        uniform sampler2D paintPlate;
+        uniform float paintDaylight;`)
+      .replace('#include <alphamap_fragment>',`
+        #include <alphamap_fragment>
+        vec3 pigment=texture2D(paintPlate,glassField.xy).gba-.5;
+        float upper=0.;
+        float sky=clamp(glassField.z*.71+glassField.w*.48+pigment.r*.35+pigment.b*.23,0.,1.);
+        vec3 inside=diffuseColor.rgb;
+        vec3 exterior=inside*vec3(.74,.83,.91)+vec3(.044,.116,.17)*sky;
+        diffuseColor.rgb=mix(inside,exterior,paintDaylight);
+      `);
+  };
+  material.customProgramCacheKey=()=>key+'|sky-glass';
+}
+
+export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshLambertMaterial,strength=1,space:'world'|'facade'|'model'|'sculpture'|'foliage'='world') {
+  if(painted.has(material))return;
+  painted.add(material);
+  const world=space==='world'||space==='facade';
   const local=space==='model'||space==='sculpture';
+  const foliage=space==='foliage';
   const compile=material.onBeforeCompile;
   const key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
@@ -164,6 +209,15 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
       `)
       .replace('#include <alphamap_fragment>',`
         #include <alphamap_fragment>
+        ${foliage?`
+        // Reuse the filtered pigment plate. A sheared world projection keeps
+        // the dapple fixed through camera rotation and across touching lobes.
+        vec2 leafUv=(vPaintPoint.xz+vPaintPoint.y*vec2(.34,-.57))*.86;
+        vec3 grain=texture2D(paintPlate,leafUv).rgb-.5;
+        float fleck=dot(grain,vec3(.23,.42,.28));
+        float tips=smoothstep(.08,.31,fleck);
+        diffuseColor.rgb*=1.+paintStrength*(fleck+vec3(.26,.14,-.07)*tips);
+        `:`
         vec3 paintNormal = abs(cross(dFdx(vPaintPoint), dFdy(vPaintPoint)));
         float paintUp = paintNormal.y / max(dot(paintNormal, vec3(1.0)), .00001);
         vec2 paintWall = vec2(dot(vPaintPoint.xz, vec2(.63, .77)), vPaintPoint.y);
@@ -175,7 +229,7 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
         float resolved = 1.0 - smoothstep(.05, .22, length(fwidth(brushUv)));
         float dryBrush = max(0.0, pigment.z * .94 + pigment.y * .46 - .22) * resolved;
         float fleck = pigment.x * .116 + pigment.y * .16 - dryBrush * (.20 - .11 * upper);
-        ${space==='world'?`
+        ${world?`
           // The larger pools survive the detail grain at district zoom.
           vec2 washUV = mat2(.88,-.48,.48,.88) * paintUv * vec2(.046,.085);
           vec2 wash = texture2D(paintPlate, washUV).ga - .5;
@@ -187,6 +241,7 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
         vec3 tone = mix(groundInk, sunPigment, upper);
         diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb * mix(vec3(1.0), tone, .77*paintStrength)
           * (1.0 + fleck * paintStrength));
+        `}
       `);
     // Use a grazing contour on curved moving objects. Their brush pattern
     // follows the mesh, and the emissive lights stay outside the wash.
@@ -205,7 +260,7 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
         border = max(border,1.-smoothstep(.12,.44,incidence));
       `:space==='foliage'?`
         // Soft colour separation on clumps, without tracing every leaf.
-        float canopy = smoothstep(.42,.86,paintUp);
+        float canopy = smoothstep(-.12,.65,dot(normal,viewMatrix[1].xyz));
         outgoingLight *= mix(vec3(.90,.98,1.04),vec3(1.12,1.07,.99),canopy);
         border *= .65;
       `:''}
@@ -213,7 +268,7 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
         *vec3(.53,.45,.33)*border*paintStrength*(.52+.48*paintDaylight);
       #include <opaque_fragment>
     `);
-    if(space==='world')shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(world)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
       if (paintDaylight > .01) {
         vec3 luminosity = vec3(.2126,.7152,.0722);
         float directWash = dot(reflectedLight.directDiffuse,luminosity) / max(.025,dot(diffuseColor.rgb,luminosity));
@@ -221,12 +276,9 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
         float penumbra = 1.0 - smoothstep(.19,.34,directWash);
         float sunlight = smoothstep(.41,.54,directWash);
         float inkCoverage = clamp(penumbra * paintDaylight * paintStrength * (1.0-upper*.63), 0.0, 1.0);
-        float strokePhase = dot(paintUv,vec2(.72,1.94)) + wash.x*.43;
-        float strokePixel = fwidth(strokePhase);
-        float stroke = 1.0 - smoothstep(.032, .11 + strokePixel*.52, abs(fract(strokePhase+.5)-.5));
-        stroke *= (1.0 - smoothstep(.19,.44,strokePixel)) * smoothstep(-.01,.15,wash.y);
+        float stroke = dryBrush * (.63 + .37*gathered);
         vec3 shaded = max(vec3(0.0),outgoingLight-totalEmissiveRadiance);
-        vec3 ink = shaded * vec3(.745,.825,.96) * (1.0-stroke*.19) + vec3(.020,.023,.034);
+        vec3 ink = shaded * vec3(.764,.84,.98) * (1.0-stroke*.17) + vec3(.016,.021,.032);
         float highlight = sunlight*paintDaylight*paintStrength;
         outgoingLight += shaded * vec3(.12,.09,.042)*highlight;
         outgoingLight = mix(outgoingLight,ink+totalEmissiveRadiance,inkCoverage);
@@ -237,6 +289,12 @@ export function applyIllustratedMaterial(material:T.MeshStandardMaterial|T.MeshL
                      - min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b);
         float stone = smoothstep(.17,.34,value)*(1.0-smoothstep(.49,.84,value))
                     * (1.0-smoothstep(.065,.25,spread));
+        ${space==='facade'?`
+          // A diffuse approximation in linear light. Keep the cool sky fill
+          // above the street and taper the contribution on saturated paint.
+          outgoingLight += diffuseColor.rgb * vec3(.115,.078,.044)
+            * (stone*pavingBounce*inkCoverage);
+        `:''}
         outgoingLight += vec3(1.0,.92,.76)*stone*(.026+.008*upper)*paintDaylight*paintStrength;
       }
       #include <opaque_fragment>

@@ -29,7 +29,7 @@ import { SiteNightField } from './site-night-field';
 import { SolarPaint, type SolarLighting } from './solar-paint';
 import { setPigmentDaylight } from './illustrated-material';
 import { AircraftShadows } from './aircraft-shadows';
-import { appendSolarShadow, buildSolarShadowGeometry, createSolarShadowMaterial, type SolarShadowBatch } from './solar-shadow';
+import { canopyShadows, appendSolarShadow, buildSolarShadowGeometry, SolarShadowMesh, createSolarShadowMaterial, type SolarShadowBatch } from './solar-shadow';
 import { retiredYapralFootprints } from './yapral-places';
 import { districtAt, districtWeight, districtsTouching, regionalPigment, type PaintDistrict } from './district-art-palette';
 import { districtOverview, fillBlockHeights, focusBlock } from './block-context';
@@ -42,7 +42,7 @@ import { woodlandIndex, plantWoodland } from './woodland';
 import { regionalTrees } from './regional-trees';
 import braouCanopy from './braou-canopy.json';
 import { inKbrPilot,kbrCanopyTiles } from './kbr-pilot-area';
-import { buildCanopyBatches, type CanopySample, type CanopyTree } from './kbr-canopy';
+import { buildCanopyBatches, canopyDetail, type CanopySample, type CanopyTree } from './kbr-canopy';
 import { buildKbrFacades, type KbrFacade } from './kbr-facades';
 import type { RegionalWater } from './regional-water';
 import { bolarumMassing, retiredBolarumFootprints } from './bolarum-massing';
@@ -263,7 +263,7 @@ type RegionalTree={x:number;z:number;s:number;kind:string};
 type TreeClearance=(tree:RegionalTree,minimum:number)=>number;
 type KbrTile={key:string;base:T.Group;fallback:T.Group;fit:TreeClearance;trees:CanopyTree[];
   facades:KbrFacade[];coverage:SiteCoverage;loadAfter:number;requested?:boolean;loaded?:boolean;planting?:Generator<void>;
-  near?:T.Group;closeTrees?:T.Group;work?:Generator<void>;started?:number};
+  near?:T.Group;closeTrees?:T.Group;shade?:T.Mesh<T.InstancedBufferGeometry,T.MeshBasicMaterial>;work?:Generator<void>;started?:number};
 type SiteFootprintOverview={group:T.Group;footprints:T.Object3D[]};
 type TileStyle={streets:T.Group;streetOverview?:T.Group;roads:RoadDetail;buildings:SiteCoverage;
   mass:T.Group;buildingOverview?:T.Group;siteFootprintOverview?:SiteFootprintOverview;
@@ -2885,7 +2885,7 @@ export class City {
     let shade:T.MeshBasicMaterial|undefined;
     for(const shadows of shadowBatches){
       if(!shadows.positions.length)continue;
-      const geometry=yield* buildSolarShadowGeometry(shadows,this.terrain);
+      const {geometry,slope}=yield* buildSolarShadowGeometry(shadows,this.terrain);
       if(!shade){
         const shadowMaterial=createSolarShadowMaterial(this.solarShadows);
         shadowMaterial.visible=this.solarShadowsVisible;
@@ -2895,7 +2895,7 @@ export class City {
         shadowMaterial.addEventListener('dispose',()=>this.solarShadowMaterials.delete(shadowMaterial));
         shade=shadowMaterial;
       }
-      bucket.add(new T.Mesh(geometry,shade));
+      bucket.add(new SolarShadowMesh(geometry,shade,this.solarShadows,shadows.maxHeight??0,slope));
       yield;
     }
     const material=facadeMaterial(this.facadeDetail,this.nightDetail);
@@ -3108,7 +3108,10 @@ export class City {
       }
       if(!s)continue;
       // Reserve space for the most outlying leaf tips in both canopy LODs.
-      (pilot&&inKbrPilot(x,z)?temporary:accepted).push({...point,s:verge?s*.79:s});
+      // Approximate the survey scale while its samples load. The mature
+      // survey radii top out at 56 dm, and most stems are 7–11 metres high.
+      if(pilot&&inKbrPilot(x,z))temporary.push({x,z,s:Math.min(s,.84),kind:'grove'});
+      else accepted.push({...point,s:verge?s*.79:s});
       occupied.set(key,point.kind==='shade'?{...point,s}:point);
     }
     const understory:RegionalTree[]=[];
@@ -3154,14 +3157,18 @@ export class City {
       used.add(key);
     }
     yield* buildCanopyBatches(kbr.base,kbr.trees,this.elevationAt,kbr.coverage,false);
+    this.prelinkArtwork(kbr.base);
     if(kbr.trees.length)kbr.fallback.visible=false;
   }
   private *buildKbrClose(kbr:KbrTile,near:T.Group,closeTrees:T.Group) {
     yield* buildCanopyBatches(closeTrees,kbr.trees,this.elevationAt,kbr.coverage,true);
+    kbr.shade=yield* canopyShadows(kbr.trees,this.elevationAt,this.solarShadows,true);
+    if(kbr.shade)closeTrees.add(kbr.shade);
     const facades=new T.Group();
     facades.name='KBR facade relief';
     near.add(facades);
     yield* buildKbrFacades(facades,kbr.facades,kbr.coverage);
+    this.prelinkArtwork(near);
   }
   private updateKbr(tile:T.Object3D,kbr:KbrTile,span:number,time:number,delta:number,trees:boolean) {
     const idle=!this.cameraMotionActive;
@@ -3214,7 +3221,7 @@ export class City {
       this.needsRender=true;
     }
     const reveal=kbr.started===undefined?0:T.MathUtils.smoothstep(time-kbr.started,0,250);
-    const target=(1-T.MathUtils.smoothstep(span,47,102))*reveal;
+    const target=canopyDetail(span)*reveal;
     const previous=kbr.coverage.value;
     const desired=this.cameraMotionActive?Math.min(target,previous):target;
     const eased=T.MathUtils.damp(previous,desired,19,delta);
@@ -3225,7 +3232,11 @@ export class City {
     kbr.near.visible=blend>0;
     kbr.base.visible=blend<1&&!kbr.planting&&kbr.trees.length>0;
     kbr.closeTrees!.visible=trees;
-    if(reveal>0&&reveal<1&&span<102)this.needsRender=true;
+    if(kbr.shade){
+      kbr.shade.material.opacity=blend;
+      kbr.shade.visible=blend>0&&this.solarShadows.strength.value>.002;
+    }
+    if(reveal>0&&reveal<1&&target>0)this.needsRender=true;
   }
   private *buildTransit() {
     const transit=this.transitData;

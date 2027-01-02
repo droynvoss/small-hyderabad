@@ -68,6 +68,7 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
       `)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float cityWindowLight = 0.0;
+        float pavingBounce = 0.0;
         vec3 windowTint = vec3(1.0,.59,.27);
         ${roomTint?`
         if(vFacade.w<-.5){
@@ -95,7 +96,14 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           float stroke = 1.0-smoothstep(.011, .038+seamPixel.y*.52, toSeam.y);
           float joint = 1.0-smoothstep(.008, .033+seamPixel.x*.52, toSeam.x);
           float stripe = metal ? stroke : max(stroke,joint*(tile?.80:.44));
-          diffuseColor.rgb *= 1.0 - stripe * maintained * facadeDetail * (tile?.19:metal?.15:.116);
+          // Vary the fired clay per shingle, concrete per slab and metal
+          // across the fold. Let seams and relief recede together.
+          vec2 cell=floor(course+offset);
+          float batch=fract(52.982*fract(dot(cell,vec2(.06711,.00584))))-.5;
+          float relief=metal?.097*sin(course.y*6.2831853):batch*(tile?.19:.072);
+          float bevel=tile?.083*(fract(course.y)-.5):0.;
+          diffuseColor.rgb *= 1.0 + maintained*facadeDetail*
+            (relief+bevel-stripe*(tile?.21:metal?.15:.116));
         }
         if ((facadeDetail > 0.0 || nightDetail > .001) && vFacade.z > .5) {
           vec2 wallDx=dFdx(vFacade.xy),wallDy=dFdy(vFacade.xy);
@@ -167,12 +175,18 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           }
           if (finish == 3.0) paint *= 0.96 + shutter*.10;
           if (finish == 4.0) paint *= 0.91 + uv.x*.19;
-          vec3 glaze = mix(vec3(.067,.098,.117), vec3(.226,.289,.305), uv.y*.69 + bayTint*.20);
+          // Sky in the upper storeys, a warmer return from street level.
+          // Reuse the aperture for the inner shade and preserve the room mask.
+          float skyline=clamp(vFacade.y*.14,0.,1.);
+          vec3 glaze = mix(vec3(.051,.079,.103), vec3(.213,.302,.35), uv.y*.51 + bayTint*.21+skyline*.25);
           if (office) glaze = mix(glaze, vec3(.18,.257,.293), .53);
-          if (finish == 1.0) glaze = mix(glaze,vec3(.243,.385,.413),uv.y*.54+.16);
+          if (finish == 1.0) glaze = mix(glaze,vec3(.21,.39,.47),uv.y*.39+.13+.28*skyline);
           if (arcade) glaze *= .77;
           if (ribbon) glaze=mix(vec3(.045,.123,.168),vec3(.23,.403,.46),uv.y*.71+bayTint*.18);
           if (shed) glaze = mix(glaze, paint, .40);
+          vec2 jambDepth=(windowSize-abs(uv-vec2(.50,.57)))/max(edge,vec2(.035));
+          float recess=1.-smoothstep(.0,1.65,min(jambDepth.x,jambDepth.y));
+          glaze*=1.-recess*resolved*(.15+.23*uv.y)*(1.-nightDetail);
 
           float shadow = seam*(office ? .10 : .055) + sillShade*.19;
           vec3 colored = paint * (1.0 - shadow);
@@ -363,9 +377,15 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
             diffuseColor.rgb=mix(diffuseColor.rgb,paint*vec3(1.17,1.12,1.04),ledge*fine*lengthMask*.83);
             diffuseColor.rgb*=1.-under*fine*lengthMask*vec3(.32,.25,.15);
           }
-          float footing=1.0-smoothstep(0.0,.29,vFacade.y);
+          // Low masonry picks up light from the paving. Leave shop signs,
+          // glazing, roofs and lit rooms to their own material treatments.
+          if(!arcade && !shed && !ribbon && finish!=1.0){
+            pavingBounce=(1.-smoothstep(.35,3.4,vFacade.y))*(1.-aperture)
+              *resolved*facadeDetail*(1.-nightDetail);
+          }
+          float footing=1.0-smoothstep(0.0,.38,vFacade.y);
           float soffit=1.0-smoothstep(.04,.22,floors-vFacade.y);
-          diffuseColor.rgb*=1.0-resolved*(footing*.38+soffit*.16);
+          diffuseColor.rgb*=1.0-resolved*(footing*.47+soffit*.22);
         }
         ${architecturalEdges?`
           if (vFacade.z > .5) {
@@ -401,6 +421,16 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
           float pxWidth = fwidth(course);
           float hatch=(1.0-smoothstep(.03,.12+pxWidth*.45,abs(fract(course)-.5)))
             *(1.0-smoothstep(.18,.55,pxWidth))*smoothstep(-.10,.22,pigment.r);
+          // A shallow run-off band at the parapet follows the building's
+          // own UVs. Keep it off walls, tanks and surveyed roof materials.
+          vec2 panelUv=vFacade.xy*vec2(4.,5.);
+          vec2 joint=abs(fract(panelUv+.5)-.5);
+          vec2 width=px*vec2(4.,5.);
+          vec2 lines=1.-smoothstep(vec2(0.),width*.85,joint);
+          float seam=max(lines.x,lines.y)*(1.-smoothstep(.066,.24,max(width.x,width.y)));
+          float slabTint=fract(dot(floor(panelUv),vec2(.291,.673)))-.5;
+          float pores=(.056*slabTint-.084*seam)*resolved;
+          diffuseColor.rgb*=1.+pores*coverage*facadeDetail;
           float grime = stain*(.145+.20*pigment.b+.09*pigment.g)+hatch*(.12+.23*stain);
           float glint = (1.0-smoothstep(.0,1.2,abs(distancePx-1.7)))*smoothstep(-.2,.18,pigment.g);
           diffuseColor.rgb+=coverage*glint*vec3(.17,.126,.068)*paintDaylight;
@@ -412,7 +442,7 @@ export function facadeMaterial(detail: { value: number }, night: { value: number
         totalEmissiveRadiance += windowTint*cityWindowLight*nightDetail;
       `);
   };
-  material.customProgramCacheKey = () => `map-clean-facades:${architecturalEdges}:${!!roomTint}`;
-  applyIllustratedMaterial(material,.84);
+  material.customProgramCacheKey = () => `map-roof-facades:${architecturalEdges}:${!!roomTint}`;
+  applyIllustratedMaterial(material,.84,'facade');
   return material;
 }

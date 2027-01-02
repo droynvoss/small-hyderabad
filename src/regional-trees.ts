@@ -39,7 +39,7 @@ export function* regionalTrees(points:Tree[],floor:(x:number,z:number)=>number,d
     if(!nearMaterial)return group;
     applySiteCoverage(farMaterial,blend,false,visible);
     applySiteCoverage(nearMaterial,blend,true);
-    const shade=sun?canopyShadows(trees,floor,sun):undefined;
+    const shade=sun?yield* canopyShadows(trees,floor,sun):undefined;
     if(shade)group.add(shade);
     group.userData.setTreeDetail=(span:number,loaded:number)=>{
       visible.value=loaded*(1-T.MathUtils.smoothstep(span,585,750));

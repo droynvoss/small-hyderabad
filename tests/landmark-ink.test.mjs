@@ -349,7 +349,7 @@ test('canopies retain their position and fade across zoom without adding a pass 
     const {geometry,material}=layer.children[0];
     assert.match(material.customProgramCacheKey(),/pigment-plate:foliage/);
     const p=geometry.getAttribute('position');
-    assert.ok(p.count/3<=(layer===far?21:112));
+    assert.ok((geometry.index??p).count/3<=(layer===far?21:81));
     for(let i=0;i<p.count;i++)assert.ok(Math.hypot(p.getX(i),p.getZ(i))<=1);
     geometry.dispose();material.dispose();
   }
@@ -381,4 +381,86 @@ test('moored boats and lights follow their service independently of the pier',as
   check(false,false,true,[]);
   check(false,true,false,[]);
   model.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});
+});
+
+test('repeated rotated boxes keep their winding, lighting and ink across a packed chunk boundary',async()=>{
+  const {make}=await scene();
+  const T=await import('three');
+  for(const batch of [0,32]){
+    const art=make(batch,{id:'sample',center:[1200,-730]});
+    const template=new T.BoxGeometry(.73,.58,.22).rotateY(.47).translate(1201.3,.29,-729.5);
+    for(let i=0;i<65;i++)art.box(1201.3,-729.5,.73,.22,.58,0,'#4a6781',.47,'glass');
+    const model=art.finish({value:1});
+    const {geometry}=model.getObjectByName('glass');
+    const {position,normal,roomLight,faceInk,color}=geometry.attributes;
+    assert.equal((geometry.index??position).count,65*36);
+    for(const box of [0,63,64])for(let i=0;i<36;i++){
+      const v=geometry.index?.getX(36*box+i)??36*box+i;
+      const j=template.index.getX(i),p=template.attributes.position,n=template.attributes.normal;
+      assert.deepEqual([position.getX(v),position.getY(v),position.getZ(v)],[p.getX(j)-1200,p.getY(j),p.getZ(j)+730]);
+      for(let axis=0;axis<3;axis++){
+        const expected=n.array[3*j+axis];
+        // Exact stored components for both the indexed and non-indexed paths.
+        assert.equal(normal.array[3*v+axis],normal.normalized?Math.round(127*expected)||0:expected);
+      }
+      assert.equal(roomLight.array[v],18);
+      const red=Math.fround(new T.Color('#4a6781').r);
+      assert.equal(color.array[3*v],color.normalized?Math.round(red*65535):red);
+      assert.equal(faceInk.getX(v),faceInk.getX(geometry.index?.getX(i)??i));
+    }
+    template.dispose();
+    model.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});
+  }
+});
+
+test('map batches match Three normals and both bounds for flat and shared vertices',async()=>{
+  const {batchBounds,batchNormals}=await load('batch-geometry');
+  const T=await import('three');
+  for(const index of [null,[0,1,2,1,3,2,0,0,4],[]]){
+    const positions=[-13.2,2.3,-8, 0,0,0, 4,.5,2, 4,3,-8, 4,3,-8, 4,3,-8];
+    const batch=new T.BufferGeometry();
+    batch.setAttribute('position',new T.Float32BufferAttribute(index?.length===0?[]:positions,3));
+    if(index)batch.setIndex(index);
+    const reference=batch.clone();
+    reference.computeBoundingBox();
+    reference.computeBoundingSphere();
+    reference.computeVertexNormals();
+    batchBounds(batch);
+    batchNormals(batch);
+    assert.deepEqual(batch.attributes.normal.array,reference.attributes.normal.array);
+    assert.ok(batch.boundingBox.equals(reference.boundingBox));
+    assert.ok(batch.boundingSphere.equals(reference.boundingSphere));
+  }
+});
+
+test('large surfaces pack in slices without moving vertices, changing ink or clipping HDR',async()=>{
+  const {compactSurface}=await load('batch-geometry');
+  const T=await import('three');
+  const geometry=new T.BufferGeometry();
+  const count=36000;
+  const position=new T.BufferAttribute(new Float32Array(count*3),3);
+  const ink=new T.BufferAttribute(new Uint8Array(count),1);
+  geometry.setAttribute('position',position);
+  geometry.setAttribute('faceInk',ink);
+  const n=new T.BufferAttribute(new Float32Array(count*3).fill(-.57735),3);
+  const c=new T.BufferAttribute(new Float32Array(count*3).fill(.015),3);
+  geometry.setAttribute('normal',n);
+  geometry.setAttribute('color',c);
+  const steps=compactSurface(geometry);
+  assert.equal(steps.next().done,false);
+  assert.equal(geometry.attributes.normal,n);
+  assert.equal(steps.next().done,true);
+  const {normal,color}=geometry.attributes;
+  assert.equal(geometry.attributes.position,position);
+  assert.equal(geometry.attributes.faceInk,ink);
+  assert.equal(normal.array.byteLength+color.array.byteLength,count*9);
+  for(const i of [0,count-1]){
+    assert.ok(Math.abs(normal.getX(i)-n.getX(i))<=.5/127);
+    assert.ok(Math.abs(color.getZ(i)-c.getZ(i))<=.5/65535);
+  }
+  geometry.setAttribute('normal',n);
+  geometry.setAttribute('color',c);
+  c.setX(count-1,1.5);
+  for(const _ of compactSurface(geometry)){}
+  assert.equal(geometry.attributes.color,c);
 });
