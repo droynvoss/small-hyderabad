@@ -21,7 +21,7 @@ import { enableServiceFade, serviceMatrix } from './service-fade';
 import { applySiteCoverage } from './site-detail-fade';
 import { MetroArrivals, MetroLine, metroSetNumbers, metroRunKey, stationDepartures, metroTurnPlan,turnbackPosition,type ActiveMetroTrip, assignMetroSlots, easedRailProgress, getActiveMetro, getNextMetroDeparture, metroKey, scheduledDistance } from './metro-time';
 import { applyIllustratedMaterial } from './illustrated-material';
-import { boatLighting, boatService, passengerBoat, type BoatHours, type LakeCraft } from './sagar-boats';
+import { boatLighting, boatService, boatWake, wakeReach, hullScale, passengerBoat, type BoatHours, type LakeCraft } from './sagar-boats';
 import { planLane, StreetFlow, type VehicleFit, type StreetDriver } from './street-flow';
 import { miniature,carCount,bikeCount,lightRoadTrim } from './road-miniatures';
 import { createBusGeometry } from './road-vehicle-art';
@@ -76,7 +76,7 @@ type Train = { fade?:{value:number;material:THREE.Material}; railHalfLength?:num
 type RailRun = {trip:ActiveMetroTrip;key:string;endsAt:number;arrival?:{stop:number;time:number}};
 type ScheduleLeg = { from: number; to: number; end: number; travel: number };
 type Schedule = { legs: ScheduleLeg[]; duration: number };
-type Boat = { kind:LakeCraft; path: Path; size: number; speed: number; offset: number; wake: THREE.Mesh; model: THREE.Group; ferryStop?:number; pierAge?:number; rockAge?:number; lights?:THREE.Mesh };
+type Boat = { kind:LakeCraft; path: Path; size: number; speed: number; offset: number; wake: ReturnType<typeof boatWake>; model: THREE.Group; ferryStop?:number; pierAge?:number; rockAge?:number; lights?:THREE.Mesh };
 
 // Shared with the visual track build. Heights refer to the bottom of rolling stock.
 export const METRO_TRAIN_HEIGHT = 1.55;
@@ -654,37 +654,6 @@ function inLake(points: readonly Point[], lake: number[][]) {
   });
 }
 
-function boatWake() {
-  const positions: number[] = [];
-  const opacity: number[] = [];
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 13; i++) {
-      const segment = (t: number, edge: number) => {
-        positions.push(side * (0.26 + 2.1 * t + edge * (0.12 + 0.32 * t)), 0, -1.0 - 8 * t);
-        opacity.push((1 - t) ** 1.7 * (edge ? 0.3 : 0.85));
-      };
-      const a = i / 13;
-      const b = (i + 1) / 13;
-      segment(a, 0); segment(a, 1); segment(b, 0);
-      segment(a, 1); segment(b, 1); segment(b, 0);
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('edgeAlpha', new THREE.Float32BufferAttribute(opacity, 1));
-  const mat = new THREE.ShaderMaterial({
-    uniforms: { tint: { value: new THREE.Color('#eef8e9') }, phase: { value: 0 }, strength: { value: 0.85 } },
-    vertexShader: `attribute float edgeAlpha; varying float vOpacity; varying float vLength;
-      void main() { vOpacity = edgeAlpha; vLength = position.z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `uniform vec3 tint; uniform float phase; uniform float strength; varying float vOpacity; varying float vLength;
-      void main() { gl_FragColor = vec4(tint, vOpacity * strength * (0.77 + 0.23 * sin(2.8 * vLength + phase)));
-        #include <colorspace_fragment>
-      }`,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  });
-  return new THREE.Mesh(geometry, mat);
-}
-
 function buildBoats(lake?: number[][]): Boat[] {
   const coordinates = [
     [[78.4749,17.4131],[78.4778,17.4152],[78.4763,17.4187],[78.4735,17.4191],[78.4722,17.4169],[78.4736,17.4142],[78.4749,17.4131]],
@@ -712,8 +681,8 @@ function buildBoats(lake?: number[][]): Boat[] {
     body.add(passengerBoat(kind));
     if(lights)body.add(lights);
     body.name=['Lumbini–Gibraltar ferry','Bhagmati','Lake cruise boat','Hussain Sagar speedboat'][index];
-    const wake = boatWake();
-    const size=[.49,.81,.75,.295][index];
+    const wake = boatWake(kind);
+    const size=hullScale[kind];
     body.scale.setScalar(size);
     models.push({kind,path,size,speed:[1.7,1.33,1.45,2.85][index],offset:[.089,.13,.10,.7][index],wake,model:body,ferryStop,lights});
   }
@@ -2169,15 +2138,17 @@ export class CityMotion {
       const underway=THREE.MathUtils.smoothstep(dockClearance,.15,2.4);
       const scale = boat.size * (1+(distantScale-1)*underway);
       boat.model.position.y += water;
+      // Foam follows the heading, never the pitch or roll of the hull.
+      boat.wake.quaternion.copy(boat.model.quaternion);
       // Keep the transom in the water even at the crest of the ripple.
       boat.model.rotateZ(.018*Math.sin(time*1.31+index));
       boat.model.rotateX(boat.kind==='speedboat'?-.046+.012*Math.sin(time*2.7):.009*Math.cos(time*1.54+index));
       boat.model.scale.setScalar(scale);
       if(boat.lights)boat.lights.visible=this.boatHours.lights;
-      boat.wake.position.copy(boat.model.position).setY(water + 0.042);
-      boat.wake.quaternion.copy(boat.model.quaternion);
+      boat.wake.position.copy(boat.model.position).setY(water + .009);
       boat.wake.scale.set(scale,1,scale);
-      const mat = boat.wake.material as THREE.ShaderMaterial;
+      const mat = boat.wake.material;
+      mat.uniforms.reach.value=boat.ferryStop===undefined?1:wakeReach(dockClearance,scale);
       mat.uniforms.phase.value = time * 4;
       mat.uniforms.strength.value=(mode==='night'?.63:.88)*underway;
     }

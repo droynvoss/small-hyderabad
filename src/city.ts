@@ -37,6 +37,7 @@ import { StreetTerraces, rememberTerrace } from './street-terraces';
 import { addDistrictRoofDetails, districtRoofColor } from './district-roofs';
 import { districtWaterProfiles,paintWaterColor,waterProfileFor, type WaterProfile } from './district-water-palettes';
 import { createDistrictWater } from './district-water';
+import { WaterReflection } from './water-reflection';
 import { neighbourhoodGardens, fitCanopiesNearRoads, gardenVerges, sainikpuriGardens } from './map-road-canopies';
 import { woodlandIndex, plantWoodland } from './woodland';
 import { regionalTrees } from './regional-trees';
@@ -176,7 +177,7 @@ import { project, unproject, seededRandom, pointInPolygon, METRES_PER_MAP_UNIT }
 import { places, neighbourhoods, stationPlace, type Place } from './places';
 import { CityMotion, METRO_TRAIN_HEIGHT, RAIL_OVERVIEW_SPAN } from './motion';
 import { pavementCoverage } from './pavement-coverage';
-import { buffer, polygon, strip, waterwayWidth, visitStrip, flatMesh, drawRoads, flyoverForks, roadSurfaceLift, drawWaterDetails, createWater, regionalRoadBatches, type RoadDetail } from './map-geometry';
+import { buffer, polygon, strip, waterwayWidth, visitStrip, flatMesh, drawRoads, flyoverForks, roadSurfaceLift, drawWaterDetails, profiledWaterLift, createWater, regionalRoadBatches, type RoadDetail } from './map-geometry';
 import { supersededRaidurgDetailFootprints } from './raidurg-development-places';
 import { retiredBanjaraHotelFootprints, westernStreetscapeFootprints } from './western-streetscape-places';
 import { disposeTile, RegionTiles, type Region, type Tile, type Building, type BuildingManifest, type Road, type MapPolygon } from './region';
@@ -1216,15 +1217,17 @@ export class City {
   // A linked program can be shared by hundreds of tiles. Querying the
   // driver again for every batch can stall the render thread during zoom.
   private readonly readyPrograms=new WeakSet<WebGLProgram>();
-  private preparePrograms=(group:T.Object3D,waitForMotion=this.waitForMobileDetail):Promise<void>|undefined=>{
+  private parallelCompile?:{COMPLETION_STATUS_KHR:number}|null;
+  private preparePrograms=(group:T.Object3D,waitForMotion=this.waitForMobileDetail,scene=this.scene):Promise<void>|undefined=>{
     if(this.disposed)return;
     const renderer=this.renderer,gl=renderer.getContext();
-    const extension=gl.getExtension('KHR_parallel_shader_compile') as {COMPLETION_STATUS_KHR:number}|null;
+    if(this.parallelCompile===undefined)this.parallelCompile=gl.getExtension('KHR_parallel_shader_compile');
+    const extension=this.parallelCompile;
     if(!extension||gl.isContextLost())return waitForMotion();
     type LinkedProgram={program:WebGLProgram;getUniforms:()=>unknown;getAttributes:()=>unknown};
     const programs=new Set<LinkedProgram>();
     try{
-      for(const material of renderer.compile(group,this.camera,this.scene)){
+      for(const material of renderer.compile(group,this.camera,scene)){
         const state=renderer.properties.get(material) as {currentProgram?:LinkedProgram};
         if(state.currentProgram&&!this.readyPrograms.has(state.currentProgram.program))programs.add(state.currentProgram);
       }
@@ -1257,9 +1260,18 @@ export class City {
       }
       return waitForMotion();
     };
-    if(!pending())return finish();
+    // A fresh offscreen target can force a driver flush on the first query.
+    // Give the reflection shaders a chance to link before polling them.
+    if(!programs.size)return;
+    if(scene===this.scene&&!this.cameraMotionActive&&!pending())return finish();
     return new Promise<void>(resolve=>{
-      const poll=()=>{if(pending())window.setTimeout(poll,12);else resolve();};
+      const poll=()=>{
+        if(!this.disposed&&(this.gestureZoom||this.controlGesture)){
+          const wait=this.waitForSiteDetail();
+          if(wait){void wait.then(poll);return;}
+        }
+        if(pending())window.setTimeout(poll,12);else resolve();
+      };
       window.setTimeout(poll,12);
     }).then(finish);
   };
@@ -2191,6 +2203,7 @@ export class City {
       island.add(detail);
       if(detail.visible)fallback.visible=false;
       this.buddhaFigures={fallback,detail};
+      this.districtWater.find(lake=>lake.profile.name==='Hussain Sagar')?.water?.mirror?.invalidate();
       this.needsRender=true;
     }).catch(()=>{
       this.buddhaCloseRequested=false;
@@ -4578,6 +4591,16 @@ export class City {
     }).catch(()=>{this.regionalWaterRetryAt=performance.now()+15_000;});
     return false;
   }
+  private lakeReflection(name:string){
+    if(this.mobileViewport)return;
+    if(name==='Hussain Sagar')return new WaterReflection(new T.Vector3(106.3,this.lakeSurface(),-117.7),6,192);
+    if(name==='Durgam Cheruvu'){
+      const centre=this.bridge.group.position.clone();
+      return new WaterReflection(centre,32,320,this.elevationAt(centre.x,centre.z)+profiledWaterLift);
+    }
+    if(name==='Mir Alam Tank')return new WaterReflection(new T.Vector3(-244,this.elevationAt(-244,630),630),51,384);
+  }
+  private prepareReflection=(scene:T.Scene)=>this.preparePrograms(scene,this.waitForSiteDetail,scene);
   private updateDistrictWater(span:number,time:number) {
     let fading=false;
     for(const lake of this.districtWater){
@@ -4592,6 +4615,11 @@ export class City {
           water.detail.value=amount;
           water.material.color.copy(lake.base.color);
           water.time.value=this.simTime;
+          if(water.mirror){
+            const source=this.mobileViewport?undefined:profile.name==='Hussain Sagar'?this.landmarks.getObjectByName('buddha'):
+              profile.name==='Durgam Cheruvu'?this.bridge.group:this.detailById.get('mir-alam-tank')?.model;
+            if(water.mirror.update(this.renderer,this.camera,source,this.cameraMotionActive,time,this.prepareReflection))fading=true;
+          }
         }
         const material=blend>0?water.material:lake.base;
         for(const mesh of lake.meshes)if(mesh.material!==material)mesh.material=material;
@@ -4602,7 +4630,7 @@ export class City {
       lake.retryAt=Infinity;
       void Promise.resolve().then(async()=>{
         if(this.disposed)return;
-        const style=createDistrictWater(lake.feature,profile);
+        const style=createDistrictWater(lake.feature,profile,undefined,undefined,this.lakeReflection(profile.name));
         // Keep the base water visible while the driver links the close-up shader.
         await this.prepareArtwork(new T.Mesh(lake.meshes[0].geometry,style.material));
         if(this.disposed){
@@ -4696,7 +4724,12 @@ export class City {
     this.needsRender=true;
   };
   private contextLost=(event:Event)=>{event.preventDefault();document.querySelector('#context-warning')?.removeAttribute('hidden');};
-  private contextRestored=()=>{this.needsRender=true;document.querySelector('#context-warning')?.setAttribute('hidden','');};
+  private contextRestored=()=>{
+    this.parallelCompile=undefined;
+    for(const lake of this.districtWater)lake.water?.mirror?.invalidate();
+    this.needsRender=true;
+    document.querySelector('#context-warning')?.setAttribute('hidden','');
+  };
   getSpan() {return(this.camera.top-this.camera.bottom)/this.camera.zoom;}
   getOrientation() {return {angle:this.controls.getAzimuthalAngle(),polar:this.controls.getPolarAngle()};}
   contains(lon:number,lat:number) {const [x,z]=project(lon,lat);return pointInPolygon(x,z,this.data.boundary)||inExpansion(x,z);}
@@ -5432,6 +5465,7 @@ export class City {
     const mode=this.mode, dark=mode==='night';
     this.updateLandmarkLighting(this.getSpan());
     this.bridge.setNight(dark);
+    this.districtWater.find(lake=>lake.profile.name==='Durgam Cheruvu')?.water?.mirror?.invalidate();
     this.railStationArtwork?.setRailStationNight(dark);
     if(this.begumpetTerminal)setAirportNight(this.begumpetTerminal,dark);
     if(this.airportGround)setAirportNight(this.airportGround,dark);
