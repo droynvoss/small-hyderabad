@@ -6,7 +6,7 @@ import type { Ring, SiteArt } from './site-model-kit';
 export function districtGrounds(art:SiteArt,site:{beds:number[][][],rails:number[][][],trees:number[][]}){
   for(const bed of site.beds)art.grade(bed as Ring,.032,'#659957');
   for(const rail of site.rails as Ring[]){
-    art.audit?.boundaries.push(rail);
+    if(import.meta.env.SSR)art.audit?.boundaries.push(rail);
     for(let i=1;i<rail.length;i++){
       const [x,z]=rail[i-1],[u,v]=rail[i];
       const length=Math.hypot(x-u,z-v);

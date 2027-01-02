@@ -165,6 +165,22 @@ export default defineConfig(async ({ command, mode }) => {
     plugins: [
       distribution?.plugin,
       surveyDevPlugin(),
+      {
+        name: 'exclude-map-diagnostics',
+        apply: 'build',
+        generateBundle(_, bundle) {
+          for (const chunk of Object.values(bundle)) {
+            if (chunk.type !== 'chunk') continue;
+            const diagnostic = chunk.moduleIds.find(id =>
+              /\/src\/(?:map-regression-probe|frontage-inspector|frontage-review)\.[cm]?[jt]s\b/.test(id) ||
+              /\/scripts\/(?:spatial-review|spatial-export|measure-map|check-landmark-clearance)\.mjs\b/.test(id) ||
+              /\.test\.[cm]?[jt]s\b/.test(id));
+            if (diagnostic) this.error('Development module in client build: ' + diagnostic);
+            if (/\.audit\??\.(?:drives|boundaries|roadEdges)\b/.test(chunk.code))
+              this.error('Offline landmark survey code in ' + chunk.fileName);
+          }
+        },
+      },
       await siteMetadata(env),
       {
         name: 'hyderabad-local-transport-endpoints',

@@ -585,7 +585,10 @@ export function installMapRegressionProbe(city:City,selectPlace:(id:string)=>voi
 
   function cityOverview(){
     const target=city.controls.target,frame=city['overviewFrame'](),span=city.getSpan();
-    return {span,x:target.x,z:target.z,mode:city['transportFocus'],
+    const train=city['motion'].followedTrain;
+    const lead=train?.count?train.segments[0]:undefined;
+    const cabDistance=lead?Math.hypot((lead.a.x+lead.b.x)/2-target.x,(lead.a.z+lead.b.z)/2-target.z):undefined;
+    return {span,x:target.x,z:target.z,mode:city['transportFocus'],cabDistance,
       animating:!!city['animation'],settled:!city['animation']&&Math.abs(span-frame.span)<1&&Math.hypot(target.x-frame.x,target.z-frame.z)<1,
       tracking:city['trackedFlight']!==undefined||city['trackedTrain']!==undefined||!!city['buses']?.tracking,
       selected:city.selected,...city.getOrientation()};
