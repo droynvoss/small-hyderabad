@@ -286,7 +286,7 @@ function riderModel(){
 const framePaint=new T.MeshStandardMaterial({vertexColors:true,roughness:.64});
 export function bicycle(group:T.Group,tone:'teal'|'rust') {
   const bike=new T.Group();
-  bike.scale.setScalar(.15);
+  bike.scale.setScalar(.1); // Frame and animated cyclist are authored in metres.
   bike.add(new T.Mesh(cycleFrame(tone),framePaint));
   const crank=piece(bike,'metal',0,.28,0,.018,.301,.024);
   bike.visible=false;
@@ -328,7 +328,7 @@ function cyclists(group:T.Group,terrain:TerrainField,site:CitySite) {
 }
 
 // Short pairs on the broader stretches, with separate lines of travel.
-// Ease riders out at the ends before recycling them behind the next group.
+// Recycle riders at the path ends at their normal scale.
 function shoreCyclists(group:T.Group,terrain:TerrainField,site:CitySite){
   const {east,bridge,west,ghat}=necklaceWalks;
   const routes=site.key==='infra:necklace-road-north'?[east.slice(0,10),bridge.slice(5,13)]:
@@ -349,7 +349,6 @@ function shoreCyclists(group:T.Group,terrain:TerrainField,site:CitySite){
       return (time:number)=>{
         const t=wrap(.17+i*.263+time*(reverse?.51:.59)/length);
         follow(reverse?1-t:t,reverse?-.081:.081,reverse);
-        bike.scale.setScalar(.15*Math.min(1,Math.min(t,1-t)*length/.7));
         pedal(time*(reverse?6.4:7.3)+i);
       };
     });

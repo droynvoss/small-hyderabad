@@ -1,3 +1,4 @@
+import { standingVisitor } from './standing-visitor';
 import { schoolSign } from './school-signs';
 import { poleLight, walls, word } from './hitec-facade';
 import { yard } from './heritage-district-kit';
@@ -55,11 +56,7 @@ export function signAt(art:SiteArt,x:number,z:number,heading:number,width:number
 export function visitors(art:SiteArt,points:Ring) {
   const shirts=['#a36556','#948152','#6e8b8f','#8b796d','#b6966b','#587e74'];
   for(const [i,[x,z]] of points.entries()){
-    const q=yard(art,x,z,i*2.4),y=q.grade(0,0)+.112;
-    q.box(0,0,.037,.028,.070,y+.039,shirts[i%shirts.length]);
-    q.box(.009,0,.014,.023,.047,y,'#585852');
-    q.box(-.009,.004,.012,.022,.052,y,'#545651');
-    art.ellipsoid(x,z,y+.122,.014,.016,.013,'#b48c70');
+    standingVisitor(art,x,z,art.floor(x,z)+.112,i*2.4,shirts[i%shirts.length],'#b48c70');
   }
 }
 

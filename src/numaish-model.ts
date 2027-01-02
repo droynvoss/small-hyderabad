@@ -1,3 +1,4 @@
+import { standingVisitor } from './standing-visitor';
 import { gable,yard,type Yard } from './heritage-district-kit';
 import { edgeFacing,poleLight,walls,word } from './hitec-facade';
 import { exterior,frame,oval,type Ring,type SiteArt } from './site-model-kit';
@@ -99,15 +100,17 @@ function stall(art:SiteArt,q:Yard,u:number,w:number,d:number,base:number,kind:St
     q.box(x,overhang,w*.092,d*.11,.012,base+.431,i%2?roof:ivory);
     q.box(x,overhang+d*.055,w*.092,.017,.046,base+.390,i%2?roof:ivory);
   }
-  q.box(u,d*.24,w*.80,.113,.127,base+.018,'#94765d');
-  q.box(u,d*.24,w*.83,.13,.023,base+.145,'#b9a788');
+  // Keep folded goods and bowls below the shopkeeper's eyeline.
+  const counter=base+.096,depth=Math.min(.13,d*.49);
+  q.box(u,d*.24,w*.80,depth*.87,.067,base+.018,'#94765d');
+  q.box(u,d*.24,w*.83,depth,.011,counter-.011,'#b9a788');
   for(let i=0;i<4;i++){
     const x=u+(i-1.5)*w*.168,v=d*.245,tint=cloth[(variant*3+i)%cloth.length];
     if(kind==='food'){
-      art.cylinder(...q.at(x,v),.019,.025,base+.17,i%2?'#a0794f':'#d2b080',8,.027);
+      art.cylinder(...q.at(x,v),.019,.025,counter,i%2?'#a0794f':'#d2b080',8,.027);
     }else{
-      q.box(x,v,w*.095,.061,.03,base+.169,tint);
-      q.box(x,v-.011,w*.074,.048,.021,base+.199,cloth[(variant+i+3)%cloth.length]);
+      q.box(x,v,w*.095,.061,.023,counter,tint);
+      q.box(x,v-.011,w*.074,.048,.017,counter+.023,cloth[(variant+i+3)%cloth.length]);
     }
     if(kind==='textiles'){
       q.box(x,back+.024,w*.095,.018,.175,base+.14,tint);
@@ -121,9 +124,9 @@ function stall(art:SiteArt,q:Yard,u:number,w:number,d:number,base:number,kind:St
     word(face,names[Math.floor(variant/3)%names.length],.5,base+.389,.015,ivory,false,.009);
   }
   if(variant%3===0){
-    const [x,z]=q.at(u-w*.22,0);
-    art.box(x,z,.049,.054,.102,base+.05,shade,q.angle);
-    art.ellipsoid(x,z,base+.18,.023,.028,.023,'#a77b59',q.angle);
+    // A shallow bay needs the seller behind the inner edge of the counter.
+    const [x,z]=q.at(u-w*.22,Math.min(0,d*.24-depth*.5-.02));
+    standingVisitor(art,x,z,base,q.angle,shade,'#a77b59');
   }
 }
 
@@ -310,17 +313,22 @@ export function* numaish(art:SiteArt){
   const gate=yard(art,...numaishGate,numaishGateTurn);
   tallGate(art,gate,gate.grade(0,0)+.022);
   gateApproach(art,gate);
+  yield;
   bigWheel(art,yard(art,...numaishWheel,numaishWheelTurn));
   carousel(art);
+  yield;
   midwaySquare(art);
   midwayRestAreas(art);
+  yield;
   for(const [i,aisle] of numaishAisles.entries()){
     art.path(aisle,i<2?.59:.36,.042,i<2?'#b0a79a':'#aba295');
   }
   yield;
 
-  for(const [i,[outline,roof]] of numaishPavilions.entries())pavilion(art,outline,roof,i);
-  yield;
+  for(const [i,[outline,roof]] of numaishPavilions.entries()){
+    pavilion(art,outline,roof,i);
+    yield;
+  }
 
   let rowIndex=0;
   for(const kind of ['textiles','craft','food'] as const){
@@ -345,7 +353,8 @@ export function* numaish(art:SiteArt){
         stringLights(art,q,-f.w*.47,f.w*.47,v,q.grade(0,v)+.05);
         art.glow(...q.at(0,v),q.grade(0,v)+.34,2.1,4.7);
       }
-      if(++rowIndex%4===0)yield;
+      rowIndex++;
+      yield;
     }
   }
   for(const path of numaishAisles.slice(0,3)){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3, Color, Group, ShaderLib, Vector3} from 'three';
+import {Box3, Color, Group, ShaderLib, Vector2, Vector3} from 'three';
 import {loadSource as load} from './load-source.mjs';
 
 test('street artwork follows the host surfaces across zoom and lighting changes',async t=>{
@@ -334,4 +334,102 @@ test('a cancelled street redraw cannot reveal partial paving or replace a newer 
   assert.equal(visible().length,1);
   assert.equal(visible()[0].children[0].geometry.drawRange.count,0);
   assert.equal(drawing.group.children.length,2);
+});
+
+test('cached shadow bounds enclose shader projections on slopes as the sun turns',async()=>{
+  const {appendSolarShadow,buildSolarShadowGeometry,SolarShadowMesh,createSolarShadowMaterial}=await load('solar-shadow');
+  const sun={offset:{value:new Vector2()},strength:{value:.3}};
+  const batch={positions:[],projection:[]};
+  appendSolarShadow(batch,[[0,0],[4,0],[4,3],[0,3]],3,[],0,true);
+  const steps=buildSolarShadowGeometry(batch,{hasData:true,sampleSurface:(x,z)=>.32*x-.19*z});
+  let next=steps.next();
+  while(!next.done)next=steps.next();
+  const {geometry,slope}=next.value;
+  const mesh=new SolarShadowMesh(geometry,createSolarShadowMaterial(sun),sun,batch.maxHeight,slope);
+  const {position,shadowSlope,shadowVertex}=geometry.attributes;
+  const cached=mesh.boundingSphere;
+  assert.ok(cached.radius<geometry.boundingSphere.radius*.25);
+  for(const [x,z] of [[.15,.3],[11,-2],[-11,2],[-.1,-.9],[0,0]]){
+    sun.offset.value.set(x,z);
+    const bounds=mesh.boundingSphere;
+    assert.equal(bounds,cached);
+    for(let i=0;i<position.count;i++){
+      const grade=new Vector2().fromBufferAttribute(shadowSlope,i);
+      const shift=sun.offset.value.clone().multiplyScalar(shadowVertex.getX(i)/Math.max(.6,1+grade.dot(sun.offset.value)));
+      shift.clampLength(0,22/(1+grade.length()));
+      const point=new Vector3().fromBufferAttribute(position,i).add(new Vector3(shift.x,grade.dot(shift),shift.y));
+      assert.ok(bounds.containsPoint(point));
+      assert.ok(geometry.boundingSphere.containsPoint(point));
+      assert.ok(mesh.projectedBounds.containsPoint(point));
+    }
+  }
+  geometry.dispose();mesh.material.dispose();
+});
+
+test('angled slip roads meet the through lane without a square cap or an exposed pavement',async()=>{
+  const {drawRoads}=await load('map-geometry');
+  const {fitParallelRoads,pavementWidth}=await load('road-layout.mjs');
+  const main={k:'secondary',p:[[-1181.11,-40.55],[-1169.29,-103.54]]};
+  const ramp={k:'motorway_link',p:[[-1176.39,-65.48],[-1175.41,-66.88],[-1172.89,-69.41],[-1171.81,-70.91]]};
+  const bridge={...ramp,y:1};
+  const width=fitParallelRoads([main,ramp,bridge]);
+  assert.equal(width(ramp),pavementWidth(ramp));
+  assert.equal(width.linkMouths.has(bridge),false);
+  const group=new Group();
+  // Main and ramp can be in different draw batches.
+  for(const _ of drawRoads([ramp],group,undefined,()=>0,undefined,undefined,width)){}
+  for(const {geometry} of group.children){
+    const p=geometry.attributes.position;
+    for(const i of [0,1]){
+      const across=(p.getX(i)+1181.11)*62.99+(p.getZ(i)+40.55)*11.82;
+      assert.ok(Math.abs(across)/Math.hypot(62.99,11.82)<width(main)/2);
+    }
+    const last=p.count-1;
+    assert.ok(Math.hypot(p.getX(last)-p.getX(last-1),p.getZ(last)-p.getZ(last-1))>1.2);
+  }
+});
+
+test('both pavement and asphalt share a cross section at a split bend',async()=>{
+  const {drawRoads}=await load('map-geometry');
+  const {fitParallelRoads}=await load('road-layout.mjs');
+  const a={k:'tertiary',p:[[-1.26,-.05],[0,0]]},b={k:'tertiary',p:[[-.05,-.9],[0,0]]};
+  const roads=[a,b],width=fitParallelRoads(roads);
+  const edge=road=>{
+    const group=new Group();
+    for(const _ of drawRoads([road],group,undefined,()=>0,undefined,undefined,width)){}
+    return group.children.map(({geometry})=>{
+      const p=geometry.attributes.position;
+      return [p.count-2,p.count-1].map(i=>[p.getX(i),p.getZ(i)]).sort();
+    });
+  };
+  assert.deepEqual(edge(a),edge(b));
+  assert.equal(fitParallelRoads([...roads,{k:'primary',p:[[0,0],[2,0]]}]).corners.has(a.p[1]),false);
+});
+
+test('the slip road gathering stays grounded, separated and on the outer shoulder',async()=>{
+  const {placedRiders}=await load('roadside-riders');
+  const {roadSurfaceLift}=await load('map-geometry');
+  const ground=(x,z)=>.035*x-.018*z;
+  const {mesh,gather}=placedRiders(-1174.81,-68.12,ground);
+  const lift=roadSurfaceLift({k:'motorway_link'})+.002;
+  const p=mesh.geometry.attributes.position;
+  assert.ok(p.count/3<2250);
+  let lowest=Infinity;
+  for(let i=0;i<p.count;i++)lowest=Math.min(lowest,p.getY(i)-ground(p.getX(i),p.getZ(i)));
+  assert.ok(Math.abs(lowest)<1e-5);
+  const people=new Set(),places=new Set();
+  for(let frame=0;frame<600;frame++){
+    const near=[];
+    gather(frame/20,(x,y,z,yaw,stride,id)=>{
+      assert.ok(Math.abs(y-ground(x,z)-lift)<1e-6);
+      const side=((x+1175.41)*2.53+(z+66.88)*2.52)/Math.hypot(2.53,2.52);
+      assert.ok(side<-.39&&side>-.615);
+      assert.ok(near.every(([a,b])=>Math.hypot(a-x,b-z)>.078));
+      assert.ok(Number.isFinite(yaw)&&Math.abs(stride)<=1);
+      near.push([x,z]);people.add(id);places.add(x);
+    });
+    assert.equal(near.length,4);
+  }
+  assert.equal(people.size,4);
+  assert.ok(places.size>40);
 });

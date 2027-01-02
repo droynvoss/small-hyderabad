@@ -5237,10 +5237,16 @@ export class City {
     if(!this.passengers){
       if(span<72&&!this.loadingPassengers){
         this.loadingPassengers=true;
-        void import('./passenger-activity').then(({PassengerActivity})=>{
+        void import('./passenger-activity').then(async({PassengerActivity})=>{
           if(this.disposed)return;
-          this.passengers=new PassengerActivity();
-          this.root.add(this.passengers.group,this.passengers.street.group,this.passengers.drawing.group);
+          const people=new PassengerActivity();
+          this.root.add(people.group,people.street.group,people.drawing.group);
+          // Warm the actual instanced variant before the first group of
+          // people becomes visible. The root owns disposal while linking.
+          const ready=this.preparePrograms(people.group);
+          if(ready)await ready;
+          if(this.disposed)return;
+          this.passengers=people;
           this.needsRender=true;
         }).catch(error=>console.warn('Passenger activity unavailable',error));
       }

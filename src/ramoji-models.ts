@@ -1,3 +1,4 @@
+import { standingVisitor } from './standing-visitor';
 import { edgeFacing, walls, word } from './hitec-facade';
 import { pointInPolygon } from './geo.mjs';
 import { along } from './southeast-art';
@@ -74,9 +75,7 @@ function lampPost(art:SiteArt,center:MapPoint,height=.54) {
 function visitor(art:SiteArt,center:MapPoint,index:number) {
   const y=art.floor(...center), [x,z]=center;
   const colors=['#a4514c','#e0b35c','#637f80','#ede0cb','#738957','#866778'];
-  art.box(x,z,.08,.06,.095,y+.068,colors[index%colors.length],index*.62);
-  art.cylinder(x,z,.032,.058,y+.157,['#c08a61','#b67751','#d7a077'][index%3],7);
-  for(const s of [-1,1])art.box(x+s*.018,z+s*.009,.026,.032,.072,y,'#444646');
+  standingVisitor(art,x,z,y,index*.62,colors[index%colors.length],['#c08a61','#b67751','#d7a077'][index%3]);
 }
 
 function stonePost(art:SiteArt,center:MapPoint,angle:number,width:number,height:number,y:number,color=ivory) {

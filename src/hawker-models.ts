@@ -234,7 +234,7 @@ export function hawkerModel(kind:HawkerKind){
   function person(x:number,z:number,yaw:number,role:'vendor'|'buyer'|'friend'){
     const vendor=role==='vendor',friend=role==='friend',sari=vendor?kind==='flowers':friend;
     const skin=[0xbf8154,0x965c3d,0xca9063][(index+(vendor?0:friend?2:1))%3];
-    const shirt=vendor?(sari?0x9b3372:ivory):friend?[0xcc5e3e,0,0x5271a5,0,0x845097,0x358c83][index]:[0x517894,0x9378b1,0x33928a,0xedb449,0xe05645,0x457885][index];
+    const shirt=vendor?(sari?0x9b3372:ivory):friend?[0xcc5e3e,0,0x5271a5,0,0x845097,0x358c83,0x896841][index]:[0x517894,0x9378b1,0x33928a,0xedb449,0xe05645,0x457885,0x466e85][index];
     const cs=Math.cos(yaw),sn=Math.sin(yaw);
     const at=(u:number,y:number,v:number):Point=>[x+u*cs+v*sn,y,z-u*sn+v*cs];
     const block=(u:number,y:number,v:number,w:number,h:number,d:number,c:number)=>
@@ -250,20 +250,20 @@ export function hawkerModel(kind:HawkerKind){
       beam(at(-.022,.141,.017),at(.022,.085,.017),.013,.006,brass);
       block(-.018,.108,-.019,.017,.074,.008,brass);
       block(-.018,.139,0,.018,.009,.043,brass);
-      part(round,...at(0,.168,-.022),.015,.014,.013,coal);
+      part(round,...at(0,.158,-.018),.012,.012,.011,coal);
     }else if(vendor){
       block(0,.101,.018,.041,.069,.005,paint);
       block(0,.093,.021,.026,.004,.002,ivory);
     }
-    part(round,...at(0,.161,.002),.023,.025,.022,skin);
-    part(round,...at(0,.174,-.003),.025,.015,.024,coal);
+    part(round,...at(0,.153,.002),.017,.019,.017,skin);
+    part(round,...at(0,.166,-.003),.018,.012,.018,coal);
     if(vendor&&!sari){
-      pot(x,.183,z,.022,.015,kind==='dosa'||kind==='chai'?ivory:cloth);
-      block(0,.18,.02,.033,.004,.015,cloth);
+      pot(x,.174,z,.019,.011,kind==='dosa'||kind==='chai'?ivory:cloth);
+      block(0,.173,.017,.031,.004,.015,cloth);
     }
     for(const side of [-1,1]){
-      const elbow=at(side*.032,.099,.012);
-      beam(at(side*.028,.134,0),elbow,.016,.018,shirt);
+      const elbow=at(side*.027,.099,.012);
+      beam(at(side*.021,.134,0),elbow,.012,.014,shirt);
       const drink=!vendor&&!friend&&(kind==='chai'||kind==='juice')&&side===1;
       const hand=drink?at(.015,.137,.035):vendor?at(side*.022,.129,.055):
         side===-1?at(side*.034,.07,.018):at(side*.018,.103,.044);
