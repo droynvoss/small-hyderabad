@@ -12,7 +12,7 @@ export type ParkedVehicle={
 
 // Align every vehicle to its bay by the tyre contact plane. The showroom
 // assets face along X, the street models along Z. One draw per body style.
-export function installParking(group:T.Group,spots:ParkedVehicle[],coverage:SiteCoverage,signal:AbortSignal){
+export function installParking(group:T.Group,spots:ParkedVehicle[],coverage:SiteCoverage,signal:AbortSignal,prelink?:(mesh:T.InstancedMesh)=>void){
   const origin=group.position.clone();
   const shades=new ContactShades(group,spots.length,false,coverage);
   shades.mesh.position.copy(origin).negate();
@@ -43,6 +43,7 @@ export function installParking(group:T.Group,spots:ParkedVehicle[],coverage:Site
     applySiteCoverage(material,coverage,true);
     if(material.map)material.addEventListener('dispose',()=>material.map?.dispose());
     group.add(mesh);
+    if(bays[0].kind!=='car')prelink?.(mesh);
   }
   for(const kind of new Set(spots.map(p=>p.kind))){
     const bays=spots.filter(p=>p.kind===kind);

@@ -359,11 +359,10 @@ function modelsFor(key:CitySiteKey) {
     .then<SiteModels>(({jbsWithFrontage,createTerminalBuses,createJbsFrontageActivity})=>({
       builders:{'bus:jbs':jbsWithFrontage},createTerminalBuses,createActivity:createJbsFrontageActivity,
     })).catch(error=>{jbsBusModels=undefined;throw error;});
-  if(key==='infra:depot')return uppalMetroDepotModels??=Promise.all([
-    import('./uppal-depot-model'),import('./infrastructure-activity'),
-  ]).then<SiteModels>(([{buildUppalDepot,createUppalDepotActivity},{createInfrastructureActivity}])=>({
-    builders:{'infra:depot':buildUppalDepot},createActivity:createUppalDepotActivity,createInfrastructureActivity,batchSize:13,
-  })).catch(error=>{uppalMetroDepotModels=undefined;throw error;});
+  if(key==='infra:depot')return uppalMetroDepotModels??=import('./uppal-depot-model')
+    .then<SiteModels>(({buildUppalDepot,createUppalDepotActivity})=>({
+      builders:{'infra:depot':buildUppalDepot},createActivity:createUppalDepotActivity,batchSize:13,
+    })).catch(error=>{uppalMetroDepotModels=undefined;throw error;});
   if(key==='jbs-metro-depot')return jbsMetroDepotModels??=import('./other-metro-depots')
     .then<SiteModels>(({buildJbsDepot,createDepotActivity})=>({builders:{'jbs-metro-depot':buildJbsDepot},createActivity:createDepotActivity}))
     .catch(error=>{jbsMetroDepotModels=undefined;throw error;});
@@ -884,7 +883,10 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
   if(signal.aborted)return;
   const build=models.builders[site.key],survey=models.survey?models.survey[site.key]:{};
   if(!build||!survey)throw new Error(`Missing artwork for ${site.id}`);
-  const art=new SiteArt(site,terrain,site.id==='shilparamam-madhapur'?14:models.batchSize,models.centerBatches);
+  // Avoid uploading the entire school, including its distant sports grounds,
+  // the first time a corner of the campus enters the Begumpet view.
+  const cell=site.id==='hyderabad-public-school-begumpet'?28:site.id==='shilparamam-madhapur'?14:models.batchSize;
+  const art=new SiteArt(site,terrain,cell,models.centerBatches);
   const sculptureName:PaintedAsset|undefined=site.key==='ambedkar'?'ambedkar':
     site.key==='lower-tank-bund:bund'?'papanna':
     site.key==='marredpally:elephant'?'elephant-statue':
@@ -1063,7 +1065,7 @@ export async function createCitySite(site:CitySite,terrain:TerrainField,signal:A
     }
     if(art.parkedVehicles&&!signal.aborted){
       const {installParking}=await import('./street-parking');
-      if(!signal.aborted)installParking(model,art.parkedVehicles,coverage,signal);
+      if(!signal.aborted)installParking(model,art.parkedVehicles,coverage,signal,prelinkFleet);
     }
     if(art.parkedTrains&&!signal.aborted){
       const cars=art.parkedTrains;

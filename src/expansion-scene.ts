@@ -710,7 +710,7 @@ export class ExpansionScene {
         if(distance<score){candidate=entry;score=distance;}
       }
     }
-    if(this.landmarkPreviews.update(view,trees&&span<750,span,1.4))pending=true;
+    if(this.landmarkPreviews.update(view,trees&&span<750,span,1.4,target))pending=true;
     if(candidate&&!this.hooks.waitForMotion()){void this.buildArtwork(candidate);pending=true;}
     for(const tile of this.tiles.root.children){
       if(!tile.visible)continue;

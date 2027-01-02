@@ -298,3 +298,23 @@ test('distant landmarks retain their surveyed form without mounting detail durin
   assert.ok(root.children.every(g=>!g.visible));
   root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
 });
+
+test('a slow frame fills the nearest hole before upgrading an existing silhouette',async()=>{
+  const {LandmarkPreviews}=await load('landmark-preview');
+  const root=new Group(),view=new Frustum(),target={x:16,z:0};
+  for(const plane of view.planes)plane.constant=100;
+  const plan={land:[],faces:[],trees:[],roads:[],
+    blocks:[[[[0,0,100,0,100,100,0,100]],0,900,'#eee','#aaa',2]]};
+  const previews=new LandmarkPreviews(root,{surfaceGrids:[],sampleSurface:()=>0},{value:0},{west:plan,east:plan});
+  previews.register({id:'west',center:[-16,0],radius:1},{value:0});
+  previews.register({id:'east',center:[16,0],radius:1},{value:0});
+  assert.ok(previews.update(view,true,500,Number.MIN_VALUE,target));
+  assert.equal(root.children[0].name,'Silhouette east');
+  assert.ok(previews.update(view,true,70,Number.MIN_VALUE,target));
+  assert.deepEqual(root.children.filter(g=>g.visible).map(g=>g.name),['Silhouette east','Preview west']);
+  assert.equal(previews.update(view,true,70,1,target),false);
+  assert.deepEqual(root.children.filter(g=>g.visible).map(g=>g.name),['Preview west','Preview east']);
+  previews.update(view,true,500,0,target);
+  assert.deepEqual(root.children.filter(g=>g.visible).map(g=>g.name),['Silhouette east','Preview west']);
+  root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+});

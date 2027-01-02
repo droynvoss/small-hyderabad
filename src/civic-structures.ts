@@ -378,5 +378,5 @@ export function createSanjeevaiahFlag(elevationAt: ElevationAt) {
   geometry.boundingBox?.expandByScalar(.8);
   geometry.boundingSphere=geometry.boundingBox?.getBoundingSphere(new T.Sphere()) ?? null;
   update(0);
-  return {group,update};
+  return {group,cloth,update};
 }

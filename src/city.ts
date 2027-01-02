@@ -737,6 +737,7 @@ export class City {
   private begumpetArtwork?:Generator<void,void>;
   private begumpetArtworkTimer?:number;
   private begumpetTerminal?:T.Group;
+  private begumpetReady=false;
   private readonly rgiaBounds:T.Box3;
   private readonly rgiaBoundary:MapPoint[];
   private readonly overlapsRgiaPavement:ReturnType<typeof airportPavementClearance>;
@@ -972,8 +973,7 @@ export class City {
       Math.hypot(p[0]-cx,p[1]-cz)<initialView.span+25);
     if(transitStart&&initialView.layers?.stations!==false)this.stationModels=this.buildStationModels();
     this.prelinkArtwork(this.root);
-    const preview=this.landmarkPreviews.prime(cx,cz);
-    if(preview)void this.preparePrograms(preview,()=>undefined);
+    this.landmarkPreviews.prime(cx,cz,model=>this.prelinkPrograms(model));
     this.root.add(ground);
     this.buildGroundSurfaces({...data,water},drivable);
     const northRailEdge=data.meta.bounds[1]+160;
@@ -1016,8 +1016,11 @@ export class City {
       (!initialView?.focus||initialView.focus==='city')&&this.layerState.flights);
     this.tiles=new RegionTiles(data,(tile,key,group,detail)=>this.buildTile(tile,key,group,detail),()=>{this.needsRender=true;},surveys,
       {cacheSize:9,allowBuild:()=>!this.waitForDistrictDetail(true),allowFetch:()=>!this.waitForDistrictDetail(),
-        geometryBudget:()=>this.cameraMotionActive?1:5,
-        prepare:this.prepareArtwork,onMountBase:tile=>{
+        warmDestination:()=>!this.mobileViewport,
+        // During the last part of a desktop flight, give the destination
+        // short scheduler slices. Keep manual input and phone budgets intact.
+        geometryBudget:()=>this.settlingFlight?2:this.cameraMotionActive?1:5,
+        prepare:group=>this.prepareArtwork(group,this.waitForTile),onMountBase:tile=>{
           // The detail tier retains its own footprint subset and clearance index.
           tile.buildings=[];tile.roads=[];tile.parks=[];tile.traffic=undefined;
         }});
@@ -1132,6 +1135,9 @@ export class City {
     const target=T.MathUtils.clamp((this.gestureZoom?.target??camera.zoom)*Math.exp(change),controls.minZoom,controls.maxZoom);
     if(target!==camera.zoom){
       this.gestureZoom={target,x,y};
+      // Wheel events need not have a controls 'end' event. Hold the same
+      // raster and preparation budget across the gaps between wheel ticks.
+      this.zoomSettleUntil=performance.now()+145;
       this.markMobileMotion();
     }
     else this.gestureZoom=undefined;
@@ -1165,12 +1171,13 @@ export class City {
       flight.to.distanceToSquared(this.controls.target)>14400;
   }
   private surfacePreparationBudget=()=>this.mobileArtworkBusy||this.crossingDistricts||
-    (this.zoomSettling&&this.tiles.root.children.length>0)?0:this.cameraMotionActive?1:3;
+    ((this.gestureZoom||this.zoomSettling)&&!this.settlingFlight&&this.tiles.root.children.length>0)?0:this.cameraMotionActive?1:3;
   private usesDayDistrictDetail(span:number) {
     return this.mode==='day'&&this.transportFocus==='city'&&span>=250;
   }
   private usesDistrictOverview(span:number) {
-    return span>=540&&(this.mobileViewport&&this.transportFocus==='city'||this.cameraMotionActive);
+    return span>=540&&this.mobileViewport&&this.transportFocus==='city'||
+      span>=320&&this.cameraMotionActive;
   }
   private waitForDetail(duringCameraMotion=false) {
     const busy=duringCameraMotion?this.cameraMotionActive:this.mobileArtworkBusy;
@@ -1182,6 +1189,15 @@ export class City {
     }
     return this.detailWait.promise;
   }
+  private flightBusyUntil=0;
+  private get settlingFlight(){
+    // Only borrow the tail of a flight on devices keeping up with the draw.
+    // After a missed frame, allow several frames for uploads to drain.
+    return !!this.animation&&!this.animation.arrival&&!this.mobileViewport&&!this.crossingDistricts&&
+      !this.controlGesture&&!this.gestureZoom&&this.lastTime>=this.flightBusyUntil&&
+      performance.now()-this.lastTime<14;
+  }
+  private waitForTile=()=>this.settlingFlight?undefined:this.waitForMobileDetail();
   private waitForMobileDetail=()=>this.waitForDetail(this.zoomSettling||this.crossingDistricts);
   private waitForSiteDetail=()=>this.waitForDetail(true);
   private waitForDistrictDetail(building=false) {
@@ -1190,7 +1206,7 @@ export class City {
     const span=this.getSpan(),{x,z}=this.controls.target;
     const centre=span<240?this.tiles.at(x,z):undefined;
     const populated=span<240?!!centre?.object:this.tiles.root.children.length>=6;
-    const centrePending=building&&centre?.data&&!centre.detail&&!this.mobileViewport&&!this.crossingDistricts;
+    const centrePending=building&&!this.gestureZoom&&centre?.data&&!centre.detail&&!this.mobileViewport&&!this.crossingDistricts;
     return this.waitForDetail(populated&&!centrePending);
   }
   private resumeDeferredDetail() {
@@ -1216,6 +1232,9 @@ export class City {
     if(this.disposed)return;
     const wait=waitForMotion();
     if(wait)return wait.then(()=>this.prepareArtwork(group,waitForMotion));
+    // A nearby facade or canopy can cover a low locomotive just as
+    // completely as a station roof. Share the same small view-space cut.
+    if(group instanceof T.Group)this.transitCutaway.attach(group);
     this.siteNightField.attach(group);
     return this.preparePrograms(group,waitForMotion);
   };
@@ -1380,8 +1399,14 @@ export class City {
     setAirportNight(terminal,this.mode==='night');
     terminal.visible=false;
     this.begumpetTerminal=terminal;
-    this.prelinkArtwork(terminal);
+    // Keep the terminal out of the first zoom frame while the driver
+    // links glass and illuminated interiors. The airfield remains visible.
     this.root.add(terminal);
+    const ready=this.prepareArtwork(terminal,this.waitForSiteDetail);
+    if(ready){
+      const reveal=()=>{this.begumpetReady=true;this.needsRender=true;};
+      void ready.then(reveal,reveal);
+    }else this.begumpetReady=true;
     this.needsRender=true;
   }
 
@@ -1558,7 +1583,7 @@ export class City {
       if(this.begumpetField.group.visible)setAirportPavementLighting(this.begumpetField,this.mode,span,this.nextAirportFrame);
     }
     const aroundBegumpet=begumpetVisible&&span<960;
-    if(this.begumpetTerminal)this.begumpetTerminal.visible=aroundBegumpet;
+    if(this.begumpetTerminal)this.begumpetTerminal.visible=aroundBegumpet&&this.begumpetReady;
     const showStands=aroundBegumpet&&span<390&&this.begumpetStands.some(stand=>this.viewFrustum.intersectsSphere(stand));
     if(airportDetailVisible||showStands||(near&&span<390))requestApronFleet();
     const now=Date.now(),seconds=flybySeconds(now);
@@ -1579,8 +1604,12 @@ export class City {
       this.root.add(this.begumpetParked);
       this.needsRender=true;
     }
-    if(this.begumpetDisplays&&(showStands||flying)&&!this.cameraMotionActive){
+    if(this.begumpetParked&&this.begumpetDisplays&&(showStands||flying)&&!this.cameraMotionActive){
+      const apron=this.begumpetParked,start=apron.children.length;
       if(this.begumpetDisplays.next().done)this.begumpetDisplays=undefined;
+      // The stands extend past the street viewport. Link each new airframe
+      // while parked offscreen, before a wheel gesture exposes the apron.
+      for(let i=start;i<apron.children.length;i++)this.prelinkPrograms(apron.children[i]);
       this.needsRender=true;
     }
     if(this.begumpetParked)this.begumpetParked.visible=showStands;
@@ -3881,6 +3910,19 @@ export class City {
     const scaleText=metres>1000?`${(metres/1000).toFixed(1)} km`:`${Math.max(10,Math.round(metres/10)*10)} m`;
     if(scale&&scale.textContent!==scaleText)scale.textContent=scaleText;
   }
+  // Tile batches are in world coordinates. Test their flat extents before
+  // Three traverses them, especially at street zoom near a tile corner.
+  private updateBuildingBatches(group:T.Object3D,overview=false){
+    for(const item of group.children){
+      if(item instanceof SolarShadowMesh){
+        item.visible=this.solarShadowsVisible&&this.viewFrustum.intersectsBox(item.projectedBounds);
+      }else if(item instanceof T.Mesh&&item.geometry.hasAttribute('facade')){
+        const bounds=item.geometry.boundingBox;
+        item.visible=!overview&&(!bounds||this.viewFrustum.intersectsBox(bounds));
+      }
+    }
+  }
+
   private updateDetail(span:number,delta:number,time:number) {
     this.prepareCloseGeometry(span);
     this.tracks.visible=!this.deckSections&&span<(this.transportFocus==='metro'?105:1850);
@@ -3926,7 +3968,8 @@ export class City {
     const overview=this.usesDistrictOverview(span);
     // At district scale, keep the surveyed roof silhouettes and taller walls.
     // The detailed meshes still take over before façades become legible.
-    this.overviewBuildings=districtOverview(span,height,this.mobileViewport,this.overviewBuildings);
+    const zooming=this.gestureZoom!==undefined||this.zoomSettling;
+    this.overviewBuildings=districtOverview(zooming?span*1.32:span,height,this.mobileViewport,this.overviewBuildings);
     const nearby=span<84&&this.tiles.root.visible;
     for(const tile of this.tiles.root.children){
       if(!tile.visible)continue;
@@ -3939,21 +3982,17 @@ export class City {
       style.streets.visible=!(overview&&style.streetOverview);
       if(style.streetOverview)style.streetOverview.visible=overview&&style.roads.streets.value>0;
       if(style.streets.visible)for(const mesh of style.streets.children){
-        // The half-width of the edging is under a quarter pixel here.
-        // Leave the carriageway and traffic coverage intact.
-        mesh.visible=mesh.userData.coverage.value>0&&(mesh.name!=='Road shoulder'||detailSpan<175);
+        // Local road meshes use world coordinates. Their bounding spheres
+        // can extend far past the last kerb at street scale.
+        const bounds=mesh instanceof T.Mesh?mesh.geometry.boundingBox:null;
+        mesh.visible=mesh.userData.coverage.value>0&&(mesh.name!=='Road shoulder'||detailSpan<(zooming?84:175))
+          &&(!bounds||this.viewFrustum.intersectsBox(bounds));
       }
       style.buildings.value=mass*loaded;
       style.mass.visible=style.buildings.value>0;
-      if(style.buildingOverview){
-        const showOverview=this.overviewBuildings&&this.mode==='day';
-        if(style.buildingOverview.visible!==showOverview){
-          style.buildingOverview.visible=showOverview;
-          for(const item of style.mass.children){
-            if(item instanceof T.Mesh&&item.geometry.hasAttribute('facade'))item.visible=!showOverview;
-          }
-        }
-      }
+      const showOverview=!!style.buildingOverview&&this.overviewBuildings&&this.mode==='day';
+      if(style.buildingOverview)style.buildingOverview.visible=showOverview;
+      if(style.mass.visible)this.updateBuildingBatches(style.mass,showOverview);
       if(nearby)this.terraces.consider(style.mass,this.viewFrustum,this.controls.target,time);
       style.trees.visible=trees;
       if(trees)style.trees.userData.setTreeDetail?.(span,loaded);
@@ -3971,6 +4010,7 @@ export class City {
           const opacity=T.MathUtils.smoothstep(time-item.userData.start,0,240);
           item.userData.coverage.value=close*opacity;
           item.visible=item.userData.coverage.value>0;
+          if(item.visible)this.updateBuildingBatches(item);
           if(item.visible&&opacity<1)this.needsRender=true;
           if(nearby&&item.visible)this.terraces.consider(item as T.Group,this.viewFrustum,this.controls.target,time);
         }
@@ -4000,9 +4040,13 @@ export class City {
     this.updateOfficeModels(span,delta,opposite);
     if(this.rgiaScenery?.visible&&performance.now()-this.airportLoadedAt<340)this.needsRender=true;
     const previewBudget=this.crossingDistricts?0:this.cameraMotionActive ? .65 : 2.4;
-    if(this.landmarkPreviews.update(this.viewFrustum,trees,span,previewBudget))this.needsRender=true;
+    if(this.landmarkPreviews.update(this.viewFrustum,trees,span,previewBudget,target))this.needsRender=true;
     this.updateLandmarkLighting(span);
-    for(const child of this.tracks.children)if(child.name==='transit-detail')child.visible=span<420;
+    for(const child of this.tracks.children){
+      if(child.name==='transit-detail')child.visible=span<(zooming?235:420);
+      if(child.name==='Metro guideway'&&child instanceof T.Mesh&&child.geometry.boundingBox)
+        child.visible=this.viewFrustum.intersectsBox(child.geometry.boundingBox);
+    }
   }
   private updateLandmarkLighting(span:number) {
     const {x,z}=this.controls.target;
@@ -4131,6 +4175,7 @@ export class City {
     const frame=this.lastTime?Math.max(0,(time-this.lastTime)/1000):0;
     let delta=Math.min(frame,.08);
     this.lastTime=time;
+    if(this.animation&&frame>.034)this.flightBusyUntil=time+130;
     if(document.hidden)return;
     if(this.detailOffset!==this.detailOffsetTarget){
       this.detailOffset=this.paused||Math.abs(this.detailOffset-this.detailOffsetTarget)<.5
@@ -4343,7 +4388,9 @@ export class City {
     }
     this.lastRender=time;
     this.water.time.value=this.simTime;
-    this.flag.update(this.simTime);
+    // The cloth has a conservative fixed bound for every fold. Its pose is
+    // evaluated from absolute time, so it can skip all offscreen frames.
+    if(this.flag.group.visible&&this.viewFrustum.intersectsObject(this.flag.cloth))this.flag.update(this.simTime);
     flagWindTime.value=this.simTime;
     if(this.zoo){
       const {model,activity}=this.zoo;
@@ -4453,7 +4500,7 @@ export class City {
     const expansionFading=this.updateExpansions(span,time);
     const districtWaterFading=this.updateDistrictWater(span,time);
     const regionalWaterChanged=this.updateRegionalWater(span,time);
-    const overviewTraffic=span>=360||(!this.mobileViewport&&this.usesDayDistrictDetail(span))||moving&&span>=180;
+    const overviewTraffic=span>=360||(!this.mobileViewport&&this.usesDayDistrictDetail(span))||moving&&span>=108;
     this.passengers?.drawing.update(this.tiles.root.children,this.controls.target,this.tiles.root.visible?span:Infinity,
       this.viewportSize.x/this.viewportSize.y,this.elevationAt,this.sunPaint.solar.z,moving);
     const streetLife=this.passengers?.street;
@@ -4480,8 +4527,15 @@ export class City {
           passengers.walks(station,demand);
         }
       }
-      if(streetView&&span<48)passengers.street.animate(passengers,this.roadTime,this.elevationAt,
-        this.roadClearanceAt,this.motion.streetOccupancy);
+      if(streetView&&span<48){
+        const reach=span*Math.max(1,this.viewportSize.x/this.viewportSize.y);
+        const {x,z}=this.controls.target;
+        // This whole walk, including its side lane, is on the same district tile.
+        if(Math.abs(x+180)<20+reach&&Math.abs(z+276)<4+reach&&this.roadCoverageAt(-179,-275)>.98){
+          passengers.panjagutta(this.elevationAt,roadSurfaceLift({k:'secondary'}),roadSurfaceLift({k:'residential'}));
+        }
+        passengers.street.animate(passengers,this.roadTime,this.elevationAt,this.roadClearanceAt,this.motion.streetOccupancy);
+      }
       passengers.finish();
     }
     const {x:width,y:height}=this.viewportSize;
@@ -5355,7 +5409,8 @@ export class City {
     const {x,z}=this.controls.target;
     if(this.regionalRoadPreparation?.waitingAt(x,z))return false;
     const district=this.tiles.at(x,z);
-    if(!district||district.retryAt)return true;
+    if(!district)return true;
+    if(district.retryAt)return false;
     const style=district.object?.userData.style as TileStyle|undefined;
     return !!district.object?.parent&&!!style&&style.roads.streets.value>.7;
   }
