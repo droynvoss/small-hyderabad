@@ -49,13 +49,14 @@ export class RailPins {
     motion.visitRailTargets((index,number,name,world,line)=>{
       const first=this.segmentCount;
       let total=0,mx=0,my=0,top=Infinity;
-      const following=index===this.selected&&line&&!wide;
+      const following=index===this.selected&&!wide;
       for(let i=0;i<world.count;i++){
         const {a,b}=world.segments[i];
         const p=this.a.copy(a).project(camera),q=this.b.copy(b).project(camera);
         if(Math.min(p.x,q.x)>1||Math.max(p.x,q.x)<-1||Math.min(p.y,q.y)>1||Math.max(p.y,q.y)<-1||
            Math.min(p.z,q.z)>1||Math.max(p.z,q.z)<-1)continue;
-        if(following)top=Math.min(top,(1-Math.max(p.y,q.y))*height*.5);
+        const lead=following&&!line;
+        if(following&&(!lead||!total))top=Math.min(top,(1-Math.max(p.y,q.y))*height*.5);
         const segment=this.segments[this.segmentCount++]??={index,x:0,y:0,dx:0,dy:0};
         segment.index=index;
         segment.x=(p.x*.5+.5)*width;
@@ -64,6 +65,7 @@ export class RailPins {
         segment.dy=(p.y-q.y)*height*.5;
         // Weight each coach by the visible portion of its centreline. Using
         // the middle array index jumps by a full coach at the screen edge.
+        if(lead&&total)continue;
         const {x,y,dx,dy}=segment;
         let a0=0,a1=1;
         if(dx){a0=Math.max(a0,((dx>0?0:width)-x)/dx);a1=Math.min(a1,((dx>0?width:0)-x)/dx);}

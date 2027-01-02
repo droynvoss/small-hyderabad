@@ -636,7 +636,7 @@ export class City {
     meshes:T.Mesh<T.BufferGeometry,T.Material>[];base:T.MeshBasicMaterial;
     water?:ReturnType<typeof createDistrictWater>;retryAt:number;loadedAt:number;
   }[]=[];
-  private readonly terraces=new StreetTerraces();
+  private readonly terraces=new StreetTerraces(mesh=>this.transitCutaway.attach(mesh));
   private overviewBuildings=false;
   private facadeDetail={value:0};
   private nightDetail={value:0};
@@ -1599,7 +1599,7 @@ export class City {
   private buildStationModels(){
     const coverages=new Map([...this.metroDetails].map(([id,{coverage}])=>[id,coverage]));
     const models=createStationModels(this.transitData,this.elevationAt,coverages);
-    for(const child of models.children)if(this.metroDetails.has(child.userData.stationId))this.transitCutaway.attach(child);
+    this.transitCutaway.attach(models);
     this.siteNightField.attach(models);
     this.root.add(models);
     return models;
@@ -1696,7 +1696,6 @@ export class City {
       const platforms=stationPlatforms(station,this.metroRoutes);
       const model=await artwork.createMetroArtwork(station,platforms,this.metroColors,this.terrain,coverage,this.siteBuildAbort.signal,this.waitForMobileDetail);
       if(!model)return;
-      this.transitCutaway.attach(model);
       const prepared=this.prepareArtwork(model);
       if(prepared)await prepared;
       if(this.disposed){disposeTile(model);return;}
@@ -2127,7 +2126,10 @@ export class City {
         if(mesh.name==='Road flyover fascia')return span<260;
         if(mesh.name==='Road shoulder')return span<245;
         return true;
-      },this.preparePrograms);
+      },group=>{
+        this.transitCutaway.attach(group);
+        return this.preparePrograms(group);
+      });
     const routes=this.transitData.routes.filter(route=>route.kind==='rail');
     this.railwayPreparation=new RegionalSurfacePreparation(batchRailways(data.rail,routes,this.terrain.elevationRange),
       this.groundRail,(paths,group)=>buildRailwaySurfaces(paths,group,this.terrain,undefined,this.railDisplay),()=>{this.needsRender=true;},
@@ -2157,8 +2159,9 @@ export class City {
     this.prelinkArtwork(this.detailedWater);
     const crossings=railCrossingBatches(this.terrain,drivable,this.roadHeightAt,this.roadWidth,this.levelCrossings.attach);
     const underpasses=new T.Group();
+    const cutaway=this.transitCutaway;
     const prepare=(batches:typeof crossings.underpasses,parent:T.Group)=>new RegionalSurfacePreparation(batches,parent,
-      function*(models,group){for(const build of models){group.add(build());yield;}},
+      function*(models,group){for(const build of models){const model=build();cutaway.attach(model);group.add(model);yield;}},
       ()=>{this.needsRender=true;},this.surfacePreparationBudget,undefined,this.preparePrograms);
     this.crossingSurfaces=prepare(crossings.underpasses,underpasses);
     this.railDetail.add(this.levelCrossings.arms);
@@ -3699,9 +3702,9 @@ export class City {
     const m=this.viewProjection.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse).elements;
     // The selected pin still has first choice of screen space, even outside
     // its usual zoom tier. A new destination needn't sort thousands of pins.
-    const service=this.motion.followedMetro??this.buses?.followedBus;
+    const service=this.motion.followedTrain??this.buses?.followedBus;
     if(service?.count&&span<90){
-      const body=serviceBounds(service,m,width,height);
+      const body=serviceBounds(service,m,width,height,this.trackedTrain!==undefined&&this.selected!=='metro-train'?1:3);
       bodies.push(body);
       this.trainLabelObstacles.push(body);
     }
@@ -4154,6 +4157,9 @@ export class City {
       }
       const position=this.trackedFlight&&this.liveFlights.trackingPosition(this.trackedFlight);
       if(position)a.to.copy(position);
+      else if(this.trackedTrain!==undefined&&this.motion.getTrainPosition(this.trackedTrain,this.simTime,this.trainFocusPoint)){
+        a.to.copy(this.trainFocusPoint);
+      }
       if(!a.from.equals(a.to)){
         this.moveCameraTarget(this.cameraTarget.lerpVectors(a.from,a.to,ease));
         traveling=t<1;
@@ -4516,7 +4522,7 @@ export class City {
       this.focusBands.style.setProperty('--edge-focus',String(edge/100));
       this.edgeFocus=edge;
     }
-    this.transitCutaway.update(this.camera,span,this.motion.followedMetro,this.buses?.followedBus);
+    this.transitCutaway.update(this.camera,span,this.motion.followedTrain,this.buses?.followedBus);
     this.renderer.render(this.scene,this.camera);
     if(this.motionRaster){
       const gl=this.renderer.getContext() as WebGL2RenderingContext;
@@ -4891,9 +4897,8 @@ export class City {
     if(!details||!this.motion.getTrainPosition(index,this.simTime,position))return false;
     const mmts=details.kind==='MMTS';
     const aspect=this.container.clientWidth/this.container.clientHeight;
-    // A side-on MMTS consist spans about 19.5 map units.
     const metro=details.kind==='Metro';
-    const span=metro?Math.max(15,8.5/aspect):mmts?Math.max(30,21/aspect):(aspect<1?43:36);
+    const span=metro?Math.max(12,7/aspect):Math.max(10,6/aspect);
     this.followTrain(index,metro?'metro-train':mmts?'mmts-train':'express-train',position,span);
     this.trackedTrainNumber=details.number;
     this.motion.setHighlightedTrain(index);

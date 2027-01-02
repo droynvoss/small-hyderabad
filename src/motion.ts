@@ -1488,10 +1488,10 @@ export class CityMotion {
     return this.morningLocal;
   }
 
-  get followedMetro(){
+  get followedTrain(){
     if(this.highlightedTrain===undefined||!this.root.visible||!this.groups.trains.visible)return;
     const train=this.trains[this.highlightedTrain];
-    return train?.kind==='metro'&&train.parts.some(part=>part.body.visible)?train.railTargets:undefined;
+    if(train?.railTargets?.count&&train.parts.length)return train.railTargets;
   }
 
   setHighlightedTrain(index?:number) {
@@ -2312,7 +2312,21 @@ export class CityMotion {
     const distance=train.kind==='rail'?this.railCenters.get(train):this.trainDistanceAt(train,time,now);
     if(distance===undefined)return false;
     const lift=train.express?.28:train.kind==='rail'?.20:.25;
-    sample(this.railPaths.get(train)??train.path,this.trainCenter(train,distance),position,train.height+lift);
+    const path=this.railPaths.get(train)??train.path,center=this.trainCenter(train,distance);
+    if(train.kind==='rail'){
+      // Schedule distance and physical track length diverge through switches.
+      // Use the same axle spacing and direction as the rendered formation.
+      const rail=measuredRail(path),along=rail.at(center);
+      let lead=along+train.direction*(train.railHalfLength!-1.2);
+      for(const car of train.parts){
+        const at=along-car.offset*train.direction,half=(car.express?.length??0)*.5;
+        // At a map edge follow the first coach still drawn on the route.
+        if(at<half||at>rail.length-half)continue;
+        lead=at;
+        break;
+      }
+      sample(rail,lead,position,train.height+lift);
+    }else sample(path,center,position,train.height+lift);
     if(train.kind==='rail'&&!train.express&&!this.commuterInScene(position.x,position.z))return false;
     position.y+=this.trainElevationAt(train,position.x,position.z);
     return true;
@@ -2373,7 +2387,7 @@ export class CityMotion {
       if(!useOverview&&train.express&&!train.parts.length){
         sample(path,center,position,train.height);
         position.y+=this.trainElevationAt(train,position.x,position.z);
-        this.trainBounds.radius=36;
+        this.trainBounds.radius=Math.max(36,train.railHalfLength!+2);
         if(this.frustum.intersectsSphere(this.trainBounds))this.prepareExpressTrain(train);
       }
       if (useOverview||train.express&&!train.parts.length) {

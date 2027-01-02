@@ -64,6 +64,7 @@ function* build(cell:Cell,group:T.Group){
 // A single pending cell wins across all visible tiles. Recently visible
 // meshes stay warm on reverse zoom, within a bounded GPU budget.
 export class StreetTerraces {
+  constructor(private readonly prepare?:(mesh:T.Mesh)=>void){}
   private active=new Map<Cell,T.Group>();
   private candidate?:Cell;
   private owner?:T.Group;
@@ -96,7 +97,10 @@ export class StreetTerraces {
         if(work.steps.next().done){
           this.partial=undefined;
           candidate.start=time;
-          if(candidate.mesh)this.active.set(candidate,this.owner);
+          if(candidate.mesh){
+            this.prepare?.(candidate.mesh);
+            this.active.set(candidate,this.owner);
+          }
           break;
         }
       }while(performance.now()<until);
