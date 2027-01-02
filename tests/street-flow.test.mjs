@@ -119,3 +119,35 @@ test('competing approaches get the next opening even when the first driver stall
     if(stuck)assert.ok(passed,'a stalled car cannot keep its turn indefinitely');
   }
 });
+
+test('a blocked lane checks each reachable steering offset only once',()=>{
+  const flow=new StreetFlow(),d=driver(0),samples=[];
+  flow.begin();
+  flow.vehicleFits=x=>{samples.push(x);return false;};
+  // A narrow road leaves no sideways clearance.
+  assert.equal(flow.place(d,0,0,0,0,1,.2,.11,0,.22,.05),false);
+  assert.deepEqual(samples,[0]);
+  samples.length=0;
+  // When there is room, keep both alternative positions in the search.
+  assert.equal(flow.place(d,0,0,0,0,1,.2,.11,0,.8,.05),false);
+  assert.equal(samples.length,3);
+  assert.ok(samples[1]>0&&samples[2]<0);
+});
+
+test('turn claims block arrivals across cell edges until the owner leaves',()=>{
+  for(const edge of [-384,-6,0,6,384]){
+    const flow=new StreetFlow(),owner=driver(edge-1),arrival=driver(edge+.5);
+    flow.begin();
+    assert.ok(flow.place(owner,edge-.1,0,edge-1,0,1,.2,.1,0,1,.05));
+    owner.turnX=edge-.1;owner.turnZ=edge-.1;
+    flow.begin();
+    flow.advance(owner,.04,.05);
+    assert.ok(owner.claim);
+    const enter=(y=0)=>flow.place(arrival,edge+.1,y,edge+.5,1,0,.2,.1,0,1,.05);
+    assert.equal(enter(),false);
+    assert.ok(enter(1));
+    flow.begin();
+    assert.equal(owner.claim,undefined);
+    assert.ok(flow.place(driver(edge+.5),edge+.1,0,edge+.5,1,0,.2,.1,0,1,.05));
+  }
+});

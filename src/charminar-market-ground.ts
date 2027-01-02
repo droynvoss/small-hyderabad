@@ -1,3 +1,4 @@
+import { standingVisitor } from './standing-visitor';
 import { BufferGeometry, Color, Float32BufferAttribute, InstancedMesh, Object3D } from 'three';
 import survey from './old-city-survey.json';
 import kamanInfill from './old-city-kaman-infill.json';
@@ -102,11 +103,7 @@ function hawker(art:SiteArt,x:number,z:number,index:number,balloons=false){
 
 function person(art:SiteArt,[x,z]:MapPoint,offset:number,seed:number,angle:number) {
   const y=art.floor(x,z)+offset;
-  const dx=Math.cos(angle)*.021,dz=-Math.sin(angle)*.021;
-  art.box(x-dx,z-dz,.023,.028,.063,y,'#514b48',angle);
-  art.box(x+dx,z+dz,.023,.028,.058,y,'#514b48',angle);
-  art.box(x,z,.074,.043,.083,y+.053,clothes[seed%clothes.length],angle);
-  art.rock(x,z,.027,.038,y+.141,seed%2?'#a57c61':'#846450');
+  standingVisitor(art,x,z,y,angle,clothes[seed%clothes.length],seed%2?'#a57c61':'#846450');
 }
 
 function handcart(art:SiteArt,[x,z]:MapPoint,offset:number,seed:number,angle:number) {

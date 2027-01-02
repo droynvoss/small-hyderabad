@@ -39,7 +39,7 @@ function siteGrounds(art:SiteArt,key:Key,front:Wall){
   // The market shops and the temple steps meet the pavement directly.
   for(const line of fence as Ring[]){
     const solid=isHall(key)||key==='saif'||key==='kanchan'||key==='tappa'||key==='library'||key==='press'||key==='rnra'||key==='telugu';
-    art.audit?.boundaries.push(line);
+    if(import.meta.env.SSR)art.audit?.boundaries.push(line);
     const height=key==='minar'||key==='durga'?.09:solid?.247:.184;
     for(let i=1;i<line.length;i++){
       const [x,z]=line[i-1],[u,v]=line[i],len=Math.hypot(u-x,v-z);

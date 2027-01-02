@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { rippleSlopes } from './water-ripples';
+import type { WaterReflection } from './water-reflection';
 import { gradeMapColor, paintPlate } from './illustrated-material';
 import { mouthMask } from './water-joins';
 import type { MapPolygon } from './region';
@@ -56,43 +58,31 @@ const wash=`
   float tide = pools.x * .173 + pools.y * .092 + drift * .126;
   float pixel = max(length(dFdx(p)),length(dFdy(p)));
   float breeze = safTime * 1.38;
-  // Two scales of broken brush strokes. Fade each frequency before
-  // it becomes subpixel, independent of lake size and camera azimuth.
+  // Wind travels in world space. Three octaves cross at different angles
+  // and speeds. Filter slopes before testing for the narrow sun glints.
   float medium = 1.0 - smoothstep(.38,1.65,pixel);
   float fine = 1.0 - smoothstep(.066,.41,pixel);
   vec3 waterColor = baseInk * (1.0 + tide * vec3(.66,1.18,.82));
-  // Long softly broken glints pick up the sky, including at dusk.
-  float reflection = smoothstep(.03,.4,tide+.14*pockets);
   vec3 skyTint = mix(vec3(.49,.81,.89),vec3(1.,.52,.23),safSolar.w);
-  waterColor = mix(waterColor,skyTint,reflection*(.008+.055*safSolar.z+.051*safSolar.w));
+  vec2 slope = vec2(0.);
   if (medium > .0) {
-    float bend = sin(p.x*.84+p.y*.32-.31*breeze)+sin(p.x*.29-p.y*.77+.21*breeze)*1.22;
-    float swell = sin(p.y*1.37+p.x*.26+bend*.23-breeze*.52);
-    // Crossing wave trains tilt the reflected sky.
-    float crossSea = sin(p.x*1.93 - p.y*2.36 + bend + breeze*1.27);
-    float sunSlope = swell*.54 + crossSea*.29 + pockets*.29;
-    waterColor *= 1.0 + medium*(.078*sunSlope + .018*mottling);
-    waterColor = mix(waterColor, skyTint, medium*smoothstep(.57,1.02,sunSlope)*(.027+.068*safSolar.z));
-    if (fine > .0) {
-      float phase = p.y*5.6+p.x*.87+bend+.57*swell+.36*crossSea-breeze*1.34;
-      float band = sin(phase);
-      float streak = smoothstep(.89-min(.12,pixel*.5),.997,band);
-      float broken = sin(p.x*1.83-p.y*1.19+bend*1.53+pockets-breeze*.48);
-      float glaze = smoothstep(.38,.93,broken+.51*mottling)*smoothstep(-.58,.65,pockets);
-      float slope = band*.61+.25*crossSea+.19*broken;
-      float glint = streak*glaze + smoothstep(.75,1.05,slope)*.57;
-      waterColor *= 1.0 + fine*(band*.055 + broken*.026);
-      waterColor = mix(waterColor,skyTint,fine*glint*(.055+.145*safSolar.z+.23*safSolar.w));
-      // Short ripples break up the longer swells at walking distance.
-      // Pair a thin crest with a cool trough. Never animate the bank mask.
-      float nearWeight = 1.0 - smoothstep(.013,.085,pixel);
-      if (nearWeight > .0) {
-        float chop = sin(17.2*p.y - 2.63*p.x + 1.3*broken + band - breeze*1.56);
-        float gaps = sin(5.26*p.x + 3.16*p.y + 2.4*swell + bend + breeze*.66);
-        float fleck = smoothstep(.21,.94,gaps+.53*pockets)*smoothstep(.61,.98,chop);
-        waterColor *= 1.0 + nearWeight*(chop*.053 + fleck*vec3(.67,.41,.28));
-      }
+    vec2 swell = texture2D(safWaves, flow*.054 + breeze*vec2(.002,-.005)).rg - .5;
+    vec2 chop = texture2D(safWaves, mat2(.86,.51,-.51,.86)*flow*.23 + breeze*vec2(-.009,-.021)).rg - .5;
+    float closeWeight = 1.0 - smoothstep(.016,.095,pixel);
+    slope = swell*1.55*medium + mat2(.86,-.51,.51,.86)*chop*1.48*fine;
+    if (closeWeight > .0) {
+      vec2 grain = texture2D(safWaves, flow*.91 + breeze*vec2(.014,-.046)).rg - .5;
+      slope += grain*closeWeight*.94;
     }
+    vec2 eye = vec2(viewMatrix[0][2],viewMatrix[2][2]);
+    float facing = dot(eye,slope);
+    float sky = smoothstep(.02,.84,-facing+.14*pockets);
+    float crest = dot(slope,vec2(.36,.87)+safSolar.xy*.26)-facing*.34;
+    float sparkle = smoothstep(.54,.92,crest)*smoothstep(-.32,.24,pockets+.32*mottling);
+    float sunset = safSolar.z*safSolar.w*smoothstep(.27,.88,abs(slope.y)+.21*mottling);
+    float lit = safSolar.z;
+    waterColor *= 1.0 + .22*facing + .085*slope.y;
+    waterColor = mix(waterColor,skyTint,sky*(.009+.103*lit)+sparkle*(.022+.29*lit)+sunset*.21);
   }
 `;
 
@@ -107,13 +97,13 @@ const shore=`
   float lip = 1.0-smoothstep(.0,.17+bankPixel,bank);
   vec3 pigmentShift = mix(shelfInk,siltInk,lip*.21) - baseInk;
   vec3 color = waterColor + pigmentShift * shallows * .56;
-  float wavelet = sin(12.0*bank + p.y*2.31 - p.x*.86 - breeze + pockets*2.0);
+  float wavelet = sin(12.0*bank + slope.y*2.4 - breeze + pockets*2.0);
   float foam = smoothstep(.67,1.,wavelet) * smoothstep(-.1,.56,mottling);
   color = mix(color,rippleInk,foam*shallows*.21*fine*daylight);
   diffuseColor.rgb = mix(waterColor,color,safPaint*(1.0-shoreData.g));
 `;
 
-function waterShader(material:T.MeshBasicMaterial,time:{value:number},solar:{value:T.Vector4},bank?:Record<string,T.IUniform>){
+function waterShader(material:T.MeshBasicMaterial,time:{value:number},solar:{value:T.Vector4},bank?:Record<string,T.IUniform>,mirror?:WaterReflection){
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
   material.onBeforeCompile=function(shader,renderer){
     compile.call(this,shader,renderer);
@@ -121,6 +111,19 @@ function waterShader(material:T.MeshBasicMaterial,time:{value:number},solar:{val
     shader.uniforms.safTime=time;
     shader.uniforms.safSolar=solar;
     shader.uniforms.waterPigment={value:paintPlate()};
+    shader.uniforms.safWaves={value:rippleSlopes()};
+    if(mirror){
+      shader.uniforms.safMirror=mirror.image;
+      shader.uniforms.mirrorProjection=mirror.projection;
+      shader.uniforms.mirrorStrength=mirror.strength;
+      shader.uniforms.mirrorRipple=mirror.rippleScale;
+      shader.vertexShader=shader.vertexShader
+        .replace('#include <common>',`#include <common>
+          uniform mat4 mirrorProjection;
+          varying vec2 mirrorUV;`)
+        .replace('#include <project_vertex>',`#include <project_vertex>
+          mirrorUV=(mirrorProjection*vec4(position,1.)).xy*.5+.5;`);
+    }
     if(bank)Object.assign(shader.uniforms,bank);
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>','#include <common>\nvarying vec2 safPoint;')
@@ -128,7 +131,11 @@ function waterShader(material:T.MeshBasicMaterial,time:{value:number},solar:{val
     shader.fragmentShader=shader.fragmentShader
       .replace('#include <common>',`#include <common>
         varying vec2 safPoint;
-        uniform sampler2D waterPigment;
+        uniform sampler2D waterPigment, safWaves;
+        ${mirror?`varying vec2 mirrorUV;
+        uniform sampler2D safMirror;
+        uniform float mirrorStrength;
+        uniform vec2 mirrorRipple;`:''}
         uniform float safTime;
         uniform vec4 safSolar;
         ${bank?`uniform sampler2D safBank;
@@ -145,9 +152,21 @@ function waterShader(material:T.MeshBasicMaterial,time:{value:number},solar:{val
         vec3 siltInk = pigment(safSiltInk);
         vec3 rippleInk = pigment(safRippleInk);`:'vec3 baseInk = diffuseColor.rgb;'}
         ${wash}
-        ${bank?shore:'diffuseColor.rgb = waterColor;'}`);
+        ${bank?shore:'diffuseColor.rgb = waterColor;'}
+        ${mirror?`
+          // Anchor the reflected silhouette at the shore. The existing
+          // bank mask shelters the first ripples without another sample.
+          vec2 uvMirror=mirrorUV+slope*mirrorRipple*(1.-lip);
+          vec2 rimMirror=abs(uvMirror-.5);
+          float visibleMirror=1.-smoothstep(.45,.5,max(rimMirror.x,rimMirror.y));
+          if(visibleMirror*mirrorStrength>0.){
+            vec4 echo=texture2D(safMirror,uvMirror);
+            vec3 shade=mix(vec3(.035,.056,.079),mix(vec3(.24,.31,.34),vec3(.51,.30,.19),safSolar.w),safSolar.z);
+            float weight=visibleMirror*mirrorStrength*safPaint*(.62-.24*abs(slope.y));
+            diffuseColor.rgb+=weight*(shade*echo.rgb-echo.a*diffuseColor.rgb);
+          }`:''}`);
   };
-  material.customProgramCacheKey=()=>key+(bank?'|water-bank-v2':'|water-wash-v2');
+  material.customProgramCacheKey=()=>key+(bank?'|water-bank-v3':'|water-wash-v3')+(mirror?'|mirror':'');
 }
 
 export function applyWaterWash(material:T.MeshBasicMaterial,time:{value:number}) {
@@ -156,7 +175,7 @@ export function applyWaterWash(material:T.MeshBasicMaterial,time:{value:number})
   return solar;
 }
 
-export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={value:0},size=profile.resolution??96) {
+export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={value:0},size=profile.resolution??96,mirror?:WaterReflection) {
   const extent=new T.Box2();
   for(const [x,z] of lake.p)extent.expandByPoint(new T.Vector2(x,z));
   const dims=extent.getSize(new T.Vector2());
@@ -173,11 +192,11 @@ export function createDistrictWater(lake:MapPolygon,profile:WaterProfile,time={v
   waterShader(material,time,solar,{
     safBank:{value:distance},safBounds:{value:bounds},safPaint:paint,
     safDeepInk:swatches('deep'),safShelfInk:swatches('shelf'),safSiltInk:swatches('silt'),safRippleInk:swatches('ripple'),
-  });
+  },mirror);
   // Live solar vectors are mutated in place during transitions. Presets
   // only drive standalone models without a live solar clock.
   const setTime=(mode:keyof WaterProfile['colors'])=>fallback.set(0,0,mode==='night'?0:1,mode==='sunset'?1:0);
-  return {material,setTime,setSolar:(value:T.Vector4)=>{solar.value=value;},time,detail,paint,dispose:()=>distance.dispose()};
+  return {material,mirror,setTime,setSolar:(value:T.Vector4)=>{solar.value=value;},time,detail,paint,dispose:()=>{distance.dispose();mirror?.dispose();}};
 }
 
 export function createSiteWater(lake:MapPolygon,time:{value:number}) {

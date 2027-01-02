@@ -9,6 +9,7 @@ import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import { parkedCar } from './saidabad-art';
 import type { MapPoint } from './transit-data';
 import campus from './hps-campus-survey.json';
+import correctedRoads from './hps-campus-roads.json';
 import { hpsJaguar } from './hps-jaguar-display';
 
 type Court = [number,number,number,number,number];
@@ -23,6 +24,9 @@ const data=campus as unknown as {
   circulation:Ring[];
 };
 const {grounds}=data;
+const perimeter=data.walls.flat();
+// Reuse the actual road corrections for the tree exclusion zones.
+const drives=[...data.circulation,...(correctedRoads as [string,Ring[]][]).flatMap(([,roads])=>roads)];
 const chalk='#e2dcc6', iron='#455651', paving='#b7a990', turf='#687c51';
 const sandstone='#c6b99e', coping='#d2c6aa';
 const grille={masonry:'#a69e8e',cap:'#c0b8a7',iron,base:.12,rail:.29,pitch:.91,picketSpacing:.075};
@@ -115,6 +119,7 @@ function goal(art:SiteArt,s:Yard,v:number,w:number,height:number) {
 function football(art:SiteArt) {
   art.grade(grounds.frontGround,.044,'#b39a74');
   const [x,z,w,d,a]=grounds.football, s=yard(art,x,z,a);
+  art.grade(s.rectangle(0,0,w+.58,d+.37),.048,'#ae956b');
   for(const [u,v,rx,rz] of [[-2.4,-2.8,1.40,1.70],[2.5,2.8,1.06,1.92],[1.8,-2.2,.77,2.64]]) {
     art.grade(ellipse(s,u,v,rx,rz,15),.053,'#a8916c');
   }
@@ -132,6 +137,16 @@ function football(art:SiteArt) {
   }
   const [px,pz,pw,pd,pa]=grounds.practice,t=yard(art,px,pz,pa);
   art.grade(t.rectangle(0,0,pw,pd),.061,'#9d946b');
+  for(const side of [-1,1]){
+    for(let i=0;i<3;i++) {
+      const u=side*(.82+1.62*i);
+      art.grade(t.rectangle(u,0,1.61,pd-.055),.069,i%2?'#999368':'#a29b73');
+    }
+    const bench=t.at(side*(pw*.5+.42),.22);
+    const y=art.floor(...bench)+.07;
+    const stand=yard(art,...bench,pa+side*Math.PI/2);
+    for(let i=0;i<3;i++)stand.box(0,-i*.115,1.62,.12,.08+i*.06,y,'#c5b194');
+  }
   closed(art,t.rectangle(0,0,pw-.37,pd-.32),.08,.025);
   for(const side of [-1,0,1]){
     line(art,[t.at(side*pw*.24,-pd*.45),t.at(side*pw*.24,pd*.45)],.083);
@@ -327,7 +342,7 @@ function* horseGrounds(art:SiteArt) {
   }
   q.box(-ww*.45,0,ww*.16,dd*.5,.32,y,'#cbc0a6');
   q.box(-ww*.45,0,ww*.19,dd*.52,.052,y+.32,'#aeb8a6');
-  const path:Ring=[q.at(ww*.49,0),[-117.18,-471.91],[-116.49,-472.66],[-116.03,-472.60]];
+  const path:Ring=[q.at(ww*.49,0),[-117.52,-471.09],[-116.94,-471.57]];
   line(art,path,.095,.31,paving);
   for(const u of [-.67,.67])poleLight(art,...q.at(ww*.50,u),.46);
 }
@@ -347,22 +362,33 @@ function theatre(art:SiteArt) {
 }
 
 function* boundary(art:SiteArt) {
-  const [north,east,middle,west]=data.walls;
+  const [north,east,display,middle,west]=data.walls;
   yield* buildFrontage(art,[north],{masonry:'#a99f89',cap:coping,iron,base:.27,rail:0,pitch:2.4});
-  const [gate1,gate2,gate3]=data.gates;
-  const road:Ring=[east[0],east[1],[-54.92,-428.21]];
-  const display:Ring=[[-56.16,-427.12],[-60.87,-423.32]];
-  yield* buildFrontage(art,[road,[display[1],east.at(-1)!],middle],{
+  yield* buildFrontage(art,[east,display.slice(1),middle],{
     masonry:sandstone,cap:coping,iron,base:.28,rail:0,pitch:1.95,
   });
   // A low stone plinth and steel grille expose the Jaguar to the street.
-  yield* buildFrontage(art,[display],{...grille,base:.087,rail:.31,pitch:.88,picketSpacing:.069});
+  yield* buildFrontage(art,[display.slice(0,2)],{...grille,base:.087,rail:.31,pitch:.88,picketSpacing:.069});
   yield* buildFrontage(art,[west],{masonry:'#a0967d',cap:'#b6ab91',iron,base:.245,rail:0,pitch:2.35});
-  for(const [i,gate] of [gate1,gate2,gate3,[road.at(-1)!,display[0]]].entries()){
+  for(const [i,gate] of data.gates.entries()){
+    const [a,b]=gate,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    const g=yard(art,(a[0]+b[0])*.5,(a[1]+b[1])*.5,Math.atan2(dz,dx));
+    art.grade(g.rectangle(0,0,length+.24,.70),.058,'#baa883');
+    for(const s of [-1,1]){
+      const u=s*(length/2-.08);
+      // Park the open leaves inside the grounds along either side of the drive.
+      const y=g.grade(u,.28);
+      for(const h of [.09,.38])g.box(u,.31,.026,.52,.032,y+h,iron);
+      for(let j=0;j<8;j++)g.box(u,.08+j*.066,.018,.019,.37,y+.066,iron);
+    }
+    const height=i===1?.67:.52;
     for(const p of gate){
       const y=art.floor(...p);
-      art.box(...p,.23,.26,i===3?.67:.52,y,'#b2a790',0,'lime-plaster');
-      art.box(...p,.27,.3,.047,y+(i===3?.67:.52),coping);
+      art.box(...p,.23,.26,height,y,'#b2a790',-g.turn,'lime-plaster');
+      art.box(...p,.27,.3,.047,y+height,coping,-g.turn);
+      const top=y+height+.047;
+      art.box(...p,.22,.25,.053,top,sandstone,-g.turn);
+      art.cylinder(...p,.062,.083,top+.053,'#f2d297',8,.044,'lamp');
       art.uplight(...p,1.75,2.6);
     }
   }
@@ -370,19 +396,19 @@ function* boundary(art:SiteArt) {
 
 
 const walks:Ring[]=[
-  [[-85.52,-435.06],[-84.23,-434.47],[-81.92,-434.12],[-80.80,-434.91],[-78.53,-436.17]],
-  [[-88.46,-435.33],[-88.82,-437.16],[-86.21,-439.63],[-84.15,-440.09],[-81.21,-440.04]],
-  [[-75.33,-446.01],[-74.10,-447.68],[-74.18,-450.76],[-73.52,-452.28],[-71.54,-454.24]],
+  [[-75.33,-446.01],[-74.55,-447.68],[-74.56,-451.23],[-73.77,-452.4],[-72.20,-452.42],[-72.20,-451.79]],
   [[-67.44,-446.10],[-65.30,-446.08],[-62.62,-445.46],[-60.74,-443.91],[-58.40,-442.15]],
-  [[-54.47,-440.81],[-51.51,-442.69],[-49.18,-443.21],[-47.89,-443.66]],
-  [[-55.60,-427.61],[-56.24,-427.13],[-57.25,-426.95],[-57.90,-426.91]],
+  [[-54.23,-441.17],[-51.51,-442.69],[-49.18,-443.21],[-48.63,-442.88]],
+  [[-55.45,-427.99],[-56.14,-427.71],[-57.25,-427.35],[-57.90,-427.12]],
   [[-59.33,-428.15],[-60.38,-429.50],[-61.09,-431.67],[-63.11,-433.25]],
-  [[-55.84,-448.73],[-54.65,-448.52],[-52.81,-448.03],[-51.16,-447.05]],
+  [[-56.55,-448.44],[-56.22,-448.73],[-54.65,-448.52],[-52.81,-448.03],[-51.28,-447.21]],
   [[-92.92,-433.61],[-93.23,-432.39],[-93.68,-430.83],[-94.02,-428.22]],
   [[-91.76,-424.82],[-92.91,-424.01],[-94.59,-424.22],[-95.19,-425.78]],
-  [[-113.62,-470.09],[-115.07,-471.0],[-116.49,-472.66]],
-  [[-110.78,-484.4],[-114.1,-485.29],[-117.29,-484.43],[-119.98,-481.39],[-121.30,-478.11]],
-  [[-118.96,-474.3],[-117.28,-475.63],[-116.04,-475.02],[-115.07,-475.17]],
+  [[-113.90,-470.02],[-115.07,-471.0],[-116.35,-471.95]],
+  [[-109.23,-483.52],[-111.15,-484.49],[-114.1,-485.29],[-117.29,-484.43],[-119.98,-481.39],[-121.03,-478.48],[-119.34,-476.49],[-118.32,-475.67]],
+  [[-118.32,-475.67],[-117.28,-475.63],[-116.04,-475.02],[-115.07,-475.17]],
+  [[-124.56,-474.62],[-124.83,-474.25],[-124.31,-473.66],[-121.92,-471.51],[-120.61,-470.54]],
+  [[-112.92,-468.52],[-114.12,-469.14],[-115.29,-469.51],[-117.27,-469.52]],
 ];
 const groves:Ring[]=[
   [[-130.24,-479.6],[-128.3,-486],[-123.0,-490.07],[-115.9,-492.57],[-113.67,-488.42],[-116.33,-482.39],[-120.3,-479.42],[-125.57,-479.13],[-127.27,-474.88]],
@@ -418,6 +444,17 @@ const groves:Ring[]=[
   [[-96.73,-425.35],[-94.78,-424.17],[-92.64,-423.95],[-91.71,-422.97],[-92.29,-421.19],[-94.39,-421.46],[-96.62,-422.32]],
 
 ];
+// Most planting candidates are several courtyards away from each path.
+// Reject them against one padded rectangle per path before testing edges.
+function exclusion(path:Ring,margin:number,closed=false) {
+  const xs=path.map(p=>p[0]),zs=path.map(p=>p[1]);
+  const x0=Math.min(...xs)-margin,x1=Math.max(...xs)+margin;
+  const z0=Math.min(...zs)-margin,z1=Math.max(...zs)+margin;
+  const edges=closed?[...path,path[0]]:path;
+  return (x:number,z:number)=>x>=x0&&x<=x1&&z>=z0&&z<=z1&&
+    ((closed&&pointInPolygon(x,z,path))||nearPath(x,z,edges,margin));
+}
+
 function nearPath(x:number,z:number,path:Ring,margin:number) {
   for(let i=1;i<path.length;i++){
     const a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1],length=dx*dx+dz*dz;
@@ -429,24 +466,46 @@ function nearPath(x:number,z:number,path:Ring,margin:number) {
 }
 
 function* woodland(art:SiteArt,academicOutlines:Ring[]) {
-  const blocks=[...academicOutlines,...hpsLandscapeClearings,...data.buildings.map(b=>b.outline),grounds.frontGround,grounds.parking,grounds.theatre,grounds.stableCourt];
-  const pads=[grounds.practice,grounds.basketball,grounds.hardCourt,grounds.pool,grounds.ridingRing].map(([x,z,w,d,a])=>
+  const blocks=[...academicOutlines,grounds.stableCourt,...hpsLandscapeClearings,...data.buildings.map(b=>b.outline),grounds.frontGround,grounds.parking,grounds.theatre];
+  const pads=[grounds.practice,grounds.basketball,grounds.hardCourt,grounds.pool,grounds.ridingRing,grounds.northCricket,grounds.cricketEast].map(([x,z,w,d,a])=>
     yard(art,x,z,a).rectangle(0,0,w+.72,d+.62));
-  const clearings=[...blocks,...pads];
-  const paths=[...data.circulation,...walks,...data.walls,...hpsLandscapeWalks];
+  const clearings=[...blocks,...pads].map(area=>exclusion(area,.39,true));
+  const paths=[...drives,...walks,...data.walls,...hpsLandscapeWalks].map(path=>exclusion(path,.51));
   const trunks:MapPoint[]=[];
-  const edges=clearings.map(area=>[...area,area[0]]);
+  let probes=0;
+  // Small groups along the approaches are planted separately so a crown
+  // cannot obscure either side of a gate or the court entrances.
+  const rows:Ring[]=[
+    [[-84.27,-417.53],[-84.95,-419.03],[-85.48,-420.74],[-86.03,-422.23]],
+    [[-76.54,-438.99],[-75.63,-439.27],[-74.71,-439.62]],
+    [[-60.83,-436.92],[-60.39,-436.06],[-59.93,-435.12]],
+    [[-64.65,-421.34],[-63.55,-422.11],[-62.55,-422.99],[-61.65,-423.73]],
+    [[-65.50,-451.81],[-64.29,-450.74],[-62.90,-449.88],[-61.79,-449.24]],
+    [[-131.11,-478.0],[-129.64,-477.40],[-128.67,-475.15],[-126.8,-473.54]],
+    [[-114.61,-464.66],[-112.11,-463.48],[-110.26,-462.32],[-108.39,-461.43]],
+    [[-100.95,-441.35],[-101.30,-439.7],[-101.59,-437.92],[-101.40,-436.11]],
+  ];
+  for(const row of rows){
+    for(const [i,[x,z]] of row.entries()){
+      if(clearings.some(fn=>fn(x,z))||paths.some(fn=>fn(x,z))||!pointInPolygon(x,z,perimeter))continue;
+      trunks.push([x,z]);
+      art.grade(oval(x,z,.45,.35,10),.05,'#758954');
+      art.tree(x,z,.87+(i%3)*.145,i%2?'#47704b':'#608143');
+    }
+    yield;
+  }
   for(const [i,ring] of groves.entries()){
     art.grade(ring,.031+i*.00021,['#637649','#687a4f','#6c7c50','#738052'][i%4]);
     const xx=ring.map(p=>p[0]),zz=ring.map(p=>p[1]);
     for(let x=Math.min(...xx)+.26;x<Math.max(...xx);x+=.65){
       for(let z=Math.min(...zz)+.25;z<Math.max(...zz);z+=.71){
+        if(++probes%48===0)yield;
         const seed=Math.sin(x*79.1+z*43.3+i*57.2)*914.3, fraction=seed-Math.floor(seed);
         const a=x+(fraction-.5)*.34,b=z+Math.sin(seed)*.29;
-        if(fraction<.20||!pointInPolygon(a,b,ring))continue;
-        if(clearings.some((area,j)=>pointInPolygon(a,b,area)||nearPath(a,b,edges[j],.39)))continue;
+        if(fraction<.20||!pointInPolygon(a,b,ring)||!pointInPolygon(a,b,perimeter))continue;
+        if(clearings.some(inside=>inside(a,b)))continue;
         if(trunks.some(([x,z])=>Math.abs(x-a)<.40&&Math.abs(z-b)<.38))continue;
-        if(paths.some(path=>nearPath(a,b,path,.51)))continue;
+        if(paths.some(inside=>inside(a,b)))continue;
         trunks.push([a,b]);
         const h=.62+fraction*.94, hash=Math.floor(fraction*997);
         if(hash%7<2)addDistrictTree(art,a,b,h,hash%4===2?0:hash%4,hash,'oldCity');
@@ -462,6 +521,10 @@ function* woodland(art:SiteArt,academicOutlines:Ring[]) {
 }
 
 export function* hpsCampusGrounds(art:SiteArt,academicOutlines:Ring[]) {
+  // A single draped campus underlay follows the surveyed compound to the
+  // gates. Road surfaces, fields and individual groves sit above it.
+  art.grade(perimeter,.014,'#91a36d');
+  yield;
   for(const building of data.buildings){
     if(building.kind==='badminton')badminton(art,building);
     else block(art,building);
@@ -481,12 +544,17 @@ export function* hpsCampusGrounds(art:SiteArt,academicOutlines:Ring[]) {
   cricket(art);
   theatre(art);
   yield* horseGrounds(art);
+  // Approach paths run between beds and the entrances, below access roads.
   for(const [i,walk] of walks.entries()){
-    line(art,walk,.108,.25,'#9f9075');
-    line(art,walk,.115,.19,paving);
-    const p=walk[i%2===0?0:walk.length-1];
-    poleLight(art,...p,.51);
-    art.grade(oval(...p,.23,.19,14),.119,'#b1a285',[],'floodlit');
+    line(art,walk,.078,.25,'#9f9075');
+    line(art,walk,.086,.19,paving);
+    // Set lamps beside the walk, clear of intersections and driveways.
+    const [x,z]=walk[1],dx=walk[2][0]-walk[0][0],dz=walk[2][1]-walk[0][1];
+    const factor=(i%2?-.23:.23)/Math.hypot(dx,dz),p:MapPoint=[x+dz*factor,z-dx*factor];
+    if(!drives.some(path=>nearPath(...p,path,.46))){
+      poleLight(art,...p,.51);
+      art.grade(oval(...p,.088,.088,10),.083,'#b1a285',[],'floodlit');
+    }
     yield;
   }
   yield* hpsLandscape(art);

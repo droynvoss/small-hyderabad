@@ -1,4 +1,4 @@
-import { FaceInk, illustrateLandmark, inkBuffer } from './landmark-ink';
+import { FaceInk, illustrateGlazing, illustrateLandmark, inkBuffer } from './landmark-ink';
 import { architecturalEdges, applyIllustratedMaterial } from './illustrated-material';
 import * as T from 'three';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
@@ -122,7 +122,8 @@ class OfficeSurfaces {
           const ink=inkBuffer(geometry);
           surfaces.ink?.write(ink);
         }
-        illustrateLandmark(material,finish==='stone'?1:.69);
+        if(finish==='glass')illustrateGlazing(material);
+        else illustrateLandmark(material,finish==='stone'?1:.69);
       }
       if(coverage)applySiteCoverage(material,coverage,true);
       const mesh=new T.Mesh(geometry,material);

@@ -1,7 +1,8 @@
 import * as T from 'three';
+import { batchBounds } from './batch-geometry';
 import type { TerrainField } from './terrain';
 
-export type SolarShadowBatch={positions:number[];projection:number[];indices?:number[]};
+export type SolarShadowBatch={positions:number[];projection:number[];indices?:number[];maxHeight?:number};
 export type SolarShadowUniforms={offset:{value:T.Vector2};strength:{value:number}};
 
 const lift=.023;
@@ -24,6 +25,7 @@ function shadowRing(points:number[][],pad:number) {
 
 export function appendSolarShadow(out:SolarShadowBatch,points:number[][],height:number,holes:number[][][]=[],pad=0,convexQuad=false) {
   if(height<=0)return;
+  out.maxHeight=Math.max(out.maxHeight??0,height);
   // Reuse the roof builder's convexity test. Most cells are simple plots
   // and need neither a second triangulation nor temporary Vector2 rings.
   if(convexQuad&&points.length===4&&!holes.length&&!pad){
@@ -69,12 +71,54 @@ export function appendSolarShadow(out:SolarShadowBatch,points:number[][],height:
   }
 }
 
+// Three checks the mesh sphere before the geometry sphere. Cache a tighter
+// swept volume for this sun direction, while leaving the geometry conservative
+// for district merges. Camera movement alone never changes this bound.
+export class SolarShadowMesh extends T.Mesh<T.BufferGeometry,T.MeshBasicMaterial> {
+  private readonly offset=new T.Vector2(NaN,NaN);
+  private readonly swept=new T.Sphere();
+  private readonly projected=new T.Box3();
+  private readonly base:T.Sphere;
+  constructor(geometry:T.BufferGeometry,material:T.MeshBasicMaterial,private sun:SolarShadowUniforms,
+    private height:number,private slope:number){
+    super(geometry,material);
+    this.base=geometry.boundingSphere!.clone();
+    // The shader caps horizontal length at maxReach / (1 + slope).
+    // Even including the vertical component, displacement cannot exceed maxReach.
+    geometry.boundingSphere!.radius+=maxReach;
+  }
+  get boundingSphere(){this.updateBounds();return this.swept;}
+  get projectedBounds(){this.updateBounds();return this.projected;}
+  private updateBounds(){
+    const offset=this.sun.offset.value;
+    if(this.offset.equals(offset))return;
+    this.offset.copy(offset);
+    const length=offset.length();
+    // Bound the shader denominator for every vertex, including downhill faces.
+    const reach=Math.min(maxReach,length*this.height/Math.max(.6,1-this.slope*length));
+    const half=reach*.5,scale=length?half/length:0;
+    const bounds=this.swept.copy(this.base);
+    bounds.center.x+=offset.x*scale;
+    bounds.center.z+=offset.y*scale;
+    const rise=this.slope*Math.min(reach,maxReach/(1+this.slope));
+    bounds.radius+=Math.hypot(half,rise)+.001;
+    // Use the sun's signed displacement for the horizontal extent. Retain
+    // both vertical extremes since each roof can have a different slope.
+    const box=this.projected.copy(this.geometry.boundingBox!).expandByScalar(.001);
+    const x=2*offset.x*scale,z=2*offset.y*scale;
+    box.min.x+=Math.min(0,x);box.max.x+=Math.max(0,x);
+    box.min.z+=Math.min(0,z);box.max.z+=Math.max(0,z);
+    box.min.y-=rise;box.max.y+=rise;
+  }
+}
+
 export function* buildSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainField) {
   const geometry=new T.BufferGeometry();
   const positions=new T.Float32BufferAttribute(out.positions,3);
   const slopes=new Float32Array(positions.count*2);
   const cells=new Map<number,[number,number]>();
   const cell=6,sampleStep=3;
+  let steepest=0;
   if(terrain.hasData){
     for(let i=0;i<positions.count;i+=2){
       if(i&&i%1024===0)yield;
@@ -91,6 +135,7 @@ export function* buildSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainFi
           (terrain.sampleSurface(cx,cz+sampleStep)-terrain.sampleSurface(cx,cz-sampleStep))/(2*sampleStep),
         ];
         cells.set(key,slope);
+        steepest=Math.max(steepest,slope[0]**2+slope[1]**2);
       }
       slopes[i*2]=slopes[i*2+2]=slope[0];
       slopes[i*2+1]=slopes[i*2+3]=slope[1];
@@ -100,23 +145,25 @@ export function* buildSolarShadowGeometry(out:SolarShadowBatch,terrain:TerrainFi
   if(out.indices)geometry.setIndex(out.indices);
   geometry.setAttribute('shadowVertex',new T.Float32BufferAttribute(out.projection,2));
   geometry.setAttribute('shadowSlope',new T.BufferAttribute(slopes,2));
-  geometry.computeBoundingSphere();
-  geometry.boundingSphere!.radius+=maxReach*1.25;
-  return geometry;
+  batchBounds(geometry);
+  return {geometry,slope:Math.sqrt(steepest)};
 }
 
 // One instanced wash per tile, shared by both canopy detail levels. Project
-// only individual crowns. Continuous woodland already has its own dark floor.
-export function canopyShadows(trees:{x:number;z:number;s:number;h:number;kind:string}[],
-  floor:(x:number,z:number)=>number,sun:SolarShadowUniforms) {
+// individual crowns and survey samples. Yield during large park builds.
+export function* canopyShadows(trees:{x:number;z:number;s:number;h:number;kind:string}[],
+  floor:(x:number,z:number)=>number,sun:SolarShadowUniforms,survey=false) {
   const roots:number[]=[],sizes:number[]=[];
   const bounds=new T.Box3(),point=new T.Vector3();
-  for(const {x,z,s,h,kind} of trees){
-    if(h<.32||kind==='wood'||kind==='forest'||kind==='understory'||kind==='scrub')continue;
-    const y=floor(x,z),r=s*1.08;
+  for(let i=0;i<trees.length;i++){
+    if(i&&i%384===0)yield;
+    const {x,z,s,h,kind}=trees[i];
+    if(!survey&&(h<.32||kind==='wood'||kind==='forest'||kind==='understory'||kind==='scrub'))continue;
+    const y=floor(x,z),r=s*(survey&&kind==='scrub'?.74:1)*1.08;
     bounds.expandByPoint(point.set(x,y,z));
     roots.push(x,y+lift,z,r);
-    sizes.push(h*.66,(floor(x+r,z)-y)/r,(floor(x,z+r)-y)/r);
+    // Keep a soft attachment at the trunk even for tall forest samples.
+    sizes.push(survey?Math.min(h*.49,r*.61):h*.66,(floor(x+r,z)-y)/r,(floor(x,z+r)-y)/r);
   }
   if(!roots.length)return;
   const geo=new T.InstancedBufferGeometry();

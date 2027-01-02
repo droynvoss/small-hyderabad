@@ -86,21 +86,24 @@ function seat(art:SiteArt,q:Yard,u:number,v:number,y:number,tint:string) {
 }
 
 function guest(art:SiteArt,q:Yard,u:number,v:number,y:number,coat:string,skin:string,photograph=false,seated=false) {
+  // Scale standing poses around their feet, including the phone and its grip.
+  // The seated guests use the original seat and armrest dimensions.
+  const h=seated?1:.704,w=seated?1:.6;
   const hip=seated?.16:.088,shoulder=seated?.235:.166;
-  q.box(u,v,.086,.056,shoulder-hip+.018,y+hip,coat);
-  art.ellipsoid(...q.at(u,v),y+shoulder+.042,.034,.039,.032,skin,q.angle);
-  art.ellipsoid(...q.at(u,v+.008),y+shoulder+.055,.036,.029,.032,'#30293a',q.angle);
+  q.box(u,v,.086*w,.056*w,(shoulder-hip+.018)*h,y+hip*h,coat);
+  art.ellipsoid(...q.at(u,v),y+(shoulder+.042)*h,.034*w,.039*h,.032*w,skin,q.angle);
+  art.ellipsoid(...q.at(u,v+.008*w),y+(shoulder+.055)*h,.036*w,.029*h,.032*w,'#30293a',q.angle);
   for(const side of [-1,1]){
-    const x=u+side*.024;
-    const knee=q.point(x,v-(seated?.098:.003),y+(seated?.123:.056));
-    art.beam(q.point(x,v,y+hip),knee,.036,'#3d4356');
-    art.beam(knee,q.point(x,v-(seated?.139:.010),y+.025),.031,'#3d4356');
-    q.box(x,v-(seated?.158:.028),.041,.066,.018,y+.006,'#2e3441');
-    const wrist=q.point(u+side*(photograph?.039:.06),v-(photograph?.079:.004),y+(photograph?shoulder+.028:hip+.006));
-    art.beam(q.point(u+side*.051,v,y+shoulder-.013),wrist,.024,coat);
-    art.ellipsoid(wrist[0],wrist[2],wrist[1],.012,.016,.013,skin,q.angle);
+    const x=u+side*.024*w;
+    const knee=q.point(x,v-(seated?.098:.003*w),y+(seated?.123:.056*h));
+    art.beam(q.point(x,v,y+hip*h),knee,.036*w,'#3d4356');
+    art.beam(knee,q.point(x,v-(seated?.139:.010*w),y+.025*h),.031*w,'#3d4356');
+    q.box(x,v-(seated?.158:.028*w),.041*w,.066*w,.018*h,y+.006,'#2e3441');
+    const wrist=q.point(u+side*(photograph?.039:.06)*w,v-(photograph?.079:.004)*w,y+(photograph?shoulder+.028:hip+.006)*h);
+    art.beam(q.point(u+side*.051*w,v,y+(shoulder-.013)*h),wrist,.024*w,coat);
+    art.ellipsoid(wrist[0],wrist[2],wrist[1],.012*w,.016*h,.013*w,skin,q.angle);
   }
-  if(photograph)q.box(u,v-.090,.061,.018,.043,y+shoulder+.018,'#45516a','metal');
+  if(photograph)q.box(u,v-.090*w,.061*w,.018*w,.043*h,y+(shoulder+.018)*h,'#45516a','metal');
 }
 
 function pot(art:SiteArt,q:Yard,u:number,v:number,y:number) {

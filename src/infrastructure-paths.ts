@@ -1,6 +1,5 @@
 import * as T from 'three';
 import { project } from './geo.mjs';
-import { frame } from './site-model-kit';
 import type { MapPoint } from './transit-data';
 import { infrastructureSurvey as survey } from './infrastructure-places';
 
@@ -41,13 +40,6 @@ export function groundCurve(points:MapPoint[],floor:Elevation,lift:number,closed
 export function toyRailCurve(floor:Elevation) {
   return groundCurve(survey.toyRail,floor,.143,true);
 }
-
-const wash=frame(survey.washOutline);
-const end=(distance:number):MapPoint=>[wash.x+Math.cos(wash.angle)*distance,wash.z-Math.sin(wash.angle)*distance];
-export const depotWashPath:MapPoint[]=[end(-5.8),end(-wash.w*.48),end(wash.w*.48),end(6.0)];
-export const depotWashCenter:MapPoint=[wash.x,wash.z];
-export const depotWashAngle=-wash.angle;
-export const depotWashLength=wash.w;
 
 export const yachtPier=infrastructurePoint(78.475968,17.42881);
 export const lakeLevelAt=():MapPoint=>infrastructurePoint(78.4756,17.4228);

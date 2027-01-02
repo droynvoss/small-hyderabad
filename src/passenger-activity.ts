@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { StreetDrawing } from './street-drawing.ts';
+import { handBottle, panjaguttaWalk } from './panjagutta-walk.ts';
 import { StreetLife } from './street-life.ts';
 import { movingBuses, parkedBuses, terminalBuses, type BusSpace } from './bus-clearance.ts';
 import { createPedestrianFigures } from './site-pedestrians.ts';
@@ -37,6 +38,9 @@ export class PassengerActivity {
   private readonly figures=createPedestrianFigures(144);
   private readonly screen=new T.Vector3();
   private readonly projection=new T.Matrix4();
+  private friends?:ReturnType<typeof panjaguttaWalk>;
+  private bottle?:ReturnType<typeof handBottle>;
+  private readonly sleeve=new T.Matrix4();
   private time=0;
   private rush=0;
   private service=1;
@@ -48,8 +52,11 @@ export class PassengerActivity {
   private readonly refill=new Map<number,number>();
   constructor(){
     this.group.name='transit-passengers';
+    // Allocate instance colours before the renderer chooses a shader.
+    const white=new T.Color();
     for(const mesh of [this.figures.bodies,this.figures.heads]){
       mesh.frustumCulled=false;
+      mesh.setColorAt(0,white);
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       this.group.add(mesh);
     }
@@ -61,6 +68,7 @@ export class PassengerActivity {
     if(!force&&time>=this.last&&time-this.last<1/(mobile?20:30))return false;
     this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     this.time=this.last=time;
+    if(this.bottle)this.bottle.visible=false;
     const hour=((now/3600000+5.5)%24);
     // Illustrative weekday peaks, independent of the lighting preset.
     const day=Math.floor(now/86400000+5.5/24+4)%7;
@@ -78,19 +86,21 @@ export class PassengerActivity {
     this.person(x,y,z,yaw,stride,this.service,id%4===1,id);
   }
 
-  airportPassenger(x:number,y:number,z:number,yaw:number,stride:number,size:number,id:number){
-    this.person(x,y,z,yaw,stride,size,id%3!==0,id);
+  airportPassenger(x:number,y:number,z:number,yaw:number,stride:number,presence:number,id:number){
+    this.person(x,y,z,yaw,stride,presence,id%3!==0,id);
   }
 
-  rampWorker(x:number,y:number,z:number,yaw:number,stride:number,size:number,id:number){
-    this.person(x,y,z,yaw,stride,size,false,id,true);
+  rampWorker(x:number,y:number,z:number,yaw:number,stride:number,presence:number,id:number){
+    this.person(x,y,z,yaw,stride,presence,false,id,true);
   }
 
-  private person(x:number,y:number,z:number,yaw:number,stride:number,size:number,bag:boolean,identity:number,crew=false){
-    if(this.used>=this.limit||size<=.01)return;
+  private person(x:number,y:number,z:number,yaw:number,stride:number,presence:number,bag:boolean,identity:number,crew=false){
+    if(this.used>=this.limit||presence<=.01)return;
+    // Stable thinning keeps quieter services sparse without shrinking passengers.
+    if(presence<1&&(Math.imul(identity,0x9e3779b1)>>>0)>=presence*0x100000000)return;
     const p=this.screen.set(x,y+.09,z).applyMatrix4(this.projection);
     if(Math.abs(p.x)>1.06||Math.abs(p.y)>1.08||Math.abs(p.z)>1)return;
-    this.figures.put(this.used++,x,y,z,yaw,stride,size,bag,identity,crew);
+    this.figures.put(this.used++,x,y,z,yaw,stride,bag,identity,crew);
   }
 
   // A train unloads in small groups. Offset each exit by its walk from the
@@ -114,8 +124,8 @@ export class PassengerActivity {
         const distance=t<travel?t*.092:length+(t-travel)*.124;
         const a=x+dx*distance+dz*shift,b=z+dz*distance-dx*shift;
         const h=t<travel?y+(end[1]-y)*t/travel:this.street.exitHeight(a,b,end[1],distance-length);
-        const size=smoothstep(t,0,.85)*smoothstep(duration-t,0,1.2)*(i<3?1:this.rush);
-        this.person(a,h,b,Math.atan2(dx,dz),Math.sin(t*7.2+i),size,i%2===0,seed+17+i);
+        const presence=smoothstep(t,0,.85)*smoothstep(duration-t,0,1.2)*(i<3?1:this.rush);
+        this.person(a,h,b,Math.atan2(dx,dz),Math.sin(t*7.2+i),presence,i%2===0,seed+17+i);
       }
     }
   }
@@ -132,7 +142,7 @@ export class PassengerActivity {
       const travel=length/speed,wait=kind==='rail'?7:stairs?.7:2.2;
       const half=travel+wait;
       const commuters=stairs||kind==='metro';
-      // Keep each walker's phase fixed as extra commuters fade in.
+      // Keep each walker's phase fixed as extra commuters join.
       const extra=commuters?Math.ceil(count/3):0;
       for(let i=0;i<count+extra;i++){
         // Opposing streams stay in separate lanes. Pause to look around
@@ -154,10 +164,10 @@ export class PassengerActivity {
         const turn=smoothstep(local,travel,half);
         const shift=(reverse?-1:1)*Math.cos(turn*Math.PI)*(stairs?.068:.054);
         const step=Math.sin(local*speed*76+i)*smoothstep(local,0,.28)*(1-smoothstep(local,travel-.28,travel));
-        const size=commuters?this.service*(i<count?1:this.rush):
+        const presence=commuters?this.service*(i<count?1:this.rush):
           kind==='rail'&&i%3===2?smoothstep(Math.max(demand,this.rush*.48),.04,.64):1;
         this.person(x+dx*t+dz/segment*shift,y+(b[1]-y)*t,z+dz*t-dx/segment*shift,
-          yaw+Math.PI*(Number(reverse)+turn),step,size,!stairs&&i%(kind==='airport'?2:5)===1,seed+i);
+          yaw+Math.PI*(Number(reverse)+turn),step,presence,!stairs&&i%(kind==='airport'?2:5)===1,seed+i);
       }
     }
   }
@@ -178,10 +188,10 @@ export class PassengerActivity {
       const [x,y,z]=points[j-1],[a,b,c]=points[j];
       const t=(distance-distances[j-1])/(distances[j]-distances[j-1]);
       const yaw=Math.atan2(a-x,c-z)+(leaving?0:Math.PI);
-      const size=smoothstep(distance,0,.091)*smoothstep(length-distance,0,.38);
+      // The gangway bounds above determine when each passenger steps ashore.
       const step=leaving||entry>0||age>start?Math.sin(age*10+i):0;
       this.person(x+(a-x)*t+.046*Math.cos(yaw),level+y+(b-y)*t,z+(c-z)*t-.046*Math.sin(yaw),
-        yaw,step,size,false,88+i);
+        yaw,step,1,false,88+i);
     }
   }
 
@@ -204,7 +214,7 @@ export class PassengerActivity {
       const offset=(i===0?0:i===1?-.18:.16);
       const a=x+offset*dx-.052*dz,b=z+offset*dz+.052*dx;
       const weight=i===0||i===1&&seed%3===0?1:this.rush;
-      let px=a,py=y,pz=b,step=0,size=stop?1:smoothstep(since,2+i*1.8,4+i*1.8);
+      let px=a,py=y,pz=b,step=0,presence=stop?1:smoothstep(since,2+i*1.8,4+i*1.8);
       let yaw=Math.atan2(-dz,dx)+.15*Math.sin(this.time*.7+seed+i);
       if(stop){
         const run=Math.min(stop.duration*.55,6);
@@ -212,11 +222,11 @@ export class PassengerActivity {
         if(t>=1)continue;
         const u=stop.x+stop.entry*stop.dx+.15*stop.dz-a,v=stop.z+stop.entry*stop.dz-.15*stop.dx-b;
         px+=u*t;pz+=v*t;py+=(stop.y+.024-y)*t;
-        if(t>0){yaw=Math.atan2(u,v);step=Math.sin(t*run*5.4);size=1-smoothstep(t,.86,1);}
+        if(t>0){yaw=Math.atan2(u,v);step=Math.sin(t*run*5.4);presence=1-smoothstep(t,.86,1);}
         if(stop.street?.blocked(px,py,pz,dx,dz,.037,.036)||parkedBuses.blocked(px,py,pz,dx,dz,.037,.036))continue;
       }
       if(movingBuses.blocked(px,py,pz,dx,dz,.037,.036))continue;
-      this.person(px,py,pz,yaw,step,weight*this.service*size,i===1,seed+i);
+      this.person(px,py,pz,yaw,step,weight*this.service*presence,i===1,seed+i);
     }
   }
 
@@ -277,12 +287,40 @@ export class PassengerActivity {
         parkedBuses.blocked(a,y,b,dx,dz,.037,.036)||movingBuses.blocked(a,y,b,dx,dz,.037,.036)||
         terminalBuses.blocked(a,y,b,dx,dz,.037,.036)))continue;
       const heading=Math.atan2(dx,dz)+side*(board?-1:1)*Math.atan2(length,.26*u);
-      const size=smoothstep(t,0,.12)*(1-smoothstep(t,.82,1));
-      this.person(a,y+.024*(1-u),b,heading,Math.sin(t*run*10),size,airport&&i%2===0,Math.abs(Math.round(x*31+z*17))+i);
+      const presence=smoothstep(t,0,.12)*(1-smoothstep(t,.82,1));
+      this.person(a,y+.024*(1-u),b,heading,Math.sin(t*run*10),presence,airport&&i%2===0,Math.abs(Math.round(x*31+z*17))+i);
     }
   }
 
+  panjagutta(ground:(x:number,z:number)=>number,mainLift:number,laneLift:number){
+    if(this.used+2>this.limit)return;
+    const {x,z,dx,dz,facing,lane,stride}=(this.friends??=panjaguttaWalk()).sample(this.time);
+    const lift=T.MathUtils.lerp(mainLift,laneLift,lane)+.002;
+    for(const side of [-1,1]){
+      const across=side*(.044-.013*lane),along=side*(.012+.041*lane);
+      const u=x+dz*across+dx*along,v=z-dx*across+dz*along;
+      const step=Math.sin(this.time*7.7+side*.54)*stride;
+      const slot=this.used;
+      this.person(u,ground(u,v)+lift,v,facing,step,1,false,side>0?9:2);
+      if(side<0||this.used===slot)continue;
+      if(!this.bottle){
+        this.bottle=handBottle();
+        this.group.add(this.bottle);
+      }
+      // Read the actual swinging sleeve after culling and batch compaction.
+      this.figures.bodies.getMatrixAt(slot*8+4,this.sleeve);
+      this.bottle.position.set(.27,-.50,.13).applyMatrix4(this.sleeve);
+      this.bottle.rotation.set(step*.27,facing,.12,'YXZ');
+      this.bottle.visible=true;
+    }
+  }
+
+  private readonly bystander=(x:number,y:number,z:number,yaw:number,stride:number,id:number)=>{
+    this.person(x,y,z,yaw,stride,1,false,id);
+  };
+
   finish(){
+    this.drawing.gathering?.(this.time,this.bystander);
     // Only stops without a matching platform need a generic boarding walk.
     for(const s of this.stops)if(!s.claimed)this.doorway(s.x,s.y,s.z,s.dx,s.dz,s.age,s.duration,
       s.entry,s.exit,'bus',s.street,'departure');

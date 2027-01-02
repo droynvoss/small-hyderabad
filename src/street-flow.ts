@@ -67,6 +67,18 @@ export class StreetFlow {
   private current=new BusSpace();
   private frame=0;
   private turns:Turn[]=[];
+  // Most drivers are far from any claimed turn. A coarse mask lets them
+  // skip the scan. Wrapped cells can only cause an extra exact check.
+  private readonly turnCells=new Uint8Array(64*64);
+  private markTurn(x:number,z:number){
+    const east=Math.floor((x+2.5)/6),south=Math.floor((z+2.5)/6);
+    for(let col=Math.floor((x-2.5)/6);col<=east;col++)
+      for(let row=Math.floor((z-2.5)/6);row<=south;row++)
+        this.turnCells[(row&63)*64+(col&63)]=1;
+  }
+  private nearTurn(x:number,z:number){
+    return this.turnCells[(Math.floor(z/6)&63)*64+(Math.floor(x/6)&63)];
+  }
   private grids=[movingBuses,terminalBuses,parkedBuses,this.current,this.prior];
 
   get occupied(){return this.current;}
@@ -77,6 +89,7 @@ export class StreetFlow {
     this.prior=previous;
     this.current.clear();
     this.frame++;
+    this.turnCells.fill(0);
     for(let i=this.turns.length-1;i>=0;i--){
       const t=this.turns[i],s=t.driver.slot;
       const gone=!s||t.driver.frame!==this.frame-1;
@@ -88,8 +101,9 @@ export class StreetFlow {
           t.driver=t.next;
           t.driver.claim=t;
           t.until=1.65;
-        }else this.turns.splice(i,1);
+        }else{this.turns.splice(i,1);continue;}
       }
+      this.markTurn(t.x,t.z);
       t.pending=false;
       t.next=undefined;
       t.score=-Infinity;
@@ -107,7 +121,7 @@ export class StreetFlow {
   private yieldDistance(d:StreetDriver){
     const {x,y,z,dx,dz,l,w}=d.slot!;
     let stop=Infinity;
-    for(const t of this.turns){
+    if(this.nearTurn(x,z))for(const t of this.turns){
       const u=t.x-x,v=t.z-z;
       if(Math.abs(t.y-y)>.39||Math.abs(u)>2.5||Math.abs(v)>2.5)continue;
       if(t.driver===d)return Infinity;
@@ -134,7 +148,10 @@ export class StreetFlow {
     // finish clearing first. The owner's previous slot is inactive.
     if(d.lead&&(d.lead.x-x)*dx+(d.lead.z-z)*dz<ahead&&d.lead.dx*dx+d.lead.dz*dz>.65)return stop;
     // Adjacent lane centre lines often use distinct map nodes.
-    for(const t of this.turns)if(Math.abs(y-t.y)<.39&&(d.turnX-t.x)**2+(d.turnZ!-t.z)**2<.45)return stop;
+    if(this.nearTurn(d.turnX,d.turnZ!)){
+      for(const t of this.turns)if(Math.abs(y-t.y)<.39&&(d.turnX-t.x)**2+(d.turnZ!-t.z)**2<.45)return stop;
+    }
+    this.markTurn(d.turnX,d.turnZ!);
     this.turns.push(d.claim={x:d.turnX,y,z:d.turnZ!,driver:d,until:1.65,score:-Infinity,pending:false});
     return stop;
   }
@@ -230,7 +247,9 @@ export class StreetFlow {
     // Do not inject a new trip into the middle of a live queue.
     if(!d.slot&&this.frame>1){
       if(this.obstacle(x,y,z,dx,dz,l+.35,w+.06))return false;
-      for(const t of this.turns)if(Math.abs(t.y-y)<.39&&(x-t.x)**2+(z-t.z)**2<1.1)return false;
+      if(this.nearTurn(x,z)){
+        for(const t of this.turns)if(Math.abs(t.y-y)<.39&&(x-t.x)**2+(z-t.z)**2<1.1)return false;
+      }
     }
     const margin=Math.max(0,width*.5-w-.012);
     const outside=Math.max(0,margin-lane);
@@ -267,15 +286,20 @@ export class StreetFlow {
     // Keep the entire body clear of façades, including the overhang on bends.
     // Prefer the original lane and only steer within the painted carriageway.
     const tip=Math.max(0,l-w*.5);
+    // At a kerb or a stopped queue several steering options can resolve
+    // to the same offset. Nothing changes in the occupancy grid until success.
+    const initial=shift,previous=Math.max(-inside,Math.min(outside,d.shift));
+    let outerAttempt=NaN;
     for(let attempt=0;attempt<4;attempt++){
       if(attempt===1){
-        const previous=Math.max(-inside,Math.min(outside,d.shift));
         if(shift===previous)continue;
         shift=previous;
       }
       if(attempt>=2){
         const limit=attempt===2?outside:-inside;
         shift=d.slot?Math.max(-inside,Math.min(outside,d.shift+Math.max(-delta,Math.min(delta,limit-d.shift)))):limit;
+        if(shift===initial||shift===previous||shift===outerAttempt)continue;
+        outerAttempt=shift;
       }
       const u=x+shift*dz,v=z-shift*dx;
       if(this.obstacle(u,y,v,dx,dz,l,w))continue;

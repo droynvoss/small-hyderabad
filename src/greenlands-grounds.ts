@@ -20,6 +20,7 @@ export function perimeter(art:SiteArt,ring:Ring,gates:number[],stone:string){
     art.box(x,z,size+.018,size+.018,.016,y+h,'#f1deba');
     if(gate)art.cylinder(x,z,.029,.048,y+h+.016,'#ffde9a',8,.026,'lamp');
     if(gates.includes(i))continue;
+    if(import.meta.env.SSR)art.audit?.boundaries.push([[x,z],[u,v]]);
     const n=Math.ceil(Math.hypot(u-x,v-z)/1.04);
     let a=x,b=z,base=y;
     for(let j=1;j<=n;j++){
@@ -88,7 +89,7 @@ export function greenlandsGrounds(art:SiteArt,key:keyof typeof greenlandsPlaces|
     border(art,[[105.39,-380.19],[105.96,-380.11]],.15);
     border(art,[[108.52,-380.21],[110.68,-379.99]],.22);
     border(art,[[105.09,-376.53],[108.15,-376.16],[110.53,-376.45]]);
-    art.path([[107.76,-379.75],[108.19,-379.93],[109.09,-379.88],[110.54,-379.68],[111.11,-380.01]],.29,.082,'#c8bca6');
+    art.path([[107.81,-379.54],[108.15,-379.34],[109.09,-379.42],[110.54,-379.68],[111.11,-380.01]],.29,.082,'#c8bca6');
     art.grade(oval(107.18,-381.58,.377,1.05,18,-.104),.041,'#84a65f');
     grove(art,[[107.24,-382.14],[107.18,-381.56],[107.12,-380.97]],.57);
   }else if(key==='shantibagh'){

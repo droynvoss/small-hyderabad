@@ -273,7 +273,7 @@ function saidaniRoadsideBlock(art:SiteArt,court:Yard){
   const outline=b.rectangle(0,0,.828,.822);
   const grades=outline.map(([x,z])=>art.floor(x,z));
   const foot=Math.min(...grades)-.038,sill=Math.max(...grades)+.078,roof=sill+.312;
-  art.audit?.roadEdges?.push([...outline,outline[0]]);
+  if(import.meta.env.SSR)art.audit?.roadEdges?.push([...outline,outline[0]]);
   art.prism(outline,foot,sill-foot,'#948575','#c7bba5');
   art.prism(outline,sill,roof-sill,'#ded8cd','#d9d2c3');
   const faces=walls(art,outline),front=edgeFacing(faces,-1,0);
@@ -324,7 +324,7 @@ function* saidani(art:SiteArt) {
   const pit=yard(art,...saidaniStepwellOpening.center,saidaniStepwellOpening.angle);
   const enclosure:Ring=[court.at(-.415,-.836),court.at(1,-.836),court.at(1.73,-1.108),
     court.at(3.072,-1.108),court.at(3.072,.644),court.at(-.415,.644)];
-  art.audit?.roadEdges?.push([...enclosure,enclosure[0]]);
+  if(import.meta.env.SSR)art.audit?.roadEdges?.push([...enclosure,enclosure[0]]);
   art.grade(enclosure,.04,'#a4927b',[pit.rectangle(0,0,saidaniStepwellOpening.length,saidaniStepwellOpening.width)]);
   // Recess the two posts from the kerb and leave an opening to the steps.
   const boundary:Ring=[court.at(-.366,.613),court.at(-.366,-.73),court.at(-.076,-.73)];

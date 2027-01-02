@@ -46,6 +46,10 @@ export const fountainDecks=[
   {x:-823.89,z:-263.48,turn:0},
 ];
 
+// Shared anchors for the pontoon artwork and its waterline.
+export const pedalJetty:MapPoint=[-780.66,-318.59];
+export const pedalBerths:MapPoint[]=Array.from({length:4},(_,i)=>[(i-1.5)*.39,.69]);
+
 // Water School launch on the Doctor's Colony shore.
 export const sailingDock={
   shore:[-777.25,-315.45] as MapPoint,

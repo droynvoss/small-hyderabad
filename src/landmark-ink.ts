@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {applyIllustratedMaterial,architecturalEdges} from './illustrated-material';
+import {applyIllustratedMaterial,applySkyGlass,architecturalEdges} from './illustrated-material';
 
 // Four distances to the painted perimeter. A constant 1 disables an edge.
 // Use the authored faces before batching, so triangulation, curved ornaments
@@ -86,6 +86,11 @@ export function illustrateLandmark(material:Surface,strength=1,space:'world'|'mo
   applyFaceInk(material);
 }
 
+export function illustrateGlazing(material:T.MeshStandardMaterial,grade=0){
+  applySkyGlass(material,grade);
+  applyFaceInk(material);
+}
+
 export function applyFaceInk(material:Surface){
   if(!architecturalEdges)return;
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey();
@@ -99,7 +104,8 @@ export function applyFaceInk(material:Surface){
       .replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
         {
-        vec4 px = max(fwidth(vFaceInk),vec4(.0001));
+        vec4 dy=dFdy(vFaceInk);
+        vec4 px=max(abs(dFdx(vFaceInk))+abs(dy),vec4(.0001));
         vec4 distancePx = vFaceInk/px;
         float inset = min(min(distancePx.x,distancePx.y),min(distancePx.z,distancePx.w));
         // Suppress unresolved trim, louvers and distant bays. Fade to the
@@ -108,9 +114,14 @@ export function applyFaceInk(material:Surface){
         float coverage = (1.0-smoothstep(.085,.30,density))*(.42+.58*paintDaylight);
         float rim = 1.0-smoothstep(.24,1.36,inset);
         float bevel = 1.0-smoothstep(1.0,2.42,inset);
+        // A lintel shades the wall underneath. The lower reveal catches
+        // warm bounce. Read the distance gradient so arbitrary quad
+        // windings and rotated buildings agree on which edge is above.
+        vec4 falloff=max(vec4(0.),1.-distancePx*.154);
+        float relief=clamp(dot(dy/px,falloff),-1.,1.)*(1.-upper)*paintDaylight;
         float stain = 1.0-smoothstep(1.0,6.0,inset);
         diffuseColor.rgb *= 1.0+coverage*((bevel-rim)*(.22+.25*upper)
-            -stain*(.10+.09*pigment.b+.08*pigment.g));
+            +relief*vec3(.24,.20,.155)-stain*(.14+.09*pigment.b+.08*pigment.g));
         vec3 ink = min(vec3(.075,.088,.134),diffuseColor.rgb*vec3(.38,.44,.56));
         diffuseColor.rgb = mix(diffuseColor.rgb,ink,coverage*rim*(.74+.09*pigment.g));
         }

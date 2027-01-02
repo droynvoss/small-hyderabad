@@ -453,7 +453,12 @@ export function* buildLumbiniPark(art:SiteArt){
   }
   for(const [x,z] of [[71.54,-57.78],[72.42,-54.45],[73.94,-50.33],[75.99,-52.52],[77.28,-57.13],[80.56,-58.1],[84.75,-61.25],[87.42,-62.42],
     [89.76,-60.48],[92.03,-57.28],[92.78,-51.84],[76.95,-49.22]] as Ring)poleLight(art,x,z,.49);
-  entrance(art);gardenDetails(art);playground(art);bullRide(art);docks(art);
+  yield;
+  entrance(art);gardenDetails(art);
+  yield;
+  playground(art);bullRide(art);
+  yield;
+  docks(art);
   yield;
   yield* laserAuditorium(art);
   yield* parkGroves(art);

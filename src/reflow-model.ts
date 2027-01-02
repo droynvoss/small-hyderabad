@@ -265,8 +265,8 @@ function chaiAdda(art:SiteArt,ground:number){
     }
     box(u,v,.74,.414,.262,.64,shirt);
     round(u,v,1.36,.116,.14,skin);
-    round(u,v,1.45,.163,.25,skin,.18);
-    round(u,v,1.68,.183,.115,'#322b2a',.119);
+    round(u,v,1.45,.139,.22,skin,.155);
+    round(u,v,1.65,.158,.11,'#322b2a',.119);
   }
   person(-.18,.39,'#e6c484',1);
   person(-.76,1.99,'#428886',-1);

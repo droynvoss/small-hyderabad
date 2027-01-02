@@ -12,6 +12,77 @@ const survey = await load('src/metro-station-survey.json');
 const begumpet = await load('src/begumpet-airfield.json');
 const stations = transit.stations.filter(station => station.kind === 'metro');
 
+test('metro sidings reach the adjusted platforms without doubling back or fouling stops', async () => {
+  const {metroDeck,depotRun,prepareDepotRun}=await loadSource('metro-depot-routes');
+  const {Vector3}=await import('three');
+  const art={floor:(x,z)=>x*.002+z*.003};
+  const grade=metroGrade(stations,art.floor);
+  const point=new Vector3(),heading=new Vector3();
+  for(const route of transit.routes.filter(r=>r.kind==='metro')){
+    const {p}=metroGuideway(route,stations,(id,line)=>survey.stations[id][line]);
+    const deck=metroDeck(route.id,p);
+    assert.deepEqual(deck.slice(-p.length),p);
+    const join=deck.length-p.length;
+    for(let i=1;i<=join;i++){
+      const [x,z]=deck[i-1],[a,b]=deck[i],[u,v]=deck[i+1];
+      assert.ok((a-x)*(u-a)+(b-z)*(v-b)>0,route.id+' guideway doubles back');
+    }
+    const [entry,exit]=depotRun(route.id).map(run=>prepareDepotRun(art,run));
+    entry.pose(entry.length,point,heading);
+    const last=point.clone(),direction=heading.clone();
+    exit.pose(0,point,heading);
+    assert.ok(last.distanceTo(point)<.001);
+    assert.ok(heading.dot(direction)*(exit.reverse?-1:1)>.99);
+    if(exit.reverse){
+      assert.ok(Math.hypot(point.x-deck[0][0],point.z-deck[0][1])>3.35);
+    }else{
+      for(const run of [entry,exit])for(let d=0;d<run.length;d+=.5){
+        run.pose(d,point,heading);
+        assert.ok(Math.abs(point.y-1.55-grade(route.id,point.x,point.z))<.001);
+      }
+    }
+  }
+});
+
+test('yard rail pairs stay continuous over undulating ground up to a level main-line switch', async () => {
+  const {depotRails,shedFan}=await loadSource('metro-depot-kit');
+  const {depotRun}=await loadSource('metro-depot-routes');
+  const {frame}=await loadSource('site-model-kit');
+  const floor=(x,z)=>.36*Math.sin(x*.75)+.27*Math.cos(z*.93);
+  for(const [line,site,count,stabling] of [['metro-red','miyapur',6,3],['metro-blue','uppal',7,4]]){
+    const [entry,exit]=depotRun(line);
+    const rails=[];
+    const art={floor,box(){},surface(points,tone,finish){if(finish==='metal')rails.push(points);}};
+    for(const _ of depotRails(art,entry.points,entry.grade,exit.points)) { /* exhaust batches */ }
+    assert.ok(rails.length>500&&rails.length%2===0,line);
+    let end;
+    for(let i=0;i<rails.length;i+=2){
+      const left=rails[i],right=rails[i+1];
+      if(i){
+        assert.deepEqual(left[0],rails[i-2][1]);
+        assert.deepEqual(right[0],rails[i-1][1]);
+      }
+      const x=(left[1][0]+right[2][0])/2,z=(left[1][2]+right[2][2])/2;
+      assert.ok(Math.abs(left[1][1]-floor(x,z)-entry.grade(x,z))<.008,line);
+      end=[x,z];
+    }
+    assert.ok(Math.hypot(end[0]-exit.points[1][0],end[1]-exit.points[1][1])<.001);
+    assert.equal(entry.grade(...end),1.55);
+    const plan=await load('src/'+site+'-depot-survey.json');
+    for(const [ring,n] of [[plan.workshop,count],[plan.stabling,stabling]]){
+      const stem=n===4?1:Math.floor(n/2);
+      const fan=shedFan(frame(ring),n,stem,site==='uppal'&&n===7?3.15:2.65);
+      for(const [i,leg] of fan.entries()){
+        if(i===stem)continue;
+        const target=fan[i+Math.sign(stem-i)];
+        const [a,b]=target[1],[u,v]=target[2],[x,z]=leg.at(-1);
+        assert.ok(Math.abs((u-a)*(z-b)-(v-b)*(x-a))<1e-7);
+        assert.ok((x-a)*(x-u)+(z-b)*(z-v)<1e-7);
+      }
+    }
+  }
+});
+
 test('each metro stop has a close-up profile and nearby mapped street fronts', () => {
   assert.equal(stations.length, 57);
   assert.equal(Object.keys(survey.stations).length, stations.length);
@@ -323,5 +394,33 @@ test('Begumpet entrances face the approach shown on selection',async()=>{
       assert.equal(art.signs.filter(s=>s.caption===caption).length,2,'separate boundary sign');
     }
     art.dispose();
+  }
+});
+
+test('DPS entrance canopies and steps stay inside the gate on the school drive',async()=>{
+  const layouts=await load('src/campus-infill-layouts.json');
+  const sites=await load('src/metro-nearby-index.json');
+  const {SiteArt}=await loadSource('site-model-kit');
+  const {metroNearbyBuilders}=await loadSource('metro-nearby-models');
+  for(const site of sites.filter(s=>s.style==='dps')){
+    const {gate:[[a,b],[c,d]],paths:[[[doorX,doorZ]]]}=layouts[site.id];
+    const width=Math.hypot(c-a,d-b),dx=(c-a)/width,dz=(d-b)/width;
+    const across=(x,z)=>(z-b)*dx-(x-a)*dz;
+    const inward=Math.sign(across(doorX,doorZ));
+    const art=new SiteArt(site,{sampleSurface:(x,z)=>.015*(x-a)+.009*(z-b),surfaceGrids:[]},14);
+    const box=art.box.bind(art);
+    let porch=false;
+    art.box=(x,z,w,depth,h,y,color,angle=0,finish)=>{
+      if(Math.hypot(x-doorX,z-doorZ)<1.3&&w>.4&&depth>.1){
+        if(y>.25)porch=true;
+        for(const u of [-w/2,w/2])for(const v of [-depth/2,depth/2]){
+          const px=x+u*Math.cos(angle)+v*Math.sin(angle),pz=z-u*Math.sin(angle)+v*Math.cos(angle);
+          assert.ok(inward*across(px,pz)>.09,site.id+' porch crosses the gate line');
+        }
+      }
+      box(x,z,w,depth,h,y,color,angle,finish);
+    };
+    for(const _ of metroNearbyBuilders['metro-nearby:'+site.id](art)){}
+    assert.ok(porch,site.id+' missing its entrance canopy');
   }
 });

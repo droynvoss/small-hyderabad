@@ -7,9 +7,10 @@ import type { TerrainField } from './terrain';
 import type { MapPoint } from './transit-data';
 import { profiledWaterLift } from './map-geometry';
 import { sailingCourses } from './sailing-annexe-layout';
-import { sailingCourse, sailingDock } from './durgam-waterfront-paths';
+import { dinghy, jettyShade } from './sailing-dinghy';
+import { sailingCourse, sailingDock, pedalJetty, pedalBerths } from './durgam-waterfront-paths';
 import { cycleDistances, healthwaySectionFor, infrastructureSurvey as survey } from './infrastructure-places';
-import { infrastructurePoint, groundCurve, toyRailCurve, depotWashPath, depotWashCenter, depotWashAngle, depotWashLength,
+import { infrastructurePoint, groundCurve, toyRailCurve,
   lakeLevelAt, yachtCourses, marketTruckPath } from './infrastructure-paths';
 
 type Layer='traffic'|'boats'|'trains';
@@ -61,16 +62,6 @@ function batchPieces(root:T.Object3D) {
   }
 }
 
-function sail(root:T.Group,tone:Tone,tip:number) {
-  const geom=new T.BufferGeometry();
-  geom.setAttribute('position',new T.Float32BufferAttribute([0,.46,.04, 0,.16,.00, tip,.16,-.028],3));
-  geom.computeVertexNormals();
-  const material=paints[tone].clone();
-  material.side=T.DoubleSide;
-  const mesh=new T.Mesh(geom,material);
-  root.add(mesh);
-}
-
 function routeFollower(curve:T.CatmullRomCurve3,object:T.Object3D) {
   const position=new T.Vector3(),tangent=new T.Vector3();
   return (distance:number,side=0,reverse=false)=>{
@@ -89,37 +80,24 @@ function sailboats(group:T.Group,courses:MapPoint[][],surface:(x:number,z:number
   const hulls=courses.flatMap((points,course)=>{
     const curve=groundCurve(points,()=>0,0,true);
     const count=dinghies?4:3;
+    const palette=['#d45238','#2580b4','#239688','#e7aa38'];
     return Array.from({length:count},(_,index)=>{
-      const hull=new T.Group(),rig=new T.Group();
-      const livery:Tone[]=['rust','blue','teal','cream'];
-      const color=dinghies?livery[index]:index%2?(course?'teal':'blue'):'rust';
-      piece(hull,'white',0,0,0,.102,.057,.242,sphereGeometry);
-      piece(hull,color,0,.021,-.035,.104,.029,.257,sphereGeometry);
-      piece(hull,'metal',0,.183,.03,.018,.33,.018);
-      piece(hull,'charcoal',0,.064,-.043,.027,.054,.041,sphereGeometry);
-      piece(hull,'cream',0,.103,-.063,.033,.041,.034,sphereGeometry);
-      rig.rotation.y=.68;
-      sail(rig,dinghies?color:'white',.186);
-      sail(rig,dinghies?'white':color,-.086);
-      hull.add(rig);
-      for(const side of [-1,1]){
-        const wake=piece(hull,'foam',side*.053,-.011,-.40,.024,.012,.44,sphereGeometry);
-        wake.rotation.y=side*.14;
-      }
-      batchPieces(hull);
-      group.add(hull);
-      return {hull,rig,follow:routeFollower(curve,hull),period:dinghies?242:104+course*11,
+      const tint=dinghies?palette[index]:index%2?palette[course?2:1]:palette[0];
+      const {boat,body,rig}=dinghy(tint);
+      group.add(boat);
+      return {boat,body,rig:rig!,follow:routeFollower(curve,boat),period:dinghies?242:104+course*11,
         offset:dinghies?wrap(.035+index/count):index*.322+course*.118};
     });
   });
   return (time:number)=>{
-    for(const {hull,rig,follow,period,offset} of hulls){
+    for(const {boat,body,rig,follow,period,offset} of hulls){
       const t=wrap(time/period+offset);
       follow(t);
       const tilt=Math.sin(t*twoPi*3+.56);
-      hull.rotation.z=.151*tilt;
+      body.rotation.z=.151*tilt;
       rig.rotation.y=.62*Math.tanh(tilt*3);
-      hull.position.y=surface(hull.position.x,hull.position.z)+.031+Math.sin(time*1.7+offset*34)*.013;
+      boat.position.y=surface(boat.position.x,boat.position.z);
+      body.position.y=.031+Math.sin(time*1.7+offset*34)*.013;
     }
   };
 }
@@ -248,53 +226,6 @@ function miniatureTrain(group:T.Group,terrain:TerrainField) {
   };
 }
 
-function washTrain(group:T.Group,terrain:TerrainField) {
-  const floor=(x:number,z:number)=>terrain.sampleSurface(x,z);
-  const curve=groundCurve(depotWashPath,floor,.145),l=curve.getLength();
-  const cars=Array.from({length:3},(_,i)=>{
-    const car=new T.Group();
-    piece(car,'metal',0,.165,0,.303,.265,1.93);
-    piece(car,'white',0,.302,0,.297,.058,1.89);
-    piece(car,'teal',0,.126,0,.315,.055,1.92);
-    for(const side of [-1,1]){
-      for(const z of [-.75,-.38,0,.38,.75]){
-        piece(car,'glass',side*.154,.231,z,.010,.103,.218);
-        if(z!==0)piece(car,'metal',side*.158,.173,z+.131,.014,.195,.036);
-      }
-      for(const z of [-.66,.65])piece(car,'charcoal',side*.112,.039,z,.075,.070,.33);
-    }
-    if(i!==1){
-      const front=i===0?1:-1;
-      piece(car,'teal',0,.184,.923*front,.286,.260,.16,sphereGeometry);
-      piece(car,'glass',0,.245,1.056*front,.224,.077,.023);
-      piece(car,'lamp',-.092,.144,1.062*front,.042,.036,.022);
-      piece(car,'lamp',.092,.144,1.062*front,.042,.036,.022);
-    }
-    batchPieces(car);
-    group.add(car);
-    return routeFollower(curve,car);
-  });
-  const water=new T.Group();
-  water.position.set(depotWashCenter[0],floor(...depotWashCenter)+.19,depotWashCenter[1]);
-  water.rotation.y=-depotWashAngle;
-  const mist=Array.from({length:18},(_,i)=>{
-    const x=(i%6-2.5)*depotWashLength*.132,side=i<9?-1:1;
-    return {mesh:piece(water,'foam',x,.16,side*.28,.021,.021,.059,sphereGeometry),x,side};
-  });
-  group.add(water);
-  return (time:number)=>{
-    const phase=(1-Math.cos(time*.126))/2;
-    const head=5.6+(l-6.65)*phase;
-    cars.forEach((follow,i)=>follow((head-i*2.01)/l));
-    water.visible=head>l*.39&&head-5.05<l*.61;
-    if(water.visible)mist.forEach(({mesh,x,side},i)=>{
-      const t=wrap(time*2.01+i*.139);
-      mesh.position.set(x+Math.sin(t*Math.PI)*.064,.10+t*.31,side*(.29-t*.17));
-      mesh.scale.setScalar(.013+.028*Math.sin(t*Math.PI));
-    });
-  };
-}
-
 // One shared cyclist mesh. The six pedal poses are baked into the GLB so
 // individual riders need neither a skeleton nor an animation mixer.
 let riderTemplate:Promise<T.Mesh>|undefined;
@@ -308,7 +239,7 @@ function riderModel(){
 const framePaint=new T.MeshStandardMaterial({vertexColors:true,roughness:.64});
 export function bicycle(group:T.Group,tone:'teal'|'rust') {
   const bike=new T.Group();
-  bike.scale.setScalar(.15);
+  bike.scale.setScalar(.1); // Frame and animated cyclist are authored in metres.
   bike.add(new T.Mesh(cycleFrame(tone),framePaint));
   const crank=piece(bike,'metal',0,.28,0,.018,.301,.024);
   bike.visible=false;
@@ -350,7 +281,7 @@ function cyclists(group:T.Group,terrain:TerrainField,site:CitySite) {
 }
 
 // Short pairs on the broader stretches, with separate lines of travel.
-// Ease riders out at the ends before recycling them behind the next group.
+// Recycle riders at the path ends at their normal scale.
 function shoreCyclists(group:T.Group,terrain:TerrainField,site:CitySite){
   const {east,bridge,west,ghat}=necklaceWalks;
   const routes=site.key==='infra:necklace-road-north'?[east.slice(0,10),bridge.slice(5,13)]:
@@ -371,7 +302,6 @@ function shoreCyclists(group:T.Group,terrain:TerrainField,site:CitySite){
       return (time:number)=>{
         const t=wrap(.17+i*.263+time*(reverse?.51:.59)/length);
         follow(reverse?1-t:t,reverse?-.081:.081,reverse);
-        bike.scale.setScalar(.15*Math.min(1,Math.min(t,1-t)*length/.7));
         pedal(time*(reverse?6.4:7.3)+i);
       };
     });
@@ -449,7 +379,6 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
   switch(site.key){
     case 'infra:wind': update=turbine(group,terrain);break;
     case 'infra:ntr': update=miniatureTrain(group,terrain);layer='trains';break;
-    case 'infra:depot': update=washTrain(group,terrain);layer='trains';break;
     case 'infra:yacht': {
       const water=terrain.sample(...lakeLevelAt())+.12;
       update=sailboats(group,yachtCourses,()=>water);layer='boats';break;
@@ -463,15 +392,15 @@ export function createInfrastructureActivity(site:CitySite,terrain:TerrainField)
       const underway=new T.Group();
       group.add(underway);
       const sail=sailboats(underway,[sailingCourse],water,true);
+      const shade=jettyShade(pedalBerths);
+      shade.position.set(pedalJetty[0],water(...pedalJetty),pedalJetty[1]);
+      group.add(shade);
       const [[x,z],[a,b]]=sailingDock.ends;
-      for(const [along,color] of [[.29,'blue'],[.69,'rust']] as const){
-        const moored=new T.Group(),mx=x+(a-x)*along-.47,mz=z+(b-z)*along-.16;
-        moored.position.set(mx,water(mx,mz)+.029,mz);
+      for(const [along,color] of [[.29,'#2580b4'],[.69,'#d45238']] as const){
+        const {boat:moored}=dinghy(color,true);
+        const mx=x+(a-x)*along-.47,mz=z+(b-z)*along-.16;
+        moored.position.set(mx,water(mx,mz),mz);
         moored.rotation.y=Math.atan2(a-x,b-z);
-        piece(moored,'white',0,0,0,.095,.053,.228,sphereGeometry);
-        piece(moored,color,0,.025,0,.097,.021,.225,sphereGeometry);
-        piece(moored,'metal',0,.165,.026,.012,.30,.012);
-        piece(moored,'cream',0,.117,-.042,.037,.033,.16);
         group.add(moored);
       }
       update=(time,night)=>{

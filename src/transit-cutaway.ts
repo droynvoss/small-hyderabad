@@ -4,9 +4,9 @@ type Path={count:number;segments:readonly {a:Vector3;b:Vector3}[]};
 
 // Keep other labels away from the selected service, even as the camera
 // turns or a mobile details sheet changes its projection.
-export function serviceBounds(path:Path,m:readonly number[],width:number,height:number){
+export function serviceBounds(path:Path,m:readonly number[],width:number,height:number,limit=cars){
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
-  for(let i=0;i<path.count;i++){
+  for(let i=0;i<Math.min(limit,path.count);i++){
     const {a,b}=path.segments[i];
     for(let j=0;j<2;j++){
       const p=j?a:b;
@@ -20,7 +20,7 @@ export function serviceBounds(path:Path,m:readonly number[],width:number,height:
   return {x:(minX+maxX)/2,y:maxY+margin,w:maxX-minX+2*margin,h:maxY-minY+2*margin,landmark:true};
 }
 
-// The metro has three separately posed cars. Keep the aperture on the
+// Cover the three metro cars or the leading three railway vehicles. Keep the aperture on the
 // projected centreline of each car through bends, grades and interchanges.
 const cars=3;
 const fragment=`

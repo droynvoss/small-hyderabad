@@ -223,6 +223,12 @@ export function closeCanopyGeometry(variant:number) {
   return canopyShape(variant===0?3:variant,true);
 }
 
+// Both detail levels occupy the same ground. Keep the overlap short enough
+// to draw a single forest during close pans, with a smooth mid-distance blend.
+export function canopyDetail(span:number){
+  return 1-T.MathUtils.smoothstep(span,70,94);
+}
+
 export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:number,z:number)=>number,coverage:SiteCoverage|undefined,close:boolean) {
   if(!trees.length)return;
   const cells=new Map<string,CanopyTree[]>();
@@ -230,7 +236,9 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
     const dry=tree.kind==='scrub'||tree.kind==='understory';
     const seed=Math.abs(Math.round(tree.x*97+tree.z*73));
     const kind=dry?2:(Math.abs(Math.round(tree.x*107+tree.z*77))%4===0?1:0);
-    const grove=tree.kind==='grove';
+    // Understory never needs a specimen mesh. Preserve its ground position,
+    // squat scale and hue across the two tiers of the woodland.
+    const grove=tree.kind==='grove'||tree.kind==='understory';
     const garden=!coverage&&!dry&&tree.kind!=='survey-tree'&&tree.kind!=='sandalwood'&&tree.kind!=='verge';
     // Ordinary city trees arrive in 200-unit tiles. Align distant batches
     // with their quarters, retaining the fine street and KBR survey grids.
@@ -238,7 +246,7 @@ export function* buildCanopyBatches(group:T.Group,trees:CanopyTree[],terrain:(x:
     const mature=tree.h>.67&&!dry;
     const scanned=close&&mature&&seed%11===0;
     const detailedTree=(close||tree.kind==='survey-tree')&&mature&&seed%11<2;
-    const detailedShrub=dry&&(close||tree.kind==='understory')&&seed%7===0;
+    const detailedShrub=dry&&close&&seed%7===0;
     // Dense survey stands use the same stepped silhouette at both scales.
     // Reserve the high triangle botanical specimens for individual plantings.
     const shade=garden&&tree.s>.36&&(illustratedQuarter(tree.x,tree.z)?seed%3!==0:tree.s>.45&&seed%4===0);

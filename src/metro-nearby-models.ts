@@ -5,6 +5,7 @@ import { musarambaghGrounds } from './mall-grounds';
 import { musarambaghFront } from './galleria-fronts';
 import { compoundGrounds } from './compound-grounds';
 import { schoolSign } from './school-signs';
+import { schoolDoor, schoolPorch } from './school-courts';
 import { hospitalBadge } from './hospital-signs';
 import { commercialBlock } from './metro-commercial';
 import { stationContextBuilders } from './station-context-models';
@@ -51,7 +52,15 @@ function frontWall(art:SiteArt,p:Ring,spec:ContextSpec,faces=walls(art,p),shape=
   return faces.reduce((best,face)=>face.length>best.length?face:best);
 }
 
-function facadeWall(face:Wall,index:number,base:number,height:number,profile:Profile,kind:ContextSpec['style']){
+// Door to gate, in the same direction as the campus drives. Keep these
+// two axes here so other metro sites never need the full school layout.
+const schoolApproaches:Record<string,Ring>={
+  'dps-mahendra-hills':[[559.66,-456.85],[559.27,-457.04]],
+  'dps-nacharam':[[955.78,-386.97],[952.32,-378.38]],
+};
+
+function facadeWall(face:Wall,index:number,base:number,height:number,profile:Profile,kind:ContextSpec['style'],
+  door?:ReturnType<typeof schoolDoor>){
   const bays=Math.max(1,Math.round(face.length/profile.spacing));
   const levels=Math.max(1,Math.round(height/profile.floor));
   const story=(height-.12)/levels;
@@ -61,6 +70,7 @@ function facadeWall(face:Wall,index:number,base:number,height:number,profile:Pro
     if((kind==='cinema'||kind==='theatre')&&floor>0)continue;
     for(let bay=0;bay<bays;bay++){
       const a=(bay+.15)/bays,b=(bay+.83)/bays;
+      if(!floor&&door&&face===door.side&&a<door.t+door.width*.5/face.length&&b>door.t-door.width*.5/face.length)continue;
       const lit=(bay*13+floor*7+index*3)%13<3;
       const finish:Finish=lit?'lamp':'glass', color=lit?warm:profile.glass;
       face.panel(a,b,y+story*.18,y+story*.74,color,finish,.016);
@@ -315,7 +325,9 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
   const ground=spec.style==='esi'?p.map(([x,z])=>art.floor(x,z)):undefined;
   const y=ground?Math.max(...ground)+.045:art.floor(f.x,f.z);
   const custom=index===0?fronts[spec.id]:undefined;
-  const faces=walls(art,p),front=custom?faces[custom[0]]:frontWall(art,p,spec,faces,f);
+  const faces=walls(art,p),drive=index===0&&schoolApproaches[spec.id];
+  const door=drive?schoolDoor(faces,drive):undefined;
+  const front=door?.side??(custom?faces[custom[0]]:frontWall(art,p,spec,faces,f));
   const base=y-.042,height=Math.max(.36,h);
   const hall=spec.id==='hari-hara-kala-bhavan'&&index===0;
   const bawarchi=spec.id==='bawarchi-rtc-cross-roads';
@@ -338,7 +350,7 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
           face.panel(a,b,low+.088,low+.106,'#f3dfca','solid',.062);
         }
       }
-    }else facadeWall(face,side,base,height,profile,spec.style);
+    }else facadeWall(face,side,base,height,profile,spec.style,door);
   }
   if(spec.id==='railway-recruitment-board'){
     // The short projecting bay is already against the approach road.
@@ -401,7 +413,13 @@ function renderBlock(art:SiteArt,spec:ContextSpec,index:number) {
     stationGardens(art,spec.id);
   }else if(index===0){
     if(!bawarchi)lettering(art,front,spec,y,height,profile);
-    entrance(art,front,y,height,profile,spec.style);
+    if(door){
+      // The gate at Mahendra Hills is less than half a map unit from
+      // the wall. Seat the landing on the drive and leave both jambs free.
+      const [x,,z]=front.point(door.t,0,door.depth);
+      const sill=Math.max(y+.04,art.floor(x,z)+.075);
+      schoolPorch(art,door,{porch:'verandah',paint:[profile.wall,profile.trim,'#36574d']},sill,base+height,'');
+    }else if(!drive)entrance(art,front,y,height,profile,spec.style);
   }
   if(bawarchi&&index===0){
     front.panel(.05,.95,y+.52,y+.735,profile.glass,'glass',.024);

@@ -60,20 +60,20 @@ export function createUppalCricket(origin:MapPoint,floor:(x:number,z:number)=>nu
   }
   function player(i:number,x:number,z:number,heading:number,stride=0,arm=0,crouch=0){
     const across=Math.cos(heading),back=-Math.sin(heading),forwardX=-back,forwardZ=across;
-    const height=.152-crouch;
-    const step=Math.sin(stride)*.043;
-    const limb=(offset:number,advance:number)=>[x+offset*across+advance*forwardX,z+offset*back+advance*forwardZ];
+    // Keep the same pitch and crease. Only local kit and pose offsets are in body space.
+    const height=.106-crouch,step=Math.sin(stride)*.028;
     const i6=i*6;
-    put(kits,i6,x,height,z,.083,.105,.050,heading);
+    put(kits,i6,x,height,z,.039,.067,.031,heading);
     for(const side of [-1,1]){
-      const [ax,az]=limb(side*.053,step*side*.9+Math.abs(arm)*.021);
-      const [lx,lz]=limb(side*.019,-step*side*.7);
-      put(kits,i6+(side<0?1:2),ax,height+.011+Math.abs(arm)*.041,az,.024,.080,.025,heading,arm*side+stride%1*side*.22);
-      put(kits,i6+(side<0?3:4),lx,.052,lz,.030,.099,.030,heading,side*step*7);
+      const reach=step*side*.9+Math.abs(arm)*.014;
+      const ax=x+side*.024*across+reach*forwardX,az=z+side*.024*back+reach*forwardZ;
+      const lx=x+side*(.011*across-step*.7*forwardX),lz=z+side*(.011*back-step*.7*forwardZ);
+      put(kits,i6+(side<0?1:2),ax,height+.007+Math.abs(arm)*.027,az,.013,.055,.015,heading,arm*side+stride%1*side*.22);
+      put(kits,i6+(side<0?3:4),lx,.044-crouch*.5,lz,.017,.078-crouch,.020,heading,side*step*11);
     }
-    put(kits,i6+5,x,.013,z,.075,.023,.049,heading);
-    put(heads,i*2,x,height+.077,z,.056,.057,.053);
-    put(heads,i*2+1,x+forwardX*.008,height+.100,z+forwardZ*.008,.065,.031,.068,heading);
+    put(kits,i6+5,x,.008,z,.039,.016,.029,heading);
+    put(heads,i*2,x,height+.047,z,.025,.032,.026);
+    put(heads,i*2+1,x+forwardX*.004,height+.062,z+forwardZ*.004,.031,.016,.035,heading);
   }
 
   let lastTime=-1;
@@ -88,7 +88,7 @@ export function createUppalCricket(origin:MapPoint,floor:(x:number,z:number)=>nu
     const batZ=.83-1.66*crease;
     player(0,.20,batZ,crease>.025&&reset===0?Math.PI:-2.64,Math.sin(run*Math.PI)*t*10,1.23*swing);
     player(1,-.25,-.81+1.62*crease,crease>.025&&reset===0?0:.32,Math.sin(run*Math.PI)*t*10);
-    put(kits,playerCount*6,.277+swing*.046,.082+swing*.10,batZ-.009-swing*.083,.026,.132,.017,-.21,lerp(-.35,1.19,swing));
+    put(kits,playerCount*6,.237+swing*.033,.053+swing*.073,batZ-.006-swing*.055,.013,.088,.010,-.21,lerp(-.35,1.19,swing));
 
     const runup=smoothstep(t,.23,1.69),retreat=smoothstep(t,2.28,5.40);
     const bowling=smoothstep(t,1.26,1.67)-smoothstep(t,1.72,2.02);
@@ -105,11 +105,11 @@ export function createUppalCricket(origin:MapPoint,floor:(x:number,z:number)=>nu
       player(i+5,px,pz,Math.atan2(-px,-pz),move*Math.sin(t*7)*4,0,.019*(i===4?smoothstep(t,3.7,4.15)-smoothstep(t,4.20,4.55):0));
     }
 
-    let bx=-.07,bz=-.89,by=.22,size=0;
+    let bx=-.07,bz=-.89,by=.15,size=0;
     if(t>=1.68&&t<2.23){
       const progress=(t-1.68)/.55;
       bz=lerp(-.89,.76,progress);
-      by=progress<.68?lerp(.23,.014,progress/.68):lerp(.014,.11,(progress-.68)/.32);
+      by=progress<.68?lerp(.15,.01,progress/.68):lerp(.01,.074,(progress-.68)/.32);
       size=.030;
     }else if(t>=2.23&&t<4.26){
       const progress=(t-2.23)/2.03;
@@ -119,7 +119,7 @@ export function createUppalCricket(origin:MapPoint,floor:(x:number,z:number)=>nu
     }else if(t>=4.54&&t<5.53){
       const progress=(t-4.54)/.99;
       bx=lerp(2.79,.06,progress);bz=lerp(1.29,1.22,progress);
-      by=.13+.26*Math.sin(progress*Math.PI);size=.031;
+      by=.091+.26*Math.sin(progress*Math.PI);size=.031;
     }
     put(heads,playerCount*2,bx,by,bz,size,size,size);
     kits.instanceMatrix.needsUpdate=heads.instanceMatrix.needsUpdate=true;

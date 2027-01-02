@@ -1,11 +1,10 @@
 import type { CitySite } from './city-site-places';
 import { pointInPolygon,seededRandom } from './geo.mjs';
 import { yard } from './heritage-district-kit';
-import { poleLight,walls } from './hitec-facade';
-import { depotWashPath } from './infrastructure-paths';
+import { poleLight } from './hitec-facade';
 import { metroDepotDispatch } from './metro-depot-motion';
-import { blueGrade,blueReturn,blueSiding,depotCurve } from './metro-depot-routes';
-import { depotRails,depotShed,parkedTrain,solarRows } from './metro-depot-kit';
+import { blueGrade,blueSiding,blueReturn,depotCurve,yardGrade } from './metro-depot-routes';
+import { depotRails,shedFan,depotShed,parkedTrain,solarRows } from './metro-depot-kit';
 import type { SiteCoverage } from './site-detail-fade';
 import { frame,type Point3,type Ring,type SiteArt } from './site-model-kit';
 import { block,glazedLevel,lettering,roof } from './streetscape-model-kit';
@@ -13,7 +12,7 @@ import type { MapPoint } from './transit-data';
 import survey from './uppal-depot-survey.json';
 import { uppalControl,uppalGateway,uppalWorkshop } from './uppal-depot-architecture';
 
-const concrete='#b9b8a8',rail='#5d6e67',warm='#ead6a8';
+const concrete='#b9b8a8',rail='#5d6e67';
 const look={band:'punched',colors:['#697f81','#6f8889','#51696b'],frame:'#b9bdb3',pitch:.43} as const;
 
 function* depotBuilding(art:SiteArt,ring:Ring,h:number,label?:string,tone='#c8c4b6'){
@@ -58,7 +57,7 @@ function* fence(art:SiteArt,outline:Ring) {
 }
 
 function overhead(art:SiteArt,path:Ring,height:(x:number,z:number)=>number,arm=1.35) {
-  const line=depotCurve(art,path,height);
+  const line=depotCurve(path);
   const length=line.getLength();
   let previous:Point3|undefined;
   for(let d=2;d<length-1;d+=5.35){
@@ -103,36 +102,30 @@ function* uppalDepot(art:SiteArt) {
   yield* uppalControl(art,survey.control as Ring);
   yield* depotBuilding(art,survey.operations as Ring,1.28,'DEPOT OFFICES','#cac8bb');
   for(const [i,ring] of survey.service.entries())yield* depotBuilding(art,ring as Ring,i>4?.55:.78);
-  const wash=frame(survey.wash as Ring),w=yard(art,wash.x,wash.z,-wash.angle),wy=w.grade(0,0);
-  art.grade(survey.wash as Ring,.052,'#87958a');
-  for(const s of [-1,1])for(let i=0;i<7;i++){
-    const u=(i-3)*wash.w*.139,v=s*wash.d*.43;
-    w.box(u,v,.068,.062,.77,wy+.056,'#b2bcb1');
-    w.box(u+.084,v*.71,.087,.078,.50,wy+.21,i%3===0?'#4c827c':'#658d84','metal');
-    w.box(u,v*.53,.095,.063,.025,wy+.79,warm,'lamp');
-    art.beam(w.point(u,v,wy+.823),w.point(u,v*.41,wy+.947),.034,'#8c9d91');
-  }
-  w.box(0,0,wash.w+.089,wash.d+.102,.067,wy+.901,'#849fa0','metal');
-  lettering(walls(art,w.rectangle(wash.w*.47,0,.17,wash.d))[1],'TRAIN WASH',wy+.825,'#e3e2ce',.015,.5,.063);
-  for(const side of [-1,1]){
-    const p=w.at(side*wash.w*.25,0);
-    art.glow(...p,wy+.72,2.0,2.95);
-  }
   yield;
 }
 
 function* uppalYard(art:SiteArt) {
-  const track=(line:Ring,height:(x:number,z:number)=>number=()=>.125)=>depotCurve(art,line,height);
-  for(const [i,line] of (survey.sidings as Ring[]).entries()){
-    if(i===8||i===0||line.some(([x,z])=>x>979&&z<163))continue;
-    yield* depotRails(art,track(line));
-  }
-  yield* depotRails(art,track(blueSiding,blueGrade),(x,z)=>x>984&&blueGrade(x,z)>.42);
-  yield* depotRails(art,track(blueReturn.slice(0,6),()=>1.55),()=>true);
-  yield* depotRails(art,track(survey.testTrack as Ring));
-  yield* depotRails(art,track(depotWashPath));
-  overhead(art,blueSiding.slice(2,12),blueGrade,1.08);
-  overhead(art,survey.testTrack as Ring,()=>.125,1.07);
+  const workshop=frame(survey.workshop as Ring),stabling=frame(survey.stabling as Ring);
+  const bays=shedFan(workshop,7,3,3.15),stable=shedFan(stabling,4,1);
+  // Continue the workshop throat into the test line, joining the
+  // dispatch lead tangentially before the climb to Nagole.
+  bays[3].push(...survey.testTrack as Ring,blueSiding[10]);
+  stable[1].push([939.74,178.62],[941.34,175.04],blueSiding[6]);
+  for(const path of [...bays,...stable])yield* depotRails(art,path);
+  yield* depotRails(art,blueSiding,blueGrade,blueReturn,true);
+  // The storage roads have individual stops at the south fence and
+  // successively join a single ladder from the east.
+  const storage:Ring[]=[
+    [[939.19,206.49],[941.14,190.55],[941.28,188.61],blueSiding[3]],
+    [[939.75,206.60],[942.22,185.26],[942.08,183.73],blueSiding[4]],
+    [[940.18,206.68],[943.12,181.86],[942.82,179.40],blueSiding[5]],
+    [[941.43,206.78],[944.87,178.6],[944.27,174.92],blueSiding[6]],
+    [[941.87,206.85],[944.64,184.01],[944.76,181.51],[944.87,178.6]],
+  ];
+  for(const path of storage)yield* depotRails(art,path,yardGrade,undefined,true);
+  overhead(art,blueSiding.slice(6,13),blueGrade,1.08);
+  overhead(art,bays[3].slice(2,-1),yardGrade,1.07);
   for(const [i,[x,z]] of ([[946.63,177.81],[945.40,184.25],[944.12,191.0]] as Ring).entries()){
     const q=yard(art,x,z,1.74),y=q.grade(0,0);
     q.box(0,0,.133,.128,.073,y+.034,concrete);
@@ -141,9 +134,8 @@ function* uppalYard(art:SiteArt) {
     q.box(.049,0,.012,.046,.037,y+.617,i===1?'#b6715f':'#99b38b','accent-lamp');
     q.box(-.19,.07,.20,.152,.217,y+.046,'#89958c');
   }
-  const workshop=frame(survey.workshop as Ring),stabling=frame(survey.stabling as Ring);
-  for(const bay of [0,2,5])parkedTrain(art,workshop,bay,7,workshop.w*.47+(bay===2?.86:-.44));
-  parkedTrain(art,stabling,1,4,stabling.w*.44);
+  for(const bay of [0,2,5])parkedTrain(art,workshop,bay,7,workshop.w*.5-(bay===2?1.09:1.44));
+  parkedTrain(art,stabling,1,4,stabling.w*.5-1.08);
   for(const ring of survey.solar){solarRows(art,ring as Ring);yield;}
   const pad=frame(survey.power as Ring),q=yard(art,pad.x,pad.z,-pad.angle);
   art.grade(survey.power as Ring,.051,'#a6a79a');

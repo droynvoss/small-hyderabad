@@ -1,4 +1,3 @@
-import * as T from 'three';
 import type { CitySite } from './city-site-places';
 import { addDistrictTree } from './district-tree-art';
 import { pointInPolygon } from './geo.mjs';
@@ -7,42 +6,16 @@ import { poleLight } from './hitec-facade';
 import survey from './miyapur-depot-survey.json';
 import type { SiteCoverage } from './site-detail-fade';
 import { metroDepotDispatch } from './metro-depot-motion';
-import { depotRails,depotShed,parkedTrain,solarRows } from './metro-depot-kit';
-import { depotRun, redGrade, redSiding } from './metro-depot-routes';
+import { depotRails,shedFan,depotShed,parkedTrain,solarRows } from './metro-depot-kit';
+import { redGrade, redSiding, redMain } from './metro-depot-routes';
 import { frame, type Point3, type Ring, type SiteArt } from './site-model-kit';
 import { block, roof } from './streetscape-model-kit';
-import type { MapPoint } from './transit-data';
 
 const slab='#bbb8aa',light='#efdbb5';
 const forecourt=survey.apron as Ring;
 const main=frame(survey.workshop as Ring);
 const covered=frame(survey.stabling as Ring);
 const turn=-main.angle;
-const railSide=(f:ReturnType<typeof frame>,d:number,inset:number)=>f.at(f.w*.5+d,inset);
-
-function curve(path:Ring,floor:SiteArt['floor'],ramp=0) {
-  const origin=path[0];
-  return new T.CatmullRomCurve3(path.map(([x,z])=>{
-    const t=Math.max(0,1-Math.hypot(x-origin[0],z-origin[1])/27);
-    return new T.Vector3(x,floor(x,z)+.125+ramp*t*t*(3-2*t),z);
-  }),false,'centripetal');
-}
-
-function* tracks(art:SiteArt,path:Ring,ramp=0,elevated=false){
-  const floor=elevated?(x:number,z:number)=>art.floor(x,z)+1.39:art.floor;
-  yield* depotRails(art,curve(path,floor,ramp),()=>elevated);
-}
- 
-function shedBranch(f:ReturnType<typeof frame>,bay:number,count:number):Ring{
-  const v=((bay+.5)/count-.5)*f.d;
-  const first=railSide(f,-f.w*.87,v),a=railSide(f,.12,v),b=railSide(f,4.8,v);
-  const south=f===main;
-  const trail:MapPoint[]=south?[[-975.6,-1072.2],[-969.1,-1066.6],[-966.4,-1058.5]]:
-    [[-974.9,-1080.2],[-968.9,-1073.8],[-965.7,-1066.7]];
-  const offset=(bay-(count-1)/2)*.20;
-  return [first,a,b,...trail.map(([x,z],i):MapPoint=>[x,z+offset*((4-i)/3)]),[south?-966.74:-965.87,south?-1054.7:-1054.3]];
-}
-
 function catenary(art:SiteArt,path:Ring) {
   let previous:Point3|undefined;
   for(const [i,[x,z]] of path.entries()){
@@ -145,20 +118,20 @@ export function* miyapurDepot(art:SiteArt) {
     w.box(u,0,.062,wash.d*.93,.04,wy+.706,light,'lamp');
     for(const v of [-.12,.12])w.box(u,v,.074,.068,.47,wy+.14,'#527b85','metal');
   }
-  yield* tracks(art,[wash.at(-wash.w*.65,0),wash.at(wash.w*.54,0),main.at(-main.w*.47,2.7),main.at(main.w*.36,3.1)]);
-  for(const [bays,f] of [[6,main],[3,covered]] as const){
-    for(let i=0;i<bays;i++){
-      if(f!==main||i!==3)yield* tracks(art,shedBranch(f,i,bays));
-      if((f===main&&[0,2,5].includes(i))||(f===covered&&i===0))parkedTrain(art,f,i,bays,f.w*.5-.07);
-    }
-  }
-  yield* depotRails(art,new T.CatmullRomCurve3(redSiding.map(([x,z])=>new T.Vector3(x,art.floor(x,z)+redGrade([x,z]),z)),false,'centripetal'));
-  yield* tracks(art,survey.leadB as Ring,1.39);
-  yield* tracks(art,[[-1017.71,-1020.25],[-1013.34,-1019.31],[-1003,-1019.25],[-993.2,-1019.24],[-981.2,-1019.17]],0,true);
-  yield* tracks(art,depotRun('metro-red')[1].points.slice(0,6),0,true);
-  for(const track of survey.crossovers)yield* tracks(art,track as Ring);
-  catenary(art,survey.leadA as Ring);
-  catenary(art,survey.leadB as Ring);
+  const through=shedFan(main,6,3),storage=shedFan(covered,3,1);
+  // Bay four carries the dispatch train all the way to the reversing
+  // point. The stabling shed joins it at the foot of the ramp.
+  storage[1].push([-974.9,-1080.2],[-968.9,-1073.8],[-965.7,-1066.7],[-965.72,-1060.1],redSiding[6]);
+  for(const [bay,path] of through.entries())if(bay!==3)yield* depotRails(art,path);
+  for(const path of storage)yield* depotRails(art,path);
+  yield* depotRails(art,redSiding,redGrade,redMain);
+  // The wash is a dead end on the south side of the inspection hall.
+  yield* depotRails(art,[wash.at(-wash.w*.62,0),wash.at(wash.w*.51,0),
+    main.at(-main.w*.45,2.64),main.at(main.w*.47,2.64),
+    main.at(main.w*.5+1.17,2.04),through[5][2]],undefined,undefined,true);
+  for(const bay of [0,2,5])parkedTrain(art,main,bay,6,main.w*.5-1.02);
+  parkedTrain(art,covered,0,3,covered.w*.5-1.02);
+  catenary(art,redSiding.slice(2,12));
   for(const solar of survey.solar){solarRows(art,solar as Ring);yield;}
   const power=frame(survey.substation as Ring), powerY=art.floor(power.x,power.z);
   const s=yard(art,power.x,power.z,-power.angle);

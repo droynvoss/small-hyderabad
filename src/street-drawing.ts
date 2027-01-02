@@ -121,6 +121,8 @@ export function gardenEntry(cx:number,cz:number,nx:number,nz:number,length:numbe
   return half;
 }
 
+// Outer edge of the slip road just after the fork, 13 m along its straight.
+const ridersX=-1174.81,ridersZ=-68.12;
 const capacity=4096;
 // The displayed court reservations, parked bikes and geometry must change
 // together. Refill the spare batch in short slices as the camera moves.
@@ -129,9 +131,37 @@ export class StreetDrawing {
   private front?:StreetBatch;
   private spare?:StreetBatch;
   private work?:Generator<void>;
+  private riders?:ReturnType<typeof import('./roadside-riders').placedRiders>;
+  get gathering(){
+    return this.group.visible&&this.riders?.mesh.visible?this.riders.gather:undefined;
+  }
+  private makeRiders?:typeof import('./roadside-riders').placedRiders;
+  private requestedRiders=false;
   get pending(){return !!this.work;}
   get plots(){return this.front?.plots;}
   get parking(){return this.front?.parking??[];}
+
+  private updateRiders(near:boolean,tiles:T.Object3D[],ground:Ground,moving:boolean){
+    const ready=near&&tiles.some(tile=>{
+      const bounds=tile.userData.streetBounds;
+      return bounds&&ridersX>=bounds[0]&&ridersX<bounds[2]&&ridersZ>=bounds[1]&&ridersZ<bounds[3]&&streetPropsReady(tile);
+    });
+    if(this.riders){
+      this.riders.mesh.visible=ready;
+      return;
+    }
+    if(!ready||moving)return;
+    if(!this.makeRiders){
+      if(this.requestedRiders)return;
+      this.requestedRiders=true;
+      void import('./roadside-riders').then(({placedRiders})=>{
+        this.makeRiders=placedRiders;
+      }).catch(error=>console.warn('Roadside scene unavailable',error));
+      return;
+    }
+    this.riders=this.makeRiders(ridersX,ridersZ,ground);
+    this.group.add(this.riders.mesh);
+  }
 
   update(tiles:T.Object3D[],target:T.Vector3,span:number,aspect:number,ground:Ground,daylight:number,moving=false){
     this.group.visible=span<34;
@@ -144,6 +174,8 @@ export class StreetDrawing {
     let key=0;
     for(const tile of tiles)if(streetPropsReady(tile)&&tile.userData.style)
       key=(Math.imul(key,31)+tile.id*4+(tile.userData.roadClearance?.revision??0)*17+Number(tile.userData.style.trees.visible)+2*Number(tile.userData.style.mass.visible))|0;
+    const atBikes=span<24&&Math.abs(target.x-ridersX)<required&&Math.abs(target.z-ridersZ)<required;
+    if(atBikes||this.riders?.mesh.visible)this.updateRiders(atBikes,tiles,ground,moving);
     this.front?.light(span,daylight);
     if(this.front?.covers(key,target,reach,required)){
       this.work=undefined;

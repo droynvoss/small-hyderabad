@@ -160,16 +160,16 @@ function figure(art:SiteArt,face:Wall,t:number,depth:number,offset:number,shirt:
   const ahead:[number,number]=[Math.sin(turn),Math.cos(turn)];
   const skin='#a57961',slate='#4f4e4a';
   for(const side of [-1,1]){
-    art.box(x+side*across[0]*.018,z+side*across[1]*.018,.026,.031,.073,y,slate,turn);
-    art.box(x+side*across[0]*.018+ahead[0]*.005,z+side*across[1]*.018+ahead[1]*.005,.027,.036,.012,y,'#4d423b',turn);
-    const shoulder:Point3=[x+side*across[0]*.031,y+.131,z+side*across[1]*.031];
+    art.box(x+side*across[0]*.012,z+side*across[1]*.012,.019,.024,.073,y,slate,turn);
+    art.box(x+side*across[0]*.012+ahead[0]*.005,z+side*across[1]*.012+ahead[1]*.005,.020,.03,.012,y,'#4d423b',turn);
+    const shoulder:Point3=[x+side*across[0]*.021,y+.131,z+side*across[1]*.021];
     const wrist=side===1&&hand?hand:[shoulder[0]+ahead[0]*.017,y+.083,shoulder[2]+ahead[1]*.017] as Point3;
-    art.beam(shoulder,wrist,.019,shirt);
+    art.beam(shoulder,wrist,.012,shirt);
     art.rock(wrist[0],wrist[2],.009,.009,wrist[1]-.005,skin);
   }
-  art.box(x,z,.067,.039,.077,y+.063,shirt,turn);
-  art.rock(x+ahead[0]*.006,z+ahead[1]*.006,.023,.025,y+.143,skin,turn);
-  art.rock(x,z,.022,.014,y+.162,'#4c423a',turn);
+  art.box(x,z,.046,.033,.070,y+.069,shirt,turn);
+  art.rock(x+ahead[0]*.006,z+ahead[1]*.006,.017,.022,y+.145,skin,turn);
+  art.rock(x,z,.018,.012,y+.161,'#4c423a',turn);
 }
 
 function threshold(art:SiteArt,face:Wall,[a,b]:Span,reach:number,style:Style) {

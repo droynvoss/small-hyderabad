@@ -152,7 +152,71 @@ export function fitParallelRoads(roads) {
       widths.set(road,Math.max(.36,width*.42,spacing/matched*.78,target));
     }
   }
-  return road=>widths.get(road)??pavementWidth(road);
+  const fitted=road=>widths.get(road)??pavementWidth(road);
+  // Use the existing spatial buckets before releasing them. A slip can
+  // meet the middle of a long through segment, even across batch borders.
+  const linkMouths=new WeakMap();
+  for(const [road,list] of segments){
+    if(!road.k.endsWith('_link')||road.y||road.profile||road.mergeAt||!list.length)continue;
+    for(const [x,z] of [road.p[0],road.p.at(-1)]){
+      const i=Math.floor(x/cellSize),j=Math.floor(z/cellSize);
+      let best=.115,host;
+      for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+        const bucket=index.get(a)?.get(b);
+        if(!bucket)continue;
+        for(const e of bucket){
+          const r=e.road;
+          if(r.y||r.profile||r.k.endsWith('_link'))continue;
+          const u=x-e.x,v=z-e.z,along=u*e.dx+v*e.dz;
+          if(along<-.01||along>e.length+.01)continue;
+          const distance=Math.abs(u*e.dz-v*e.dx);
+          if(distance>=best)continue;
+          best=distance;host=r;
+        }
+      }
+      if(!host)continue;
+      // Fit both the asphalt cap and its shoulder inside the through lane.
+      // The nominal width stays intact for routing and vehicle positioning.
+      const scale=Math.min(1,Math.max(.28,(fitted(host)-2*best-.09)/(fitted(road)+.123)));
+      const mouths=linkMouths.get(road)??[];
+      mouths.push({x,z,scale,kind:host.k});
+      linkMouths.set(road,mouths);
+    }
+  }
+  return Object.assign(fitted,{linkMouths,corners:streetCorners(segments,fitted)});
+}
+
+// Treat two equal-width ways that form a bend as one continuous strip.
+// Store only the exceptional corners. Shared points can belong to either
+// end of either way, so the renderer chooses the sign of the bisector.
+function streetCorners(segments,width){
+  const ends=new Map(),corners=new WeakMap();
+  for(const [road,list] of segments){
+    if(road.y||road.profile||!list.length)continue;
+    for(const atStart of [true,false]){
+      const point=road.p[atStart?0:road.p.length-1],id=roadVertexKey(point);
+      if(ends.get(id)===null)continue;
+      const edge=atStart?list[0]:list.at(-1),dir=atStart?1:-1;
+      const arm={point,road,x:dir*edge.dx,z:dir*edge.dz,length:edge.length};
+      const pair=ends.get(id);
+      if(!pair)ends.set(id,[arm]);
+      else if(pair.length===1)pair.push(arm);
+      else ends.set(id,null);
+    }
+  }
+  for(const pair of ends.values()){
+    if(pair?.length!==2)continue;
+    const [a,b]=pair;
+    if(a.road.k!==b.road.k||a.road.k.endsWith('_link')||width(a.road)!==width(b.road))continue;
+    const dot=a.x*b.x+a.z*b.z;
+    // Avoid extending hairpins or folding a kerb back over a short stub.
+    if(dot<-.97||dot>.25||Math.min(a.length,b.length)<width(a.road)*.5+.4)continue;
+    const sin=Math.sqrt(1-dot*dot);
+    const normal=[(a.x+b.x)/sin,(a.z+b.z)/sin];
+    corners.set(a.point,normal);
+    corners.set(b.point,normal);
+  }
+  return corners;
 }
 
 // Survey coordinates already have two decimals. Use compact integer keys

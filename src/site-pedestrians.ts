@@ -8,7 +8,7 @@ export type PedestrianRoute={path:Ring;count:number;speed:number;offset:number;l
 const shirts=['#ae6a59','#4d8583','#d0ae68','#d5c7ac','#70845c','#8f7185','#ac7c58','#477888'];
 const complexions=['#c18e68','#9e6c50','#865b43','#ddb18b'];
 
-function prepareRoute(route:PedestrianRoute,center:MapPoint) {
+export function prepareRoute(route:PedestrianRoute,center:MapPoint) {
   const points:MapPoint[]=[];
   const distances:number[]=[0];
   let length=0;
@@ -31,7 +31,7 @@ function prepareRoute(route:PedestrianRoute,center:MapPoint) {
   return {...route,points,distances,length};
 }
 
-function sampleRoute({points,distances}:ReturnType<typeof prepareRoute>,distance:number,out:T.Vector3) {
+export function sampleRoute({points,distances}:ReturnType<typeof prepareRoute>,distance:number,out:T.Vector3) {
   let low=0,high=distances.length-1;
   while(high-low>1){
     const middle=(high+low)>>>1;
@@ -47,7 +47,14 @@ export function createPedestrianFigures(count:number,coverage?:SiteCoverage){
   const material=new T.MeshStandardMaterial({roughness:.89,flatShading:true});
   applyIllustratedMaterial(material,.36,'model');
   if(coverage)applySiteCoverage(material,coverage,true);
-  const bodies=new T.InstancedMesh(new T.BoxGeometry(1,1,1),material,count*8);
+  // Taper sleeves, trouser legs and waists without extra vertices or instances.
+  const body=new T.BoxGeometry(1,1,1),positions=body.attributes.position;
+  for(let i=0;i<positions.count;i++)if(positions.getY(i)<0){
+    positions.setX(i,positions.getX(i)*.82);
+    positions.setZ(i,positions.getZ(i)*.84);
+  }
+  body.computeVertexNormals();
+  const bodies=new T.InstancedMesh(body,material,count*8);
   const heads=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,count*2);
   bodies.name='pedestrian-bodies';
   heads.name='pedestrian-heads';
@@ -70,7 +77,7 @@ export function createPedestrianFigures(count:number,coverage?:SiteCoverage){
     pose.updateMatrix();
     mesh.setMatrixAt(index,pose.matrix);
   };
-  function put(index:number,x:number,y:number,z:number,yaw:number,step:number,size=1,luggage=false,identity=index,crew=false){
+  function put(index:number,x:number,y:number,z:number,yaw:number,step:number,luggage=false,identity=index,crew=false){
     const token=crew?~identity:identity;
     if((identities?.[index]??index)!==token){
       identities??=Int32Array.from({length:count},(_,i)=>i);
@@ -78,22 +85,22 @@ export function createPedestrianFigures(count:number,coverage?:SiteCoverage){
       dress(index,identity,crew);
       changed=true;
     }
-    const bob=.003*Math.abs(step),c=Math.cos(yaw),s=Math.sin(yaw);
-    const scale=(.93+identity%4*.065)*size;
+    // One map unit is ten metres. At rest the crown is 1.76 m above the sole.
+    const bob=.002*Math.abs(step),c=Math.cos(yaw),s=Math.sin(yaw);
     const limb=(part:number,side:number,forward:number,height:number,pitch:number,w:number,h:number,d:number)=>{
-      write(bodies,index*8+part,x+(side*c+forward*s)*scale,y+height*scale,z+(-side*s+forward*c)*scale,yaw,pitch,w*scale,h*scale,d*scale);
+      write(bodies,index*8+part,x+side*c+forward*s,y+height,z-side*s+forward*c,yaw,pitch,w,h,d);
     };
-    limb(0,0,0,.112+bob,0,.049,.066,.035);
+    limb(0,0,0,.1095+bob,0,.038,.065,.029);
     const bag=identity%3===1;
-    if(luggage)limb(7,.049,-.038,.048,-.16,.034,.078,.046);
-    else limb(7,0,-.026,.115+bob,0,bag?.039:0,bag?.044:0,bag?.024:0);
-    write(heads,index*2,x,y+(.161+bob)*scale,z,yaw,0,.023*scale,.026*scale,.023*scale);
-    write(heads,index*2+1,x-.004*scale*s,y+(.174+bob)*scale,z-.004*scale*c,yaw,0,.024*scale,.015*scale,.024*scale);
+    if(luggage)limb(7,.041,-.038,.042,-.16,.032,.075,.043);
+    else limb(7,0,-.019,.115+bob,0,bag?.030:0,bag?.040:0,bag?.019:0);
+    write(heads,index*2,x,y+.154+bob,z,yaw,0,.014,.018,.015);
+    write(heads,index*2+1,x-.002*s,y+.165+bob,z-.002*c,yaw,0,.015,.013,.016);
     for(const side of [-1,1]){
       const part=side<0?1:2, stride=side*step;
-      limb(part,side*.013,stride*.016,.044,-stride*.61,.021,.080,.022);
-      limb(part+2,side*.030,-stride*.012,.103+bob,stride*.54,.014,.056,.016);
-      limb(part+4,side*.013,stride*.038+.006,.010+Math.max(0,-stride)*.012,0,.021,.013,.035);
+      limb(part,side*.010,stride*.013,.044,-stride*.45,.016,.079,.018);
+      limb(part+2,side*.021,-stride*.012,.106+bob,stride*.54,.011,.061,.014);
+      limb(part+4,side*.010,stride*.029+.005,.007+Math.max(0,-stride)*.009,0,.016,.014,.026);
     }
   }
   function uploadPoses(mesh:T.InstancedMesh){

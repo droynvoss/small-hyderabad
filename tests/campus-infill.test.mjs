@@ -56,6 +56,22 @@ function intersects(path,wall){
   return false;
 }
 
+test('Pratibha balcony and landing sit fully inside the oblique entrance',async()=>{
+  const {schoolDrive,schoolDoor}=await loadSource('school-courts');
+  const {walls}=await loadSource('hitec-facade');
+  const {gate,paths,driveWidth,blocks}=plans['pratibha-high-school'];
+  const drive=schoolDrive('pratibha-high-school',paths[0]);
+  const door=schoolDoor(walls({},blocks[0][0]),drive,driveWidth*1.21);
+  assert.ok(door);
+  const [[x,z],[a,b]]=gate;
+  const {side,t,width,depth}=door;
+  for(const sign of [-1,1])for(const offset of [0,depth+.04]){
+    const [u,,v]=side.point(t+sign*(width/2+.011)/side.length,0,offset);
+    const clearance=((u-x)*(b-z)-(v-z)*(a-x))/Math.hypot(a-x,b-z);
+    assert.ok(clearance>.10,'porch crosses the gate or its end caps');
+  }
+});
+
 test('school drives and Boulder Hills entrances stay clear of perimeter walls',()=>{
   const precincts=JSON.parse(readFileSync(new URL('../src/boulder-precincts.json',import.meta.url),'utf8'));
   for(const [id,plan] of Object.entries({...plans,...precincts})){

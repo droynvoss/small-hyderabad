@@ -42,9 +42,9 @@ const campusCatalog=new Set([
   'campus-infill-places.ts','campus-infill-index.json','boulder-ownership.json',
 ]);
 
-const vegetationData=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json']);
+const vegetationModules=new Set(['vegetation-meshes.json','shade-trunk.json','braou-canopy.json','kbr-canopy.ts','regional-trees.ts']);
 const transportRenderers=new Set([
-  'rail-display.ts','level-crossings.ts','rail-crossing-models.ts','motion.ts','civic-structures.ts','road-signals.mjs','traffic-signals.ts','street-lights.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
+  'rail-display.ts','level-crossings.ts','rail-crossing-models.ts','motion.ts','road-vehicle-art.ts','live-transport.ts','observed-aircraft.ts',
   'begumpet-detail.ts','airport-activity.ts','gate-service.ts','airport-pavement.ts','airport-service.ts','airport-taxi.ts','airport-flight-demo.ts',
 ]);
 
@@ -118,10 +118,13 @@ export default defineConfig(async ({ command, mode }) => {
             if (file==='iit-hyderabad-places.ts'||file==='nh65-places.ts') return 'western-places';
             if (file==='iit-hyderabad-road-corrections.json'||file==='iit-hyderabad-landcover.json') return 'western-surveys';
             if (siteFootprintData.has(file)) return 'map-site-footprints';
-            if (vegetationData.has(file)) return 'map-vegetation-data';
+            if (vegetationModules.has(file)) return 'map-vegetation-data';
             if (['airline-wordmarks.json','airline-art.ts','aircraft-livery.ts','branded-aircraft-paint.ts',
               'airframe-mesh.ts','aircraft-kind.ts','helicopter-model.ts','aircraft-lights.ts','aircraft-shadows.ts','flight-airports.json'].includes(file)) return 'map-liveries';
-            if (['neighbourhood-facades.ts','building-art.ts','block-context.ts','district-art-palette.ts','road-finish.ts','solar-shadow.ts',
+            // Group fixed street elements with facades. Keep canopy meshes
+            // in the vegetation chunk so the shell does not preload tree data.
+            if (['civic-structures.ts','street-lights.ts','traffic-signals.ts','road-signals.mjs',
+              'neighbourhood-facades.ts','building-art.ts','block-context.ts','district-art-palette.ts','road-finish.ts','solar-shadow.ts',
               'map-road-canopies.ts','street-terraces.ts','tree-crown.ts','woodland.ts','landmark-ink.ts'].includes(file)) return 'map-facades';
             if (transportRenderers.has(file)) return 'map-transport';
             if (file==='express-service-roster.json'||file==='express-rail-corridors.json') return 'express-rail-data';
@@ -162,6 +165,22 @@ export default defineConfig(async ({ command, mode }) => {
     plugins: [
       distribution?.plugin,
       surveyDevPlugin(),
+      {
+        name: 'exclude-map-diagnostics',
+        apply: 'build',
+        generateBundle(_, bundle) {
+          for (const chunk of Object.values(bundle)) {
+            if (chunk.type !== 'chunk') continue;
+            const diagnostic = chunk.moduleIds.find(id =>
+              /\/src\/(?:map-regression-probe|frontage-inspector|frontage-review)\.[cm]?[jt]s\b/.test(id) ||
+              /\/scripts\/(?:spatial-review|spatial-export|measure-map|check-landmark-clearance)\.mjs\b/.test(id) ||
+              /\.test\.[cm]?[jt]s\b/.test(id));
+            if (diagnostic) this.error('Development module in client build: ' + diagnostic);
+            if (/\.audit\??\.(?:drives|boundaries|roadEdges)\b/.test(chunk.code))
+              this.error('Offline landmark survey code in ' + chunk.fileName);
+          }
+        },
+      },
       await siteMetadata(env),
       {
         name: 'hyderabad-local-transport-endpoints',

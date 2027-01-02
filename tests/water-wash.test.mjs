@@ -17,7 +17,19 @@ test('the plain wash and the shoreline use the same pigment, solar clock and wav
     return shader.uniforms;
   };
   const plain=compile(base),bank=compile(water.material);
-  for(const key of ['waterPigment','safTime','safSolar'])assert.equal(plain[key].value,bank[key].value);
+  for(const key of ['waterPigment','safWaves','safTime','safSolar'])assert.equal(plain[key].value,bank[key].value);
+  const slopes=plain.safWaves.value;
+  assert.equal(slopes.format,T.RGFormat);
+  assert.equal(slopes.image.data.byteLength,32768);
+  assert.equal(slopes.wrapS,T.RepeatWrapping);
+  assert.equal(slopes.wrapT,T.RepeatWrapping);
+  assert.equal(slopes.generateMipmaps,true);
+  assert.equal(slopes.minFilter,T.LinearMipmapLinearFilter);
+  for(const channel of [0,1]){
+    const values=slopes.image.data.filter((_,i)=>i%2===channel);
+    assert.ok(Math.max(...values)-Math.min(...values)>80);
+    assert.ok(Math.abs(values.reduce((a,b)=>a+b,0)/values.length-127.5)<1);
+  }
   const {width,height,data}=bank.safBank.value.image;
   assert.equal(data.length,width*height);
   assert.ok(data[width*32+25]<data[width*32+12],'a dry island also has a bank');
@@ -92,4 +104,143 @@ test('Mir Alam shoreline follows every arch and matches all four dry islands',as
   const {islands}=await read('src/mir-alam-verges.json');
   assert.equal(holes.length,4);
   assert.deepEqual(holes.map(h=>h.slice(0,-1)),islands.map(islandBank));
+});
+
+test('a local mirror tracks the real mesh, reuses pans and zooms, and restores render state',async()=>{
+  const {WaterReflection}=await loadSource('water-reflection');
+  const origin=new T.Vector3(13,4,27);
+  const mirror=new WaterReflection(origin,6,128);
+  const camera=new T.OrthographicCamera();
+  camera.position.copy(origin).add(new T.Vector3(0,10,10));
+  camera.lookAt(origin);
+  const object=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());
+  object.position.copy(origin);
+  const previous={},sky=new T.Color('#87cce3');
+  let passes=0,current=previous,alpha=1,clear=sky.clone();
+  const renderer={
+    getRenderTarget:()=>current,setRenderTarget:t=>{current=t;},
+    getClearAlpha:()=>alpha,getClearColor:c=>c.copy(clear),
+    setClearColor:(c,a)=>{clear.set(c);alpha=a;},
+    render(scene){
+      passes++;
+      assert.equal(scene.children.length,1);
+      assert.equal(scene.children[0].geometry,object.geometry);
+      assert.deepEqual(scene.children[0].matrixWorld,object.matrixWorld);
+      assert.equal(current.width,128);
+      assert.equal(alpha,0);
+    },
+  };
+  mirror.update(renderer,camera,object,false,0);
+  assert.equal(mirror.strength.value,0);
+  // A point above the water reflects towards the viewer by its height
+  // at a 45° view. Their projections must meet on the same texel.
+  const high=origin.clone().add(new T.Vector3(0,2,0)).applyMatrix4(mirror.projection.value);
+  const wet=origin.clone().add(new T.Vector3(0,0,2)).applyMatrix4(mirror.projection.value);
+  assert.ok(Math.hypot(high.x-wet.x,high.y-wet.y)<1e-6);
+  camera.position.x+=8;
+  camera.zoom=2;
+  camera.updateProjectionMatrix();
+  assert.equal(mirror.update(renderer,camera,object,true,450),false);
+  assert.equal(mirror.strength.value,1);
+  assert.equal(passes,1);
+  camera.lookAt(origin);
+  mirror.update(renderer,camera,object,true,500);
+  assert.equal(passes,1);
+  assert.equal(mirror.strength.value,0);
+  mirror.update(renderer,camera,object,false,620);
+  assert.equal(passes,2);
+  assert.equal(current,previous);
+  assert.equal(alpha,1);
+  assert.ok(clear.equals(sky));
+  mirror.invalidate();
+  mirror.update(renderer,camera,object,false,890);
+  assert.equal(passes,3,'a restored GL context needs a fresh texture');
+  object.visible=false;
+  mirror.update(renderer,camera,object,false,1000);
+  assert.equal(mirror.strength.value,0);
+  mirror.dispose();
+  object.geometry.dispose();
+  object.material.dispose();
+});
+
+test('reflected ripples keep the same displacement across different lake capture sizes',async()=>{
+  const {WaterReflection}=await loadSource('water-reflection');
+  const {createDistrictWater}=await loadSource('district-water');
+  const {lakeColors}=await loadSource('district-water-palettes');
+  for(const radius of [6,32,51]){
+    const mirror=new WaterReflection(new T.Vector3(),radius,192);
+    const water=createDistrictWater(pond,{bankRange:3,colors:lakeColors},{value:0},32,mirror);
+    const shader={uniforms:{},vertexShader:T.ShaderLib.basic.vertexShader,fragmentShader:T.ShaderLib.basic.fragmentShader};
+    water.material.onBeforeCompile(shader);
+    const ripple=shader.uniforms.mirrorRipple.value.clone().multiplyScalar(2*radius);
+    assert.ok(ripple.distanceTo(new T.Vector2(.108,.204))<1e-6);
+    assert.equal(shader.fragmentShader.match(/texture2D\(safMirror/g)?.length,1);
+    water.dispose();
+    water.material.dispose();
+  }
+});
+
+test('Sagar boats carry contact shade, bow crests and berth-limited wakes in the original budget',async()=>{
+  const {boatWake,wakeReach}=await loadSource('sagar-boats');
+  for(const kind of ['launch','bhagmati','cruiser','speedboat']){
+    const {material,geometry}=boatWake(kind);
+    assert.ok(material.forceSinglePass&&material.transparent&&!material.depthWrite);
+    assert.ok(geometry.index.count<=52*3);
+    const {position:p,edgeAlpha:a}=geometry.attributes;
+    assert.equal(p.count,a.count);
+    assert.ok(p.count*16+geometry.index.array.byteLength<=156*16);
+    let contact=0,bow=0,trail=0;
+    for(let i=0;i<p.count;i++){
+      assert.equal(p.getY(i),0);
+      if(a.getX(i)<0){contact++;assert.ok(Math.abs(p.getZ(i))<1.6);}
+      if(a.getX(i)>0&&p.getZ(i)>0)bow++;
+      if(a.getX(i)>0&&p.getZ(i)<-2)trail++;
+    }
+    assert.ok(contact&&bow===2&&trail>=2);
+    geometry.dispose();material.dispose();
+  }
+  for(const scale of [.49,.735]){
+    assert.equal(wakeReach(0,scale),0);
+    assert.equal(wakeReach(Infinity,scale),1);
+    for(const clearance of [1,2,3,4]){
+      const rear=(1.23+7.77*wakeReach(clearance,scale))*scale;
+      assert.ok(rear<=clearance+1e-6);
+    }
+  }
+});
+
+test('a first reflection links away from a gesture and restores the active target before yielding',async()=>{
+  const {WaterReflection}=await loadSource('water-reflection');
+  const mirror=new WaterReflection(new T.Vector3(),6,128),camera=new T.OrthographicCamera();
+  const source=new T.Group(),mesh=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial());
+  source.add(mesh,mesh.clone());
+  const previous={};
+  let current=previous,links=0,passes=0,finish;
+  const renderer={
+    getRenderTarget:()=>current,setRenderTarget:t=>{current=t;},
+    getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,
+    getClearAlpha:()=>1,getClearColor:()=>{},setClearColor:()=>{},
+    render(scene){passes++;assert.equal(scene.children.length,2);},
+  };
+  const prepare=scene=>{
+    assert.notEqual(current,previous);
+    assert.equal(scene.children.length,1);
+    links++;
+    return new Promise(resolve=>{finish=resolve;});
+  };
+  const update=moving=>mirror.update(renderer,camera,source,moving,10,prepare);
+  update(true);
+  assert.equal(links,0);
+  update(false);
+  assert.equal(current,previous);
+  update(false);
+  assert.equal(passes,0);
+  finish();
+  await Promise.resolve();
+  update(true);
+  assert.equal(passes,0);
+  update(false);
+  assert.equal(passes,1);
+  assert.equal(links,1);
+  mirror.dispose();mesh.geometry.dispose();mesh.material.dispose();
 });

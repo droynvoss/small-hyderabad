@@ -18,8 +18,8 @@ export function paintWaterColor(color:Color,solar:Vector4) {
 }
 
 export const lakeColors={
-  day:{deep:'#3e8dab',shelf:'#62c2c6',silt:'#8ccab8',ripple:'#c0e2e8'},
-  sunset:{deep:'#627e9c',shelf:'#819bae',silt:'#9e9d9a',ripple:'#e4c49a'},
+  day:{deep:'#297d94',shelf:'#58b7b4',silt:'#8ccab8',ripple:'#c0e2e8'},
+  sunset:{deep:'#466780',shelf:'#749697',silt:'#9e9d9a',ripple:'#e4c49a'},
   night:{deep:'#254559',shelf:'#3e596f',silt:'#536579',ripple:'#7b9ba4'},
 };
 const gardensPond:WaterProfile={

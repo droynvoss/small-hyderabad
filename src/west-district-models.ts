@@ -74,7 +74,7 @@ function gardenCourt(f:Wall,key:Exclude<Key,'skoda'>,y:number){
   const bed=(l:number,r:number,lo:number,hi:number,c:string,h=.069)=>
     art.grade([pt(l,lo),pt(r,lo),pt(r,hi),pt(l,hi)],h,c);
   bed(a,b,0,depth,key==='paaka'?'#d0b187':school?'#a9aa9e':'#cebfad',.058);
-  const apron=key==='grcp'?[pt(.5,.04),pt(.5,1.07),[-1025.54,-1287.27],[-1025.27,-1287.99]] as Ring:
+  const apron=key==='grcp'?[pt(.5,.04),pt(.5,1.07),[-1025.88,-1285.71],[-1025.98,-1287.28],[-1025.81,-1287.99],[-1025.65,-1288.22]] as Ring:
     [pt(.5,.015),pt(.5,depth)] as Ring;
   if(key==='newmark'){
     bed(.725,.909,.098,depth,'#817d72',.07);

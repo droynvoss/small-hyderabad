@@ -1,3 +1,4 @@
+import { batchBounds, batchNormals, compactSurface } from './batch-geometry';
 import { filmNagarStairs, raisedWalk } from './raised-walk';
 import { saidabadFasciaGap } from './saidabad-roads.mjs';
 import * as T from 'three';
@@ -21,7 +22,7 @@ export function buffer(positions:number[], colors?:number[]) {
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   if(colors)geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  batchNormals(geometry);batchBounds(geometry);
   return geometry;
 }
 export function triangle(out:number[],a:number[],b:number[],c:number[],y:number) {
@@ -53,7 +54,10 @@ export function polygon(out:number[],p:number[][],y:number,holes:number[][][]=[]
 }
 type ElevationAt=(x:number,z:number)=>number;
 type StreetMouth=(point:number[],next:number[],radius:number,local:boolean)=>number[]|undefined;
-type StripOptions={service?:boolean;mouth?:StreetMouth;elevationAt?:ElevationAt; maxSegment?:number; endPadding?:number; omitAt?:(x:number,z:number)=>boolean;
+type LinkMouth={x:number;z:number;scale:number;kind:string};
+type RoadJoins={linkMouths?:WeakMap<Road,LinkMouth[]>;corners?:WeakMap<number[],number[]>};
+type RoadWidths=typeof pavementWidth & RoadJoins;
+type StripOptions={corners?:RoadJoins['corners'];linkMouths?:LinkMouth[];service?:boolean;mouth?:StreetMouth;elevationAt?:ElevationAt; maxSegment?:number; endPadding?:number; omitAt?:(x:number,z:number)=>boolean;
   marks?:{length:number; spacing:number};widthAt?:(x:number,z:number)=>number};
 type StripStation={x:number;z:number;nx:number;nz:number};
 type StripFace=(left:number[],right:number[],nextLeft:number[],nextRight:number[])=>void;
@@ -121,6 +125,16 @@ function stripStations(points:number[][],radius:number,padding:number):StripStat
 export function visitStrip(points:number[][],width:number,y:number,options:StripOptions,face:StripFace) {
   const {elevationAt,maxSegment=Infinity,endPadding=0,omitAt,marks,widthAt}=options;
   const stations=stripStations(points,width*.5,endPadding);
+  if(options.corners&&stations.length){
+    for(const index of [0,-1]){
+      const point=points.at(index)!,corner=options.corners.get(point);
+      if(!corner)continue;
+      const end=stations.at(index)!;
+      const scale=(end.nx*corner[0]+end.nz*corner[1]<0?-.5:.5)*width;
+      end.x=point[0];end.z=point[1];
+      end.nx=corner[0]*scale;end.nz=corner[1]*scale;
+    }
+  }
   if((options.service||options.mouth)&&stations.length>1&&
       (points[0][0]!==points.at(-1)![0]||points[0][1]!==points.at(-1)![1])){
     meetCurb(stations[0],points[0],points[1],options,width/2);
@@ -247,9 +261,16 @@ const roadPaint:Record<string,{width:number;priority:number;color:string}>={
   track:{width:.25,priority:0,color:'#ab987e'},
 };
 
+// The same surface is sampled at the centre, axles and sides of every car.
+const roadLifts=new Map<string,number>();
+for(const [kind,{priority}] of Object.entries(roadPaint)){
+  const lift=.094+priority*.008;
+  roadLifts.set(kind,lift);
+  roadLifts.set(kind+'_link',lift);
+}
+const residentialLift=roadLifts.get('residential')!;
 export function roadSurfaceLift(road:{k?:string}) {
-  const kind=road.k?.replace(/_link$/,'')??'residential';
-  return .094+(roadPaint[kind]??roadPaint.residential).priority*.008;
+  return roadLifts.get(road.k??'residential')??residentialLift;
 }
 
 export type RoadDetail={streets:SiteCoverage;paths:SiteCoverage;markings:SiteCoverage};
@@ -327,7 +348,7 @@ export function flyoverForks(roads:Road[],widthOf=pavementWidth){
 
 export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefined,elevationAt?:ElevationAt,
   cutForRoad?:(road:Road)=>StripOptions['omitAt'],
-  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth=pavementWidth,districtOverview=false,fineGrade?:(road:Road)=>boolean,forks?:ReturnType<typeof flyoverForks>,mouth?:StreetMouth) {
+  surfaceAt?:(x:number,z:number,road:Road)=>number,roadWidth:RoadWidths=pavementWidth,districtOverview=false,fineGrade?:(road:Road)=>boolean,forks?:ReturnType<typeof flyoverForks>,mouth?:StreetMouth) {
   const batches=new Map<string,{points:number[];indices:number[];colors:number[];color:string;bias:number;coverage?:SiteCoverage}>();
   const kerbs:number[]=[];
   const junction=detail&&!districtOverview?roadJunctions(roads):undefined;
@@ -344,6 +365,19 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const {points,indices,colors}=batch;
     const writeColor=(vertex:number[])=>{
       if(!paint)return;
+      if(options.linkMouths&&kind!=='shoulder'){
+        for(const mouth of options.linkMouths){
+          const d=Math.hypot(vertex[0]-mouth.x,vertex[2]-mouth.z);
+          if(d>=2)continue;
+          const family=roadPigmentKind(mouth.kind);
+          const tone=family?cityPigment.roads[family]:roadPaint[mouth.kind].color;
+          const host=roadTints.get(tone)??new T.Color(tone);
+          roadTints.set(tone,host);
+          const t=T.MathUtils.smoothstep(d,.55,2);
+          colors.push(T.MathUtils.lerp(host.r,paint.r,t),T.MathUtils.lerp(host.g,paint.g,t),T.MathUtils.lerp(host.b,paint.b,t));
+          return;
+        }
+      }
       if(!kind||!districts.length){colors.push(paint.r,paint.g,paint.b);return;}
       const x=vertex[0],z=vertex[2],district=districtAt(x,z,districts);
       const weight=district?districtWeight(district,x,z):0;
@@ -475,13 +509,30 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     const saidabad=road.profile?.startsWith('saidabad-');
     const gachibowli=isGachibowliDeck(road);
     const omitAt=cutForRoad?.(road);
-    const maxSegment=fineGrade?.(centerline)?.62:bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
+    // Short residential ramps can drop half a unit within a single bend.
+    // Follow the trench bed closely enough for the asphalt to cover it.
+    const maxSegment=fineGrade?.(centerline)?(kind==='residential'?.28:.62):
+      bridge?1.4:districtOverview&&!road.profile&&!grade&&!omitAt?5.4:detail?2.2:3.8;
     const options:StripOptions={elevationAt:sampleRoad,maxSegment,service:kind==='service'&&!grade,
       mouth:!grade&&!road.profile&&!road.pavement&&/^(service|residential|unclassified|footway|path|cycleway)$/.test(road.k)?mouth:undefined,
       endPadding:Math.min(.095,width*.14),
       widthAt:road.mergeAt?(x,z)=>flyoverWidthAt(centerline,x,z):
         centerline.profile==='rgia-departures'?(x)=>T.MathUtils.lerp(.72/.94,1,T.MathUtils.smoothstep(Math.min(x+410.29,-351.5-x),0,5)):
         centerline.profile?.startsWith('gachibowli-')?(x,z)=>gachibowliWidthAt(centerline,x,z)??1:undefined,omitAt};
+    if(!detail&&!grade&&!road.profile)options.corners=roadWidth.corners;
+    const mouths=!detail&&road.k.endsWith('_link')&&roadWidth.linkMouths?.get(centerline);
+    if(mouths&&!options.widthAt){
+      options.linkMouths=mouths;
+      options.endPadding=0;
+      options.widthAt=(x,z)=>{
+        let scale=1;
+        for(const m of mouths){
+          const d=Math.hypot(x-m.x,z-m.z);
+          if(d<2)scale=Math.min(scale,T.MathUtils.lerp(m.scale,1,T.MathUtils.smoothstep(d,0,2)));
+        }
+        return scale;
+      };
+    }
     if(grade>0&&path&&kind!=='track'){
       const name='Footbridges';
       let batch=batches.get(name);
@@ -525,26 +576,34 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
     if(colors.length)geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     if(name==='shoulder')geometry.setAttribute('kerb',new T.Float32BufferAttribute(kerbs,4));
     geometry.setIndex(indices);
-    geometry.computeVertexNormals();geometry.computeBoundingSphere();
+    batchNormals(geometry);batchBounds(geometry);
+    // These batches can span an entire district. Release the source arrays
+    // as soon as their typed copies are built, even if the next batch waits.
+    batches.delete(name);
+    if(name==='shoulder')kerbs.length=0;
     const kind=roadPigmentKind(name);
     if(!colors.length&&kind&&detail){
       const nearby=artDistricts.filter(zone=>zone.sphereBounds.intersectsSphere(geometry.boundingSphere!));
       if(nearby.length){
-        const base=new T.Color(color),tint=new T.Color();
+        const base=new T.Color(color);
         const data=new Float32Array(points.length);
         let changed=false;
         for(let i=0;i<points.length;i+=3){
           const x=points[i],z=points[i+2],district=districtAt(x,z,nearby);
-          tint.copy(base);
           if(district){
-            tint.lerp(district.roads[kind],districtWeight(district,x,z));
+            const tone=district.roads[kind],weight=districtWeight(district,x,z);
+            data[i]=base.r+(tone.r-base.r)*weight;
+            data[i+1]=base.g+(tone.g-base.g)*weight;
+            data[i+2]=base.b+(tone.b-base.b)*weight;
             changed=true;
+          }else{
+            data[i]=base.r;data[i+1]=base.g;data[i+2]=base.b;
           }
-          tint.toArray(data,i);
         }
         if(changed)geometry.setAttribute('color',new T.BufferAttribute(data,3));
       }
     }
+    yield* compactSurface(geometry);
     const vertexColors=geometry.hasAttribute('color');
     const paint={color:vertexColors?'#ffffff':color,vertexColors,side:T.DoubleSide};
     const material=districtOverview?new T.MeshLambertMaterial(paint):new T.MeshStandardMaterial({...paint,roughness:1});
@@ -552,6 +611,7 @@ export function* drawRoads(roads:Road[],parent:T.Group,detail:RoadDetail|undefin
       const main=name==='pavement'||kind==='main';
       if(name==='shoulder'){
         geometry.boundingSphere!.radius+=.31;
+        geometry.boundingBox!.expandByScalar(.31);
         applyFootway(material);
       }else if(main||kind||name==='unclassified')applyRoadFinish(material,kind!=='path',main);
       else if(name==='flyover fascia')applyIllustratedMaterial(material,.46);

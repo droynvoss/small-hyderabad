@@ -115,11 +115,11 @@ export function escapeActivity(site:CitySite,art:SiteArt,coverage:SiteCoverage):
         const lane=(progress>1?-1:1)*Math.min(.088,t,1-t);
         place(p.u+p.dx*t-Math.sin(p.angle)*lane,p.y+(p.end-p.y)*t,
           p.v+p.dz*t+Math.cos(p.angle)*lane,-p.angle+(progress>1?Math.PI:0));
-        box(colors[(i+j)%6],0,.103,0,.072,.079,.066);
-        box(skin,0,.168,0,.054,.053,.053);
-        box(dark,0,.194,0,.054,.017,.054);
-        const stride=Math.sin(time*6+j)*.024;
-        for(const side of [-1,1])box(dark,stride*side,.038,.019*side,.029,.076,.029);
+        box(colors[(i+j)%6],0,.103,0,.033,.069,.052);
+        box(skin,0,.151,0,.034,.035,.035);
+        box(dark,0,.169,0,.037,.014,.037);
+        const stride=Math.sin(time*6+j)*.019;
+        for(const side of [-1,1])box(dark,stride*side,.038,.012*side,.022,.076,.019);
       }
     }
     batch.instanceMatrix.needsUpdate=true;

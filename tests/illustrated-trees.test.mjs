@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {Group,Vector2} from 'three';
 import assert from 'node:assert/strict';
 import {loadSource as load} from './load-source.mjs';
 
@@ -10,7 +11,12 @@ test('painted sprays stay within the street clearance and the canopy budgets',as
       const {position:p,normal:n,color:c}=shape.attributes;
       assert.equal(p.count,c.count);
       assert.equal(p.count,n.count);
-      assert.ok(p.count<=budget*3);
+      const triangles=(shape.index??p).count/3;
+      assert.ok(triangles<=budget);
+      if(!street&&!campus){
+        assert.ok(shape.index&&p.count<triangles);
+        assert.ok(triangles<=(near?81:21));
+      }
       let maxHeight=0;
       for(let i=0;i<p.count;i++){
         assert.ok(Math.hypot(p.getX(i),p.getZ(i))<=1);
@@ -66,5 +72,46 @@ test('distant city crowns share draws across sparse cells without losing trees',
       assert.ok(mesh.boundingSphere.radius>0);
     }
     assert.deepEqual(positions.sort(),trees.map(({x,z})=>[x,z]).sort());
+  }
+});
+
+test('survey trees align across zoom with dual rendering limited to the transition',async()=>{
+  const {buildCanopyBatches,canopyDetail}=await load('kbr-canopy');
+  const trees=Array.from({length:64},(_,i)=>({
+    x:-528+i*.25,z:-217,s:.65,h:1,kind:i%3?'forest':'scrub',
+  }));
+  function matrices(close){
+    const group=new Group();
+    for(const _ of buildCanopyBatches(group,trees,()=>0,{value:.5},close)){}
+    const points=new Map();
+    for(const mesh of group.children)for(let i=0;i<mesh.count;i++){
+      const matrix=mesh.instanceMatrix.array.slice(i*16,i*16+16);
+      points.set(matrix[12],matrix);
+    }
+    assert.equal(points.size,trees.length);
+    return points;
+  }
+  assert.deepEqual(matrices(true),matrices(false));
+  assert.deepEqual([31,68,82,94,390].map(canopyDetail),[1,1,.5,0,0]);
+  for(let span=65;span<100;span++){
+    const change=canopyDetail(span)-canopyDetail(span+1);
+    assert.ok(change>=0&&change<.065);
+  }
+});
+
+test('park shade follows the slope and the smaller scrub radius in a single batch',async()=>{
+  const {canopyShadows}=await load('solar-shadow');
+  const sun={offset:{value:new Vector2()},strength:{value:1}};
+  const trees=[{x:3,z:2,s:.5,h:1,kind:'forest'},{x:5,z:1,s:.5,h:.3,kind:'scrub'}];
+  const floor=(x,z)=>.08*x-.14*z;
+  const shade=canopyShadows(trees,floor,sun,true).next().value;
+  const {root,sizeSlope}=shade.geometry.attributes;
+  assert.equal(shade.geometry.instanceCount,trees.length);
+  assert.equal(shade.material.depthWrite,false);
+  assert.ok(Math.abs(root.getW(1)/root.getW(0)-.74)<1e-5);
+  for(const [i,tree] of trees.entries()){
+    assert.ok(Math.abs(sizeSlope.getY(i)-.08)<1e-5);
+    assert.ok(Math.abs(sizeSlope.getZ(i)+.14)<1e-5);
+    assert.ok(Math.abs(root.getY(i)-floor(tree.x,tree.z)-.023)<1e-5);
   }
 });

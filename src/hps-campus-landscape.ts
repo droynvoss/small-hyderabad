@@ -1,5 +1,5 @@
 import { addDistrictTree } from './district-tree-art';
-import { yard } from './heritage-district-kit';
+import { yard, type Yard } from './heritage-district-kit';
 import { poleLight } from './hitec-facade';
 import { frame, oval, type Ring, type SiteArt } from './site-model-kit';
 import type { MapPoint } from './transit-data';
@@ -12,24 +12,6 @@ type Garden = {
 };
 
 const forecourts:Garden[]=[
-  {
-    lawn:[[-86.88,-434.68],[-86.35,-434.96],[-83.96,-433.81],[-84.19,-433.23],[-86.80,-434.30]],
-    path:[[-86.85,-434.45],[-85.88,-434.05],[-84.36,-433.43],[-83.58,-433.18]],
-    beds:[
-      [[-86.66,-434.48],[-86.39,-434.67],[-85.74,-434.34],[-85.81,-434.21]],
-      [[-85.17,-433.89],[-85.09,-434.02],[-84.29,-433.65],[-84.33,-433.51]],
-    ],
-    seats:[[-86.76,-434.29,.46]],
-  },
-  {
-    lawn:[[-81.99,-434.10],[-78.98,-435.54],[-77.72,-435.86],[-77.56,-434.98],[-80.83,-433.38]],
-    path:[[-81.15,-433.82],[-79.91,-434.29],[-78.93,-434.77],[-78.05,-435.10]],
-    beds:[
-      [[-80.78,-434.03],[-79.71,-434.60],[-79.79,-434.78],[-80.91,-434.20]],
-      [[-79.59,-434.67],[-78.54,-435.20],[-78.63,-435.36],[-79.68,-434.90]],
-    ],
-    seats:[[-78.20,-435.11,-.42]],
-  },
   {
     lawn:[[-92.10,-442.35],[-91.46,-443.93],[-90.51,-444.15],[-90.06,-442.48],[-90.12,-440.76],[-91.86,-440.82]],
     path:[[-91.21,-443.87],[-91.06,-442.94],[-91.16,-442.08],[-90.85,-441.1],[-90.73,-440.77]],
@@ -60,9 +42,9 @@ const forecourts:Garden[]=[
 const connectors:Ring[]=[
   [[-93.76,-438.52],[-93.54,-437.98],[-93.39,-437.20],[-92.46,-436.76],[-91.39,-436.77]],
   [[-94.04,-438.52],[-94.27,-437.63],[-93.93,-436.33],[-93.52,-435.19],[-92.92,-433.61]],
-  [[-89.26,-423.04],[-90.34,-422.58],[-91.62,-423.04],[-92.91,-424.01]],
-  [[-90.11,-450.58],[-89.26,-450.91],[-88.52,-451.37],[-88.21,-452.00],[-88.10,-452.55]],
-  [[-82.94,-450.47],[-82.14,-450.66],[-81.89,-451.10]],
+  [[-90.70,-422.85],[-90.96,-422.71],[-91.62,-423.04],[-92.91,-424.01]],
+  [[-90.05,-450.79],[-89.26,-451.17],[-88.52,-451.54],[-88.21,-451.82],[-88.10,-452.14]],
+  [[-82.94,-450.47],[-82.14,-450.66],[-81.89,-450.99]],
   [[-61.14,-444.82],[-61.92,-444.41],[-62.69,-444.02],[-63.44,-443.98]],
   [[-97.34,-459.98],[-96.98,-460.78],[-97.28,-461.88],[-97.88,-462.68],[-98.48,-461.94]],
   [[-106.99,-465.21],[-107.10,-466.45],[-106.58,-467.49],[-105.62,-469.26],[-104.57,-470.52],[-103.62,-470.70]],
@@ -91,14 +73,12 @@ function bedding(art:SiteArt,bed:Ring,i:number) {
 }
 
 function walkway(art:SiteArt,path:Ring,width:number,edged:boolean) {
-  art.path(path,width+.05,.106,'#a39680');
-  art.path(path,width,.115,edged?'#b7ad96':'#b1a385');
+  art.path(path,width+.05,.079,'#a39680');
+  art.path(path,width,.087,edged?'#b7ad96':'#b1a385');
 }
 
 // Paved forecourts traced at Shaheen, the academic quadrangle and the northeast pool approach.
 const courts:Ring[]=[
-  [[-86.68,-433.96],[-83.48,-432.40],[-82.49,-434.13],[-85.71,-435.68]],
-  [[-67.05,-436.64],[-66.02,-437.26],[-65.18,-436.15],[-66.20,-435.56]],
   [[-58.75,-442.54],[-57.91,-442.11],[-57.29,-442.78],[-58.06,-443.31]],
   [[-49.09,-443.73],[-48.55,-443.21],[-48.17,-443.51],[-48.66,-444.08]],
   [[-95.08,-423.79],[-94.57,-423.92],[-94.13,-423.14],[-94.65,-423.00]],
@@ -106,7 +86,6 @@ const courts:Ring[]=[
 const pitchVerge:Ring[]=[
   [[-85.08,-426.4],[-85.71,-425.9],[-85.91,-424.96],[-85.63,-424.10]],
   [[-86.60,-423.7],[-86.25,-422.82],[-85.47,-421.53],[-84.90,-420.29]],
-  [[-70.93,-434.65],[-71.26,-433.83],[-71.05,-432.66]],
   [[-65.55,-425.03],[-64.48,-424.69],[-63.19,-424.92],[-62.03,-425.55]],
 ];
 
@@ -125,12 +104,67 @@ function forecourtPaving(art:SiteArt,ring:Ring) {
 }
 
 const lawnTrees:[number,number,number,number][]=[
-  [-86.88,-434.19,.87,2],[-82.00,-433.55,.81,2],
-  [-79.31,-433.80,.94,0],[-78.29,-434.38,.84,0],
   [-91.69,-442.93,.85,0],[-90.47,-443.34,.71,2],
   [-63.85,-440.19,.77,2],[-62.85,-440.45,.89,0],
   [-47.66,-442.51,.79,0],[-49.13,-443.65,.72,2],
 ];
+
+// All paving shares Shaheen's axis. Keep the loop, the two arcades and
+// the practice ground clear, including the stretch below the front steps.
+export function shaheenForecourt(art:SiteArt,s:Yard) {
+  const apron:Ring=[s.at(-4.18,.49),s.at(-2.67,.49),s.at(-2.67,1.45),s.at(2.67,1.45),
+    s.at(2.67,.49),s.at(4.18,.49),s.at(4.18,2.19),s.at(3.95,2.45),
+    s.at(-3.95,2.45),s.at(-4.18,2.19)];
+  art.grade(apron,.071,'#b2a189');
+  art.grade(s.rectangle(0,2.27,2.78,.355),.082,'#e0cfb2');
+  for(let i=-4;i<=4;i++)art.path([s.at(i*.29,2.13),s.at(i*.29,2.43)],.014,.088,'#ac9681');
+  for(const side of [-1,1]){
+    const at=(u:number,v:number)=>s.at(side*u,v);
+    art.grade([at(2.64,.52),at(3.84,.52),at(4.12,.82),at(4.12,2.14),at(3.9,2.37),at(2.64,2.37)],.078,'#d4c2a6');
+    for(let i=0;i<6;i++)art.path([at(2.66,.83+i*.265),at(4.1,.83+i*.265)],.013,.084,'#ad987d');
+    for(const u of [2.82,3.36,3.90]){
+      art.grade(s.rectangle(side*u,.2,.425,.7),.073,'#cab99d');
+      art.path([at(u,.56),at(u,2.35)],.015,.086,'#a4907a');
+    }
+    const bed=[at(1.48,1.7),at(2.53,1.7),at(2.53,2.13),at(2.37,2.27),at(1.48,2.27)];
+    art.grade(bed,.089,'#72874d');
+    art.path([...bed,bed[0]],.042,.098,'#e0ccae');
+    bedding(art,[at(1.54,1.77),at(2.46,1.77),at(2.46,1.91),at(1.54,1.91)],side);
+    art.uplight(...at(1.63,2.09),4,7);
+    poleLight(art,...at(2.32,2.09),.47);
+    // Clipped borders flank a single entrance to the practice ground.
+    const end=side<0?4.49:6.39;
+    const verge=[at(.55,3.13),at(end-.24,3.13),at(end,3.29),at(end-.12,3.56),at(.55,3.56)];
+    art.grade(verge,.063,'#859953');
+    art.path([...verge,verge[0]],.033,.075,'#c8b994');
+    for(let i=0;i<3;i++){
+      const u=.96+i*(end-1.62)*.5;
+      seat(art,...at(u,3.35),s.turn);
+      art.rock(...at(u+.32,3.34),.102,.118,s.grade(side*(u+.32),3.34)+.055,'#507444');
+    }
+    const palm=at(end-.24,3.34);
+    art.tree(...palm,.96,'#587947',true);
+  }
+  art.grade(s.rectangle(0,3.44,.79,.78),.068,'#c9b899');
+  const island=s.at(-5.19,-.20);
+  for(const [r,h,color] of [[1.02,.054,'#cab99b'],[.94,.062,'#849659'],[.53,.078,'#ac8764']] as const)
+    art.grade(oval(...island,r,r,36),h,color);
+  art.tree(...island,1.44,'#577640',true);
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,x=island[0]+.46*Math.cos(a),z=island[1]+.46*Math.sin(a);
+    art.rock(x,z,.086,.087,art.floor(x,z)+.076,i%4?'#607d40':'#dd874d',a);
+  }
+  // The quadrangle follows the two wings, leaving a walk to the doorway.
+  const court=[s.at(-3.48,-3.13),s.at(-2.35,-4.69),s.at(2.28,-4.69),s.at(3.69,-3.10),
+    s.at(2.68,-2.75),s.at(-2.54,-2.75)];
+  art.grade(court,.064,'#8a9d5c');
+  art.path([...court,court[0]],.16,.074,'#c7b79a');
+  art.path([s.at(0,-5.08),s.at(0,-2.55)],.32,.083,'#c7b79a');
+  for(const side of [-1,1]){
+    seat(art,...s.at(side*1.62,-4.44),s.turn);
+    addDistrictTree(art,...s.at(side*2.52,-3.53),1.05,0,12,'oldCity');
+  }
+}
 
 export const hpsLandscapeClearings=forecourts.map(g=>g.lawn);
 export const hpsLandscapeWalks=[...connectors,...forecourts.map(g=>g.path)];
@@ -155,7 +189,7 @@ export function* hpsLandscape(art:SiteArt) {
     walkway(art,g.path,.23,true);
     for(const bed of g.beds)bedding(art,bed,i);
     for(const props of g.seats??[])seat(art,...props);
-    const entrance=g.path.at(-1)!;
+    const entrance=g.lawn[0];
     poleLight(art,...entrance,.44);
     art.grade(oval(...entrance,.14,.13,12),.117,'#a39477',[],'floodlit');
     yield;

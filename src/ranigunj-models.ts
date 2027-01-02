@@ -170,7 +170,8 @@ function* clinic(art:SiteArt){
 function* hotel(art:SiteArt){
   const forecourt:Ring=[[233.965,-270.714],[236.455,-270.24],[236.15,-268.78],[233.68,-269.227]];
   art.grade(forecourt,.032,'#cbb59d');
-  yield* buildFrontage(art,[[[233.902,-270.44],...forecourt,[233.739,-269.51]]],fence);
+  yield* buildFrontage(art,[[[233.902,-270.44],forecourt[0],forecourt[1]],
+    [forecourt[2],forecourt[3],[233.739,-269.51]]],fence);
   art.path([[233.53,-269.992],[236.34,-269.433]],.686,.041,'#d6c9b9');
   const {front:f,y,top}=block(art,[[236.4,-270.04],[240.13,-269.3],[239.88,-268.04],[236.15,-268.78]],5,1.69,'#c5c3bc');
   lobby(f,y,.09,.91,6);
@@ -192,11 +193,11 @@ function* hotel(art:SiteArt){
   }
   facadeMark(f,'SEVEN LAKE VIEW',.5,top-.189,.985,.096,.038,white,true,null);
   facadeMark(f,'HOTEL',.5,top-.085,.314,.062,.038,white,true,null);
-  const booth=rectangularPad(234.913,-269.555,.46,.239,-.19),base=art.gradeRange(booth).high;
+  const booth=rectangularPad(234.913,-269.24,.46,.19,-.19),base=art.gradeRange(booth).high;
   art.prism(booth,base,.272,'#aa9078');
   walls(art,booth)[0].panel(.1,.9,base+.123,base+.24,glass,'glass');
-  art.box(234.913,-269.555,.53,.304,.057,base+.272,'#b45937',-.19);
-  art.tree(235.73,-269.351,.437,'#547c42',false,'canopy');
+  art.box(234.913,-269.24,.49,.221,.057,base+.272,'#b45937',-.19);
+  art.tree(235.73,-269.06,.437,'#547c42',false,'canopy');
   art.parkVehicle('car',235.24,-270.103,.185,.436,.062,'#537285');
   yield;
   block(art,[[240.64,-269.28],[241.71,-269.13],[241.52,-267.83],[240.45,-267.98]],3,1.13,'#d5c2a4',-1);

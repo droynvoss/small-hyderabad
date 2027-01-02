@@ -90,7 +90,7 @@ export function* dairah(art:SiteArt) {
   // Use the property edges; the western back plots are irregular and the gate is a deliberate gap.
   const trace:Ring=[gate.at(-.71,0),...boundary.slice(15),...boundary.slice(0,15),gate.at(.71,0)];
   yield* buildFrontage(art,[trace],{...retaining,base:.201,masonry:'#a2977e'});
-  const main:Ring=[[141.58,572.95],[141.67,574.63],[140.55,578.69],[139.37,582.38],
+  const main:Ring=[[141.64,573.7],[141.67,574.63],[140.55,578.69],[139.37,582.38],
     [138.88,588.63],[139.04,595.32],[139.74,600.21],[139.1,606.32]];
   const cross:Ring=[[132.13,584.91],[135.59,585.53],[139.11,586.27],[144.30,586.74]];
   const approach:Ring=[[151.20,579.32],[149.33,579.30],[148.04,579.85],[144.01,581.60],[139.45,582.41]];

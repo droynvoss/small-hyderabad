@@ -113,7 +113,7 @@ function nvidiaCourt(art:SiteArt){
   }
 }
 
-function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,caption:string,paint:string[],school?:School,mainDrive?:Ring){
+function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,caption:string,paint:string[],school?:School,mainDrive?:Ring,approach?:Ring){
   const [skin,trim,band]=paint;
   const ground=p.map(([a,b])=>art.floor(a,b)),low=Math.min(...ground)-.055;
   const base=Math.max(...ground)+.044;
@@ -189,6 +189,8 @@ function* facade(art:SiteArt,[p,holes,levels,[x,z,inset]]:Block,plan:Plan,captio
     }
   }
   if(school&&door){
+    // Choose the wall from the survey, but tie the paving to the actual bend.
+    if(approach)door.approach=approach;
     schoolPorch(art,door,school,base,roof,caption);
   }else if(!school&&entry.length>.68){
     const w=Math.min(.43,.66/entry.length);
@@ -271,6 +273,36 @@ function athletic(art:SiteArt,[type,x,z,w,d,degrees]:Court) {
   }
 }
 
+// An oblique run to the centre of a gate can pass straight through a
+// jamb. Turn clear of the posts, preserving both surveyed endpoints.
+export function gateApproach(path:Ring,gate:Ring,width:number,folded:boolean){
+  const [[a,b],[p,q]]=gate;
+  const x=(a+p)/2,z=(b+q)/2,w=Math.hypot(p-a,q-b);
+  const joint=path.findIndex(([u,v])=>Math.hypot(u-x,v-z)<.15);
+  if(w<.3||joint<=0||joint===path.length-1)return {path,width};
+  const dx=(p-a)/w,dz=(q-b)/w;
+  const normal=([u,v]:MapPoint)=>(v-z)*dx-(u-x)*dz;
+  const street=Math.sign(normal(path[joint+1]));
+  // Folded leaves project .116 inwards on either side of the opening.
+  if(folded)width=Math.min(width,w-.265);
+  const apron=(i:number):Ring=>{
+    const point=path[joint+i],side=street*i;
+    const along=Math.abs((point[0]-x)*dx+(point[1]-z)*dz),away=side*normal(point);
+    const clearance=width*.5+(folded?.155:.095);
+    if(along<.05||away*w*.5>=Math.hypot(along,away)*clearance)return [];
+    // Allow a deeper turn where the road runs parallel to the wall.
+    const extra=1.25*Math.max(0,.3-Math.max(0,away));
+    const depth=side*Math.min(Math.max(.24,.75*along),width*.5+.12+extra);
+    return [[x-dz*depth,z+dx*depth]];
+  };
+  const before=apron(-1),after=apron(1);
+  if(!before.length&&!after.length)return {path,width};
+  // Omit the middle joint if a short mitre would fold the inner edge.
+  const short=[...before,...after].some(point=>Math.abs(normal(point))<=width*.6);
+  const middle:Ring=short?[]:[[x,z]];
+  return {path:[...path.slice(0,joint),...before,...middle,...after,...path.slice(joint+1)],width};
+}
+
 export function* campusDetails(art:SiteArt,site:CitySite){
   if(site.id==='yoo-hyderabad')return yield* yooResidence(art);
   if(site.id==='district-one-myscape-road')return yield* myscapeFrontage(art);
@@ -288,8 +320,11 @@ export function* campusDetails(art:SiteArt,site:CitySite){
   const masonry=site.id==='kv-tirumalagiri'?paint[1]:school?.paint[0]??'#b4a893';
   if(plan.walls)yield* buildFrontage(art,plan.walls,{base:.163,rail:.102,cap:pale,masonry,
     iron:paint[2],pitch:1.52,picketSpacing:.144});
-  for(const path of plan.paths??[]){
-    const width=plan.driveWidth??.441;
+  const main=plan.paths?.[0],driveWidth=plan.driveWidth??.441;
+  const approach=main&&plan.gate?gateApproach(main,plan.gate,driveWidth,!!school):undefined;
+  for(const run of plan.paths??[]){
+    const path=run===main&&approach?approach.path:run;
+    const width=run===main&&approach?approach.width:driveWidth;
     art.path(path,width,.066,'#a59885');
     art.path(path,width*.85,.078,'#d4c4a6');
   }
@@ -309,7 +344,9 @@ export function* campusDetails(art:SiteArt,site:CitySite){
     if(gateFaces.length){
       const f=edgeFacing(gateFaces,(x+a)/2-site.center[0],(z+b)/2-site.center[1]);
       if(style==='kv'||style==='dps'){
-        schoolSign(f,style==='kv'?'KENDRIYA VIDYALAYA':'DELHI PUBLIC SCHOOL',y+.052,.009,w+.12,.124);
+        // The end caps project .083 from the centreline, past the .051
+        // face of the beam. Seat the nameplate clear of both capitals.
+        schoolSign(f,style==='kv'?'KENDRIYA VIDYALAYA':'DELHI PUBLIC SCHOOL',y+.052,.041,w+.12,.124);
       }else if(school){
         if(school.gate){
           const gateName=site.id==='keyes-high-school'?'KEYES EDUCATION SOCIETY':title;
@@ -321,7 +358,7 @@ export function* campusDetails(art:SiteArt,site:CitySite){
   }
   for(const [i,part] of (plan.blocks??[]).entries()){
     const caption=!site.key.startsWith('campus-infill:')?'':i===0&&!['high','etern','jasmine'].includes(style)?title:'';
-    yield* facade(art,part,plan,caption,paint,school,school&&i===0?plan.paths?.[0]:undefined);
+    yield* facade(art,part,plan,caption,paint,school,school&&i===0?main:undefined,approach?.path);
   }
   // The residential blocks across the road share the Shaikpet tile,
   // but have independent street-facing entrances and no school branding.
@@ -352,7 +389,7 @@ export function* campusDetails(art:SiteArt,site:CitySite){
   const planting=plan.blocks&&!plan.walls?[]:plan.trees??[];
   if(school&&plan.paths?.length){
     const edges=(plan.blocks??[]).map(([p])=>[...p,p[0]]);
-    schoolBeds(art,school,planting,[...edges,...plan.walls??[],...plan.walks??[]],plan.paths[0],plan.driveWidth??.441);
+    schoolBeds(art,school,planting,[...edges,...plan.walls??[],...plan.walks??[]],approach?.path??plan.paths[0],approach?.width??driveWidth);
     yield;
   }
   for(const [i,[x,z]]of [...planting,...plan.courtTrees??[]].entries()){

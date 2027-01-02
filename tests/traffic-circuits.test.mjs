@@ -118,12 +118,19 @@ test('district traffic shares work across draws, keeps its heading and refreshes
     assert.ok(matrix.determinant()>0);
   }
   const first=cars.map(f=>f.lastFrame);
+  const versions=cars.map(f=>f.overview.instanceColor.version);
+  for(const f of cars)f.overview.instanceColor.clearUpdateRanges();
   // Crossing the padded route list still reuses recent world-space poses.
   camera.position.x+=40;
   draw();
   assert.ok(cars.some((f,i)=>f.lastFrame===first[i]));
   for(let i=0;i<3;i++)draw();
   assert.ok(cars.every((f,i)=>f.lastFrame>first[i]));
+  assert.deepEqual(cars.map(f=>f.overview.instanceColor.version),versions);
+  cars[0].candidates[0].color.set('#ac973c');
+  for(let i=0;i<4;i++)draw();
+  assert.equal(cars[0].overview.instanceColor.version,versions[0]+1);
+  assert.deepEqual(cars[0].overview.instanceColor.updateRanges,[{start:0,count:3}]);
   camera.position.x+=800;
   draw();
   assert.ok(cars.every(f=>!f.overview.count&&!f.overview.visible));
@@ -213,4 +220,33 @@ test('a slow street frame leaves room for the camera but camera cuts bypass the 
   assert.equal(times.length,5);
   close(2.060,'night');
   assert.equal(times.length,6);
+});
+
+test('a close car and its contact shadow follow a pitched, banked street',async()=>{
+  const {CityMotion}=await loadSource('motion');
+  const motion=new CityMotion({roads:[]});
+  motion.prepareRoadTraffic(31,Infinity);
+  const camera=new OrthographicCamera(-20,20,20,-20,.1,1500);
+  camera.position.set(0,350,350);
+  camera.lookAt(0,0,0);
+  const points=[[-6,-8],[6,8]],road={p:points,k:'primary'};
+  const path={points,roads:[road],length:20,lengths:[0,20],pacing:[0,20],highwayShare:0};
+  const fleet=motion.fleet[0];
+  motion.circuits={update(_fleets,changed){
+    if(changed)fleet.candidates.push({path,phase:.5,rate:1,color:new Color()});
+  }};
+  motion.setRoadSamplers((x,z)=>x*.15+z*.05,(_x,_z,_y,w)=>w,()=>1);
+  motion.update(0,31,camera,'day');
+  assert.equal(motion.roadShades.mesh.count,1);
+  const car=new Matrix4(),shade=new Matrix4();
+  fleet.bodies.getMatrixAt(0,car);
+  motion.roadShades.mesh.getMatrixAt(0,shade);
+  const pitch=Math.atan(.6*.15+.8*.05),bank=Math.atan(.8*.15-.6*.05);
+  const expected=new Matrix4().makeRotationY(Math.atan2(.6,.8))
+    .multiply(new Matrix4().makeRotationX(-pitch)).multiply(new Matrix4().makeRotationZ(bank));
+  for(const axis of [new Vector3(1,0,0),new Vector3(0,1,0),new Vector3(0,0,1)]){
+    assert.ok(axis.clone().transformDirection(car).distanceTo(axis.transformDirection(expected))<1e-5);
+  }
+  const e=shade.elements;
+  assert.ok(Math.abs(e[9]/Math.hypot(e[8],e[10])-Math.sin(pitch))<1e-5);
 });

@@ -78,7 +78,9 @@ function lanes(x,z){
   }
   return tiles.get(key);
 }
-const streets=new Set(JSON.parse(readFileSync('public/data/region.json')).meta.tiles);
+const {meta:{tiles:streetKeys},roads:regionalRoads}=JSON.parse(readFileSync('public/data/region.json'));
+const streets=new Set(streetKeys);
+const spatial=process.argv.includes('--spatial');
 function distance(x,z,a,b,c,d){
   const u=c-a,v=d-b;
   const t=Math.min(1,Math.max(0,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));
@@ -92,7 +94,7 @@ function consume(steps){
   if(steps)for(const _ of steps){}
 }
 function survey(art,site,rectangle){
-  const blocks=[],points=[],panels=[];
+  const blocks=[],points=[],panels=[],supplementary=[];
   const review=terrainReview?.site(art,site.id);
   const skip=()=>{};
   Object.assign(art,{
@@ -109,6 +111,12 @@ function survey(art,site,rectangle){
     addMachine:skip,ellipsoid:skip,coloredGeometry:skip,rock:skip,glow:skip,water:skip,flag:skip,
     prism(p,y,h,wall,roof,holes=[]){
       review?.shell(p,y,h);
+      // Industrial halls use panels and a thin roof slab. Include the
+      // roof outline in coverage without turning open bays into solids.
+      if(spatial&&site.key?.startsWith('industrial:')&&h===.045&&p.length>=3){
+        const [x,z]=p[0];
+        if(y-art.floor(x,z)>.25)supplementary.push({p,holes,source:'panel roof'});
+      }
       if(h<.55||p.length<3)return;
       const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);
       const l=Math.min(...xs),r=Math.max(...xs),a=Math.min(...zs),b=Math.max(...zs);
@@ -117,6 +125,10 @@ function survey(art,site,rectangle){
       blocks.push({p,l,r,a,b,holes,base:y,top:y+h});
     },
     box(x,z,w,d,h,y,color,angle=0){
+      // The clearance threshold excludes entire small villas. Keep
+      // their ground-floor walls separate from platforms and roof trim.
+      if(spatial&&site.key==='garden-district:saket'&&w*d<=1.2&&w>.22&&d>.22&&h>=.30&&Math.abs(art.floor(x,z)-y)<.12)
+        supplementary.push({p:rectangle(x,z,w,d,angle),height:h,source:'villa'});
       if(w*d>1.2&&h>=.55)this.prism(rectangle(x,z,w,d,angle),y,h);
       else if(review&&w*d>=.16&&h>=.24)review.shell(rectangle(x,z,w,d,angle),y,h);
     },
@@ -144,7 +156,7 @@ function survey(art,site,rectangle){
       }
     }
     stats.structures+=blocks.length;
-    surveys.push({id:site.id,center:site.center,footprintIds:site.footprintIds,blocks,points,...art.audit});
+    surveys.push({id:site.id,center:site.center,footprintIds:site.footprintIds,blocks,points,supplementary,...art.audit});
     for(const [x,z,kind] of points){
       if(!Number.isFinite(x+z))throw Error('Invalid '+kind);
       for(const {p,l,r,a,b,holes,top} of blocks){
@@ -330,6 +342,11 @@ try{
       issue(site,'entrance hidden from selection',...site.center,signs[0].caption);
   }
   checkIntersections(surveys,inside,issue,stats,process.argv.includes('--inspect-paths'));
+  if(spatial&&!process.exitCode){
+    const {exportSpatial}=await import('./spatial-export.mjs');
+    const surveyTiles=new Set(JSON.parse(readFileSync('public/data/buildings/manifest.json')).tiles);
+    exportSpatial(surveys,tenants,streets,surveyTiles,align,regionalRoads);
+  }
   terrainReview?.report();
   console.log(JSON.stringify(stats));
   if(issues.length){console.error(JSON.stringify(issues));process.exitCode=1;}

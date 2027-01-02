@@ -94,14 +94,14 @@ export function createWaterParkActivity(floor:(x:number,z:number)=>number,covera
       walks[walk].getPointAt(progress,point);walks[walk].getTangentAt(progress,tangent);
       const lane=i%2===0?.115:-.115;
       const a=point.x-tangent.z*lane,b=point.z+tangent.x*lane;
-      const stride=Math.sin(time*6+i)*.026;
-      pose.position.set(a,floor(x+a,z+b)+.145+Math.abs(stride)*.24,b);
+      const stride=Math.sin(time*6+i)*.019;
+      pose.position.set(a,floor(x+a,z+b)+.145+Math.abs(stride)*.10,b);
       pose.rotation.set(0,-Math.atan2(tangent.z,tangent.x)+(cycle>1?Math.PI:0),0);
       pose.updateMatrix();
-      box(solids,colors[i%colors.length],0,.105,0,.082,.09,.069);
-      box(solids,skin,.003,.175,0,.057,.055,.059);
-      box(solids,dark,0,.202,0,.054,.018,.058);
-      for(const side of [-1,1])box(solids,dark,stride*side,.043,side*.023,.045,.084,.030);
+      box(solids,colors[i%colors.length],0,.103,0,.033,.069,.052);
+      box(solids,skin,0,.151,0,.034,.035,.035);
+      box(solids,dark,0,.169,0,.037,.014,.037);
+      for(const side of [-1,1])box(solids,dark,stride*side,.038,side*.012,.022,.076,.019);
     }
     for(const batch of batches){
       batch.instanceMatrix.needsUpdate=true;

@@ -4,12 +4,75 @@ import { architecturalEdges } from './illustrated-material';
 import { FaceInk, illustrateLandmark, inkBuffer } from './landmark-ink';
 
 export type LakeCraft='launch'|'bhagmati'|'cruiser'|'speedboat';
+export const hullScale:Record<LakeCraft,number>={launch:.49,bhagmati:.81,cruiser:.75,speedboat:.295};
 type Point=[number,number,number];
 
 export type BoatHours=import('./solar-paint').SolarLighting['boats'];
 
 export function boatService(kind:LakeCraft){
   return kind==='launch'||kind==='speedboat'?'lumbini':'sunUp';
+}
+
+// One indexed sheet takes the place of the two hard-edged wake strips.
+// The centre vertex of each row carries the peak opacity. A negative value
+// marks the contact shadow, which stays attached when the ferry ties up.
+export function boatWake(kind:LakeCraft){
+  const xyz:number[]=[],alpha:number[]=[],indices:number[]=[];
+  function strip(side:number,rows:number[][]){
+    const start=alpha.length;
+    for(const [x,z,width,opacity] of rows){
+      const i=alpha.length;
+      if(i>start)for(const j of [i,i+1])indices.push(j-3,j-2,j,j,j-2,j+1);
+      for(let edge=-1;edge<=1;edge++){
+        xyz.push(side*x+edge*width,0,z);
+        alpha.push(edge?0:opacity);
+      }
+    }
+  }
+  const twin=kind==='cruiser'||kind==='bhagmati';
+  const beam=kind==='launch'?.39:twin?.47:.44;
+  strip(0,[[0,1.6,.26,0],[0,.69,beam*1.72,-.74],[0,-1.13,beam*1.68,-.8],[0,-1.59,.39,0]]);
+  for(const side of [-1,1]){
+    // Twin hulls part the water farther apart at the bow.
+    strip(side,[[twin?.35:.09,1.49,.027,0],[beam+.025,.68,.092,.84],
+      [beam+.063,-1.18,.132,.89],[.89,-2.98,.19,.67],[1.57,-5.25,.255,.32],[2.55,-9,.37,0]]);
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setIndex(indices);
+  geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  geometry.setAttribute('edgeAlpha',new T.Float32BufferAttribute(alpha,1));
+  const material=new T.ShaderMaterial({
+    uniforms:{tint:{value:new T.Color('#eef8e9')},phase:{value:0},strength:{value:.85},reach:{value:1}},
+    vertexShader:`attribute float edgeAlpha;
+      uniform float reach, phase, strength;
+      varying float vWakeAlpha;
+      void main(){
+        vec3 p=position;
+        // Contract the trail towards the transom near a berth. Neither
+        // the bow nor the contact shadow moves relative to the hull.
+        if(p.z < -1.6){
+          p.x=sign(p.x)*mix(.48,abs(p.x),reach);
+          p.z=mix(-1.23,p.z,reach);
+        }
+        vWakeAlpha=edgeAlpha;
+        if(edgeAlpha>0.)vWakeAlpha*=strength*(.76+.24*sin(2.8*p.z+phase+sign(p.x)));
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`uniform vec3 tint;
+      varying float vWakeAlpha;
+      void main(){
+        gl_FragColor=vec4(vWakeAlpha<0. ? vec3(.004,.036,.061) : tint,abs(vWakeAlpha));
+        #include <colorspace_fragment>
+      }`,
+    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+  });
+  return new T.Mesh(geometry,material);
+}
+
+// Water already traversed on departure, in local hull coordinates.
+// The trail spans 7.77 units beyond the stern at -1.23.
+export function wakeReach(clearance:number,scale:number){
+  return T.MathUtils.clamp((clearance/scale-1.23)/7.77,0,1);
 }
 
 function boatParts(){
@@ -172,11 +235,13 @@ export function lakeHull(kind:LakeCraft,occupied=false){
         const v=fast?-.72+row*.57:-.94+row*.228;
         box(fast?'#abbfc8':'#0c6093',.194*s,.339,v,.26,.121,.067);
         if(occupied&&(fast||row%3!==s+1)){
-          box(orange,.194*s,.406,v+.035,.123,.143,.09);
-          const head=(i:number,y:number,r:number):Point=>[.194*s+Math.cos(i*Math.PI/3)*r,y,v+.035+Math.sin(i*Math.PI/3)*r];
+          // Match the seated passengers across the two differently scaled hulls.
+          const k=1/hullScale[kind],seat=.335;
+          box(orange,.194*s,seat+.032*k,v+.035,.051*k,.064*k,.033*k);
+          const head=(i:number,y:number,r:number):Point=>[.194*s+Math.cos(i*Math.PI/3)*r*k,seat+y*k,v+.035+Math.sin(i*Math.PI/3)*r*k];
           for(let i=0;i<6;i++){
-            face('#925937',head(i,.467,.033),head(i+1,.467,.033),head(i+1,.53,.048),head(i,.53,.048),false);
-            face('#372d2c',head(i,.53,.048),head(i+1,.53,.048),head(i+1,.562,.012),head(i,.562,.012),false);
+            face('#925937',head(i,.063,.009),head(i+1,.063,.009),head(i+1,.081,.013),head(i,.081,.013),false);
+            face('#372d2c',head(i,.081,.013),head(i+1,.081,.013),head(i+1,.092,.004),head(i,.092,.004),false);
           }
         }
       }

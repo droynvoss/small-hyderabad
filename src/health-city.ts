@@ -270,7 +270,7 @@ function grounds(art:SiteArt){
 
 export function* healthCity(art:SiteArt){
   for(const line of survey.boundary as Ring[]){
-    art.audit?.boundaries.push(line);
+    if(import.meta.env.SSR)art.audit?.boundaries.push(line);
     for(let j=1;j<line.length;j++){
       const [x,z]=line[j-1],[a,b]=line[j],length=Math.hypot(a-x,b-z);
       const n=Math.max(1,Math.ceil(length/1.35));

@@ -311,16 +311,15 @@ function mettugudaBystanders(art:SiteArt) {
     const standing=u>0,v=standing?.161:.20,shirt=standing?'#557376':'#b5a36a';
     const level=q.grade(u,v)+.084;
     if(standing){
-      q.box(u-.019,v,.028,.029,.074,level,'#55545b');
-      q.box(u+.019,v,.028,.030,.080,level,'#55545b');
+      for(const side of [-1,1])q.box(u+side*.010,v,.016,.019,.080,level,'#55545b');
     }else{
-      q.box(u+.038,v+.012,.078,.039,.027,level+.015,'#444e5b');
-      q.box(u+.077,v-.002,.042,.036,.024,level+.001,'#424741');
+      q.box(u+.030,v+.012,.063,.032,.020,level+.015,'#444e5b');
+      q.box(u+.065,v-.002,.031,.026,.018,level+.001,'#424741');
     }
-    const shoulder=level+(standing?.084:.025);
-    q.box(u,v,.067,.036,.068,shoulder,shirt);
-    art.ellipsoid(...q.at(u,v),shoulder+.089,.028,.031,.025,'#5f625e');
-    art.beam(q.point(u-.033,v,shoulder+.052),q.point(u-.051,v+.027,shoulder+.005),.016,shirt);
+    const waist=level+(standing?.076:.025);
+    q.box(u,v,.039,.029,.066,waist,shirt);
+    art.ellipsoid(...q.at(u,v),waist+.084,.013,.016,.014,'#5f625e');
+    for(const side of [-1,1])art.beam(q.point(u+side*.022,v,waist+.056),q.point(u+side*.026,v+.022,waist+.003),.012,shirt);
   }
 }
 

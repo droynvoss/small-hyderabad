@@ -36,7 +36,6 @@ export const infrastructureSurvey = {
   amberBoundary: survey.amberBoundary as MapPoint[],
   marketBoundary: survey.marketBoundary as MapPoint[],
   solarFields: survey.solarFields as MapPoint[][],
-  washOutline: survey.washOutline as MapPoint[],
 };
 
 export const stepwellOpening = {

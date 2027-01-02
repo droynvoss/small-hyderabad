@@ -3,7 +3,7 @@ import type {MapPoint} from './transit-data';
 import {profiledWaterLift} from './map-geometry';
 import {bench,rail,pathY} from './durgam-promenade';
 import {relief} from './durgam-relief';
-import {fountainDecks} from './durgam-waterfront-paths';
+import {fountainDecks,pedalJetty,pedalBerths} from './durgam-waterfront-paths';
 import {pointInPolygon,seededRandom} from './geo.mjs';
 import {graniteIslands} from './durgam-shore';
 
@@ -16,10 +16,15 @@ function handrail(art:SiteArt,path:MapPoint[],level?:number){
 }
 
 function jetty(art:SiteArt){
-  const x=-780.66,z=-318.59,y=art.floor(x,z)+profiledWaterLift+.123;
+  const [x,z]=pedalJetty,y=art.floor(x,z)+profiledWaterLift+.123;
   art.box(x,z,1.77,.91,.16,y-.16,'#445767');
   art.box(x,z,1.79,.94,.038,y-.038,ivory);
-  for(let i=-8;i<=8;i++)art.box(x+i*.1,z,.009,.92,.005,y,'#bea688');
+  // Flush joints and roof ribs need only the exposed face.
+  function band(u:number,height:number,depth:number,width:number,paint:string){
+    const a=u-width/2,b=u+width/2;
+    art.surface([[a,height,z-depth],[b,height,z-depth],[b,height,z+depth],[a,height,z+depth]],paint);
+  }
+  for(let i=-8;i<=8;i++)band(x+i*.1,y+.003,.46,.008,'#b89979');
   for(const side of [-1,1]){
     for(let i=-2;i<=2;i++){
       art.box(x+i*.361,z+side*.31,.025,.025,.338,y,ivory);
@@ -31,7 +36,10 @@ function jetty(art:SiteArt){
     handrail(art,[[x+side*.74,z+.45],[x+side*.37,z+.45]],y);
   }
   art.box(x,z,1.67,.85,.039,y+.348,'#aecddd');
-  for(let i=-6;i<=6;i++)art.box(x+i*.122,z,.013,.846,.013,y+.384,'#87b3cf');
+  for(let i=-6;i<=6;i++){
+    band(x+i*.122,y+.390,.423,.012,'#79aaca');
+    band(x+i*.122+.009,y+.390,.423,.006,'#e5f3fb');
+  }
   for(const side of [-1,1])bench(art,x+.54*side,z+.23,0,y);
   // Hinged gangway from the basin walk. Leave an opening in each rail.
   const bank=art.floor(x,-321.42)+pathY;
@@ -43,14 +51,29 @@ function jetty(art:SiteArt){
   // Small twin-hull pedal boats alongside the floating pontoon.
   art.moored('sunUp',()=>{
     for(const [i,tint] of ['#e8ad39','#4dadd2','#d46657','#4f9b90'].entries()){
-      const u=x+(i-1.5)*.39,v=z+.69,h=art.floor(u,v)+profiledWaterLift+.024;
+      const [dx,dz]=pedalBerths[i],u=x+dx,v=z+dz,h=art.floor(u,v)+profiledWaterLift+.024;
       for(const s of [-1,1]){
-        art.box(u+s*.074,v,.056,.305,.055,h-.025,ivory);
-        art.box(u+s*.074,v,.06,.271,.031,h+.021,tint);
-        art.box(u+s*.041,v-.045,.065,.021,.063,h+.043,tint);
+        // Tapered pontoon, rub strip and moulded gunwale.
+        const a=u+s*.074;
+        const edge=(side:number):Point[]=>[
+          [a+side*.023,h+.026,v-.148],[a+side*.031,h+.026,v+.048],
+          [a+side*.012,h+.044,v+.157]];
+        const left=edge(-1),right=edge(1);
+        const chine=([x,,z]:Point):Point=>[x,h-.031,z];
+        const lip=([x,y,z]:Point):Point=>[x,y+.018,z];
+        const outline=[...left,...right.slice().reverse()];
+        for(const [j,p] of outline.entries()){
+          const q=outline[(j+1)%outline.length];
+          art.surface([p,q,chine(q),chine(p)],ivory);
+          art.surface([p,q,lip(q),lip(p)],tint);
+        }
+        for(let j=1;j<3;j++)art.surface([lip(left[j-1]),lip(right[j-1]),lip(right[j]),lip(left[j])],tint);
+        art.box(u+s*.039,v-.05,.063,.018,.066,h+.04,tint);
+        art.box(u+s*.039,v-.017,.059,.055,.009,h+.042,ivory);
       }
-      art.box(u,v,.167,.198,.033,h,'#617c84');
-      art.box(u,v+.084,.17,.058,.025,h+.033,tint);
+      art.box(u,v,.156,.206,.031,h,'#395669');
+      art.box(u,v+.083,.147,.047,.031,h+.032,tint);
+      art.beam([u-.065,h+.045,v-.139],[u-.10,y+.012,z+.468],.005,'#9b774f');
     }
   });
 }

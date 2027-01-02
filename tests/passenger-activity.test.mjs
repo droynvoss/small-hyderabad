@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Group, OrthographicCamera, Vector3} from 'three';
+import {Group, Matrix4, OrthographicCamera, Vector3} from 'three';
 import {PassengerActivity} from '../src/passenger-activity.ts';
+import {panjaguttaWalk} from '../src/panjagutta-walk.ts';
 import {BusSpace} from '../src/bus-clearance.ts';
 import {stopDwell} from '../src/bus-clock.ts';
 
@@ -29,6 +30,32 @@ test('passengers use two bounded batches, stop at overview and recover after clo
   }
   assert.equal(p.begin(40,camera,false,600,false),false);
   assert.equal(p.group.visible,false);
+});
+
+test('crowd density and uniforms do not change adult height or shoulder width',()=>{
+  const p=new PassengerActivity();
+  for(const density of [1,.35]){
+    p.begin(density*10,camera,false,10,true);
+    for(let i=0;i<24;i++){
+      p.airportPassenger(0,0,0,0,0,density,i);
+      p.rampWorker(0,0,0,0,0,density,i);
+    }
+    p.finish();
+    const [body,heads]=p.group.children;
+    heads.geometry.computeBoundingBox();
+    const n=count(p);
+    if(density===1)assert.equal(n,48);
+    else assert.ok(n>10&&n<24);
+    for(let i=0;i<n;i++){
+      const head=heads.instanceMatrix.array,cap=(2*i+1)*16;
+      const torso=body.instanceMatrix.array,foot=(8*i+5)*16;
+      const top=head[cap+13]+head[cap+5]*heads.geometry.boundingBox.max.y;
+      const sole=torso[foot+13]-torso[foot+5]*.5;
+      assert.ok(Math.abs(top-sole-.176)<.001);
+      const arm=(8*i+3)*16;
+      assert.ok(Math.abs(2*Math.abs(torso[arm+12])+torso[arm]-.053)<.001);
+    }
+  }
 });
 
 test('boarding respects dwell time, door side, drop-offs and occupied kerbs',()=>{
@@ -176,4 +203,42 @@ test('ground crew approach the parked aircraft opposite the bridge and clear bef
     assert.ok(working.every(([x,y,z],i)=>x>.32&&y===.05&&z>arriving[i][2]&&z< -1.5));
     assert.equal(crew(88).length,0);
   }finally{service.dispose();}
+});
+
+test('Panjagutta friends follow the same kerb around the bend and turn without jumping',()=>{
+  const {sample,travel}=panjaguttaWalk();
+  assert.ok(travel>300&&travel<320);
+  const start=sample(0),bend=sample(travel-16),end=sample(travel);
+  assert.ok(start.x>-161&&start.dx<-.85);
+  assert.ok(bend.x<-198&&bend.dz>.9&&end.z>-274.1);
+  let prev=start;
+  for(let i=1;i<=Math.ceil((travel+2)*20);i++){
+    const p=sample(i/10);
+    assert.ok(Math.hypot(p.x-prev.x,p.z-prev.z)<.016);
+    assert.ok(Math.cos(p.facing-prev.facing)>.92);
+    prev=p;
+  }
+  assert.ok(Math.hypot(prev.x-start.x,prev.z-start.z)<.016);
+});
+
+test('the bottle follows the correct wrist after compaction and leaves with the pair',()=>{
+  const p=new PassengerActivity(),cam=camera.clone();
+  cam.position.set(-164,8,-265);
+  cam.updateMatrixWorld();
+  for(const time of [18,18.3]){
+    p.begin(time,cam,false,10,true);
+    if(time===18)p.rampWorker(-164,0,-277,0,0,1,47);
+    p.panjagutta(()=>0,.118,.102);
+    p.finish();
+    const n=count(p),body=p.group.children[0],bottle=p.group.getObjectByName('Panjagutta water bottle');
+    assert.equal(n,time===18?3:2);
+    const wrist=new Vector3(0,-.5,0),arm=new Matrix4();
+    body.getMatrixAt((n-1)*8+4,arm);
+    assert.ok(bottle.visible&&wrist.applyMatrix4(arm).distanceTo(bottle.position)<.006);
+  }
+  p.begin(130,cam,false,10,true);
+  p.panjagutta(()=>0,.118,.102);
+  p.finish();
+  assert.equal(count(p),0);
+  assert.equal(p.group.getObjectByName('Panjagutta water bottle').visible,false);
 });

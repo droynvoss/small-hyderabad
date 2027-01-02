@@ -24,7 +24,7 @@ export type LandmarkPlans=Record<string,Plan>;
 // the same plans from the region payload and tree-shakes this import.
 const localPlans:LandmarkPlans=import.meta.env.DEV?data as unknown as LandmarkPlans:{};
 type Site={id:string;key?:string;center:readonly [number,number];radius?:number};
-type Entry={site:Site;coverage:SiteCoverage;bounds:T.Box3;model?:T.Group;distant?:T.Group;switchAt:number};
+type Entry={site:Site;coverage:SiteCoverage;bounds:T.Box3;model?:T.Group;distant?:T.Group;switchAt:number;compact:boolean;priority:number};
 
 // Match the coordinate packing in scripts/landmark-previews.mjs. One mesh
 // per visible landmark plus a separately switchable canopy, no texture loads.
@@ -171,6 +171,7 @@ function buildLandmarkPreview(site:Site,terrain:TerrainField,coverage:SiteCovera
 // slow detail import never leaves the site empty. Share the exact fade value.
 export class LandmarkPreviews {
   private entries:Entry[]=[];
+  private readonly waiting:Entry[]=[];
   private readonly mass={value:1};
   private readonly shell=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   private replaced=new Set<SiteCoverage>();
@@ -184,7 +185,7 @@ export class LandmarkPreviews {
     // Keep the richer preview while a large campus fills the viewport.
     const district=site.key?.startsWith('financial-precinct:')||site.key?.startsWith('nanakramguda:');
     const switchAt=district?265:Math.min(520,Math.max(180,r*11));
-    this.entries.push({site,coverage,bounds,switchAt});
+    this.entries.push({site,coverage,bounds,switchAt,compact:false,priority:0});
     this.replaced.add(coverage);
   }
   // The atlas can use the packed planting outlines before any meshes load.
@@ -227,20 +228,41 @@ export class LandmarkPreviews {
   }
   // Link one real outline and canopy even when no wooded site is in the
   // opening view. Zooming out can expose both shaders in a single frame.
-  prime(x:number,z:number){
-    let nearest:Entry|undefined,limit=Infinity;
+  prime(x:number,z:number,prepare:(group:T.Group)=>void){
+    // Unlit and illuminated sites have distinct shader hooks. A distant
+    // silhouette uses a third material even when the same block is shown.
+    const nearest=new Map<boolean,{entry:Entry;distance:number}>();
     for(const entry of this.entries){
-      if(!this.plans[entry.site.id].trees.length)continue;
-      const [cx,cz]=entry.site.center,d=Math.hypot(cx-x,cz-z);
-      if(d<limit){limit=d;nearest=entry;}
+      const plan=this.plans[entry.site.id];
+      if(!plan.trees.length||!plan.blocks.length)continue;
+      const [cx,cz]=entry.site.center,distance=(cx-x)**2+(cz-z)**2;
+      if(distance<(nearest.get(!!plan.lights)?.distance??Infinity))nearest.set(!!plan.lights,{entry,distance});
     }
-    if(nearest)return this.mount(nearest);
+    for(const {entry} of nearest.values())prepare(this.mount(entry));
+    const entry=nearest.values().next().value?.entry;
+    if(entry)prepare(this.silhouette(entry));
+  }
+  private silhouette(entry:Entry){
+    const group=buildLandmarkPreview(entry.site,this.terrain,entry.coverage,this.night,this.plans[entry.site.id],this.shell);
+    group.visible=false;
+    this.attach(group);
+    return entry.distant=group;
   }
   // The silhouette shares the neighbourhood fade, even when a district
   // tile is still streaming. Never mount all newly exposed plans in one draw.
-  update(view:T.Frustum,trees:boolean,span=0,budget=Infinity){
+  private display(entry:Entry,trees:boolean){
+    const useShell=!!entry.distant&&(entry.compact||(!entry.model&&!entry.coverage.value));
+    if(entry.distant)entry.distant.visible=useShell;
+    if(entry.model){
+      entry.model.visible=!useShell;
+      const canopy=entry.model.children[1];
+      if(canopy)canopy.visible=trees;
+    }
+  }
+  update(view:T.Frustum,trees:boolean,span=0,budget=Infinity,target?:{x:number;z:number}){
     const end=performance.now()+budget;
-    let built=0,pending=false;
+    const waiting=this.waiting;
+    waiting.length=0;
     this.mass.value=1-T.MathUtils.smoothstep(span,730,1010);
     for(const entry of this.entries){
       const {coverage,bounds,site}=entry;
@@ -254,24 +276,35 @@ export class LandmarkPreviews {
       // Keep illuminated rooms and grounds through the local night-light range.
       const limit=this.night.value>0&&(plan.windows||plan.lights)?Math.max(entry.switchAt,420):entry.switchAt;
       const compact=coverage.value===0&&plan.blocks.length>0&&span>limit*(entry.distant?.visible ? .94 : 1.04);
-      if(!(compact?entry.distant:entry.model)){
-        if((budget>0&&(!built||performance.now()<end))||(!compact&&coverage.value>0&&!entry.model)){
-          if(compact){
-            entry.distant=buildLandmarkPreview(site,this.terrain,coverage,this.night,plan,this.shell);
-            this.attach(entry.distant);
-          }else this.mount(entry);
-          built++;
-        }else pending=true;
+      entry.compact=compact;
+      if(compact?entry.distant:entry.model){
+        this.display(entry,trees);
+        continue;
       }
-      // Retain a previously visible tier until its replacement is ready.
-      const useShell=!!entry.distant&&(compact||(!entry.model&&!coverage.value));
-      if(entry.distant)entry.distant.visible=useShell;
-      if(entry.model){
-        entry.model.visible=!useShell;
-        const canopy=entry.model.children[1];
-        if(canopy)canopy.visible=trees;
+      // A partially faded landmark needs its complementary preview now.
+      if(coverage.value>0){
+        this.mount(entry);
+      }else{
+        const [x,z]=site.center;
+        const distance=target?Math.hypot(x-target.x,z-target.z):0;
+        // Fill holes before spending the frame on a tier swap. Keep a
+        // focused campus ahead of peripheral sites regardless of file order.
+        entry.priority=distance;
+        waiting.push(entry);
       }
+      this.display(entry,trees);
     }
-    return pending;
+    if(!waiting.length)return false;
+    if(budget<=0)return true;
+    waiting.sort((a,b)=>Number(!!(a.model||a.distant))-Number(!!(b.model||b.distant))||a.priority-b.priority);
+    let built=0;
+    for(const entry of waiting){
+      if(built&&performance.now()>=end)break;
+      if(entry.compact)this.silhouette(entry);
+      else this.mount(entry);
+      this.display(entry,trees);
+      built++;
+    }
+    return built<waiting.length;
   }
 }

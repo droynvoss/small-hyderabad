@@ -1,3 +1,4 @@
+import { batchBounds, batchNormals, compactSurface } from './batch-geometry';
 import { ContactShades } from './contact-shades';
 import type { BoatHours } from './sagar-boats';
 import { pointInPolygon } from './geo.mjs';
@@ -12,7 +13,7 @@ import type { MapPolygon } from './region';
 import type { MapPoint } from './transit-data';
 import type { CitySite } from './city-site-places';
 import { applySiteCoverage, type SiteCoverage } from './site-detail-fade';
-import { FaceInk, illustrateLandmark, inkBox, inkCylinder, inkBuffer } from './landmark-ink';
+import { FaceInk, illustrateGlazing, illustrateLandmark, inkBox, inkCylinder, inkBuffer } from './landmark-ink';
 import { applyHeritageSurface, applyIllustratedMaterial, gradeLawnTint, architecturalEdges, illustrateProps } from './illustrated-material';
 import { oldCityPaintAtlas } from './old-city-painted-surfaces';
 import { applyFlagWind, expandFlagBounds, flagClothGeometry, type FlagPattern } from './flag-cloth';
@@ -45,7 +46,10 @@ const surfaceMaterials:Record<Finish,T.MeshStandardMaterial> = {
   'accent-lamp':new T.MeshStandardMaterial({vertexColors:true,roughness:.51,side:T.DoubleSide,emissive:'#7678c4',emissiveIntensity:.018}),
 };
 const up=new T.Vector3(0,1,0);
-const beamTemplate=new T.BoxGeometry().toNonIndexed();
+const indexedBox=new T.BoxGeometry();
+const beamTemplate=indexedBox.toNonIndexed();
+let rockTemplate:T.BufferGeometry|undefined;
+const rockTransform=new T.Matrix4(),rockScale=new T.Vector3();
 const beamRotation=new T.Matrix4(),beamNormalMatrix=new T.Matrix3(),beamNormal=new T.Vector3();
 
 type Mooring={mesh:T.Mesh;hours:keyof BoatHours};
@@ -131,7 +135,7 @@ function outlined(finish:Finish){
   return finish==='solid'||finish==='architectural'||finish==='glass'||finish==='metal'||finish==='lime-plaster'||finish==='granite';
 }
 
-type SiteBatch={hours?:keyof BoatHours|'venue';finish:Finish;pieces:T.BufferGeometry[];faces?:{positions:number[];colors:number[];rooms?:number[];ink?:FaceInk}};
+type SiteBatch={hours?:keyof BoatHours|'venue';finish:Finish;pieces:T.BufferGeometry[];boxes?:number[];faces?:{positions:number[];colors:number[];rooms?:number[];ink?:FaceInk}};
 
 // One value per pane, shared by both triangles. Adjacent bays borrow
 // their occupancy from a wider room, with a separate dimmer per window.
@@ -298,7 +302,7 @@ export class SiteArt {
     if(color!==null){
       const tint=this.tint.set(color);
       const colors=new Float32Array(count*3);
-      for(let i=0;i<count;i++)tint.toArray(colors,i*3);
+      for(let i=0;i<colors.length;i+=3){colors[i]=tint.r;colors[i+1]=tint.g;colors[i+2]=tint.b;}
       piece.setAttribute('color',new T.BufferAttribute(colors,3));
     }
     // Shift vertices and find the horizontal batch cell in a single pass.
@@ -339,7 +343,9 @@ export class SiteArt {
 
   private batch(finish:Finish,sumX:number,sumZ:number):SiteBatch {
     let key:string=finish;
-    if(this.batchSize){
+    // Shaheen's masonry dominates the school. Keep its sparse accent
+    // materials together so each window finish costs just one draw.
+    if(this.batchSize&&(finish==='solid'||this.site.id!=='hyderabad-public-school-begumpet')){
       const cell=(sum:number)=>Math.floor(sum*.5/this.batchSize+this.batchOffset);
       key=finish+':'+cell(sumX)+':'+cell(sumZ);
     }
@@ -359,7 +365,7 @@ export class SiteArt {
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
     if(batch.faces.ink)geometry.userData.ink=batch.faces.ink;
     if(batch.faces.rooms)geometry.setAttribute('roomLight',new T.Uint8BufferAttribute(batch.faces.rooms,1,true));
-    geometry.computeVertexNormals();
+    batchNormals(geometry);
     if(this.batchSize)this.indexFaces(geometry,positions.length/3);
     batch.pieces.push(geometry);
     batch.faces=undefined;
@@ -415,10 +421,52 @@ export class SiteArt {
   }
 
   box(x:number,z:number,w:number,d:number,height:number,y:number,color:string,angle=0,finish:Finish='solid'){
-    const box=new T.BoxGeometry(w,height,d);
-    if(angle)box.rotateY(angle);
-    box.translate(x,y+height/2,z);
-    this.add(box,color,finish);
+    if(finish==='old-city-paint'){
+      this.add(new T.BoxGeometry(w,height,d).rotateY(angle).translate(x,y+height/2,z),color,finish);
+      return;
+    }
+    // Keep the original cell and finish. Pack repeated windows, railings
+    // and stalls directly instead of expanding a Three geometry per box.
+    const batch=this.batch(finish,2*(x-this.origin[0]),2*(z-this.origin[2]));
+    const tint=this.tint.set(color),boxes=batch.boxes??=[];
+    boxes.push(x,y+height/2,z,w,height,d,angle,tint.r,tint.g,tint.b);
+    if(boxes.length>=640)this.flushBoxes(batch);
+  }
+
+  private flushBoxes(batch:SiteBatch){
+    const boxes=batch.boxes;
+    if(!boxes)return;
+    const template=this.batchSize?indexedBox:beamTemplate;
+    const {position,normal}=template.attributes,n=position.count,count=n*boxes.length/10;
+    const points=new Float32Array(count*3),normals=new Float32Array(count*3),colors=new Float32Array(count*3);
+    const indices=this.batchSize?new Uint16Array(boxes.length/10*36):undefined;
+    const [ox,,oz]=this.origin;
+    for(let k=0,base=0;k<boxes.length;k+=10,base+=n){
+      const cos=Math.cos(boxes[k+6]),sin=Math.sin(boxes[k+6]);
+      if(indices)for(let j=0;j<36;j++)indices[36*(k/10)+j]=base+template.index!.getX(j);
+      for(let i=0;i<n;i++){
+        const u=Math.fround(position.getX(i)*boxes[k+3]),v=Math.fround(position.getY(i)*boxes[k+4]);
+        const w=Math.fround(position.getZ(i)*boxes[k+5]),j=(base+i)*3;
+        // Preserve Float32 rounding at rotation and world translation
+        // before shifting the geometry into the local coordinate system.
+        points[j]=Math.fround(Math.fround(cos*u+sin*w)+boxes[k])-ox;
+        points[j+1]=v+boxes[k+1];
+        points[j+2]=Math.fround(Math.fround(cos*w-sin*u)+boxes[k+2])-oz;
+        normals[j]=cos*normal.getX(i)+sin*normal.getZ(i);
+        normals[j+1]=normal.getY(i);
+        normals[j+2]=cos*normal.getZ(i)-sin*normal.getX(i);
+        colors[j]=boxes[k+7];colors[j+1]=boxes[k+8];colors[j+2]=boxes[k+9];
+      }
+    }
+    const piece=new T.BufferGeometry();
+    piece.setAttribute('position',new T.BufferAttribute(points,3));
+    piece.setAttribute('normal',new T.BufferAttribute(normals,3));
+    piece.setAttribute('color',new T.BufferAttribute(colors,3));
+    if(indices)piece.setIndex(new T.BufferAttribute(indices,1));
+    if(batch.finish==='glass')piece.setAttribute('roomLight',new T.BufferAttribute(new Uint8Array(count).fill(18),1,true));
+    piece.userData.inkBox=true;
+    batch.pieces.push(piece);
+    batch.boxes=undefined;
   }
 
   beam(a:Point3,b:Point3,width:number,color:string,depth=width) {
@@ -445,8 +493,9 @@ export class SiteArt {
       points[i*3]=Math.fround(Math.fround(m[0]*u+m[4]*v+m[8]*w)+x)-ox;
       points[i*3+1]=Math.fround(m[1]*u+m[5]*v+m[9]*w)+y;
       points[i*3+2]=Math.fround(Math.fround(m[2]*u+m[6]*v+m[10]*w)+z)-oz;
-      beamNormal.toArray(normals,i*3);
-      tint.toArray(colors,i*3);
+      const j=i*3;
+      normals[j]=beamNormal.x;normals[j+1]=beamNormal.y;normals[j+2]=beamNormal.z;
+      colors[j]=tint.r;colors[j+1]=tint.g;colors[j+2]=tint.b;
     }
     const piece=new T.BufferGeometry();
     piece.setAttribute('position',new T.BufferAttribute(points,3));
@@ -473,9 +522,11 @@ export class SiteArt {
   }
 
   rock(x:number,z:number,r:number,height:number,y:number,color:string,angle=0,finish:Finish='solid') {
-    const geometry=new T.IcosahedronGeometry(r,0).scale(1,height/r,.81)
-      .rotateY(angle).translate(x,y+height*.4,z);
-    this.add(geometry,color,finish);
+    // Reuse the unit mesh, including its faceted normals. Cloning an
+    // IcosahedronGeometry directly would run the subdivision constructor.
+    rockTemplate??=new T.BufferGeometry().copy(new T.IcosahedronGeometry(1,0));
+    rockTransform.makeRotationY(angle).scale(rockScale.set(r,height,r*.81)).setPosition(x,y+height*.4,z);
+    this.add(rockTemplate.clone().applyMatrix4(rockTransform),color,finish);
   }
 
   profile(x:number,z:number,y:number,outline:[number,number][],color:string,sides=20,finish:Finish='solid') {
@@ -546,7 +597,7 @@ export class SiteArt {
 
   path(points:Ring,width:number,offset:number,color:string,finish:'ground'|'floodlit'='ground') {
     const base:number[]=[];
-    if(width>=.35)this.audit?.drives.push(points);
+    if(import.meta.env.SSR&&width>=.35)this.audit?.drives.push(points);
     strip(base,points,width,offset,{maxSegment:3});
     this.triangles(this.drape(base),color,finish);
   }
@@ -632,6 +683,7 @@ export class SiteArt {
     let complete=false;
     try{
       for(const [key,batch] of this.batches){
+        this.flushBoxes(batch);
         this.flushFaces(batch);
         const {finish,pieces}=batch;
         const geometry=mergeGeometries(pieces);
@@ -640,14 +692,18 @@ export class SiteArt {
             const ink=inkBuffer(geometry);
             let offset=0;
             for(const piece of pieces){
-              if(piece.userData.inkBox)inkBox(ink,offset,!!piece.index);
+              if(piece.userData.inkBox){
+                const stride=piece.index?24:36;
+                for(let v=0;v<piece.attributes.position.count;v+=stride)inkBox(ink,offset+v,!!piece.index);
+              }
               if(piece instanceof T.CylinderGeometry)inkCylinder(ink,offset,piece,true);
               else if(piece.userData.inkCylinder)inkCylinder(ink,offset,piece.userData.inkCylinder,false);
               piece.userData.ink?.write(ink,offset);
               offset+=piece.attributes.position.count;
             }
           }
-          geometry.computeBoundingSphere();
+          if(finish==='solid'||finish==='glass')yield* compactSurface(geometry);
+          batchBounds(geometry);
           if(finish==='flag-cloth')expandFlagBounds(geometry);
           let material=materials.get(finish);
           if(!material){
@@ -659,7 +715,8 @@ export class SiteArt {
               if(finish!=='ground'&&finish!=='canopy')material.userData.siteWash=this.lighting.wash;
             }
             if(finish==='granite'||finish==='lime-plaster')applyHeritageSurface(material,finish);
-            if(outlined(finish))illustrateLandmark(material,finish==='glass'||finish==='metal'?.69:
+            if(finish==='glass')illustrateGlazing(material,this.floor(...this.site.center));
+            else if(outlined(finish))illustrateLandmark(material,finish==='metal'?.69:
               finish==='granite'||finish==='lime-plaster'?.72:1);
             else if(finish==='canopy')applyIllustratedMaterial(material,.98,'foliage');
             else if(finish==='ground')applyIllustratedMaterial(material);
